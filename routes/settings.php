@@ -64,7 +64,7 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         // no-store: the page may show a new token's secret once.
         Route::get('settings/api-tokens', [ApiTokenController::class, 'index'])->middleware('cache.headers:no_store;private')->name('api-tokens.index');
         Route::post('settings/api-tokens', [ApiTokenController::class, 'store'])
-            ->middleware([RequirePassword::class, 'throttle:10,1'])
+            ->middleware([RequirePassword::class, 'sensitive:api_tokens,token', 'throttle:10,1'])
             ->name('api-tokens.store');
         Route::delete('settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])
             ->whereUlid('token')

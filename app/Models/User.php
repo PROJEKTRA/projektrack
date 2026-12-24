@@ -15,6 +15,7 @@ use App\I18n\Strings;
 use App\Notifications\ResetPasswordLink;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -53,6 +54,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int $session_version
  * @property Carbon|null $deactivated_at
  * @property bool $must_change_password
+ * @property Carbon|null $tour_seen_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -83,6 +85,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
                 app(PasswordTokens::class)->forget($user, ...(is_string($former) ? [$former] : []));
             }
         });
+    }
+
+    /** The product tour was finished or skipped: it no longer starts by itself (S-1714). */
+    public function rememberTour(): CarbonInterface
+    {
+        $seen = $this->tour_seen_at;
+        if ($seen === null) {
+            $this->forceFill(['tour_seen_at' => $seen = now()])->save();
+        }
+
+        return $seen;
     }
 
     /**
@@ -193,6 +206,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'session_version' => 'integer',
             'deactivated_at' => 'datetime',
             'must_change_password' => 'boolean',
+            'tour_seen_at' => 'datetime',
         ];
     }
 }

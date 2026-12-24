@@ -27,7 +27,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
         // A prospect whose data would be erased (GS-02).
         Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
             Route::post('keep', 'keep')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('keep');
-            Route::delete('/', 'destroy')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('destroy');
+            Route::delete('/', 'destroy')->middleware(['permission:crm.manage', 'sensitive:prospect_erasure', 'throttle:30,1'])->name('destroy');
         });
         // The logo of a customer.
         Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {

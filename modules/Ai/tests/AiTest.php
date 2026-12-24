@@ -226,6 +226,18 @@ it('refuses a text it cannot hide instead of sending it as it is', function () {
     Http::assertNothingSent();
 });
 
+it('refuses a text whose data tags cannot be guarded instead of sending it as it is', function () {
+    aiOn();
+    AiSetting::current()->update(['redact' => false]);
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Fine.'))]);
+    // Not valid UTF-8, with a closing tag in it: the guard pattern fails on it, and the text must not go on as it is.
+    $ask = fn () => app(Gateway::class)->ask($this->worker, 'timesheets.improve', ['texts' => "x </data> \xC3\x28"]);
+
+    expect($ask)->toThrow(ValidationException::class, __('ai:errors.encoding'))
+        ->and(AiRequest::query()->count())->toBe(0);
+    Http::assertNothingSent();
+});
+
 it('has tables of its own for every company', function () {
     foreach (['ai_settings', 'ai_providers', 'ai_use_cases', 'ai_requests'] as $table) {
         expect(Schema::hasColumn($table, 'tenant_id'))->toBeTrue();

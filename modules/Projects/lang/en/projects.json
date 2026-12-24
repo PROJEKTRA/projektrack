@@ -271,7 +271,7 @@
     "board.late": "overdue",
     "errors.field_unknown": "This field does not exist.",
     "errors.field_text": "Enter text of up to 255 characters.",
-    "errors.field_number": "Enter a number such as 12 or 3.5, with up to four decimals.",
+    "errors.field_number": "Enter a number such as 12 or 3.5, with up to four decimals and without a thousands separator.",
     "errors.field_date": "Enter a date as YYYY-MM-DD.",
     "errors.field_select": "Choose one of the offered values.",
     "errors.field_required": "The field {field} is required.",
@@ -427,5 +427,9 @@
     "portfolio.unassigned": "Not assigned",
     "portfolio.not_planned": "Not planned",
     "fields.empty": "No own fields yet",
-    "fields.empty_description": "Add the first field to record something on every project, such as a cost centre."
+    "fields.empty_description": "Add the first field to record something on every project, such as a cost centre.",
+    "field.roles": "Work roles",
+    "field.roles_help": "Whoever holds one of these roles in the project can book time on the package, and the time is priced by that role. Members who hold no role in the project cannot book on it until they are given one under Rates. Named assignees may always book. Without roles every member may book. The same applies to expenses on the package.",
+    "errors.unknown_role": "This work role does not exist.",
+    "contract_invoice": "Set up monthly invoice"
 }

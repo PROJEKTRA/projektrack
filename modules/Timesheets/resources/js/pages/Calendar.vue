@@ -74,39 +74,39 @@ function other(by: number): string {
                 :title="$t('timesheets:calendar.title')"
                 :description="$t('timesheets:calendar.description')"
             />
-            <div class="flex flex-wrap items-center gap-2">
-                <Button as-child size="icon" variant="outline"
-                    ><Link
-                        :href="
-                            TimesheetController.calendar({
-                                query: { month: other(-1) },
-                            })
-                        "
-                        :aria-label="$t('timesheets:calendar.before')"
-                        data-test="month-before"
-                        ><ChevronLeft
-                            class="rtl:rotate-180"
-                            aria-hidden="true" /></Link
-                ></Button>
-                <h2 class="min-w-24 text-center font-medium">
-                    <bdi>{{ formatMonth(month) }}</bdi>
-                </h2>
-                <Button as-child size="icon" variant="outline"
-                    ><Link
-                        :href="
-                            TimesheetController.calendar({
-                                query: { month: other(1) },
-                            })
-                        "
-                        :aria-label="$t('timesheets:calendar.after')"
-                        data-test="month-after"
-                        ><ChevronRight
-                            class="rtl:rotate-180"
-                            aria-hidden="true" /></Link
-                ></Button>
-            </div>
         </div>
         <TimesheetTabs current="calendar" />
+        <div class="flex flex-wrap items-center gap-2">
+            <Button as-child size="icon" variant="outline"
+                ><Link
+                    :href="
+                        TimesheetController.calendar({
+                            query: { month: other(-1) },
+                        })
+                    "
+                    :aria-label="$t('timesheets:calendar.before')"
+                    data-test="month-before"
+                    ><ChevronLeft
+                        class="rtl:rotate-180"
+                        aria-hidden="true" /></Link
+            ></Button>
+            <h2 class="min-w-24 text-center font-medium">
+                <bdi>{{ formatMonth(month) }}</bdi>
+            </h2>
+            <Button as-child size="icon" variant="outline"
+                ><Link
+                    :href="
+                        TimesheetController.calendar({
+                            query: { month: other(1) },
+                        })
+                    "
+                    :aria-label="$t('timesheets:calendar.after')"
+                    data-test="month-after"
+                    ><ChevronRight
+                        class="rtl:rotate-180"
+                        aria-hidden="true" /></Link
+            ></Button>
+        </div>
 
         <OfflineTime />
 

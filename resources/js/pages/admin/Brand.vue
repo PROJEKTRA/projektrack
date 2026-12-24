@@ -32,6 +32,7 @@ const props = defineProps<{
     };
     instanceName: string;
     logoUrl: string | null;
+    faviconUrl: string | null;
 }>();
 
 const form = useForm<{
@@ -40,12 +41,16 @@ const form = useForm<{
     email_sender_name: string;
     logo: File | null;
     remove_logo: boolean;
+    favicon: File | null;
+    remove_favicon: boolean;
 }>({
     product_name: props.profile.product_name ?? '',
     primary_color: props.profile.primary_color ?? '',
     email_sender_name: props.profile.email_sender_name ?? '',
     logo: null,
     remove_logo: false,
+    favicon: null,
+    remove_favicon: false,
 });
 
 // The colour of the standard theme (--pt-blue, resources/css/tokens.css): what an empty field means.
@@ -60,10 +65,16 @@ const standardColor = computed(() => {
 const shownColor = computed(() => form.primary_color || standardColor.value);
 
 const logoInput = useTemplateRef('logoInput');
+const faviconInput = useTemplateRef('faviconInput');
 
 function pickLogo(event: Event): void {
     const input = event.target as HTMLInputElement;
     form.logo = input.files?.[0] ?? null;
+}
+
+function pickFavicon(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    form.favicon = input.files?.[0] ?? null;
 }
 
 function save(): void {
@@ -71,9 +82,12 @@ function save(): void {
         preserveScroll: true,
         forceFormData: true,
         onSuccess: () => {
-            form.reset('logo', 'remove_logo');
+            form.reset('logo', 'remove_logo', 'favicon', 'remove_favicon');
             if (logoInput.value) {
                 logoInput.value.value = '';
+            }
+            if (faviconInput.value) {
+                faviconInput.value.value = '';
             }
         },
     });
@@ -156,6 +170,55 @@ function save(): void {
                 {{ $t('core:brand.remove_logo') }}
             </label>
             <InputError :message="form.errors.logo" />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="favicon">{{ $t('core:brand.favicon') }}</Label>
+            <img
+                v-if="faviconUrl && !form.remove_favicon"
+                :src="faviconUrl"
+                alt=""
+                class="size-8 rounded-md border object-contain"
+                data-test="brand-favicon"
+            />
+            <div class="flex flex-wrap items-center gap-3">
+                <input
+                    id="favicon"
+                    ref="faviconInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    class="peer sr-only"
+                    aria-describedby="favicon-help"
+                    data-test="brand-favicon-input"
+                    @change="pickFavicon"
+                />
+                <Button
+                    as-child
+                    variant="secondary"
+                    class="cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+                    ><label for="favicon">{{
+                        $t('core:brand.logo_choose')
+                    }}</label></Button
+                >
+                <span class="text-sm text-muted-foreground"
+                    ><bdi v-if="form.favicon">{{ form.favicon.name }}</bdi
+                    ><template v-else>{{
+                        $t('core:brand.logo_none')
+                    }}</template></span
+                >
+            </div>
+            <p id="favicon-help" class="text-sm text-muted-foreground">
+                {{ $t('core:brand.favicon_help') }}
+            </p>
+            <label v-if="faviconUrl" class="flex items-center gap-2 text-sm">
+                <input
+                    v-model="form.remove_favicon"
+                    type="checkbox"
+                    class="size-4 rounded border-input"
+                />
+                {{ $t('core:brand.remove_favicon') }}
+            </label>
+            <InputError :message="form.errors.favicon" />
         </div>
 
         <div class="grid gap-2">

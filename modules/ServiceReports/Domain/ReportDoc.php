@@ -62,7 +62,7 @@ final class ReportDoc
         foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
             $this->line($section, $t("service_reports:document.{$key}"), ': ', $value, $rtl);
         }
-        // The preset and the contracts with their hour budget (S-0953); reports sealed before have neither.
+        // The preset and the contracts (S-0953), without their budget (BL-124); reports sealed before have neither.
         $scope = is_array($c['scope'] ?? null) ? $c['scope'] : [];
         if (in_array($scope['kind'] ?? null, ['work_package', 'user'], true)) {
             $this->line($section, $t($scope['kind'] === 'user' ? 'service_reports:column.user' : 'service_reports:column.package'), ': ', self::text($scope, 'name'), $rtl);
@@ -72,16 +72,6 @@ final class ReportDoc
                 continue;
             }
             $this->line($section, $t('service_reports:document.contract'), ': ', self::text($contract, 'number'), $rtl);
-            $budget = $contract['budget_minutes'] ?? null;
-            $used = is_int($contract['used_minutes'] ?? null) ? $contract['used_minutes'] : 0;
-            if (! is_int($budget)) {
-                $section->addText($t('service_reports:document.no_budget'), ['rtl' => $rtl], ['bidi' => $rtl]);
-
-                continue;
-            }
-            foreach (['budget' => $budget, 'budget_used' => $used, 'budget_remaining' => $budget - $used] as $key => $minutes) {
-                $this->line($section, $t("service_reports:document.{$key}"), ': ', self::hours($minutes), $rtl);
-            }
         }
         $section->addTextBreak();
 

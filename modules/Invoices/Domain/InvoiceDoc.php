@@ -73,6 +73,9 @@ final class InvoiceDoc
         // Numbers, codes, names and amounts isolated in a right to left document, so Latin text keeps its order (QA-37, QA-45).
         $iso = fn (string $text): string => $rtl && $text !== '' ? "\u{2068}{$text}\u{2069}" : $text;
 
+        foreach (InvoiceDesign::lines($design['header_line'] ?? '') as $text) {
+            $line($iso(self::clean($text)), ['size' => 7.5]);
+        }
         $line(implode(', ', array_map($iso, array_filter([self::text($seller, 'name'), self::text($seller, 'street'), UsStates::place(self::text($seller, 'postal_code'), self::text($seller, 'city'), self::text($seller, 'region'), self::text($seller, 'country')), $this->country(self::text($seller, 'country'), $locale)]))), ['size' => 7.5]);
         $section->addTextBreak();
         foreach ([self::text($buyer, 'name'), self::text($address, 'line1'), self::text($address, 'line2'), UsStates::place(self::text($address, 'postal_code'), self::text($address, 'city'), self::text($address, 'region'), self::text($address, 'country_code'))] as $text) {
@@ -187,7 +190,7 @@ final class InvoiceDoc
         if ($kind === 'invoice') {
             $payment = self::map($c['payment'] ?? null);
             $terms = is_int($payment['days'] ?? null) ? ' '.$t('invoices:document.terms', ['days' => $payment['days']]) : '';
-            foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee')]) as $text) {
+            foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee'), self::text($c, 'bank_charges') === '' ? '' : $t('invoices:document.bank_charges.'.self::text($c, 'bank_charges'))]) as $text) {
                 $section->addText($text, ['rtl' => $rtl], ['bidi' => $rtl]);
             }
         }
@@ -197,12 +200,20 @@ final class InvoiceDoc
         $ids = array_filter([
             self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
             self::text($seller, 'vat_id') === '' ? '' : $t('invoices:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),
+            ...array_map($iso, Seller::registry($seller, $t)),
         ]);
-        foreach ([implode(' ', $ids), trim($iso(self::text($seller, 'bank')).' '.$iso(self::text($seller, 'iban')).' '.$iso(self::text($seller, 'bic'))), $iso(self::text($seller, 'contact'))] as $text) {
+        // The company data at the foot of every page, never part of the text that flows (S-1744).
+        $footer = $section->addFooter();
+        $company = implode(', ', array_map($iso, array_filter([self::text($seller, 'name'), self::text($seller, 'street'), UsStates::place(self::text($seller, 'postal_code'), self::text($seller, 'city'), self::text($seller, 'region'), self::text($seller, 'country')), self::text($seller, 'contact')])));
+        foreach ([$company, implode(' ', $ids), trim($iso(self::text($seller, 'bank')).' '.$iso(self::text($seller, 'iban')).' '.$iso(self::text($seller, 'bic')))] as $text) {
             if ($text !== '') {
-                $line($text, ['size' => 7.5]);
+                $footer->addText($text, ['rtl' => $rtl, 'size' => 7.5], ['bidi' => $rtl, 'spaceAfter' => 0]);
             }
         }
+        foreach (InvoiceDesign::lines($design['footer_line'] ?? '') as $text) {
+            $footer->addText($iso(self::clean($text)), ['rtl' => $rtl, 'size' => 7.5], ['bidi' => $rtl, 'spaceAfter' => 0]);
+        }
+        $footer->addPreserveText('{PAGE} / {NUMPAGES}', ['size' => 7], ['alignment' => Jc::CENTER]);
 
         $folder = storage_path('framework/sheets');
         File::ensureDirectoryExists($folder, 0700);

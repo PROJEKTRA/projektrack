@@ -20,9 +20,14 @@ final class Drafts implements InvoiceDrafts
         return $this->invoices->draft($companyId, $from, $to, $lines, $actor)->id;
     }
 
-    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): string
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null, array $documents = []): string
     {
-        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId)->id;
+        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId, $documents)->id;
+    }
+
+    public function live(array $invoiceIds): array
+    {
+        return array_values(array_filter(Invoice::query()->whereIn('id', $invoiceIds)->where('status', '!=', 'cancelled')->pluck('id')->all(), is_string(...)));
     }
 
     public function standing(string $invoiceId): ?string

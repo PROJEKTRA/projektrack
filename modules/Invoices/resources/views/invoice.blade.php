@@ -11,6 +11,7 @@
     $onAccent ??= '#ffffff';
     $textAccent ??= $accent;
     $logo ??= null;
+    $qr ??= null;
     $design ??= [];
     $takeBack = $i['kind'] === 'cancellation' && ($i['cancels_kind'] ?? null) === 'credit_note';
     $title = $takeBack ? $t('invoices:document.credit_note_cancellation') : $t('invoices:document.'.$i['kind']);
@@ -19,6 +20,8 @@
     $buyerPlace = \App\I18n\UsStates::place($i['buyer']['address']['postal_code'], $i['buyer']['address']['city'], $i['buyer']['address']['region'] ?? null, $i['buyer']['address']['country_code']);
 @endphp
 <div class="design-{{ $layout }}">
+@include('invoices::designs.footer')
+@if (is_string($design['header_line'] ?? null))<div style="font-size: 7.5pt; color: #374151; text-align: center; margin-bottom: 3mm">{!! implode('<br>', array_map(static fn (string $line): string => (string) $bidi($line), explode("\n", $design['header_line']))) !!}</div>@endif
 @include('invoices::designs.'.$layout)
 @if (isset($design['size']))<style>body { font-size: {{ $design['size'] === 'small' ? '8' : '10' }}pt; }</style>@endif
 </div>

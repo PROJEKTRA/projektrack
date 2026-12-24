@@ -26,6 +26,6 @@ test('generates a service report', async ({ page }) => {
         expect((await download).suggestedFilename()).toMatch(
             new RegExp(`\\.${format}$`),
         );
-        expect(await (await download).failure()).toBeNull();
+        expect(await (await download).failure(), format).toBeNull();
     }
 });

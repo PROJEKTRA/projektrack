@@ -64,10 +64,21 @@ const filtered = computed(() => Object.keys(props.filters).length > 0);
 const showBudget = computed(() =>
     props.groups.some((g) => g.rows.some((r) => r.budget_used !== undefined)),
 );
+// Health follows from the budget, so it is a column under the same condition (BL-124).
+const showHealth = computed(() =>
+    props.groups.some((g) => g.rows.some((r) => r.health !== undefined)),
+);
 /** On a tablet these stand under the name, so the table fits. */
 const UNDER = ['number', 'company'];
 const cols = computed(() => [
-    ...['number', 'name', 'company', 'lead', 'status', 'health'].map((key) => ({
+    ...[
+        'number',
+        'name',
+        'company',
+        'lead',
+        'status',
+        ...(showHealth.value ? ['health'] : []),
+    ].map((key) => ({
         key,
         label: t(
             key === 'lead'
@@ -401,7 +412,10 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 v-else-if="col.key === 'health'"
                                 class="px-4 py-3"
                             >
-                                <HealthBadge :health="row.health" />
+                                <HealthBadge
+                                    v-if="row.health"
+                                    :health="row.health"
+                                />
                             </td>
                             <td
                                 v-else-if="col.key === 'budget_used'"

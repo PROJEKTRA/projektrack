@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string $region
  * @property string $isolation_mode
  * @property string $edition
+ * @property Carbon|null $setup_offered_at when the guided setup opened by itself; empty only for a new company (S-1713)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -39,6 +40,11 @@ class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
     use HasFactory, HasUlids;
+
+    protected function casts(): array
+    {
+        return ['setup_offered_at' => 'datetime'];
+    }
 
     public function isActive(): bool
     {

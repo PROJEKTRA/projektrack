@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -112,6 +113,26 @@ class ReportController extends Controller
         Inertia::flash('toast', ['type' => $open === 0 ? 'success' : 'warning', 'message' => __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open])]);
 
         return to_route('service_reports.index');
+    }
+
+    /** The report the dialog of a new report would give, as it would print (S-1703). Shared with the API. */
+    public function livePreview(Request $request, Reports $reports, ReportFiles $files, AuditLog $audit): HttpResponse
+    {
+        $user = $this->currentUser($request);
+        // One at a time for a person, so large reports cannot take all the workers.
+        $one = Cache::lock("report-preview:{$user->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            // Built as "Generate" would and always taken back: nothing is stored, numbered or recorded.
+            $report = $audit->rehearse(fn (): ServiceReport => self::generate($request, $user, $reports, $this->permissions, preview: true));
+
+            // Rendered after the rollback, as long as that takes.
+            return response($files->draft($report), 200, [
+                'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="draft.pdf"', 'Cache-Control' => 'private, no-store',
+            ]);
+        } finally {
+            $one->release();
+        }
     }
 
     /** One report per project for a period (PRD-REP-07). */
@@ -237,7 +258,7 @@ class ReportController extends Controller
      * Check and generate a report from a request, as the page and the API send it:
      * project, period, amounts and the preset (S-0953) with its work package, contract or person.
      */
-    public static function generate(Request $request, User $user, Reports $reports, Permissions $permissions): ServiceReport
+    public static function generate(Request $request, User $user, Reports $reports, Permissions $permissions, bool $preview = false): ServiceReport
     {
         $request->validate([
             'project_id' => ['required', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean'],
@@ -250,7 +271,7 @@ class ReportController extends Controller
         abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
         $scope = $request->string('scope')->toString() ?: 'project';
 
-        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString());
+        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview);
     }
 
     /**

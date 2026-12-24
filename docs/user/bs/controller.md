@@ -12,7 +12,7 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
-<!-- help: Rates::Rates Rates::Surcharges -->
+<!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Cijene
 
 1. Otvorite **Cijene sata** i izaberite **Nova cijena**.
@@ -20,9 +20,26 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 3. Važi najuža cijena. Odredite cijene prije odobravanja vremena.
 4. Cijenu zatvarate s **Završi**. Odobreno vrijeme koje ima vrijednost je zadržava.
 
+Cijena može važiti i za jedan **Ugovor**, a na projektu, klijentu ili ugovoru i samo za jednu radnu ulogu (**Samo za radnu ulogu**). Cijena ugovora važi za radne pakete povezane s tim ugovorom; cijena dogovorena na radnom paketu, na primjer iz ponude, ostaje.
+
 Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs**. Kurs smije biti najviše 31 dan stariji od radnog dana. BAM i EUR su fiksni.
 
 Doplate za subotu, nedjelju, praznike, noćni rad i dežurstvo: otvorite **Cijene sata** > **Doplate** i izaberite **Nova doplata**. Unesite posto od cijene ili iznos po satu i za koga važi. Praznik zamjenjuje vikend, a noćni rad i dežurstvo se dodaju. Vrijeme nema tačan sat, zato za noćni rad ili dežurstvo koristite poseban radni paket. Unesite 0 ako klijent ne plaća doplatu. Klijent vidi doplatu u izvještaju i na fakturi. Praznici dolaze iz modula **Odsustva**, prema regiji osobe koja je radila.
+
+Radne uloge: otvorite **Radne uloge** (u meniju uz **Cijene sata** ili istoimenu karticu). Za svaku ulogu vidite ko je ima i od kada, projekte na kojima neko radi u njoj, broj dodijeljenih radnih paketa i gdje se još navodi. Pretraga radi po ulozi, osobi ili projektu. Ko ima ulogu mijenjate s **Nova radna uloga**, **Dodijeli osobi**, **Dodaj u projekat**, **Završi** i **Ukloni**.
+
+S **Preimenuj** mijenjate naziv, a s **Povuci** prestajete koristiti ulogu. Povučena uloga se ne može dodijeliti osobi ili paketu niti koristiti za novu cijenu; već knjiženo vrijeme, cijene i izdate fakture je zadržavaju. **Vrati** je ponovo čini dostupnom.
+
+**Obriši** radi samo za ulogu bez historije: bez cijene, vremena ili štoperice, stavke ponude i odobrenog vremena osobe dok ju je imala. S njom se uklanjaju dodjele osobama, projektima i radnim paketima, nakon što potvrdite popis. Radni paket bez druge uloge tada je otvoren svima na projektu. Uloga s historijom pokazuje gdje se navodi; umjesto brisanja je povucite.
+
+Cijene kod klijenta i ugovora: stranica klijenta i dijalog ugovora po ulozi pokazuju satnicu koja danas važi i odakle dolazi; **Dodaj cijenu** otvara dijalog cijene s već izabranim nivoom. Vidi ih samo onaj ko upravlja prodajnim cijenama. Cijene pojedine osobe ili radnog paketa nisu na ovoj listi.
+
+<!-- help: Quotes::Quote -->
+## Potvrda narudžbe i otpremnica
+
+Potvrda narudžbe: na prihvaćenoj ponudi **Napravi potvrdu narudžbe** daje prihvaćenim stavkama i iznosu vlastiti broj (OC-...). Pravi se jednom i poslije se ne mijenja; **Pregled potvrde narudžbe** je prikazuje prije toga. Format broja se postavlja u Postavke > Ponude. Kupac mora biti aktivan klijent, a ne potencijalni. Nacrt fakture napravljen iz ponude navodi potvrdu.
+
+Otpremnica: na prihvaćenoj ponudi **Napravi otpremnicu** uzima isporučene količine (upisano je preostalo; 0 izostavlja stavku). Pogrešnu otpremnicu poništite dugmetom **Poništi** uz razlog. Ne prikazuje cijene, dobija svoj broj (DN-...) i navodi se na fakturi napravljenoj iz ponude. Ako je nacrt fakture već navodi, odbacite nacrt prije nego što poništite otpremnicu.
 
 <!-- help: Signoff::Signoffs -->
 ## Potvrda klijenta
@@ -57,9 +74,26 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 4. Nešto treba izmijeniti? Izaberite **Otključaj mjesec** i navedite **Razlog**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
-## Faktura iz vremena
+## Brze radnje i kartice statusa
 
-1. Otvorite **Fakture** i izaberite **Faktura iz vremena**.
+1. Na **Nadzornoj ploči** velika dugmad na vrhu (**Napiši fakturu**, **Učitaj račun**, **Dodijeli uplate**) jednim klikom otvara pravi dijalog ili stranicu. Vidite samo ono što smijete koristiti. **Učitaj račun** otvara novi trošak.
+2. U **Fakturama** kartice **Sve**, **Nacrt**, **Otvorena**, **Dospjele** i **Plaćena** pokazuju koliko faktura sadrže. Kartica zadržava vašu pretragu i ostale filtere; **Otvorena** broji i dospjele.
+
+<!-- help: Dashboard -->
+## Rezultat perioda
+
+Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i rezultat po mjesecima za zadnjih 12 mjeseci, neto, u valuti vaše firme. **Prikaži kao tabelu** ispisuje iznose.
+
+- **Prihodi**: izdate fakture po datumu izdavanja, plaćene ili ne. Djelimični storni i storna umanjuju mjesec u kojem su izdati.
+- **Rashodi**: odobreni troškovi po danu nastanka, bez poreza koji dobijate nazad. Uz modul **Ulazne e-fakture** i fakture dobavljača koje niste odbili, po datumu izdavanja.
+- **Ne računa se**: nacrti, još neodobreni troškovi, iznosi u drugim valutama i troškovi koji ovdje nisu evidentirani, kao plaće ili najam. To nije dobit iz vaših poslovnih knjiga.
+- Trošak koji unesete kao trošak, a dobijete i kao e-fakturu, računa se dvaput.
+- **Ko je vidi**: samo ko smije vidjeti fakture i odobravati troškove za cijelu firmu, a uz uključen modul i ulazne fakture. Po zadanim pravima to su administratori i kontroleri. Potrebni su **Fakture** te **Troškovi** ili **Ulazne e-fakture**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice -->
+## Izrada fakture
+
+1. Otvorite **Fakture**, kliknite **Nova faktura** i izaberite **Iz vremena**.
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
 3. Provjerite stavke. S **Uredi** dodajete vlastite.
 4. Riješite sve pod **Prije izdavanja fakture:**.
@@ -68,7 +102,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 
 Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt“ preko stranice i bez broja. Ništa se ne pohranjuje i broj se ne troši; to nije važeća faktura.
 
-Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
+Bez vremena s projekta? Pod **Nova faktura** izaberite **Slobodna faktura**. Prihvaćena ponuda bez fakture nalazi se pod **Iz ponude**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
@@ -83,17 +117,19 @@ Nove cijene važe od sljedećeg nacrta. Za kraj unesite posljednji dan nekog per
 
 Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi, a fakturu možete izdati odmah. Da li porez nastaje s fakturom ili s uplatom zavisi od države: pitajte jednom svog poreznog savjetnika.
 
+**Ugovori o paušalu i održavanju:** na projektu, **Postavi mjesečnu fakturu** pored ugovora popunjava dijalog klijentom, brojem ugovora i datumima; iznos upisujete vi. U **Periodičnim fakturama** vidite i koji aktivni ugovori je nemaju. Za period koji počinje prije ugovora ili prelazi njegov kraj ne nastaje nacrt. Zatvoren ugovor dobija nacrte samo za periode do svog datuma završetka, a bez tog datuma nijedan. Razlog stoji kod periodične fakture. Nacrt iz vremena upozorava kada se njegov ugovor već fakturiše na ovaj način.
+
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Slanje, e-faktura, uplata
 
-1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.
+1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**. **Pregled** otvara isti dokument u prozoru preko stranice; gdje ga preglednik ne može prikazati (mnogi telefoni), prozor nudi preuzimanje. Postoji i kod ponuda, statusnih i servisnih izvještaja te opomena.
 2. Izaberite **Pošalji e-mailom**. Kontakti koji primaju fakture su označeni; po potrebi dodajte druge adrese, kopije, vlastiti naslov i poruku ili jedan dodatni fajl (do 10 MB). Svaka adresa dobija zasebnu poruku. **Poslano e-mailom** pokazuje stanje, a **Pošalji ponovo** ponavlja neuspjelu poruku. Kod XRechnung se šalje i XML.
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
 
-Editor nacrta (**Uredi**) mijenja sve odjednom i sprema jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**.
+Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne sprema, i sprema jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
 
 <!-- help: Dunning::Dunning -->
 ## Opomenite za dospjele fakture
@@ -147,11 +183,12 @@ Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni pak
 1. Nacrt navodi **Provjerite prije izdavanja:** kada se porezna zemlja razlikuje od adrese za fakturisanje ili kada je vrijeme na nacrtu ispravljeno nakon izrade. Za fakturisanje ispravke napravite novi nacrt.
 2. **Izdaj fakturu** izdaje tačno ono što ste vidjeli. Ako se u međuvremenu nešto promijenilo, nacrt traži da ponovo pogledate.
 3. Nacrt se izdaje na jeziku dokumenata koji klijent ima u tom trenutku.
-4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita, a prefiks koji je druga serija već koristila ove godine se odbija.
+4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (bez vlastite godine samo prije prve fakture), i isto za storna. Bez vlastitog formata dva prefiksa moraju biti različita, a prefiks koji je druga serija već koristila ove godine se odbija. Za nastavak serije iz drugog sistema unesite **Godinu prvih brojeva** (ova ili sljedeća) uz prve brojeve: vrijede samo za tu godinu, jednako za fakture i storna, i ne mogu se više mijenjati kada je izdat broj te godine. Kada brojevi postoje, novi prvi broj bez godine se odbija jer ne bi ništa promijenio. **Format broja fakture** (i storna) sastavlja se od `{prefix}`, `{year}` ili `{yy}` i `{number}` ili `{number:3}` (najmanje tri cifre), spojenih znakom `-`, `/` ili bez znaka, na primjer `{prefix}-{year}-{number:3}` daje RE-2026-003. Godina je obavezna, a brojevi kreću iznova svake godine. Novi format vrijedi za dokumente izdate poslije; izdati dokumenti zadržavaju svoj broj. Ponude imaju svoj prefiks, format i prvi broj u postavkama ponuda. Znak `/` u broju postaje `-` u imenu datoteke. Projektrack osigurava da se nijedan broj ne izda dvaput i da nijedan ne bude preskočen unutar godine; brojeve vašeg ranijeg sistema ne može provjeriti. Prije promjene formata usred godine pitajte računovođu.
 5. Pogrešan djelimični storno: otvorite ga, izaberite **Povuci djelimični storno** i navedite razlog. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Faktura je ponovo otvorena. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
 6. Svaki izdani dokument može se preuzeti kao **Word**. Word datoteka je kopija i to piše ispod naslova; PDF ili e-faktura ostaje mjerodavni dokument.
-7. Izdavalac iz BiH: na nacrtu upišite **Broj fiskalnog računa** prije izdavanja. Broj upisan poslije čuva se uz dokument, ali se ne štampa na njemu.
+7. Izdavalac iz BiH: faktura se ne može izdati bez **Broja fiskalnog računa** (BF). Upišite ga dugmetom tog naziva na nacrtu. Zakonske napomene se štampaju na engleskom i bosanskom; na dokumentu na njemačkom na njemačkom i bosanskom.
 8. Faktura u EUR pokazuje i iznos u KM po kursu 1,95583. Na drugom jeziku dokumenta zakonske napomene stoje i na bosanskom.
+9. U postavkama fakturisanja unesite **Registarski broj**, **Registarski sud** i **Direktora ili direktore** ako ih dokumenti moraju pokazivati. Svako polje se štampa na fakturama, ponudama i Word datoteci kada je popunjeno; registarski broj ide u e-fakturu, a sud i direktori kao dodatne pravne informacije. **IBAN**, **BIC** i **E-pošta** kontakta provjeravaju se kada ih promijenite: IBAN po državi, dužini i kontrolnim ciframa, BIC po obliku. Domaći broj računa nije IBAN: upišite ga u polje za banku.
 9. Ako niste u sistemu PDV-a, a fakturišete firmi u inostranstvu, faktura navodi da usluga nije oporeziva u BiH, a za firmu iz EU i prenos porezne obaveze. Tekst napomena potvrdite sa svojim računovođom.
 10. Ako niste u sistemu PDV-a, nacrt upozorava kad izdate fakture u godini dostignu 90.000 KM (prag je 100.000 KM). Broje se samo fakture izdate u Projektracku; storno prošlogodišnje fakture ne umanjuje ovu godinu. Upozorava i kad bi izdavanje samog nacrta dostiglo 100.000 KM.
 
@@ -175,4 +212,57 @@ Otvorite **Fakture** > **Računovodstvo** i izaberite period.
 - **CSV** i **XLSX** sadrže sve izdane dokumente i uplate za tabelu. **IIF** je za računovodstvene programe na računaru i sadrži samo vašu valutu.
 - **Izvod otvorenih stavki** daje klijentu PDF s onim što je fakturisano, plaćeno i otvoreno.
 
-Za prihvaćenu ponudu dugme **Napravi fakturu** pravi nacrt s istim stavkama i popustima; ako postoji projekat, sati se fakturišu iz unesenog vremena.
+Za prihvaćenu ponudu dugme **Napravi fakturu** pravi nacrt s istim stavkama i popustima; ako postoji projekat, sati se fakturišu iz unesenog vremena. Kad unosite prihvatanje poslane ponude, **Napravi i nacrt fakture** radi oboje u jednom koraku: unosite ime osobe koja je prihvatila i dan, nacrt se otvara, a potencijalni klijent postaje klijent. Ako se nacrt ne može napraviti, ništa se ne sprema i prikazuje se razlog.
+
+<!-- help: Bank::Accounts Bank::Account -->
+## Bankovni računi i izvodi
+
+Otvorite **Banka** (prvo uključite modul).
+
+1. Odaberite **Novi račun**, upišite naziv i valutu te IBAN (ili domaći broj računa ako ga nema). IBAN se provjerava po brojevima i čuva šifriran.
+2. Otvorite račun i odaberite **Uvezi izvod**. Izvod uzmite iz svog online bankarstva u formatu CAMT.053 (XML) ili MT940, do 10 MB.
+3. Transakcije se pojavljuju onako kako ih je banka prijavila. Poslije se ne mogu mijenjati ni brisati. Datoteka uvezena dvaput ne dodaje ništa; dvije jednake uplate istog dana ostaju dvije.
+4. Datoteka se odbija, uz razlog, kada nije izvod, pripada drugom računu ili valuti, preklapa se s već uvezenim izvodom ili ne nastavlja stanje prethodnog ili sljedećeg izvoda. Prvo uvezite izvod koji nedostaje.
+
+Ovu stranicu vide samo administratori i kontroleri: izvodi pokazuju privatna plaćanja. CSV datoteke: ako vaša banka ne nudi CAMT.053 ni MT940, uvezite njen CSV. Odaberite datoteku, pa jednom odaberite koja kolona sadrži datum, iznos (ili uplatu i isplatu u dvije kolone), svrhu i naziv druge strane, te format datuma i decimalni znak. Izbor se pamti za račun. CSV nema stanja, pa je označen kao neprovjeren; stavka koja se nalazi u dvije CSV datoteke koje se preklapaju uzima se jednom. CSV se ne smije preklapati s izvodom koji ima stanja.
+
+Uparivanje: za svaku primljenu uplatu stranica predlaže fakturu koju najvjerovatnije plaća: **Jasno** kada je broj fakture u svrsi plaćanja i iznos je jednak otvorenom, **Broj se slaže** kada se iznos razlikuje (djelimična uplata), **Slaže se samo iznos** kada tačno jedna otvorena faktura ima taj iznos. Ništa se ne knjiži dok ne pritisnete **Potvrdi**; uplata se tada upisuje na fakturu s datumom banke. Uplata iznad otvorenog iznosa ostavlja ostatak nedodijeljen. **Poništi** knjiži negativnu uplatu; oboje ostaje u historiji. Potrebno je pravo uparivanja i pravo upisa uplata na fakturama. Uplate u drugoj valuti od fakture se ne uparuju. **Razdijeli ručno** na primljenoj uplati koja je otvorena ili djelimično uparena omogućava da po broju ili kupcu odaberete jednu ili više otvorenih faktura u valuti računa i upišete iznos za svaku; stranica pokazuje koliko od uplate preostaje, a **Potvrdi** knjiži sve ili ništa.
+
+BAM i EUR: uplata u jednoj od ovih valuta može platiti fakturu u drugoj po fiksnom kursu 1 EUR = 1,95583 BAM. Predlaže se samo kada svrha plaćanja navodi broj fakture (inače koristite **Razdijeli ručno**), prikazuje se s kursom i danom knjiženja i potvrđuje se pojedinačno, nikada zajedno s drugima. Uplata jednaka preračunatom otvorenom iznosu zatvara fakturu; veća je zatvara i ostavlja ostatak uplate nedodijeljen; manja se preračunava i uvijek ostavlja najmanje 0,01 otvoreno. Ništa se ne otpisuje i ne knjiže se kursne razlike ni bankarske naknade. Druge valute se ne uparuju.
+
+Kada su dva ili više prijedloga **Jasno**, **Potvrdi više odjednom** prikazuje ih kao spisak s ukupnim iznosom; dugme **Proknjiži** zatim upisuje svaku uplatu zasebno. Ona koja se u međuvremenu promijenila ne knjiži se i poruka kaže koliko ih je; dvije uplate za jednu fakturu nikada nisu na spisku. Kada banka navede račun platioca, prije potvrde označite **Zapamti ovog platioca kao ovog kupca**: kasnija uplata s tog računa predlaže se za jedinu otvorenu fakturu tog kupca s istim iznosom (**Zapamćen platilac**), i kada drugi kupac ima fakturu s tim iznosom. To je samo prijedlog: provjerite ga i potvrdite. **Zaboravi zapamćenog platioca** na takvoj uplati ili **Poništi** na uparivanju iz kojeg je naučeno briše to. CSV datoteke ne navode račun platioca.
+
+Povrat troškova: svaka osoba sprema račun za povrat (Troškovi, **Račun za povrat troškova**; traži se lozinka, IBAN se čuva šifrirano i prikazuje samo sa zadnja četiri znaka). Na stranici bankovnog računa panel **Datoteka za prijenos troškova** nabraja osobe s odobrenim troškovima koji još nisu vraćeni. Odaberite ih i dan plaćanja pa napravite datoteku: datoteka SEPA prijenosa za račun u EUR (samo za račune u SEPA području), obična lista za drugu valutu. Ništa se ne šalje i ništa se ne označava kao plaćeno: troškovi ostaju otvoreni dok se uplata ne vidi u izvodu, zato ne pravite drugu datoteku za iste osobe. Osoba čiji su otvoreni troškovi već u ranijoj datoteci označena je datumom te datoteke, a pri odabiru se prikaže upozorenje; datoteku i dalje možete napraviti. Račun promijenjen u zadnjih 7 dana je označen: provjerite ga s osobom prije plaćanja.
+
+Troškovi plaćeni s računa: za isplaćeni novac stranica predlaže odobrene troškove jedne osobe koje ta isplata vraća: sve otvoreno, ono što je bilo otvoreno kada je napravljena datoteka za prijenos ili jedan trošak s tačno tim iznosom. Zbir se mora slagati u cent i biti u valuti računa. **Jasno** znači da je novac otišao na račun koji je osoba spremila; **Slažu se ime i iznos** i **Slaže se samo iznos** treba provjeriti. Ništa se ne označava dok ne pritisnete **Označi kao vraćeno**; troškovi tada dobijaju datum knjiženja banke. **Poništi** ih ponovo otvara, a oboje ostaje u historiji. Potrebno je pravo uparivanja i pravo odobravanja troškova za cijelu firmu; vlastiti troškovi vam se ne predlažu. Ako vaša banka više prijenosa knjiži kao jedan zbir, te troškove označite kao vraćene pod **Odobrenja**.
+
+Originalna datoteka izvoda može se preuzeti iz liste izvoda (**Originalna datoteka**); traži se lozinka, a preuzimanje se bilježi u dnevniku.
+
+Računi: na računu banke **Dodaj račun** prilaže PDF ili fotografiju (do 10 MB) uz transakciju; čuva se i ne može se ukloniti. **Samo plaćanja bez računa** pokazuje isplate koje ga još nemaju. Za otvaranje računa traži se lozinka.
+
+<!-- help: Bank::Cash -->
+## Blagajnička knjiga
+
+1. Otvorite **Blagajnička knjiga** u meniju ili karticu **Blagajnička knjiga** na stranici banke. **Trenutno stanje** je ono što bi trebalo biti u blagajni.
+2. **Novi unos**: unesite datum, **Uplata** ili **Isplata**, iznos, broj dokumenta i svrhu. Datum ne može biti u budućnosti.
+3. Stanje se vidi nakon svakog unosa i nikad ne ide ispod nule: unos koji bi ga spustio ispod nule, i onaj datiran unazad, odbija se. Unutar istog dana unosi se računaju redoslijedom kojim ih unosite.
+4. Greška se ne uređuje i ne briše. **Ispravi** traži razlog, upisuje storno unos i, po želji, tačan unos. Storno, tačan i prvi unos ostaju. Storno nosi datum prvog unosa, a ako je taj mjesec zaključen, današnji.
+5. Kada mjesec završi, **Zaključi mjesec** čuva njegov izvještaj (početno stanje, unosi, završno stanje) s kontrolnom vrijednošću. Nakon toga ništa ne može biti datirano u taj mjesec ni prije njega, i to se ne može poništiti. Mjesece s unosima zaključujte redom.
+6. **Izvoz CSV** i **Izvoz PDF** daju prikazani mjesec; traži se vaša lozinka. Mjesec koji nije zaključen tako je označen u PDF-u.
+
+Postoji jedna blagajnička knjiga, u valuti firme. Za upis treba pravo upisa u blagajničku knjigu (administrator i kontroler); ko smije vidjeti banku, smije je čitati.
+
+<!-- help: Invoices::Catalog Invoices::Invoice -->
+## Spremljeni tekstovi i proizvodi
+
+Spremljeni tekstovi: u uređivaču nacrta **Spremi kao blok** čuva uvodni ili završni tekst pod nazivom za jezik fakture, a **Umetni spremljeni tekst** ga kopira u polje. Tekst je kopija: promjena ili uklanjanje bloka nikad ne mijenja dokument. Isti spremljeni tekstovi nude se i u uređivaču ponude, na jeziku kupca, osobama koje smiju kreirati i fakture. Olovkom uz blok mijenjate njegov naziv ili tekst. Blokovi se mogu čuvati i za internu napomenu nacrta; ta se napomena nikad ne štampa.
+
+Proizvodi i usluge: pod **Fakture › Proizvodi i usluge** vodite stavke s tekstom, jedinicom, neto cijenom, valutom, jezikom i poreznom klasom. U uređivaču nacrta **Dodaj liniju iz kataloga** dodaje liniju s tim vrijednostima. Linija je kopija: kasnija promjena ili uklanjanje u katalogu nikad ne mijenja nacrt ni izdani dokument.
+
+Uređivač ponude nudi isti izbor **Dodaj liniju iz kataloga**, sa stavkama u valuti ponude i na jeziku kupca, za osobe koje smiju kreirati i fakture. Pozicija je kopija i pamti iz koje je stavke nastala; stavke s negativnom cijenom tamo se ne nude.
+
+Na stranici kataloga **Izvezi CSV** daje sve stavke kao datoteku (UTF-8, tačka-zarez). **Uvezi CSV** dodaje stavke iz takve datoteke s kolonama name, description, unit (piece, hour, day, flat), unit_price, currency, locale i rate_class, najviše 2 MB i 1.000 redova. **Provjeri datoteku** prvo pokazuje greške po redovima. Uvoze se svi redovi ili nijedan. Uvoz samo dodaje: red čiji naziv, jezik i valuta već postoje u katalogu je greška, pa postojeću stavku mijenjajte na stranici.
+
+Zaliha: u prozoru stavke označite **Vodi zalihu ove stavke**. Zaliha se vidi na popisu; izaberite broj da vidite kretanja i da zabilježite **Prijem robe** ili **Ispravku** (smije biti negativna i traži razlog). Kretanje se nikad ne mijenja i ne briše: grešku poništite ispravkom.
+
+Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poništavanje otpremnice vraća robu. Otpremnica ili ispravka koja bi zalihu spustila ispod nule se odbija, osim ako je kod stavke označeno **Zaliha smije biti ispod nule** (po pravilu isključeno). Količina linije se knjiži onako kako stoji, zato na toj liniji zadržite jedinicu stavke. Stavka s kretanjima se ne može ukloniti; isključite joj zalihu ako je više ne brojite.

@@ -146,6 +146,8 @@ final class Settings
         }
 
         $valid = Validator::make($input, $rules)->validate();
+        // What the group will hold after this save: a field left out is cleared, as below. Secrets are not passed on.
+        event(new SettingsSaving($component, array_map(fn (SettingDefinition $definition): mixed => $definition->cast($valid[$definition->name] ?? null), array_column(array_filter($definitions, fn (SettingDefinition $definition): bool => ! $definition->secret), null, 'name'))));
         $changed = [];
 
         $changes = [];

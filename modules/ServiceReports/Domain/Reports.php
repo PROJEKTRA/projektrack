@@ -53,15 +53,18 @@ final class Reports
     /**
      * @param  ServiceReport|null  $previous  the approved last version this one follows, under its number (S-0957)
      * @param  string  $scope  one of SCOPES; $scopeId names the work package, contract or user
+     * @param  bool  $preview  only shown (S-1703): no number, no lock, nothing stored or recorded
      */
-    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null): ServiceReport
+    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null, bool $preview = false): ServiceReport
     {
         $project = $this->projects->projects([$projectId])[$projectId] ?? abort(404);
         $preset = $this->preset($project['id'], $scope, $scopeId, $previous !== null);
 
-        return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset): ServiceReport {
+        return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset, $preview): ServiceReport {
             // A correction of the time waits until the report stands, and the report waits for a correction: the outdated mark takes the same lock.
-            $this->projects->lockForUpdate($project['id']);
+            if (! $preview) {
+                $this->projects->lockForUpdate($project['id']);
+            }
             $rows = $this->rows($project['id'], $from, $to, $preset);
             if (count($rows) > self::MAX_ROWS) {
                 throw ValidationException::withMessages(['period_to' => __('service_reports:errors.too_long')]);
@@ -143,7 +146,10 @@ final class Reports
 
             $entries = json_encode(self::billable($rows), JSON_THROW_ON_ERROR);
             $version = 1;
-            if ($previous === null) {
+            if ($preview) {
+                // The word of a draft stands where the number will be.
+                $number = $this->strings->get('service_reports:preview.mark', [], $locale);
+            } elseif ($previous === null) {
                 $number = $this->numbers->next('service_report', 'SR');
             } else {
                 $number = $previous->number;
@@ -152,14 +158,18 @@ final class Reports
             $snapshot = CanonicalJson::encode([
                 'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->tenant->current()->name, 'company' => $company['name'] ?? '', 'project' => "{$project['number']} {$project['name']}",
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
-                // The preset and the contracts of the rows with their hour budget at the end of the period (S-0953).
-                'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($project['id'], $to, $rows),
+                // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
+                'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($rows),
             ]);
-            $report = ServiceReport::query()->create([
+            $report = new ServiceReport([
                 'number' => $number, 'version' => $version, 'project_id' => $project['id'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
                 'with_amounts' => $withAmounts, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'entries' => $entries, 'created_by' => $actor->id,
                 'scope' => $scope, 'scope_id' => $preset['id'],
             ]);
+            if ($preview) {
+                return $report;
+            }
+            $report->save();
             $this->audit->record('service_reports.generated', $report, ['number' => $number, 'version' => $version, 'hash' => $report->content_hash], $actor);
             if ($previous !== null) {
                 $this->audit->record('service_reports.version_created', $report, ['number' => $number, 'version' => $version, 'previous' => $previous->id, 'hash' => $report->content_hash], $actor);
@@ -312,33 +322,19 @@ final class Reports
     }
 
     /**
-     * The contracts of the rows with their hour budget and what was used of it by the
-     * end of the period: approved time booked on the contract, corrections included, as
-     * the budget alerts and the contract totals count it (S-0941, P-4). Hours only;
-     * money budgets are not shown.
+     * The numbers of the contracts of the rows.
      *
      * @param  list<ApprovedRow>  $rows
-     * @return list<array{number: string, budget_minutes: int|null, used_minutes: int|null}> used minutes only with a budget
+     * @return list<array{number: string}>
      */
-    private function contracts(string $projectId, string $to, array $rows): array
+    private function contracts(array $rows): array
     {
-        $contracts = [];
-        foreach (array_unique(array_column($rows, 'contract_id')) as $id) {
-            $contract = $id === null || isset($contracts[$id]) ? null : $this->projects->contract($id);
-            if ($contract !== null) {
-                $contracts[$contract['id']] = $contract;
-            }
-        }
         $result = [];
-        foreach ($contracts as $id => $contract) {
-            // A budget of 0 is none, as for the budget alerts.
-            $contract['budget_minutes'] = $contract['budget_minutes'] ?: null;
-            $used = null;
-            if ($contract['budget_minutes'] !== null) {
-                // Added up by the database, not read entry by entry inside the lock of the project (SEC-24).
-                $used = $this->time->contractMinutes($projectId, $id, $to);
+        foreach (array_unique(array_filter(array_column($rows, 'contract_id'))) as $id) {
+            $contract = $this->projects->contract($id);
+            if ($contract !== null) {
+                $result[] = ['number' => $contract['number']];
             }
-            $result[] = ['number' => $contract['number'], 'budget_minutes' => $contract['budget_minutes'], 'used_minutes' => $used];
         }
         usort($result, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));
 

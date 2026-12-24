@@ -7,10 +7,13 @@
 
 namespace Tests;
 
+use App\Auth\Confirmation;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Laravel\Fortify\Features;
 
@@ -22,9 +25,26 @@ abstract class TestCase extends BaseTestCase
      */
     protected Tenant $tenant;
 
+    /**
+     * A test that puts "auth.password_confirmed_at" in the session stands for a person who confirms
+     * for what they do: the question of a sensitive action (S-1712) is answered for them. The tests
+     * of S-1712 switch this off and confirm like a person.
+     */
+    protected bool $answersConfirmations = true;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        Event::listen(RouteMatched::class, function (RouteMatched $event): void {
+            $for = $this->answersConfirmations ? Confirmation::subject($event->route) : null;
+            $session = $this->app->make('session')->driver();
+            $at = $for === null ? null : $session->get(Confirmation::CONFIRMED);
+
+            if ($for !== null && is_int($at) && now()->getTimestamp() - $at <= 900) {
+                $this->app->make(Confirmation::class)->grant($session, $for);
+            }
+        });
 
         // Sessions in the database are swept on 2 requests in 100: a test that counts queries would fail now and then.
         config(['session.lottery' => [0, 100]]);

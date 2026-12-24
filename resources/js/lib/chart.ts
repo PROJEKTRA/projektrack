@@ -15,6 +15,19 @@ export type Chart = {
     series: { label: string; values: number[] }[];
 };
 
+/** The result of the period (Dashboard::resultFor): net amounts in minor units, a value per month. */
+export type PeriodResult = {
+    currency: string;
+    /** Y-m */
+    labels: string[];
+    income: number[];
+    expense: number[];
+    totals: { income: number; expense: number; result: number };
+    /** Amounts in other currencies were left out. */
+    partial: boolean;
+    links: { label: string; href: string }[];
+};
+
 /**
  * Top of the value axis: a clean number at or above the largest stack, so the
  * ticks at quarter steps stay round. Minutes round to whole hours, money to a

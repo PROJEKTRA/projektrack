@@ -21,7 +21,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Bank\Domain\Accounts;
 use Modules\Crm\Domain\Companies;
+use Modules\Expenses\Domain\Expense;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
@@ -52,6 +54,8 @@ class E2eSeeder extends Seeder
     public const array USERS = [
         'bs' => ['email' => 'e2e-bs@example.test', 'secret' => 'JBSWY3DPEHPK3PXP', 'locale' => 'bs'],
         'ar' => ['email' => 'e2e-ar@example.test', 'secret' => 'GEZDGNBVGY3TQOJQ', 'locale' => 'ar'],
+        // Signs in for the first time: the only user the product tour starts for (tests/e2e/tour.spec.ts).
+        'tour' => ['email' => 'e2e-tour@example.test', 'secret' => 'TOURTOURTOURAAAA', 'locale' => 'bs'],
         'crawl' => ['email' => 'e2e-crawl@example.test', 'secret' => 'KRSXG5DDOJQXOZBA', 'locale' => 'bs'],
         'crm' => ['email' => 'e2e-crm@example.test', 'secret' => 'MFRGGZDFMZTWQ2LK', 'locale' => 'bs'],
         'projects' => ['email' => 'e2e-projects@example.test', 'secret' => 'NBSWY3DPEHPK3PXA', 'locale' => 'bs'],
@@ -82,12 +86,26 @@ class E2eSeeder extends Seeder
         'p16tv' => ['email' => 'e2e-p16tv@example.test', 'secret' => 'PAGETASKSVIEWERA', 'locale' => 'bs'],
         'p16ca' => ['email' => 'e2e-p16ca@example.test', 'secret' => 'PAGECALENDARADMN', 'locale' => 'bs'],
         'p16cv' => ['email' => 'e2e-p16cv@example.test', 'secret' => 'PAGECALENDARVIEW', 'locale' => 'bs'],
+        // The bank pages (tests/e2e/bank.spec.ts, S-1727): the only spec that signs in as this user.
+        'bank' => ['email' => 'e2e-bank@example.test', 'secret' => 'BANKSTATEMENTSAA', 'locale' => 'bs'],
+        // The transfer panel of an account (tests/e2e/bank-transfer.spec.ts): a user of its own, a code is accepted once.
+        'banktransfer' => ['email' => 'e2e-banktransfer@example.test', 'secret' => 'BANKTRANSFERAAAA', 'locale' => 'bs'],
+        // The cash book (tests/e2e/cash-book.spec.ts, S-1733): the only spec that signs in as this user and writes into the book.
+        'cash' => ['email' => 'e2e-cash@example.test', 'secret' => 'CASHBOOKENTRIESA', 'locale' => 'bs'],
+        // The account for paying back expenses (tests/e2e/expenses-payee.spec.ts): the only spec that signs in as this user.
+        'payee' => ['email' => 'e2e-payee@example.test', 'secret' => 'PAYEEACCOUNTSAAA', 'locale' => 'bs'],
+        // The preview beside the draft editor and the payment code of the design (tests/e2e/invoice-preview.spec.ts): one user per test.
+        'preview' => ['email' => 'e2e-preview@example.test', 'secret' => 'DRAFTPREVIEWAAAA', 'locale' => 'bs'],
+        'qr' => ['email' => 'e2e-qr@example.test', 'secret' => 'PAYMENTQRCODEAAA', 'locale' => 'bs'],
+        'quotepreview' => ['email' => 'e2e-quotepreview@example.test', 'secret' => 'QUOTEPREVIEWAAAA', 'locale' => 'bs'],
+        // The page of the work roles (tests/e2e/work-roles.spec.ts, S-1746): the only spec that signs in as this user.
+        'workroles' => ['email' => 'e2e-workroles@example.test', 'secret' => 'WORKROLESPAGEAAA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
     public const string CONTACT_EMAIL = 'e2e-contact@customer.example.test';
 
-    /** Plain recovery codes of the user whose phone is lost (BL-077, synthetic). */
+    /** Plain recovery codes (synthetic) of the user whose phone is lost (BL-077) and of the one who confirms twice (S-1712). */
     public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
 
     public function run(): void
@@ -114,6 +132,7 @@ class E2eSeeder extends Seeder
             app(TenantModules::class)->enable('quotes');
             app(TenantModules::class)->enable('expenses');
             app(TenantModules::class)->enable('work');
+            app(TenantModules::class)->enable('bank');
             app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
             app(Settings::class)->save('invoices', ['legal_name' => 'E2E Company d.o.o.', 'street' => 'Testna 2', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000000', 'vat_id' => '123456789012', 'vat_status' => 'registered', 'bank' => null, 'iban' => null, 'bic' => null, 'contact' => null, 'contact_name' => null, 'contact_phone' => null, 'contact_email' => null, 'legal_texts_confirmed' => true], User::factory()->create(['email' => 'e2e-settings@example.test']));
             $customer = app(Companies::class)->create(['company' => ['name' => 'E2E Customer GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000000'], 'address' => ['line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270', 'country_code' => 'BA'], 'contacts' => [['first_name' => 'Anna', 'last_name' => 'Contact', 'email' => self::CONTACT_EMAIL, 'invoice_recipient' => false]]], User::factory()->create(['email' => 'e2e-seed@example.test']));
@@ -125,8 +144,10 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode($key === 'phone' ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
+                    // The product tour (S-1714) does not start by itself over the pages under test.
+                    'tour_seen_at' => $key === 'tour' ? null : now(),
                 ]);
                 app(RoleManager::class)->assign($users[$key], $admin);
             }
@@ -170,6 +191,13 @@ class E2eSeeder extends Seeder
             $wednesday = now()->utc()->addMonthNoOverflow()->firstOfMonth(CarbonInterface::WEDNESDAY)->toDateString();
             $vacation = AbsenceRequest::query()->create(['user_id' => $users['p16ca']->id, 'type' => 'vacation', 'start_date' => $wednesday, 'end_date' => $wednesday, 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'approved', 'decided_at' => now()]);
             AbsenceDay::query()->create(['request_id' => $vacation->id, 'user_id' => $users['p16ca']->id, 'day' => $wednesday, 'halves' => 2]);
+
+            // One bank account with a public example IBAN for the bank pages.
+            app(Accounts::class)->create(['name' => 'E2E account', 'currency' => 'BAM', 'iban' => 'BA39 1290 0794 0102 8494'], $users['bank']);
+
+            // An approved expense in the currency of that account, for the transfer panel (tests/e2e/bank-transfer.spec.ts).
+            $approved = new Expense;
+            $approved->forceFill(['user_id' => $users['payee']->id, 'project_id' => $project->id, 'type' => 'hotel', 'spent_on' => now()->startOfMonth()->subDays(5)->toDateString(), 'description' => 'Two nights', 'amount_minor' => 12000, 'tax_minor' => 0, 'currency' => 'BAM', 'rebillable' => false, 'status' => 'approved', 'decided_by' => $users['bank']->id, 'decided_at' => now(), 'approved_at' => now()])->save();
 
             app(TenantLanguages::class)->copy('en', 'ar', 'العربية', 'rtl', $users['bs']);
         });

@@ -31,7 +31,7 @@ class PortfolioController extends Controller
 
     private const array ROW = [
         'type' => 'object',
-        'required' => ['id', 'number', 'name', 'status', 'company', 'lead', 'health', 'planned_minutes', 'booked_minutes', 'milestone', 'fields'],
+        'required' => ['id', 'number', 'name', 'status', 'company', 'lead', 'planned_minutes', 'booked_minutes', 'milestone', 'fields'],
         'properties' => [
             'id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'name' => ['type' => 'string'], 'status' => ['type' => 'string', 'enum' => Project::STATUSES], 'company' => ['type' => 'string'],
             'lead' => ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]],
@@ -72,7 +72,7 @@ class PortfolioController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'The portfolio: the projects the token user may open in one table, in "groups" (one group without "group"). Query: "status" (all when absent), "group" (customer, lead or status), "sort" (number, name, company, lead, status, health, budget_used, planned, booked, milestone or field.<id> of an own field in the list) with "dir" (asc or desc), and "field[<id>]=<value>" as for the project list. A row has the hours planned (the total planned in its work packages, as on the project page; null without a plan) and booked, the health as on the project page, the lead (the first of several), the next open milestone and the own fields marked "in list" in "fields" by field id. "budget_used", the whole percent of the hour budget of the project that is booked (the hour budget itself is not given out), needs projects.budget.view on the project and is missing without it; the "sum" of a group has it only if every project with a budget in the group is seen. At most "limit" projects, "truncated" says more exist: narrow with filters.',
+        summary: 'The portfolio: the projects the token user may open in one table, in "groups" (one group without "group"). Query: "status" (all when absent), "group" (customer, lead or status), "sort" (number, name, company, lead, status, health, budget_used, planned, booked, milestone or field.<id> of an own field in the list) with "dir" (asc or desc), and "field[<id>]=<value>" as for the project list. A row has the hours planned (the total planned in its work packages, as on the project page; null without a plan) and booked, the health as on the project page (only for those who hold projects.budget.view on the project, as budget_used), the lead (the first of several), the next open milestone and the own fields marked "in list" in "fields" by field id. "budget_used", the whole percent of the hour budget of the project that is booked (the hour budget itself is not given out), needs projects.budget.view on the project and is missing without it; the "sum" of a group has it only if every project with a budget in the group is seen. At most "limit" projects, "truncated" says more exist: narrow with filters.',
         scope: 'projects:read',
         response: self::SCHEMA,
         tag: 'projects',

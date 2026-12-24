@@ -44,7 +44,7 @@ beforeEach(function () {
     app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
     $this->controller = iaUser('controller');
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], iaUser('admin'));
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], iaUser('admin'));
     app()->forgetScopedInstances();
     $this->company = iaCompany();
 });
@@ -486,4 +486,31 @@ it('keeps the reference or address that is not sent over the API, also when it c
     $read();
     iaApi($write)->putJson($url, ['po_number' => 'PO-2'])->assertUnprocessable();
     expect($draft->refresh()->po_number)->toBe('PO-OTHER');
+});
+
+// S-1703: the preview of unsaved changes over the API, for who may change the draft.
+it('previews unsaved changes over the API with the write scope, storing nothing', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('2', '100')]];
+
+    iaApi(iaToken($this->controller, ['invoices:read']))->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertForbidden();
+    iaApi(iaToken(iaUser('employee'), ['invoices:write']))->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertForbidden();
+    $write = iaToken($this->controller, ['invoices:write']);
+    $audits = AuditEntry::query()->count();
+    $response = iaApi($write)->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(AuditEntry::query()->count())->toBe($audits)
+        ->and($draft->refresh()->net_minor)->toBe(10000);
+
+    iaIssue($draft);
+    $this->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
+});
+
+it('sets the payment term of a draft over the API', function () {
+    $draft = iaDraft([iaLine('1', '1')]);
+    $write = iaToken($this->controller, ['invoices:write']);
+
+    iaApi($write)->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 21])->assertOk()->assertJsonPath('payment_days', 21);
+    $this->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 366])->assertUnprocessable()->assertJsonValidationErrors('payment_days');
 });

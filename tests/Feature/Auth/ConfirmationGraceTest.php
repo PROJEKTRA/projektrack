@@ -1,0 +1,445 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Auth\Confirmation;
+use App\Auth\Oidc\IdentityProvider;
+use App\Auth\TwoFactor\RecoveryCodes;
+use App\Authorization\RoleManager;
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\AuditEntry;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Support\PublicAddress;
+use Illuminate\Routing\Route as RouteDefinition;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+
+/*
+ * S-1712: one re-confirmation unlocks the protected areas for a grace period; sensitive
+ * actions ask every time.
+ */
+
+beforeEach(function () {
+    // Confirm like a person here: nothing is answered for the tests.
+    $this->answersConfirmations = false;
+    Notification::fake();
+    $this->travelTo('2026-12-01 09:00:00');
+    $this->admin = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($this->admin, Role::query()->where('key', 'admin')->firstOrFail());
+    $this->codes = app(RecoveryCodes::class)->issue($this->admin);
+    $this->actingAs($this->admin);
+});
+
+/** Confirms with the next recovery code, as the person on the confirmation page does. */
+function confirmAsPerson(): TestResponse
+{
+    $codes = test()->codes;
+    $code = array_shift($codes);
+    test()->codes = $codes;
+
+    return test()->post(route('password.confirm.store'), ['password' => $code])->assertSessionHasNoErrors();
+}
+
+/** @param array<string, mixed> $changes */
+function inviteInput(array $changes = []): array
+{
+    return [...['name' => 'New Person', 'email' => 'new@example.test', 'roles' => [Role::query()->where('key', 'employee')->firstOrFail()->id]], ...$changes];
+}
+
+/** @return array<string, mixed> */
+function coreSettings(?int $minutes): array
+{
+    return [...app(Settings::class)->values('core'), 'confirmation_minutes' => $minutes];
+}
+
+describe('the grace period', function () {
+    it('opens every protected area with one confirmation and refuses a stale one', function () {
+        $this->get('/admin/settings')->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->get('/admin/settings')->assertOk();
+        $this->get('/admin/users')->assertOk();
+
+        $this->travel(16)->minutes();
+        $this->get('/admin/users')->assertRedirect(route('password.confirm'));
+    });
+
+    it('starts again with each protected action, but never lasts longer than an hour after the confirmation', function () {
+        confirmAsPerson();
+
+        foreach (['/admin/settings', '/admin/users', '/admin/settings', '/admin/users', '/admin/settings'] as $area) {
+            $this->travel(11)->minutes();
+            $this->get($area)->assertOk();
+        }
+        // 59 minutes after the confirmation, then 61.
+        $this->travel(4)->minutes();
+        $this->get('/admin/users')->assertOk();
+        $this->travel(2)->minutes();
+        $this->get('/admin/users')->assertRedirect(route('password.confirm'));
+    });
+
+    it('is not stretched by pages that are not protected', function () {
+        confirmAsPerson();
+        $this->travel(10)->minutes();
+        $this->get('/dashboard')->assertOk();
+        $this->travel(6)->minutes();
+        $this->get('/admin/settings')->assertRedirect(route('password.confirm'));
+    });
+
+    it('keeps the fixed window for two-factor sign-in', function () {
+        confirmAsPerson();
+        $this->travel(10)->minutes();
+        $this->get('/admin/settings')->assertOk();
+        $this->travel(6)->minutes();
+
+        $this->post('/user/two-factor-recovery-codes')->assertRedirect(route('password.confirm'));
+    });
+
+    it('keeps a window the operator shortened', function () {
+        config(['auth.password_timeout' => 300]);
+        confirmAsPerson();
+        $this->travel(6)->minutes();
+        $this->get('/admin/settings')->assertRedirect(route('password.confirm'));
+    });
+});
+
+describe('the period of the company', function () {
+    it('accepts 5 to 60 minutes only', function (int $minutes) {
+        expect(fn () => app(Settings::class)->save('core', coreSettings($minutes), $this->admin))->toThrow(ValidationException::class);
+    })->with([0, 4, 61, 1440]);
+
+    it('uses what the administrator set', function (int $minutes) {
+        app(Settings::class)->save('core', coreSettings($minutes), $this->admin);
+        confirmAsPerson();
+
+        $this->travel($minutes)->minutes();
+        $this->get('/admin/settings')->assertOk();
+        $this->travel($minutes + 1)->minutes();
+        $this->get('/admin/settings')->assertRedirect(route('password.confirm'));
+    })->with([5, 30]);
+
+    it('asks again before the period becomes longer, not before it becomes shorter', function () {
+        confirmAsPerson();
+        $this->put('/admin/settings/core', coreSettings(30))->assertRedirect(route('password.confirm'));
+        expect(app(Settings::class)->get('core.confirmation_minutes'))->toBeNull();
+
+        confirmAsPerson();
+        $this->put('/admin/settings/core', coreSettings(30))->assertSessionHasNoErrors();
+        expect(app(Settings::class)->get('core.confirmation_minutes'))->toBe(30);
+
+        $this->put('/admin/settings/core', coreSettings(10))->assertSessionHasNoErrors();
+        expect(app(Settings::class)->get('core.confirmation_minutes'))->toBe(10);
+    });
+});
+
+describe('sensitive actions', function () {
+    it('asks although the person confirmed a minute ago, and every time', function () {
+        confirmAsPerson();
+        $this->travel(1)->minutes();
+        $this->get('/admin/users')->assertOk();
+
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeFalse();
+
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors()->assertRedirect();
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeTrue();
+
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'second@example.test')->exists())->toBeFalse();
+    });
+
+    it('asks on the page itself inside an open period, so what was typed stays', function () {
+        confirmAsPerson();
+
+        $this->from('/admin/users')->withHeader('X-Inertia', 'true')->post('/admin/users', inviteInput())
+            ->assertRedirect('/admin/users')->assertSessionHasErrors('confirmation');
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeFalse();
+    });
+
+    it('lets an action that validation refused be corrected without another code', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+
+        $this->post('/admin/users', inviteInput(['roles' => []]))->assertSessionHasErrors('roles');
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeTrue();
+    });
+
+    it('gives the ticket for what was asked only', function () {
+        $other = User::factory()->create();
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+
+        $this->delete("/admin/users/{$other->id}")->assertRedirect(route('password.confirm'));
+        expect(User::query()->whereKey($other->id)->exists())->toBeTrue();
+    });
+
+    it('gives the ticket for five minutes only', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->travel(6)->minutes();
+
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeFalse();
+    });
+
+    it('asks for a new API token, and leaves the code of a token that may issue to its form', function () {
+        app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+        foreach (['crm', 'projects', 'rates', 'timesheets', 'service_reports', 'invoices'] as $module) {
+            app(TenantModules::class)->enable($module);
+        }
+        app()->forgetScopedInstances();
+        confirmAsPerson();
+
+        $this->post('/settings/api-tokens', ['name' => 'Export', 'scopes' => ['core:read'], 'days' => 30])->assertRedirect(route('password.confirm'));
+        // The form of such a token has a code field of its own (BL-076): no second question before it.
+        $this->post('/settings/api-tokens', ['name' => 'Issue', 'scopes' => ['invoices:issue'], 'days' => 30])->assertSessionHasErrors('code');
+
+        // What was confirmed for the token that may issue does not make an ordinary one without asking.
+        $this->travel(16)->minutes();
+        $this->post('/settings/api-tokens', ['name' => 'Issue', 'scopes' => ['invoices:issue'], 'days' => 30])->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/settings/api-tokens', ['name' => 'Export', 'scopes' => ['core:read'], 'days' => 30])->assertRedirect(route('password.confirm'));
+    });
+});
+
+describe('the bank account of the company', function () {
+    beforeEach(function () {
+        foreach (['crm', 'projects', 'rates', 'timesheets', 'service_reports', 'invoices'] as $module) {
+            app(TenantModules::class)->enable($module);
+        }
+        app()->forgetScopedInstances();
+        app(Settings::class)->save('invoices', [...app(Settings::class)->values('invoices'), 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX'], $this->admin);
+    });
+
+    it('asks again before the bank details change, also when one is left out', function (string $name, mixed $value) {
+        confirmAsPerson();
+        $before = app(Settings::class)->get("invoices.{$name}");
+        $input = [...app(Settings::class)->values('invoices'), $name => $value];
+        if ($value === false) {
+            unset($input[$name]);
+        }
+
+        $this->put('/admin/settings/invoices', $input)->assertRedirect(route('password.confirm'));
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get("invoices.{$name}"))->toBe($before);
+
+        confirmAsPerson();
+        $this->put('/admin/settings/invoices', $input)->assertSessionHasNoErrors();
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get("invoices.{$name}"))->toBe($value === false ? null : $value);
+    })->with([
+        'another IBAN' => ['iban', 'DE02 1203 0000 0000 2020 51'],
+        'another BIC' => ['bic', 'BYLADEM1001'],
+        'another bank' => ['bank', 'Other Bank'],
+        'an emptied IBAN' => ['iban', null],
+        'an omitted IBAN' => ['iban', false],
+        'an omitted BIC' => ['bic', false],
+        'an omitted bank' => ['bank', false],
+    ]);
+
+    it('leaves no ticket behind when the request it asked for needs none (S-1712, retest)', function () {
+        $input = app(Settings::class)->values('invoices');
+        $this->put('/admin/settings/invoices', [...$input, 'contact_name' => 'Test Contact'])->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->put('/admin/settings/invoices', [...$input, 'contact_name' => 'Test Contact'])->assertSessionHasNoErrors();
+
+        $this->put('/admin/settings/invoices', [...$input, 'iban' => 'DE02 1203 0000 0000 2020 51'])->assertRedirect(route('password.confirm'));
+    });
+
+    // A save from a page asks on the page itself, also after the period: what was typed stays (S-1712).
+    it('asks a save from a page on the page, not on another one', function () {
+        $input = [...app(Settings::class)->values('invoices'), 'contact_name' => 'Test Contact'];
+        $save = fn () => $this->from('/invoices/design')->put('/admin/settings/invoices', $input, ['X-Inertia' => 'true']);
+
+        $save()->assertRedirect('/invoices/design')->assertSessionHasErrors('confirmation');
+        // The page it goes back to renders, and names no sensitive action: its answer opens the area only.
+        $this->get('/dashboard')->assertOk();
+        $save()->assertSessionHasErrors(['confirmation_for' => 'area']);
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('invoices.contact_name'))->not->toBe('Test Contact');
+
+        confirmAsPerson();
+        $save()->assertSessionHasNoErrors();
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('invoices.contact_name'))->toBe('Test Contact');
+    });
+
+    it('does not ask when the bank details stay as they are', function () {
+        confirmAsPerson();
+
+        $this->put('/admin/settings/invoices', [...app(Settings::class)->values('invoices'), 'contact_name' => 'Test Contact'])->assertSessionHasNoErrors()->assertRedirect();
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('invoices.contact_name'))->toBe('Test Contact');
+    });
+
+    it('has no route of the API that writes settings', function () {
+        $writing = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/v1/settings') && array_diff($route->methods(), ['GET', 'HEAD']) !== []);
+
+        expect($writing->all())->toBe([]);
+    });
+});
+
+it('gives the session a new id with each confirmation and keeps what it holds', function () {
+    $this->withSession(['kept' => 'yes'])->get('/dashboard')->assertOk();
+    [$id, $token] = [session()->getId(), session()->token()];
+
+    $this->withCookie(config()->string('session.cookie'), $id);
+    confirmAsPerson();
+
+    expect(session()->getId())->not->toBe($id)
+        ->and(session()->getHandler()->read($id))->toBeEmpty()
+        ->and(session()->token())->toBe($token)
+        ->and(session('kept'))->toBe('yes');
+    $this->get('/admin/users')->assertOk();
+});
+
+describe('a period left out', function () {
+    it('counts as the default, so a shorter one is not made longer without asking', function (bool $omitted) {
+        app(Settings::class)->save('core', coreSettings(5), $this->admin);
+        confirmAsPerson();
+        $input = coreSettings(null);
+        if ($omitted) {
+            unset($input['confirmation_minutes']);
+        }
+
+        $this->put('/admin/settings/core', $input)->assertRedirect(route('password.confirm'));
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('core.confirmation_minutes'))->toBe(5);
+    })->with(['emptied' => false, 'omitted' => true]);
+});
+
+describe('a ticket', function () {
+    it('is not used a second time by a request that read the session before it was spent', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $ticket = session('auth.confirm_ticket');
+
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        $this->withSession(['auth.confirm_ticket' => $ticket]);
+
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'second@example.test')->exists())->toBeFalse();
+    });
+
+    it('goes to one of two requests that both found it waiting', function () {
+        $confirmation = app(Confirmation::class);
+        [$first, $second] = [new Store('a', new ArraySessionHandler(120)), new Store('b', new ArraySessionHandler(120))];
+        $first->put(Confirmation::CONFIRMED, now()->getTimestamp());
+        $confirmation->grant($first, 'users');
+        $second->put($first->all());
+
+        expect($confirmation->isFresh($first, 'users'))->toBeTrue()->and($confirmation->isFresh($second, 'users'))->toBeTrue();
+        expect($confirmation->spend($first))->not->toBeNull()->and($confirmation->spend($second))->toBeNull();
+    });
+
+    it('is granted only if the dialog names what was asked', function () {
+        $other = User::factory()->create();
+        confirmAsPerson();
+        $ask = fn () => $this->from('/admin/users')->withHeader('X-Inertia', 'true')->post('/admin/users', inviteInput());
+        $ask()->assertSessionHasErrors(['confirmation', 'confirmation_for']);
+        expect(session('errors')->first('confirmation_for'))->toBe('users');
+
+        // A second tab asks for something else before the first dialog is answered.
+        $this->from('/admin/users')->withHeader('X-Inertia', 'true')->delete("/admin/users/{$other->id}")->assertSessionHasErrors('confirmation');
+        $this->post(route('password.confirm.store'), ['password' => $this->codes[1], 'subject' => 'users'])->assertSessionHasNoErrors();
+        expect(session()->has('auth.confirm_ticket'))->toBeFalse();
+        $this->delete("/admin/users/{$other->id}");
+        expect(User::query()->whereKey($other->id)->exists())->toBeTrue();
+
+        $ask();
+        $this->post(route('password.confirm.store'), ['password' => $this->codes[2], 'subject' => 'users'])->assertSessionHasNoErrors();
+        $ask();
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeTrue();
+    });
+
+    it('is needed to link a sign-in account, and is used up by it', function () {
+        $this->app->instance(PublicAddress::class, new class extends PublicAddress
+        {
+            protected function addresses(string $host): array
+            {
+                return ['93.184.215.14'];
+            }
+        });
+        $issuer = 'https://login.example.com/tenant';
+        Http::preventStrayRequests();
+        Http::fake([$issuer.'/.well-known/openid-configuration' => Http::response(['issuer' => $issuer, 'authorization_endpoint' => $issuer.'/authorize', 'token_endpoint' => $issuer.'/token'])]);
+        $provider = IdentityProvider::query()->create(['name' => 'Directory', 'issuer' => $issuer, 'client_id' => 'client-1', 'client_secret' => 'top secret']);
+        $url = "/settings/accounts/{$provider->id}/connect";
+        confirmAsPerson();
+
+        $this->get($url)->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        // The confirmation page follows with the request of the application: the browser itself leaves then.
+        $version = (string) app(HandleInertiaRequests::class)->version(request());
+        $answer = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->get($url)->assertStatus(409);
+        expect((string) $answer->headers->get('X-Inertia-Location'))->toStartWith($issuer.'/authorize?');
+
+        $this->flushHeaders()->get($url)->assertRedirect(route('password.confirm'));
+    });
+});
+
+it('records each confirmation and each grace period, never what was typed', function () {
+    $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasErrors('password');
+    expect(AuditEntry::query()->whereIn('action', ['auth.identity_confirmed', 'auth.grace_opened'])->count())->toBe(0);
+
+    $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+    confirmAsPerson();
+
+    $confirmed = AuditEntry::query()->where('action', 'auth.identity_confirmed')->sole();
+    $grace = AuditEntry::query()->where('action', 'auth.grace_opened')->sole();
+    expect($confirmed->contextData())->toEqual(['method' => 'recovery_code'])
+        ->and($confirmed->actor_id)->toBe($this->admin->id)
+        ->and($grace->contextData())->toEqual(['minutes' => 15, 'at_most_minutes' => 60, 'for' => 'users']);
+});
+
+it('marks exactly these routes as sensitive, and no route of the API', function () {
+    $sensitive = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RouteDefinition $route): bool => collect($route->gatherMiddleware())->contains(fn (mixed $m): bool => is_string($m) && str_starts_with($m, 'sensitive:')))
+        ->map(fn (RouteDefinition $route): string => (string) $route->getName())
+        ->sort()->values()->all();
+
+    $expected = [
+        'admin.data_reset.preview', 'admin.data_reset.show',
+        'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
+        'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
+        'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update',
+        'admin.settings.update',
+        'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.password_link', 'admin.users.reactivate',
+        'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
+        'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update',
+        'api-tokens.store',
+        'automation_pro.connections.destroy', 'automation_pro.connections.store',
+        'crm.companies.prospect.destroy',
+        'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save',
+        'expenses.payee.forget', 'expenses.payee.save',
+        'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
+        'sso.connect',
+        'users.two-factor.reset',
+    ];
+    sort($expected);
+
+    expect($sensitive)->toBe($expected);
+});
+
+it('leaves what apps may do over the API as it was', function (string $name, bool $needsPerson) {
+    $route = Route::getRoutes()->getByName($name);
+
+    expect($route)->not->toBeNull()->and(GuardApiRequest::needsPerson($route))->toBe($needsPerson);
+})->with([
+    ['api.v1.invoices.finalize', true],
+    ['api.v1.automation_pro.connections.store', false],
+    ['api.v1.crm.companies.prospect.destroy', false],
+]);

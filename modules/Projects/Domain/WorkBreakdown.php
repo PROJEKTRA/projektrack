@@ -11,8 +11,10 @@ use App\Support\Lists;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\PackageReferences;
 use Modules\Projects\Contracts\PackageUse;
+use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
  * The tree of work packages of one project: order, nesting and numbering. The
@@ -133,6 +135,7 @@ final class WorkBreakdown
 
             try {
                 WorkPackageAssignee::query()->whereIn('work_package_id', $ids)->delete();
+                WorkPackageRole::query()->whereIn('work_package_id', $ids)->delete();
                 // The packages below first: a parent is only removed once its children are gone.
                 foreach ($batch->reverse() as $package) {
                     $package->delete();
@@ -181,13 +184,14 @@ final class WorkBreakdown
      * project. Returns the names of what changed: owner_id, assignee_ids.
      *
      * @param  list<string>  $assigneeIds
+     * @param  list<string>|null  $roleIds  work roles of the package (S-1710); null leaves them as they are
      * @return list<string>
      *
      * @throws ValidationException
      */
-    public function people(WorkPackage $package, ?string $ownerId, array $assigneeIds): array
+    public function people(WorkPackage $package, ?string $ownerId, array $assigneeIds, ?array $roleIds = null): array
     {
-        return DB::transaction(function () use ($package, $ownerId, $assigneeIds): array {
+        return DB::transaction(function () use ($package, $ownerId, $assigneeIds, $roleIds): array {
             // One change of the people of a package at a time, and the members as they are under the lock.
             WorkPackage::query()->whereKey($package->id)->lockForUpdate()->firstOrFail();
             $members = app(Memberships::class)->memberIds($package->project_id);
@@ -216,9 +220,49 @@ final class WorkBreakdown
             if ($gone !== [] || $new !== []) {
                 $changed[] = 'assignee_ids';
             }
+            if ($roleIds !== null && $this->setRoles($package, $roleIds)) {
+                $changed[] = 'role_ids';
+            }
 
             return $changed;
         }, 3);
+    }
+
+    /** @return list<string> role ids, in a stable order */
+    public function roleIds(string $packageId): array
+    {
+        return app(ProjectDirectory::class)->packageRoles($packageId);
+    }
+
+    /**
+     * @param  list<string>  $roleIds
+     * @return bool whether the roles changed
+     *
+     * @throws ValidationException a role the rates module does not know
+     */
+    private function setRoles(WorkPackage $package, array $roleIds): bool
+    {
+        $roleIds = array_values(array_unique($roleIds));
+        $known = array_column(app(JobRoleCatalog::class)->options(), 'id');
+        $before = $this->roleIds($package->id);
+        // A role that is already on the package may stay, also one the rates module no longer lists.
+        if (array_diff($roleIds, $known, $before) !== []) {
+            throw ValidationException::withMessages(['role_ids' => __('projects:errors.unknown_role')]);
+        }
+        $gone = array_diff($before, $roleIds);
+        $new = array_values(array_diff($roleIds, $before));
+        // Held until the end, so none of them is deleted while the package takes it (S-1746).
+        if ($new !== [] && count(app(JobRoleCatalog::class)->hold($new)) !== count($new)) {
+            throw ValidationException::withMessages(['role_ids' => __('projects:errors.unknown_role')]);
+        }
+        if ($gone !== []) {
+            WorkPackageRole::query()->where('work_package_id', $package->id)->whereIn('job_role_id', $gone)->delete();
+        }
+        foreach ($new as $id) {
+            WorkPackageRole::query()->create(['work_package_id' => $package->id, 'job_role_id' => $id]);
+        }
+
+        return $gone !== [] || $new !== [];
     }
 
     /** @return list<string> user ids, in a stable order */

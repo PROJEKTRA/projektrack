@@ -33,6 +33,7 @@ use Modules\Work\Domain\IssueCheck;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\IssueFile;
+use Modules\Work\Domain\IssueGuard;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueNotice;
 use Modules\Work\Domain\Issues;
@@ -1123,4 +1124,21 @@ it('checks the right to take a task again on the locked row, when somebody else 
     expect(fn () => $issues->drop($task->id, ['assignee_id' => $this->member->id], null, 'doing', true, null, null, null, $this->member, $recheck))
         ->toThrow(HttpException::class)
         ->and($task->refresh()->only(['status', 'assignee_id']))->toBe(['status' => 'todo', 'assignee_id' => $this->lead->id]);
+});
+
+it('lets the digest ask again whether a person may still open the task of a notice', function () {
+    $issue = workIssue('Secret plan');
+    $guard = app(IssueGuard::class);
+    $notice = new IssueNotice('work.assigned', 'P-00001-1', 'Secret plan', $issue->id, 'Ana', null);
+
+    expect($notice->subject())->toBe(['issues', $issue->id])
+        ->and($guard->subject())->toBe('issues')
+        ->and($guard->mayOpen($this->member, $issue->id))->toBeTrue();
+
+    // Removed from the project after the notice was made.
+    ProjectMember::query()->where('user_id', $this->member->id)->delete();
+    app()->forgetScopedInstances();
+
+    expect(app(IssueGuard::class)->mayOpen($this->member, $issue->id))->toBeFalse()
+        ->and(app(IssueGuard::class)->mayOpen($this->stranger, $issue->id))->toBeFalse();
 });

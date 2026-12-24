@@ -23,17 +23,27 @@ interface InvoiceDrafts
     /**
      * A draft with agreed lines and discounts in the agreed currency, with the
      * reference of what was agreed. Nothing is recalculated but the tax.
+     * Documents made from the same agreement are named beside it: "confirmation" and "delivery" numbers.
      *
      * @param  list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount_ppm: int}>  $lines
+     * @param  array<'confirmation'|'delivery', string>  $documents
      * @return string id of the draft
      */
-    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): string;
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null, array $documents = []): string;
 
     /**
      * The invoice that stands for this one: itself, or the replacement of a
      * corrected one. Null when it was discarded or cancelled without one.
      */
     public function standing(string $invoiceId): ?string;
+
+    /**
+     * Which of these exist and are not cancelled, so that they stand for themselves.
+     *
+     * @param  list<string>  $invoiceIds
+     * @return list<string>
+     */
+    public function live(array $invoiceIds): array;
 
     /** @return list<string> the tax cases of the draft as they would be issued today */
     public function taxCases(string $invoiceId): array;

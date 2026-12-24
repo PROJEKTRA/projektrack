@@ -56,6 +56,12 @@ export type CompanyFormMeta = {
     taxStatuses: string[];
     einvoiceFormats: string[];
     locales: { code: string; name: string }[];
-    defaults: { country: string; currency: string; locale: string };
+    defaults: {
+        country: string;
+        currency: string;
+        locale: string;
+        /** The term of payment a new customer starts with (company setting). */
+        payment_days: number;
+    };
     can: { manage: boolean; create: boolean; contacts: boolean; tax: boolean };
 };

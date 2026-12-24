@@ -38,6 +38,24 @@
             "maxLength": 40,
             "x-label": "invoices:settings.tax_number"
         },
+        "register_number": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 60,
+            "x-label": "invoices:settings.register_number"
+        },
+        "register_court": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.register_court"
+        },
+        "directors": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 191,
+            "x-label": "invoices:settings.directors"
+        },
         "vat_id": {
             "type": ["string", "null"],
             "default": null,
@@ -87,6 +105,19 @@
             "x-label": "invoices:settings.late_fee",
             "x-help": "invoices:settings.late_fee_help"
         },
+        "bank_charges": {
+            "type": ["string", "null"],
+            "default": null,
+            "enum": ["payer", "shared", "payee"],
+            "x-enum-labels": [
+                "invoices:bank_charges.payer",
+                "invoices:bank_charges.shared",
+                "invoices:bank_charges.payee"
+            ],
+            "x-null-label": "invoices:bank_charges.none",
+            "x-label": "invoices:field.bank_charges",
+            "x-help": "invoices:settings.bank_charges_help"
+        },
         "contact": {
             "type": ["string", "null"],
             "default": null,
@@ -127,6 +158,22 @@
             "x-label": "invoices:settings.number_start",
             "x-help": "invoices:settings.number_start_help"
         },
+        "number_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "invoices:settings.number_pattern",
+            "x-help": "invoices:settings.number_pattern_help"
+        },
+        "number_start_year": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 2020,
+            "maximum": 2100,
+            "x-label": "invoices:settings.number_start_year",
+            "x-help": "invoices:settings.number_start_year_help"
+        },
         "cancellation_prefix": {
             "type": ["string", "null"],
             "default": null,
@@ -142,6 +189,14 @@
             "maximum": 999999,
             "x-label": "invoices:settings.cancellation_start",
             "x-help": "invoices:settings.number_start_help"
+        },
+        "cancellation_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "invoices:settings.cancellation_pattern",
+            "x-help": "invoices:settings.number_pattern_help"
         },
         "design": {
             "type": ["string", "null"],

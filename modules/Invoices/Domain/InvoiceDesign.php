@@ -14,6 +14,8 @@ use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use Modules\Invoices\Contracts\DocumentBasis;
 
 /**
  * The look of the invoice document and the own fields of one company (BL-067,
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property array<array-key, mixed> $options
  * @property array<array-key, mixed> $fields
+ * @property array<array-key, mixed>|null $documents own look per document type; a type without one looks like invoices
  */
 #[Fillable(['options', 'fields'])]
 class InvoiceDesign extends Model
@@ -33,11 +36,19 @@ class InvoiceDesign extends Model
     /** The values an option takes besides its default, which is never stored. */
     public const array CHOICES = [
         'font' => ['serif', 'condensed', 'freesans', 'freeserif'],
+        // The code to pay with a phone (S-1745); none unless chosen.
+        'payment_qr' => ['generated', 'own'],
         'size' => ['small', 'large'],
         'logo_position' => ['center', 'end'],
         'logo_size' => ['small', 'large'],
         'address_position' => ['end'],
     ];
+
+    /** The choices another document type may have as its own (S-1704). */
+    public const array OWN = ['color', 'font', 'size', 'logo_position', 'logo_size', 'header_line', 'footer_line'];
+
+    /** The document types besides invoices that can have their own look. */
+    public const array DOCUMENTS = [DocumentBasis::QUOTES, DocumentBasis::REPORTS];
 
     /** Columns of the lines in the default order; only the position may be left out. */
     public const array COLUMNS = ['position', 'description', 'quantity', 'unit_price', 'tax_rate', 'net'];
@@ -47,6 +58,11 @@ class InvoiceDesign extends Model
     public const int MAX_FIELDS = 10;
 
     public const int MAX_TEXT = 1000;
+
+    /** A header or footer text is short, in characters and in lines: the footer has little room on every page. */
+    public const int MAX_LINE = 200;
+
+    public const int MAX_LINES = 4;
 
     /** The design of the current tenant, a fresh one when nothing was chosen yet. */
     public static function current(): self
@@ -59,7 +75,7 @@ class InvoiceDesign extends Model
      * Used for what is stored, what is sealed and what is printed.
      *
      * @param  array<array-key, mixed>  $options
-     * @return array{color?: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, columns?: list<string>, intro?: string, outro?: string}
+     * @return array{color?: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, payment_qr?: string, payment_qr_file?: string, columns?: list<string>, intro?: string, outro?: string, header_line?: string, footer_line?: string}
      */
     public static function clean(array $options): array
     {
@@ -73,6 +89,11 @@ class InvoiceDesign extends Model
                 $clean[$key] = $options[$key];
             }
         }
+        // The uploaded payment code is set by its own action, never by the form.
+        $file = $options['payment_qr_file'] ?? null;
+        if (is_string($file) && Str::isUlid($file)) {
+            $clean['payment_qr_file'] = $file;
+        }
         $columns = self::columns($options['columns'] ?? null);
         if ($columns !== self::COLUMNS) {
             $clean['columns'] = $columns;
@@ -83,8 +104,60 @@ class InvoiceDesign extends Model
                 $clean[$key] = mb_substr($text, 0, self::MAX_TEXT);
             }
         }
+        foreach (['header_line', 'footer_line'] as $key) {
+            // No braces: the PDF library reads {DATE …} and the like in a page footer as commands,
+            // so a sealed document would print differently later.
+            $text = is_string($options[$key] ?? null) ? implode("\n", array_slice(self::lines(str_replace(['{', '}'], '', $options[$key])), 0, self::MAX_LINES)) : '';
+            if ($text !== '') {
+                $clean[$key] = rtrim(mb_substr($text, 0, self::MAX_LINE));
+            }
+        }
 
         return $clean;
+    }
+
+    /**
+     * The lines of a header or footer text, without the empty ones.
+     *
+     * @return list<string>
+     */
+    public static function lines(string $text): array
+    {
+        return array_values(array_filter(array_map(trim(...), preg_split('/\r\n|\r|\n/', $text) ?: []), static fn (string $line): bool => $line !== ''));
+    }
+
+    /**
+     * What a version keeps: the layout and the options, without uploaded files.
+     *
+     * @return array<string, mixed>
+     */
+    public function look(string $layout): array
+    {
+        $options = self::clean($this->options);
+        unset($options['payment_qr_file']);
+
+        return ['layout' => $layout, ...$options];
+    }
+
+    /**
+     * The own choices of a document type, each checked; null when it looks like invoices.
+     *
+     * @return array{color?: string, font?: string, size?: string, logo_position?: string, logo_size?: string, header_line?: string, footer_line?: string}|null
+     */
+    public function own(string $document): ?array
+    {
+        $own = $this->documents[$document] ?? null;
+
+        return is_array($own) ? self::ownOptions($own) : null;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $options
+     * @return array{color?: string, font?: string, size?: string, logo_position?: string, logo_size?: string, header_line?: string, footer_line?: string}
+     */
+    public static function ownOptions(array $options): array
+    {
+        return array_intersect_key(self::clean($options), array_flip(self::OWN));
     }
 
     /**
@@ -177,6 +250,6 @@ class InvoiceDesign extends Model
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'fields' => 'array'];
+        return ['options' => 'array', 'fields' => 'array', 'documents' => 'array'];
     }
 }

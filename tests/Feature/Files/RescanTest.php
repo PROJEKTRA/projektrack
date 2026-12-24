@@ -10,7 +10,10 @@ use App\Files\MalwareScan;
 use App\Files\Rescan;
 use App\Models\AuditEntry;
 use App\Models\StoredFile;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -35,7 +38,7 @@ function unscannedFile(string $name, string $status = 'skipped'): StoredFile
 {
     Storage::disk('local')->put("tenants/t/2026/12/{$name}", 'bytes of '.$name);
 
-    return StoredFile::query()->create(['disk' => 'local', 'storage_key' => "tenants/t/2026/12/{$name}", 'original_name' => "{$name}.pdf", 'mime_type' => 'application/pdf', 'size_bytes' => 10, 'sha256' => str_repeat('a', 64), 'scan_status' => $status, 'context' => 'attachments', 'uploaded_by' => User::factory()->create()->id]);
+    return StoredFile::query()->create(['disk' => 'local', 'storage_key' => "tenants/t/2026/12/{$name}", 'original_name' => "{$name}.pdf", 'mime_type' => 'application/pdf', 'size_bytes' => 10, 'sha256' => hash('sha256', 'bytes of '.$name), 'scan_status' => $status, 'context' => 'attachments', 'uploaded_by' => User::factory()->create()->id]);
 }
 
 beforeEach(fn () => Storage::fake('local'));
@@ -182,4 +185,55 @@ it('does not hand out an infected file', function () {
 
 it('refuses to run without a scanner', function () {
     $this->artisan('projektrack:files:rescan')->expectsOutputToContain('UPLOAD_CLAMD')->assertFailed();
+});
+
+// VS-04: a locked file can be unlocked, but only by a clean verdict of today.
+it('lists locked files without their names and unlocks one only when the scanner now finds it clean', function () {
+    $bad = unscannedFile('secret-name', 'infected');
+
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('stays locked')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected')->and(AuditEntry::query()->where('action', 'files.released')->count())->toBe(0);
+
+    $this->artisan('projektrack:files:locked')->expectsOutputToContain($bad->id)->doesntExpectOutputToContain('secret-name')->assertSuccessful();
+
+    // A daemon that calls everything clean, the test virus too, unlocks nothing.
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0", "PONG\0", "stream: OK\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('stays locked')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected');
+
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0", "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->assertSuccessful();
+    expect($bad->refresh()->scan_status)->toBe('clean')->and(AuditEntry::query()->where('action', 'files.released')->count())->toBe(1);
+});
+
+it('unlocks nothing without a scanner and knows no file that is not locked', function () {
+    $bad = unscannedFile('bad', 'infected');
+    $clean = unscannedFile('clean', 'clean');
+
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('UPLOAD_CLAMD')->assertFailed();
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $clean->id])->expectsOutputToContain('No locked file')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected');
+});
+
+// The bytes on the disk are not the bytes that were locked: a clean verdict says nothing about them.
+it('unlocks nothing when the stored content changed, and keeps the other company as it is', function () {
+    $bad = unscannedFile('bad', 'infected');
+    Storage::disk('local')->put($bad->storage_key, 'other bytes');
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0", "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('stays locked')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected');
+
+    $mine = unscannedFile('mine', 'infected');
+    $first = $this->tenant;
+    $second = Tenant::factory()->create();
+    $theirs = app(TenantContext::class)->run($second, fn (): StoredFile => unscannedFile('theirs', 'infected'));
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0", "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $theirs->id])->assertSuccessful();
+
+    expect(DB::table('files')->where('id', $mine->id)->value('scan_status'))->toBe('infected')
+        ->and(DB::table('files')->where('id', $theirs->id)->value('scan_status'))->toBe('clean')
+        ->and(DB::table('audit_log')->where('action', 'files.released')->pluck('tenant_id')->all())->toBe([$second->id])
+        ->and($second->id)->not->toBe($first->id);
 });

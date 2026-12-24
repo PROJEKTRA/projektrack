@@ -71,6 +71,7 @@ function workPackage(
         percent_complete: 0,
         owner_id: null,
         assignee_ids: [],
+        role_ids: [],
         ...more,
     };
 }
@@ -117,6 +118,7 @@ function page(packages: PackageData[]): VueWrapper {
             roles: [],
             contractTypes: [],
             categories: [],
+            jobRoles: [],
             today: '2026-12-14',
         },
         global: {

@@ -23,7 +23,7 @@ use Modules\Projects\Domain\WorkPackage;
 class ProjectApiController extends Controller
 {
     /** The own fields (BL-052) stand in "fields", by the id of the field; a restricted field only for those who hold projects.budget.view. */
-    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'health', 'booked_minutes'], 'properties' => ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]];
+    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'booked_minutes'], 'properties' => ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]];
 
     #[ApiOperation(
         summary: 'Projects the token user may open, by name, 50 per page ("page"). The own fields of the company (BL-052) stand in "fields" by field id; "field[<id>]=<value>" keeps the projects with exactly this value. A restricted field needs projects.budget.view for its values and its filter.',
@@ -44,13 +44,14 @@ class ProjectApiController extends Controller
     /** A work package with its owner and assignees (S-0942), user ids of project members. */
     private const array PACKAGE = [
         'type' => 'object',
-        'required' => ['id', 'wbs_code', 'name', 'owner_id', 'assignee_ids'],
+        'required' => ['id', 'wbs_code', 'name', 'owner_id', 'assignee_ids', 'role_ids'],
         'properties' => [
             'id' => ['type' => 'string'],
             'wbs_code' => ['type' => 'string'],
             'name' => ['type' => 'string'],
             'owner_id' => ['type' => ['string', 'null']],
             'assignee_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
+            'role_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
         ],
     ];
 
@@ -68,7 +69,7 @@ class ProjectApiController extends Controller
         'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
     ];
 
-    /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view and the scope invoices:read as well. */
+    /** Totals of a contract (S-0944, S-0945); the hour budget needs projects.budget.view, what was invoiced needs invoices.view and the scope invoices:read as well. */
     private const array CONTRACT = [
         'type' => 'object',
         'required' => ['id', 'number', 'totals'],
@@ -77,7 +78,7 @@ class ProjectApiController extends Controller
             'number' => ['type' => 'string'],
             'totals' => [
                 'type' => 'object',
-                'required' => ['approved_minutes', 'billable_minutes', 'budget_minutes', 'remaining_minutes'],
+                'required' => ['approved_minutes', 'billable_minutes'],
                 'properties' => [
                     'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
@@ -118,26 +119,26 @@ class ProjectApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the owner and the assignees of a work package; each must be a member of the project. A field that is not sent stays as it is. Assignees do not limit booking time.',
+        summary: 'Set the owner and the assignees of a work package; each must be a member of the project. A field that is not sent stays as it is. Assignees do not limit booking time; "role_ids" (work roles of the rates module) do: a package with roles is for people who hold one of them in the project, and for the assignees named.',
         scope: 'projects:write',
         permission: 'projects.wbs.manage,project',
         response: self::PACKAGE,
-        request: ['type' => 'object', 'properties' => ['owner_id' => ['type' => ['string', 'null']], 'assignee_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']]]],
+        request: ['type' => 'object', 'properties' => ['owner_id' => ['type' => ['string', 'null']], 'assignee_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']], 'role_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']]]],
         tag: 'projects',
     )]
     public function people(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit): JsonResponse
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
-        $people = WorkPackageController::people($request, $row) ?? ['owner' => $row->owner_id, 'assignees' => $wbs->assigneeIds($row->id)];
+        $people = WorkPackageController::people($request, $row) ?? ['owner' => $row->owner_id, 'assignees' => $wbs->assigneeIds($row->id), 'roles' => null];
         DB::transaction(function () use ($request, $row, $people, $wbs, $audit): void {
-            $fields = $wbs->people($row, $people['owner'], $people['assignees']);
+            $fields = $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']);
             if ($fields !== []) {
                 $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
             }
         });
 
-        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'owner_id']), 'assignee_ids' => $wbs->assigneeIds($row->id)]);
+        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'owner_id']), 'assignee_ids' => $wbs->assigneeIds($row->id), 'role_ids' => $wbs->roleIds($row->id)]);
     }
 
     #[ApiOperation(

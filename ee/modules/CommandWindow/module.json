@@ -1,0 +1,18 @@
+{
+    "key": "command_window",
+    "name_string": "command_window:module_name",
+    "description_string": "command_window:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "business",
+    "vendor": "projektra",
+    "requires": ["core", "ai", "projects"],
+    "optional": ["work", "invoices", "quotes"],
+    "permissions": [],
+    "api_scopes": [
+        {
+            "scope": "command_window:write",
+            "label_string": "command_window:scopes.write"
+        }
+    ]
+}

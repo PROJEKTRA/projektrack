@@ -109,7 +109,7 @@ function ctTotals(User $user, Contract $contract): array
 
 function ctSeller(): void
 {
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], ctUser('admin'));
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], ctUser('admin'));
     app()->forgetScopedInstances();
 }
 
@@ -163,8 +163,8 @@ it('sums the approved time of a contract, its rounded billable time and the budg
     expect(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30, 'budget_minutes' => 600, 'remaining_minutes' => 578, 'sales_minor' => 5000, 'cost_minor' => 2200])
         ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 60, 'billable_minutes' => 60, 'budget_minutes' => null, 'remaining_minutes' => null, 'sales_minor' => 10000, 'cost_minor' => 6000]);
     $lead = ctTotals($this->lead, $this->contract);
-    expect($lead)->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30, 'remaining_minutes' => 578])
-        ->and($lead)->not->toHaveKeys(['sales_minor', 'cost_minor', 'planned_cost_minor', 'invoiced_minutes', 'not_invoiced_minutes', 'invoiced_sales_minor', 'not_invoiced_sales_minor']);
+    expect($lead)->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30])
+        ->and($lead)->not->toHaveKeys(['budget_minutes', 'remaining_minutes', 'sales_minor', 'cost_minor', 'planned_cost_minor', 'invoiced_minutes', 'not_invoiced_minutes', 'invoiced_sales_minor', 'not_invoiced_sales_minor']);
 });
 
 it('runs the budget of a contract over without hiding it (S-0944)', function () {

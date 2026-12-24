@@ -73,6 +73,7 @@ final class Figures
     public function of(Project $project, iterable $packages, iterable $contracts, User $user): array
     {
         $sees = $this->sees($user, $project->id);
+        $budget = $user->can('projects.budget.view', $project);
         $time = $this->minutes->byWorkPackage($project->id);
         $values = $sees['sales'] || $sees['cost'] ? $this->values->byWorkPackage($project->id, $project->currency) : [];
         $billed = $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : [];
@@ -145,8 +146,8 @@ final class Figures
             $totals[$contract->id] = [
                 'approved_minutes' => $approved,
                 'billable_minutes' => $billable,
-                'budget_minutes' => $contract->budget_minutes,
-                'remaining_minutes' => $contract->budget_minutes === null ? null : $contract->budget_minutes - $approved,
+                // The hour budget only for those who may see the budget of the project (BL-124).
+                ...($budget ? ['budget_minutes' => $contract->budget_minutes, 'remaining_minutes' => $contract->budget_minutes === null ? null : $contract->budget_minutes - $approved] : []),
                 ...($sees['invoices'] ? ['invoiced_minutes' => $sum['invoiced_minutes'], 'not_invoiced_minutes' => $billable - $sum['invoiced_minutes']] : []),
                 ...($sees['sales'] ? ['sales_minor' => $sales, 'without_sales' => $sum['without_sales'] ?? 0] : []),
                 ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor'], 'invoiced_without_sales' => $sum['invoiced_without_sales']] : []),

@@ -23,6 +23,7 @@
         "laravel/sanctum": "4.5.0",
         "laravel/tinker": "^3.1",
         "laravel/wayfinder": "^0.1.23",
+        "bacon/bacon-qr-code": "^3.1",
         "mpdf/mpdf": "^8.3",
         "phpoffice/phpspreadsheet": "^5.12",
         "phpoffice/phpword": "^1.4"

@@ -55,12 +55,14 @@ class StatusReportController extends Controller
         $user = $this->currentUser($request);
         $send = $user->can('projects.reports.send', $model);
         $manage = $user->can('projects.reports.manage', $model);
+        $budget = $user->can('projects.budget.view', $model);
         $rows = $reports->rows($model);
+        $rows = $budget ? $rows : array_map(StatusReports::withoutBudget(...), $rows);
 
         return Inertia::render('Projects::StatusReports', [
             'project' => $model->only(['id', 'name', 'number']),
             'reports' => $rows,
-            'can' => ['manage' => $manage, 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send],
+            'can' => ['manage' => $manage, 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send, 'budget' => $budget],
             // Whether a draft can get a suggestion of text: only whoever edits drafts, and only when there is one.
             'ai' => $manage && array_filter($rows, fn (array $r): bool => $r['status'] === 'draft') !== [] && $gateway->available($user, StatusReportDraft::USE),
             // Addresses of people: only for whoever may mail an approved report to them.
@@ -163,7 +165,8 @@ class StatusReportController extends Controller
         $values = $request->validate([
             'period_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.self::FIRST_DAY, 'before_or_equal:'.self::LAST_DAY],
             'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from', 'after_or_equal:'.self::FIRST_DAY, 'before_or_equal:'.self::LAST_DAY],
-            'health' => ['nullable', Rule::in(StatusReport::HEALTH)],
+            // Without the permission the health is chosen: the one of the project would tell the budget (BL-124).
+            'health' => [$user->can('projects.budget.view', Project::query()->findOrFail($project)) ? 'nullable' : 'required', Rule::in(StatusReport::HEALTH)],
             ...self::TEXTS,
         ]);
 

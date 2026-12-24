@@ -1,0 +1,60 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Upload } from '@lucide/vue';
+import { ref, useId } from 'vue';
+import InputError from '@/components/InputError.vue';
+
+/*
+ * A large area a file is dropped on or chosen from (S-1742). The server checks the type and size
+ * of what arrives; the help text says both.
+ */
+defineProps<{
+    name: string;
+    label: string;
+    help: string;
+    accept: string;
+    error?: string;
+}>();
+
+const file = defineModel<File | null>({ required: true });
+const id = useId();
+const over = ref(false);
+
+function take(files: FileList | File[] | null | undefined): void {
+    file.value = files?.[0] ?? null;
+}
+</script>
+
+<template>
+    <div class="grid content-start gap-1.5">
+        <label
+            :for="id"
+            class="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-4 text-center text-sm ring-ring transition-colors focus-within:ring-2 hover:bg-accent"
+            :class="over ? 'border-primary bg-accent' : 'border-input'"
+            data-test="file-drop"
+            @dragover.prevent="over = true"
+            @dragleave="over = false"
+            @drop.prevent="
+                over = false;
+                take($event.dataTransfer?.files);
+            "
+        >
+            <Upload class="size-6 text-muted-foreground" aria-hidden="true" />
+            <span class="font-medium">{{ label }}</span>
+            <bdi v-if="file" data-test="file-name">{{ file.name }}</bdi>
+            <span class="text-muted-foreground">{{ help }}</span>
+            <input
+                :id="id"
+                type="file"
+                :name="name"
+                :accept="accept"
+                class="sr-only"
+                @change="take(($event.target as HTMLInputElement).files)"
+            />
+        </label>
+        <InputError :message="error" />
+    </div>
+</template>

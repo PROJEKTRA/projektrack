@@ -29,7 +29,7 @@ final class Seller
         private readonly Brand $brand,
     ) {}
 
-    /** @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
+    /** @return array{register_number?: string, register_court?: string, directors?: string, name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
     public function data(): array
     {
         $get = function (string $key): string {
@@ -38,23 +38,57 @@ final class Seller
             return is_string($value) ? trim($value) : '';
         };
 
+        // Register data and directors are part of the sealed seller only when filled in: documents of a seller without them stay as they were.
+        $legal = array_filter(['register_number' => $get('register_number'), 'register_court' => $get('register_court'), 'directors' => $get('directors')], fn (string $value): bool => $value !== '');
+
         return [
             'name' => $get('legal_name'), 'street' => $get('street'), 'postal_code' => $get('postal_code'), 'city' => $get('city'), 'region' => $get('region'), 'country' => $this->tenant->current()->country_code,
             'tax_number' => $get('tax_number'), 'vat_id' => $get('vat_id'), 'vat_status' => $get('vat_status'), 'bank' => $get('bank'), 'iban' => $get('iban'), 'bic' => $get('bic'), 'contact' => $get('contact'), 'contact_name' => $get('contact_name'), 'contact_phone' => $get('contact_phone'), 'contact_email' => $get('contact_email'),
+            ...$legal,
         ];
+    }
+
+    /**
+     * The register data and the managing directors as lines of the document, in its language: the same words on
+     * invoice, quote and Word file. Empty when the seller filled in none.
+     *
+     * @param  array<array-key, mixed>  $seller
+     * @param  callable(string): string  $t
+     * @return list<string>
+     */
+    public static function registry(array $seller, callable $t): array
+    {
+        $lines = [];
+        foreach (['register_number', 'register_court', 'directors'] as $key) {
+            $value = $seller[$key] ?? null;
+            if (is_string($value) && $value !== '') {
+                $lines[] = $t("invoices:document.{$key}").': '.$value;
+            }
+        }
+
+        return $lines;
     }
 
     /**
      * The look of the document (BL-067): the chosen layout, the color and the
      * other choices of the design, sealed with each invoice. The required
-     * content is the same in every design.
+     * content is the same in every design. For another document type with its own
+     * look (S-1704) those choices replace the ones of invoices; it has no layouts,
+     * so its logo position always applies, as in the custom layout.
      *
-     * @return array{layout: string, accent: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, columns?: list<string>, intro?: string, outro?: string}
+     * @return array{layout: string, accent: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, payment_qr?: string, payment_qr_file?: string, columns?: list<string>, intro?: string, outro?: string, header_line?: string, footer_line?: string}
      */
-    public function design(): array
+    public function design(string $document = 'invoices'): array
     {
         $layout = $this->settings->get('invoices.design');
-        $options = InvoiceDesign::clean(InvoiceDesign::current()->options);
+        $design = InvoiceDesign::current();
+        $options = InvoiceDesign::clean($design->options);
+        if (($own = $design->own($document)) !== null) {
+            // The five choices of InvoiceDesign::OWN.
+            unset($options['color'], $options['font'], $options['size'], $options['logo_position'], $options['logo_size']);
+            $options = [...$options, ...$own];
+            $layout = 'custom';
+        }
         $accent = $options['color'] ?? $this->brand->current()['primaryColor'];
         unset($options['color']);
 
@@ -112,6 +146,14 @@ final class Seller
         return $texts;
     }
 
+    /** Who bears the costs of a bank transfer on a new draft; null states nothing (S-1707). */
+    public function bankCharges(): ?string
+    {
+        $value = $this->settings->get('invoices.bank_charges');
+
+        return is_string($value) ? $value : null;
+    }
+
     public function textsConfirmed(): bool
     {
         return $this->settings->get('invoices.legal_texts_confirmed') === true;
@@ -120,14 +162,16 @@ final class Seller
     /**
      * Prefix and first number of a series (BL-031): 'invoice' or 'cancellation' (with credit notes).
      *
-     * @return array{prefix: string, start: int}
+     * @return array{prefix: string, start: int, startYear: int|null, pattern: string|null}
      */
     public function series(string $type): array
     {
         $key = $type === 'invoice' ? 'number' : 'cancellation';
         $prefix = $this->settings->get("invoices.{$key}_prefix");
         $start = $this->settings->get("invoices.{$key}_start");
+        $year = $this->settings->get('invoices.number_start_year');
+        $pattern = $this->settings->get("invoices.{$key}_pattern");
 
-        return ['prefix' => is_string($prefix) && $prefix !== '' ? $prefix : ($type === 'invoice' ? 'INV' : 'CN'), 'start' => is_int($start) && $start > 0 ? $start : 1];
+        return ['prefix' => is_string($prefix) && $prefix !== '' ? $prefix : ($type === 'invoice' ? 'INV' : 'CN'), 'start' => is_int($start) && $start > 0 ? $start : 1, 'startYear' => is_int($year) ? $year : null, 'pattern' => is_string($pattern) && $pattern !== '' ? $pattern : null];
     }
 }

@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -204,6 +205,8 @@ it('refuses a value that does not fit its field', function (string $name, mixed 
     'letters as a number' => ['Hours cap', 'abc'],
     'five decimals' => ['Hours cap', '1.12345'],
     'a number too large' => ['Hours cap', '1234567890123'],
+    'a thousand written with a separator' => ['Hours cap', '1.000'],
+    'a thousand and a half written with a comma' => ['Hours cap', '1,500'],
     'a day that does not exist' => ['Kickoff', '2026-02-30'],
     'a date in words' => ['Kickoff', 'tomorrow'],
     'a choice that is not offered' => ['Region', 'West'],
@@ -228,9 +231,9 @@ it('asks a required field for a new project and whenever it is sent', function (
     $project = pfProject($admin, ['Cost centre' => 'K-1']);
 
     // A change that does not send it leaves it; one that sends it empty is refused.
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => 'North']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => 'North']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe(['Cost centre' => 'K-1', 'Region' => 'North']);
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Cost centre'] => '']]))->assertSessionHasErrors("fields.{$ids['Cost centre']}");
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Cost centre'] => '']]), ['budget_minutes']))->assertSessionHasErrors("fields.{$ids['Cost centre']}");
     expect(pfValues($project)['Cost centre'])->toBe('K-1');
 });
 
@@ -242,15 +245,15 @@ it('saves and audits a change of own fields alone, and clears a value', function
     expect($count())->toBe(1);
 
     // The project itself is as it was: only an own field changes.
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => 'South']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => 'South']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe(['Region' => 'South'])->and($count())->toBe(2)
         ->and(AuditEntry::query()->where('action', 'projects.project.updated')->count())->toBe(0);
 
     // The same value again is no change.
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => 'South']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => 'South']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect($count())->toBe(2);
 
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => '']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => '']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe([])->and($count())->toBe(3)
         ->and(AuditEntry::query()->where('action', 'projects.project.fields_changed')->get()->last()->contextData()['fields'])->toBe(['Region']);
 });
@@ -260,9 +263,9 @@ it('keeps a value that no longer fits until it is changed', function () {
     $project = pfProject(pfUser('admin'), ['Region' => 'South']);
     pfDefine([['id' => $ids['Region'], 'name' => 'Region', 'type' => 'select', 'options' => ['North']]])->assertSessionHasNoErrors();
 
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => 'South']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => 'South']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe(['Region' => 'South']);
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Region'] => 'East']]))->assertSessionHasErrors("fields.{$ids['Region']}");
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Region'] => 'East']]), ['budget_minutes']))->assertSessionHasErrors("fields.{$ids['Region']}");
 });
 
 it('hides a restricted field from those without projects.budget.view, in the pages, the API and the list', function () {
@@ -304,12 +307,12 @@ it('neither takes nor wipes a restricted value from those without the right', fu
     expect(pfValues($made))->toBe(['Region' => 'South']);
 
     // A restricted field answers like one that does not exist.
-    $this->actingAs($lead)->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertSessionHasErrors('fields');
+    $this->actingAs($lead)->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Internal rate'] => '1']]), ['budget_minutes']))->assertSessionHasErrors('fields');
     $this->post('/projects', pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertSessionHasErrors('fields');
-    $this->put("/projects/{$project->id}", pfInput(['name' => 'Renamed', 'fields' => [$ids['Region'] => 'North']]))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['name' => 'Renamed', 'fields' => [$ids['Region'] => 'North']]), ['budget_minutes']))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe(['Internal rate' => '7731.5', 'Region' => 'North']);
     // Not even an empty value gets through.
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '']]))->assertSessionHasErrors('fields');
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$ids['Internal rate'] => '']]), ['budget_minutes']))->assertSessionHasErrors('fields');
     expect(pfValues($project)['Internal rate'])->toBe('7731.5');
 });
 
@@ -379,7 +382,7 @@ it('never shows, matches or takes the fields of another company', function () {
     $this->get("/projects/{$foreignProject->id}")->assertNotFound();
     // The field of the other company is no filter, and no field of ours.
     $this->get("/projects?field[{$foreignField->id}]=hidden")->assertInertia(fn (AssertableInertia $p) => $p->has('projects.data', 1)->where('filters', []));
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$foreignField->id => 'x']]))->assertSessionHasErrors('fields');
+    $this->put("/projects/{$project->id}", Arr::except(pfInput(['fields' => [$foreignField->id => 'x']]), ['budget_minutes']))->assertSessionHasErrors('fields');
     $this->put("/projects/{$foreignProject->id}", pfInput(['fields' => [$ids['Region'] => 'North']]))->assertNotFound();
     // Our definitions neither reach nor remove those of the other company.
     pfDefine([])->assertSessionHasNoErrors();

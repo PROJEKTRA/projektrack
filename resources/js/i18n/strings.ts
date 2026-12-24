@@ -51,7 +51,8 @@ const formatters = new Map<string, IntlMessageFormat>();
 const reported = new Set<string>();
 const RTL_LOCALES = new Set(['ar', 'fa', 'xx-rtl']);
 let loading: Promise<void> | null = null;
-let loadingUrl: string | null = null;
+// Reactive: what was rendered meanwhile follows when loading starts and ends.
+const loadingUrl = shallowRef<string | null>(null);
 let requests = 0;
 
 /** Use a bundle that is already in memory (tests, server-provided data). */
@@ -75,16 +76,16 @@ export function loadStrings(
         // Asked for last: a bundle still on its way must not replace this one.
         requests++;
         loading = null;
-        loadingUrl = null;
+        loadingUrl.value = null;
 
         return Promise.resolve();
     }
 
-    if (loading && loadingUrl === meta.url) {
+    if (loading && loadingUrl.value === meta.url) {
         return loading;
     }
 
-    loadingUrl = meta.url;
+    loadingUrl.value = meta.url;
     // Only the bundle asked for last may win: an older one answering later
     // (the public bundle after sign-in) must not replace it (QA-59).
     const request = ++requests;
@@ -118,7 +119,7 @@ export function loadStrings(
         .finally(() => {
             if (request === requests) {
                 loading = null;
-                loadingUrl = null;
+                loadingUrl.value = null;
             }
         });
 
@@ -194,7 +195,8 @@ function isolate(
 
 /**
  * Resolve and format a string. Never returns the identifier itself: a string
- * that is missing everywhere shows the "text missing" message instead.
+ * that is missing everywhere shows the "text missing" message instead, or
+ * nothing while a newer bundle is on its way.
  */
 export function t(id: string, args: StringArgs = {}): string {
     const current = bundle.value;
@@ -206,6 +208,11 @@ export function t(id: string, args: StringArgs = {}): string {
     const message = current.messages[id];
 
     if (message === undefined) {
+        // Right after sign-in the module texts are still on their way.
+        if (loadingUrl.value) {
+            return '';
+        }
+
         report(id, 'not found in any language of the chain');
 
         return id === MISSING ? '' : t(MISSING);

@@ -6,16 +6,66 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Invoices\Http\AccountingController;
+use Modules\Invoices\Http\CatalogController;
 use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
 use Modules\Invoices\Http\InvoiceDesignController;
 use Modules\Invoices\Http\RecurringInvoiceApiController;
 use Modules\Invoices\Http\RecurringInvoiceController;
 use Modules\Invoices\Http\SalesTaxController;
+use Modules\Invoices\Http\TextBlockController;
+
+// The catalogue of products and services (S-1739).
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view', 'permission:invoices.create'])->prefix('invoices/catalog')->name('invoices.catalog.')->controller(CatalogController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+    Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
+    Route::post('import', 'import')->middleware('throttle:20,1')->name('import');
+    Route::put('{item}', 'update')->whereUlid('item')->middleware('throttle:60,1')->name('update');
+    Route::delete('{item}', 'destroy')->whereUlid('item')->name('destroy');
+    // Stock of an item (S-1741).
+    Route::post('{item}/movements', 'storeMovement')->whereUlid('item')->middleware('throttle:60,1')->name('movements.store');
+});
+
+Route::prefix('api/v1/invoices/catalog')->name('api.v1.invoices.catalog.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->controller(CatalogController::class)
+    ->group(function () {
+        Route::get('/', 'apiIndex')->middleware('scope:invoices:read')->name('index');
+        Route::get('export', 'apiExport')->middleware(['scope:invoices:read', 'throttle:10,1'])->name('export');
+        Route::get('{item}/stock', 'apiStock')->whereUlid('item')->middleware(['scope:invoices:read', 'permission:invoices.create'])->name('stock');
+        Route::middleware(['scope:invoices:write', 'permission:invoices.create'])->group(function () {
+            Route::post('/', 'apiStore')->middleware('throttle:60,1')->name('store');
+            Route::post('import', 'apiImport')->middleware('throttle:20,1')->name('import');
+            Route::put('{item}', 'apiUpdate')->whereUlid('item')->middleware('throttle:60,1')->name('update');
+            Route::delete('{item}', 'apiDestroy')->whereUlid('item')->name('destroy');
+            Route::post('{item}/movements', 'apiMove')->whereUlid('item')->middleware('throttle:60,1')->name('movements.store');
+        });
+    });
+
+// Saved texts for drafts (S-1740).
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view', 'permission:invoices.create'])->prefix('invoices/text-blocks')->name('invoices.text_blocks.')->controller(TextBlockController::class)->group(function () {
+    Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+    Route::put('{block}', 'update')->whereUlid('block')->middleware('throttle:30,1')->name('update');
+    Route::delete('{block}', 'destroy')->whereUlid('block')->name('destroy');
+});
+
+Route::prefix('api/v1/invoices/text-blocks')->name('api.v1.invoices.text_blocks.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->controller(TextBlockController::class)
+    ->group(function () {
+        Route::get('/', 'apiIndex')->middleware('scope:invoices:read')->name('index');
+        Route::middleware(['scope:invoices:write', 'permission:invoices.create'])->group(function () {
+            Route::post('/', 'apiStore')->middleware('throttle:30,1')->name('store');
+            Route::put('{block}', 'apiUpdate')->whereUlid('block')->middleware('throttle:30,1')->name('update');
+            Route::delete('{block}', 'apiDestroy')->whereUlid('block')->name('destroy');
+        });
+    });
 
 // Invoices (S-0961 to S-0966).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->controller(InvoiceController::class)->group(function () {
@@ -24,22 +74,26 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
     Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
-    Route::get('design-sample', 'sample')->middleware('throttle:20,1')->name('sample');
+    Route::get('design-sample', 'sample')->middleware(['throttle:20,1', KeepFlash::class])->name('sample');
+    Route::post('design-sample', 'liveSample')->middleware(['permission:core.settings.manage', 'throttle:60,1,invoice-design-preview', KeepFlash::class])->name('live_sample');
     Route::prefix('{invoice}')->whereUlid('invoice')->group(function () {
         Route::get('/', 'show')->name('show');
         Route::put('/', 'update')->middleware('permission:invoices.create')->name('update');
         Route::delete('/', 'discard')->middleware('permission:invoices.create')->name('discard');
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
-        Route::get('draft-preview', 'draftPreview')->middleware(['permission:invoices.create', 'throttle:20,1'])->name('draft_preview');
-        Route::get('confirm', 'confirm')->middleware(RequirePassword::class)->name('confirm');
+        Route::get('draft-preview', 'draftPreview')->middleware(['permission:invoices.create', 'throttle:20,1', KeepFlash::class])->name('draft_preview');
+        // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
+        Route::post('draft-preview', 'livePreview')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview', KeepFlash::class])->name('live_preview');
+        // Issuing, cancelling and correcting ask each time (S-1712); this page asks before the dialog opens.
+        Route::get('confirm', 'confirm')->middleware([RequirePassword::class, 'sensitive:invoices'])->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
-        Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('finalize');
-        Route::post('cancel', 'cancel')->middleware(['permission:invoices.cancel', RequirePassword::class])->name('cancel');
-        Route::post('credit', 'credit')->middleware(['permission:invoices.cancel', RequirePassword::class])->name('credit');
+        Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', RequirePassword::class, 'sensitive:invoices'])->name('finalize');
+        Route::post('cancel', 'cancel')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('cancel');
+        Route::post('credit', 'credit')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('credit');
         Route::post('copy', 'copy')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
         // Cancels and makes a new draft: both rights and a fresh password.
-        Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class])->name('correct');
+        Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class, 'sensitive:invoices'])->name('correct');
         Route::put('currency', 'currency')->middleware('permission:invoices.create')->name('currency');
         Route::post('tax-out', 'taxOut')->middleware('permission:invoices.create')->name('tax_out');
         Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
@@ -53,7 +107,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::post('payments', 'pay')->middleware('permission:invoices.payments.record')->name('pay');
         Route::post('send', 'send')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
         Route::post('deliveries/{delivery}/retry', 'retry')->whereUlid('delivery')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('retry');
-        Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
+        Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class, 'sensitive:invoices'])->name('fiscal');
+        // A draft field asks for no password (S-1712): the issue that seals it does.
+        Route::put('draft-fiscal', 'draftFiscal')->middleware(['permission:invoices.finalize', 'throttle:60,1'])->name('draft_fiscal');
     });
 });
 
@@ -61,6 +117,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view', 'permission:core.settings.manage', RequirePassword::class])->prefix('invoices/design')->name('invoices.design.')->controller(InvoiceDesignController::class)->group(function () {
     Route::get('/', 'edit')->name('edit');
     Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
+    // The picture decides where customers send money: asked every time, as the bank details are (S-1712).
+    Route::post('qr', 'uploadQr')->middleware(['throttle:10,1', 'sensitive:payment_qr'])->name('qr.store');
+    Route::delete('qr', 'removeQr')->middleware('throttle:10,1')->name('qr.destroy');
+    Route::post('default', 'restoreDefault')->middleware('throttle:30,1')->name('default');
+    Route::post('versions/{version}/restore', 'restore')->whereUlid('version')->middleware('throttle:30,1')->name('versions.restore');
 });
 Route::prefix('api/v1/invoices/design')->name('api.v1.invoices.design.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view', 'permission:core.settings.manage'])
@@ -69,6 +130,11 @@ Route::prefix('api/v1/invoices/design')->name('api.v1.invoices.design.')
         Route::get('/', 'apiShow')->middleware('scope:invoices:read')->name('edit');
         // The texts reach every invoice: the scope of the settings, not of writing invoices.
         Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
+        Route::post('qr', 'apiUploadQr')->middleware(['scope:core:admin', 'throttle:10,1'])->name('qr.store');
+        Route::delete('qr', 'apiRemoveQr')->middleware(['scope:core:admin', 'throttle:10,1'])->name('qr.destroy');
+        Route::post('default', 'apiRestoreDefault')->middleware(['scope:core:admin', 'throttle:30,1'])->name('default');
+        Route::post('versions/{version}/restore', 'apiRestore')->whereUlid('version')->middleware(['scope:core:admin', 'throttle:30,1'])->name('versions.restore');
+        Route::post('sample', 'apiSample')->middleware(['scope:invoices:read', 'throttle:60,1,invoice-design-preview'])->name('sample');
     });
 
 // For bookkeeping (PRD-US-03, PRD-US-05) and the rates of US sales tax (PRD-US-02).
@@ -147,6 +213,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
             Route::put('{invoice}', 'update')->whereUlid('invoice')->middleware('permission:invoices.create')->name('update');
             Route::delete('{invoice}', 'discard')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discard');
+            Route::post('{invoice}/draft-preview', 'livePreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview'])->name('live_preview');
             Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');

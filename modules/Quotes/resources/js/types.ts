@@ -9,6 +9,7 @@ export type Role = {
     name: string;
     sales: string | null;
     cost: string | null;
+    retired?: boolean;
 };
 
 /** A line as typed. */
@@ -16,6 +17,8 @@ export type Line = {
     id: string | null;
     kind: string;
     job_role_id: string;
+    /** The catalogue item the line was taken from; empty for a typed line. */
+    catalog_item_id: string | null;
     description: string;
     quantity: string;
     unit: string;
@@ -32,6 +35,7 @@ export type QuoteLine = {
     position: number;
     kind: string;
     job_role_id: string | null;
+    catalog_item_id: string | null;
     description: string;
     quantity: string;
     unit: string;
@@ -70,6 +74,16 @@ export type Version = {
     cost_minor?: number;
     cost_missing?: boolean;
     margin_minor?: number;
+};
+
+/** An item of the catalogue a line can be taken from. */
+export type CatalogChoice = {
+    id: string;
+    name: string;
+    description: string;
+    unit: string;
+    unit_price: string;
+    rate_class: string;
 };
 
 /** A draft to check: without prices, they come from the rates. */

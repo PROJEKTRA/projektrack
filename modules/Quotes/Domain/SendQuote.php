@@ -7,6 +7,7 @@
 
 namespace Modules\Quotes\Domain;
 
+use App\Documents\Numbers;
 use App\I18n\Strings;
 use App\Models\SharedLink;
 use App\Models\Tenant;
@@ -92,7 +93,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 $mail->action($strings->get('quotes:send.open', [], $locale), $made['url']);
             }
             $mail->salutation(is_string($args['seller']) ? $args['seller'] : '')
-                ->attachData(app(QuotePdf::class)->render($content), "{$version->quote->number}-v{$version->version}.pdf", ['mime' => 'application/pdf']);
+                ->attachData(app(QuotePdf::class)->render($content), Numbers::fileName($version->quote->number)."-v{$version->version}.pdf", ['mime' => 'application/pdf']);
             try {
                 Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
             } catch (Throwable $e) {
@@ -115,10 +116,10 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
      *
      * @return array{url: string, link: SharedLink}
      */
-    public static function link(QuoteVersion $version, User $user): array
+    public static function link(QuoteVersion $version, User $user, ?string $recipient = null): array
     {
         $days = (int) ceil(now()->diffInDays($version->valid_until->endOfDay(), true)) + 1;
-        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days);
+        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days, recipient: $recipient);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
     }

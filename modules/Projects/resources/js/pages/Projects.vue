@@ -34,6 +34,18 @@ const props = defineProps<{
     form: ProjectFormMeta;
 }>();
 
+// Health follows from the budget: a column only when it is shown for a project (BL-124).
+const showHealth = computed(() =>
+    props.projects.data.some((p) => p.health !== undefined),
+);
+const headings = computed(() => [
+    'number',
+    'name',
+    'company',
+    'hours',
+    ...(showHealth.value ? ['health'] : []),
+]);
+
 defineOptions({
     layout: () => ({
         breadcrumbs: [
@@ -181,13 +193,7 @@ function applyFilter(): void {
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
-                            v-for="column in [
-                                'number',
-                                'name',
-                                'company',
-                                'hours',
-                                'health',
-                            ]"
+                            v-for="column in headings"
                             :key="column"
                             scope="col"
                             class="px-4 py-2 font-medium"
@@ -256,8 +262,14 @@ function applyFilter(): void {
                                       })
                             }}
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <HealthBadge :health="project.health" />
+                        <td
+                            v-if="showHealth"
+                            class="px-4 py-3 whitespace-nowrap"
+                        >
+                            <HealthBadge
+                                v-if="project.health"
+                                :health="project.health"
+                            />
                         </td>
                         <td
                             v-for="field in columns"

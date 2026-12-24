@@ -93,7 +93,7 @@ final class ProjectExpenses implements BillableExpenses
      *
      * @param  array{country: string, vat_status: string, ...}  $seller
      */
-    private static function refunded(Expense $expense, array $seller): bool
+    public static function refunded(Expense $expense, array $seller): bool
     {
         $bosnia = $seller['country'] === 'BA';
 

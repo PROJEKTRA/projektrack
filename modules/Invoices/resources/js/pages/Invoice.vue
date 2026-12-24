@@ -4,10 +4,13 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ChevronDown, X } from '@lucide/vue';
+import { ChevronDown, Settings2, X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
+import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -28,7 +31,10 @@ import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { rateClasses } from '@/lib/rateClasses';
+import DraftEditor from '../components/DraftEditor.vue';
 import LinesEditor from '../components/LinesEditor.vue';
+import TextBlocks from '../components/TextBlocks.vue';
+import type { Block } from '../components/TextBlocks.vue';
 import type { Line } from '../components/LinesEditor.vue';
 
 type LineRow = {
@@ -90,7 +96,14 @@ type InvoiceData = {
     override_case: string | null;
     seen: string | null;
     currency_fixed: boolean;
+    /** Who bears the costs of the bank transfer (S-1707). */
+    bank_charges?: string | null;
+    /** The currency of the client when a free draft is in another one (S-1705). */
+    client_currency?: string | null;
     po_number: string | null;
+    /** The term of a draft in days, null for the one of the client, and that one. */
+    payment_days?: number | null;
+    client_payment_days?: number | null;
     intro: string | null;
     closing: string | null;
     internal_note: string | null;
@@ -109,6 +122,18 @@ type InvoiceData = {
 const wide = useMediaQuery('(min-width: 640px)');
 
 const props = defineProps<{
+    textBlocks: Block[];
+    catalog: {
+        id: string;
+        name: string;
+        description: string;
+        unit: string;
+        unit_price: string;
+        rate_class: string;
+    }[];
+    textLocale: string;
+    /** The list asked for the mail dialog. */
+    sendDialog?: boolean;
     invoice: InvoiceData;
     today: string;
     currencies: string[];
@@ -147,6 +172,8 @@ const props = defineProps<{
         cancel: boolean;
         pay: boolean;
         override: boolean;
+        /** The numbering formats and the design of the documents. */
+        design?: boolean;
     };
 }>();
 
@@ -185,7 +212,6 @@ const cancelLabel = computed(() =>
 const money = (minor: number) => formatMoney(minor, props.invoice.currency);
 const dialog = ref<
     | ''
-    | 'edit'
     | 'finalize'
     | 'cancel'
     | 'discard'
@@ -206,7 +232,6 @@ const shown = (name: typeof dialog.value) =>
         set: (on) => (dialog.value = on ? name : ''),
     });
 const [
-    editing,
     finalizing,
     cancelling,
     discarding,
@@ -222,7 +247,6 @@ const [
     noteOpen,
 ] = (
     [
-        'edit',
         'finalize',
         'cancel',
         'discard',
@@ -248,6 +272,8 @@ const edit = useForm({
     closing: '',
     discount: '',
     po_number: '',
+    payment_days: '' as string | number,
+    bank_charges: '',
     fiscal_reference: '',
     other_place: false,
     ship_to: {} as ShipTo,
@@ -255,11 +281,38 @@ const edit = useForm({
 });
 const action = useForm({ seen: null as string | null });
 
+const DAY = 86_400_000;
+/** The term of the draft, else of the client. */
+const termDays = computed(() =>
+    edit.payment_days === ''
+        ? (props.invoice.client_payment_days ?? 0)
+        : Number(edit.payment_days),
+);
+/** The due day if it is issued today (the day of issue counts); picking a day sets the number of days. */
+const dueDay = computed({
+    get: (): string | number | null =>
+        // Any whole number, also while a year is being typed, so the field never overwrites itself.
+        Number.isInteger(termDays.value) &&
+        Math.abs(termDays.value) <= 4_000_000
+            ? new Date(Date.parse(props.today) + termDays.value * DAY)
+                  .toISOString()
+                  .slice(0, 10)
+            : '',
+    set: (day) => {
+        edit.payment_days = day
+            ? Math.round(
+                  (Date.parse(String(day)) - Date.parse(props.today)) / DAY,
+              )
+            : '';
+    },
+});
+
 /** Issuing and cancelling ask for the password first, then come back here. */
 function guarded(
     name: 'finalize' | 'cancel' | 'fiscal' | 'credit' | 'correct',
 ): void {
-    if (props.confirmed) {
+    // The number of a draft asks for no password (S-1712): the issue that seals it does.
+    if (props.confirmed || (name === 'fiscal' && isDraft.value)) {
         if (name === 'fiscal') {
             fiscal.fiscal_reference = props.invoice.fiscal_reference ?? '';
         }
@@ -267,6 +320,13 @@ function guarded(
     } else {
         router.visit(InvoiceController.confirm.url(props.invoice.id));
     }
+}
+
+function saveFiscal(): void {
+    const route = isDraft.value
+        ? InvoiceController.draftFiscal
+        : InvoiceController.fiscal;
+    fiscal.put(route.url(props.invoice.id), close);
 }
 
 const pay = useForm({ amount: '', paid_on: props.today, note: '' });
@@ -313,6 +373,17 @@ function openSend(): void {
     });
     send.clearErrors();
     dialog.value = 'send';
+}
+
+// The list asked for the mail dialog (S-1742); the address is cleaned so a reload does not open it again.
+if (props.sendDialog) {
+    openSend();
+    router.replace({
+        url: InvoiceController.show.url(props.invoice.id),
+        props: (current) => ({ ...current, sendDialog: false }),
+        preserveState: true,
+        preserveScroll: true,
+    });
 }
 
 function sendMail(): void {
@@ -371,14 +442,16 @@ function copyInvoice(): void {
     copy.post(InvoiceController.copy.url(props.invoice.id));
 }
 
-function openCurrency(): void {
-    currency.currency = props.invoice.currency;
+function openCurrency(to: string = props.invoice.currency): void {
+    currency.currency = to;
     currency.clearErrors();
     dialog.value = 'currency';
 }
 
 function changeCurrency(): void {
-    currency.put(InvoiceController.currency.url(props.invoice.id), close);
+    if (!props.invoice.currency_fixed) {
+        currency.put(InvoiceController.currency.url(props.invoice.id), close);
+    }
 }
 
 const note = useForm({ internal_note: '' });
@@ -444,6 +517,9 @@ function openEdit(): void {
     edit.closing = props.invoice.closing ?? '';
     edit.discount = percent(props.invoice.discount_ppm);
     edit.po_number = props.invoice.po_number ?? '';
+    // A number, as the number field gives it back: else an unchanged term looks changed.
+    edit.payment_days = props.invoice.payment_days ?? '';
+    edit.bank_charges = props.invoice.bank_charges ?? '';
     edit.fiscal_reference = props.invoice.fiscal_reference ?? '';
     edit.other_place = props.invoice.ship_to !== null;
     edit.ship_to = {
@@ -459,13 +535,32 @@ function openEdit(): void {
         props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
     );
     edit.clearErrors();
-    dialog.value = 'edit';
+    opened = JSON.stringify(edit.data());
+    editing.value = true;
 }
 
-function saveEdit(): void {
-    edit.transform(({ other_place, ...d }) => ({
+/** The editor stands in the page in place of the draft (S-1742). */
+const editing = ref(false);
+/** What the editor held when it was opened, to know whether something was typed. */
+let opened = '';
+const unsaved = (): boolean =>
+    editing.value && JSON.stringify(edit.data()) !== opened;
+const editButton = useTemplateRef<{ $el: HTMLElement }>('editButton');
+
+async function closeEditor(): Promise<void> {
+    editing.value = false;
+    // Back to where the editor was opened.
+    await nextTick();
+    editButton.value?.$el.focus?.();
+}
+
+/** What the editor sends, to save the draft and to preview it. */
+function editorInput({ other_place, ...d }: ReturnType<typeof edit.data>) {
+    return {
         ...d,
         po_number: d.po_number || null,
+        payment_days: d.payment_days === '' ? null : d.payment_days,
+        bank_charges: d.bank_charges || null,
         // Only when it was changed here, so a number entered meanwhile is not overwritten.
         fiscal_reference:
             props.can.finalize &&
@@ -474,14 +569,49 @@ function saveEdit(): void {
                 : undefined,
         ship_to: other_place ? d.ship_to : null,
         values: props.fields.length ? d.values : undefined,
-    })).put(InvoiceController.update.url(props.invoice.id), close);
+    };
+}
+
+const previewInput = computed(() => editorInput(edit.data()));
+
+function saveEdit(then: () => unknown = closeEditor): void {
+    edit.transform(editorInput).put(
+        InvoiceController.update.url(props.invoice.id),
+        {
+            preserveScroll: true,
+            onSuccess: async () => {
+                // The page holds the saved draft only after it was drawn again.
+                await nextTick();
+                then();
+            },
+        },
+    );
+}
+
+/** "Finish" saves what was typed, then issues as the button of the draft does (S-1742). */
+function finishEdit(): void {
+    const issue = () => {
+        // While something is missing, the page of the draft lists it and nothing is asked.
+        if (props.invoice.problems.length > 0) {
+            void closeEditor();
+        } else {
+            editing.value = false;
+            guarded('finalize');
+        }
+    };
+
+    if (unsaved()) {
+        saveEdit(issue);
+    } else {
+        issue();
+    }
 }
 </script>
 
 <template>
     <Head :title="invoice.number ?? $t('invoices:draft')" />
 
-    <div class="space-y-8 px-4 py-6">
+    <div v-if="!(editing && isDraft)" class="space-y-8 px-4 py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <Heading
@@ -495,6 +625,47 @@ function saveEdit(): void {
                 >
                     <bdi>{{ money(invoice.gross_minor) }}</bdi>
                 </p>
+                <!-- The currency of a draft stands beside its amounts, not in a menu (S-1705). -->
+                <div
+                    v-if="isDraft && can.create"
+                    class="mb-2 flex flex-wrap items-center gap-2 text-sm"
+                >
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        data-test="currency"
+                        @click="openCurrency()"
+                        ><bdi
+                            >{{ $t('invoices:field.currency') }}:
+                            {{ invoice.currency }}</bdi
+                        ></Button
+                    >
+                    <template v-if="invoice.client_currency">
+                        <span
+                            id="currency-notice"
+                            role="status"
+                            data-test="currency-notice"
+                            >{{
+                                $t('invoices:currency_client', {
+                                    client: invoice.client_currency,
+                                    draft: invoice.currency,
+                                })
+                            }}</span
+                        >
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            data-test="currency-convert"
+                            aria-describedby="currency-notice"
+                            @click="openCurrency(invoice.client_currency)"
+                            >{{
+                                $t('invoices:currency_convert', {
+                                    client: invoice.client_currency,
+                                })
+                            }}</Button
+                        >
+                    </template>
+                </div>
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                     <Badge variant="secondary">{{
                         $t(`invoices:status.${invoice.status}`)
@@ -557,6 +728,11 @@ function saveEdit(): void {
                     <bdi v-for="f in filledFields" :key="f.label"
                         >{{ f.label }}: {{ f.value }}</bdi
                     >
+                    <bdi v-if="invoice.bank_charges">{{
+                        $t(
+                            `invoices:document.bank_charges.${invoice.bank_charges}`,
+                        )
+                    }}</bdi>
                     <bdi v-if="invoice.po_number"
                         >{{ $t('invoices:document.po_number') }}:
                         {{ invoice.po_number }}</bdi
@@ -604,15 +780,6 @@ function saveEdit(): void {
                                 }}</DropdownMenuItem
                             >
                             <DropdownMenuItem
-                                v-if="can.create && !invoice.currency_fixed"
-                                data-test="currency"
-                                @select="openCurrency"
-                                ><bdi
-                                    >{{ $t('invoices:field.currency') }}:
-                                    {{ invoice.currency }}</bdi
-                                ></DropdownMenuItem
-                            >
-                            <DropdownMenuItem
                                 v-if="can.create && invoice.tax_minor"
                                 data-test="tax-out"
                                 @select="taxOutOpen = true"
@@ -652,25 +819,20 @@ function saveEdit(): void {
                     >
                     <Button
                         v-if="can.create"
+                        ref="editButton"
                         variant="secondary"
                         data-test="edit-invoice"
                         @click="openEdit"
                         >{{ $t('invoices:edit') }}</Button
                     >
                     <!-- The draft as the document it would become, under a mark; nothing is stored. -->
-                    <Button
+                    <PdfPreview
                         v-if="can.create && invoice.gross_minor !== null"
-                        as-child
-                        variant="ghost"
-                        ><a
-                            :href="
-                                InvoiceController.draftPreview.url(invoice.id)
-                            "
-                            target="_blank"
-                            rel="noopener"
-                            data-test="draft-preview"
-                            >{{ $t('invoices:draft.preview') }}</a
-                        ></Button
+                        :url="InvoiceController.draftPreview.url(invoice.id)"
+                        :name="$t('invoices:document.invoice')"
+                        ><Button variant="ghost" data-test="draft-preview">{{
+                            $t('invoices:draft.preview')
+                        }}</Button></PdfPreview
                     >
                     <Button
                         v-if="can.finalize"
@@ -687,6 +849,13 @@ function saveEdit(): void {
                             download
                             >{{ $t('invoices:pdf') }}</a
                         ></Button
+                    >
+                    <PdfPreview
+                        :url="InvoiceController.pdf.url(invoice.id)"
+                        :name="`${$t(`invoices:document.${invoice.kind}`)} ${invoice.number ?? ''}`"
+                        ><Button variant="ghost" data-test="preview">{{
+                            $t('core:preview.open')
+                        }}</Button></PdfPreview
                     >
                     <Button v-if="hasXml" as-child variant="ghost"
                         ><a
@@ -819,7 +988,7 @@ function saveEdit(): void {
         </div>
 
         <div
-            v-if="invoice.warnings?.length"
+            v-if="invoice.warnings?.length || invoice.client_currency"
             class="rounded-lg border p-4 text-sm"
             role="status"
             data-test="warnings"
@@ -827,6 +996,14 @@ function saveEdit(): void {
             <p class="font-medium">{{ $t('invoices:check') }}</p>
             <ul class="list-disc ps-5">
                 <li v-for="w in invoice.warnings" :key="w">{{ w }}</li>
+                <li v-if="invoice.client_currency">
+                    {{
+                        $t('invoices:currency_client', {
+                            client: invoice.client_currency,
+                            draft: invoice.currency,
+                        })
+                    }}
+                </li>
             </ul>
         </div>
 
@@ -1029,152 +1206,270 @@ function saveEdit(): void {
             </ul>
         </section>
     </div>
-
-    <FormDialog
-        v-model:open="editing"
-        :title="$t('invoices:edit')"
-        :save="$t('invoices:save')"
+    <!-- The draft editor: a page of its own, saved in one go (S-1742). -->
+    <DraftEditor
+        v-else
+        :title="$t('invoices:editor.title')"
+        :steps="[$t('invoices:live.edit'), $t('invoices:draft.preview')]"
+        :finish="can.finalize"
         :processing="edit.processing"
-        @submit="saveEdit"
+        :unsaved="unsaved"
+        @save="saveEdit()"
+        @finish="finishEdit"
+        @close="closeEditor"
     >
-        <TextField
-            v-model="edit.service_from"
-            name="service_from"
-            type="date"
-            :label="$t('invoices:field.from')"
-            :errors="editErrors"
-            required
-        />
-        <TextField
-            v-model="edit.service_to"
-            name="service_to"
-            type="date"
-            :label="$t('invoices:field.to')"
-            :errors="editErrors"
-            required
-        />
-        <LinesEditor v-model="edit.lines" :errors="editErrors" />
-        <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
-            {{ $t('invoices:texts.title') }}
-        </h3>
-        <p class="text-xs text-muted-foreground sm:col-span-2">
-            {{ $t('invoices:texts.hint') }}
-        </p>
-        <TextareaField
-            v-model="edit.intro"
-            name="intro"
-            :maxlength="5000"
-            :label="$t('invoices:texts.intro')"
-            :errors="editErrors"
-        />
-        <TextareaField
-            v-model="edit.closing"
-            name="closing"
-            :maxlength="5000"
-            :label="$t('invoices:texts.closing')"
-            :errors="editErrors"
-        />
-        <TextField
-            v-model="edit.discount"
-            name="discount"
-            :label="$t('invoices:field.discount')"
-            :errors="editErrors"
-        />
-        <p class="text-xs text-muted-foreground sm:col-span-2">
-            {{ $t('invoices:discount.hint') }}
-        </p>
-        <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
-            {{ $t('invoices:references.title') }}
-        </h3>
-        <TextField
-            v-model="edit.po_number"
-            name="po_number"
-            :maxlength="60"
-            :label="$t('invoices:document.po_number')"
-            :errors="editErrors"
-        />
-        <TextField
-            v-if="can.finalize"
-            v-model="edit.fiscal_reference"
-            name="fiscal_reference"
-            :maxlength="120"
-            :label="$t('invoices:fiscal')"
-            :errors="editErrors"
-        />
-        <label class="flex items-center gap-2 text-sm sm:col-span-2"
-            ><input v-model="edit.other_place" type="checkbox" />{{
-                $t('invoices:references.other_place')
-            }}</label
-        >
-        <template v-if="edit.other_place">
+        <section class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <h2 class="text-base font-medium sm:col-span-2">
+                {{ $t('invoices:editor.section_recipient') }}
+            </h2>
+            <p class="font-medium sm:col-span-2">
+                <bdi>{{ invoice.company }}</bdi>
+            </p>
             <TextField
-                v-model="edit.ship_to.line1"
-                name="ship_to.line1"
-                :label="$t('crm:field.line1')"
+                v-model="edit.service_from"
+                name="service_from"
+                type="date"
+                :label="$t('invoices:field.from')"
                 :errors="editErrors"
                 required
             />
             <TextField
-                v-model="edit.ship_to.line2"
-                name="ship_to.line2"
-                :label="$t('crm:field.line2')"
-                :errors="editErrors"
-            />
-            <TextField
-                v-model="edit.ship_to.postal_code"
-                name="ship_to.postal_code"
-                :label="$t('crm:field.postal_code')"
-                :errors="editErrors"
-            />
-            <TextField
-                v-model="edit.ship_to.city"
-                name="ship_to.city"
-                :label="$t('crm:field.city')"
+                v-model="edit.service_to"
+                name="service_to"
+                type="date"
+                :label="$t('invoices:field.to')"
                 :errors="editErrors"
                 required
             />
-            <RegionField
-                v-model="edit.ship_to.region"
-                name="ship_to.region"
-                :label="$t('crm:field.region')"
-                :errors="editErrors"
-                :country="edit.ship_to.country_code"
-            />
-            <CountryField
-                v-model="edit.ship_to.country_code"
-                name="ship_to.country_code"
-                :label="$t('crm:field.country')"
+            <TextField
+                v-model="edit.payment_days"
+                name="payment_days"
+                type="number"
+                inputmode="numeric"
+                :label="$t('invoices:field.payment_days')"
                 :errors="editErrors"
             />
-        </template>
-        <template v-if="fields.length">
+            <TextField
+                v-model="dueDay"
+                name="due_date"
+                type="date"
+                :label="$t('invoices:editor.due_date')"
+                :errors="editErrors"
+            />
+            <p class="text-xs text-muted-foreground sm:col-span-2">
+                {{
+                    $t('invoices:editor.payment_days_hint', {
+                        days: invoice.client_payment_days ?? 0,
+                    })
+                }}
+            </p>
+            <!-- The number is given at issue. New tab: what is typed here stays. -->
+            <div
+                class="flex min-h-10 flex-wrap items-center gap-2 text-sm sm:col-span-2"
+                data-test="draft-number"
+            >
+                <span
+                    >{{ $t('invoices:field.number') }}:
+                    <span class="text-muted-foreground">{{
+                        $t('invoices:editor.number_later')
+                    }}</span></span
+                >
+                <template v-if="can.design">
+                    <a
+                        :href="`${SettingsController.index.url()}#settings-invoices`"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex size-10 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                        :aria-label="$t('invoices:editor.number_settings')"
+                        data-test="number-settings"
+                        ><Settings2 class="size-4" aria-hidden="true"
+                    /></a>
+                    <a
+                        :href="InvoiceDesignController.edit.url()"
+                        target="_blank"
+                        rel="noopener"
+                        class="ms-auto inline-flex min-h-10 items-center underline"
+                        data-test="editor-design"
+                        >{{ $t('invoices:design.open') }}</a
+                    >
+                </template>
+            </div>
+        </section>
+        <section class="grid gap-x-6 gap-y-5 border-t pt-6 sm:grid-cols-2">
+            <h2 class="text-base font-medium sm:col-span-2">
+                {{ $t('invoices:editor.section_lines') }}
+            </h2>
+            <LinesEditor
+                v-model="edit.lines"
+                :errors="editErrors"
+                :catalog="catalog"
+            />
+        </section>
+        <section class="grid gap-x-6 gap-y-5 border-t pt-6 sm:grid-cols-2">
+            <h2 class="text-base font-medium sm:col-span-2">
+                {{ $t('invoices:texts.title') }}
+            </h2>
+            <p class="text-xs text-muted-foreground sm:col-span-2">
+                {{ $t('invoices:texts.hint') }}
+            </p>
+            <TextareaField
+                v-model="edit.intro"
+                name="intro"
+                :maxlength="5000"
+                :label="$t('invoices:texts.intro')"
+                :errors="editErrors"
+            />
+            <TextBlocks
+                v-model="edit.intro"
+                :blocks="textBlocks"
+                kind="intro"
+                :locale="textLocale"
+            />
+            <TextareaField
+                v-model="edit.closing"
+                name="closing"
+                :maxlength="5000"
+                :label="$t('invoices:texts.closing')"
+                :errors="editErrors"
+            />
+            <TextBlocks
+                v-model="edit.closing"
+                :blocks="textBlocks"
+                kind="closing"
+                :locale="textLocale"
+            />
+        </section>
+        <section class="grid gap-x-6 gap-y-5 border-t pt-6 sm:grid-cols-2">
+            <h2 class="text-base font-medium sm:col-span-2">
+                {{ $t('invoices:editor.section_discount') }}
+            </h2>
+            <TextField
+                v-model="edit.discount"
+                name="discount"
+                :label="$t('invoices:field.discount')"
+                :errors="editErrors"
+            />
+            <p class="text-xs text-muted-foreground sm:col-span-2">
+                {{ $t('invoices:discount.hint') }}
+            </p>
             <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
-                {{ $t('invoices:fields.title') }}
+                {{ $t('invoices:references.title') }}
             </h3>
-            <template v-for="field in fields" :key="field.key">
-                <SelectField
-                    v-if="field.type === 'select'"
-                    v-model="edit.values[field.key]"
-                    :name="`values.${field.key}`"
-                    :label="field.label"
-                    :options="[
-                        { value: '', text: '-' },
-                        ...field.options.map((o) => ({ value: o, text: o })),
-                    ]"
+            <TextField
+                v-model="edit.po_number"
+                name="po_number"
+                :maxlength="60"
+                :label="$t('invoices:document.po_number')"
+                :errors="editErrors"
+            />
+            <SelectField
+                v-model="edit.bank_charges"
+                name="bank_charges"
+                :label="$t('invoices:field.bank_charges')"
+                :errors="editErrors"
+                :options="
+                    ['', 'payer', 'shared', 'payee'].map((value) => ({
+                        value,
+                        text: $t(`invoices:bank_charges.${value || 'none'}`),
+                    }))
+                "
+            />
+            <TextField
+                v-if="can.finalize"
+                v-model="edit.fiscal_reference"
+                name="fiscal_reference"
+                :maxlength="120"
+                :label="$t('invoices:fiscal')"
+                :errors="editErrors"
+            />
+            <label
+                class="flex min-h-10 items-center gap-2 text-sm sm:col-span-2"
+                ><input v-model="edit.other_place" type="checkbox" />{{
+                    $t('invoices:references.other_place')
+                }}</label
+            >
+            <template v-if="edit.other_place">
+                <TextField
+                    v-model="edit.ship_to.line1"
+                    name="ship_to.line1"
+                    :label="$t('crm:field.line1')"
+                    :errors="editErrors"
+                    required
+                />
+                <TextField
+                    v-model="edit.ship_to.line2"
+                    name="ship_to.line2"
+                    :label="$t('crm:field.line2')"
                     :errors="editErrors"
                 />
                 <TextField
-                    v-else
-                    v-model="edit.values[field.key]"
-                    :name="`values.${field.key}`"
-                    :label="field.label"
-                    :type="field.type === 'date' ? 'date' : 'text'"
-                    :maxlength="200"
+                    v-model="edit.ship_to.postal_code"
+                    name="ship_to.postal_code"
+                    :label="$t('crm:field.postal_code')"
+                    :errors="editErrors"
+                />
+                <TextField
+                    v-model="edit.ship_to.city"
+                    name="ship_to.city"
+                    :label="$t('crm:field.city')"
+                    :errors="editErrors"
+                    required
+                />
+                <RegionField
+                    v-model="edit.ship_to.region"
+                    name="ship_to.region"
+                    :label="$t('crm:field.region')"
+                    :errors="editErrors"
+                    :country="edit.ship_to.country_code"
+                />
+                <CountryField
+                    v-model="edit.ship_to.country_code"
+                    name="ship_to.country_code"
+                    :label="$t('crm:field.country')"
                     :errors="editErrors"
                 />
             </template>
+            <template v-if="fields.length">
+                <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
+                    {{ $t('invoices:fields.title') }}
+                </h3>
+                <template v-for="field in fields" :key="field.key">
+                    <SelectField
+                        v-if="field.type === 'select'"
+                        v-model="edit.values[field.key]"
+                        :name="`values.${field.key}`"
+                        :label="field.label"
+                        :options="[
+                            { value: '', text: '-' },
+                            ...field.options.map((o) => ({
+                                value: o,
+                                text: o,
+                            })),
+                        ]"
+                        :errors="editErrors"
+                    />
+                    <TextField
+                        v-else
+                        v-model="edit.values[field.key]"
+                        :name="`values.${field.key}`"
+                        :label="field.label"
+                        :type="field.type === 'date' ? 'date' : 'text'"
+                        :maxlength="200"
+                        :errors="editErrors"
+                    />
+                </template>
+            </template>
+        </section>
+        <!-- The draft as it would print, from what is typed here; nothing is saved (S-1703). -->
+        <template v-if="invoice.kind === 'invoice'" #preview>
+            <PdfPreview
+                :url="InvoiceController.livePreview.url(invoice.id)"
+                :body="previewInput"
+                :name="$t('invoices:draft.preview')"
+            />
         </template>
-    </FormDialog>
+    </DraftEditor>
+
     <FormDialog
         v-model:open="finalizing"
         :title="$t('invoices:finalize')"
@@ -1229,12 +1524,27 @@ function saveEdit(): void {
     <FormDialog
         v-model:open="currencyOpen"
         :title="$t('invoices:field.currency')"
-        :description="$t('invoices:currency_help')"
-        :save="$t('invoices:save')"
+        :description="
+            $t(
+                invoice.currency_fixed
+                    ? 'invoices:currency_project'
+                    : 'invoices:currency_help',
+            )
+        "
+        :save="
+            invoice.currency_fixed
+                ? ''
+                : currency.currency === invoice.currency
+                  ? $t('invoices:save')
+                  : $t('invoices:currency_convert', {
+                        client: currency.currency,
+                    })
+        "
         :processing="currency.processing"
         @submit="changeCurrency"
     >
         <SelectField
+            v-if="!invoice.currency_fixed"
             v-model="currency.currency"
             name="currency"
             :label="$t('invoices:field.currency')"
@@ -1491,6 +1801,13 @@ function saveEdit(): void {
             :label="$t('invoices:texts.note')"
             :errors="note.errors"
         />
+        <TextBlocks
+            v-if="isDraft && can.create"
+            v-model="note.internal_note"
+            :blocks="textBlocks"
+            kind="note"
+            :locale="textLocale"
+        />
     </FormDialog>
     <FormDialog
         v-model:open="fiscalOpen"
@@ -1498,7 +1815,7 @@ function saveEdit(): void {
         :description="isDraft ? undefined : $t('invoices:fiscal_after_issue')"
         :save="$t('invoices:save')"
         :processing="fiscal.processing"
-        @submit="fiscal.put(InvoiceController.fiscal.url(invoice.id), close)"
+        @submit="saveFiscal"
     >
         <TextField
             v-model="fiscal.fiscal_reference"

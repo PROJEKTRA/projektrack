@@ -14,6 +14,7 @@ use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -26,6 +27,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\LeitwegId;
+use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Domain\VatId;
 
 /*
@@ -431,4 +433,19 @@ it('sets and removes a logo through the API with the write scope', function () {
     expect($company->refresh()->logo_file_id)->not->toBeNull();
     $api(['crm:write'])->deleteJson("/api/v1/crm/companies/{$company->id}/logo")->assertOk()->assertJson(['logo' => false]);
     expect($company->refresh()->logo_file_id)->toBeNull();
+});
+
+it('prefills only new customers with the default term of payment of the company (S-1742)', function () {
+    $user = crmUser('controller');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $page) => $page->where('form.defaults.payment_days', 14));
+
+    // The page saves all settings of a module in one form.
+    app(Settings::class)->save('crm', ['prospect_retention_months' => 12, 'payment_days' => 21], crmUser('admin'));
+    app()->forgetScopedInstances();
+
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $page) => $page->where('form.defaults.payment_days', 21));
+    $prospect = app(Prospects::class)->start(['name' => 'Novi upit', 'email' => 'upit@example.test', 'country_code' => 'BA', 'business' => false, 'line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270'], $user);
+    expect($prospect->payment_days)->toBe(21)
+        ->and(Company::query()->where('kind', 'customer')->sole()->payment_days)->toBe(14);
 });

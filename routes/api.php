@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserLockController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
@@ -32,6 +33,7 @@ Route::prefix('v1')
     ->middleware(['throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api'])
     ->group(function () {
         Route::get('me', [MeController::class, 'show'])->middleware('scope:core:read')->name('me');
+        Route::post('me/tour', [TourController::class, 'store'])->middleware('scope:core:write')->name('me.tour');
 
         // PRD-CORE-08: every group needs the read scope of its module as well.
         Route::get('search', [GlobalSearchController::class, 'index'])->middleware('scope:core:read')->name('search');

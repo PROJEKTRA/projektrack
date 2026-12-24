@@ -97,6 +97,9 @@ final class Doctor
         if ($scanner->enabled()) {
             $failed = $scanner->probe();
             $findings[] = new Finding('virus_scan', Finding::WARNING, $failed === null, $failed);
+        } else {
+            // Uploads are stored without a scan; the operator has to know (VS-02).
+            $findings[] = new Finding('virus_scan_off', Finding::WARNING, false);
         }
         // Files the scanner could not judge stay downloadable and are not scanned again: the number, over all companies, nothing else (the check runs outside a company).
         $unscanned = StoredFile::query()->withoutGlobalScopes()->where('scan_status', 'unscanned')->count();

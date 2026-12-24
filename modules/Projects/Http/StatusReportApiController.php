@@ -14,6 +14,7 @@ use App\I18n\Formats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Gate;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
@@ -32,8 +33,8 @@ class StatusReportApiController extends Controller
 
     private const array INT_OR_NULL = ['type' => ['integer', 'null']];
 
-    /** The figures: no money. A draft has them live, an approved report as they were at approval. */
-    private const array FIGURES = ['type' => 'object', 'required' => ['as_of', 'health', 'booked_minutes', 'approved_minutes', 'planned_minutes', 'budget_minutes', 'milestones', 'milestones_truncated'], 'properties' => [
+    /** The figures: no money. A draft has them live, an approved report as they were at approval. The hour budget and the health only for those who hold projects.budget.view on the project. */
+    private const array FIGURES = ['type' => 'object', 'required' => ['as_of', 'booked_minutes', 'approved_minutes', 'planned_minutes', 'milestones', 'milestones_truncated'], 'properties' => [
         'as_of' => ['type' => 'string', 'format' => 'date-time'],
         'health' => self::HEALTH,
         'booked_minutes' => ['type' => 'integer'],
@@ -72,19 +73,22 @@ class StatusReportApiController extends Controller
     private const array EDIT = ['health' => self::HEALTH, 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT];
 
     #[ApiOperation(
-        summary: 'The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes of the project to date and within the period, the plan, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, "milestones_truncated" says there are more). No money.',
+        summary: 'The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes of the project to date and within the period, the plan, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, "milestones_truncated" says there are more). The hour budget and the health in the figures only with projects.budget.view on the project. No money.',
         scope: 'projects:read',
         permission: 'projects.view,project',
         response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::REPORT]]],
         tag: 'projects',
     )]
-    public function index(string $project, StatusReports $reports): JsonResponse
+    public function index(Request $request, string $project, StatusReports $reports): JsonResponse
     {
-        return response()->json(['data' => $reports->rows(Project::query()->findOrFail($project))]);
+        $model = Project::query()->findOrFail($project);
+        $rows = $reports->rows($model);
+
+        return response()->json(['data' => $this->currentUser($request)->can('projects.budget.view', $model) ? $rows : array_map(StatusReports::withoutBudget(...), $rows)]);
     }
 
     #[ApiOperation(
-        summary: 'Start a draft status report for a period. A period has one report; a change of an approved one is a new version. Without "health" the health of the project is taken. Texts up to 4000 characters, without NUL bytes. A project holds at most 20 open drafts. Also needs projects.view in the project.',
+        summary: 'Start a draft status report for a period. A period has one report; a change of an approved one is a new version. Without "health" the health of the project is taken; a user without projects.budget.view on the project has to send it. Texts up to 4000 characters, without NUL bytes. A project holds at most 20 open drafts. Also needs projects.view in the project.',
         scope: 'projects:write',
         permission: 'projects.reports.manage,project',
         response: self::REPORT,
@@ -131,7 +135,7 @@ class StatusReportApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Suggest the three texts of a draft status report with AI: nothing is saved, the person edits the texts and saves them with the update. Needs AI switched on for the company and for this use, ai.use of the user, and projects.view in the project. The input is the period, the health, the figures of the draft (hours, plan and budget, no money), the milestones (at most 30) and the texts of the report before, each kind only when the administrator allowed it; names are hidden only by a heuristic of the gateway (whole matches of the project, the customer and the users, not parts of names, declined forms or contacts) and only while the company keeps its setting to hide personal data on (the default); with it off everything goes as written. The texts are plain text up to 4000 characters. "request" is the id to tell with POST /api/v1/ai/requests/{id} whether the suggestion was taken. An approved report is refused with 422, as is AI that is off or not allowed for the person (the same message as elsewhere). The token needs the scopes projects:write and ai:write; ai:write is also what tells whether the suggestion was taken.',
+        summary: 'Suggest the three texts of a draft status report with AI: nothing is saved, the person edits the texts and saves them with the update. Needs AI switched on for the company and for this use, ai.use of the user, and projects.view in the project. The input is the period, the health, the figures of the draft (hours, plan and, with projects.budget.view, the hour budget; no money), the milestones (at most 30) and the texts of the report before, each kind only when the administrator allowed it; names are hidden only by a heuristic of the gateway (whole matches of the project, the customer and the users, not parts of names, declined forms or contacts) and only while the company keeps its setting to hide personal data on (the default); with it off everything goes as written. The texts are plain text up to 4000 characters. "request" is the id to tell with POST /api/v1/ai/requests/{id} whether the suggestion was taken. An approved report is refused with 422, as is AI that is off or not allowed for the person (the same message as elsewhere). The token needs the scopes projects:write and ai:write; ai:write is also what tells whether the suggestion was taken.',
         scope: 'projects:write',
         permission: 'projects.reports.manage,project',
         response: ['type' => 'object', 'required' => ['request', 'highlights', 'risks', 'next_steps'], 'properties' => ['request' => ['type' => 'string'], 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT]],
@@ -171,6 +175,9 @@ class StatusReportApiController extends Controller
 
     private function one(string $project, StatusReport $report, StatusReports $reports, int $status = 200): JsonResponse
     {
-        return response()->json($reports->row(Project::query()->findOrFail($project), $report), $status);
+        $model = Project::query()->findOrFail($project);
+        $row = $reports->row($model, $report);
+
+        return response()->json(Gate::allows('projects.budget.view', $model) ? $row : StatusReports::withoutBudget($row), $status);
     }
 }

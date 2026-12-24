@@ -1,0 +1,39 @@
+# Ändert eine PR eine dieser Dateien, läuft statt "quick" die Stufe "standard".
+# Ein Muster pro Zeile, * passt auch über Ordnergrenzen. Groß/Kleinschreibung egal.
+
+# CI und Infrastruktur
+.github/*
+Dockerfile*
+*compose*.y*ml
+k8s/*
+helm/*
+charts/*
+*.tf
+
+# Sicherheitsnahe Logik
+*auth*
+*login*
+*password*
+*crypt*
+*permission*
+*session*
+*token*
+*security*
+*payment*
+
+# Datenbank und Migrationen
+*migrat*
+*.sql
+db/*
+version.php
+
+# Abhängigkeiten
+package.json
+*lock.json
+*lock.yaml
+yarn.lock
+composer.*
+pyproject.toml
+requirements*.txt
+*.lock
+pubspec.yaml

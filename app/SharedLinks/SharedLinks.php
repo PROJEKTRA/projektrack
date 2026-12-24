@@ -61,7 +61,7 @@ final class SharedLinks
      *
      * @throws AuthorizationException when the object is not there or the user may not share it
      */
-    public function create(User $user, string $type, string $id, array $actions = ['view'], int $days = self::DEFAULT_DAYS, ?string $password = null): array
+    public function create(User $user, string $type, string $id, array $actions = ['view'], int $days = self::DEFAULT_DAYS, ?string $password = null, ?string $recipient = null): array
     {
         $target = $this->targets->get($type);
         $object = $this->modules->isEnabled($target->module()) ? $this->objectOf($target, $id) : null;
@@ -91,6 +91,7 @@ final class SharedLinks
             'actions' => $actions,
             'token' => self::hash($token),
             'password' => $password !== null ? Hash::make($password) : null,
+            'recipient' => $recipient,
             'expires_at' => now()->addDays($days),
         ]);
 
@@ -100,6 +101,8 @@ final class SharedLinks
             'actions' => $actions,
             'days' => $days,
             'password' => $password !== null,
+            // The domain only: addresses stay out of the audit log.
+            ...($recipient === null ? [] : ['recipient_domain' => ExternalSharing::domainOf($recipient)]),
         ], $user);
 
         return ['link' => $link, 'token' => $token];
@@ -193,6 +196,12 @@ final class SharedLinks
 
         $link->forceFill(['revoked_at' => now(), 'revoked_by' => $user->id])->save();
         $this->audit->record('shared_links.revoked', $link, [], $user);
+    }
+
+    /** Removes the addresses kept on the links of an object, ended links too (GS-02). */
+    public function forgetRecipients(string $type, string $id): void
+    {
+        SharedLink::query()->where('target_type', $type)->where('target_id', $id)->update(['recipient' => null]);
     }
 
     /**

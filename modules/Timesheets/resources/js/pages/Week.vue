@@ -293,51 +293,51 @@ watch(selected, async (k, was) => {
                 :title="$t('timesheets:title')"
                 :description="$t('timesheets:description')"
             />
-            <div class="flex flex-wrap gap-2">
-                <Button as-child size="icon" variant="outline"
-                    ><Link
-                        :href="
-                            TimesheetController.index({
-                                query: { date: week(-1) },
-                            })
-                        "
-                        :aria-label="$t('timesheets:previous')"
-                        data-test="week-before"
-                        ><ChevronLeft
-                            class="rtl:rotate-180"
-                            aria-hidden="true" /></Link
-                ></Button>
-                <bdi
-                    class="self-center text-center font-medium tabular-nums"
-                    data-test="week-range"
-                    >{{
-                        $t('timesheets:week.range', {
-                            from: formatDay(days[0].date),
-                            to: formatDay(days[days.length - 1].date),
-                        })
-                    }}</bdi
-                >
-                <Button as-child size="icon" variant="outline"
-                    ><Link
-                        :href="
-                            TimesheetController.index({
-                                query: { date: week(1) },
-                            })
-                        "
-                        :aria-label="$t('timesheets:next')"
-                        data-test="week-after"
-                        ><ChevronRight
-                            class="rtl:rotate-180"
-                            aria-hidden="true" /></Link
-                ></Button>
-                <Button as-child variant="secondary"
-                    ><Link :href="TimesheetController.index()">{{
-                        $t('timesheets:today')
-                    }}</Link></Button
-                >
-            </div>
         </div>
         <TimesheetTabs current="week" />
+        <div class="flex flex-wrap gap-2">
+            <Button as-child size="icon" variant="outline"
+                ><Link
+                    :href="
+                        TimesheetController.index({
+                            query: { date: week(-1) },
+                        })
+                    "
+                    :aria-label="$t('timesheets:previous')"
+                    data-test="week-before"
+                    ><ChevronLeft
+                        class="rtl:rotate-180"
+                        aria-hidden="true" /></Link
+            ></Button>
+            <bdi
+                class="self-center text-center font-medium tabular-nums"
+                data-test="week-range"
+                >{{
+                    $t('timesheets:week.range', {
+                        from: formatDay(days[0].date),
+                        to: formatDay(days[days.length - 1].date),
+                    })
+                }}</bdi
+            >
+            <Button as-child size="icon" variant="outline"
+                ><Link
+                    :href="
+                        TimesheetController.index({
+                            query: { date: week(1) },
+                        })
+                    "
+                    :aria-label="$t('timesheets:next')"
+                    data-test="week-after"
+                    ><ChevronRight
+                        class="rtl:rotate-180"
+                        aria-hidden="true" /></Link
+            ></Button>
+            <Button as-child variant="secondary"
+                ><Link :href="TimesheetController.index()">{{
+                    $t('timesheets:today')
+                }}</Link></Button
+            >
+        </div>
 
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 

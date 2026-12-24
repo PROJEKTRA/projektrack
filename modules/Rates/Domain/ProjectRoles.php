@@ -9,9 +9,10 @@ namespace Modules\Rates\Domain;
 
 use App\Modules\TenantModules;
 use App\Support\Lists;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Timesheets\Contracts\BookingRoles;
 
-final class ProjectRoles implements BookingRoles
+final class ProjectRoles implements BookingRoles, JobRoleCatalog
 {
     public function __construct(private readonly TenantModules $modules) {}
 
@@ -30,6 +31,34 @@ final class ProjectRoles implements BookingRoles
         $names = $this->names($ids);
 
         return array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? ''], $ids);
+    }
+
+    public function enabled(): bool
+    {
+        return $this->modules->isEnabled('rates');
+    }
+
+    public function options(): array
+    {
+        if (! $this->enabled()) {
+            return [];
+        }
+        $out = [];
+        foreach (JobRole::query()->whereNull('retired_at')->orderBy('name')->limit(500)->get(['id', 'tenant_id', 'name']) as $role) {
+            $out[] = ['id' => $role->id, 'name' => $role->name];
+        }
+
+        return $out;
+    }
+
+    public function held(string $userId, string $projectId): array
+    {
+        return array_column($this->of($userId, $projectId), 'id');
+    }
+
+    public function hold(array $roleIds): array
+    {
+        return JobRole::hold($roleIds);
     }
 
     public function first(string $userId, string $projectId): ?string

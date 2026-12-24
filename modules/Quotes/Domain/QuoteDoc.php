@@ -127,6 +127,7 @@ final class QuoteDoc
         $line(implode(' | ', array_filter([
             $iso(self::text($seller, 'contact')), self::text($seller, 'tax_number') === '' ? '' : $t('quotes:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
             self::text($seller, 'vat_id') === '' ? '' : $t('quotes:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),
+            ...array_map($iso, self::registry($seller, $t)),
         ])), ['size' => 7.5]);
 
         $folder = storage_path('framework/sheets');
@@ -155,6 +156,26 @@ final class QuoteDoc
     private static function map(mixed $value): array
     {
         return is_array($value) ? $value : [];
+    }
+
+    /**
+     * The register data and the managing directors of the seller as lines, as on the invoice.
+     *
+     * @param  array<array-key, mixed>  $seller
+     * @param  callable(string): string  $t
+     * @return list<string>
+     */
+    public static function registry(array $seller, callable $t): array
+    {
+        $lines = [];
+        foreach (['register_number', 'register_court', 'directors'] as $key) {
+            $value = $seller[$key] ?? null;
+            if (is_string($value) && $value !== '') {
+                $lines[] = $t("quotes:document.{$key}").': '.$value;
+            }
+        }
+
+        return $lines;
     }
 
     /** @param array<array-key, mixed> $data */

@@ -66,6 +66,9 @@ class InvoiceApiController extends Controller
             // Of a draft as entered, of an issued document as sealed.
             'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
+            'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null], 'description' => 'Who bears the costs of the bank transfer; null states nothing.'],
+            // Of a draft as entered; an issued document says it with its due date.
+            'payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
@@ -87,6 +90,22 @@ class InvoiceApiController extends Controller
                     'discount' => ['type' => ['string', 'null'], 'description' => 'Discount of the line in percent, up to two decimals.'],
                 ],
             ]],
+        ],
+    ];
+
+    /** All that the editor of a draft holds, for its preview. */
+    private const array EDITOR_INPUT = [
+        'type' => 'object',
+        'required' => ['service_from', 'service_to'],
+        'properties' => [
+            ...self::DRAFT_INPUT['properties'],
+            'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']],
+            'discount' => ['type' => ['string', 'null'], 'description' => 'Discount on the whole draft in percent, up to two decimals.'],
+            'po_number' => ['type' => ['string', 'null']], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]],
+            'payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'],
+            'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
+            'values' => ['type' => 'object', 'description' => 'Own fields, key => value.'],
+            'fiscal_reference' => ['type' => ['string', 'null'], 'description' => 'Needs the right to issue.'],
         ],
     ];
 
@@ -182,6 +201,19 @@ class InvoiceApiController extends Controller
     public function draftPreview(Request $request, string $invoice, Invoices $invoices, InvoicePdf $pdf): Response
     {
         return InvoiceController::draftFile(Invoice::query()->findOrFail($invoice), $invoices, $pdf);
+    }
+
+    #[ApiOperation(
+        summary: 'A draft with changes that are not saved, as the PDF it would print as, under a "Draft" mark. The body is all that the editor of the draft holds; nothing of it is stored, audited or numbered. PUT of the draft stores only its period and lines: texts, discount, references, own fields and the fiscal number are saved through their own routes. One preview of a person at a time (429 with Retry-After). Only drafts of invoices (404 otherwise); 422 for input a save would refuse or while the draft cannot be rendered.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: ['type' => 'string', 'contentMediaType' => 'application/pdf'],
+        request: self::EDITOR_INPUT,
+        tag: 'invoices',
+    )]
+    public function livePreview(Request $request, string $invoice, Invoices $invoices, InvoicePdf $pdf): Response
+    {
+        return InvoiceController::liveFile($request, Invoice::query()->findOrFail($invoice), $this->currentUser($request), $invoices, $pdf);
     }
 
     #[ApiOperation(
@@ -368,11 +400,11 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Purchase order number and ship to of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.',
+        summary: 'Purchase order number, ship to, bank costs and term of payment of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
-        request: ['type' => 'object', 'properties' => ['po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
+        request: ['type' => 'object', 'properties' => ['payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]], 'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
         tag: 'invoices',
     )]
     public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
@@ -632,6 +664,8 @@ class InvoiceApiController extends Controller
             'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
+            'bank_charges' => $content === null ? $i->bank_charges : ($content['bank_charges'] ?? null),
+            'payment_days' => $i->payment_days,
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
             'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
             'lines' => array_values($lines),

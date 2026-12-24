@@ -3,20 +3,21 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Receipt, Trash2 } from '@lucide/vue';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import PayeeAccountController from '@/actions/Modules/Expenses/Http/PayeeAccountController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
 import { inMiles } from '@/lib/miles';
 import ExpenseTable from '../components/ExpenseTable.vue';
@@ -38,6 +39,8 @@ const props = defineProps<{
     currency: string;
     today: string;
     canSubmit: boolean;
+    /** The dashboard asked for a new expense. */
+    newDialog?: boolean;
     tabs: Tabs;
 }>();
 
@@ -61,7 +64,6 @@ watch(
 const open = ref(false);
 const editing = ref<Expense | null>(null);
 const removing = ref<Expense | null>(null);
-const fileId = useId();
 
 function editable(e: Expense): boolean {
     return ['draft', 'rejected'].includes(e.status);
@@ -134,6 +136,17 @@ function start(expense: Expense | null): void {
     open.value = true;
 }
 
+// From the quick action of the dashboard: the dialog opens at once and the address is cleaned.
+if (props.newDialog) {
+    start(null);
+    router.replace({
+        url: ExpenseController.index.url(),
+        props: (current) => ({ ...current, newDialog: false }),
+        preserveState: true,
+        preserveScroll: true,
+    });
+}
+
 function save(): void {
     const url = editing.value
         ? ExpenseController.update.url(editing.value.id)
@@ -182,6 +195,16 @@ function remove(): void {
                 :title="$t('expenses:title')"
                 :description="$t('expenses:description')"
             />
+            <Button
+                v-if="canSubmit"
+                variant="ghost"
+                as-child
+                data-test="payee-link"
+            >
+                <Link :href="PayeeAccountController.show.url()">{{
+                    $t('expenses:payee.link')
+                }}</Link>
+            </Button>
             <Button
                 v-if="canSubmit"
                 data-test="new-expense"
@@ -266,125 +289,123 @@ function remove(): void {
         :title="editing ? $t('expenses:edit') : $t('expenses:new')"
         :save="$t('expenses:save')"
         :processing="form.processing"
+        wide
         @submit="save"
     >
-        <SelectField
-            v-model="form.type"
-            name="type"
-            :label="$t('expenses:field.type')"
-            :errors="errors"
-            :options="
-                types.map((value) => ({
-                    value,
-                    text: $t(`expenses:type.${value}`),
-                }))
-            "
-        />
-        <TextField
-            v-model="form.spent_on"
-            name="spent_on"
-            type="date"
-            :label="$t('expenses:field.spent_on')"
-            :errors="errors"
-            required
-        />
-        <SelectField
-            v-model="form.project_id"
-            class="sm:col-span-2"
-            name="project_id"
-            :label="$t('expenses:field.project')"
-            :errors="errors"
-            :options="projectChoices"
-        />
-        <p
-            v-if="projectChoices.length === 0"
-            class="text-sm text-destructive sm:col-span-2"
-        >
-            {{ $t('expenses:no_projects') }}
-        </p>
-        <TextField
-            v-model="form.description"
-            class="sm:col-span-2"
-            name="description"
-            :maxlength="191"
-            :label="$t('expenses:field.description')"
-            :errors="errors"
-            required
-        />
-        <template v-if="isRated">
-            <TextField
-                v-model="form.quantity"
-                name="quantity"
-                :label="$t(inMiles(`expenses:quantity.${form.type}`))"
-                :errors="errors"
-                required
-            />
-            <SelectField
-                v-if="choices.length"
-                v-model="form.rate_id"
-                name="rate_id"
-                :label="$t('expenses:field.rate')"
-                :errors="errors"
-                :options="
-                    choices.map((r) => ({
-                        value: r.id,
-                        text: `${r.name}: ${decimal(r.rate, 2)} ${r.currency}`,
-                    }))
-                "
-            />
-            <p v-else class="text-sm text-destructive">
-                {{ $t('expenses:errors.rate') }}
-            </p>
-        </template>
-        <template v-else>
-            <TextField
-                v-model="form.amount"
-                name="amount"
-                :label="$t('expenses:field.amount_paid')"
-                :errors="errors"
-                required
-            />
-            <CurrencyField
-                v-model="form.currency"
-                name="currency"
-                :label="$t('expenses:field.currency')"
-                :errors="errors"
-            />
-            <TextField
-                v-model="form.tax"
-                name="tax"
-                :label="$t('expenses:field.tax')"
-                :errors="errors"
-            />
-        </template>
-        <div class="grid content-start gap-1.5">
-            <Label :for="fileId">{{ $t('expenses:field.receipt') }}</Label>
-            <input
-                :id="fileId"
-                type="file"
+        <!-- From 1024 px the receipt takes the left half and the details stand on the right (S-1742). -->
+        <div class="grid gap-x-6 gap-y-5 sm:col-span-2 lg:grid-cols-2">
+            <!-- The receipt first (S-1742): the fields are filled from what it says. -->
+            <FileDrop
+                v-model="form.receipt"
+                class="lg:grid-rows-[1fr_auto] lg:content-stretch"
                 name="receipt"
                 accept="application/pdf,image/png,image/jpeg,image/webp"
-                class="block w-full text-sm file:me-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-foreground"
-                @change="
-                    form.receipt =
-                        ($event.target as HTMLInputElement).files?.[0] ?? null
-                "
-            />
-            <p class="text-sm text-muted-foreground">
-                {{
+                :label="$t('expenses:field.receipt')"
+                :help="
                     editing?.receipt
                         ? $t('expenses:receipt_replace')
                         : $t('expenses:receipt_help')
-                }}
-            </p>
-            <InputError :message="errors.receipt" />
+                "
+                :error="errors.receipt"
+            />
+            <div class="grid content-start gap-x-4 gap-y-5 sm:grid-cols-2">
+                <SelectField
+                    v-model="form.type"
+                    name="type"
+                    :label="$t('expenses:field.type')"
+                    :errors="errors"
+                    :options="
+                        types.map((value) => ({
+                            value,
+                            text: $t(`expenses:type.${value}`),
+                        }))
+                    "
+                />
+                <TextField
+                    v-model="form.spent_on"
+                    name="spent_on"
+                    type="date"
+                    :label="$t('expenses:field.spent_on')"
+                    :errors="errors"
+                    required
+                />
+                <SelectField
+                    v-model="form.project_id"
+                    class="sm:col-span-2"
+                    name="project_id"
+                    :label="$t('expenses:field.project')"
+                    :errors="errors"
+                    :options="projectChoices"
+                />
+                <p
+                    v-if="projectChoices.length === 0"
+                    class="text-sm text-destructive sm:col-span-2"
+                >
+                    {{ $t('expenses:no_projects') }}
+                </p>
+                <TextField
+                    v-model="form.description"
+                    class="sm:col-span-2"
+                    name="description"
+                    :maxlength="191"
+                    :label="$t('expenses:field.description')"
+                    :errors="errors"
+                    required
+                />
+                <template v-if="isRated">
+                    <TextField
+                        v-model="form.quantity"
+                        name="quantity"
+                        :label="$t(inMiles(`expenses:quantity.${form.type}`))"
+                        :errors="errors"
+                        required
+                    />
+                    <SelectField
+                        v-if="choices.length"
+                        v-model="form.rate_id"
+                        name="rate_id"
+                        :label="$t('expenses:field.rate')"
+                        :errors="errors"
+                        :options="
+                            choices.map((r) => ({
+                                value: r.id,
+                                text: `${r.name}: ${decimal(r.rate, 2)} ${r.currency}`,
+                            }))
+                        "
+                    />
+                    <p v-else class="text-sm text-destructive">
+                        {{ $t('expenses:errors.rate') }}
+                    </p>
+                </template>
+                <template v-else>
+                    <TextField
+                        v-model="form.amount"
+                        name="amount"
+                        :label="$t('expenses:field.amount_paid')"
+                        :errors="errors"
+                        required
+                    />
+                    <CurrencyField
+                        v-model="form.currency"
+                        name="currency"
+                        :label="$t('expenses:field.currency')"
+                        :errors="errors"
+                    />
+                    <TextField
+                        v-model="form.tax"
+                        name="tax"
+                        :label="$t('expenses:field.tax')"
+                        :errors="errors"
+                    />
+                </template>
+                <label class="flex items-center gap-2 text-sm sm:col-span-2"
+                    ><input v-model="form.rebillable" type="checkbox" />{{
+                        $t('expenses:field.rebillable')
+                    }}</label
+                >
+                <InputError class="sm:col-span-2" :message="errors.expense" />
+            </div>
         </div>
-        <label class="flex items-center gap-2 text-sm sm:col-span-2"
-            ><input v-model="form.rebillable" type="checkbox" />{{
-                $t('expenses:field.rebillable')
-            }}</label
-        >
-        <InputError class="sm:col-span-2" :message="errors.expense" />
     </FormDialog>
 
     <FormDialog

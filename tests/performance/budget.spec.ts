@@ -64,10 +64,17 @@ test('stays within the performance budget', async ({ page }) => {
     await confirmWithCode(page, 'bs');
     await page.waitForURL('**/admin/users');
     await page.goto('/projects');
-    const project = await page
-        .locator('a[href*="/projects/"]')
-        .first()
-        .getAttribute('href');
+    // A project, not a page beside the list such as the own fields: its address ends with its id.
+    let project: string | undefined;
+    await expect(async () => {
+        const links = await page
+            .locator('a[href*="/projects/"]')
+            .evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+        project = links.find((href) =>
+            /\/projects\/[0-9a-z]{26}$/.test(href ?? ''),
+        )!;
+        expect(project).toBeDefined();
+    }).toPass({ timeout: 20_000 });
     const request = page.request;
     const paths = [...PAGES, new URL(project ?? '', page.url()).pathname];
 

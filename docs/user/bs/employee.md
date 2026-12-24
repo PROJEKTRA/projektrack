@@ -101,10 +101,18 @@ Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
 
 1. Kliknite **Novi trošak** i odaberite vrstu, dan i projekat.
 2. Za kilometražu i dnevnice unesite kilometre ili dane. Za sve ostalo unesite iznos koji ste platili, i PDV vaše države ako piše na računu. Za račune iz drugih država porez ostavite prazan.
-3. Dodajte fotografiju ili PDF računa i kliknite **Sačuvaj**.
+3. Prevucite fotografiju ili PDF računa na polje na vrhu (ili kliknite da izaberete) i kliknite **Sačuvaj**.
 4. Označite troškove i kliknite **Predaj**.
 
 Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte. Trošak koji je jednom odobren može se ispraviti, ali ne i obrisati.
+
+<!-- help: Expenses::PayeeAccount -->
+## Račun za povrat troškova
+
+1. Otvorite **Troškovi** i **Račun za povrat troškova**.
+2. Upišite vlasnika računa i IBAN pa sačuvajte. Traži se vaša lozinka.
+
+IBAN se čuva šifrovan, a prikazuju se samo njegove posljednje znamenke.
 
 <!-- help: Work::Task Work::Tasks -->
 ## Radite na zadacima
@@ -160,9 +168,18 @@ Za voz, podrum ili klijenta bez mreže. Koristite samo na vlastitim uređajima.
 
 Odjava briše sve s uređaja. Kroz meni preglednika stranicu možete staviti na početni ekran telefona.
 
+## Kratki obilazak i pomoć
+
+Poslije prve prijave mala kartica pokazuje četiri do šest mjesta koja smijete koristiti. Stranica se uz nju normalno koristi. **Dalje** i **Nazad** vode kroz korake, **Preskoči** ili **Esc** zatvara karticu i ona se više ne pojavljuje sama. Upitnik gore objašnjava stranicu na kojoj ste; tamo **Pokreni obilazak** ponovo prikazuje karticu.
+
 ## Pretraga i skok
 
 Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti, projekti i zadaci, samo oni koje smijete otvoriti. Strelice i **Enter** biraju, **Esc** zatvara.
+
+<!-- help: CommandWindow::CommandWindow -->
+## Komandni prozor
+
+U izdanju Business, gdje je vaša firma za to podesila AI, meni i pretraga imaju **Komandni prozor**. Upišite jednu naredbu, na primjer "napravi zadatak u Portalu: provjeriti backup", "dodijeli PORT-12 Amaru" ili "napravi račun za Portal za januar", i izaberite **Predloži**. Vidite popunjen obrazac. Gdje odgovara više projekata, zadataka ili osoba, birate vi. Ništa se ne događa dok ne izaberete **Potvrdi**, i tada s vašim pravima: račun je samo nacrt. Prozor nikad ništa ne izdaje, ne šalje, ne stornira i ne briše. Tekst koji upišete šalje se AI pružaocu vaše firme; vaši popisi i zapisi ne. Sve se i bez njega radi na svojoj stranici.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Obavijesti i profil
@@ -181,4 +198,4 @@ Postavljanje nove lozinke ukida sve to.
 <!-- help: Dashboard About -->
 ## Nadzorna ploča
 
-Nadzorna ploča pokazuje ono s čim radite: vaše vrijeme, vaše projekte i ono što čeka na vas. Šta vidite zavisi od vaših prava. Administratori tu nalaze i korake za početak. **O aplikaciji**, u meniju s vašim imenom, pokazuje šta je novo.
+Nadzorna ploča pokazuje ono s čim radite: vaše vrijeme, vaše projekte i ono što čeka na vas. Šta vidite zavisi od vaših prava. Administratori tu nalaze i korake za početak. Ako je modul **Troškovi** uključen, **Učitaj račun** na vrhu otvara novi trošak. **O aplikaciji**, u meniju s vašim imenom, pokazuje šta je novo.

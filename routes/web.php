@@ -8,6 +8,7 @@
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\DataResetController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\ExternalSharingController;
 use App\Http\Controllers\Admin\IntegrationController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
 use App\Http\Controllers\Auth\SsoController;
+use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
@@ -27,8 +29,11 @@ use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
+use App\Http\Controllers\TourController;
+use App\Http\Middleware\DataResetEnabled;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\RedirectResponse;
@@ -62,28 +67,41 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
+// S-1713: the guided first setup, for who may set the company up.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])->group(function () {
+    Route::get('setup', SetupController::class)->name('setup');
+});
+
 // Skip a step of "Getting started" for the tenant, or undo that (S-0936): tenant admins only.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage', 'throttle:60,1'])->group(function () {
     Route::post('dashboard/steps/skip', [GettingStartedController::class, 'skip'])->name('dashboard.steps.skip');
     Route::post('dashboard/steps/undo', [GettingStartedController::class, 'undo'])->name('dashboard.steps.undo');
 });
 
-// User administration. Sensitive steps need a recent password confirmation (15 minutes).
+// S-1743: wiping the company's data. Off unless the operator switched it on; checked before sign-in.
+// Sensitive: a confirmation of its own, at most five minutes old (S-1712).
+Route::middleware([DataResetEnabled::class, 'auth', 'verified', 'can:reset-company-data', RequirePassword::class, 'sensitive:data_reset,keep'])->group(function () {
+    Route::get('admin/data-reset', [DataResetController::class, 'show'])->name('admin.data_reset.show');
+    Route::post('admin/data-reset/preview', [DataResetController::class, 'preview'])->middleware('throttle:20,1')->name('admin.data_reset.preview');
+});
+
+// User administration. Opening it needs a recent confirmation (the grace period); every change of
+// people and their roles asks again, each time (S-1712).
 Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(function () {
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
-    Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.store');
-    Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware(RequirePassword::class)->name('admin.users.update');
+    Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.store');
+    Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users'])->name('admin.users.update');
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
-    Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.deactivate');
-    Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
+    Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');
+    Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.reactivate');
     // Lift a sign-in lock after failed attempts (BL-005).
-    Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.unlock');
-    Route::post('admin/users/{user}/invite', [UserController::class, 'reinvite'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.invite');
-    Route::post('admin/users/{user}/password-link', [UserController::class, 'passwordLink'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.password_link');
-    Route::post('admin/users/{user}/password', [UserController::class, 'setPassword'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.set_password');
-    Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.destroy');
+    Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.unlock');
+    Route::post('admin/users/{user}/invite', [UserController::class, 'reinvite'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.invite');
+    Route::post('admin/users/{user}/password-link', [UserController::class, 'passwordLink'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.password_link');
+    Route::post('admin/users/{user}/password', [UserController::class, 'setPassword'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.set_password');
+    Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.destroy');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
-        ->middleware(RequirePassword::class)
+        ->middleware([RequirePassword::class, 'sensitive:users'])
         ->name('users.two-factor.reset');
 });
 
@@ -114,7 +132,8 @@ Route::middleware(['auth', 'verified', 'permission:core.strings.customize'])
     });
 
 // Settings declared by the core and enabled modules (S-0912).
-// They hold the bank account on invoices, so they ask for a fresh password.
+// They hold the bank account on invoices, so they ask for a fresh password. A new secret or a longer
+// grace period asks again (S-1712).
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])
     ->prefix('admin/settings')
     ->name('admin.settings.')
@@ -122,7 +141,7 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
     ->where(['component' => '[a-z][a-z0-9_]{1,40}'])
     ->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::put('{component}', 'update')->name('update');
+        Route::put('{component}', 'update')->middleware('sensitive:settings,settings')->name('update');
     });
 
 // Admin > External sharing (BL-061): links that went outside the allowed domains, and their revocation.
@@ -173,6 +192,10 @@ Route::get('brand/logo/{version}', BrandLogoController::class)
     ->middleware(['access:public', 'throttle:120,1'])
     ->whereUlid('version')
     ->name('brand.logo');
+Route::get('brand/favicon/{version}', BrandFaviconController::class)
+    ->middleware(['access:public', 'throttle:120,1'])
+    ->whereUlid('version')
+    ->name('brand.favicon');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
 // The command palette (PRD-CORE-08): each group checks the rights of the person itself.
 Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->name('search');
@@ -203,6 +226,9 @@ Route::middleware(['access:public', 'throttle:shared-links'])
         Route::match(['get', 'post'], '{action}', 'action')->where('action', '[a-z_]{1,40}')->name('action');
     });
 
+// S-1714: the person finished or skipped the product tour.
+Route::post('me/tour', TourController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:30,1'])->name('tour.seen');
+
 // The signed-in user's notifications (S-0912).
 Route::middleware(['auth', 'verified', 'access:self'])
     ->prefix('notifications')
@@ -220,7 +246,8 @@ Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.
     Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
 });
 Route::middleware(['auth', 'verified', 'access:self'])->name('sso.')->controller(SsoController::class)->group(function () {
-    Route::get('settings/accounts/{provider}/connect', 'connect')->whereUlid('provider')->middleware([RequirePassword::class, 'throttle:30,1'])->name('connect');
+    // Linking another way to sign in asks each time (S-1712); it is a link, so "once".
+    Route::get('settings/accounts/{provider}/connect', 'connect')->whereUlid('provider')->middleware([RequirePassword::class, 'sensitive:accounts,once', 'throttle:30,1'])->name('connect');
     Route::delete('settings/accounts/{identity}', 'disconnect')->whereUlid('identity')->middleware(RequirePassword::class)->name('disconnect');
 });
 
@@ -234,21 +261,22 @@ Route::withoutMiddleware('web')->middleware(['access:public', 'throttle:60,1'])-
     Route::post('revoke', 'revoke')->name('revoke');
 });
 
-// Admin > Connections: keys to the company from outside, behind a fresh password.
+// Admin > Connections: keys to the company from outside, behind a fresh password; every change of a
+// key, secret or address asks again (S-1712).
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/integrations')->name('admin.integrations.')->controller(IntegrationController::class)->group(function () {
     Route::get('/', 'index')->middleware('cache.headers:no_store;private')->name('index');
     Route::middleware('throttle:30,1')->group(function () {
-        Route::post('providers', 'storeProvider')->name('providers.store');
-        Route::delete('providers/{provider}', 'destroyProvider')->whereUlid('provider')->name('providers.destroy');
-        Route::post('apps', 'storeApp')->name('apps.store');
-        Route::delete('apps/{app}', 'destroyApp')->whereUlid('app')->name('apps.destroy');
-        Route::post('webhooks', 'storeWebhook')->name('webhooks.store');
-        Route::put('webhooks/{webhook}', 'updateWebhook')->whereUlid('webhook')->name('webhooks.update');
+        Route::post('providers', 'storeProvider')->middleware('sensitive:integrations')->name('providers.store');
+        Route::delete('providers/{provider}', 'destroyProvider')->whereUlid('provider')->middleware('sensitive:integrations')->name('providers.destroy');
+        Route::post('apps', 'storeApp')->middleware('sensitive:integrations')->name('apps.store');
+        Route::delete('apps/{app}', 'destroyApp')->whereUlid('app')->middleware('sensitive:integrations')->name('apps.destroy');
+        Route::post('webhooks', 'storeWebhook')->middleware('sensitive:integrations')->name('webhooks.store');
+        Route::put('webhooks/{webhook}', 'updateWebhook')->whereUlid('webhook')->middleware('sensitive:integrations')->name('webhooks.update');
         Route::post('webhooks/{webhook}/try', 'tryWebhook')->whereUlid('webhook')->name('webhooks.try');
-        Route::delete('webhooks/{webhook}', 'destroyWebhook')->whereUlid('webhook')->name('webhooks.destroy');
-        Route::put('chat', 'storeChat')->name('chat.store');
+        Route::delete('webhooks/{webhook}', 'destroyWebhook')->whereUlid('webhook')->middleware('sensitive:integrations')->name('webhooks.destroy');
+        Route::put('chat', 'storeChat')->middleware('sensitive:integrations')->name('chat.store');
         Route::post('chat/try', 'tryChat')->name('chat.try');
-        Route::delete('chat', 'destroyChat')->name('chat.destroy');
+        Route::delete('chat', 'destroyChat')->middleware('sensitive:integrations')->name('chat.destroy');
     });
 });
 

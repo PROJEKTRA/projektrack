@@ -44,7 +44,8 @@
             "invoices.payments.record",
             "tax.legal_notice.override",
             "invoices.sales_tax.manage"
-        ]
+        ],
+        "tax_adviser": ["invoices.view"]
     },
     "settings_schema": "settings.schema.json",
     "api_scopes": [

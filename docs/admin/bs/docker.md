@@ -194,6 +194,7 @@ Naredbe aplikacije izvršavaju se u kontejneru `app`: `docker compose exec app p
 | Naredba | Šta radi |
 |---|---|
 | `projektrack:files:rescan` | Skenira datoteke pohranjene prije uključivanja skeniranja na viruse; zaražena datoteka se zaključava, nikada briše. Pokreće se ručno. |
+| `projektrack:files:locked` | Ispisuje zaključane datoteke; `--release=<id>` otključava datoteku samo ako je novo skeniranje nađe čistom. Pokreće se ručno. |
 | `projektrack:files:orphans` | Ispisuje otpremljene datoteke koje nijedan zapis ne poznaje; sa `--delete` ih uklanja. Pokreće se ručno. |
 | `projektrack:status-reports:prune` | Prazni napomene i zamjenjuje adrese poslanih izvještaja o stanju poslije 90 i 365 dana. `scheduler` je pokreće svaki dan. |
 | `projektrack:quotes:reminders` | Obavještava prije nego što poslana ponuda istekne. `scheduler` je pokreće svaki dan. |

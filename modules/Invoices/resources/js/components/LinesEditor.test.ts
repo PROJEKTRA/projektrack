@@ -54,3 +54,58 @@ it('puts a removed line back with its place, and moves the focus to the way back
     expect(editor.find('[data-test="undo-remove-line"]').exists()).toBe(false);
     editor.unmount();
 });
+
+it('asks a touch screen for the decimal keyboard on quantity, price and discount', () => {
+    const editor = mount(LinesEditor, {
+        props: { modelValue: [{ ...line }], errors: {} },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    const mode = (name: string) =>
+        editor.get(`input[name="lines.0.${name}"]`).attributes('inputmode');
+
+    expect(mode('quantity')).toBe('decimal');
+    expect(mode('unit_price')).toBe('decimal');
+    expect(mode('discount')).toBe('decimal');
+    // The description stays on the normal keyboard.
+    expect(
+        editor.get('input[name="lines.0.description"]').attributes('inputmode'),
+    ).toBeUndefined();
+});
+
+it('adds a line with the values of the chosen catalogue item, and offers nothing without a catalogue', async () => {
+    const lines: Record<string, string>[] = [];
+    const wrapper = mount(LinesEditor, {
+        props: {
+            modelValue: lines as never,
+            errors: {},
+            catalog: [
+                {
+                    id: 'a',
+                    name: 'Consulting day',
+                    description: 'Consulting, one day',
+                    unit: 'day',
+                    unit_price: '800.00',
+                    rate_class: 'standard',
+                },
+            ],
+        },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+
+    await wrapper.find('select[name="catalog_item"]').setValue('a');
+    expect(lines).toEqual([
+        {
+            description: 'Consulting, one day',
+            quantity: '1',
+            unit: 'day',
+            unit_price: '800.00',
+            rate_class: 'standard',
+        },
+    ]);
+
+    const bare = mount(LinesEditor, {
+        props: { modelValue: [] as never, errors: {} },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    expect(bare.find('select[name="catalog_item"]').exists()).toBe(false);
+});

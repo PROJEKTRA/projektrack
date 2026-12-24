@@ -7,6 +7,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { FileText, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import BarList from '@/components/BarList.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
@@ -259,12 +260,18 @@ function createInvoice(): void {
     }
 }
 
+// What "Generate" sends, and the preview beside it (S-1703).
+const input = computed(() => ({
+    project_id: form.project_id,
+    period_from: form.period_from,
+    period_to: form.period_to,
+    with_amounts: form.with_amounts && mayAmounts.value,
+    scope: form.scope,
+    scope_id: form.scope === 'project' ? null : form.scope_id,
+}));
+
 function submit(): void {
-    form.transform((d) => ({
-        ...d,
-        with_amounts: d.with_amounts && mayAmounts.value,
-        scope_id: d.scope === 'project' ? null : d.scope_id,
-    })).post(ReportController.store.url(), {
+    form.transform(() => input.value).post(ReportController.store.url(), {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
     });
@@ -382,6 +389,13 @@ function submit(): void {
                                     $t('service_reports:pdf')
                                 }}</a></Button
                             >
+                            <PdfPreview
+                                :url="r.downloads.pdf"
+                                :name="`${$t('service_reports:document.title')} ${r.label}`"
+                                ><Button size="sm" variant="ghost">{{
+                                    $t('core:preview.open')
+                                }}</Button></PdfPreview
+                            >
                             <Button as-child size="sm" variant="ghost"
                                 ><a :href="r.downloads.docx" download>{{
                                     $t('service_reports:docx')
@@ -476,6 +490,7 @@ function submit(): void {
         :title="$t('service_reports:new')"
         :save="$t('service_reports:generate')"
         :processing="form.processing"
+        :steps="[$t('service_reports:preview.edit'), $t('core:preview.open')]"
         @submit="submit"
     >
         <SelectField
@@ -487,7 +502,7 @@ function submit(): void {
         />
         <label
             v-if="mayAmounts"
-            class="flex items-center gap-2 self-end pb-2 text-sm"
+            class="flex min-h-10 items-center gap-2 self-end text-sm"
             ><input v-model="form.with_amounts" type="checkbox" />{{
                 $t('service_reports:field.with_amounts')
             }}</label
@@ -532,6 +547,14 @@ function submit(): void {
             required
             @update:model-value="customPeriod"
         />
+        <!-- The report as it would print, from what is chosen here; nothing is stored (S-1703). -->
+        <template #preview>
+            <PdfPreview
+                :url="ReportController.livePreview.url()"
+                :body="input"
+                :name="$t('core:preview.open')"
+            />
+        </template>
     </FormDialog>
     <Dialog v-model:open="figuresOpen">
         <DialogContent

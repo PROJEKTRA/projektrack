@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import RateTabs from '../components/RateTabs.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Coins, Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import WorkRoleController from '@/actions/Modules/Rates/Http/WorkRoleController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -60,6 +61,8 @@ const props = defineProps<{
     }[];
     /** From Admin > Users (BL-071): the rate dialog opens for this person. */
     person?: string | null;
+    /** From a client or a contract (S-1721): the level to add a rate on. */
+    prefill?: { scope: string; scope_id: string } | null;
 }>();
 
 defineOptions({
@@ -130,14 +133,21 @@ onMounted(() => {
         create();
         form.scope = 'user';
         form.scope_id = props.person;
+    } else if (props.prefill) {
+        create();
+        form.scope = props.prefill.scope;
+        form.scope_id = props.prefill.scope_id;
     }
 });
+
+/** Levels on which a rate can hold for one job role only (S-1719). */
+const withRole = ['project', 'company', 'contract'];
 
 function submit(): void {
     form.transform((d) => ({
         ...d,
         scope_id: d.scope_id || null,
-        job_role_id: d.scope === 'project' ? d.job_role_id || null : null,
+        job_role_id: withRole.includes(d.scope) ? d.job_role_id || null : null,
     })).post(RateController.store.url(), {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -292,6 +302,14 @@ function end(): void {
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-semibold">{{ $t('rates:role.title') }}</h2>
             <div class="flex flex-wrap gap-2">
+                <!-- Renaming, retiring and deleting are on the page of the roles (S-1746). -->
+                <Button size="sm" variant="ghost" class="min-h-10" as-child
+                    ><Link
+                        :href="WorkRoleController.index()"
+                        data-test="all-roles"
+                        >{{ $t('rates:roles.all') }}</Link
+                    ></Button
+                >
                 <Button
                     size="sm"
                     variant="secondary"
@@ -654,7 +672,7 @@ function end(): void {
             :options="[{ value: '', text: '' }, ...choices[form.scope]]"
         />
         <SelectField
-            v-if="form.scope === 'project'"
+            v-if="withRole.includes(form.scope)"
             v-model="form.job_role_id"
             name="job_role_id"
             :label="$t('rates:field.only_role')"
@@ -664,6 +682,23 @@ function end(): void {
                 ...choices.job_role,
             ]"
         />
+        <p
+            v-if="
+                ['company', 'project', 'contract'].includes(form.scope) &&
+                !form.job_role_id
+            "
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="everybody-wins"
+        >
+            {{ $t('rates:hint.everybody') }}
+        </p>
+        <p
+            v-if="form.scope === 'contract'"
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="agreed-stays"
+        >
+            {{ $t('rates:hint.contract') }}
+        </p>
         <TextField
             v-model="form.rate"
             name="rate"

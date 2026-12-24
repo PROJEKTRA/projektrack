@@ -393,3 +393,137 @@ describe('links and icon of the tenant', function () {
         expect((string) $this->get('/login')->getContent())->toContain('<link rel="icon" href="'.app(Brand::class)->logoUrl().'">');
     });
 });
+
+// S-1726: the icon of the tab, apart from the logo.
+function widePng(): string
+{
+    $image = imagecreatetruecolor(8, 2);
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}
+
+it('keeps a wide logo for the documents and shows an icon of its own in the tab (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    $this->actingAs($admin)->post('/admin/brand', ['logo' => UploadedFile::fake()->createWithContent('logo.png', widePng())])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    // Without an icon of its own the logo stays, as before.
+    auth()->logout();
+    expect((string) $this->get('/login')->getContent())->toContain('<link rel="icon" href="'.app(Brand::class)->logoUrl().'">');
+
+    $this->actingAs($admin)->post('/admin/brand', ['favicon' => UploadedFile::fake()->createWithContent('icon.png', onePixelPng())])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $icon = app(Brand::class)->faviconUrl();
+    expect($icon)->not->toBeNull()->and($icon)->not->toBe(app(Brand::class)->logoUrl());
+
+    auth()->logout();
+    $head = (string) $this->get('/login')->getContent();
+    expect($head)->toContain('<link rel="icon" href="'.$icon.'">')->not->toContain('<link rel="icon" href="'.app(Brand::class)->logoUrl().'">');
+    $served = $this->get($icon)->assertOk();
+    expect($served->headers->get('Content-Type'))->toBe('image/png')
+        ->and($served->headers->get('Content-Security-Policy'))->toContain('sandbox');
+    $this->get('/brand/favicon/'.Str::ulid())->assertNotFound();
+    // The logo's own address does not serve the icon, nor the other way round.
+    $this->get(str_replace('/brand/favicon/', '/brand/logo/', $icon))->assertNotFound();
+});
+
+it('refuses an icon that is not a square image and deletes a replaced or removed one (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    foreach ([UploadedFile::fake()->createWithContent('icon.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'), UploadedFile::fake()->createWithContent('icon.png', widePng()), UploadedFile::fake()->createWithContent('icon.png', 'not an image')] as $bad) {
+        $this->actingAs($admin)->post('/admin/brand', ['favicon' => $bad])->assertSessionHasErrors('favicon');
+    }
+    expect(app(Brand::class)->faviconUrl())->toBeNull();
+
+    $this->actingAs($admin)->post('/admin/brand', ['favicon' => UploadedFile::fake()->createWithContent('first.png', onePixelPng())]);
+    app()->forgetScopedInstances();
+    $first = app(Brand::class)->current()['faviconFileId'];
+    $this->actingAs($admin)->post('/admin/brand', ['favicon' => UploadedFile::fake()->createWithContent('second.png', onePixelPng())]);
+    app()->forgetScopedInstances();
+    $second = app(Brand::class)->current()['faviconFileId'];
+    expect(StoredFile::query()->find($first))->toBeNull()->and(StoredFile::query()->find($second))->not->toBeNull();
+
+    // Saving the other fields keeps it; removing it deletes the file and the tab falls back to the shipped icon.
+    $this->actingAs($admin)->post('/admin/brand', ['product_name' => 'Synthetic']);
+    expect(StoredFile::query()->find($second))->not->toBeNull();
+    $this->actingAs($admin)->post('/admin/brand', ['remove_favicon' => true]);
+    app()->forgetScopedInstances();
+    expect(StoredFile::query()->find($second))->toBeNull()->and(app(Brand::class)->faviconUrl())->toBeNull();
+    auth()->logout();
+    expect((string) $this->get('/login')->getContent())->toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+});
+
+it('stores no logo when the icon sent with it is refused (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    $before = StoredFile::query()->count();
+
+    $this->actingAs($admin)->post('/admin/brand', [
+        'logo' => UploadedFile::fake()->createWithContent('logo.png', onePixelPng()),
+        'favicon' => UploadedFile::fake()->createWithContent('icon.png', widePng()),
+    ])->assertSessionHasErrors('favicon');
+
+    app()->forgetScopedInstances();
+    expect(StoredFile::query()->count())->toBe($before)->and(app(Brand::class)->logoUrl())->toBeNull();
+});
+
+it('falls back to the logo when the icon is removed (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    $this->actingAs($admin)->post('/admin/brand', [
+        'logo' => UploadedFile::fake()->createWithContent('logo.png', widePng()),
+        'favicon' => UploadedFile::fake()->createWithContent('icon.png', onePixelPng()),
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post('/admin/brand', ['remove_favicon' => true]);
+    app()->forgetScopedInstances();
+    auth()->logout();
+
+    expect((string) $this->get('/login')->getContent())->toContain('<link rel="icon" href="'.app(Brand::class)->logoUrl().'">');
+});
+
+it('stores no logo when the icon is too large in pixels and the other fields stay as they were (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    $image = imagecreatetruecolor(600, 600);
+    ob_start();
+    imagepng($image);
+    $big = (string) ob_get_clean();
+    $before = StoredFile::query()->count();
+
+    $this->actingAs($admin)->post('/admin/brand', [
+        'product_name' => 'Synthetic name',
+        'logo' => UploadedFile::fake()->createWithContent('logo.png', onePixelPng()),
+        'favicon' => UploadedFile::fake()->createWithContent('icon.png', $big),
+    ])->assertSessionHasErrors('favicon');
+
+    app()->forgetScopedInstances();
+    expect(StoredFile::query()->count())->toBe($before)
+        ->and(app(Brand::class)->logoUrl())->toBeNull()
+        ->and(app(Brand::class)->name())->toBe(config('brand.name'));
+});
+
+it('keeps the icon when the logo goes and the logo when the icon is replaced (S-1726)', function () {
+    Storage::fake('local');
+    $admin = brandAdmin();
+    $this->actingAs($admin)->post('/admin/brand', [
+        'logo' => UploadedFile::fake()->createWithContent('logo.png', widePng()),
+        'favicon' => UploadedFile::fake()->createWithContent('icon.png', onePixelPng()),
+    ])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $icon = app(Brand::class)->current()['faviconFileId'];
+    $logo = app(Brand::class)->current()['logoFileId'];
+
+    $this->actingAs($admin)->post('/admin/brand', ['remove_logo' => true]);
+    app()->forgetScopedInstances();
+    expect(app(Brand::class)->current()['faviconFileId'])->toBe($icon)->and(app(Brand::class)->current()['logoFileId'])->toBeNull()
+        ->and(StoredFile::query()->find($logo))->toBeNull();
+
+    $this->actingAs($admin)->post('/admin/brand', ['logo' => UploadedFile::fake()->createWithContent('logo.png', widePng())]);
+    $this->actingAs($admin)->post('/admin/brand', ['favicon' => UploadedFile::fake()->createWithContent('icon2.png', onePixelPng())]);
+    app()->forgetScopedInstances();
+    expect(app(Brand::class)->current()['logoFileId'])->not->toBeNull()
+        ->and(app(Brand::class)->current()['faviconFileId'])->not->toBe($icon)
+        ->and(StoredFile::query()->find($icon))->toBeNull();
+});

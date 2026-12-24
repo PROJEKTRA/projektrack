@@ -16,6 +16,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -91,9 +92,13 @@ final class Digests
 
         $notices = DB::transaction(function () use ($user, $now) {
             $notices = $this->unsent($user, $now)->orderBy('created_at')->orderBy('id')->lockForUpdate()->get();
+            $all = $notices;
+            // A notice may be hours old: ask again whether the person may still open its subject.
+            $notices = $this->stillOpen($user, $notices);
 
-            if ($notices->isNotEmpty()) {
-                AppNotification::query()->whereIn('id', $notices->modelKeys())->update(['emailed_at' => $now]);
+            // Those left out are marked as handled too, so that they are not tried again.
+            if ($all->isNotEmpty()) {
+                AppNotification::query()->whereIn('id', $all->modelKeys())->update(['emailed_at' => $now]);
             }
 
             return $notices;
@@ -112,6 +117,22 @@ final class Digests
         }
 
         return true;
+    }
+
+    /**
+     * @param  Collection<int, AppNotification>  $notices
+     * @return Collection<int, AppNotification>
+     */
+    private function stillOpen(User $user, Collection $notices): Collection
+    {
+        /** @var array<string, NoticeGuard> $guards */
+        $guards = [];
+        foreach (app()->tagged(NoticeGuard::TAG) as $guard) {
+            /** @var NoticeGuard $guard */
+            $guards[$guard->subject()] = $guard;
+        }
+
+        return $notices->filter(fn (AppNotification $notice): bool => $notice->subject_type === null || ! isset($guards[$notice->subject_type]) || $guards[$notice->subject_type]->mayOpen($user, (string) $notice->subject_id))->values();
     }
 
     /**

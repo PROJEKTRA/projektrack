@@ -48,6 +48,8 @@ export const PREFERRED_COUNTRIES: readonly string[] = [
     'CH',
 ];
 
+import { ownName } from './names';
+
 export type CountryChoice = { code: string; name: string };
 
 /**
@@ -71,6 +73,10 @@ export function countryName(code: string, locale: string): string {
     const own = NAMES[code];
     if (own !== undefined) {
         return own[locale.split(/[-_]/)[0].toLowerCase()] ?? own.en;
+    }
+    const table = ownName('region', code, locale);
+    if (table !== null) {
+        return table;
     }
     try {
         return (

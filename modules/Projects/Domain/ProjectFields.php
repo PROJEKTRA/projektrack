@@ -32,6 +32,9 @@ final class ProjectFields
 
     private const string NUMBER = '/^-?\d{1,12}(?:[.,]\d{1,4})?\z/';
 
+    /** "1.000" or "2,500": a thousands separator to the writer, decimals to the machine. Stored values never end in zero, so none of them looks like this. */
+    private const string GROUPED = '/^-?[1-9]\d{0,2}[.,]\d{2}0\z/';
+
     /** @var list<ProjectField>|null read once per request */
     private ?array $fields = null;
 
@@ -263,7 +266,7 @@ final class ProjectFields
         }
 
         return match ($field->type) {
-            'number' => preg_match(self::NUMBER, $text) === 1 ? self::number($text) : null,
+            'number' => preg_match(self::NUMBER, $text) === 1 && preg_match(self::GROUPED, $text) !== 1 ? self::number($text) : null,
             'date' => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $text, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $text : null,
             'select' => in_array($text, $field->options ?? [], true) ? $text : null,
             default => mb_strlen($text) <= self::TEXT ? $text : null,

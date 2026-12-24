@@ -31,7 +31,7 @@ final class Drafter
     {
         $about = $this->quotes->about($quoteId) ?? abort(404);
         $past = $pastId === null ? null : ($this->quotes->content($pastId) ?? abort(404));
-        $roles = array_column($this->rates->roles($this->tenant->current()->base_currency, now()->toDateString()), 'id', 'name');
+        $roles = array_column(array_filter($this->rates->roles($this->tenant->current()->base_currency, now()->toDateString()), fn (array $r): bool => ! $r['retired']), 'id', 'name');
         $texts = "Title of the quote: {$about['title']}\n".($wanted === '' ? '' : "Request:\n{$wanted}\n");
         $hours = '';
         if ($past !== null) {

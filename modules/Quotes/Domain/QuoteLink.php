@@ -7,6 +7,7 @@
 
 namespace Modules\Quotes\Domain;
 
+use App\Documents\Numbers;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\SharedLinks\SharedLinkRecipients;
@@ -81,7 +82,7 @@ final class QuoteLink implements SharedLinkRecipients, SharedLinkTarget
             abort_if(RateLimiter::tooManyAttempts("quote-pdf:{$link->id}", self::PDFS), 429);
             RateLimiter::hit("quote-pdf:{$link->id}");
 
-            return response($this->pdf->render($object->content()), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$object->quote->number.'-v'.$object->version.'.pdf"']);
+            return response($this->pdf->render($object->content()), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($object->quote->number).'-v'.$object->version.'.pdf"']);
         }
         $back = substr($here, 0, (int) strrpos($here, '/'));
         try {

@@ -1,0 +1,91 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Authorization\RoleManager;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Modules\Bank\Domain\Accounts;
+use Modules\Bank\Domain\BankMatch;
+use Modules\Bank\Domain\BankTransaction;
+use Modules\Bank\Domain\Statements;
+
+/*
+ * S-1727 and S-1728 over the API: the scopes bank:read and bank:write, the rights of the user behind the token.
+ * Helpers carry their own names so that this file runs next to the others. Synthetic data only.
+ */
+
+beforeEach(function () {
+    Storage::fake('local');
+    app(TenantModules::class)->enable('bank');
+    $this->admin = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($this->admin, Role::query()->where('key', 'admin')->firstOrFail());
+    app()->forgetScopedInstances();
+    $this->account = app(Accounts::class)->create(['name' => 'Main', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $this->admin);
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+});
+
+/** @param list<string> $scopes */
+function baApi(User $user, array $scopes): mixed
+{
+    $secret = app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+    app('auth')->forgetGuards();
+
+    return test()->withToken($secret);
+}
+
+function baCsv(): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent('export.csv', "Datum;Betrag;Zweck;Name\n03.11.2026;119,00;Payment;Synthetic Customer\n04.11.2026;-40,50;Rent;Landlord\n");
+}
+
+const BA_MAP = ['date' => 0, 'amount' => 1, 'reference' => 2, 'counterparty' => 3, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => 1];
+
+it('lists the accounts with a masked number and the transactions as the bank reported them', function () {
+    baApi($this->admin, ['bank:read'])->getJson('/api/v1/bank/accounts')->assertOk()->assertJsonPath('data.0.name', 'Main')->assertJsonPath('data.0.account_number', str_repeat('•', 18).'3000')->assertJsonMissingPath('data.0.iban');
+    app(Statements::class)->import($this->account, baCsv(), $this->admin, ['date' => 0, 'amount' => 1, 'debit' => null, 'credit' => null, 'reference' => 2, 'counterparty' => 3, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => true]);
+
+    baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/transactions")->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.amount_minor', -4050)->assertJsonPath('data.1.amount_minor', 11900);
+    baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/transactions?status=ignored")->assertOk()->assertJsonCount(0, 'data');
+    baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/transactions?status=bogus")->assertUnprocessable();
+});
+
+it('imports a file with the write scope and refuses it with a read scope or without the right', function () {
+    baApi($this->admin, ['bank:read'])->post("/api/v1/bank/accounts/{$this->account->id}/import", ['file' => baCsv(), 'mapping' => BA_MAP], ['Accept' => 'application/json'])->assertForbidden();
+    expect(BankTransaction::query()->count())->toBe(0);
+
+    baApi($this->admin, ['bank:write'])->post("/api/v1/bank/accounts/{$this->account->id}/import", ['file' => baCsv(), 'mapping' => BA_MAP], ['Accept' => 'application/json'])->assertOk()->assertJson(['statements' => 1, 'added' => 2, 'duplicates' => 0]);
+    // Another account has no columns remembered yet: the file is refused with the reason.
+    $other = app(Accounts::class)->create(['name' => 'Other', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'], $this->admin);
+    baApi($this->admin, ['bank:write'])->post("/api/v1/bank/accounts/{$other->id}/import", ['file' => UploadedFile::fake()->createWithContent('x.csv', "a;b\n03.11.2026;1,00\n")], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('file');
+
+    $employee = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($employee, Role::query()->where('key', 'employee')->firstOrFail());
+    baApi($employee, ['bank:read', 'bank:write'])->getJson('/api/v1/bank/accounts')->assertForbidden();
+    baApi($employee, ['bank:read', 'bank:write'])->post("/api/v1/bank/accounts/{$this->account->id}/import", ['file' => baCsv(), 'mapping' => BA_MAP], ['Accept' => 'application/json'])->assertForbidden();
+});
+
+it('refuses a token that has no bank scope', function () {
+    baApi($this->admin, ['crm:read'])->getJson('/api/v1/bank/accounts')->assertForbidden();
+});
+
+it('proposes, confirms, sets aside and takes back over the API, with the amount of the proposal', function () {
+    app(TenantModules::class)->enable('invoices');
+    app(Statements::class)->import($this->account, baCsv(), $this->admin, ['date' => 0, 'amount' => 1, 'debit' => null, 'credit' => null, 'reference' => 2, 'counterparty' => 3, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => true]);
+    $credit = BankTransaction::query()->where('amount_minor', 11900)->firstOrFail();
+
+    // Nothing to propose without an open invoice; a debit cannot be set aside as a payment.
+    baApi($this->admin, ['bank:read', 'invoices:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/proposals")->assertOk()->assertJsonCount(0, 'data');
+    baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/transactions/'.BankTransaction::query()->where('amount_minor', -4050)->firstOrFail()->id.'/ignore')->assertUnprocessable();
+    baApi($this->admin, ['bank:write', 'invoices:write'])->postJson("/api/v1/bank/transactions/{$credit->id}/match", ['invoice_id' => str_repeat('0', 26)])->assertUnprocessable();
+    baApi($this->admin, ['bank:write'])->postJson("/api/v1/bank/transactions/{$credit->id}/ignore")->assertOk()->assertJson(['done' => true]);
+    expect($credit->fresh()->status)->toBe('ignored')->and(BankMatch::query()->count())->toBe(0);
+    baApi($this->admin, ['bank:write', 'invoices:write'])->postJson('/api/v1/bank/matches/'.str_repeat('0', 26).'/undo')->assertNotFound();
+});

@@ -36,12 +36,6 @@ interface ApprovedTime
     /** How many entries in the period are not approved yet. */
     public function openCount(string $projectId, string $from, string $to): int;
 
-    /**
-     * Approved minutes of the project booked on the contract up to and including $to, corrections included,
-     * summed by the database. Time counts at the contract its work package had when it was booked (P-4).
-     */
-    public function contractMinutes(string $projectId, string $contractId, string $to): int;
-
     /** Whether the user has approved time in the project. */
     public function worked(string $projectId, string $userId): bool;
 

@@ -8,6 +8,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -317,6 +318,13 @@ const errorsOf = (f: { errors: unknown }) =>
                                     class="text-primary underline-offset-4 hover:underline"
                                     :href="DunningController.pdf.url(n.id)"
                                     ><bdi>{{ n.number }}</bdi></a
+                                >
+                                <PdfPreview
+                                    :url="DunningController.pdf.url(n.id)"
+                                    :name="`${$t('dunning:title')} ${n.number}`"
+                                    ><Button size="sm" variant="ghost">{{
+                                        $t('core:preview.open')
+                                    }}</Button></PdfPreview
                                 >
                             </td>
                             <td class="px-3 py-2">

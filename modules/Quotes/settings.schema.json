@@ -8,6 +8,62 @@
             "maximum": 365,
             "x-label": "quotes:settings.valid_days"
         },
+        "number_prefix": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "x-label": "quotes:settings.number_prefix",
+            "x-help": "quotes:settings.number_prefix_help"
+        },
+        "delivery_number_prefix": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "x-label": "quotes:settings.delivery_number_prefix",
+            "x-help": "quotes:settings.delivery_number_prefix_help"
+        },
+        "confirmation_number_prefix": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "x-label": "quotes:settings.confirmation_number_prefix",
+            "x-help": "quotes:settings.confirmation_number_prefix_help"
+        },
+        "confirmation_number_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "quotes:settings.confirmation_number_pattern",
+            "x-help": "quotes:settings.number_pattern_help"
+        },
+        "number_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "quotes:settings.number_pattern",
+            "x-help": "quotes:settings.number_pattern_help"
+        },
+        "number_start": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 1,
+            "maximum": 999999,
+            "x-label": "quotes:settings.number_start",
+            "x-help": "quotes:settings.number_start_help"
+        },
+        "number_start_year": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 2020,
+            "maximum": 2100,
+            "x-label": "quotes:settings.number_start_year",
+            "x-help": "quotes:settings.number_start_year_help"
+        },
         "closing": {
             "type": ["string", "null"],
             "default": null,

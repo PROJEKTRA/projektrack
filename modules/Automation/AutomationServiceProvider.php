@@ -11,6 +11,7 @@ use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Automation\Woken;
 use App\Backup\QueuedMails;
+use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -38,6 +39,8 @@ class AutomationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('automation', ['automation_rules', 'automation_rule_versions', 'automation_runs']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $automations = $this->app->make(Automations::class);

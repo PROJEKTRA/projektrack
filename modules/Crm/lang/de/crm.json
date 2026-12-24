@@ -106,6 +106,8 @@
     "prospect.notice": "Die Daten des Interessenten {number} werden am {date} gelöscht. Öffnen Sie ihn, um sie zu behalten.",
     "prospect.notice_label": "Interessentendaten laufen bald ab",
     "settings.prospect_retention_months": "Daten von Interessenten aufbewahren (Monate)",
+    "settings.payment_days": "Zahlungsziel neuer Kunden (Tage)",
+    "settings.payment_days_help": "Wird beim Anlegen eines Kunden vorausgefüllt. Bestehende Kunden behalten ihres.",
     "settings.prospect_retention_help": "Gezählt ab dem letzten versendeten oder entschiedenen Angebot. Danach werden Kontakte, Anschrift und Name eines Interessenten ohne Auftrag gelöscht.",
     "validation.attributes.business": "Geschäftskunde",
     "validation.attributes.contact_name": "Ansprechpartner",

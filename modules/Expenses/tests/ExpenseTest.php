@@ -49,7 +49,7 @@ beforeEach(function () {
     app(TenantModules::class)->enable('invoices');
     $this->controller = expUser('controller');
     $this->withSession(['auth.password_confirmed_at' => time()]);
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], expUser('admin'));
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], expUser('admin'));
     app()->forgetScopedInstances();
     $this->company = expCompany('Customer');
     $this->project = expProject('P-00001', $this->company);
@@ -1035,4 +1035,10 @@ it('marks the ones that can be marked and leaves ones already paid back as they 
     expect(DB::table('expense_payments')->count())->toBe(2)
         ->and(substr((string) DB::table('expense_payments')->where('expense_id', $paid->id)->value('paid_back_on'), 0, 10))->toBe('2026-11-05')
         ->and(substr((string) DB::table('expense_payments')->where('expense_id', $open->id)->value('paid_back_on'), 0, 10))->toBe('2026-11-07');
+});
+
+it('offers the dialog of a new expense at once for who may submit (S-1742)', function () {
+    $this->actingAs($this->employee)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', true));
+    $this->actingAs($this->employee)->get('/expenses')->assertInertia(fn ($p) => $p->where('newDialog', false));
+    $this->actingAs($this->controller)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', $this->controller->can('expenses.submit')));
 });

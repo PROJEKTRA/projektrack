@@ -65,6 +65,8 @@ class ExpenseController extends Controller
             'currency' => $tenant->current()->base_currency,
             'today' => $today,
             'canSubmit' => $user->can('expenses.submit'),
+            // The quick action of the dashboard opens the dialog at once (S-1742).
+            'newDialog' => $request->boolean('new') && $user->can('expenses.submit'),
             'tabs' => self::tabs($user),
         ]);
     }

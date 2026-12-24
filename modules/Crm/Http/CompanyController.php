@@ -11,11 +11,13 @@ use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\I18n\UsStates;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -52,6 +54,8 @@ class CompanyController extends Controller
 
         return Inertia::render('Crm::Company', [
             'company' => $companies->describe($model),
+            // The hourly rates in force for this client, for who manages them (S-1721).
+            'rates' => app(ClientRates::class)->of($model->id, $this->currentUser($request)),
             'logoUrl' => CompanyLogoController::url($model),
             // The day the data of an unused prospect goes.
             'prospectEndsOn' => $prospects->erasedOn($model)?->toDateString(),
@@ -91,7 +95,7 @@ class CompanyController extends Controller
             'taxStatuses' => CompanyTaxProfile::STATUSES,
             'einvoiceFormats' => Company::EINVOICE_FORMATS,
             'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->available()),
-            'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => $home->default_locale],
+            'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => $home->default_locale, 'payment_days' => app(Settings::class)->get('crm.payment_days')],
             'can' => [
                 'manage' => $user->can('crm.manage'),
                 'create' => $user->can('crm.manage') && $user->can('crm.tax_profile.manage'),

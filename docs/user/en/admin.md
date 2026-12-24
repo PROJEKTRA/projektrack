@@ -8,7 +8,7 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 1. Open **Users** and choose **Invite**.
 2. Enter **Name** and **Email**, choose one or more **Roles**, then **Send invitation**.
 3. The person gets a mail with a link to set a password. The link is valid for 7 days. If the person did not use it in time, choose **Send invitation again**. If the mail does not arrive, choose **Set password**: the account is active at once, and you give the person the password in person or by phone, never by mail. At the first sign-in the person must choose their own password.
-4. Check the column **Two-factor**. It is required for **Administrator** and **Controller**. If a person loses or replaces their phone, choose **Reset two-factor**: the person is signed out everywhere, told by mail, and sets up the second factor again at the next sign-in.
+4. Check the column **Two-factor**. It is required for **Administrator**, **Controller** and **Tax adviser**. If a person loses or replaces their phone, choose **Reset two-factor**: the person is signed out everywhere, told by mail, and sets up the second factor again at the next sign-in.
 5. Use **Edit** later: name, email and roles. The old address is told of the change. You change your own data in Settings, and the last administrator keeps the role.
 8. When someone leaves, choose **Deactivate** and confirm. The person can no longer sign in; open sessions, API tokens and shared links of the person end at once. The data stays, and the license no longer counts the person. **Reactivate** undoes it. You cannot deactivate yourself, the last administrator, or someone whose roles hold more than yours.
 
@@ -19,6 +19,7 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 | Project lead | Creating projects, customers (view) and their contacts |
 | Employee | Booking own time |
 | External | Booking own time |
+| Tax adviser (read only) | An external tax adviser: invoices, their export and statements, the bank with its receipts and the cash book, and received e-invoices. Creates and changes nothing. Expense claims of staff are not included. The person counts as a full user |
 
 Approval and service reports come with the project role, not with the role here.
 
@@ -28,6 +29,17 @@ Approval and service reports come with the project role, not with the role here.
 1. Open **Settings** in the main menu. Each group has its own **Save**.
 2. Under **General** set **Organization language**, **Regional format** and **Time zone**.
 3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**.
+4. Under **Customers** set **Payment term of new customers (days)**. It is filled in when a customer is created; existing customers keep theirs.
+
+<!-- help: admin/Settings -->
+## Confirming who you are
+
+Protected pages ask for a code of your authenticator app or a recovery code (without two-factor sign-in: your password).
+
+- One confirmation opens all protected pages for 15 minutes. Each protected action starts the time again, but never more than 60 minutes after the confirmation; then you are asked again.
+- To change the period, open **Settings**, under **General** set **Stay confirmed (minutes)** (5 to 60) and **Save**. A longer period asks you to confirm first.
+- Sensitive actions ask every time, however recently you confirmed: issuing, cancelling, crediting and correcting an invoice and changing its fiscal receipt number after issue; every change of users, their roles and their two-factor sign-in; new API tokens; connections, sign-in providers, apps, webhooks, the chat address, AI providers, the mailbox for e-invoices and automation connections; a new secret in the settings; your account for paying back expenses; erasing a prospect; the data reset pages. One confirmation serves one such action. If the question opens over your form, confirm and press the button again.
+- Every confirmation and every period it opens is in the audit log.
 
 <!-- help: admin/Settings -->
 ## Invoice settings
@@ -45,7 +57,9 @@ Approval and service reports come with the project role, not with the role here.
 1. Open **Languages**. Under actions choose **Activate** or **Deactivate**.
 2. Choose **Edit texts** for your own wording. Keep the placeholders in braces.
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
-4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo** and **Primary color**, then **Save**.
+4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo**, **Icon of the browser tab** and **Primary color**, then **Save**. The icon is a square image of its own, so a wide logo does not spoil it; without one the tab shows the logo.
+
+Legal notes of invoices: under the texts of a language search for `legal_notice` and change the sentence. Each tax case has its own sentence, and it needs the right to override legal notices. New invoices use it; issued ones keep their text. Have your accountant confirm every change.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
@@ -149,6 +163,8 @@ You see who used AI, for what and at what cost. The texts are not kept. The inst
 
 With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.
 
+For the **Command window** (Business edition) switch on the module **Command window**, then under **What it is used for** the use of the same name with the data **Commands typed in the command window**.
+
 <!-- help: admin/Modules -->
 ## Switch parts on and off
 
@@ -178,9 +194,9 @@ You can limit shared links and mails with documents, such as quotes, invoices, d
 
 1. Open **Settings** and enter **Allowed domains for external sharing**, separated by commas, for example `example.com, partner.example`, then **Save**. Only the domain after the @ is compared, in any case. Subdomains are listed on their own. Empty means no restriction.
 2. From then on, sending to an address of another domain is refused with a message that names the allowed domains, and the refusal is written to the audit log (domain and number, never the address). A mail that waited when you changed the rule is not sent either. A step of an automation rule that mails an address outside the rule fails and says so in the run log.
-3. Open **External sharing** to see the open links that were mailed to an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
+3. Open **External sharing** to see the open links that were mailed or copied for an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
 
-A link you copy by hand has no address and is not checked. The rule does not apply to the invitations of your own staff.
+While the rule is set, copying a link of a quote or a sign-off request asks for the address it is meant for; an address outside the allowed domains is refused, and the address is kept with the link. The program cannot check where you then send it. Links copied before this had no address and are not checked. The rule does not apply to the invitations of your own staff.
 
 <!-- help: Invoices::Design -->
 ## Invoice design
@@ -189,11 +205,18 @@ Open **Invoices** > **Design**. You confirm your password first.
 
 1. Choose the layout, the color, the font and the font size. In the **Custom** layout you also choose where the logo and the customer address stand.
 2. Change the order of the columns of the lines. Only the position number can be left out.
-3. Add a text above the lines and below the totals.
+3. Add a text above the lines and below the totals. **Header text** and **Footer text** are plain text of up to four lines and 200 characters each, for invoices, quotes and service reports: the header at the top of the first page, the footer below the company data on every page. They are kept, sealed and restored like the rest of the look, and also stand on cancellations and credit notes.
 4. Add your own fields, for example a contract number. They are filled in on each draft with **Additional fields**; only fields marked for printing appear on the invoice and in the e-invoice.
-5. **Show sample** shows the choices before you save them.
+5. The sample beside the form (from a width of 1024 pixels; on narrower screens under **Preview**) follows your choices while you change the look, before you save. It shows your own fields as they were last saved, and its payment code holds nothing to pay. **Show sample** opens it in a tab of its own.
+6. **QR code for payment**: choose no code, a code generated from the invoice, or your own picture from your bank. The generated code is printed on invoices in euros with an account (IBAN) of a SEPA country and holds the amount and the invoice number. Your own picture (PNG or JPG) is printed as it is; check it with your banking app first. Credit notes, cancellations and the Word copy carry no code. Accounts in Bosnia and Herzegovina are not in SEPA yet: upload the code your bank gave you.
 
-The required content and the legal notices are the same in every design. An issued invoice keeps the design and the values it was issued with.
+The foot of every page of an invoice shows your company name and address, tax number, VAT ID, bank and account.
+
+**Quotes and service reports.** At the top of the page choose **For**: quotes and service reports are **Same as invoices** until you clear that box and give them their own color, font, font size, logo position, logo size, header text and footer text (a text left empty is that of invoices); the history names the document that changed, and **Restore the default** acts on the document you chose.
+
+**History.** Each change of the look keeps the design as it was before, with the time and the person; the page lists the last ten. A change of the layout on the general settings page is kept there too. **Restore** brings one back, **Restore the default** sets the delivered design; the design you had is kept in the history. Your own fields and your uploaded payment code stay.
+
+The required content and the legal notices are the same in every design. An issued invoice keeps the design and the values it was issued with. The PDF of a quote and of its order confirmation follows the font, font size, color and logo choices (the logo position with the **Custom** layout only) and has the same foot on every page; a sent quote keeps the design it was sent with. While invoicing is on, the PDF of a service report follows the same choices, header text and foot; an approved report keeps the look it was approved with (Word, Excel and CSV are unchanged).
 
 <!-- help: Projects::Fields -->
 ## Own fields on projects
@@ -207,3 +230,13 @@ Open **Projects** > **Own fields**. You need the right to change the settings.
 5. Use the arrows to change the order, then **Save**.
 
 People fill in the fields in the form of the project, and may change them when they may change the project. A field you remove disappears from every project together with its values. Each change to the fields and to their values is in the audit log, with the name of the field and never its value.
+
+<!-- help: admin/Setup -->
+## Guided setup
+
+In a new company it opens by itself, once, when an administrator first reaches the **Dashboard**. Later, on the **Dashboard**, under **Getting started**, choose **Guided setup**. It lists the steps of the first setup in order and shows what is done. Choose **Open** to do a step on its own page, or **Skip this step**; a skipped step counts for the whole company. Come back whenever you like: the link stays while a step is open.
+
+<!-- help: admin/DataReset -->
+## Data reset (preview)
+
+The operator switches it on for one company with `DATA_RESET_COMPANY=<company slug>` on the server (only on an instance with one company) and gives the right to one administrator with two-factor with `php artisan projektrack:data-reset:grant <e-mail> --company=<slug>` (`...:revoke` takes it back; a new password, address or second factor ends it). That administrator opens `/admin/data-reset` by its address (it is not in the menu) and confirms the password. Choose the areas and people to keep; the preview shows what a reset would delete and keep. Nothing is deleted by it.

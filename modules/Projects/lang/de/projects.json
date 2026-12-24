@@ -271,7 +271,7 @@
     "board.late": "überfällig",
     "errors.field_unknown": "Dieses Feld gibt es nicht.",
     "errors.field_text": "Geben Sie einen Text mit höchstens 255 Zeichen ein.",
-    "errors.field_number": "Geben Sie eine Zahl wie 12 oder 3,5 mit höchstens vier Dezimalstellen ein.",
+    "errors.field_number": "Geben Sie eine Zahl wie 12 oder 3,5 mit höchstens vier Dezimalstellen ein, ohne Tausendertrennzeichen.",
     "errors.field_date": "Geben Sie ein Datum als JJJJ-MM-TT ein.",
     "errors.field_select": "Wählen Sie einen der angebotenen Werte.",
     "errors.field_required": "Das Feld {field} ist ein Pflichtfeld.",
@@ -427,5 +427,9 @@
     "portfolio.unassigned": "Nicht zugewiesen",
     "portfolio.not_planned": "Nicht geplant",
     "fields.empty": "Noch keine eigenen Felder",
-    "fields.empty_description": "Fügen Sie das erste Feld hinzu, um bei jedem Projekt etwas Eigenes zu erfassen, zum Beispiel eine Kostenstelle."
+    "fields.empty_description": "Fügen Sie das erste Feld hinzu, um bei jedem Projekt etwas Eigenes zu erfassen, zum Beispiel eine Kostenstelle.",
+    "field.roles": "Arbeitsrollen",
+    "field.roles_help": "Wer eine dieser Rollen im Projekt hat, darf auf das Paket buchen, und die Zeit wird nach dieser Rolle bewertet. Mitglieder ohne Rolle im Projekt können nicht buchen, bis sie unter Preise eine erhalten. Genannte Bearbeitende dürfen immer buchen. Ohne Rollen darf jedes Mitglied buchen. Dasselbe gilt für Ausgaben auf dem Paket.",
+    "errors.unknown_role": "Diese Arbeitsrolle gibt es nicht.",
+    "contract_invoice": "Monatsrechnung einrichten"
 }

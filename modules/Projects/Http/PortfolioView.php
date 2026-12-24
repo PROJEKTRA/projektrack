@@ -7,8 +7,6 @@
 
 namespace Modules\Projects\Http;
 
-use App\Authorization\Permissions;
-use App\Authorization\ProjectMemberships;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -18,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
@@ -38,7 +37,7 @@ use Modules\Projects\Domain\WorkPackage;
  * itself is never given out here; a group shows the share only when every project
  * with a budget in it is seen.
  *
- * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health: string, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
+ * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health?: string, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
  * @phpstan-type Entry array{row: Row, budget: int, key: string|null, label: string}
  */
 final class PortfolioView
@@ -52,8 +51,6 @@ final class PortfolioView
 
     public const array SORTS = ['number', 'name', 'company', 'lead', 'status', 'health', 'budget_used', 'planned', 'booked', 'milestone'];
 
-    private const string BUDGET = 'projects.budget.view';
-
     private const array HEALTH = ['green' => 0, 'amber' => 1, 'red' => 2];
 
     public function __construct(
@@ -61,8 +58,7 @@ final class PortfolioView
         private readonly BookedTime $time,
         private readonly Projects $projects,
         private readonly ProjectFields $fields,
-        private readonly Permissions $permissions,
-        private readonly ProjectMemberships $memberships,
+        private readonly BudgetAccess $budgets,
         private readonly TenantContext $tenant,
     ) {}
 
@@ -118,7 +114,7 @@ final class PortfolioView
         $time = $this->time->minutesByProject($ids);
         $leads = $this->leads($ids);
         $next = $this->milestones($ids);
-        $may = $this->mayBudget($user, $ids);
+        $may = $this->budgets->of($user, $ids);
         $plan = $this->planned($ids);
         $custom = $this->fields->values($ids, $columns);
 
@@ -135,11 +131,10 @@ final class PortfolioView
                 'status' => $p->status,
                 'company' => $company,
                 'lead' => $lead,
-                'health' => $p->health($booked),
                 'planned_minutes' => $plan[$p->id] ?? null,
                 'booked_minutes' => $booked,
-                // Left out, never blanked, for those who may not see the budget.
-                ...($may[$p->id] ? ['budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
+                // Left out, never blanked, for those who may not see the budget (BL-124).
+                ...($may[$p->id] ? ['health' => $p->health($booked), 'budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
                 'milestone' => $next[$p->id] ?? null,
                 'fields' => $custom[$p->id] ?? [],
             ];
@@ -195,10 +190,10 @@ final class PortfolioView
         foreach ($entries as $e) {
             $sum['planned_minutes'] += $e['row']['planned_minutes'] ?? 0;
             $sum['booked_minutes'] += $e['row']['booked_minutes'];
+            $seen = $seen && array_key_exists('budget_used', $e['row']);
             if ($e['budget'] > 0) {
                 $budget += $e['budget'];
                 $booked += $e['row']['booked_minutes'];
-                $seen = $seen && array_key_exists('budget_used', $e['row']);
             }
         }
 
@@ -218,7 +213,7 @@ final class PortfolioView
             'company' => $row['company'],
             'lead' => $row['lead']['name'] ?? null,
             'status' => array_flip(Project::STATUSES)[$row['status']] ?? null,
-            'health' => self::HEALTH[$row['health']],
+            'health' => isset($row['health']) ? self::HEALTH[$row['health']] : null,
             'planned' => $row['planned_minutes'],
             'booked' => $row['booked_minutes'],
             'milestone' => $row['milestone']['due_date'] ?? null,
@@ -302,26 +297,5 @@ final class PortfolioView
         }
 
         return $next;
-    }
-
-    /**
-     * Whether the user may see the budget of each project. Held everywhere, it is one check;
-     * otherwise only in the projects the user is a member of.
-     *
-     * @param  list<string>  $ids
-     * @return array<string, bool>
-     */
-    private function mayBudget(User $user, array $ids): array
-    {
-        if ($this->permissions->allows($user, self::BUDGET)) {
-            return array_fill_keys($ids, true);
-        }
-        $member = array_flip($this->memberships->projectIds($user));
-        $may = [];
-        foreach ($ids as $id) {
-            $may[$id] = isset($member[$id]) && $this->permissions->allows($user, self::BUDGET, $id);
-        }
-
-        return $may;
     }
 }

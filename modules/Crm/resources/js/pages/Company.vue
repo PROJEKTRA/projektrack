@@ -13,11 +13,14 @@ import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
-import { t } from '@/i18n/strings';
+import { t, useStrings } from '@/i18n/strings';
+import { countryName } from '@/lib/countries';
+import { languageName } from '@/lib/names';
 import Certificates from '../components/Certificates.vue';
 import type { Certificate } from '../components/Certificates.vue';
 import CompanyDialog from '../components/CompanyDialog.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
+import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
     company: CompanyData;
@@ -28,6 +31,8 @@ const props = defineProps<{
     /** Only for companies in the United States. */
     certificates: Certificate[] | null;
     states: Record<string, string>;
+    /** The hourly rates in force for this client, for who manages them (S-1721). */
+    rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
 }>();
 
 defineOptions({
@@ -89,13 +94,21 @@ function eraseProspect(): void {
     }
 }
 
+const { locale } = useStrings();
+
 function lines(address: AddressData | null): string[] {
     return address
         ? [
               address.line1,
               address.line2,
               [address.postal_code, address.city].filter(Boolean).join(' '),
-              [address.region, address.country_code].filter(Boolean).join(', '),
+              [
+                  address.region,
+                  address.country_code &&
+                      countryName(address.country_code, locale.value),
+              ]
+                  .filter(Boolean)
+                  .join(', '),
           ].filter((line): line is string => Boolean(line))
         : [];
 }
@@ -105,13 +118,13 @@ const facts = computed(() => {
 
     return [
         ['legal_name', c.legal_name],
-        ['document_locale', c.document_locale],
+        ['document_locale', languageName(c.document_locale, locale.value)],
         ['currency', c.currency],
         ['payment_days', String(c.payment_days)],
         ['einvoice_format', t(`crm:einvoice.${c.einvoice_format}`)],
         ['leitweg_id', c.leitweg_id],
         ['tax_status', c.tax && t(`crm:tax.${c.tax.tax_status}`)],
-        ['tax_country', c.tax?.country_code],
+        ['tax_country', c.tax && countryName(c.tax.country_code, locale.value)],
         ['vat_id', c.tax?.vat_id],
         ['tax_number', c.tax?.tax_number],
     ].filter(([, value]) => value) as [string, string][];
@@ -307,6 +320,7 @@ const facts = computed(() => {
                 :states="states"
                 :manage="form.can.tax"
             />
+            <RatesInForce v-if="rates" :rates="rates" />
         </div>
     </div>
 

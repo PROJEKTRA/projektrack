@@ -35,7 +35,7 @@ class WorkPackageController extends Controller
         $people = self::people($request);
         DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit): void {
             $package = $wbs->add($model, $values, $parent);
-            $fields = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees']);
+            $fields = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees'], $people['roles']);
             $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code, ...($fields === [] ? [] : ['fields' => $fields])], $this->currentUser($request));
         });
 
@@ -53,7 +53,7 @@ class WorkPackageController extends Controller
             $fields = array_keys($row->getDirty());
             $row->save();
             // Owner and assignees stay as they are when the form does not send them.
-            $fields = [...$fields, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees']))];
+            $fields = [...$fields, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']))];
             $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
         });
 
@@ -64,23 +64,27 @@ class WorkPackageController extends Controller
      * Owner and assignees from the input (S-0942), or null when neither is
      * sent. What is not sent stays as it is on the package.
      *
-     * @return array{owner: string|null, assignees: list<string>}|null
+     * @return array{owner: string|null, assignees: list<string>, roles: list<string>|null}|null roles are null when not sent (S-1710)
      */
     public static function people(Request $request, ?WorkPackage $current = null): ?array
     {
-        if (! $request->exists('owner_id') && ! $request->exists('assignee_ids')) {
+        if (! $request->exists('owner_id') && ! $request->exists('assignee_ids') && ! $request->exists('role_ids')) {
             return null;
         }
         $request->validate([
             'owner_id' => ['nullable', 'ulid'],
             'assignee_ids' => ['nullable', 'array', 'max:100'],
             'assignee_ids.*' => ['ulid', 'distinct'],
+            'role_ids' => ['nullable', 'array', 'max:100'],
+            'role_ids.*' => ['ulid', 'distinct'],
         ]);
         // An identifier in capitals is the same identifier; stored ones are lower case.
         $owner = $request->exists('owner_id') ? $request->input('owner_id') : $current?->owner_id;
         $assignees = $request->exists('assignee_ids') ? array_map(strtolower(...), Lists::strings((array) $request->input('assignee_ids'))) : ($current === null ? [] : app(WorkBreakdown::class)->assigneeIds($current->id));
 
-        return ['owner' => is_string($owner) ? strtolower($owner) : null, 'assignees' => $assignees];
+        $roles = $request->exists('role_ids') ? array_map(strtolower(...), Lists::strings((array) $request->input('role_ids'))) : null;
+
+        return ['owner' => is_string($owner) ? strtolower($owner) : null, 'assignees' => $assignees, 'roles' => $roles];
     }
 
     public function move(Request $request, string $project, string $package, WorkBreakdown $wbs): RedirectResponse

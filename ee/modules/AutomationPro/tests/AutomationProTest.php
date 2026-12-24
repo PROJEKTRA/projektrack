@@ -217,6 +217,8 @@ it('is called by other systems and sends to them', function () {
         }
     });
     $this->actingAs($this->admin);
+    // A connection holds a secret: making one asks who it is (S-1712).
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
     foreach (['http://tools.example.com/x', 'https://localhost/x', 'https://10.0.0.1/x', 'https://u:p@tools.example.com/'] as $bad) {
         $this->post('/automation/connections', ['name' => 'Bad', 'direction' => 'out', 'url' => $bad])->assertSessionHasErrors('url');
     }

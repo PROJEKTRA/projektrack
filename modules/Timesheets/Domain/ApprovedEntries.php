@@ -106,14 +106,6 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
     }
 
-    public function contractMinutes(string $projectId, string $contractId, string $to): int
-    {
-        // One sum, no models; a plain comparison keeps the index on the date in use.
-        // Whole minutes; some databases hand the sum back as a string.
-        return (int) TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('contract_id', $contractId)
-            ->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())->sum('duration_minutes');
-    }
-
     public function worked(string $projectId, string $userId): bool
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();

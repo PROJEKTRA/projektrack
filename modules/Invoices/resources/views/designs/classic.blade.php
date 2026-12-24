@@ -19,8 +19,3 @@
 <br>
 @include('invoices::designs.lines', ['th' => 'background: #eef2f7', 'grand' => ''])
 @include('invoices::designs.closing')
-<p class="small">
-    @if ($i['seller']['tax_number'] !== ''){{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }} @endif
-    @if ($i['seller']['vat_id'] !== ''){{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }} @endif
-    <br>{{ $bidi($i['seller']['bank']) }} {{ $bidi($i['seller']['iban']) }} {{ $bidi($i['seller']['bic']) }}<br>{{ $bidi($i['seller']['contact']) }}
-</p>

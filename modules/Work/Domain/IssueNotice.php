@@ -41,4 +41,10 @@ class IssueNotice extends AppNotice
     {
         return "/tasks/{$this->issueId}";
     }
+
+    /** @return array{0: string, 1: string} */
+    public function subject(): array
+    {
+        return ['issues', $this->issueId];
+    }
 }

@@ -3,7 +3,8 @@
 #
 # Weekly audit of the dependencies of main (BL-120). Nothing runs on a push to main, so an advisory that
 # is published after a merge would otherwise be found only at the next pull request or release.
-# A failed run is the signal: it mails the owner of the repository. It installs nothing but the lock files.
+# The second job scans the Docker files and the built image, which also age without a change of ours.
+# A failed run is the signal: it mails the owner of the repository.
 
 name: audit
 
@@ -37,3 +38,36 @@ jobs:
         run: |
           composer audit --locked
           npm audit --audit-level=high
+
+  image:
+    name: Docker files and image (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Misconfiguration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          hide-progress: true
+
+      - name: Build the image
+        if: always()
+        run: docker build -f deploy/docker/Dockerfile -t projektrack:audit .
+
+      - name: Vulnerabilities of the image that have a fix
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: projektrack:audit
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          hide-progress: true

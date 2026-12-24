@@ -101,10 +101,18 @@ If the module **Expenses** is on, the menu shows **Expenses**.
 
 1. Click **New expense** and choose the type, the day and the project.
 2. For mileage and per diems enter the kilometers or days. For everything else enter the amount you paid, and the value added tax of your own country if the receipt shows it. Leave the tax empty for receipts from other countries.
-3. Add a photo or PDF of the receipt and click **Save**.
+3. Drop a photo or PDF of the receipt on the area at the top (or click it to choose) and click **Save**.
 4. Select the expenses and click **Hand in**.
 
 Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again. An expense that was approved once can be corrected but not deleted.
+
+<!-- help: Expenses::PayeeAccount -->
+## Account for paying back
+
+1. Open **Expenses** and **Account for paying back**.
+2. Enter the account holder and the IBAN, then save. Your password is asked.
+
+The IBAN is stored encrypted and only its last characters are shown.
 
 <!-- help: Work::Task Work::Tasks -->
 ## Work on tasks
@@ -160,9 +168,18 @@ For the train, the cellar or the customer without a network. Use it only on devi
 
 Logging out removes everything from the device. With the menu of the browser you can put the page on the home screen of your phone.
 
+## Short tour and help
+
+After your first sign-in a small card shows four to six places you may use. The page stays usable beside it. **Next** and **Back** move through it, **Skip** or **Esc** closes it, and then it does not start by itself again. The question mark at the top explains the page you are on; there **Start the tour** shows the card again.
+
 ## Search and jump
 
 Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers, projects and tasks are found too, only those you may open. The arrow keys and **Enter** choose, **Esc** closes.
+
+<!-- help: CommandWindow::CommandWindow -->
+## Command window
+
+In the Business edition, where your company has set up AI for it, the menu and the search have **Command window**. Type one command, for example "create a task in Portal: check the backup", "assign PORT-12 to Amar" or "make an invoice for Portal for January", and choose **Propose**. You see the filled form. Where several projects, tasks or people fit, you choose. Nothing happens until you choose **Confirm**, and then with your own rights: an invoice is only a draft. The window never issues, sends, cancels or deletes anything. The text you type is sent to the AI provider of your company; your lists and records are not. Everything works without it on its own page.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Notifications and profile
@@ -181,4 +198,4 @@ A reset of your password ends all of them.
 <!-- help: Dashboard About -->
 ## Dashboard
 
-The dashboard shows what you work with: your time, your projects and what waits for you. What you see depends on your rights. Administrators also find the steps to get started there. **About**, in the menu with your name, shows what is new.
+The dashboard shows what you work with: your time, your projects and what waits for you. What you see depends on your rights. Administrators also find the steps to get started there. With the module **Expenses** on, **Upload receipt** at the top opens a new expense. **About**, in the menu with your name, shows what is new.

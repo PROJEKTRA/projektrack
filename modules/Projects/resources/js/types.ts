@@ -22,9 +22,10 @@ export type ProjectRow = {
     company: string;
     status: string;
     billing_model: string;
-    budget_minutes: number | null;
+    /** The hour budget and the health only for those who may see the budget (BL-124). */
+    budget_minutes?: number | null;
     booked_minutes: number;
-    health: 'green' | 'amber' | 'red';
+    health?: 'green' | 'amber' | 'red';
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
 };
@@ -37,7 +38,7 @@ export type PortfolioRow = {
     status: string;
     company: string;
     lead: { id: string; name: string } | null;
-    health: 'green' | 'amber' | 'red';
+    health?: 'green' | 'amber' | 'red';
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;
@@ -64,10 +65,23 @@ export type ContractData = {
     status: string;
     start_date: string | null;
     end_date: string | null;
-    budget_minutes: number | null;
+    /** Only for those who may see the budget (BL-124). */
+    budget_minutes?: number | null;
     rounding_minutes: number;
     minimum_minutes: number;
     totals?: ContractTotals;
+    /** Where the monthly invoice of a retainer contract is set up (S-1722). */
+    invoice_url?: string | null;
+    /** The hourly rates in force, for who manages them (S-1721). */
+    rates?: {
+        rows: {
+            role: string;
+            rate: string;
+            currency: string;
+            level: string;
+        }[];
+        add_url: string;
+    } | null;
 };
 
 /**
@@ -78,8 +92,8 @@ export type ContractData = {
 export type ContractTotals = {
     approved_minutes: number;
     billable_minutes: number;
-    budget_minutes: number | null;
-    remaining_minutes: number | null;
+    budget_minutes?: number | null;
+    remaining_minutes?: number | null;
     invoiced_minutes?: number;
     not_invoiced_minutes?: number;
     sales_minor?: number;
@@ -113,6 +127,8 @@ export type PackageData = {
     percent_complete: number;
     owner_id: string | null;
     assignee_ids: string[];
+    /** Work roles the package is assigned to (S-1710). */
+    role_ids: string[];
     /** Plan against actual (S-0942); values only for those who may see them. */
     approved_minutes?: number;
     billable_minutes?: number;

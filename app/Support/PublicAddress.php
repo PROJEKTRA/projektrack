@@ -30,11 +30,12 @@ class PublicAddress
     public function client(string $url, int $seconds = 10): ?PendingRequest
     {
         $parts = self::looksRight($url) ? parse_url($url) : false;
-        $ip = $parts === false ? null : $this->addresses($parts['host'] ?? '')[0] ?? null;
+        $port = is_array($parts) ? $parts['port'] ?? 443 : 443;
+        // Only the web ports: another service of a public machine is not for this client.
+        $ip = $parts === false || ! in_array($port, [80, 443], true) ? null : $this->addresses($parts['host'] ?? '')[0] ?? null;
         if ($parts === false || $ip === null) {
             return null;
         }
-        $port = $parts['port'] ?? 443;
 
         return Http::timeout($seconds)->connectTimeout(5)->withoutRedirecting()->withUserAgent('Webhook/1.0')
             ->withOptions(['curl' => [CURLOPT_RESOLVE => [($parts['host'] ?? '').":{$port}:".(str_contains($ip, ':') ? "[{$ip}]" : $ip)], CURLOPT_PROTOCOLS => CURLPROTO_HTTPS], 'proxy' => '']);

@@ -111,20 +111,20 @@ function save(): void {
 <template>
     <Head :title="$t('timesheets:recurring.title')" />
 
-    <div class="space-y-8 px-4 py-6">
+    <div class="space-y-6 px-4 py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('timesheets:recurring.title')"
                 :description="$t('timesheets:recurring.description')"
             />
-            <Button
-                :disabled="packages.length === 0"
-                data-test="new-recurring-booking"
-                @click="open = true"
-                >{{ $t('timesheets:recurring.new') }}</Button
-            >
         </div>
         <TimesheetTabs current="recurring" />
+        <Button
+            :disabled="packages.length === 0"
+            data-test="new-recurring-booking"
+            @click="open = true"
+            >{{ $t('timesheets:recurring.new') }}</Button
+        >
 
         <p
             v-if="packages.length === 0"

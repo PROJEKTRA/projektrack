@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BellRing,
     Blocks,
+    BriefcaseBusiness,
     Building2,
     CalendarCheck,
     CalendarDays,
@@ -19,6 +20,7 @@ import {
     FolderKanban,
     Handshake,
     Inbox,
+    Landmark,
     KeyRound,
     Languages,
     LayoutGrid,
@@ -33,8 +35,10 @@ import {
     Settings,
     Share2,
     Sparkles,
+    SquareTerminal,
     Stethoscope,
     Users,
+    Wallet,
     Webhook,
     Workflow,
     Zap,
@@ -58,6 +62,7 @@ import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import WorkRoleController from '@/actions/Modules/Rates/Http/WorkRoleController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
@@ -85,6 +90,17 @@ export function useMainNav() {
                 href: dashboard(),
                 icon: LayoutGrid,
             },
+            // Only where AI is set up for it and the person may use it (S-1723).
+            ...(page.props.commandWindow
+                ? [
+                      {
+                          title: t('command_window:title'),
+                          group: 'work' as const,
+                          href: '/command-window',
+                          icon: SquareTerminal,
+                      },
+                  ]
+                : []),
             ...(anywhere.includes('projects.view') ||
             permissions.includes('projects.create')
                 ? [
@@ -236,6 +252,22 @@ export function useMainNav() {
                       },
                   ]
                 : []),
+            ...(permissions.includes('bank.view')
+                ? [
+                      {
+                          title: t('bank:title'),
+                          group: 'money' as const,
+                          href: '/bank',
+                          icon: Landmark,
+                      },
+                      {
+                          title: t('bank:cash.title'),
+                          group: 'money' as const,
+                          href: '/bank/cash',
+                          icon: Wallet,
+                      },
+                  ]
+                : []),
             ...(permissions.includes('rates.manage')
                 ? [
                       {
@@ -243,6 +275,18 @@ export function useMainNav() {
                           group: 'money' as const,
                           href: RateController.index(),
                           icon: Coins,
+                      },
+                  ]
+                : []),
+            // The overview of the work roles (S-1746): the page also asks for the sales rates.
+            ...(permissions.includes('rates.manage') &&
+            permissions.includes('rates.view_sales')
+                ? [
+                      {
+                          title: t('rates:roles.title'),
+                          group: 'money' as const,
+                          href: WorkRoleController.index(),
+                          icon: BriefcaseBusiness,
                       },
                   ]
                 : []),
@@ -396,7 +440,21 @@ export function useMainNav() {
 
 /** Own pages that are no entries of the menu, offered as actions of the command palette. */
 export function useQuickActions(): NavItem[] {
+    const permissions = usePage().props.auth.permissions ?? [];
+
     return [
+        // The week grid is where time is booked on a project; the page needs
+        // the view permission, the booking itself the book permission.
+        ...(permissions.includes('timesheets.view') &&
+        permissions.includes('timesheets.book')
+            ? [
+                  {
+                      title: t('core:search.action.book_time'),
+                      href: TimesheetController.index(),
+                      icon: Clock,
+                  },
+              ]
+            : []),
         {
             title: t('core:search.action.notifications'),
             href: NotificationController.index(),

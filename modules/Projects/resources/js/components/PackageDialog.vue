@@ -21,6 +21,8 @@ const props = defineProps<{
     project: ProjectDetails;
     workPackage: PackageData | null;
     categories: string[];
+    /** Work roles of the rates module; the field is hidden without them (S-1710). */
+    jobRoles: { id: string; name: string }[];
     /** Whether the user may see and set the planned cost (S-0942). */
     cost: boolean;
 }>();
@@ -46,6 +48,7 @@ function values() {
         service_category: p?.service_category ?? '',
         owner_id: p?.owner_id ?? '',
         assignee_ids: [...(p?.assignee_ids ?? [])],
+        role_ids: [...(p?.role_ids ?? [])],
     };
 }
 
@@ -98,15 +101,19 @@ function submit(): void {
     }
 
     // The planned cost is sent only by those who may see cost.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const request = form.transform(({ planned_cost_minor, ...data }) => ({
-        ...data,
-        parent_id: data.parent_id || null,
-        contract_id: data.contract_id || null,
-        service_category: data.service_category || null,
-        owner_id: data.owner_id || null,
-        ...plan.values,
-    }));
+    const request = form.transform(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        ({ planned_cost_minor, role_ids, ...data }) => ({
+            ...data,
+            // Without work roles to choose from the dialog leaves the roles of the package as they are.
+            ...(props.jobRoles.length > 0 ? { role_ids } : {}),
+            parent_id: data.parent_id || null,
+            contract_id: data.contract_id || null,
+            service_category: data.service_category || null,
+            owner_id: data.owner_id || null,
+            ...plan.values,
+        }),
+    );
     const then = {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -238,6 +245,32 @@ function submit(): void {
             :errors="errors"
             :options="[{ value: '', text: t('projects:no_owner') }, ...people]"
         />
+        <fieldset
+            v-if="jobRoles.length > 0"
+            class="grid content-start gap-1.5"
+            data-test="package-roles"
+        >
+            <legend class="mb-1.5 text-sm font-medium">
+                {{ $t('projects:field.roles') }}
+            </legend>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('projects:field.roles_help') }}
+            </p>
+            <label
+                v-for="role in jobRoles"
+                :key="role.id"
+                class="flex items-center gap-2 text-sm"
+            >
+                <input
+                    v-model="form.role_ids"
+                    type="checkbox"
+                    :value="role.id"
+                    name="role_ids[]"
+                />
+                <bdi>{{ role.name }}</bdi>
+            </label>
+            <InputError :message="errors.role_ids" />
+        </fieldset>
         <fieldset class="grid content-start gap-1.5" data-test="assignees">
             <legend class="mb-1.5 text-sm font-medium">
                 {{ $t('projects:field.assignees') }}

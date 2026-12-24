@@ -287,7 +287,7 @@ Application CSP for HTML (nonce generated per response, 128 bits):
 
 ```
 default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src 'self' 'nonce-{nonce}';
-img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none';
+img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src blob:; frame-ancestors 'none';
 object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests
 ```
 

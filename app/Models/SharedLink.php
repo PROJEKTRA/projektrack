@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string> $actions
  * @property string $token
  * @property string|null $password
+ * @property string|null $recipient the address a link copied by hand is meant for (BL-127)
  * @property CarbonInterface $expires_at
  * @property CarbonInterface|null $revoked_at
  * @property string|null $revoked_by
@@ -35,13 +36,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  */
-#[Fillable(['created_by', 'target_type', 'target_id', 'actions', 'token', 'password', 'expires_at'])]
+#[Fillable(['created_by', 'target_type', 'target_id', 'actions', 'token', 'password', 'recipient', 'expires_at'])]
 class SharedLink extends Model
 {
     use BelongsToTenant, HasUlids;
 
     /** @var list<string> */
-    protected $hidden = ['token', 'password'];
+    protected $hidden = ['token', 'password', 'recipient'];
 
     public function allows(string $action): bool
     {

@@ -32,7 +32,8 @@
       "einvoice_inbound.view",
       "einvoice_inbound.receive",
       "einvoice_inbound.assign"
-    ]
+    ],
+    "tax_adviser": ["einvoice_inbound.view"]
   },
   "api_scopes": [
     {

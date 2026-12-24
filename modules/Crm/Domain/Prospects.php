@@ -109,7 +109,7 @@ final class Prospects
             $company = $this->companies->create([
                 'company' => [
                     'name' => $data['name'], 'kind' => 'prospect', 'currency' => $home->base_currency,
-                    'document_locale' => $data['document_locale'] ?? $home->default_locale, 'payment_days' => 14,
+                    'document_locale' => $data['document_locale'] ?? $home->default_locale, 'payment_days' => $this->settings->get('crm.payment_days'),
                     // German businesses get an e-invoice.
                     'einvoice_format' => $status === 'domestic' && $home->country_code === 'DE' ? 'zugferd' : 'pdf',
                 ],

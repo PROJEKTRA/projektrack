@@ -35,7 +35,10 @@ class ContractController extends Controller
 
     public function update(Request $request, string $project, string $contract, AuditLog $audit, TenantContext $tenant): RedirectResponse
     {
-        $row = Contract::query()->where('project_id', Project::query()->findOrFail($project)->id)->findOrFail($contract);
+        $model = Project::query()->findOrFail($project);
+        $row = Contract::query()->where('project_id', $model->id)->findOrFail($contract);
+        // An hour budget one may not see is not overwritten either (BL-124).
+        abort_if($request->has('budget_minutes') && ! $this->currentUser($request)->can('projects.budget.view', $model), 403);
         $row->fill($this->values($request, $tenant, $row));
         $fields = array_keys($row->getDirty());
         DB::transaction(function () use ($row, $fields, $audit, $request): void {

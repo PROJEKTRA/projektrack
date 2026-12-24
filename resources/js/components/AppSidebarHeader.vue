@@ -11,8 +11,11 @@ import NotificationController from '@/actions/App/Http/Controllers/NotificationC
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
+
+// Beside an open or narrow menu the search field is in the menu (S-1742).
+const { isMobile } = useSidebar();
 
 // Unread notifications (S-0912), refreshed with every visit.
 const unread = computed(() => Number(usePage().props.unreadNotifications ?? 0));
@@ -40,7 +43,7 @@ withDefaults(
             </template>
         </div>
         <div class="ms-auto flex items-center gap-1">
-            <CommandPalette />
+            <CommandPalette :trigger="isMobile" />
             <HelpPanel />
         </div>
         <Link

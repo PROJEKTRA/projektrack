@@ -307,6 +307,53 @@ Artisan::command('projektrack:files:rescan {--limit=200 : Files per company in o
     return 0;
 })->purpose('Scan the files stored before the virus scan was on; an infected file is locked, never deleted. Run it again while it reports files.');
 
+// VS-04: the locked files of every company, and the way back for a false alarm.
+Artisan::command('projektrack:files:locked {--release= : Id of a locked file; unlocked only when the scanner now finds it clean}', function (TenantContext $context, MalwareScan $scanner) {
+    $option = $this->option('release');
+    $release = is_string($option) ? strtolower($option) : null;
+
+    if ($release !== null && ! $scanner->enabled()) {
+        $this->error('No virus scanner: set UPLOAD_CLAMD first. Nothing is unlocked without a clean verdict.');
+
+        return 1;
+    }
+
+    foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+        // Id, place and type only; a file name can be personal.
+        $locked = $context->run($tenant, fn () => StoredFile::query()->where('scan_status', 'infected')->orderBy('id')->get());
+
+        if ($release === null) {
+            foreach ($locked as $file) {
+                $this->line("{$tenant->slug}: {$file->id} {$file->context} {$file->mime_type} {$file->size_bytes} bytes, stored {$file->created_at?->toDateString()}");
+            }
+
+            continue;
+        }
+
+        $file = $locked->firstWhere('id', $release);
+
+        if ($file !== null) {
+            if (! $context->run($tenant, fn (): bool => app(Rescan::class)->release($file))) {
+                $this->error("{$file->id} stays locked: the scanner does not find it clean or fails its own test, or the stored content is gone or changed.");
+
+                return 1;
+            }
+            Log::info('Locked file unlocked after a clean scan', ['tenant_id' => $tenant->id, 'file_id' => $file->id]);
+            $this->info("{$file->id} is unlocked.");
+
+            return 0;
+        }
+    }
+
+    if ($release !== null) {
+        $this->error('No locked file has this id.');
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('List the files the virus scan locked, or with --release unlock one that is now found clean.');
+
 Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {
     $days = config()->integer('sanctum.prune_expired_after_days', 30);
 

@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Quotes\Domain\CostingSheet;
+use Modules\Quotes\Domain\Deliveries;
+use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDoc;
 use Modules\Quotes\Domain\QuoteLine;
@@ -35,11 +37,14 @@ class QuoteApiController extends Controller
         'type' => 'object',
         'required' => ['kind', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice'],
         'properties' => [
-            'id' => ['type' => ['string', 'null']], 'kind' => ['type' => 'string', 'enum' => QuoteLine::KINDS], 'job_role_id' => ['type' => ['string', 'null']], 'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'],
+            'id' => ['type' => ['string', 'null']], 'kind' => ['type' => 'string', 'enum' => QuoteLine::KINDS], 'job_role_id' => ['type' => ['string', 'null']], 'catalog_item_id' => ['type' => ['string', 'null'], 'description' => 'The catalogue item the line was taken from; the line keeps its own values.'], 'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'],
             'unit' => ['type' => 'string', 'enum' => QuoteLine::UNITS], 'unit_price' => ['type' => 'string'], 'unit_cost' => ['type' => ['string', 'null']], 'discount' => ['type' => ['string', 'null']],
             'rate_class' => ['type' => 'string', 'enum' => QuoteLine::RATE_CLASSES], 'choice' => ['type' => 'string', 'enum' => QuoteLine::CHOICES],
         ],
     ];
+
+    /** All that the editor of a draft holds: saved, or only previewed. */
+    private const array INPUT = ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]];
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
@@ -80,7 +85,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $copy, $quotes));
     }
 
-    #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: self::INPUT, tag: 'quotes')]
     public function update(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -107,10 +112,10 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here. While the policy for external sharing is on, "recipient" names the address the link is meant for.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => ['type' => 'string', 'format' => 'date']]], request: ['type' => 'object', 'properties' => ['recipient' => ['type' => 'string', 'format' => 'email']]], tag: 'quotes')]
     public function link(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
-        return response()->json(QuoteController::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+        return response()->json(QuoteController::newLink($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'End every link to the quote, also those in mails.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['ended'], 'properties' => ['ended' => ['type' => 'integer']]], tag: 'quotes')]
@@ -128,6 +133,12 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
+    #[ApiOperation(summary: 'Enter the acceptance of the customer (who and which day) and make the invoice draft in one step. Both are saved or none; a prospect becomes a client. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['decided_on', 'name'], 'properties' => ['decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string', 'maxLength' => 191], 'note' => ['type' => 'string', 'maxLength' => 500], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']], 'service_from' => ['type' => 'string', 'format' => 'date'], 'service_to' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    public function acceptInvoice(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['invoice_id' => QuoteController::acceptedInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
+    }
+
     #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote. Also needs the scopes projects:write and rates:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'The own fields of the company by field id; every required one is asked, and a required restricted one the token user may not see refuses the start.']]], tag: 'quotes')]
     public function project(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
@@ -140,10 +151,72 @@ class QuoteApiController extends Controller
         return response()->json(['invoice_id' => QuoteController::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
     }
 
+    #[ApiOperation(
+        summary: 'A draft with changes that are not saved, as the PDF it would print as, marked as a draft. The body is that of saving; nothing of it is stored, audited or numbered. One preview of a person at a time (429 with Retry-After). Only while the latest version is a draft (404 otherwise); 422 for input a save would refuse or while the draft cannot be rendered.',
+        scope: 'quotes:write',
+        permission: 'quotes.create',
+        response: ['type' => 'string', 'contentMediaType' => 'application/pdf'],
+        request: self::INPUT,
+        tag: 'quotes',
+    )]
+    public function livePreview(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf): Response
+    {
+        $user = $this->currentUser($request);
+
+        return QuoteController::liveFile($request, Quote::query()->findOrFail($quote), $quotes, $pdf, $user, self::costs($user));
+    }
+
     #[ApiOperation(summary: 'The quote as PDF; a draft is marked as one.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
     public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): Response
     {
         return QuoteController::pdfFile($request, Quote::query()->findOrFail($quote), $quotes, $pdf, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'The order confirmation of an accepted quote as PDF; before it is made a marked preview.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes', notFound: true)]
+    public function confirmationPdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): Response
+    {
+        return QuoteController::confirmationFile(Quote::query()->findOrFail($quote), $quotes, $pdf, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'Make the order confirmation of an accepted quote, once, with its own number.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['number', 'issued_on'], 'properties' => ['number' => ['type' => 'string'], 'issued_on' => ['type' => 'string', 'format' => 'date']]], status: 201, tag: 'quotes', notFound: true)]
+    public function confirm(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $made = $quotes->confirm(Quote::query()->findOrFail($quote), $this->currentUser($request));
+
+        return response()->json(['number' => $made->number, 'issued_on' => $made->issued_on->toDateString()], 201);
+    }
+
+    #[ApiOperation(summary: 'The delivery notes of a quote and what is left to deliver of its accepted lines.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data', 'open'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'number', 'issued_on', 'cancelled'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'issued_on' => ['type' => 'string', 'format' => 'date'], 'cancelled' => ['type' => 'boolean']]]], 'open' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['position', 'description', 'unit', 'remaining'], 'properties' => ['position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'unit' => ['type' => 'string'], 'remaining' => ['type' => 'string']]]]]], tag: 'quotes', notFound: true)]
+    public function deliveries(string $quote, Deliveries $deliveries): JsonResponse
+    {
+        $found = Quote::query()->findOrFail($quote);
+
+        return response()->json(['data' => QuoteController::notesOf($found), 'open' => array_values($deliveries->open($found))]);
+    }
+
+    #[ApiOperation(summary: 'Take a wrong delivery note back with a reason; its quantities are open again.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['cancelled'], 'properties' => ['cancelled' => ['type' => 'boolean']]], request: ['type' => 'object', 'required' => ['reason'], 'properties' => ['reason' => ['type' => 'string', 'maxLength' => 500]]], tag: 'quotes', notFound: true)]
+    public function cancelDelivery(Request $request, string $quote, string $note, Deliveries $deliveries): JsonResponse
+    {
+        $found = Quote::query()->findOrFail($quote);
+        $row = DeliveryNote::query()->where('quote_id', $found->id)->findOrFail(strtolower($note));
+        $deliveries->cancel($found, $row, QuoteController::reason($request), $this->currentUser($request));
+
+        return response()->json(['cancelled' => true]);
+    }
+
+    #[ApiOperation(summary: 'A delivery note of the quote as PDF.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes', notFound: true)]
+    public function deliveryPdf(Request $request, string $quote, string $note, QuotePdf $pdf, AuditLog $audit): Response
+    {
+        return QuoteController::deliveryFile(Quote::query()->findOrFail($quote), $note, $pdf, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'Deliver lines of an accepted quote, in parts if wanted: quantities by position. No prices are on a delivery note. Lines taken from catalogue items that keep stock lower it; 422 when it would go below zero and the item does not allow that.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['quantities'], 'properties' => ['quantities' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]], tag: 'quotes', notFound: true)]
+    public function deliver(Request $request, string $quote, Deliveries $deliveries): JsonResponse
+    {
+        $found = Quote::query()->findOrFail($quote);
+        $note = $deliveries->deliver($found, QuoteController::quantities($request), $this->currentUser($request));
+
+        return response()->json(['id' => $note->id, 'number' => $note->number], 201);
     }
 
     #[ApiOperation(summary: 'A sent quote as Word file.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]

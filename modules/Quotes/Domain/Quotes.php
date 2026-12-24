@@ -28,6 +28,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\CatalogItems;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Projects\Contracts\ProjectStarter;
@@ -38,7 +39,7 @@ use Modules\Rates\Contracts\RoleRates;
  * follows (S-0995, S-0997). A sent version is sealed; changing it makes the
  * next one.
  *
- * @phpstan-type LineData array{id: string|null, kind: string, job_role_id: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost: string|null, discount_ppm: int, rate_class: string, choice: string}
+ * @phpstan-type LineData array{id: string|null, kind: string, job_role_id: string|null, catalog_item_id?: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost: string|null, discount_ppm: int, rate_class: string, choice: string}
  * @phpstan-type QuoteData array{title: string, valid_until: string, discount_ppm: int, intro: string|null, closing: string|null, lines: list<LineData>}
  */
 final class Quotes
@@ -58,6 +59,7 @@ final class Quotes
         private readonly Pdf $pdf,
         private readonly AuditLog $audit,
         private readonly InvoiceDrafts $invoices,
+        private readonly CatalogItems $catalog,
     ) {}
 
     /**
@@ -107,6 +109,14 @@ final class Quotes
         return $told;
     }
 
+    /** The next quote number in the format of the settings (S-1711). */
+    private function number(): string
+    {
+        [$prefix, $start, $year, $pattern] = array_map(fn (string $name): mixed => $this->settings->get("quotes.{$name}"), ['number_prefix', 'number_start', 'number_start_year', 'number_pattern']);
+
+        return $this->numbers->next('quote', is_string($prefix) && $prefix !== '' ? $prefix : 'Q', is_int($start) ? $start : 1, is_int($year) ? $year : null, is_string($pattern) && $pattern !== '' ? $pattern : null);
+    }
+
     public function create(string $companyId, string $title, User $actor): Quote
     {
         $company = $this->companies->billing($companyId, $this->today());
@@ -115,7 +125,7 @@ final class Quotes
         $closing = $this->settings->get('quotes.closing');
 
         return DB::transaction(function () use ($company, $title, $actor, $days, $closing): Quote {
-            $quote = Quote::query()->create(['number' => $this->numbers->next('quote', 'Q'), 'title' => $title, 'company_id' => $company['id'], 'currency' => $company['currency'], 'created_by' => $actor->id]);
+            $quote = Quote::query()->create(['number' => $this->number(), 'title' => $title, 'company_id' => $company['id'], 'currency' => $company['currency'], 'created_by' => $actor->id]);
             QuoteVersion::query()->create(['quote_id' => $quote->id, 'version' => 1, 'status' => 'draft', 'valid_until' => now($this->tenant->current()->timezone)->addDays(is_int($days) ? $days : 30)->toDateString(), 'closing' => is_string($closing) ? $closing : null]);
             $this->audit->record('quotes.created', $quote, ['number' => $quote->number], $actor);
 
@@ -149,7 +159,7 @@ final class Quotes
             $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $erased ? null : $from->intro, 'closing' => $erased ? null : $from->closing]);
             $known = $from->lines()->get()->keyBy('id');
             $lines = array_values($known->map(fn (QuoteLine $l): array => [
-                'id' => $l->id, 'kind' => $l->kind, 'job_role_id' => $l->job_role_id, 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit,
+                'id' => $l->id, 'kind' => $l->kind, 'job_role_id' => $l->job_role_id, 'catalog_item_id' => $l->catalog_item_id, 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit,
                 'unit_price' => (string) $l->unit_price, 'unit_cost' => null, 'discount_ppm' => $l->discount_ppm, 'rate_class' => $l->rate_class, 'choice' => $l->choice,
             ])->all());
             // As for a person who sees no costs: each line keeps the cost it had.
@@ -251,6 +261,25 @@ final class Quotes
     }
 
     /**
+     * The legal notes in the languages an invoice of the same quote would carry them.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function noticeWords(array $ids, string $country, string $locale): array
+    {
+        $notices = [];
+        foreach (TaxEngine::noticeLanguages($country, $locale) as $language) {
+            $words = $this->pdf->labels(['invoices:legal_notice.'], $language);
+            foreach (TaxEngine::noticesIn($ids, $country, $locale) as $id) {
+                $notices[] = $words[$id] ?? '';
+            }
+        }
+
+        return array_values(array_unique(array_filter($notices)));
+    }
+
+    /**
      * The quote as it would be sent today, and what keeps it from being sent.
      *
      * @return array{problems: list<string>, content: array<string, mixed>|null}
@@ -315,8 +344,8 @@ final class Quotes
             'lines' => array_values($lines->map(fn (QuoteLine $l): array => [...$l->only(['position', 'kind', 'description', 'quantity', 'unit', 'unit_price', 'discount_ppm', 'choice', 'net_minor']), 'replaces' => $replaces[$l->position] ?? null])->all()),
             'subtotal_minor' => $sums['subtotal'], 'discount_ppm' => $version->discount_ppm, 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor'],
-            'notices' => array_map(fn (string $n): string => $labels[$n] ?? '', $tax['notices'] ?? []),
-            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(), 'labels' => $labels,
+            'notices' => $this->noticeWords($tax['notices'] ?? [], (string) $seller['country'], $locale),
+            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(DocumentBasis::QUOTES), 'design' => $this->basis->design(DocumentBasis::QUOTES), 'labels' => [...$labels, ...$this->basis->footerLabels($locale)],
         ]];
     }
 
@@ -473,6 +502,26 @@ final class Quotes
     }
 
     /**
+     * The acceptance entered and the invoice draft made in one step (S-1720): both are kept or none. An invoice goes to a
+     * client, so a prospect becomes one here whatever the setting for the acceptance alone says.
+     *
+     * @param  list<int>  $positions
+     * @return string the id of the invoice draft
+     */
+    public function acceptAndInvoice(QuoteVersion $version, array $positions, string $name, ?string $note, string $on, User $actor, ?string $from, ?string $to): string
+    {
+        return DB::transaction(function () use ($version, $positions, $name, $note, $on, $actor, $from, $to): string {
+            $this->decide($version, true, $positions, $name, $note, $on, $actor);
+            $quote = Quote::query()->findOrFail($version->quote_id);
+            if ($this->companies->isProspect($quote->company_id)) {
+                $this->companies->convertProspect($quote->company_id, $actor);
+            }
+
+            return $this->toInvoice($quote, $actor, $from, $to);
+        }, 3);
+    }
+
+    /**
      * An invoice draft with what was accepted (GS-06): the counted lines and the
      * discounts, so its net is the accepted net. With a project, the hours are
      * billed from booked time and stay out. Tax is that of the invoice.
@@ -497,15 +546,17 @@ final class Quotes
             if (! $this->companies->isActive($locked->company_id)) {
                 $refuse('company_inactive');
             }
-            $lines = self::counting($version->lines()->get())
-                ->reject(fn (QuoteLine $l): bool => $locked->project_id !== null && $l->kind === 'hours')->values();
+            $lines = self::billable($locked, $version->lines()->get());
             if ($lines->isEmpty()) {
                 $refuse('only_hours');
             }
             $from ??= $this->today();
             $id = $this->invoices->agreed($locked->company_id, $from, $to ?? $from, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
                 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit, 'unit_price' => (string) $l->unit_price, 'rate_class' => $l->rate_class, 'discount_ppm' => $l->discount_ppm,
-            ])->all()), $version->discount_ppm, $locked->number, $actor, $locked->project_id);
+            ])->all()), $version->discount_ppm, $locked->number, $actor, $locked->project_id, array_filter([
+                'confirmation' => (string) OrderConfirmation::query()->where('quote_id', $locked->id)->first(['id', 'tenant_id', 'number'])?->number,
+                'delivery' => DeliveryNote::query()->where('quote_id', $locked->id)->whereNull('cancelled_at')->orderBy('number')->pluck('number')->implode(', '),
+            ]));
 
             // The quote showed a tax case; where today's differs, the team is told on the draft.
             $groups = $version->content()['groups'] ?? null;
@@ -521,6 +572,19 @@ final class Quotes
 
             return $id;
         }, 3);
+    }
+
+    /**
+     * The accepted lines an invoice from the quote bills: with a project made from
+     * it, the hours are billed from booked time instead.
+     *
+     * @param  Collection<int, QuoteLine>  $lines
+     * @return Collection<int, QuoteLine>
+     */
+    public static function billable(Quote $quote, Collection $lines): Collection
+    {
+        return self::counting($lines)
+            ->reject(fn (QuoteLine $l): bool => $quote->project_id !== null && $l->kind === 'hours')->values();
     }
 
     /** The invoice that stands for this quote, if there is one. */
@@ -552,6 +616,81 @@ final class Quotes
         $tax = $this->tax($buyer === null ? null : ['tax_status' => (string) $text('tax_status'), 'country_code' => (string) $text('country_code'), 'vat_id' => $text('vat_id'), 'tax_number' => $text('tax_number')], $taken, $version->discount_ppm, is_string($content['date'] ?? null) ? $content['date'] : $this->today(), self::addressOf($content), Quote::query()->findOrFail($version->quote_id)->company_id);
 
         return [...$content, 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'], 'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor']];
+    }
+
+    /**
+     * The order confirmation of an accepted quote (S-1731): its accepted lines and total under a number of
+     * its own, sealed once. A quote has one; it never changes.
+     *
+     * @throws ValidationException
+     */
+    public function confirm(Quote $quote, User $actor): OrderConfirmation
+    {
+        return DB::transaction(function () use ($quote, $actor): OrderConfirmation {
+            $locked = $this->lock($quote);
+            $version = $locked->versions()->where('status', 'accepted')->first();
+            $refuse = fn (string $why) => throw ValidationException::withMessages(['quote' => __("quotes:errors.{$why}")]);
+            if ($version === null) {
+                $refuse('confirmation_not_accepted');
+            }
+            if (OrderConfirmation::query()->where('quote_id', $locked->id)->exists()) {
+                $refuse('has_confirmation');
+            }
+            if ($this->companies->isProspect($locked->company_id) || ! $this->companies->isActive($locked->company_id)) {
+                $refuse('confirmation_company');
+            }
+            $content = $this->confirmationContent($locked, $version);
+            // A tax the quote showed must still be determinable for the accepted selection.
+            if (($content['net_minor'] ?? null) !== $version->net_minor || (($version->content()['gross_minor'] ?? null) !== null && ($content['gross_minor'] ?? null) === null)) {
+                $refuse('confirmation_total');
+            }
+            $content['number'] = $this->confirmationNumber();
+            $snapshot = json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            $confirmation = OrderConfirmation::query()->create([
+                'quote_id' => $locked->id, 'quote_version_id' => $version->id, 'number' => $content['number'], 'issued_on' => $this->today(),
+                'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'created_by' => $actor->id,
+            ]);
+            $this->audit->record('quotes.confirmed', $locked, ['number' => $locked->number, 'version' => $version->version, 'confirmation' => $confirmation->number, 'hash' => $confirmation->content_hash], $actor);
+
+            return $confirmation;
+        }, 3);
+    }
+
+    /**
+     * What the confirmation of an accepted version says: only the lines that count, as ordinary lines.
+     * Also the preview before it is made, which has no number.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function confirmationContent(Quote $quote, QuoteVersion $version): array
+    {
+        $lines = $version->lines()->get();
+        $positions = self::counting($lines)->map(fn (QuoteLine $l): int => $l->position)->values()->all();
+        $content = $this->contentWith($version, array_values($lines->filter(fn (QuoteLine $l): bool => $l->chosen)->map(fn (QuoteLine $l): int => $l->position)->all()));
+        $kept = [];
+        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+            if (is_array($line) && in_array($line['position'] ?? null, $positions, true)) {
+                $kept[] = [...$line, 'choice' => 'included', 'replaces' => null];
+            }
+        }
+        $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
+        // The offer texts speak of an offer (validity, "we look forward to your order"): they stay with the quote.
+        unset($content['intro'], $content['closing'], $content['valid_until']);
+
+        return [
+            // The quote's number is not the confirmation's: a preview has none.
+            ...$content, 'number' => '', 'lines' => $kept, 'date' => $this->today(), 'quote_number' => $quote->number, 'quote_version' => $version->version,
+            'accepted_on' => $version->decided_on?->toDateString(),
+            'labels' => [...(is_array($content['labels'] ?? null) ? $content['labels'] : []), ...$this->pdf->labels(['quotes:document.confirmation'], $locale)],
+        ];
+    }
+
+    private function confirmationNumber(): string
+    {
+        $prefix = $this->settings->get('quotes.confirmation_number_prefix');
+        $pattern = $this->settings->get('quotes.confirmation_number_pattern');
+
+        return $this->numbers->next('order_confirmation', is_string($prefix) && $prefix !== '' ? $prefix : 'OC', 1, null, is_string($pattern) && $pattern !== '' ? $pattern : null);
     }
 
     /**
@@ -646,12 +785,21 @@ final class Quotes
      */
     private function write(Quote $quote, QuoteVersion $version, array $lines, array $known, bool $costs): void
     {
+        // Held until the end of the save, so no role is deleted while a line names it (S-1746).
+        $there = $this->rates->hold(array_values(array_unique(array_filter(array_map(fn (array $l): ?string => $l['kind'] === 'hours' ? $l['job_role_id'] : null, $lines)))));
         $roles = array_column($this->rates->roles($quote->currency, $this->today()), null, 'id');
+        // An item removed from the catalogue since stays with the lines that already came from it.
+        $items = array_values(array_filter(array_map(fn (QuoteLine $l): ?string => $l->catalog_item_id, array_values($known))));
+        $new = array_values(array_diff(array_unique(array_filter(array_map(fn (array $l): ?string => $l['catalog_item_id'] ?? null, $lines))), $items));
+        $items = [...$items, ...($new === [] ? [] : $this->catalog->known($new))];
         foreach ($lines as $i => $line) {
             $old = $known[$line['id'] ?? ''] ?? null;
             $role = $line['kind'] === 'hours' ? $line['job_role_id'] : null;
-            if ($role !== null && ! isset($roles[$role]) && $role !== $old?->job_role_id) {
+            if ($role !== null && (! in_array($role, $there, true) || ((! isset($roles[$role]) || $roles[$role]['retired']) && $role !== $old?->job_role_id))) {
                 throw ValidationException::withMessages(["lines.{$i}.job_role_id" => __('quotes:errors.job_role')]);
+            }
+            if (($line['catalog_item_id'] ?? null) !== null && ! in_array($line['catalog_item_id'], $items, true)) {
+                throw ValidationException::withMessages(["lines.{$i}.catalog_item_id" => __('quotes:errors.catalog_item')]);
             }
             // Who may not see costs neither sets nor loses them.
             $cost = $costs ? $line['unit_cost'] : ($old !== null && $old->job_role_id === $role && $old->kind === $line['kind'] ? $old->unit_cost : null);

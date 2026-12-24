@@ -440,9 +440,10 @@ test('the invoice list fits, and the invoice dialog fits', async ({
     await page.goto('/invoices');
     await page.waitForLoadState('networkidle');
     await fits(page, 'invoices');
-    await dialog(page, 'new invoice', () =>
-        page.getByTestId('new-invoice').click(),
-    );
+    await dialog(page, 'new invoice', async () => {
+        await page.getByTestId('new-invoice').click();
+        await page.getByTestId('kind-free').click();
+    });
     await page.close();
 });
 

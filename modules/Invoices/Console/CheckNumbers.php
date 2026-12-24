@@ -65,12 +65,16 @@ class CheckNumbers extends Command
             $taken = [];
             // One row at a time: snapshots are large and plain hosting has little memory.
             $rows = Invoice::query()->whereIn('kind', $kinds)->where('status', '!=', 'draft')->orderBy('number')->toBase()
-                ->select(['id', 'number', 'snapshot', 'content_hash', ...array_values(array_diff(self::COLUMNS, ['number']))])->cursor();
+                ->select(['id', 'number', 'series_period', 'series_value', 'snapshot', 'content_hash', ...array_values(array_diff(self::COLUMNS, ['number']))])->cursor();
             foreach ($rows as $row) {
                 $number = is_string($row->number) ? $row->number : '';
+                // The kept series counts for the number that was sealed. Anything else is read from the number
+                // itself, as for documents from before it was kept, which all have one format.
+                $sealed = is_string($row->snapshot) ? json_decode($row->snapshot, true) : null;
+                $kept = is_string($row->series_period) && is_numeric($row->series_value) && is_array($sealed) && ($sealed['number'] ?? null) === $number;
                 $parts = explode('-', $number);
-                $year = $parts[1] ?? '';
-                $value = (int) end($parts);
+                $year = $kept ? $row->series_period : ($parts[1] ?? '');
+                $value = $kept ? (int) $row->series_value : (int) end($parts);
                 if (isset($taken[$year][$value])) {
                     $problems[] = ['problem' => 'double', 'number' => $number];
                 }

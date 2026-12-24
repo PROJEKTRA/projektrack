@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
@@ -45,7 +46,7 @@ beforeEach(function () {
     app(TenantModules::class)->enable('invoices');
     $this->controller = cpUser('controller');
     $this->withSession(['auth.password_confirmed_at' => time()]);
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], cpUser('admin'));
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], cpUser('admin'));
     app()->forgetScopedInstances();
     $this->company = cpCompany();
 });
@@ -376,4 +377,92 @@ it('prints the applied exchange rate on the issued invoice and its cancellation,
 
     $plain = cpIssue(cpDraft([cpLine('1', '100')]));
     expect($plain->content())->not->toHaveKey('exchange')->and(cpPdfText($plain))->not->toContain('Exchange rate');
+});
+
+function cpShows(Invoice $invoice, ?string $currency): void
+{
+    test()->actingAs(test()->controller)->get("/invoices/{$invoice->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', $currency));
+}
+
+/** A customer in another EU country: reverse charge, so its drafts carry no tax. */
+function cpAbroad(): Company
+{
+    return app(Companies::class)->create([
+        'company' => ['name' => 'Customer AT', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345678'],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'AT'],
+    ], test()->controller);
+}
+
+it('tells a free draft that the client now has another currency, and leaves its amounts alone (S-1705)', function () {
+    $company = cpAbroad();
+    $draft = cpDraft([cpLine('1', '100')], $company);
+    cpShows($draft, null);
+    $company->update(['currency' => 'BAM']);
+    cpShows($draft, 'BAM');
+    expect([$draft->refresh()->currency, $draft->net_minor])->toBe(['EUR', 10000]);
+
+    // An issued invoice says nothing: it cannot change. Nor does a correction, whose supply was already invoiced.
+    $company->update(['currency' => 'EUR']);
+    $issued = cpIssue(cpDraft([cpLine('1', '100')], $company));
+    $company->update(['currency' => 'BAM']);
+    cpShows($issued, null);
+    $company->update(['currency' => 'EUR']);
+    $copy = app(Invoices::class)->correct($issued, $this->controller);
+    $company->update(['currency' => 'BAM']);
+    cpShows($copy, null);
+});
+
+it('offers no conversion that would leave a draft with tax impossible to issue (S-1705)', function () {
+    // The seller owes its tax in EUR: a draft with tax in EUR stays there.
+    $draft = cpDraft([cpLine('1', '100')]);
+    $this->company->update(['currency' => 'BAM']);
+    cpShows($draft, null);
+    // One that is in another currency is offered the way back to it.
+    app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller);
+    $this->company->update(['currency' => 'EUR']);
+    cpShows($draft->refresh(), 'EUR');
+});
+
+it('offers no conversion while the tax of a draft is not known (S-1705)', function () {
+    // No lines yet: the first one may carry tax.
+    $empty = cpDraft([]);
+    $this->company->update(['currency' => 'BAM']);
+    cpShows($empty, null);
+
+    // The tax case still has to be decided by hand.
+    $private = app(Companies::class)->create([
+        'company' => ['name' => 'Person CH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'private', 'country_code' => 'CH'],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'CH'],
+    ], $this->controller);
+    $undecided = cpDraft([cpLine('1', '100')], $private);
+    expect(app(Invoices::class)->preview($undecided)['totals'])->toBeNull();
+    $private->update(['currency' => 'BAM']);
+    cpShows($undecided, null);
+});
+
+it('tells only who may change a draft that the client has another currency (S-1705)', function () {
+    $company = cpAbroad();
+    $draft = cpDraft([cpLine('1', '100')], $company);
+    $company->update(['currency' => 'BAM']);
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    cpShows($draft, null);
+});
+
+it('rounds a half cent up when it converts a draft (S-1705)', function () {
+    // 1500.00 x 1.95583 = 2933.745: half up gives .75, half even and half down .74.
+    $draft = cpDraft([cpLine('1', '1500')]);
+    app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller);
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['2933.7500']);
+});
+
+it('keeps a draft from time in the currency of its project and offers no conversion (S-1705)', function () {
+    $this->company = cpAbroad();
+    $project = cpBilledProject();
+    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $this->company->update(['currency' => 'BAM']);
+    expect(app(Invoices::class)->preview($timed)['totals']->taxMinor)->toBe(0);
+
+    $this->actingAs($this->controller)->get("/invoices/{$timed->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_fixed', true)->where('invoice.client_currency', null));
 });

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,8 @@ use Modules\ServiceReports\Http\ReportController;
 Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:self'])->prefix('service-reports')->name('service_reports.')->controller(ReportController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+    // The report of the "new report" dialog before it is made (S-1703); the limit has a name of its own.
+    Route::post('draft-preview', 'livePreview')->middleware(['permission:service_reports.generate,anywhere', 'throttle:60,1,report-live-preview', KeepFlash::class])->name('live_preview');
     // Each report checks its project.
     Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
     Route::get('batch.zip', 'batchZip')->middleware(['permission:service_reports.view,anywhere', 'throttle:10,1'])->name('batch_zip');
@@ -39,6 +42,8 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->controller(ReportApiController::class)
     ->group(function () {
         Route::post('/', 'store')->name('store');
+        // It shows what is in the report, so a token also needs to read.
+        Route::post('draft-preview', 'livePreview')->middleware(['scope:service_reports:read', 'permission:service_reports.generate,anywhere', 'throttle:60,1,report-live-preview'])->name('live_preview');
         Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');

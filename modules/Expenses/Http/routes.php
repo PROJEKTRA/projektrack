@@ -7,10 +7,12 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Expenses\Http\ExpenseApiController;
 use Modules\Expenses\Http\ExpenseController;
 use Modules\Expenses\Http\ExpenseRateController;
+use Modules\Expenses\Http\PayeeAccountController;
 
 // Expenses on projects (S-0999). Who may decide depends on the project, so the controller checks it.
 Route::middleware(['web', 'auth', 'verified', 'module:expenses'])->prefix('expenses')->name('expenses.')->group(function () {
@@ -28,6 +30,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:expenses'])->prefix('expen
         Route::post('{expense}', 'update')->whereUlid('expense')->middleware(['permission:expenses.submit', 'throttle:60,1'])->name('update');
         Route::delete('{expense}', 'destroy')->whereUlid('expense')->middleware('permission:expenses.submit')->name('destroy');
         Route::get('{expense}/receipt', 'receipt')->whereUlid('expense')->middleware(['access:self', 'throttle:60,1'])->name('receipt');
+    });
+    Route::controller(PayeeAccountController::class)->prefix('payee-account')->name('payee.')->middleware('permission:expenses.submit')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::put('/', 'save')->middleware([RequirePassword::class, 'sensitive:payee', 'throttle:20,1'])->name('save');
+        Route::delete('/', 'forget')->middleware([RequirePassword::class, 'sensitive:payee'])->name('forget');
     });
     Route::middleware('permission:expenses.types.manage')->prefix('rates')->name('rates.')->controller(ExpenseRateController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -50,6 +57,7 @@ Route::prefix('api/v1/expenses')->name('api.v1.expenses.')
         Route::get('approved/export', 'export')->middleware(['scope:expenses:read', 'permission:expenses.approve', 'throttle:20,1'])->name('approved.export');
         Route::post('paid-back', 'payBack')->middleware(['scope:expenses:write', 'permission:expenses.approve'])->name('paid_back');
         Route::post('paid-back/undo', 'undoPayBack')->middleware(['scope:expenses:write', 'permission:expenses.approve'])->name('paid_back.undo');
+        Route::put('payee-account', [PayeeAccountController::class, 'apiSave'])->middleware(['scope:expenses:write', 'permission:expenses.submit', 'throttle:20,1'])->name('payee.save');
         Route::get('rates', 'rates')->middleware(['scope:expenses:read', 'permission:expenses.submit'])->name('rates.index');
         Route::post('rates', 'storeRate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.store');
         Route::put('rates/{expense_rate}', 'endRate')->whereUlid('expense_rate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.end');

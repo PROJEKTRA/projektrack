@@ -19,7 +19,7 @@ final class InvoicePdf
     ) {}
 
     /** The fonts of the design as the PDF library knows them. */
-    private const array FONTS = ['serif' => 'dejavuserif', 'condensed' => 'dejavusanscondensed', 'freesans' => 'freesans', 'freeserif' => 'freeserif'];
+    public const array FONTS = ['serif' => 'dejavuserif', 'condensed' => 'dejavusanscondensed', 'freesans' => 'freesans', 'freeserif' => 'freeserif'];
 
     /**
      * The issued document, with its sealed words and look. A draft is shown from the
@@ -44,7 +44,7 @@ final class InvoicePdf
 
         $options = InvoiceDesign::clean($design);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo, 'design' => $options], $invoice->locale, is_string($content['number'] ?? null) ? $content['number'] : (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content), font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans', watermark: $mark);
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'qr' => PaymentQr::image($content, $options, payable: $draft === null), 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo, 'design' => $options], $invoice->locale, is_string($content['number'] ?? null) ? $content['number'] : (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content), font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans', watermark: $mark, ownFooter: true);
     }
 
     /**
@@ -76,10 +76,13 @@ final class InvoicePdf
         $design = $seller->design();
         if ($preview !== []) {
             // The choices on the screen, over the saved ones.
+            // Never from the address: the uploaded code is the saved one.
+            unset($preview['payment_qr_file']);
             $options = InvoiceDesign::clean($preview);
             $accent = $options['color'] ?? $this->brand->current()['primaryColor'] ?? Seller::ACCENT;
             unset($options['color']);
-            $design = ['layout' => in_array($preview['layout'] ?? null, Seller::LAYOUTS, true) ? $preview['layout'] : 'classic', 'accent' => $accent, ...$options];
+            // The uploaded code is not part of the form: the saved one is shown.
+            $design = ['layout' => in_array($preview['layout'] ?? null, Seller::LAYOUTS, true) ? $preview['layout'] : 'classic', 'accent' => $accent, ...$options, ...array_intersect_key($design, ['payment_qr_file' => true])];
         }
         // An example of each own field that prints, so its place can be seen.
         $content['fields'] = array_map(fn (array $f): array => ['label' => $f['label'], 'text' => InvoiceDesign::display($f['type'], match ($f['type']) {
@@ -91,7 +94,7 @@ final class InvoicePdf
 
         $options = InvoiceDesign::clean($design);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $design['layout'], 'accent' => $design['accent'], 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($design['accent']), 'logo' => $logo, 'design' => $options], $locale, $word('number'), $labels, $this->pdf->format($locale)->locale, font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans');
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'qr' => PaymentQr::image($content, $options, payable: false), 'layout' => $design['layout'], 'accent' => $design['accent'], 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($design['accent']), 'logo' => $logo, 'design' => $options], $locale, $word('number'), $labels, $this->pdf->format($locale)->locale, font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans', ownFooter: true);
     }
 
     /**

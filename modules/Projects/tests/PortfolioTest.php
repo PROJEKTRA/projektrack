@@ -423,3 +423,84 @@ it('needs the scope projects:read over the API', function () {
 
     $this->withToken($secret)->getJson('/api/v1/projects/portfolio')->assertForbidden();
 });
+
+it('shows health and the hour budget only to those who may see the budget (BL-124)', function () {
+    $controller = ptUser('controller');
+    $lead = ptUser('project_lead');
+    $project = ptProject(['name' => 'Alpha', 'budget_minutes' => 6000]);
+    $other = ptProject(['name' => 'Beta', 'budget_minutes' => 6000]);
+    ptJoin($project, $lead);
+    ptJoin($other, $lead);
+    ptTime([$other->id => 7000]);
+
+    $list = ptPage('/projects', $lead)['projects']['data'];
+    expect($list[0])->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+    expect(ptPage("/projects/{$project->id}", $lead)['project'])->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+
+    // Sorting by health must not give away what is hidden: the order stays the one of the names.
+    $portfolio = ptPage('/projects/portfolio?sort=health&dir=desc', $lead);
+    expect(array_column($portfolio['groups'][0]['rows'], 'name'))->toBe(['Alpha', 'Beta'])
+        ->and($portfolio['groups'][0]['rows'][0])->not->toHaveKey('health');
+
+    $api = ptApi('/api/v1/projects', $lead, 'project_lead');
+    expect($api['data'][0])->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+    expect(ptApi("/api/v1/projects/{$project->id}", $lead, 'project_lead'))->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+
+    $seen = ptPage('/projects', $controller)['projects']['data'];
+    expect($seen[1])->toHaveKey('health', 'red')->toHaveKey('budget_minutes', 6000);
+});
+
+it('keeps the hour budget of a project when a person without the permission saves it (BL-124)', function () {
+    $lead = ptUser('project_lead');
+    $project = ptProject(['name' => 'Alpha', 'budget_minutes' => 6000]);
+    ptJoin($project, $lead);
+    $input = ['name' => 'Renamed', 'company_id' => $project->company_id, 'billing_model' => $project->billing_model, 'currency' => $project->currency];
+
+    test()->actingAs($lead)->put("/projects/{$project->id}", $input)->assertSessionHasNoErrors();
+    expect($project->refresh()->budget_minutes)->toBe(6000)->and($project->name)->toBe('Renamed');
+
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'budget_minutes' => 1])->assertForbidden();
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'budget_minutes' => null])->assertForbidden();
+    expect($project->refresh()->budget_minutes)->toBe(6000);
+});
+
+it('leaves the hour budget out of the history for those who may not see it (BL-124)', function () {
+    $controller = ptUser('controller');
+    $lead = ptUser('project_lead');
+    $project = ptProject(['name' => 'Alpha', 'budget_minutes' => 6000]);
+    ptJoin($project, $lead);
+    test()->actingAs($controller)->put("/projects/{$project->id}", ['name' => 'Alpha', 'company_id' => $project->company_id, 'billing_model' => $project->billing_model, 'currency' => $project->currency, 'budget_minutes' => 9000])->assertSessionHasNoErrors();
+
+    expect(json_encode(ptPage("/projects/{$project->id}/history", $controller)))->toContain('budget_minutes');
+    expect(json_encode(ptPage("/projects/{$project->id}/history", $lead)))->not->toContain('budget_minutes')->not->toContain('9000');
+});
+
+it('shows health in the list only for the projects whose budget the person may see (BL-124)', function () {
+    $role = ProjectRole::query()->create(['key' => 'budget_viewer', 'is_system' => false]);
+    app(RoleManager::class)->grantInProject($role, ['projects.view', 'projects.budget.view']);
+    $user = ptUser('project_lead');
+    $seen = ptProject(['name' => 'Alpha', 'budget_minutes' => 1000]);
+    // No hour budget here: the total of a group must still not say so (N3).
+    $unseen = ptProject(['name' => 'Beta']);
+    ptJoin($seen, $user, 'budget_viewer');
+    ptJoin($unseen, $user);
+    ptTime([$seen->id => 250]);
+
+    $list = ptPage('/projects', $user)['projects']['data'];
+    expect($list[0])->toHaveKey('health', 'green')->toHaveKey('budget_minutes', 1000)
+        ->and($list[1])->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+    expect(ptPage('/projects/portfolio', $user)['groups'][0]['sum'])->not->toHaveKey('budget_used');
+});
+
+it('does not let a person without the permission change when the health turns amber (BL-124)', function () {
+    $lead = ptUser('project_lead');
+    $project = ptProject(['name' => 'Alpha', 'budget_minutes' => 6000]);
+    ptJoin($project, $lead);
+    $input = ['name' => 'Alpha', 'company_id' => $project->company_id, 'billing_model' => $project->billing_model, 'currency' => $project->currency];
+    $percent = $project->refresh()->amber_percent;
+
+    // The form sends the value it was given: that is no change.
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'amber_percent' => $percent])->assertSessionHasNoErrors();
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'amber_percent' => 100])->assertForbidden();
+    expect($project->refresh()->amber_percent)->toBe($percent);
+});

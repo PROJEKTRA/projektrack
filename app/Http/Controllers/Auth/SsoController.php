@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Sign-in with an account elsewhere (PRD-INT-06). A second factor set up here
@@ -33,13 +34,13 @@ class SsoController extends Controller
 {
     private const string KEY = 'sso.attempt';
 
-    public function start(Request $request, string $provider, OidcClient $client): RedirectResponse
+    public function start(Request $request, string $provider, OidcClient $client): Response
     {
         return $this->go($request, IdentityProvider::query()->findOrFail($provider), $client, null);
     }
 
     /** A signed-in person connects an account of theirs. */
-    public function connect(Request $request, string $provider, OidcClient $client): RedirectResponse
+    public function connect(Request $request, string $provider, OidcClient $client): Response
     {
         return $this->go($request, IdentityProvider::query()->findOrFail($provider), $client, $this->currentUser($request));
     }
@@ -108,7 +109,7 @@ class SsoController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    private function go(Request $request, IdentityProvider $provider, OidcClient $client, ?User $user): RedirectResponse
+    private function go(Request $request, IdentityProvider $provider, OidcClient $client, ?User $user): Response
     {
         try {
             $start = $client->start($provider, route('sso.callback', $provider->id), $user?->id);
@@ -119,7 +120,8 @@ class SsoController extends Controller
         }
         $request->session()->put(self::KEY, $start['attempt']);
 
-        return redirect()->away($start['url']);
+        // The confirmation page comes here with a request of the application: the browser itself has to leave.
+        return Inertia::location($start['url']);
     }
 
     private function refuse(Request $request, string $route, string $text): RedirectResponse

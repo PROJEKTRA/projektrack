@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
@@ -62,6 +63,8 @@ class ProjectController extends Controller
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
             'contractTypes' => Contract::TYPES,
             'categories' => WorkPackage::CATEGORIES,
+            // The work roles a package can be assigned to (S-1710); empty where the rates module is off.
+            'jobRoles' => app(JobRoleCatalog::class)->options(),
             'today' => now()->setTimezone($tenant->current()->timezone)->toDateString(),
         ]);
     }

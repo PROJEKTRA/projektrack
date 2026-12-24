@@ -7,22 +7,26 @@
     table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; } th { background: #eef2f7; } th, td { padding: 1.4mm 1.6mm; border-bottom: 0.2mm solid #cccccc; vertical-align: top; text-align: start; }
     .num { text-align: {{ $end }}; white-space: nowrap; } .sign td { border: 0; padding-top: 18mm; width: 50%; }
 </style>
-@if (is_string($logo ?? null))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
+{{-- The design of the company (S-1704): colors, size, header line, logo and its footer on every page. --}}
+@if ($design !== null)
+<style>h1 { color: {{ $colors['text_accent'] }}; } th { background: {{ $colors['accent'] }}; color: {{ $colors['on_accent'] }}; }@if (isset($design['size'])) body { font-size: {{ (int) $design['size'] }}pt; }@endif</style>
+@if ($seller !== null)
+@include(\Modules\Invoices\Contracts\DocumentBasis::FOOTER, ['i' => ['seller' => $seller], 'sellerPlace' => \App\I18n\UsStates::place($seller['postal_code'], $seller['city'], $seller['region'], $seller['country'])])
+@endif
+@if (isset($design['header_line']))<div style="text-align: center; font-size: 7.5pt; color: #4b5563; margin-bottom: 3mm">{!! implode('<br>', array_map(static fn (string $line): string => (string) $bidi($line), explode("\n", $design['header_line']))) !!}</div>@endif
+@endif
+@if (is_string($logo ?? null) && (isset($design['logo_position']) || isset($design['logo_height'])))<div style="text-align: {{ ['center' => 'center', 'end' => $end][$design['logo_position'] ?? ''] ?? ($end === 'right' ? 'left' : 'right') }}"><img src="{{ $logo }}" alt="" style="height: {{ (int) ($design['logo_height'] ?? 14) }}mm; margin-bottom: 4mm"></div>
+@elseif (is_string($logo ?? null))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
 <h1>{{ $t('service_reports:document.title') }} {{ $bidi($r['number']) }}</h1>
 <table>
     <tr><td>{{ $t('service_reports:document.from') }}</td><td>{{ $bidi($r['seller']) }}</td><td>{{ $t('service_reports:document.customer') }}</td><td>{{ $bidi($r['company']) }}</td></tr>
     <tr><td>{{ $t('service_reports:document.project') }}</td><td>{{ $bidi($r['project']) }}</td><td>{{ $t('service_reports:document.period') }}</td><td>{{ $bidi($format->day($r['from']).' - '.$format->day($r['to'])) }}</td></tr>
-    {{-- The preset of the report (S-0953); a contract stands with its budget below. Reports sealed before have none. --}}
+    {{-- The preset of the report and its contracts (S-0953), without their budget (BL-124). Reports sealed before have neither. --}}
     @if (in_array($r['scope']['kind'] ?? null, ['work_package', 'user'], true))
     <tr><td>{{ $t($r['scope']['kind'] === 'user' ? 'service_reports:column.user' : 'service_reports:column.package') }}</td><td>{{ $bidi($r['scope']['name']) }}</td><td></td><td></td></tr>
     @endif
     @foreach ($r['contracts'] ?? [] as $contract)
-        @if ($contract['budget_minutes'] === null)
-    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td colspan="2">{{ $t('service_reports:document.no_budget') }}</td></tr>
-        @else
-    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td>{{ $t('service_reports:document.budget') }}</td><td>{{ $bidi($hours($contract['budget_minutes'])) }}</td></tr>
-    <tr><td>{{ $t('service_reports:document.budget_used') }}</td><td>{{ $bidi($hours($contract['used_minutes'])) }}</td><td>{{ $t('service_reports:document.budget_remaining') }}</td><td>{{ $bidi($hours($contract['budget_minutes'] - $contract['used_minutes'])) }}</td></tr>
-        @endif
+    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td></td><td></td></tr>
     @endforeach
 </table>
 <table>

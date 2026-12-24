@@ -38,6 +38,7 @@
     "errors.none": "Nijedan od ovih troškova se više ne može predati. Osvježite stranicu.",
     "errors.none_pay": "Nijedan od ovih troškova se ne može označiti kao isplaćen. To mogu samo odobreni troškovi drugih koji još nisu isplaćeni. Ponovo učitajte stranicu.",
     "errors.none_undo": "Nijedan od ovih troškova nije označen kao isplaćen. Ponovo učitajte stranicu.",
+    "errors.payout_changed": "Troškovi su se u međuvremenu promijenili: ništa nije označeno.",
     "errors.paid_back": "Jedan od ovih troškova je isplaćen. Prvo poništite tu oznaku.",
     "errors.paid_before": "Trošak se ne može isplatiti prije nego što je odobren.",
     "errors.paid_future": "Dan ne može biti u budućnosti.",
@@ -141,5 +142,19 @@
     "validation.attributes.spent_on": "datum troška",
     "validation.attributes.rate_id": "naknada",
     "validation.attributes.paid_back_on": "dan isplate",
-    "validation.attributes.reference": "referenca isplate"
+    "validation.attributes.reference": "referenca isplate",
+    "payee.holder_invalid": "Upišite ime vlasnika računa, najviše 70 znakova.",
+    "payee.iban_invalid": "Ovaj IBAN nije ispravan.",
+    "payee.title": "Račun za povrat troškova",
+    "payee.help": "Račun na koji se vraćaju odobreni troškovi. Čuva se šifrirano i prikazuje samo sa zadnja četiri znaka.",
+    "payee.holder": "Vlasnik računa",
+    "payee.iban": "IBAN",
+    "payee.current": "Spremljeni račun: {account}",
+    "payee.none": "Račun još nije spremljen.",
+    "payee.save": "Spremi",
+    "payee.remove": "Ukloni",
+    "payee.saved": "Račun je spremljen.",
+    "payee.removed": "Račun je uklonjen.",
+    "payee.link": "Račun za povrat troškova",
+    "dashboard.upload": "Učitaj račun"
 }

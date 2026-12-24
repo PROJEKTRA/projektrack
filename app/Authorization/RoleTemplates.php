@@ -32,6 +32,8 @@ final class RoleTemplates
         'employee' => [['core.files.upload'], false, false],
         'external' => [['core.files.upload'], false, false],
         'customer' => [[], false, true],
+        // S-1737: an external tax adviser, who reads the books and changes nothing. No core right; the modules suggest rights to view only.
+        'tax_adviser' => [[], true, false],
     ];
 
     /** @var list<string> */

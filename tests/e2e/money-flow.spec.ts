@@ -108,6 +108,7 @@ test('takes an absence, a quote and an expense to the end', async ({
 
     await other.goto('/invoices');
     await other.getByTestId('new-invoice').click();
+    await other.getByTestId('kind-free').click();
     await other
         .getByRole('dialog')
         .getByRole('button', { name: 'Dodaj stavku' })
@@ -122,4 +123,14 @@ test('takes an absence, a quote and an expense to the end', async ({
     // 136.00 BAM and 17 % VAT.
     await expect(other.getByTestId('gross')).toContainText(/159[.,]12/);
     await expect(other.getByTestId('remove-expense')).toBeVisible();
+
+    // S-1718: the accepted quote waits in the invoices window.
+    await other.goto('/invoices');
+    await other.getByTestId('new-invoice').click();
+    await other.getByTestId('kind-quote').click();
+    await expect(
+        other.getByRole('dialog').locator('[name="quote_id"]'),
+    ).toContainText('Savjetovanje');
+    await other.getByTestId('dialog-save').click();
+    await expect(other.getByTestId('gross')).toContainText(/235[.,]17/);
 });

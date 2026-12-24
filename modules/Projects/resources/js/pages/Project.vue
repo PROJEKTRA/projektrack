@@ -55,6 +55,7 @@ const props = defineProps<{
     roles: Option[];
     contractTypes: string[];
     categories: string[];
+    jobRoles: { id: string; name: string }[];
     /** The day where the company works (Y-m-d). */
     today: string;
 }>();
@@ -293,7 +294,7 @@ function contractFigures(c: ContractData): Figure[] {
         },
     ];
 
-    if (s.budget_minutes !== null && s.remaining_minutes !== null) {
+    if (s.budget_minutes != null && s.remaining_minutes != null) {
         list.push(
             {
                 key: 'budget',
@@ -458,7 +459,10 @@ const contractValues = computed(() =>
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
                     }}</Badge>
-                    <HealthBadge :health="project.health" />
+                    <HealthBadge
+                        v-if="project.health"
+                        :health="project.health"
+                    />
                     <span class="tabular-nums">{{
                         project.budget_minutes
                             ? $t('projects:hours_of', {
@@ -800,6 +804,18 @@ const contractValues = computed(() =>
                             $t(`projects:contract.${c.contract_type}`)
                         }}</span>
                         <Button
+                            v-if="c.invoice_url"
+                            as-child
+                            variant="outline"
+                            size="sm"
+                        >
+                            <Link
+                                :href="c.invoice_url"
+                                :data-test="`set-up-invoice-${c.number}`"
+                                >{{ $t('projects:contract_invoice') }}</Link
+                            >
+                        </Button>
+                        <Button
                             v-if="form.can.contracts"
                             variant="ghost"
                             size="icon"
@@ -847,12 +863,14 @@ const contractValues = computed(() =>
         :project-id="project.id"
         :contract="contract"
         :types="contractTypes"
+        :money="form.can.money"
     />
     <PackageDialog
         v-model:open="packageOpen"
         :project="project"
         :work-package="workPackage"
         :categories="categories"
+        :job-roles="jobRoles"
         :cost="form.can.cost ?? false"
     />
 

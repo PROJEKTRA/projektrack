@@ -57,4 +57,20 @@ test('books a week with the keyboard', async ({ page }) => {
     await page.screenshot({ path: 'test-results/dashboard-chart.png' });
     await chart.getByTestId('chart-table-toggle').click();
     await expect(chart.getByTestId('chart-table')).toContainText('3:45');
+
+    // BL-126: the tabs stay at one height between the four views, on a tablet in both orientations.
+    for (const [width, height] of [
+        [768, 1024],
+        [1024, 768],
+    ]) {
+        await page.setViewportSize({ width, height });
+        const tops = new Set<number>();
+        for (const view of ['', '/day', '/calendar', '/recurring']) {
+            await page.goto(`/timesheets${view}`);
+            const tabs = page.locator('nav:has([data-test="week-view"])');
+            await expect(tabs).toBeVisible();
+            tops.add(Math.round((await tabs.boundingBox())!.y));
+        }
+        expect([...tops]).toHaveLength(1);
+    }
 });

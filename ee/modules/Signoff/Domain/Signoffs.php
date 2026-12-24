@@ -85,15 +85,15 @@ final class Signoffs
      *
      * @return array{url: string, link: SharedLink}
      */
-    public function link(SignoffRequest $request, User $actor): array
+    public function link(SignoffRequest $request, User $actor, ?string $recipient = null): array
     {
-        $made = DB::transaction(function () use ($request, $actor): array {
+        $made = DB::transaction(function () use ($request, $actor, $recipient): array {
             // Withdrawn at the same moment: without the lock this link would outlive the withdrawal.
             if (SignoffRequest::query()->whereKey($request->id)->lockForUpdate()->value('status') !== 'open') {
                 throw ValidationException::withMessages(['report' => __('signoff:errors.closed')]);
             }
 
-            return $this->links->create($actor, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS);
+            return $this->links->create($actor, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS, recipient: $recipient);
         }, 3);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];

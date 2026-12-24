@@ -22,6 +22,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -65,7 +66,7 @@ type Report = {
         period_booked_minutes?: number;
         period_approved_minutes?: number;
         planned_minutes: number | null;
-        budget_minutes: number | null;
+        budget_minutes?: number | null;
         /** Entries of the period not approved yet; a draft only. */
         open_entries?: number;
         /** Hours booked up to the end of the period, and the entries among them booked after it closed; a draft only. */
@@ -89,7 +90,12 @@ const MAX_RECIPIENTS = 5;
 
 const props = defineProps<{
     project: { id: string; name: string; number: string };
-    can: { manage: boolean; approve: boolean; send: boolean };
+    can: {
+        manage: boolean;
+        approve: boolean;
+        send: boolean;
+        budget: boolean;
+    };
     reports: Report[];
     /** Whether a draft may get a suggestion of text by AI: AI is on and the person edits drafts. */
     ai: boolean;
@@ -162,7 +168,8 @@ const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
 const healthOptions = computed(() => [
-    ...(editing.value
+    // "Automatic" takes the health of the project, which tells the budget (BL-124).
+    ...(editing.value || !props.can.budget
         ? []
         : [{ value: '', text: t('projects:reports.health_auto') }]),
     ...HEALTH.map((h) => ({ value: h, text: t(`projects:health.${h}`) })),
@@ -542,7 +549,7 @@ function act(
                                 }}</bdi>
                             </dd>
                         </div>
-                        <div v-if="r.figures.budget_minutes !== null">
+                        <div v-if="r.figures.budget_minutes != null">
                             <dt class="text-muted-foreground">
                                 {{ $t('projects:figures.budget') }}
                             </dt>
@@ -795,6 +802,19 @@ function act(
                             {{ $t('projects:reports.download_pdf') }}
                         </a>
                     </Button>
+                    <PdfPreview
+                        v-if="r.status === 'approved'"
+                        :url="
+                            StatusReportController.pdf.url([project.id, r.id])
+                        "
+                        :name="`${$t('projects:reports.title')} ${period(r)}`"
+                        ><Button
+                            size="sm"
+                            variant="ghost"
+                            :data-test="`preview-${r.id}`"
+                            >{{ $t('core:preview.open') }}</Button
+                        ></PdfPreview
+                    >
                 </div>
                 <InputError :message="refusals[r.id]" />
             </li>

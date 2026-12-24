@@ -107,4 +107,58 @@ describe('portfolio', () => {
         expect(row).toContain('projects:portfolio.unassigned');
         expect(row).toContain('projects:portfolio.not_planned');
     });
+
+    it('has no health column when no row carries a health (BL-124)', () => {
+        const show = (health?: 'green') =>
+            mount(Portfolio, {
+                props: {
+                    status: null,
+                    group: null,
+                    sort: 'name',
+                    dir: 'asc',
+                    filters: {},
+                    limit: 500,
+                    truncated: false,
+                    columns: [],
+                    statuses: [],
+                    fields: [],
+                    canEdit: false,
+                    groups: [
+                        {
+                            key: null,
+                            label: '',
+                            rows: [
+                                {
+                                    id: 'p-1',
+                                    number: 'P-1',
+                                    name: 'Alpha',
+                                    status: 'active',
+                                    company: 'Example Ltd',
+                                    lead: null,
+                                    ...(health ? { health } : {}),
+                                    planned_minutes: null,
+                                    booked_minutes: 0,
+                                    milestone: null,
+                                    fields: {},
+                                },
+                            ],
+                            sum: {
+                                projects: 1,
+                                planned_minutes: 0,
+                                booked_minutes: 0,
+                            },
+                        },
+                    ],
+                },
+                global: {
+                    mocks: { $t: (key: string) => key },
+                    stubs: { ProjectListTabs: true, Heading: true },
+                },
+            });
+
+        expect(show().find('[data-test="sort-health"]').exists()).toBe(false);
+        expect(show('green').find('[data-test="sort-health"]').exists()).toBe(
+            true,
+        );
+    });
 });

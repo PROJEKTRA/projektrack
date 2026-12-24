@@ -13,11 +13,34 @@ namespace Modules\Invoices\Contracts;
  */
 interface DocumentBasis
 {
+    /**
+     * The view of the company data fixed at the foot of every page (S-1744). Include it with the
+     * sealed content as $i (its seller and, among its labels, footerLabels()) and $sellerPlace.
+     */
+    public const string FOOTER = 'invoices::designs.footer';
+
+    /** Document types that can have a look of their own (S-1704); any other value is that of invoices. */
+    public const string QUOTES = 'quotes';
+
+    public const string REPORTS = 'reports';
+
     /** @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
     public function seller(): array;
 
     /** @return array{accent: string, text_accent: string, on_accent: string} colors of the document */
-    public function colors(): array;
+    public function colors(string $document = 'invoices'): array;
+
+    /**
+     * The look of a document type, to seal with it (S-1704): the choices of the invoice design, or
+     * its own where the company chose one; an own header or footer text left empty is that of
+     * invoices. A default is left out.
+     *
+     * @return array{font?: string, size?: int, logo_position?: 'center'|'end', logo_height?: int, header_line?: string, footer_line?: string} font of the PDF library, size in points, height in millimetres, plain text of up to four lines each
+     */
+    public function design(string $document = 'invoices'): array;
+
+    /** @return array<string, string> the words of the footer in the language of the document */
+    public function footerLabels(string $locale): array;
 
     /** The logo as a data address, so nothing is fetched. */
     public function logo(): ?string;

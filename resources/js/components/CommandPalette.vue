@@ -7,7 +7,7 @@ import { router } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import { useEventListener } from '@vueuse/core';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,6 +16,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { commandPaletteOpen as open } from '@/composables/useCommandPalette';
 import { useMainNav, useQuickActions } from '@/composables/useMainNav';
 import { t } from '@/i18n/strings';
 import { highlight } from '@/lib/highlight';
@@ -45,7 +46,10 @@ const MIN = 2;
 const DEBOUNCE = 200;
 const listId = 'command-palette-list';
 
-const open = ref(false);
+// The button of the header; the menu has its own search field where it stands beside the page.
+withDefaults(defineProps<{ trigger?: boolean }>(), { trigger: true });
+onUnmounted(() => (open.value = false));
+
 const query = ref('');
 const found = ref<Found[]>([]);
 const state = ref<'idle' | 'loading' | 'failed'>('idle');
@@ -219,6 +223,7 @@ function keys(event: KeyboardEvent) {
 
 <template>
     <Button
+        v-if="trigger"
         variant="ghost"
         size="icon"
         class="size-9 cursor-pointer pointer-coarse:size-10"

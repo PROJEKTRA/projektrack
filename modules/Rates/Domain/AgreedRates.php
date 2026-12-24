@@ -30,7 +30,12 @@ final class AgreedRates implements RoleRates
         };
 
         return array_values(JobRole::query()->orderBy('name')->orderBy('id')->get()
-            ->map(fn (JobRole $r): array => ['id' => $r->id, 'name' => $r->name, 'sales' => $rate($r->id, 'sales'), 'cost' => $rate($r->id, 'cost')])->all());
+            ->map(fn (JobRole $r): array => ['id' => $r->id, 'name' => $r->name, 'sales' => $rate($r->id, 'sales'), 'cost' => $rate($r->id, 'cost'), 'retired' => $r->retired_at !== null])->all());
+    }
+
+    public function hold(array $roleIds): array
+    {
+        return JobRole::hold($roleIds);
     }
 
     public function agree(string $workPackageId, string $rate, string $currency, string $from, User $actor): void

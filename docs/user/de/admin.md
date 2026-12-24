@@ -10,7 +10,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 1. Öffnen Sie **Benutzer** und wählen Sie **Einladen**.
 2. Geben Sie **Name** und **E-Mail** ein, wählen Sie eine oder mehrere **Rollen**, dann **Einladung senden**.
 3. Die Person erhält eine E-Mail mit einem Link für das Passwort. Er gilt 7 Tage. Hat die Person ihn nicht rechtzeitig genutzt, wählen Sie **Einladung erneut senden**. Kommt die Mail nicht an, wählen Sie **Passwort setzen**: Das Konto ist sofort aktiv, und Sie geben das Passwort persönlich oder telefonisch weiter, nie per Mail. Bei der ersten Anmeldung muss die Person ein eigenes Passwort wählen.
-4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator** und **Controller**. Verliert oder wechselt eine Person ihr Telefon, wählen Sie **Zwei-Faktor zurücksetzen**: Die Person wird überall abgemeldet, per Mail informiert und richtet den zweiten Faktor bei der nächsten Anmeldung neu ein.
+4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator**, **Controller** und **Steuerberater**. Verliert oder wechselt eine Person ihr Telefon, wählen Sie **Zwei-Faktor zurücksetzen**: Die Person wird überall abgemeldet, per Mail informiert und richtet den zweiten Faktor bei der nächsten Anmeldung neu ein.
 5. Ändern Sie später mit **Bearbeiten** Name, E-Mail und Rollen. Die alte Adresse erfährt von der Änderung. Eigene Daten ändern Sie in den Einstellungen, und der letzte Administrator behält die Rolle.
 8. Wenn jemand geht, wählen Sie **Deaktivieren** und bestätigen. Die Person kann sich nicht mehr anmelden; offene Sitzungen, API-Tokens und geteilte Links der Person enden sofort. Die Daten bleiben, und die Lizenz zählt die Person nicht mehr. **Wieder aktivieren** macht es rückgängig. Sich selbst, den letzten Administrator und jemanden, dessen Rollen mehr erlauben als Ihre, können Sie nicht deaktivieren.
 
@@ -21,6 +21,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 | Projektleiter | Projekte anlegen, Kunden (Ansicht) und deren Kontakte |
 | Mitarbeiter | Eigene Zeit buchen |
 | Extern | Eigene Zeit buchen |
+| Steuerberater (nur lesen) | Ein externer Steuerberater: Rechnungen, ihr Export und Kontoauszüge der Kunden, die Bank mit Belegen und Kassenbuch sowie empfangene E-Rechnungen. Legt nichts an und ändert nichts. Auslagen der Mitarbeiter sind nicht enthalten. Die Person zählt als Vollbenutzer |
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
 
@@ -30,6 +31,17 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 1. Öffnen Sie **Einstellungen** im Hauptmenü. Jede Gruppe hat ihr eigenes **Speichern**.
 2. Legen Sie unter **Allgemein** **Sprache der Organisation**, **Regionales Format** und **Zeitzone** fest.
 3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest.
+4. Legen Sie unter **Kunden** das **Zahlungsziel neuer Kunden (Tage)** fest. Es wird beim Anlegen eines Kunden vorausgefüllt; bestehende Kunden behalten ihres.
+
+<!-- help: admin/Settings -->
+## Identität bestätigen
+
+Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wiederherstellungscode (ohne Zwei-Faktor-Anmeldung: nach Ihrem Passwort).
+
+- Eine Bestätigung öffnet alle geschützten Seiten für 15 Minuten. Jede geschützte Aktion startet die Zeit neu, jedoch nie länger als 60 Minuten nach der Bestätigung; dann wird erneut gefragt.
+- Die Dauer ändern Sie unter **Einstellungen**, im Bereich **Allgemein** mit **Bestätigung gilt (Minuten)** (5 bis 60), dann **Speichern**. Für eine längere Dauer ist zuerst eine Bestätigung nötig.
+- Sensible Aktionen fragen jedes Mal nach, egal wie kurz die letzte Bestätigung zurückliegt: Rechnungen ausstellen, stornieren, gutschreiben und berichtigen sowie die Fiskalbelegnummer nach dem Ausstellen ändern; jede Änderung an Benutzern, ihren Rollen und ihrer Zwei-Faktor-Anmeldung; neue API-Token; Verbindungen, Anmeldeanbieter, Apps, Webhooks, Chat-Adresse, KI-Anbieter, das Postfach für E-Rechnungen und Automatisierungsverbindungen; ein neues Geheimnis in den Einstellungen; Ihr Konto für die Erstattung von Auslagen; das Löschen eines Interessenten; die Seiten zum Zurücksetzen der Daten. Eine Bestätigung gilt für eine solche Aktion. Öffnet sich die Frage über Ihrem Formular, bestätigen Sie und drücken Sie die Schaltfläche erneut.
+- Jede Bestätigung und jede damit geöffnete Dauer steht im Prüfprotokoll.
 
 <!-- help: admin/Settings -->
 ## Rechnungseinstellungen
@@ -47,7 +59,9 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 1. Öffnen Sie **Sprachen**. Wählen Sie bei den Aktionen **Aktivieren** oder **Deaktivieren**.
 2. Wählen Sie **Texte bearbeiten** für eigene Formulierungen. Behalten Sie die Platzhalter in Klammern.
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
-4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo** und **Primärfarbe** fest, dann **Speichern**.
+4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo**, **Symbol des Browser-Tabs** und **Primärfarbe** fest, dann **Speichern**. Das Symbol ist ein eigenes quadratisches Bild, damit ein breites Logo es nicht verdirbt; ohne Symbol zeigt der Tab das Logo.
+
+Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_notice` suchen und den Satz ändern. Jeder Steuerfall hat seinen eigenen Satz; dafür ist das Recht zum Ändern rechtlicher Hinweise nötig. Neue Rechnungen verwenden ihn, ausgestellte behalten ihren Text. Lassen Sie jede Änderung von Ihrer Buchhaltung bestätigen.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
@@ -151,6 +165,8 @@ Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden n
 
 Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Freigabe einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
 
+Für das **Befehlsfenster** (Edition Business) schalten Sie das Modul **Befehlsfenster** ein und dann unter **Wofür sie verwendet wird** die gleichnamige Verwendung mit den Daten **Befehle aus dem Befehlsfenster**.
+
 <!-- help: admin/Modules -->
 ## Teile ein- und ausschalten
 
@@ -180,9 +196,9 @@ Freigabelinks und E-Mails mit Dokumenten, etwa Angebote, Rechnungen, Mahnungen, 
 
 1. Öffnen Sie **Einstellungen** und tragen Sie **Erlaubte Domains für externes Teilen** ein, durch Kommas getrennt, zum Beispiel `example.com, partner.example`, dann **Speichern**. Verglichen wird nur die Domain nach dem @, ohne Beachtung der Groß- und Kleinschreibung. Subdomains werden einzeln aufgeführt. Leer bedeutet keine Einschränkung.
 2. Von da an wird der Versand an eine Adresse einer anderen Domain mit einer Meldung abgelehnt, die die erlaubten Domains nennt, und die Ablehnung steht im Prüfprotokoll (Domain und Anzahl, nie die Adresse). Eine E-Mail, die beim Ändern der Regel noch wartete, wird ebenfalls nicht gesendet. Ein Schritt einer Automatisierungsregel, der an eine Adresse außerhalb der Regel mailt, schlägt fehl und sagt das im Ausführungsprotokoll.
-3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
+3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen oder für sie kopiert wurden. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
 
-Ein Link, den Sie von Hand kopieren, hat keine Adresse und wird nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
+Solange die Regel gilt, fragt das Kopieren eines Angebots- oder Unterschriftslinks nach der Adresse, für die er gedacht ist; eine Adresse außerhalb der erlaubten Domains wird abgelehnt, und die Adresse wird beim Link gespeichert. Wohin Sie ihn danach schicken, kann das Programm nicht prüfen. Früher kopierte Links haben keine Adresse und werden nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
 
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign
@@ -191,11 +207,18 @@ Ein Link, den Sie von Hand kopieren, hat keine Adresse und wird nicht geprüft. 
 
 1. Wählen Sie Aufbau, Farbe, Schrift und Schriftgröße. Im **eigenen Aufbau** wählen Sie auch, wo Logo und Kundenadresse stehen.
 2. Ändern Sie die Reihenfolge der Spalten. Nur die Positionsnummer kann entfallen.
-3. Ergänzen Sie einen Text über den Positionen und unter den Summen.
+3. Ergänzen Sie einen Text über den Positionen und unter den Summen. **Kopftext** und **Fußtext** sind reiner Text mit bis zu vier Zeilen und 200 Zeichen, für Rechnungen, Angebote und Leistungsnachweise: der Kopftext oben auf der ersten Seite, der Fußtext unter den Firmendaten auf jeder Seite. Sie werden wie das übrige Aussehen aufbewahrt, mit dem Dokument festgehalten und wiederhergestellt und stehen auch auf Stornos und Rechnungskorrekturen.
 4. Legen Sie eigene Felder an, etwa eine Vertragsnummer. Sie füllen sie je Entwurf über **Zusätzliche Felder** aus; nur zum Druck markierte Felder erscheinen auf der Rechnung und in der E-Rechnung.
-5. **Muster anzeigen** zeigt die Auswahl vor dem Speichern.
+5. Das Muster neben dem Formular (ab 1024 Pixel Breite; auf schmaleren Bildschirmen unter **Vorschau**) folgt Ihrer Auswahl, während Sie das Aussehen ändern, noch vor dem Speichern. Eigene Felder zeigt es wie zuletzt gespeichert, und sein Zahlungscode enthält nichts zum Bezahlen. **Muster anzeigen** öffnet es in einem eigenen Tab.
+6. **QR-Code zum Bezahlen**: Wählen Sie keinen Code, einen aus der Rechnung erzeugten Code oder Ihr eigenes Bild von der Bank. Der erzeugte Code wird auf Rechnungen in Euro mit einem Konto (IBAN) aus dem SEPA-Raum gedruckt und enthält Betrag und Rechnungsnummer. Ihr eigenes Bild (PNG oder JPG) wird unverändert gedruckt; prüfen Sie es zuerst mit Ihrer Banking-App. Rechnungskorrekturen, Stornos und die Word-Kopie tragen keinen Code. Konten in Bosnien und Herzegowina gehören noch nicht zu SEPA: Laden Sie den Code Ihrer Bank hoch.
 
-Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausgestellte Rechnung behält Design und Werte.
+Am Fuß jeder Seite einer Rechnung stehen Name und Anschrift Ihrer Firma, Steuernummer, USt-IdNr., Bank und Konto.
+
+**Angebote und Leistungsnachweise.** Wählen Sie oben auf der Seite **Für**: Angebote und Leistungsnachweise sehen **Wie bei Rechnungen** aus, bis Sie das Häkchen entfernen und ihnen eigene Farbe, Schrift, Schriftgröße, Logoposition, Logogröße, Kopftext und Fußtext geben (ein leerer Text ist der der Rechnungen); der Verlauf nennt das geänderte Dokument, und **Standard wiederherstellen** wirkt auf das gewählte Dokument.
+
+**Verlauf.** Jede Änderung des Aussehens behält das Design, wie es vorher war, mit Zeitpunkt und Person; die Seite zeigt die letzten zehn. Ein in den allgemeinen Einstellungen geänderter Aufbau wird ebenfalls behalten. **Wiederherstellen** holt eine Version zurück, **Standard wiederherstellen** setzt das mitgelieferte Design; das bisherige bleibt im Verlauf. Eigene Felder und der hochgeladene Zahlungscode bleiben.
+
+Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausgestellte Rechnung behält Design und Werte. Das PDF eines Angebots und seiner Auftragsbestätigung folgt der Wahl von Schrift, Schriftgröße, Farbe und Logo (Position des Logos nur im **Eigenen Aufbau**) und hat denselben Fuß auf jeder Seite; ein gesendetes Angebot behält das Design, mit dem es gesendet wurde. Solange die Rechnungsstellung eingeschaltet ist, folgt das PDF eines Leistungsnachweises derselben Wahl samt Kopftext und Fuß; ein freigegebener Leistungsnachweis behält das Aussehen bei der Freigabe (Word, Excel und CSV bleiben unverändert).
 
 <!-- help: Projects::Fields -->
 ## Eigene Felder an Projekten
@@ -209,3 +232,13 @@ Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausges
 5. Ändern Sie die Reihenfolge mit den Pfeilen und wählen Sie dann **Speichern**.
 
 Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen geändert werden, die das Projekt ändern dürfen. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Jede Änderung der Felder und ihrer Werte steht im Prüfprotokoll, mit dem Namen des Feldes und nie mit dem Wert.
+
+<!-- help: admin/Setup -->
+## Geführte Einrichtung
+
+In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator erstmals das **Dashboard** erreicht. Später wählen Sie auf dem **Dashboard** unter **Erste Schritte** die **Geführte Einrichtung**. Sie zeigt die Schritte der Ersteinrichtung der Reihe nach und was erledigt ist. Mit **Öffnen** erledigen Sie einen Schritt auf seiner eigenen Seite, mit **Schritt überspringen** lassen Sie ihn aus; das gilt für die ganze Firma. Kommen Sie jederzeit zurück: Der Link bleibt, solange ein Schritt offen ist.
+
+<!-- help: admin/DataReset -->
+## Daten zurücksetzen (Vorschau)
+
+Der Betreiber schaltet die Funktion für eine Firma mit `DATA_RESET_COMPANY=<Firmenkürzel>` auf dem Server ein (nur bei einer Instanz mit einer Firma) und gibt einem Administrator mit Zwei-Faktor-Anmeldung das Recht mit `php artisan projektrack:data-reset:grant <E-Mail> --company=<Kürzel>` (`...:revoke` nimmt es zurück; neues Passwort, neue Adresse oder neuer zweiter Faktor beenden es). Diese Person öffnet `/admin/data-reset` über die Adresse (die Seite steht nicht im Menü) und bestätigt das Passwort. Wählen Sie die Bereiche und Personen, die bleiben; die Vorschau zeigt, was gelöscht würde und was bliebe. Sie löscht nichts.

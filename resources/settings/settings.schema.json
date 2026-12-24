@@ -76,6 +76,14 @@
             "default": true,
             "x-label": "core:admin_settings.email_notifications.label",
             "x-help": "core:admin_settings.email_notifications.help"
+        },
+        "confirmation_minutes": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 5,
+            "maximum": 60,
+            "x-label": "core:admin_settings.confirmation_minutes.label",
+            "x-help": "core:admin_settings.confirmation_minutes.help"
         }
     }
 }

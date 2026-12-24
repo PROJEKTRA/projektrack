@@ -91,7 +91,7 @@ function inUser(string $role): User
 
 function inSettings(string $status): void
 {
-    app(Settings::class)->save('invoices', ['legal_name' => 'Our Company GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => $status, 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], inUser('admin'));
+    app(Settings::class)->save('invoices', ['legal_name' => 'Our Company GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => $status, 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], inUser('admin'));
     app()->forgetScopedInstances();
 }
 
@@ -539,4 +539,37 @@ it('stops a check at its time budget and takes the mails that are left at the ne
 
     expect(app(Mailboxes::class)->check())->toBe(1);
     expect($mailbox->refresh()->last_uid)->toBe(6)->and(IncomingInvoice::query()->count())->toBe(2);
+});
+
+it('counts a supplier invoice in the expenses of the result of the period until it is rejected (S-1742)', function () {
+    app(TenantModules::class)->enable('expenses');
+    app()->forgetScopedInstances();
+    $invoice = inTake(inXml());
+    $result = function (): array {
+        app()->forgetScopedInstances();
+
+        return $this->get('/dashboard')->assertOk()->inertiaProps('result');
+    };
+
+    expect($result()['totals'])->toEqual(['income' => 0, 'expense' => 120_000, 'result' => -120_000]);
+
+    // The same invoice of the supplier received again in another form is not a second cost,
+    // and one addressed to another company is none of ours.
+    $invoice->replicate()->forceFill(['original_sha256' => str_repeat('a', 64)])->save();
+    $invoice->replicate()->forceFill(['original_sha256' => str_repeat('b', 64), 'number' => 'OTHER-1', 'problems' => ['buyer']])->save();
+    expect($result()['totals']['expense'])->toBe(120_000);
+    IncomingInvoice::query()->whereKeyNot($invoice->id)->delete();
+
+    $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'Not ordered'])->assertSessionHasNoErrors();
+    expect($result()['totals']['expense'])->toBe(0);
+});
+
+it('lets the tax adviser read the invoices of suppliers and change none (S-1737)', function () {
+    $invoice = inTake(inXml());
+    $this->actingAs(inUser('tax_adviser'))->get('/incoming-invoices')->assertOk();
+    $this->get("/incoming-invoices/{$invoice->id}")->assertOk();
+    $this->get("/incoming-invoices/{$invoice->id}/original")->assertOk();
+    $this->post('/incoming-invoices', ['file' => inUpload(inXml(), 'again.xml')])->assertForbidden();
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => []])->assertForbidden();
+    $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'No'])->assertForbidden();
 });

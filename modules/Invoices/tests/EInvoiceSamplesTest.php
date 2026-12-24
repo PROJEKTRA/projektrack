@@ -37,10 +37,14 @@ it('writes samples for the official validators', function (string $name, string 
         'contacts' => [['last_name' => 'Amt', 'email' => 'invoice@example.test', 'invoice_recipient' => true]],
     ], $user);
     $today = now()->toDateString();
-    $draft = function () use ($company, $today, $lines, $user, $name) {
+    $draft = function () use ($company, $today, $lines, $user, $name, $seller) {
         $made = app(Invoices::class)->draft($company->id, $today, $today, $lines, $user);
         if (str_ends_with($name, '-discount')) {
             app(Invoices::class)->setDiscount($made, 50_000, $user);
+        }
+        // No invoice of a seller there is issued without it; the validators then see it in the file too.
+        if (str_starts_with($seller, 'BA')) {
+            app(Invoices::class)->setFiscalReference($made, 'BF-1001', null, $user);
         }
 
         return $made->refresh();

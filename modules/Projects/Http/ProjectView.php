@@ -9,8 +9,12 @@ namespace Modules\Projects\Http;
 
 use App\Models\ProjectRole;
 use App\Models\User;
+use App\Support\Lists;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\ContractBilling;
+use Modules\Projects\Contracts\ContractRates;
+use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
@@ -18,6 +22,7 @@ use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
+use Modules\Projects\Domain\WorkPackageRole;
 
 /**
  * What a user sees of projects. The money budget only with
@@ -32,6 +37,9 @@ final class ProjectView
         private readonly BookedTime $time,
         private readonly Figures $figures,
         private readonly ProjectFields $fields,
+        private readonly BudgetAccess $budgets,
+        private readonly ContractBilling $billing,
+        private readonly ContractRates $rates,
     ) {}
 
     /**
@@ -44,13 +52,15 @@ final class ProjectView
         $names = $this->companies->names(array_map(fn (Project $p): string => $p->company_id, $projects));
         $booked = $this->time->minutesByProject(array_map(fn (Project $p): string => $p->id, $projects));
 
+        $may = $user === null ? [] : $this->budgets->of($user, array_map(fn (Project $p): string => $p->id, $projects));
+
         $custom = $user === null ? [] : $this->fields->values(array_map(fn (Project $p): string => $p->id, $projects), $this->fields->visible($user, null));
 
         return array_map(fn (Project $p): array => [
-            ...$p->only(['id', 'number', 'name', 'status', 'billing_model', 'budget_minutes']),
+            ...$p->only(['id', 'number', 'name', 'status', 'billing_model']),
             'company' => $names[$p->company_id] ?? '',
             'booked_minutes' => $booked[$p->id] ?? 0,
-            'health' => $p->health($booked[$p->id] ?? 0),
+            ...self::budget($p, $booked[$p->id] ?? 0, $may[$p->id] ?? false),
             ...($user === null ? [] : ['fields' => (object) ($custom[$p->id] ?? [])]),
         ], $projects);
     }
@@ -65,10 +75,16 @@ final class ProjectView
         foreach (WorkPackageAssignee::query()->whereIn('work_package_id', WorkPackage::query()->where('project_id', $project->id)->select('id'))->orderBy('user_id')->get(['work_package_id', 'user_id']) as $a) {
             $assignees[$a->work_package_id][] = $a->user_id;
         }
+        $workRoles = [];
+        foreach (WorkPackageRole::query()->whereIn('work_package_id', WorkPackage::query()->where('project_id', $project->id)->select('id'))->orderBy('job_role_id')->get(['work_package_id', 'job_role_id']) as $a) {
+            $workRoles[$a->work_package_id][] = $a->job_role_id;
+        }
         $contracts = Contract::query()->where('project_id', $project->id)->orderBy('number')->get();
         $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get();
         // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
         $figures = $this->figures->of($project, $packages, $contracts, $user);
+        $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
+        $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
         $rows = [];
         $parents = [];
         foreach ($packages as $p) {
@@ -76,6 +92,7 @@ final class ProjectView
             $rows[$p->id] = [
                 ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
                 'assignee_ids' => $assignees[$p->id] ?? [],
+                'role_ids' => $workRoles[$p->id] ?? [],
                 'start_date' => $p->start_date?->toDateString(),
                 'end_date' => $p->end_date?->toDateString(),
                 'booked_minutes' => $booked[$p->id] ?? 0,
@@ -89,6 +106,7 @@ final class ProjectView
 
         return [
             ...$this->rows([$project])[0],
+            ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $this->budgets->of($user, [$project->id])[$project->id]),
             'company_id' => $project->company_id,
             'currency' => $project->currency,
             'amber_percent' => $project->amber_percent,
@@ -105,13 +123,29 @@ final class ProjectView
                 'left_on' => $m->left_on?->toDateString(),
             ])->all(),
             'contracts' => $contracts->map(fn (Contract $c): array => [
-                ...$c->only(['id', 'number', 'contract_type', 'status', 'budget_minutes', 'rounding_minutes', 'minimum_minutes']),
+                ...$c->only(['id', 'number', 'contract_type', 'status', 'rounding_minutes', 'minimum_minutes']),
+                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes] : []),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'totals' => $figures['contracts'][$c->id] ?? [],
+                'invoice_url' => $setUp[$c->id] ?? null,
+                'rates' => $inForce[$c->id] ?? null,
             ])->all(),
             'work_packages' => array_values($rows),
         ];
+    }
+
+    /**
+     * The hour budget and the health that follows from it, only for those who may see the
+     * budget of the project (BL-124): left out, never blanked.
+     *
+     * @return array<string, int|string|null>
+     */
+    private static function budget(Project $project, int $booked, bool $may): array
+    {
+        return $may
+            ? ['budget_minutes' => $project->budget_minutes, 'health' => $project->health($booked)]
+            : [];
     }
 
     public function roleName(?ProjectRole $role): string

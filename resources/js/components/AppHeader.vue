@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { LayoutGrid, Menu, Search } from '@lucide/vue';
+import { LayoutGrid, Menu } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -189,17 +189,6 @@ const rightNavItems: NavItem[] = [];
                     <div
                         class="relative flex items-center space-x-1 rtl:space-x-reverse"
                     >
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="group h-9 w-9 cursor-pointer"
-                            :aria-label="$t('core:nav.search')"
-                        >
-                            <Search
-                                class="size-5 opacity-80 group-hover:opacity-100"
-                            />
-                        </Button>
-
                         <div
                             class="hidden space-x-1 lg:flex rtl:space-x-reverse"
                         >

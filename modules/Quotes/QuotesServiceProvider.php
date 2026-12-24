@@ -9,9 +9,11 @@ namespace Modules\Quotes;
 
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -21,16 +23,23 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
+use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\CheckNumbering;
+use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\EraseProspectQuotes;
+use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
+use Modules\Quotes\Domain\QuoteRoleHistory;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
+use Modules\Quotes\Domain\WaitingQuotes;
+use Modules\Rates\Contracts\JobRoleUse;
 
 /**
  * Quotes with versions, costing and online acceptance (S-0995 to S-0997).
@@ -41,13 +50,19 @@ class QuotesServiceProvider extends ServiceProvider
     {
         $this->app->bind(ProjectOrigin::class, QuoteOrigin::class);
         $this->app->bind(QuoteMaterial::class, PastQuotes::class);
+        $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
         $this->app->tag([ProspectQuotes::class], ProspectHold::TAG);
+        // Quote lines keep a work role from being deleted (S-1746).
+        $this->app->tag([QuoteRoleHistory::class], JobRoleUse::TAG);
     }
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('sales', ['quotes', 'quote_versions', 'quote_lines', 'quote_deliveries', 'order_confirmations', 'delivery_notes'], ['customers', 'projects'], fn (): int => OrderConfirmation::query()->count() + DeliveryNote::query()->count());
         Event::listen(ProspectErased::class, EraseProspectQuotes::class);
+        Event::listen(SettingsSaving::class, CheckNumbering::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');
