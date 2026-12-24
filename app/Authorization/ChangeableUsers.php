@@ -30,9 +30,9 @@ final readonly class ChangeableUsers
         return $person;
     }
 
-    /** The actor holds every permission of the role. */
+    /** The actor holds every permission of the role; one of a module that is switched off counts by the own roles. */
     public function mayHandOut(User $actor, Role $role): bool
     {
-        return array_diff($role->permissionKeys(), $this->permissions->of($actor)) === [];
+        return array_diff($role->permissionKeys(), $this->permissions->ofRoles($actor)) === [];
     }
 }

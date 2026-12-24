@@ -644,7 +644,7 @@ function importCsv(): void {
             </p>
             <ul v-if="transfer.ready.length" class="space-y-1 text-sm">
                 <li v-for="p in transfer.ready" :key="p.user_id">
-                    <label class="flex items-center gap-2">
+                    <label class="flex min-h-10 items-center gap-2">
                         <input
                             v-model="paying"
                             type="checkbox"
@@ -705,7 +705,7 @@ function importCsv(): void {
                     <input
                         v-model="payDay"
                         type="date"
-                        class="rounded-md border bg-background px-3 py-2"
+                        class="min-h-10 rounded-md border bg-background px-3 py-2"
                         data-test="pay-day"
                     />
                 </label>

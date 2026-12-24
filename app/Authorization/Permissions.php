@@ -65,6 +65,17 @@ final class Permissions
     }
 
     /**
+     * What the user's global roles give, also of a module that is switched off now: the rights the user
+     * has again when it comes back. Only to compare roles, never to allow something.
+     *
+     * @return list<string>
+     */
+    public function ofRoles(User $user): array
+    {
+        return array_values(array_filter($this->grantedTo($this->roleIdsOf($user), 'role_permissions', 'role_id'), $user->user_type->allows(...)));
+    }
+
+    /**
      * Permissions the user holds inside one project: global ones plus those of
      * the user's project roles there.
      *

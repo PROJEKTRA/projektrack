@@ -16,6 +16,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Notifications\InvitationLink;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Events\Login;
@@ -95,6 +96,24 @@ it('never hands out or takes away more than the actor holds', function () {
     $this->put("/admin/users/{$this->admin->id}", ['roles' => []])->assertForbidden();
     $this->put("/admin/users/{$person->id}", ['roles' => [userRole('employee')->id]])->assertSessionHasNoErrors();
     $this->put("/admin/users/{$person->id}", ['roles' => [userRole('customer')->id]])->assertNotFound();
+});
+
+it('still hands out the roles of a module that was switched off, but never a right the actor would lack when it comes back', function () {
+    app(TenantModules::class)->enable('bank');
+    app(TenantModules::class)->disable('bank');
+    expect(userRole('admin')->permissionKeys())->toContain('bank.view');
+
+    $this->post('/admin/users', ['name' => 'Second Admin', 'email' => 'second@example.test', 'roles' => [userRole('admin')->id]])->assertSessionHasNoErrors()->assertRedirect();
+    $second = User::query()->where('email', 'second@example.test')->sole();
+    $this->put("/admin/users/{$second->id}", ['roles' => [userRole('controller')->id]])->assertSessionHasNoErrors()->assertRedirect();
+    expect($second->roles()->pluck('key')->all())->toBe(['controller']);
+
+    // Without the right of the bank in the own role, a role that has it stays out of reach, switched on or off.
+    app(RoleManager::class)->revokePermissions(userRole('admin'), ['bank.match']);
+    $this->post('/admin/users', ['name' => 'Third', 'email' => 'third@example.test', 'roles' => [userRole('controller')->id]])->assertForbidden();
+    app(TenantModules::class)->enable('bank');
+    $this->post('/admin/users', ['name' => 'Third', 'email' => 'third@example.test', 'roles' => [userRole('controller')->id]])->assertForbidden();
+    expect(User::query()->where('email', 'third@example.test')->exists())->toBeFalse();
 });
 
 it('needs the permission, a fresh password and the own tenant', function () {

@@ -1139,7 +1139,7 @@ it('reads all invoices under their locks before it writes the first payment (S-1
     app(PaidInvoices::class)->mark($ids, '2026-11-04', null, $this->controller);
     $queries = array_column(DB::getQueryLog(), 'query');
     DB::disableQueryLog();
-    $at = fn (string $start): array => array_keys(array_filter($queries, fn (string $q): bool => str_starts_with($q, $start)));
+    $at = fn (string $start): array => array_keys(array_filter($queries, fn (string $q): bool => str_starts_with(str_replace('`', '"', $q), $start)));
 
     // The audit log locks its chain with the first entry: nothing may be waited for after that.
     expect($at('insert into "incoming_invoice_payments"'))->toHaveCount(3)->and(max($at('select * from "incoming_invoices"')))->toBeLessThan(min($at('insert into "incoming_invoice_payments"')));
