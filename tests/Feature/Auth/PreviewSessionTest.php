@@ -7,6 +7,7 @@
 
 use App\Authorization\RoleManager;
 use App\Http\Middleware\KeepFlash;
+use App\I18n\Strings;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -116,12 +117,20 @@ it('still keeps the session of every other request, also after a preview', funct
     expect(lastActivity(session()->getId()))->toBe(now()->getTimestamp());
 });
 
-// A proposal can take a minute: nothing else runs as long beside what the person does.
-it('covers every live preview and every proposal of AI', function () {
+// What a page asks for beside the person's actions: a proposal can take a minute, the others are short (BL-168).
+it('covers every live preview, every proposal of AI and what pages ask for on their own', function () {
     $covered = collect(Route::getRoutes())->filter(fn ($route): bool => in_array(KeepFlash::class, $route->gatherMiddleware(), true))->map->uri()->unique()->sort()->values()->all();
 
     expect($covered)->toEqualCanonicalizing([
+        'admin/audit/export', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'tasks/words',
         'command-window/proposal', 'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'projects/{project}/status-reports/{report}/suggest',
         'quotes/{quote}/draft-preview', 'quotes/{quote}/proposal', 'service-reports/draft-preview', 'timesheets/improve',
     ]);
 });
+
+it('leaves the session alone when the texts or a search are answered late (BL-168)', function (string $url) {
+    $url = str_replace('CHAIN', implode('.', app(Strings::class)->chain('en')), $url);
+    // Answered after a confirmation gave the session a new id: the old one must not come back with its cookie.
+    $this->get($url, ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])->assertSuccessful()
+        ->assertCookieMissing(config('session.cookie'))->assertCookieMissing('XSRF-TOKEN');
+})->with(['/search?q=demo', '/strings/signed-in/CHAIN/0123456789abcdef.json', '/help?page=/dashboard']);

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -24,7 +25,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:ai', 'permission:ai.settin
 });
 
 // Whoever asked says what became of it.
-Route::middleware(['web', 'auth', 'verified', 'module:ai', 'access:self'])->post('ai/requests/{asked}', [DecisionController::class, 'web'])->whereUlid('asked')->name('ai.decide');
+Route::middleware(['web', 'auth', 'verified', 'module:ai', 'access:self', KeepFlash::class])->post('ai/requests/{asked}', [DecisionController::class, 'web'])->whereUlid('asked')->name('ai.decide');
 
 Route::prefix('api/v1/ai')->name('api.v1.ai.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:ai'])
