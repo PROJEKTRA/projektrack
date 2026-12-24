@@ -379,6 +379,7 @@ function say(): void {
                     <TextArea
                         v-model="comment.body"
                         name="body"
+                        :people="shown?.people"
                         :label="$t('work:comment_hint')"
                         :error="comment.errors.body"
                         :maxlength="10000"

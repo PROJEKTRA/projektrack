@@ -123,7 +123,7 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 
 1. Open a task. **Take it** makes an unassigned task yours.
 2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
-3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
+3. Write a comment. Type **@** and choose a name to tell a member of the project. Attach files under **Files**.
 
 A click on a task in the list or on the board opens it in a panel at the side, so the list stays in view. The panel shows the status, the comments and **Open the full task**. Under **Change status to:** you find the next steps; further steps are on the page of the task. **Assignee**, **Priority** and **Due date** are changed right in the panel. Where somebody is chosen, a colleague who is away today shows until when, never why.
 

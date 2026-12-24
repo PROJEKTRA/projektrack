@@ -777,6 +777,7 @@ function value(field: string, text: string | null): string {
                             <TextArea
                                 v-model="edit.body"
                                 name="edit_body"
+                                :people="options.people"
                                 :label="$t('work:comment')"
                                 :error="edit.errors.body"
                                 :maxlength="10000"
@@ -812,6 +813,7 @@ function value(field: string, text: string | null): string {
                         <TextArea
                             v-model="comment.body"
                             name="body"
+                            :people="options.people"
                             :label="$t('work:comment_hint')"
                             :error="comment.errors.body"
                             :maxlength="10000"
@@ -1011,6 +1013,7 @@ function value(field: string, text: string | null): string {
             v-model="step.comment"
             class="sm:col-span-2"
             name="comment"
+            :people="options.people"
             :label="$t('work:comment')"
             :error="step.errors.comment ?? step.errors.transition"
             :maxlength="10000"

@@ -123,7 +123,7 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 
 1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
 2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
-3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
+3. Napišite komentar. Upišite **@** i izaberite ime da obavijestite člana projekta. Datoteke dodajte pod **Datoteke**.
 
 Klik na zadatak u listi ili na ploči otvara ga u panelu sa strane, pa lista ostaje pred očima. Panel pokazuje status, komentare i **Otvori cijeli zadatak**. Pod **Promijeni status u:** nalaze se sljedeći koraci; ostali koraci su na stranici zadatka. **Izvršilac**, **Prioritet** i **Rok** mijenjaju se direktno u panelu. Gdje se bira osoba, kolega koji je danas odsutan vidi se s datumom do kada, nikad zašto.
 

@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Tasks: after "@" in a comment or a description the people of the project are offered, so nobody has to know how a name is written (S-1755).
+
 ## [0.18.0] „Runolist“ - 2026-12-24
 
 ### Added
