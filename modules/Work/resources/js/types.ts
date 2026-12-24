@@ -104,6 +104,8 @@ export type Details = Row & {
         minutes: number;
         book: boolean;
         today: string;
+        /** The own running timer, here or elsewhere (S-1756). */
+        timer: { here: boolean; started_at: string } | null;
         /** The job roles to choose from, the usual one first; empty without a choice. */
         roles: Named[];
         rows: {

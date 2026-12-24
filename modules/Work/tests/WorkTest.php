@@ -27,6 +27,9 @@ use Modules\Projects\Domain\WorkPackageRole;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimePeriod;
+use Modules\Timesheets\Domain\Timer;
+use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
@@ -387,6 +390,132 @@ it('books time on a task in a role through the API (S-1750)', function () {
     $this->getJson("/api/v1/tasks/{$task->id}")->assertOk()->assertJsonPath('time.roles.1.id', $role->id);
     $this->postJson("/api/v1/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => 30, 'job_role_id' => $role->id])->assertCreated();
     expect(TimeEntry::query()->sole()->job_role_id)->toBe($role->id);
+});
+
+/** A task on a work package the member may book on. */
+function timedTask(string $title = 'Work'): Issue
+{
+    app(TenantModules::class)->enable('timesheets');
+    app()->forgetScopedInstances();
+    test()->package = app(WorkBreakdown::class)->add(test()->project, ['name' => 'Build', 'billable' => true], null);
+
+    return workIssue($title, ['work_package_id' => test()->package->id]);
+}
+
+it('runs the timer on a task and books it there and in the timesheet (S-1756)', function () {
+    $task = timedTask();
+    $timer = fn (Issue $of): ?array => $this->actingAs($this->member)->get("/tasks/{$of->id}")->assertOk()->inertiaProps('issue.time.timer');
+    expect($timer($task))->toBeNull();
+
+    $this->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors()->assertRedirect("/tasks/{$task->id}");
+    expect($timer($task))->toBe(['here' => true, 'started_at' => '2026-12-01T09:00:00Z']);
+    // The page of the day names the task it runs on.
+    expect($this->get('/timesheets/day?date=2026-12-01')->assertOk()->inertiaProps('timer.name'))->toContain('CARO-1: Work');
+    // Nobody else sees or stops it.
+    $this->actingAs($this->lead)->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.time.timer', null));
+
+    $this->travelTo('2026-12-01 09:25:40');
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer/stop", ['description' => 'Login'])->assertSessionHasNoErrors()->assertRedirect();
+    $entry = TimeEntry::query()->sole();
+    expect($entry->only(['user_id', 'work_package_id', 'duration_minutes', 'description', 'status']))->toBe(['user_id' => $this->member->id, 'work_package_id' => $this->package->id, 'duration_minutes' => 25, 'description' => 'CARO-1: Work; Login', 'status' => 'draft']);
+    expect(IssueTime::query()->sole()->only(['issue_id', 'user_id', 'minutes', 'note', 'time_entry_id']))->toBe(['issue_id' => $task->id, 'user_id' => $this->member->id, 'minutes' => 25, 'note' => 'Login', 'time_entry_id' => $entry->id]);
+    expect($timer($task))->toBeNull();
+
+    // Taken back as time that was typed.
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->sole()->id)->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->count())->toBe(0);
+});
+
+it('books the time so far where the timer ran before it starts on another task (S-1756)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member)->post("/tasks/{$one->id}/timer")->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 09:10:00');
+    expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer'))->toBe(['here' => false, 'started_at' => '2026-12-01T09:00:00Z']);
+
+    $this->post("/tasks/{$two->id}/timer")->assertSessionHasNoErrors();
+    expect(IssueTime::query()->sole()->only(['issue_id', 'minutes']))->toBe(['issue_id' => $one->id, 'minutes' => 10]);
+    expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer.here'))->toBeTrue();
+
+    // Stopped on the page of the day or over the API, the time still belongs to the task.
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-12-01T10:15'])->assertSessionHasNoErrors();
+    expect(IssueTime::query()->where('issue_id', $two->id)->sole()->minutes)->toBe(5);
+    // A timer on a work package leaves the tasks alone.
+    $this->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 10:00:00');
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors();
+    expect(IssueTime::query()->count())->toBe(2)->and((int) TimeEntry::query()->sum('duration_minutes'))->toBe(45);
+});
+
+it('gives each day its part when the timer of a task runs over midnight (S-1756)', function () {
+    $task = timedTask();
+    $this->member->forceFill(['timezone' => 'Europe/Sarajevo'])->save();
+    $this->travelTo('2026-12-01 22:50:00');
+    // Signed in again: the session of the morning has ended.
+    $this->flushSession();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 23:20:00');
+    $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasNoErrors();
+
+    expect(IssueTime::query()->orderBy('work_date')->get()->map(fn (IssueTime $t): array => [$t->work_date->toDateString(), $t->minutes])->all())->toBe([['2026-12-01', 10], ['2026-12-02', 20]]);
+    expect(TimeEntry::query()->count())->toBe(2);
+});
+
+it('keeps the timer of a task running when its time cannot be booked (S-1756)', function () {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    // The month was closed meanwhile.
+    TimePeriod::query()->create(['month' => '2026-12', 'locked' => true]);
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasErrors();
+    expect(IssueTime::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0);
+    expect($this->get("/tasks/{$task->id}")->inertiaProps('issue.time.timer.started_at'))->toBe('2026-12-01T09:00:00Z');
+});
+
+it('books on the work package alone when the task is gone or out of reach (S-1756)', function (string $how) {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    if ($how === 'deleted') {
+        $task->delete();
+    } else {
+        DB::table('project_role_permissions')->where('permission_key', 'work.view')->delete();
+    }
+    app()->forgetScopedInstances();
+    $this->travelTo('2026-12-01 09:30:00');
+    app(Timers::class)->stop($this->member->refresh(), null);
+
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(30)->and(IssueTime::query()->count())->toBe(0);
+})->with(['deleted', 'out of reach']);
+
+it('offers a timer only for time that could be booked (S-1756)', function () {
+    $task = timedTask();
+    $bare = workIssue('Bare');
+    $this->actingAs($this->member)->post("/tasks/{$bare->id}/timer")->assertSessionHasErrors('timer');
+    $this->actingAs($this->stranger)->post("/tasks/{$task->id}/timer")->assertNotFound();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'employee')->sole(), ['timesheets.book']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->member->refresh())->post("/tasks/{$task->id}/timer")->assertForbidden();
+    expect(Timer::query()->count())->toBe(0);
+});
+
+it('starts the timer of a task in a role and through the API (S-1756)', function () {
+    $task = timedTask();
+    app(TenantModules::class)->enable('rates');
+    foreach (['Lead', 'Developer'] as $name) {
+        $role = JobRole::query()->create(['name' => $name]);
+        ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->member->id, 'job_role_id' => $role->id]);
+    }
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->member->refresh(), ['work:read', 'work:write']);
+
+    $this->postJson("/api/v1/tasks/{$task->id}/timer", ['job_role_id' => $role->id])->assertOk()->assertJsonPath('timer.here', true);
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertOk()->assertJsonPath('minutes', 30);
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($role->id)->and(IssueTime::query()->sole()->minutes)->toBe(30);
+    // Another task runs: its page does not stop that one.
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertUnprocessable();
 });
 
 it('keeps own fields of the company on tasks', function () {

@@ -302,6 +302,21 @@ class IssueController extends Controller
         return back();
     }
 
+    public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse
+    {
+        self::timerOn($request, $issue, $access, $times, $reader, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function stopTimer(Request $request, string $issue, Access $access, IssueTimes $times): RedirectResponse
+    {
+        $minutes = self::timerOff($request, $issue, $access, $times, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:time.timer_booked', ['minutes' => $minutes])]);
+
+        return back();
+    }
+
     public function removeTime(Request $request, string $issue, string $time, Access $access, IssueTimes $times): RedirectResponse
     {
         $user = $this->currentUser($request);
@@ -312,6 +327,23 @@ class IssueController extends Controller
     }
 
     // Shared by the web routes and the API.
+
+    public static function timerOn(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): Issue
+    {
+        $model = $access->issue($issue, $user);
+        $request->validate(['job_role_id' => ['nullable', 'ulid']]);
+        $times->startTimer($model, $reader->key($model), $user, $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
+
+        return $model;
+    }
+
+    public static function timerOff(Request $request, string $issue, Access $access, IssueTimes $times, User $user): int
+    {
+        $model = $access->issue($issue, $user);
+        $request->validate(['description' => ['nullable', 'string', 'max:2000']]);
+
+        return $times->stopTimer($model, $user, $request->filled('description') ? $request->string('description')->trim()->toString() : null);
+    }
 
     public static function time(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): IssueTime
     {

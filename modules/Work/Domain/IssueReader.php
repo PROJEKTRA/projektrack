@@ -319,7 +319,7 @@ final class IssueReader
         $package = $this->times->package($issue);
 
         return [
-            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user),
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
             'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
         ];
     }

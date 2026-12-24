@@ -12,6 +12,8 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Timesheets\Contracts\TaskTimeBooked;
+use Modules\Timesheets\Contracts\TaskTimer;
 use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 
@@ -57,6 +59,51 @@ final class IssueTimes
 
             return IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $date, 'minutes' => $minutes, 'note' => $note, 'time_entry_id' => $entry]);
         }, 3);
+    }
+
+    /** The timer of the person runs on this task from now on; one that ran is booked first (S-1756). */
+    public function startTimer(Issue $issue, string $key, User $user, ?string $jobRoleId): void
+    {
+        abort_unless($this->open($user), 403);
+        $package = $this->package($issue) ?? throw ValidationException::withMessages(['timer' => __('work:errors.no_package')]);
+        app(TaskTimer::class)->startOn($user, $package, $issue->id, "{$key}: {$issue->title}", $jobRoleId);
+    }
+
+    /** @return int the minutes booked */
+    public function stopTimer(Issue $issue, User $user, ?string $note): int
+    {
+        abort_unless($this->open($user), 403);
+
+        return DB::transaction(function () use ($issue, $user, $note): int {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // Stopped or moved to another task meanwhile, for example in another window: that one goes on.
+            if (($this->timer($issue, $user)['here'] ?? false) === false) {
+                throw ValidationException::withMessages(['timer' => __('work:errors.timer_gone')]);
+            }
+
+            return app(TaskTimer::class)->stop($user, $note);
+        }, 3);
+    }
+
+    /** @return array{here: bool, started_at: string}|null the running timer of the person, on this task or elsewhere */
+    public function timer(Issue $issue, User $user): ?array
+    {
+        $state = $this->open($user) ? app(TaskTimer::class)->state($user) : null;
+
+        return $state === null ? null : ['here' => $state['issue_id'] === $issue->id, 'started_at' => $state['started_at']];
+    }
+
+    /** Wherever the timer was stopped, its time belongs to the task, as long as the person can open it. */
+    public function booked(TaskTimeBooked $event): void
+    {
+        $issue = Issue::query()->find($event->issueId);
+        $user = User::query()->find($event->userId);
+        if ($issue === null || $user === null || ! app(Access::class)->may($user, 'work.view', $issue->project_id)) {
+            return;
+        }
+        foreach ($event->parts as $part) {
+            IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $part['date'], 'minutes' => $part['minutes'], 'note' => $event->note === null ? null : mb_substr($event->note, 0, 500), 'time_entry_id' => $part['entry_id']]);
+        }
     }
 
     /** Take the own time back, out of the timesheet too, as long as it was not submitted. */

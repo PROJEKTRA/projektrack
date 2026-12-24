@@ -8,13 +8,13 @@ Basis: every requirement of `docs/product/PRD.md` with the release 1.0 was compa
 
 What a person feels every day comes first, then what an administrator sets up, then what is needed to sell. A release may be skipped for the live server (S-1747).
 
-| Release | Theme | Stories |
-|---|---|---|
-| 0.19 | Every day | S-1755 names after "@", S-1756 timer on a task, S-1757 saved views, S-1758 templates with rules, workflow and board columns, list of users asks for the rights once |
-| 0.20 | Rules and workflows | Conditions for rules on invoices, absences and time; rules set more fields; conditions, checks and notices in a workflow; workflow drawn by hand; old versions of a workflow opened and restored; limit of AI costs per person and use |
-| 0.21 | Ready to be checked | Accessibility scan in the CI, 50,000 tasks in the performance test, export and anonymization of the data of a person, SECURITY.md and security.txt, more tours, quick reference cards, search on the documentation website |
-| 0.22 | Languages | French, Spanish, Arabic and Persian drafted and marked as preview until a native speaker has read them; calendars and digits per person |
-| 1.0 RC | Sale and operation | Checkout and trial (built on the branch `license-sale`, to be brought up to date), self-signup, own domains, Community edition as a repository of its own, repairs of the penetration test |
+| Release | Theme               | Stories                                                                                                                                                                                                                                |
+| ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.19    | Every day           | S-1755 names after "@", S-1756 timer on a task, S-1757 saved views, S-1758 templates with rules, workflow and board columns, list of users asks for the rights once                                                                    |
+| 0.20    | Rules and workflows | Conditions for rules on invoices, absences and time; rules set more fields; conditions, checks and notices in a workflow; workflow drawn by hand; old versions of a workflow opened and restored; limit of AI costs per person and use |
+| 0.21    | Ready to be checked | Accessibility scan in the CI, 50,000 tasks in the performance test, export and anonymization of the data of a person, SECURITY.md and security.txt, more tours, quick reference cards, search on the documentation website             |
+| 0.22    | Languages           | French, Spanish, Arabic and Persian drafted and marked as preview until a native speaker has read them; calendars and digits per person                                                                                                |
+| 1.0 RC  | Sale and operation  | Checkout and trial (built on the branch `license-sale`, to be brought up to date), self-signup, own domains, Community edition as a repository of its own, repairs of the penetration test                                             |
 
 Each release is planned in detail, with user stories, when its turn comes.
 
@@ -64,7 +64,7 @@ Fields: comment and its correction, comment of a step in the workflow, descripti
 
 ## S-1756 The timer starts on a task
 
-Status 24.12.2026: written.
+Status 24.12.2026: built.
 
 Persona: a team member who works on tasks and forgets to write down the time.
 
@@ -89,7 +89,7 @@ Scenario: Over midnight
   Then the task and the timesheet hold 10 minutes of the first and 20 of the second day
 
 Scenario: Time that cannot be booked is not lost
-  Given my week was submitted meanwhile
+  Given the month was closed meanwhile
   When I stop the timer
   Then I read why, and the timer goes on
 

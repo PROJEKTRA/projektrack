@@ -9,6 +9,7 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Tasks: after "@" in a comment or a description the people of the project are offered, so nobody has to know how a name is written (S-1755).
+- Tasks: the timer starts and stops on a task, on its page and in the panel beside the list. The time lands on the task and in the timesheet, wherever the timer is stopped; over midnight each day gets its part (S-1756). Screen and API.
 
 ## [0.18.0] „Runolist“ - 2026-12-24
 

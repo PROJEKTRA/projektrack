@@ -15,12 +15,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\TaskTimeBooked;
+use Modules\Timesheets\Contracts\TaskTimer;
 
 /**
  * Starts and stops the one timer of a user. Stopping adds the time to the
  * draft of the day; over midnight each day gets its part.
  */
-final class Timers
+final class Timers implements TaskTimer
 {
     public function __construct(
         private readonly Timesheets $timesheets,
@@ -35,9 +37,22 @@ final class Timers
         return Timer::query()->where('user_id', $user->id)->first();
     }
 
-    public function start(User $user, string $workPackageId, ?string $jobRoleId = null): Timer
+    public function state(User $user): ?array
     {
-        return DB::transaction(function () use ($user, $workPackageId, $jobRoleId): Timer {
+        $timer = $this->running($user);
+
+        return $timer === null ? null : ['issue_id' => $timer->issue_id, 'started_at' => $timer->started_at->toIso8601ZuluString()];
+    }
+
+    public function startOn(User $user, string $workPackageId, string $issueId, string $title, ?string $jobRoleId = null): void
+    {
+        $this->start($user, $workPackageId, $jobRoleId, ['issue_id' => $issueId, 'description' => mb_substr($title, 0, 500)]);
+    }
+
+    /** @param array{issue_id?: string, description?: string} $task */
+    public function start(User $user, string $workPackageId, ?string $jobRoleId = null, array $task = []): Timer
+    {
+        return DB::transaction(function () use ($user, $workPackageId, $jobRoleId, $task): Timer {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             if (! $this->projects->mayBook($user->id, $workPackageId, now($this->zone($user))->toDateString())) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
@@ -51,7 +66,7 @@ final class Timers
             }
             $this->stop($user, null);
 
-            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'job_role_id' => $jobRoleId, 'started_at' => now()]);
+            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'job_role_id' => $jobRoleId, 'started_at' => now(), ...$task]);
         }, 3);
     }
 
@@ -86,12 +101,18 @@ final class Timers
             }
             // A job taken away meanwhile: the time is kept, in the main job.
             $job = $timer->job_role_id !== null && $this->holds($user, $timer->work_package_id, $timer->job_role_id) ? $timer->job_role_id : null;
+            $text = implode('; ', array_filter([$timer->description, $description], fn (?string $t): bool => $t !== null && trim($t) !== ''));
             $total = 0;
+            $parts = [];
             foreach (self::split($started, $end, $this->zone($user)) as $date => $minutes) {
-                $this->timesheets->addTo($user, $timer->work_package_id, $date, $minutes, $description, $job);
+                $entry = $this->timesheets->add($user, $timer->work_package_id, $date, $minutes, $text === '' ? null : $text, $job);
+                $parts[] = ['date' => $date, 'minutes' => $minutes, 'entry_id' => $entry];
                 $total += $minutes;
             }
             $timer->delete();
+            if ($timer->issue_id !== null && $parts !== []) {
+                event(new TaskTimeBooked($user->id, $timer->issue_id, $description, $parts));
+            }
             if ($endedAt !== null) {
                 $this->audit->record('timesheets.timer.ended_earlier', $timer, ['ended_at' => $end->toIso8601ZuluString(), 'minutes' => $total], $user);
             }

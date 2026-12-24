@@ -116,7 +116,7 @@ class TimesheetController extends Controller
     {
         $job = $timer->job_role_id === null ? null : app(BookingRoles::class)->names([$timer->job_role_id])[$timer->job_role_id] ?? null;
 
-        return implode(' · ', array_filter([$projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? '', $job]));
+        return implode(' · ', array_filter([$projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? '', $job, $timer->description]));
     }
 
     /**

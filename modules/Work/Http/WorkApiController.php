@@ -41,6 +41,8 @@ class WorkApiController extends Controller
 
     private const array NULLABLE = ['type' => ['string', 'null']];
 
+    private const array TIMER = ['type' => 'object', 'required' => ['here', 'started_at'], 'description' => 'The running timer of the token user; "here" is false when it runs on another task or on a work package.', 'properties' => ['here' => ['type' => 'boolean'], 'started_at' => ['type' => 'string', 'format' => 'date-time']]];
+
     private const array TEXTS = ['type' => 'array', 'items' => self::TEXT];
 
     private const array NAMED = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
@@ -66,7 +68,7 @@ class WorkApiController extends Controller
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
-        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
         'checklist' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'text' => self::TEXT, 'done' => ['type' => 'boolean']]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
@@ -308,6 +310,20 @@ class WorkApiController extends Controller
     public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
     {
         return response()->json(['id' => IssueController::time($request, $issue, $access, $times, $reader, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Start the timer of the token user on a task. There is only one timer: a running one is stopped and booked first.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => self::TIMER]], request: ['type' => 'object', 'properties' => ['job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several job roles in the project; left out, the first of time.roles of the task.']]], tag: 'work')]
+    public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json(['timer' => $times->timer(IssueController::timerOn($request, $issue, $access, $times, $reader, $user), $user)]);
+    }
+
+    #[ApiOperation(summary: 'Stop the timer that runs on this task and book its time on the task and in the timesheet, per local day. 422 when it does not run here, or when its time cannot be booked; then it goes on.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['description' => self::NULLABLE]], tag: 'work')]
+    public function stopTimer(Request $request, string $issue, Access $access, IssueTimes $times): JsonResponse
+    {
+        return response()->json(['minutes' => IssueController::timerOff($request, $issue, $access, $times, $this->currentUser($request))]);
     }
 
     #[ApiOperation(summary: 'Take own time back from a task and the timesheet, as long as it was not submitted.', scope: 'work:write', permission: 'timesheets.book', response: self::DONE, tag: 'work')]

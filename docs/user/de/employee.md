@@ -125,6 +125,7 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
 2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
 3. Schreiben Sie einen Kommentar. Tippen Sie **@** und wählen Sie einen Namen, um ein Projektmitglied zu benachrichtigen. Dateien hängen Sie unter **Dateien** an.
+4. **Timer starten** misst Ihre Zeit an der Aufgabe, auf ihrer Seite oder im Bereich an der Seite. **Stoppen und buchen** trägt sie an der Aufgabe und in Ihrem Stundenzettel ein. Es läuft nur ein Timer: Starten Sie ihn an einer anderen Aufgabe, wird die bisherige Zeit zuerst gebucht. Vergessen zu stoppen? Geben Sie im **Stundenzettel** ein, wann Sie aufgehört haben.
 
 Ein Klick auf einen Vorgang in der Liste oder im Board öffnet ihn seitlich in einem Bereich, sodass die Liste im Blick bleibt. Der Bereich zeigt Status, Kommentare und **Ganze Aufgabe öffnen**. Unter **Status ändern zu:** stehen die nächsten Schritte; weitere Schritte stehen auf der Seite des Vorgangs. **Zuständig**, **Priorität** und **Fällig am** ändern Sie direkt dort. Wo jemand ausgewählt wird, sehen Sie, wer heute abwesend ist und bis wann, aber nie warum.
 

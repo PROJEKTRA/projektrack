@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Label } from '@/components/ui/label';
 import { choiceName, naming } from '../people';
@@ -23,6 +23,7 @@ const props = defineProps<{
 const value = defineModel<string>({ required: true });
 const id = useId();
 const area = ref<HTMLTextAreaElement | null>(null);
+const list = ref<HTMLUListElement | null>(null);
 const caret = ref(0);
 const open = ref(false);
 const active = ref(0);
@@ -30,6 +31,18 @@ const found = computed(() =>
     naming(value.value, caret.value, props.people ?? []),
 );
 const offers = computed(() => (open.value ? found.value.offers : []));
+
+// At the end of a panel the list opens below what is in view.
+watch(
+    [offers, active],
+    () => {
+        list.value?.scrollIntoView?.({ block: 'nearest' });
+        list.value?.children[active.value]?.scrollIntoView?.({
+            block: 'nearest',
+        });
+    },
+    { flush: 'post' },
+);
 
 function look(): void {
     caret.value = area.value?.selectionStart ?? value.value.length;
@@ -101,6 +114,7 @@ function press(event: KeyboardEvent): void {
             <ul
                 v-if="offers.length > 0"
                 :id="`${id}-list`"
+                ref="list"
                 role="listbox"
                 :aria-label="$t('work:mention')"
                 class="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"

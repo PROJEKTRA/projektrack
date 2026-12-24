@@ -20,6 +20,7 @@ import {
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import type { Opened, Row } from '../types';
+import TaskTimer from './TaskTimer.vue';
 import TextArea from './TextArea.vue';
 import { choiceName } from '../people';
 
@@ -353,6 +354,8 @@ function say(): void {
                     }}</bdi>
                 </li>
             </ul>
+
+            <TaskTimer v-if="shown.time.book" :key="shown.id" :issue="shown" />
 
             <section class="space-y-3">
                 <h3 class="font-medium">{{ $t('work:comments') }}</h3>
