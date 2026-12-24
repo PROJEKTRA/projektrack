@@ -24,7 +24,7 @@ class TemplateApiController extends Controller
 
     private const array PAYLOAD = ['type' => 'object', 'required' => ['format', 'name'], 'properties' => ['format' => ['type' => 'integer', 'enum' => [1]], 'name' => ['description' => 'A text, or texts by language.'], 'packages' => ['type' => 'array', 'items' => ['type' => 'object']], 'milestones' => ['type' => 'array', 'items' => ['type' => 'object']], 'links' => ['type' => 'array', 'items' => ['type' => 'object']], 'parts' => ['type' => 'object']]];
 
-    #[ApiOperation(summary: 'The gallery of project templates, those of the company first. "days" is the length in working days.', scope: 'projects:read', permission: 'projects.create', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'own', 'name', 'description', 'category', 'billing_model', 'packages', 'milestones', 'tasks', 'days']]]]], tag: 'projects')]
+    #[ApiOperation(summary: 'The gallery of project templates, those of the company first. "days" is the length in working days.', scope: 'projects:read', permission: 'projects.create', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'own', 'name', 'description', 'category', 'billing_model', 'packages', 'milestones', 'tasks', 'rules', 'days']]]]], tag: 'projects')]
     public function index(Request $request, Templates $templates): JsonResponse
     {
         return response()->json(['data' => $templates->cards($this->currentUser($request))]);
@@ -50,7 +50,7 @@ class TemplateApiController extends Controller
         return response()->json(['id' => $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Make a template of a project: packages, milestones, dependencies, tasks and rules, without people, customers, booked time or amounts.', scope: 'projects:write', permission: 'projects.manage,project', response: self::ID, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'description' => self::TEXT]], status: 201, tag: 'projects')]
+    #[ApiOperation(summary: 'Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns and rules, without people, customers, booked time or amounts.', scope: 'projects:write', permission: 'projects.manage,project', response: self::ID, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'description' => self::TEXT]], status: 201, tag: 'projects')]
     public function keep(Request $request, string $project, Templates $templates): JsonResponse
     {
         return response()->json(['id' => TemplateController::keepFrom($request, $project, $templates, $this->currentUser($request))->id], 201);

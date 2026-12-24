@@ -144,6 +144,13 @@ function send(e: Event): void {
                                       })
                                     : ''
                             }}
+                            {{
+                                card.rules > 0
+                                    ? $t('projects:templates.rules', {
+                                          rules: card.rules,
+                                      })
+                                    : ''
+                            }}
                         </p>
                         <details
                             v-if="card.packages.length > 0"

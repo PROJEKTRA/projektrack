@@ -36,7 +36,7 @@ final class RulesInTemplate implements TemplatePart
                     continue;
                 }
                 try {
-                    $this->rules->save(null, $name, $projectId, self::swap($row['content'], self::PROJECT, $projectId), null, $actor);
+                    $this->rules->save(null, $name, $projectId, self::swap(self::said($row['content'], $tools), self::PROJECT, $projectId), null, $actor);
                 } catch (ValidationException) {
                     continue;
                 }
@@ -54,6 +54,21 @@ final class RulesInTemplate implements TemplatePart
         }
 
         return ['rules' => $rules];
+    }
+
+    /**
+     * Texts that ship in several languages, in the one of the person.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    private static function said(array $values, TemplateTools $tools): array
+    {
+        return array_map(fn (mixed $v): mixed => match (true) {
+            is_array($v) && is_string($v['en'] ?? null) => $tools->text($v, 5000),
+            is_array($v) => self::said($v, $tools),
+            default => $v,
+        }, $values);
     }
 
     /**

@@ -22,6 +22,9 @@ use Modules\Projects\Domain\ProjectTemplate;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
+use Modules\Workflow\Contracts\Workflows;
 
 /*
  * PRD-TPL-01, PRD-PROJ-08: projects from templates, with tasks and rules.
@@ -67,10 +70,57 @@ it('starts a project from every shipped template', function () {
             ->and(PlanDependency::query()->where('project_id', $project->id)->count())->toBe(count(json_decode((string) file_get_contents(base_path("modules/Projects/resources/templates/{$card['key']}.json")), true)['links']));
         // Nothing in a shipped plan contradicts itself.
         $this->get("/projects/{$project->id}/plan")->assertInertia(fn (AssertableInertia $p) => expect(array_filter(array_column($p->toArray()['props']['links'], 'late')))->toBe([]));
+        // Its rules came along, checked like written ones, in the language of the person, and none runs.
+        $rules = Rule::query()->where('project_id', $project->id)->get();
+        expect($rules)->toHaveCount($card['rules'])->and($card['rules'])->toBeGreaterThan(0)->and($rules->where('enabled', true)->all())->toBe([]);
     }
+    expect(Rule::query()->where('name', 'Wer eine Aufgabe beginnt, übernimmt sie')->exists())->toBeTrue();
     $scrum = Project::query()->where('name', 'scrum')->sole();
     $story = Issue::query()->where('project_id', $scrum->id)->whereNotNull('parent_id')->first();
     expect(app(Boards::class)->kind($scrum->id))->toBe('scrum')->and(Issue::query()->findOrFail($story->parent_id)->title)->toBe('Erste Version');
+});
+
+it('brings the workflow and the board columns, and leaves what the company chose itself (S-1758)', function () {
+    $this->actingAs($this->admin);
+    // The company put stories on a workflow of its own.
+    $types = app(IssueTypes::class);
+    $story = array_find($types->all(), fn (IssueType $t): bool => $t->standard === 'story');
+    $ours = app(Workflows::class)->standard('software')->id;
+    $types->save($story->id, ['name' => $types->name($story), 'level' => 0, 'workflow_id' => $ours, 'active' => true], $this->admin);
+
+    $this->post('/projects/templates/kanban/projects', [...$this->values, 'name' => 'Flow'])->assertSessionHasNoErrors();
+    $flow = Project::query()->where('name', 'Flow')->sole();
+    $on = function (Project $p) use ($types): array {
+        $found = [];
+        foreach ($types->all() as $t) {
+            $found[$t->standard] = $types->workflowOf($t, $p->id)->id;
+        }
+
+        return $found;
+    };
+    $kanban = app(Workflows::class)->standard('kanban')->id;
+    expect($on($flow))->toMatchArray(['task' => $kanban, 'bug' => $kanban, 'subtask' => $kanban, 'story' => $ours])
+        ->and(Issue::query()->where('project_id', $flow->id)->pluck('workflow_id')->unique()->all())->toBe([$kanban]);
+    $columns = collect(app(Boards::class)->columns($flow->id));
+    expect($columns->firstWhere('limit', '!=', null)['statuses'])->toContain("{$kanban}.doing")->and($columns->pluck('statuses')->flatten()->duplicates()->all())->toBe([]);
+
+    // From this project another one: the same workflow, columns and rules.
+    app(Boards::class)->save($flow->id, 'kanban', [['name' => 'Alles offene', 'statuses' => ["{$kanban}.backlog", "{$kanban}.ready"], 'limit' => 9]], $this->admin);
+    $this->post("/projects/{$flow->id}/template", ['name' => 'Ours', 'description' => ''])->assertSessionHasNoErrors();
+    $template = ProjectTemplate::query()->sole();
+    $this->post("/projects/templates/{$template->id}/projects", [...$this->values, 'name' => 'Again'])->assertSessionHasNoErrors();
+    $again = Project::query()->where('name', 'Again')->sole();
+    expect($on($again))->toBe($on($flow))->and(app(Boards::class)->columns($again->id))->toEqual(app(Boards::class)->columns($flow->id))
+        ->and(Rule::query()->where('project_id', $again->id)->count())->toBe(Rule::query()->where('project_id', $flow->id)->count());
+
+    // What is not here is left out, and nonsense breaks nothing.
+    $wild = ['format' => 1, 'name' => 'Wild', 'parts' => ['work' => ['board' => 'kanban', 'workflows' => ['task' => '01ARZ3NDEKTSV4RRFFQ69G5FAV', 'bug' => 'nonsense', '*' => ['x'], 'story' => 7], 'columns' => [['name' => 'Gone', 'statuses' => ['nowhere']], ['name' => 'Twice', 'statuses' => ['todo', 'todo', []], 'limit' => -4], ['name' => 'Second', 'statuses' => ['todo', 'doing']], ['statuses' => ['done']], 'x']]]];
+    $this->post('/projects/templates', ['file' => UploadedFile::fake()->createWithContent('t.json', json_encode($wild))])->assertSessionHasNoErrors();
+    $file = ProjectTemplate::query()->latest('id')->first();
+    $this->post("/projects/templates/{$file->id}/projects", [...$this->values, 'name' => 'Third'])->assertSessionHasNoErrors();
+    $third = Project::query()->where('name', 'Third')->sole();
+    expect($on($third)['task'])->toBe(app(Workflows::class)->standard('simple')->id)
+        ->and(array_slice(array_map(fn (array $c): array => [$c['name'], $c['limit']], app(Boards::class)->columns($third->id)), 0, 2))->toBe([['Twice', null], ['Second', null]]);
 });
 
 it('makes a template of a project and takes one from a file', function () {
@@ -86,7 +136,7 @@ it('makes a template of a project and takes one from a file', function () {
     $dates = fn (Project $p): array => WorkPackage::query()->where('project_id', $p->id)->orderBy('path')->get()->map(fn (WorkPackage $w): array => [$w->name, $w->start_date->toDateString()])->all();
     expect($dates($second)[0][1])->toBe('2027-01-04')->and(array_column($dates($second), 0))->toBe(array_column($dates($project), 0))
         ->and(Issue::query()->where('project_id', $second->id)->count())->toBe(4)->and(PlanDependency::query()->where('project_id', $second->id)->count())->toBe(5);
-    $rule = Rule::query()->where('project_id', $second->id)->sole();
+    $rule = Rule::query()->where('project_id', $second->id)->where('name', 'Tell')->sole();
     expect($rule->enabled)->toBeFalse();
 
     $file = fn (string $json): UploadedFile => UploadedFile::fake()->createWithContent('t.json', $json);

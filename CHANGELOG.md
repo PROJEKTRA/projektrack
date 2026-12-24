@@ -11,6 +11,8 @@ Release notes for users: `resources/release-notes/`.
 - Tasks: after "@" in a comment or a description the people of the project are offered, so nobody has to know how a name is written (S-1755).
 - Tasks: the timer starts and stops on a task, on its page and in the panel beside the list. The time lands on the task and in the timesheet, wherever the timer is stopped; over midnight each day gets its part (S-1756). Screen and API.
 - Tasks: a kept filter also keeps the fields, the kind of view, the columns and the sorting, and opens the same on every device. Changing the list afterwards leaves it as it was (S-1757). Screen and API; filters kept earlier open as before.
+- Projects: templates bring the workflow of the tasks, the board columns and rules. All 13 that ship have rules, switched off until a person switches them on; types the company put on a workflow of its own stay there (S-1758).
+- The list of users asks for the rights behind the roles once instead of once per role.
 
 ## [0.18.0] „Runolist“ - 2026-12-24
 

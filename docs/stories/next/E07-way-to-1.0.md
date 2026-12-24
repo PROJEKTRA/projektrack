@@ -139,10 +139,32 @@ Scenario: Filters saved earlier
 
 ## S-1758 Project templates bring more of the way of working
 
-Status 24.12.2026: written, details when its turn comes.
+Status 24.12.2026: built.
 
 User story: As a project lead, I want a project made from a template to bring its rules, workflow and board columns, so that I start working instead of setting up.
 
 What exists: templates carry work packages, milestones, links, tasks, the kind of board and rules. None of the 13 that ship holds a rule or a workflow.
 
 Rules that ship are switched off until a person switches them on.
+
+```gherkin
+Scenario: A template brings its way of working
+  When I start a project from "Kanban"
+  Then its tasks run on the workflow of the template
+  And its board has the columns of the template, "Doing" with a limit
+  And its rules stand under the rules of the project, switched off, in my language
+
+Scenario: The company has chosen its own workflow
+  Given an administrator put the type "Task" on a workflow of the company
+  When I start a project from a template that ships
+  Then tasks of that type stay on the workflow of the company
+
+Scenario: A template made of my project
+  Given my project has its own workflow, columns and rules
+  When I save it as a template and start another project from it
+  Then the new project has them too
+
+Scenario: Something the template names is not here
+  Given a file from another company names a workflow or a status we do not have
+  Then the project starts without it
+```

@@ -14,7 +14,7 @@ Postavite projekat, odobrite vrijeme i napravite servisni izvještaj. Prijava: v
 
 Ugovore unosi kontroler. Zatražite ugovor prije nego što ga dodijelite radnim paketima.
 
-Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte, na primjer web-stranicu ili uvođenje softvera. Izaberite **Koristi**, zatim upišite naziv, klijenta i početak. Da ponovo koristite svoj projekat, otvorite ga i izaberite **Sačuvaj kao predložak**. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze u njega.
+Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte, na primjer web-stranicu ili uvođenje softvera. Izaberite **Koristi**, zatim upišite naziv, klijenta i početak. Predložak donosi i tok rada zadataka, kolone ploče i pravila. Pravila su isključena: otvorite **Automatizacija**, pročitajte pravilo i uključite ono što vam odgovara. Da ponovo koristite svoj projekat, otvorite ga i izaberite **Sačuvaj kao predložak**. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze u njega.
 
 <!-- help: Projects::Project -->
 ## Planirajte radne pakete

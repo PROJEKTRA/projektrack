@@ -216,6 +216,7 @@ export type TemplateCard = {
     packages: string[];
     milestones: number;
     tasks: number;
+    rules: number;
     /** Length in working days. */
     days: number;
 };
