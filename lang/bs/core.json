@@ -1086,7 +1086,7 @@
     "validation.required_if_accepted": "Polje :attribute je obavezno kada je :other prihvaćeno.",
     "validation.required_if_declined": "Polje :attribute je obavezno kada je :other odbijeno.",
     "validation.required_unless": "Polje :attribute je obavezno osim ako je :other u :values.",
-    "validation.required_with": "Polje :attribute je obavezno kada je :values prisutno.",
+    "validation.required_with": "Polje :attribute je obavezno uz polje :values.",
     "validation.required_with_all": "Polje :attribute je obavezno kada su :values prisutni.",
     "validation.required_without": "Polje :attribute je obavezno kada :values nije prisutno.",
     "validation.required_without_all": "Polje :attribute je obavezno kada nijedno od :values nije prisutno.",

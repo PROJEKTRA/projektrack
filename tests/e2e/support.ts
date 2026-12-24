@@ -322,6 +322,14 @@ export async function lowControls(area: Locator): Promise<string[]> {
         );
 }
 
+/** The lowest link of a list in pixels: a finger has to hit it. */
+export const lowestLink = (page: Page): Promise<number> =>
+    page
+        .locator('main tbody a')
+        .evaluateAll((links) =>
+            Math.min(...links.map((e) => e.getBoundingClientRect().height)),
+        );
+
 /** How many pixels the page is wider than the screen; nothing may stick out sideways. */
 export const sideways = (page: Page): Promise<number> =>
     page.evaluate(

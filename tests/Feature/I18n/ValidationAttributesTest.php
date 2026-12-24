@@ -84,6 +84,13 @@ describe('attribute names in validation messages', function () {
             ->and($quote['company_id'][0])->toBe('Polje klijent je obavezno kada novi primalac nije prisutno.');
     });
 
+    it('says in Bosnian which field another one needs', function () {
+        App::setLocale('bs');
+
+        expect(Validator::make(['address' => ['line1' => 'x']], ['address.city' => 'required_with:address'], [], ['address.city' => 'grad'])->errors()->first())
+            ->toBe('Polje grad je obavezno uz polje adresa.');
+    });
+
     it('names a tax amount and the name of an administrator in words', function () {
         App::setLocale('bs');
 

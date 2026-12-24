@@ -129,6 +129,13 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     $adviser = Role::query()->where('key', 'tax_adviser')->get();
     check('the tax adviser role came once, only with rights to view, and nobody holds it', $adviser->count() === 1 && array_filter($adviser[0]->permissionKeys(), fn (string $right): bool => ! str_ends_with($right, '.view')) === []
         && ! DB::table('user_roles')->where('role_id', $adviser[0]->id)->exists());
+    // The setup guide opens by itself for new companies only (S-1713), and a new module waits for its switch (S-1727).
+    if ($since('0.17.0')) {
+        skip('setup guide and module Bank (the start version has both)');
+    } else {
+        check('companies from before are not sent to the setup guide', ! DB::table('tenants')->whereNull('setup_offered_at')->exists());
+        check('the module Bank is not switched on by the update', ! DB::table('tenant_modules')->where('module_key', 'bank')->where('enabled', true)->exists());
+    }
     $custom = Role::query()->where('key', 'upgrade-custom')->firstOrFail();
     check('a custom role that managed projects got none and keeps its own', $holds($custom) === [] && $custom->permissionKeys() === ['projects.manage', 'projects.view', 'timesheets.view']);
 

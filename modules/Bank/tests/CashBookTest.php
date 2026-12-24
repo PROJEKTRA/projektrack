@@ -373,6 +373,19 @@ it('gives the right to write the cash book to administrators and controllers', f
     expect($holders)->toBe(['admin', 'controller']);
 });
 
+it('gives the roles a company made itself no right of the bank when the module is switched on', function () {
+    // A company that sees the bank for the first time, as after an update (S-1727).
+    $tenant = Tenant::factory()->create();
+    app(TenantContext::class)->run($tenant, function (): void {
+        $own = Role::factory()->create(['key' => 'own-finance']);
+
+        app(TenantModules::class)->enable('bank');
+
+        expect($own->refresh()->permissionKeys())->toBe([])
+            ->and(Role::query()->where('key', 'controller')->sole()->permissionKeys())->toContain('bank.view');
+    });
+});
+
 it('counts cash entries as records the law keeps before a data reset', function () {
     cashEnter('2026-12-01', 1000);
 

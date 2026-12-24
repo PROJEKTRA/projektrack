@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Expenses\Domain\Expense;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Contracts\JobRoleCatalog;
@@ -718,6 +719,24 @@ it('lets those book on a package who hold one of its roles, or are named, and ev
     works($this->developer);
     expect($directory())->toBeTrue();
     expect(bookAs(null, 60)->duration_minutes)->toBe(60);
+});
+
+it('takes no expense on a project whose packages are all for roles the person does not hold (S-1710)', function () {
+    app(TenantModules::class)->enable('expenses');
+    $enter = fn () => $this->actingAs($this->employee)->post('/expenses', ['project_id' => $this->project->id, 'type' => 'hotel', 'spent_on' => '2026-11-03', 'description' => 'Two nights', 'amount' => '120.00', 'rebillable' => true]);
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    $enter()->assertSessionHasErrors('project_id');
+    expect(Expense::query()->count())->toBe(0);
+
+    // With the role, or with one package for everybody, the project takes expenses again.
+    works($this->developer);
+    $enter()->assertSessionHasNoErrors();
+    ProjectJobRole::query()->delete();
+    $enter()->assertSessionHasErrors('project_id');
+    app(WorkBreakdown::class)->add($this->project, ['name' => 'Travel', 'billable' => true], null);
+    $enter()->assertSessionHasNoErrors();
+    expect(Expense::query()->count())->toBe(2);
 });
 
 it('keeps a named person on the package that is assigned to roles the person does not hold (S-1710)', function () {

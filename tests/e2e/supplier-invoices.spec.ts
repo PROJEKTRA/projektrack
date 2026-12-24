@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { business, lowControls, sideways, signIn } from './support';
+import { business, lowControls, lowestLink, sideways, signIn } from './support';
 
 // S-1748, S-1749 and S-1754: supplier invoices on a tablet. Synthetic data only, with a public example IBAN.
 // The module is commercial: license and module are on for these tests only.
@@ -234,6 +234,9 @@ test('two open supplier invoices are marked as paid at once from the list (S-175
         fullPage: true,
     });
     await upright(page, 'supplier-list-chosen');
+    expect
+        .soft(await lowestLink(page), 'supplier invoice')
+        .toBeGreaterThanOrEqual(39.5);
 
     await page.getByTestId('mark-paid').tap();
     const dialog = page.getByRole('dialog');

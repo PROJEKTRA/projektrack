@@ -605,6 +605,21 @@ it('lets only who works with the bank attach and see receipts (S-1732)', functio
     expect(BankReceipt::query()->count())->toBe(0);
 });
 
+it('asks for a recent confirmation before a receipt or the cash book is downloaded', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('40.00', 'DBIT')], opening: '1000.00', closing: '960.00'));
+    $paid = BankTransaction::query()->sole();
+    $this->actingAs($this->admin)->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->image('rent.png', 20, 20)])->assertSessionHasNoErrors();
+    $files = ['/bank/receipts/'.BankReceipt::query()->sole()->id, '/bank/cash/export?month=2026-11&format=csv'];
+
+    foreach ($files as $file) {
+        $this->flushSession();
+        $this->actingAs($this->admin)->get($file)->assertRedirect(route('password.confirm'));
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->actingAs($this->admin)->get($file)->assertOk();
+    }
+});
+
 it('keeps the trace of a refused infected receipt and notes who takes a receipt (S-1732, review)', function () {
     $account = bankAccount();
     importCamt($account, camt([camtEntry('40.00', 'DBIT')], opening: '1000.00', closing: '960.00'));

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, test } from '@playwright/test';
-import { lowControls, sideways, signIn } from './support';
+import { lowControls, lowestLink, sideways, signIn } from './support';
 
 // S-1753: a list of clients is checked, shown and only then imported, on a tablet. Synthetic data only.
 test.use({
@@ -95,6 +95,7 @@ test('the import of clients shows new, double and faulty rows and creates only t
 
     await page.setViewportSize({ width: 768, height: 1024 });
     expect.soft(await sideways(page), 'list').toBeLessThanOrEqual(0);
+    expect.soft(await lowestLink(page), 'client').toBeGreaterThanOrEqual(39.5);
     expect
         .soft(
             await lowControls(

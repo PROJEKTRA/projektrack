@@ -215,7 +215,7 @@ function onlyOpen(on: boolean): void {
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
                             <Link
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 :href="IncomingInvoiceController.show.url(i.id)"
                                 ><bdi>{{ i.number }}</bdi></Link
                             >
