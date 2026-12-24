@@ -10,6 +10,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Session\Store;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,8 +25,9 @@ class KeepFlash
         /** @var Response $response */
         $response = $next($request);
         // For the one case that is written: a session that begins with this very request.
-        if ($request->hasSession()) {
-            $request->session()->reflash();
+        $session = $request->hasSession() ? $request->session() : null;
+        if ($session instanceof Store) {
+            $session->reflash();
         }
 
         return $response;
