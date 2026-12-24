@@ -18,7 +18,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
-- Users: after a module was switched off, or a license ended, an administrator can still give the role of an administrator or controller and change people who have it. Nobody can give a right that the own role lacks.
+- Users: after a module was switched off, or a license ended, an administrator can still give the role of an administrator or controller, change people who have it and add or remove a project lead. Nobody can give a right that the own role lacks.
 - Lists of clients and of incoming invoices: the links are as high as a finger needs on a touch screen.
 - Tasks: on a tablet held sideways, the form to book time stays inside its card, and the note has room to type.
 - In Bosnian, Chrome and Edge wrote amounts and numbers the English way (BAM 1,117.50). They are now written as in documents: 1.117,50 BAM.

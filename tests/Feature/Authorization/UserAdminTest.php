@@ -13,6 +13,7 @@ use App\I18n\LanguageChangeRefused;
 use App\I18n\StringCatalog;
 use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -24,6 +25,9 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
 
 /*
  * S-0931: invitations and roles.
@@ -114,6 +118,36 @@ it('still hands out the roles of a module that was switched off, but never a rig
     app(TenantModules::class)->enable('bank');
     $this->post('/admin/users', ['name' => 'Third', 'email' => 'third@example.test', 'roles' => [userRole('controller')->id]])->assertForbidden();
     expect(User::query()->where('email', 'third@example.test')->exists())->toBeFalse();
+});
+
+it('keeps out of reach who may do more in a project or with a module that is off, for every change of a person', function () {
+    app(TenantModules::class)->enable('bank');
+    app(TenantModules::class)->disable('bank');
+    $helpdesk = Role::factory()->create(['key' => 'helpdesk']);
+    app(RoleManager::class)->grant($helpdesk, ['core.users.manage', ...array_diff(userRole('controller')->permissionKeys(), ['bank.match'])]);
+    $actor = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($actor, $helpdesk);
+    $controller = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($controller, userRole('controller'));
+
+    // The bank is off, but its rights come back with it.
+    $this->actingAs($actor)->delete("/users/{$controller->id}/two-factor")->assertForbidden();
+    $this->post("/admin/users/{$controller->id}/password-link")->assertForbidden();
+
+    // A right that only a project gives counts as well.
+    app(TenantModules::class)->enable('projects');
+    $lead = User::factory()->withTwoFactor()->create();
+    $company = Company::query()->create(['number' => 'C-1', 'name' => 'Kunde', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $project = Project::query()->create(['number' => 'P-1', 'name' => 'Lead', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $role = ProjectRole::query()->where('key', 'project_lead')->sole();
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => $role->id]);
+    app(RoleManager::class)->revokePermissions($helpdesk, $role->permissionKeys());
+    $this->post("/admin/users/{$lead->id}/password-link")->assertForbidden();
+    expect($lead->refresh()->two_factor_secret)->not->toBeNull();
+
+    // The administrator reaches both.
+    $this->actingAs($this->admin)->post("/admin/users/{$lead->id}/password-link")->assertRedirect()->assertSessionHasNoErrors();
+    $this->delete("/users/{$controller->id}/two-factor")->assertRedirect();
 });
 
 it('needs the permission, a fresh password and the own tenant', function () {

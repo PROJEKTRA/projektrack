@@ -26,8 +26,15 @@ final readonly class ChangeableUsers
         abort_if($person->id === $actor->id, 403);
         $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
         abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
+        abort_if(! $this->covers($actor, $person), 403);
 
         return $person;
+    }
+
+    /** The actor holds everything the person was given, roles in projects and modules that are switched off included. */
+    public function covers(User $actor, User $person): bool
+    {
+        return array_diff($this->permissions->rawGrants($person), $this->permissions->ofRoles($actor)) === [];
     }
 
     /** The actor holds every permission of the role; one of a module that is switched off counts by the own roles. */

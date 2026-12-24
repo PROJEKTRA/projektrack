@@ -65,14 +65,17 @@ final class Permissions
     }
 
     /**
-     * What the user's global roles give, also of a module that is switched off now: the rights the user
-     * has again when it comes back. Only to compare roles, never to allow something.
+     * What the user's global roles (and the roles in one project) give, also of a module that is switched
+     * off now: the rights the user has again when it comes back. Only to compare, never to allow something.
      *
      * @return list<string>
      */
-    public function ofRoles(User $user): array
+    public function ofRoles(User $user, ?string $projectId = null): array
     {
-        return array_values(array_filter($this->grantedTo($this->roleIdsOf($user), 'role_permissions', 'role_id'), $user->user_type->allows(...)));
+        return array_values(array_filter([
+            ...$this->grantedTo($this->roleIdsOf($user), 'role_permissions', 'role_id'),
+            ...($projectId === null ? [] : $this->grantedTo($this->memberships->projectRoleIds($user, $projectId), 'project_role_permissions', 'project_role_id')),
+        ], $user->user_type->allows(...)));
     }
 
     /**

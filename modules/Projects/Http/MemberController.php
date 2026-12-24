@@ -71,6 +71,6 @@ class MemberController extends Controller
     /** Nobody hands out or takes away more than they hold themselves in this project. */
     private function guard(User $actor, Project $project, ProjectRole $role, Permissions $permissions): void
     {
-        abort_if(array_diff($role->permissionKeys(), $permissions->inProject($actor, $project->id)) !== [], 403);
+        abort_if(array_diff($role->permissionKeys(), $permissions->ofRoles($actor, $project->id)) !== [], 403);
     }
 }
