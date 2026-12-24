@@ -230,7 +230,7 @@
     "templates.title": "Projektvorlagen",
     "templates.show": "Arbeitspakete zeigen",
     "templates.kept": "Vorlage gespeichert.",
-    "templates.keep_hint": "Behält Pakete, Termine, Meilensteine, Abhängigkeiten, Vorgänge, Arbeitsabläufe, Spalten des Boards und Regeln. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.",
+    "templates.keep_hint": "Behält Pakete, Termine, Meilensteine, Abhängigkeiten, Vorgänge, Arbeitsabläufe, Spalten des Boards und Regeln. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen, ebenso Regeln, die sie nennen.",
     "templates.keep": "Als Vorlage speichern",
     "templates.import": "Importieren",
     "templates.holds": "{packages, plural, one {# Arbeitspaket} other {# Arbeitspakete}}, {milestones, plural, one {# Meilenstein} other {# Meilensteine}}, {tasks, plural, one {# Vorgang} other {# Vorgänge}}.",

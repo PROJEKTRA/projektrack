@@ -569,7 +569,11 @@ it('starts the timer of a task in a role and through the API (S-1756)', function
     }
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
     app()->forgetScopedInstances();
+    // The timer belongs to the timesheet: a token for tasks alone does not end it.
     Sanctum::actingAs($this->member->refresh(), ['work:read', 'work:write']);
+    $this->postJson("/api/v1/tasks/{$task->id}/timer")->assertForbidden();
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertForbidden();
+    Sanctum::actingAs($this->member, ['work:read', 'work:write', 'timesheets:write']);
 
     $this->postJson("/api/v1/tasks/{$task->id}/timer", ['job_role_id' => $role->id])->assertOk()->assertJsonPath('timer.here', true);
     $this->travelTo('2026-12-01 09:30:00');

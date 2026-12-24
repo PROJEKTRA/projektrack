@@ -7,12 +7,17 @@
 
 use App\Authorization\RoleManager;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Rule;
+use Modules\Automation\Domain\Rules;
+use Modules\Automation\Domain\RulesInTemplate;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\TemplateTools;
 use Modules\Projects\Domain\Milestone;
@@ -24,6 +29,7 @@ use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueType;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\TasksInTemplate;
 use Modules\Workflow\Contracts\Workflows;
 
 /*
@@ -153,6 +159,47 @@ it('makes a template of a project and takes one from a file', function () {
     expect(WorkPackage::query()->where('project_id', $third->id)->orderBy('path')->pluck('name')->all())->toBe(['Good', 'Below'])->and(Issue::query()->where('project_id', $third->id)->pluck('title')->all())->toBe(['Ok']);
     $this->delete("/projects/templates/{$own->id}")->assertSessionHasNoErrors();
     expect(ProjectTemplate::query()->count())->toBe(1);
+});
+
+it('takes nothing of the board and the rules that the person may not see or that names people (S-1758, review)', function () {
+    $this->actingAs($this->admin)->post('/projects/templates/kanban/projects', $this->values)->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    $tell = fn (array $to, string $text): array => [['do' => 'automation.notify', 'settings' => ['to' => $to, 'text' => $text]]];
+    foreach (['Person' => $tell([$this->admin->id], 'x'), 'Address' => $tell(['owner'], 'Write to ana@example.com'), 'Fine' => $tell(['owner'], 'Done')] as $name => $steps) {
+        app(Rules::class)->save(null, $name, $project->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps], null, $this->admin);
+    }
+    // As a commercial module keeps it: a customer and a price.
+    $bill = app(Rules::class)->save(null, 'Bill', $project->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $tell(['owner'], 'x')], null, $this->admin);
+    DB::table('automation_rule_versions')->where('automation_rule_id', $bill->id)->update(['content' => json_encode(['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'x.wait', 'settings' => ['then' => [['do' => 'x.invoice', 'settings' => ['customer' => $this->values['company_id'], 'price' => '90']]]]]]])]);
+    $this->post("/projects/{$project->id}/template", ['name' => 'Ours', 'description' => ''])->assertSessionHasNoErrors();
+    expect(array_column(ProjectTemplate::query()->sole()->payload['parts']['automation']['rules'], 'name'))->toBe(['Fine', 'Wer eine Aufgabe beginnt, übernimmt sie']);
+
+    // Without the right to see the tasks nothing of the board is told either.
+    $refs = [];
+    $stranger = ($this->make)('employee', 'en');
+    expect(app(TasksInTemplate::class)->take($project->id, $refs, new TemplateTools('2026-12-01', ['en']), $stranger))->toBe([])
+        ->and(app(TasksInTemplate::class)->take($project->id, $refs, new TemplateTools('2026-12-01', ['en']), $this->admin)['columns'])->toHaveCount(4);
+});
+
+it('brings workflow, columns and rules only to those who may set them, and no workflow of another company (S-1758, review)', function () {
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, fn (): string => app(Workflows::class)->standard('scrum')->id);
+    $plain = Project::query()->create(['number' => 'P-00077', 'name' => 'Plain', 'company_id' => $this->values['company_id'], 'billing_model' => 'fixed_price', 'currency' => 'EUR', 'status' => 'active']);
+    $refs = [];
+    $tools = new TemplateTools('2026-12-01', ['en']);
+    $data = ['board' => 'scrum', 'workflows' => ['*' => 'kanban'], 'columns' => [['name' => 'Mine', 'statuses' => ['doing', 'todo']]]];
+    $rules = ['rules' => [['name' => 'R', 'content' => ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]]]]]];
+    $stranger = ($this->make)('employee', 'en');
+    app(TasksInTemplate::class)->apply($data, $plain->id, $refs, $tools, $stranger);
+    app(RulesInTemplate::class)->apply($rules, $plain->id, $refs, $tools, $stranger);
+    expect(app(IssueTypes::class)->ownOf($plain->id))->toBe([])->and(app(Boards::class)->kind($plain->id))->toBe('kanban')->and(Rule::query()->count())->toBe(0);
+
+    app(TasksInTemplate::class)->apply(['workflows' => ['*' => $foreign, 'task' => $foreign]], $plain->id, $refs, $tools, $this->admin);
+    expect(app(IssueTypes::class)->ownOf($plain->id))->toBe([]);
+    // The same as a person who may.
+    app(TasksInTemplate::class)->apply($data, $plain->id, $refs, $tools, $this->admin);
+    app(RulesInTemplate::class)->apply($rules, $plain->id, $refs, $tools, $this->admin);
+    expect(app(IssueTypes::class)->ownOf($plain->id))->not->toBe([])->and(app(Boards::class)->kind($plain->id))->toBe('scrum')->and(Rule::query()->count())->toBe(1);
 });
 
 it('is for those who may create projects, and answers the API', function () {

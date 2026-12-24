@@ -80,21 +80,23 @@ final class TasksInTemplate implements TemplatePart
 
     public function take(string $projectId, array &$refs, TemplateTools $tools, User $actor): array
     {
+        // Names of columns and workflows are told only to those who see the board.
+        if (! $this->access->may($actor, 'work.view', $projectId)) {
+            return [];
+        }
         $tasks = [];
-        if ($this->access->may($actor, 'work.view', $projectId)) {
-            $issues = Issue::query()->where('project_id', $projectId)->orderBy('rank')->limit(self::MOST)->with('labels')->get();
-            $level = fn (Issue $i): int => $this->types->find($i->issue_type_id)->level ?? 0;
-            $n = 0;
-            // What is above comes first, or there would be nothing to hang the others on.
-            foreach ($issues->sortByDesc($level) as $i) {
-                $refs["issue:{$i->id}"] = 't'.(++$n);
-                $tasks[] = [
-                    'ref' => "t{$n}", 'title' => $i->title, 'description' => $i->description, 'type' => $this->types->find($i->issue_type_id)->standard ?? 'task',
-                    'parent' => $i->parent_id === null ? null : $refs["issue:{$i->parent_id}"] ?? null, 'package' => $i->work_package_id === null ? null : $refs["package:{$i->work_package_id}"] ?? null,
-                    'priority' => $i->priority, 'start' => $tools->number($i->start_date?->toDateString()), 'end' => $tools->number($i->due_date?->toDateString()),
-                    'minutes' => $i->estimate_minutes, 'labels' => Lists::strings($i->labels->pluck('name')),
-                ];
-            }
+        $issues = Issue::query()->where('project_id', $projectId)->orderBy('rank')->limit(self::MOST)->with('labels')->get();
+        $level = fn (Issue $i): int => $this->types->find($i->issue_type_id)->level ?? 0;
+        $n = 0;
+        // What is above comes first, or there would be nothing to hang the others on.
+        foreach ($issues->sortByDesc($level) as $i) {
+            $refs["issue:{$i->id}"] = 't'.(++$n);
+            $tasks[] = [
+                'ref' => "t{$n}", 'title' => $i->title, 'description' => $i->description, 'type' => $this->types->find($i->issue_type_id)->standard ?? 'task',
+                'parent' => $i->parent_id === null ? null : $refs["issue:{$i->parent_id}"] ?? null, 'package' => $i->work_package_id === null ? null : $refs["package:{$i->work_package_id}"] ?? null,
+                'priority' => $i->priority, 'start' => $tools->number($i->start_date?->toDateString()), 'end' => $tools->number($i->due_date?->toDateString()),
+                'minutes' => $i->estimate_minutes, 'labels' => Lists::strings($i->labels->pluck('name')),
+            ];
         }
 
         $flows = [];

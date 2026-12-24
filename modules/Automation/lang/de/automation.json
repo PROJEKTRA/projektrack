@@ -22,7 +22,7 @@
     "errors.deep": "Schritte lassen sich höchstens {limit} Ebenen tief verschachteln.",
     "errors.item": "Das gibt es nicht, oder es gehört nicht zu diesem Projekt.",
     "errors.long": "Höchstens {limit} Zeichen.",
-    "errors.many_rules": "Eine Firma kann höchstens {limit} Regeln haben.",
+    "errors.many_rules": "Ein Projekt kann höchstens {limit} Regeln haben, ebenso die Firma für alle Projekte.",
     "errors.many_steps": "Eine Regel kann höchstens {limit} Schritte haben.",
     "errors.missing": "Das fehlt.",
     "errors.no_steps": "Fügen Sie mindestens einen Schritt hinzu.",

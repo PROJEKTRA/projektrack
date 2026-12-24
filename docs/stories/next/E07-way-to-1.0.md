@@ -168,3 +168,201 @@ Scenario: Something the template names is not here
   Given a file from another company names a workflow or a status we do not have
   Then the project starts without it
 ```
+
+# 0.20 Rules and workflows
+
+Basis: the code of 0.19 was read for each point on 24.12.2026. Order: S-1759, S-1760, S-1761, S-1762, S-1763, S-1764. If the release gets too big, S-1764 moves to 0.21.
+
+## S-1759 Limits for the cost of AI per person and per use
+
+Status 24.12.2026: written.
+
+User story: As an administrator, I want to limit what AI costs in a month for each person and for each use, so that one person or one use does not spend the budget of all.
+
+What exists: a limit of cost for the company, limits of calls per day for the company, a person and a use. All are checked in `AiGateway::reserve`.
+
+```gherkin
+Scenario: The limit of a person is reached
+  Given the limit per person and month is 5.00
+  And Amra has used 5.00 this month
+  When Amra asks AI for a text
+  Then nothing is sent to the provider
+  And the message says that her own limit of the month is reached
+  And Emir can still use AI
+
+Scenario: The limit of a use is reached
+  Given the use "Summary of a task" has a limit of 2.00 a month and has used 2.00
+  When somebody asks for a summary
+  Then it is refused with a message that names the use
+  And the other uses go on
+
+Scenario: No limit set
+  Given the limit per person is empty
+  Then only the limits of the company and of the use count
+
+Scenario: A rule asks AI
+  When a rule uses AI
+  Then its cost counts for the company and the use, not for the limit of a person
+
+Scenario: An earlier month is looked at
+  When I choose November in the report
+  Then the sum spent belongs to November
+```
+
+## S-1760 Conditions for rules on invoices, absences and time
+
+Status 24.12.2026: written.
+
+User story: As an administrator or a project lead, I want a rule on an invoice, an absence or a week of time to run only when a condition holds, so that people are told only what matters.
+
+What exists: a condition can be written for rules about tasks only. A rule of a project about absences or time can be kept but never runs.
+
+Conditions are a list of field, comparison and value; all must hold. Fields:
+
+| Event                         | Fields                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Invoice issued, paid, overdue | amount with currency, open amount with currency, client, project                |
+| Absence requested, approved   | days, project the person works in; the kind only for owners who may see reasons |
+| Week handed in                | hours, project the time is for                                                  |
+
+```gherkin
+Scenario: Only large invoices
+  Given a rule "tell the controller when an invoice is issued", only if the amount is at least 5,000.00 BAM
+  When an invoice of 4,999.99 BAM is issued
+  Then the rule does not run and the log says that the condition did not hold
+  When an invoice of 5,000.00 BAM is issued
+  Then the controller is told
+
+Scenario: Another currency
+  Given the condition names an amount in BAM
+  When an invoice in EUR is issued
+  Then the condition does not hold, since amounts of two currencies are not compared
+
+Scenario: A rule of a project about time
+  Given a rule of the project "Website" about weeks that are handed in
+  When Amra hands in a week with time on "Website"
+  Then the rule runs
+  When Emir hands in a week without time on "Website"
+  Then it does not run
+
+Scenario: The kind of an absence stays private
+  Given the owner of a rule may not see the reasons of absences
+  Then the kind is not offered as a condition
+  And a rule that has it, for example from a template, does not run
+
+Scenario: Nothing leaves the company that did not before
+  Given an outgoing webhook for issued invoices
+  When an invoice is issued
+  Then the message to the other system holds the same as before
+
+Scenario: Something is missing
+  Given the event does not say the value a condition asks for
+  Then the condition does not hold
+```
+
+## S-1761 Rules set more fields of a task
+
+Status 24.12.2026: written.
+
+User story: As a project lead, I want a rule to set every field of a task I could set myself, so that a routine needs no hand.
+
+What exists: priority, a due date in some days, labels; assignee and status have steps of their own.
+
+New: start date in some days, estimate, points, work package and active sprint (for rules of a project), reporter, own fields; a date, estimate, sprint and own field can also be emptied.
+
+```gherkin
+Scenario: Several fields at once
+  Given a rule "when a bug is created: estimate 2 h, sprint = the active one, own field Origin = Customer"
+  When a bug is created
+  Then the task has the three values and its history names the rule
+
+Scenario: The field is not used in this project
+  Given a rule of the company sets the own field "Origin"
+  When it runs for a project without that field
+  Then the other fields are set and the log says which one was left out
+
+Scenario: The owner may not change it
+  Given the owner of the rule may no longer edit tasks of the project
+  Then the step fails with this reason and changes nothing
+```
+
+## S-1762 Conditions, checks and notices of a step in a workflow
+
+Status 24.12.2026: written.
+
+User story: As an administrator, I want to say who may take a step, what a task must have for it and who is told, so that the way of working is kept without reminding people.
+
+New for a step: who may (the reporter; people with a chosen role; not the one who did the step before, for four eyes), what must be there (description, start date, sprint, label, booked time, an own field), who is told (reporter, assignee, project lead, people with a role).
+
+```gherkin
+Scenario: Four eyes
+  Given the step "Approve" may not be taken by the person who took the step before
+  When Amra moved the task to "Review"
+  Then Amra is not offered "Approve", and the API refuses it
+  And Emir can take it
+
+Scenario: Booked time is asked for
+  Given the step "Done" asks for booked time
+  When the task has none
+  Then the task says what is missing, on its page and on the board
+
+Scenario: Somebody is told
+  Given the step "To review" tells the project lead
+  When a task takes it
+  Then the lead gets one notice, also when the lead watches the task
+  And nobody is told who may not see the task
+
+Scenario: Workflows kept before the update
+  Then they work as before
+```
+
+## S-1763 Look at and restore an older version of a workflow
+
+Status 24.12.2026: written.
+
+User story: As an administrator, I want to open an older version of a workflow and bring it back, so that a change that did not work out is undone safely.
+
+```gherkin
+Scenario: Open and restore
+  Given a workflow with version 1 and version 2
+  When I open version 1
+  Then I see its statuses and steps, not editable
+  When I restore it
+  Then it stands in the form as a proposal, nothing has changed yet
+  When I publish it
+  Then it is version 3, and versions 1 and 2 stay
+
+Scenario: Tasks stand on a status that version 1 does not have
+  Then I choose where they go before I can publish
+
+Scenario: Names that ship
+  When a version with names that ship is restored
+  Then every person still reads them in their own language
+```
+
+## S-1764 Draw a workflow by hand
+
+Status 24.12.2026: written.
+
+User story: As an administrator, I want to move statuses in the drawing and draw a step from one to the other, so that I see the way of working while I change it.
+
+The lists stay: they are the way with a keyboard and a screen reader. No new library.
+
+```gherkin
+Scenario: Move and connect
+  When I drag a status in the drawing
+  Then it stays there after publishing
+  When I drag from the edge of "Doing" to "Review"
+  Then a step stands in the list, where I give its name
+
+Scenario: By keyboard
+  Given a status in the drawing has the focus
+  When I press an arrow key
+  Then it moves
+
+Scenario: On a tablet
+  Then moving and connecting works with a finger, upright and sideways
+
+Scenario: Workflows without positions
+  Then they are laid out by themselves as before
+```

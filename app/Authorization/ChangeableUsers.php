@@ -48,7 +48,7 @@ final readonly class ChangeableUsers
     /**
      * Those of the roles the actor may hand out, asked once for all of them.
      *
-     * @param  list<string>  $roleIds
+     * @param  list<string>  $roleIds  of roles of the company; an unknown one is not refused here
      * @return list<string>
      */
     public function handOut(User $actor, array $roleIds): array

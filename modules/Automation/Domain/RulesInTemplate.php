@@ -50,10 +50,27 @@ final class RulesInTemplate implements TemplatePart
     {
         $rules = [];
         foreach ($this->rules->visible($actor)->where('project_id', $projectId)->limit(self::MOST)->get() as $rule) {
-            $rules[] = ['name' => $rule->name, 'content' => self::swap($this->rules->version($rule)->content, $projectId, self::PROJECT)];
+            $content = $this->rules->version($rule)->content;
+            if (! self::personal($content)) {
+                $rules[] = ['name' => $rule->name, 'content' => self::swap($content, $projectId, self::PROJECT)];
+            }
         }
 
         return ['rules' => $rules];
+    }
+
+    /**
+     * A template never tells people, customers or amounts: a rule that names a person, an e-mail address or a customer stays out.
+     *
+     * @param  array<array-key, mixed>  $content
+     */
+    private static function personal(array $content): bool
+    {
+        $text = (string) json_encode($content);
+        preg_match_all('/\b[0-9a-hjkmnp-tv-z]{26}\b/i', $text, $ids);
+
+        return preg_match('/[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i', $text) === 1 || str_contains($text, '"customer":')
+            || ($ids[0] !== [] && User::query()->whereIn('id', array_map(strtolower(...), $ids[0]))->exists());
     }
 
     /**

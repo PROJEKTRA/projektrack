@@ -230,7 +230,7 @@
     "templates.title": "Project templates",
     "templates.show": "Show the work packages",
     "templates.kept": "Template saved.",
-    "templates.keep_hint": "Keeps packages, dates, milestones, dependencies, tasks, workflows, board columns and rules. People, the customer, booked time and amounts stay out.",
+    "templates.keep_hint": "Keeps packages, dates, milestones, dependencies, tasks, workflows, board columns and rules. People, the customer, booked time and amounts stay out, and so do rules that name one of them.",
     "templates.keep": "Save as template",
     "templates.import": "Import",
     "templates.holds": "{packages, plural, one {# work package} other {# work packages}}, {milestones, plural, one {# milestone} other {# milestones}}, {tasks, plural, one {# task} other {# tasks}}.",

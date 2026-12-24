@@ -29,6 +29,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Rules
 {
+    /** Rules of a project, and of the company for all its projects. */
     private const int MAX = 200;
 
     public function __construct(private readonly Definition $definition, private readonly Automations $automations, private readonly Permissions $permissions, private readonly ProjectMemberships $memberships, private readonly AuditLog $audit) {}
@@ -82,7 +83,7 @@ final class Rules
                     throw ValidationException::withMessages(['version' => __('automation:errors.changed_meanwhile')]);
                 }
                 $no++;
-            } elseif (Rule::query()->count() >= self::MAX) {
+            } elseif (Rule::query()->where('project_id', $projectId)->count() >= self::MAX) {
                 throw ValidationException::withMessages(['name' => __('automation:errors.many_rules', ['limit' => self::MAX])]);
             }
             $from = $old === null ? null : $rule->owner_id;

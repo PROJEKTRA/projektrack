@@ -149,8 +149,8 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::delete('links/{link}', 'unlink')->name('links.destroy');
                 Route::post('files', 'attach')->name('files.store');
                 Route::post('time', 'book')->name('time.store');
-                Route::post('timer', 'startTimer')->name('timer.start');
-                Route::post('timer/stop', 'stopTimer')->name('timer.stop');
+                Route::post('timer', 'startTimer')->middleware('scope:timesheets:write')->name('timer.start');
+                Route::post('timer/stop', 'stopTimer')->middleware('scope:timesheets:write')->name('timer.stop');
                 Route::delete('time/{time}', 'removeTime')->name('time.destroy');
                 Route::delete('files/{file}', 'detach')->name('files.destroy');
             });

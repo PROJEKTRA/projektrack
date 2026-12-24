@@ -22,7 +22,7 @@
     "errors.deep": "Koraci mogu stajati jedan u drugom najviše {limit} nivoa.",
     "errors.item": "Nema takve stavke ili nije u ovom projektu.",
     "errors.long": "Najviše {limit} znakova.",
-    "errors.many_rules": "Firma može imati najviše {limit} pravila.",
+    "errors.many_rules": "Projekat može imati najviše {limit} pravila, a isto toliko i firma za sve projekte.",
     "errors.many_steps": "Pravilo može imati najviše {limit} koraka.",
     "errors.missing": "Ovo nedostaje.",
     "errors.no_steps": "Dodajte najmanje jedan korak.",
