@@ -205,16 +205,18 @@ final class IssueReader
     }
 
     /**
-     * Who can be given a task of a project, and until when somebody is away (PRD-ABS-08).
+     * Who can be given a task of a project, until when somebody is away (PRD-ABS-08), and who
+     * hears of a mention, since they may see the tasks (S-1755).
      *
-     * @return list<array{id: string, name: string, away: string|null}>
+     * @return list<array{id: string, name: string, away: string|null, told: bool}>
      */
     public function people(string $projectId): array
     {
         $people = self::list($this->access->people($projectId));
         $away = $this->availability->awayUntil(array_column($people, 'id'));
+        $told = $this->access->seeing($projectId, array_column($people, 'id'));
 
-        return array_map(fn (array $p): array => [...$p, 'away' => $away[$p['id']] ?? null], $people);
+        return array_map(fn (array $p): array => [...$p, 'away' => $away[$p['id']] ?? null, 'told' => in_array($p['id'], $told, true)], $people);
     }
 
     /**

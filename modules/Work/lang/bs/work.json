@@ -467,6 +467,8 @@
     "tab.settings": "Postavke",
     "take": "Preuzmi",
     "time.title": "Vrijeme",
+    "time.timer_old": "Štoperica radi od {at}. Zaboravili ste je zaustaviti?",
+    "time.timer_old_link": "Unesite kada ste prestali",
     "time.timer_start": "Pokreni štopericu",
     "time.timer_stop": "Zaustavi i knjiži",
     "time.timer_note": "Šta ste radili",

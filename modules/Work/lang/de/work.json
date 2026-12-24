@@ -467,6 +467,8 @@
     "tab.settings": "Einstellungen",
     "take": "Übernehmen",
     "time.title": "Zeit",
+    "time.timer_old": "Der Timer läuft seit {at}. Haben Sie vergessen, ihn zu stoppen?",
+    "time.timer_old_link": "Geben Sie ein, wann Sie aufgehört haben",
     "time.timer_start": "Timer starten",
     "time.timer_stop": "Stoppen und buchen",
     "time.timer_note": "Was Sie getan haben",

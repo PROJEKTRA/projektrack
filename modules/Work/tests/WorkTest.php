@@ -42,6 +42,7 @@ use Modules\Work\Domain\IssueFile;
 use Modules\Work\Domain\IssueGuard;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueNotice;
+use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTypes;
@@ -487,6 +488,66 @@ it('books on the work package alone when the task is gone or out of reach (S-175
 
     expect(TimeEntry::query()->sole()->duration_minutes)->toBe(30)->and(IssueTime::query()->count())->toBe(0);
 })->with(['deleted', 'out of reach']);
+
+it('keeps the time of a task with the entry its own was joined into (S-1756)', function () {
+    $task = timedTask();
+    $run = function (string $from, string $to) use ($task): void {
+        $this->travelTo("2026-12-01 {$from}:00");
+        $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+        $this->travelTo("2026-12-01 {$to}:00");
+        $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasNoErrors();
+    };
+    $run('09:00', '09:25');
+    app(Timesheets::class)->submitWeek($this->member, '2026-12-01');
+    $run('10:00', '10:20');
+    $first = TimeEntry::query()->where('status', 'submitted')->sole();
+    app(Timesheets::class)->reject($this->lead, [$first->id], 'Which part?');
+    $left = TimeEntry::query()->sole();
+    expect($left->duration_minutes)->toBe(45)->and(IssueTime::query()->pluck('time_entry_id')->unique()->all())->toBe([$left->id]);
+
+    // Taken back, it leaves both.
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->where('minutes', 20)->sole()->id)->assertSessionHasNoErrors();
+    expect($left->refresh()->duration_minutes)->toBe(25)->and((int) IssueTime::query()->sum('minutes'))->toBe(25);
+});
+
+it('names a task once in the timesheet, however often its timer runs (S-1756)', function () {
+    $task = timedTask();
+    $other = workIssue('Other', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member);
+    foreach ([[$task, '09:00'], [$other, '09:10'], [$task, '09:20']] as [$on, $at]) {
+        $this->travelTo("2026-12-01 {$at}:00");
+        $this->post("/tasks/{$on->id}/timer")->assertSessionHasNoErrors();
+    }
+    $this->travelTo('2026-12-01 09:30:00');
+    // The page of another task does not stop it, and nobody else does.
+    $this->post("/tasks/{$other->id}/timer/stop")->assertSessionHasErrors('timer');
+    $this->actingAs($this->lead)->post("/tasks/{$task->id}/timer/stop")->assertSessionHasErrors('timer');
+    expect(Timer::query()->sole()->issue_id)->toBe($task->id);
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer/stop", ['description' => 'Login'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->only(['duration_minutes', 'description']))->toBe(['duration_minutes' => 30, 'description' => 'CARO-1: Work; CARO-2: Other; Login']);
+});
+
+it('says why and goes on when the person left the project while the timer ran (S-1756)', function () {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    ProjectMember::query()->where('user_id', $this->member->id)->delete();
+    app()->forgetScopedInstances();
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post('/timesheets/timer/stop')->assertSessionHasErrors();
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->count())->toBe(0);
+});
+
+it('says who hears of a mention: those who may see the tasks (S-1755)', function () {
+    workUser('employee', 'View Er', 'project_viewer');
+    workUser('employee', 'Later On', 'project_member');
+    ProjectMember::query()->whereIn('user_id', User::query()->where('name', 'Later On')->select('id'))->update(['joined_on' => '2027-01-01']);
+    $told = collect(app(IssueReader::class)->people($this->project->id))->pluck('told', 'name')->all();
+    expect($told)->toMatchArray(['View Er' => false, 'Later On' => false, $this->member->name => true, $this->lead->name => true]);
+    // The same answer as asking person by person.
+    foreach (User::query()->whereIn('name', array_keys($told))->get() as $person) {
+        expect($told[$person->name])->toBe(app(Access::class)->may($person, 'work.view', $this->project->id));
+    }
+});
 
 it('offers a timer only for time that could be booked (S-1756)', function () {
     $task = timedTask();

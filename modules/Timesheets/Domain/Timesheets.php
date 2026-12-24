@@ -138,8 +138,10 @@ final class Timesheets implements TimeBooking
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
             [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId, $workPackageId);
             $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, false, $package === null ? null : $this->projects->contractOf($workPackageId));
-            $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
-            $text = implode('; ', array_unique($notes));
+            // What the cell says already is not said again: a task whose timer runs twice is named once.
+            $new = array_diff(explode('; ', (string) $description), explode('; ', (string) $entry?->description));
+            $notes = array_filter([$entry?->description, implode('; ', $new)], fn (?string $n): bool => $n !== null && trim($n) !== '');
+            $text = implode('; ', $notes);
             // Refused, not cut: the caller keeps what it measured and the person shortens the note.
             if (mb_strlen($text) > self::DESCRIPTION) {
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
@@ -338,7 +340,7 @@ final class Timesheets implements TimeBooking
         foreach ($others as $other) {
             $minutes += $other->duration_minutes;
             $notes[] = $other->description;
-            event(new TimeEntryDropped($other->id, 'merged'));
+            event(new TimeEntryDropped($other->id, 'merged', $entry->id));
             $other->delete();
         }
         $notes = array_unique(array_filter($notes, fn (?string $n): bool => $n !== null && trim($n) !== ''));

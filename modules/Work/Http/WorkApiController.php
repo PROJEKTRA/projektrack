@@ -50,7 +50,7 @@ class WorkApiController extends Controller
     private const array LIST = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]];
 
     // "away" is the last day of an approved absence that covers today, for those who may see it.
-    private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date']]]];
+    private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date'], 'told' => ['type' => 'boolean', 'description' => 'Whether the person may see the tasks of the project, and so hears of a mention.']]]];
 
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
@@ -314,7 +314,7 @@ class WorkApiController extends Controller
         return response()->json(['id' => IssueController::time($request, $issue, $access, $times, $reader, $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Start the timer of the token user on a task. There is only one timer: a running one is stopped and booked first.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => self::TIMER]], request: ['type' => 'object', 'properties' => ['job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several job roles in the project; left out, the first of time.roles of the task.']]], tag: 'work')]
+    #[ApiOperation(summary: 'Start the timer of the token user on a task. There is only one timer: a running one is stopped and booked first, and 422 says when that time cannot be booked.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => self::TIMER]], request: ['type' => 'object', 'properties' => ['job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several job roles in the project; left out, the first of time.roles of the task when the timer stops.']]], tag: 'work')]
     public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -322,7 +322,7 @@ class WorkApiController extends Controller
         return response()->json(['timer' => $times->timer(IssueController::timerOn($request, $issue, $access, $times, $reader, $user), $user)]);
     }
 
-    #[ApiOperation(summary: 'Stop the timer that runs on this task and book its time on the task and in the timesheet, per local day. 422 when it does not run here, or when its time cannot be booked; then it goes on.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['description' => self::NULLABLE]], tag: 'work')]
+    #[ApiOperation(summary: 'Stop the timer that runs on this task and book its time on the task and in the timesheet, per local day. 422 when it does not run here, or when its time cannot be booked; then it goes on. The description takes 500 characters.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['description' => self::NULLABLE]], tag: 'work')]
     public function stopTimer(Request $request, string $issue, Access $access, IssueTimes $times): JsonResponse
     {
         return response()->json(['minutes' => IssueController::timerOff($request, $issue, $access, $times, $this->currentUser($request))]);

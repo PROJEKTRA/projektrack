@@ -121,6 +121,8 @@ final class IssueTimes
     {
         if ($event->cause === 'emptied') {
             IssueTime::query()->where('time_entry_id', $event->entryId)->delete();
+        } elseif ($event->into !== null) {
+            IssueTime::query()->where('time_entry_id', $event->entryId)->update(['time_entry_id' => $event->into]);
         }
     }
 

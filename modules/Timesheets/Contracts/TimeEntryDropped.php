@@ -16,9 +16,13 @@ namespace Modules\Timesheets\Contracts;
  */
 final readonly class TimeEntryDropped
 {
-    /** @param 'emptied'|'merged'|'joined' $cause */
+    /**
+     * @param  'emptied'|'merged'|'joined'  $cause
+     * @param  string|null  $into  the entry that holds its minutes now, when it was merged
+     */
     public function __construct(
         public string $entryId,
         public string $cause,
+        public ?string $into = null,
     ) {}
 }

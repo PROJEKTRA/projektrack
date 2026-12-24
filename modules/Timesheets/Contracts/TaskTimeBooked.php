@@ -9,7 +9,7 @@ namespace Modules\Timesheets\Contracts;
 
 /**
  * The timer of a task was stopped and its time is in the timesheet (S-1756).
- * Raised inside the transaction, so the task and the timesheet never differ.
+ * Raised inside the transaction, so both hold the time or neither does.
  */
 final readonly class TaskTimeBooked
 {

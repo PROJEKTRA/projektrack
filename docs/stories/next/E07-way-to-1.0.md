@@ -98,6 +98,14 @@ Scenario: The task is gone or moved
   When I stop the timer
   Then the time is booked on the work package it was started for
 
+Scenario: I left the project meanwhile
+  When I stop the timer
+  Then I read why it cannot be booked, and the timer goes on until I am back or discard it
+
+Scenario: Forgotten overnight
+  Given the timer runs since another day
+  Then the task says since when, and leads to the page where I enter when I stopped
+
 Scenario: Without the right to book, or without a work package
   Then the task offers no timer
 ```

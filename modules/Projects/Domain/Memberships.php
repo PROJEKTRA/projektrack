@@ -56,6 +56,11 @@ final class Memberships implements ProjectMemberships
         return Lists::strings($this->current($user)->distinct()->pluck('project_id'));
     }
 
+    public function holding(string $projectId, array $projectRoleIds): array
+    {
+        return Lists::strings($this->today()->where('project_id', $projectId)->whereIn('project_role_id', $projectRoleIds)->distinct()->pluck('user_id'));
+    }
+
     /** @return list<string> */
     private function ids(User $user, ?string $projectId): array
     {
@@ -70,9 +75,15 @@ final class Memberships implements ProjectMemberships
     /** @return Builder<ProjectMember> memberships of the user that count today */
     private function current(User $user): Builder
     {
+        return $this->today()->where('user_id', $user->id);
+    }
+
+    /** @return Builder<ProjectMember> memberships that count today */
+    private function today(): Builder
+    {
         $today = now($this->tenant->current()->timezone)->toDateString();
 
-        return ProjectMember::query()->where('user_id', $user->id)
+        return ProjectMember::query()
             ->where(fn ($q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today));
     }

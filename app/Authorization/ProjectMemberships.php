@@ -37,4 +37,10 @@ interface ProjectMemberships
      * @return list<string> active users who are members of one of the projects
      */
     public function membersOf(array $projectIds): array;
+
+    /**
+     * @param  list<string>  $projectRoleIds
+     * @return list<string> users who hold one of the roles in the project today
+     */
+    public function holding(string $projectId, array $projectRoleIds): array;
 }

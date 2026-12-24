@@ -49,7 +49,11 @@ export function naming(
               from,
               to: caret,
               offers: people
-                  .filter((p) => ` ${plain(p.name)}`.includes(` ${word}`))
+                  .filter(
+                      (p) =>
+                          p.told !== false &&
+                          ` ${plain(p.name)}`.includes(` ${word}`),
+                  )
                   .slice(0, 8),
           };
 }

@@ -9,6 +9,19 @@ vi.mock('@/i18n/strings', () => ({
 }));
 vi.mock('@/i18n/formats', () => ({ formatDay: (day: string) => `[${day}]` }));
 
+describe('naming', () => {
+    it('leaves out who would hear of nothing', () => {
+        const people = [
+            { id: '1', name: 'Ana Demo', told: true },
+            { id: '2', name: 'Ana View', told: false },
+        ];
+
+        expect(naming('@ana', 4, people).offers.map((p) => p.id)).toEqual([
+            '1',
+        ]);
+    });
+});
+
 describe('choiceName', () => {
     it('adds until when somebody is away, and leaves the others as they are', () => {
         expect(choiceName({ id: '1', name: 'Demo' })).toBe('Demo');

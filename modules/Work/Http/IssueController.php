@@ -340,7 +340,7 @@ class IssueController extends Controller
     public static function timerOff(Request $request, string $issue, Access $access, IssueTimes $times, User $user): int
     {
         $model = $access->issue($issue, $user);
-        $request->validate(['description' => ['nullable', 'string', 'max:2000']]);
+        $request->validate(['description' => ['nullable', 'string', 'max:500']]);
 
         return $times->stopTimer($model, $user, $request->filled('description') ? $request->string('description')->trim()->toString() : null);
     }
