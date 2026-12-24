@@ -15,6 +15,9 @@
     "service_reports",
     "invoices"
   ],
+  "optional": [
+    "bank"
+  ],
   "permissions": [
     "einvoice_inbound.view",
     "einvoice_inbound.receive",

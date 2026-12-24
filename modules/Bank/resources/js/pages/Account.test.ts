@@ -460,3 +460,59 @@ it('shows the rate, the booking day and both amounts of a proposal between BAM a
     expect(proposal).toContain('1.95583');
     expect(proposal).toContain(formatDay('2026-11-05'));
 });
+
+it('offers the supplier invoice a payment names, and the way back once it is paid (S-1749)', () => {
+    const row = {
+        booked_on: '2026-11-05',
+        amount: '-100.00',
+        amount_minor: -10000,
+        negative: true,
+        currency: 'BAM',
+        counterparty: 'Papir',
+        reference: 'R-17',
+        matches: [],
+        returned: false,
+        unverified: false,
+    };
+    const wrapper = mount(Account, {
+        props: {
+            account: { id: 'a', name: 'Main', currency: 'BAM', iban: null },
+            statements: [],
+            transactions: [
+                { ...row, id: 't1', status: 'open' },
+                {
+                    ...row,
+                    id: 't2',
+                    status: 'matched',
+                    supplier: { amount_minor: 10000 },
+                    returned: true,
+                },
+            ],
+            proposals: [],
+            supplierPayouts: [
+                {
+                    transaction_id: 't1',
+                    invoice_id: 'i1',
+                    number: 'R-17',
+                    supplier: 'Papir d.o.o.',
+                    amount_minor: 10000,
+                },
+            ],
+            transfer: null,
+            csvMapping: null,
+            can: { import: false, match: false, supplier: true },
+        },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+
+    const proposed = wrapper.findAll('[data-test="bill"]');
+    expect(proposed).toHaveLength(1);
+    expect(proposed[0].text()).toContain('R-17');
+    expect(proposed[0].text()).toContain('Papir d.o.o.');
+    expect(wrapper.findAll('[data-test="confirm-bill"]')).toHaveLength(1);
+    expect(wrapper.findAll('[data-test="undo-bill"]')).toHaveLength(1);
+    // The bank took the money back: it is the invoice that needs a look.
+    expect(wrapper.get('[data-test="returned"]').text()).toBe(
+        'bank:supplier.returned_warning',
+    );
+});

@@ -13,17 +13,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 /**
- * An e-invoice of a supplier. What was read from it never changes; only what
+ * An invoice of a supplier. What was read from it or typed in never changes; only what
  * the company makes of it does.
  *
  * @property string $id
  * @property string $tenant_id
- * @property string $file_id
- * @property string $original_sha256
- * @property string $syntax cii or ubl
+ * @property string|null $file_id only an invoice typed in may have no file
+ * @property string|null $original_sha256 null for one typed in
+ * @property string $syntax cii, ubl or manual (typed in by a person)
  * @property string $kind invoice or credit_note
  * @property string $number
  * @property string $supplier_name
@@ -66,10 +67,32 @@ class IncomingInvoice extends Model
         return json_decode($this->content, true, flags: JSON_THROW_ON_ERROR);
     }
 
+    /** One typed in is known by its name only, so it is also the supplier whose e-invoice carries that name. */
+    public function sameSupplier(self $other): bool
+    {
+        $name = fn (string $text): string => mb_strtoupper((string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text));
+
+        return $this->supplier_key === $other->supplier_key || (in_array('manual', [$this->syntax, $other->syntax], true) && $name($this->supplier_name) === $name($other->supplier_name));
+    }
+
     /** @return HasMany<IncomingAllocation, $this> */
     public function allocations(): HasMany
     {
         return $this->hasMany(IncomingAllocation::class)->orderBy('id');
+    }
+
+    /** @return HasOne<IncomingPayment, $this> the one that counts, not one taken back */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(IncomingPayment::class)->whereNull('reversed_at');
+    }
+
+    /** What is to pay, as the invoice says it: without what was paid before. */
+    public function due(): int
+    {
+        $i = $this->parsed();
+
+        return $i['due_minor'] !== 0 ? $i['due_minor'] : $i['gross_minor'] - $i['paid_minor'];
     }
 
     protected static function booted(): void

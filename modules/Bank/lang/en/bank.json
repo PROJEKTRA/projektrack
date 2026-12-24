@@ -222,5 +222,10 @@
     "split.invalid": "Enter an amount above zero without thousands separators, with no more decimals than the currency has.",
     "split.above_open": "This is more than is open on the invoice.",
     "split.converted": "Paid in full with {due}: 1 EUR = {rate} BAM, booking day {day}. A smaller amount is converted and leaves at least 0.01 open.",
-    "split.incomplete": "Only the oldest {count} open invoices are listed."
+    "split.incomplete": "Only the oldest {count} open invoices are listed.",
+    "supplier.confirm": "Mark as paid",
+    "supplier.changed": "The proposal for this payment changed in the meantime. Look at it again.",
+    "supplier.returned_warning": "The bank took this payment back: look at the supplier invoice.",
+    "toast.supplier_paid": "The supplier invoice is marked as paid.",
+    "toast.supplier_undone": "The match is taken back: the supplier invoice is open again."
 }

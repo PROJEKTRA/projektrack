@@ -17,6 +17,7 @@ use Modules\EinvoiceInbound\Http\MailboxController;
 Route::middleware(['web', 'auth', 'verified', 'module:einvoice_inbound', 'permission:einvoice_inbound.view'])->prefix('incoming-invoices')->name('einvoice_inbound.')->controller(IncomingInvoiceController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('store');
+    Route::post('manual', 'enter')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('enter');
     Route::get('{invoice}', 'show')->whereUlid('invoice')->name('show');
     Route::get('{invoice}/original', 'original')->whereUlid('invoice')->middleware('throttle:60,1')->name('original');
     Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
@@ -42,6 +43,7 @@ Route::prefix('api/v1/incoming-invoices')->name('api.v1.einvoice_inbound.')
         });
         Route::middleware('scope:einvoice_inbound:write')->group(function () {
             Route::post('/', 'store')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('store');
+            Route::post('manual', 'enter')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('enter');
             Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
             Route::post('{invoice}/reject', 'reject')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('reject');
         });

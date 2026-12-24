@@ -222,5 +222,10 @@
     "split.invalid": "Upišite iznos veći od nule, bez oznaka za hiljade i s najviše onoliko decimala koliko valuta ima.",
     "split.above_open": "Ovo je više nego što je otvoreno na fakturi.",
     "split.converted": "Za plaćanje u cijelosti potrebno je {due}: 1 EUR = {rate} BAM, dan knjiženja {day}. Manji iznos se preračunava i ostavlja najmanje 0,01 otvoreno.",
-    "split.incomplete": "Prikazano je samo najstarijih {count} otvorenih faktura."
+    "split.incomplete": "Prikazano je samo najstarijih {count} otvorenih faktura.",
+    "supplier.confirm": "Označi kao plaćeno",
+    "supplier.changed": "Prijedlog za ovu isplatu se u međuvremenu promijenio. Pogledajte ga ponovo.",
+    "supplier.returned_warning": "Banka je ovu isplatu vratila: provjerite fakturu dobavljača.",
+    "toast.supplier_paid": "Faktura dobavljača je označena kao plaćena.",
+    "toast.supplier_undone": "Uparivanje je poništeno: faktura dobavljača je ponovo otvorena."
 }

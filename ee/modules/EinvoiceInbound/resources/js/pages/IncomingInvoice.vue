@@ -36,6 +36,11 @@ const props = defineProps<{
         id: string;
         number: string;
         kind: string;
+        /** "manual": typed in by a person. */
+        syntax: string;
+        has_file: boolean;
+        payment: 'open' | 'paid' | null;
+        paid_on: string | null;
         status: string;
         reason: string | null;
         issue_date: string;
@@ -76,7 +81,7 @@ const props = defineProps<{
         due_minor: number;
         cost_minor: number;
         supplier_company_id: string | null;
-        sha256: string;
+        sha256: string | null;
         received_at: string;
         received_by: string;
         sender: string | null;
@@ -127,11 +132,14 @@ const facts = computed(() => {
     ].filter(([, value]) => value !== '');
 });
 const parties = computed(() =>
-    (['seller', 'buyer'] as const).map((role) => ({
-        role,
-        title: role === 'seller' ? 'supplier' : 'field.buyer',
-        party: props.invoice[role],
-    })),
+    (['seller', 'buyer'] as const)
+        .map((role) => ({
+            role,
+            title: role === 'seller' ? 'supplier' : 'field.buyer',
+            party: props.invoice[role],
+        }))
+        // Typed in, the buyer is the own company.
+        .filter(({ party }) => party.name !== ''),
 );
 
 const row = (s: Share) => ({
@@ -238,12 +246,34 @@ const rejection = useForm({ reason: '' });
                         $t(`einvoice_inbound:status.${invoice.status}`)
                     }}</Badge
                 >
+                <Badge
+                    v-if="invoice.syntax === 'manual'"
+                    variant="outline"
+                    class="ms-1"
+                    data-test="by-hand"
+                    >{{ $t('einvoice_inbound:manual.badge') }}</Badge
+                >
+                <Badge
+                    v-if="invoice.payment"
+                    :variant="
+                        invoice.payment === 'paid' ? 'secondary' : 'outline'
+                    "
+                    class="ms-1"
+                    data-test="payment"
+                    >{{
+                        $t(`einvoice_inbound:payment.${invoice.payment}`, {
+                            date: invoice.paid_on
+                                ? formatDay(invoice.paid_on)
+                                : '',
+                        })
+                    }}</Badge
+                >
                 <p v-if="invoice.reason" class="text-sm">
                     <bdi>{{ invoice.reason }}</bdi>
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <Button as-child variant="secondary"
+                <Button v-if="invoice.has_file" as-child variant="secondary"
                     ><a
                         :href="
                             IncomingInvoiceController.original.url(invoice.id)
@@ -325,8 +355,13 @@ const rejection = useForm({ reason: '' });
         </div>
 
         <section class="space-y-2">
-            <h2 class="font-medium">{{ $t('einvoice_inbound:lines') }}</h2>
-            <div class="relative overflow-x-auto rounded-lg border">
+            <h2 v-if="invoice.lines.length" class="font-medium">
+                {{ $t('einvoice_inbound:lines') }}
+            </h2>
+            <div
+                v-if="invoice.lines.length"
+                class="relative overflow-x-auto rounded-lg border"
+            >
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -404,6 +439,14 @@ const rejection = useForm({ reason: '' });
                     </dt>
                     <dd class="text-end tabular-nums">
                         <bdi>{{ money(x.tax_minor) }}</bdi>
+                    </dd>
+                </template>
+                <template
+                    v-if="invoice.taxes.length === 0 && invoice.tax_minor"
+                >
+                    <dt>{{ $t('einvoice_inbound:field.tax') }}</dt>
+                    <dd class="text-end tabular-nums">
+                        <bdi>{{ money(invoice.tax_minor) }}</bdi>
                     </dd>
                 </template>
                 <dt class="font-medium">
@@ -537,12 +580,19 @@ const rejection = useForm({ reason: '' });
 
         <p class="text-sm break-all text-muted-foreground">
             {{
-                $t('einvoice_inbound:received', {
-                    date: formatDateTime(invoice.received_at),
-                    name: invoice.received_by,
-                })
+                $t(
+                    invoice.syntax === 'manual'
+                        ? 'einvoice_inbound:received_by_hand'
+                        : 'einvoice_inbound:received',
+                    {
+                        date: formatDateTime(invoice.received_at),
+                        name: invoice.received_by,
+                    },
+                )
             }}
-            {{ $t('einvoice_inbound:hash', { hash: invoice.sha256 }) }}
+            <template v-if="invoice.sha256">{{
+                $t('einvoice_inbound:hash', { hash: invoice.sha256 })
+            }}</template>
         </p>
     </div>
 

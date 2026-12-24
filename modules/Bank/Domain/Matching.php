@@ -161,7 +161,7 @@ final class Matching
     }
 
     /** Whether the text of a payment names this number, as a word of its own. */
-    private static function names(string $text, string $number): bool
+    public static function names(string $text, string $number): bool
     {
         return $number !== '' && preg_match('/(?<![A-Za-z0-9])'.preg_quote($number, '/').'(?![A-Za-z0-9])/i', $text) === 1;
     }

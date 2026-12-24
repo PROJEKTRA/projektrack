@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import InboundTabs from '../components/InboundTabs.vue';
+import ManualInvoice from '../components/ManualInvoice.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import Heading from '@/components/Heading.vue';
@@ -26,7 +27,12 @@ defineProps<{
         gross_minor: number;
         status: string;
         problems: number;
+        by_hand: boolean;
+        /** Whether the bank saw its payment; null where that says nothing. */
+        payment: 'open' | 'paid' | null;
+        paid_on: string | null;
     }[];
+    currency: string;
     canReceive: boolean;
     canManageMailbox: boolean;
     mailboxFails: boolean;
@@ -93,6 +99,7 @@ const form = useForm({ file: null as File | null });
             </p>
             <InputError :message="form.errors.file" />
         </form>
+        <ManualInvoice v-if="canReceive" :currency="currency" />
 
         <p v-if="invoices.length === 0" class="text-muted-foreground">
             {{ $t('einvoice_inbound:empty') }}
@@ -160,6 +167,33 @@ const form = useForm({ file: null as File | null });
                                 "
                                 >{{
                                     $t(`einvoice_inbound:status.${i.status}`)
+                                }}</Badge
+                            >
+                            <Badge
+                                v-if="i.by_hand"
+                                class="me-1"
+                                variant="outline"
+                                >{{
+                                    $t('einvoice_inbound:manual.badge')
+                                }}</Badge
+                            >
+                            <Badge
+                                v-if="i.payment"
+                                class="me-1"
+                                :variant="
+                                    i.payment === 'paid'
+                                        ? 'secondary'
+                                        : 'outline'
+                                "
+                                >{{
+                                    $t(
+                                        `einvoice_inbound:payment.${i.payment}`,
+                                        {
+                                            date: i.paid_on
+                                                ? formatDay(i.paid_on)
+                                                : '',
+                                        },
+                                    )
                                 }}</Badge
                             >
                             <Badge v-if="i.problems" variant="outline">{{

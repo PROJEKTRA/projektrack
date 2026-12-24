@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Documents\Pdf;
 use App\Files\MalwareScan;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +29,13 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Modules\Bank\Contracts\SupplierInvoices;
+use Modules\Bank\Domain\Accounts;
+use Modules\Bank\Domain\BankSupplierPayout;
+use Modules\Bank\Domain\BankTransaction;
+use Modules\Bank\Domain\Statements;
 use Modules\Crm\Domain\Companies;
 use Modules\EinvoiceInbound\Domain\Imap;
 use Modules\EinvoiceInbound\Domain\ImapServer;
@@ -35,6 +43,7 @@ use Modules\EinvoiceInbound\Domain\IncomingAllocation;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\IncomingMail;
+use Modules\EinvoiceInbound\Domain\IncomingPayment;
 use Modules\EinvoiceInbound\Domain\InvoiceReader;
 use Modules\EinvoiceInbound\Domain\Mailbox;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
@@ -572,4 +581,287 @@ it('lets the tax adviser read the invoices of suppliers and change none (S-1737)
     $this->post('/incoming-invoices', ['file' => inUpload(inXml(), 'again.xml')])->assertForbidden();
     $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => []])->assertForbidden();
     $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'No'])->assertForbidden();
+});
+
+/**
+ * What a person types in for an invoice on paper or in a plain PDF (S-1748).
+ *
+ * @param  array<string, mixed>  $changes
+ * @return array<string, mixed>
+ */
+function inTyped(array $changes = []): array
+{
+    return array_replace(['supplier' => 'Papir d.o.o.', 'number' => 'R-17/2026', 'issue_date' => '2026-11-03', 'due_date' => '2026-11-18', 'currency' => 'EUR', 'net_minor' => 10_000, 'tax_minor' => 1_900, 'gross_minor' => 11_900], $changes);
+}
+
+it('takes an invoice in by hand with its plain PDF, for a project and in the result (S-1748)', function () {
+    app(TenantModules::class)->enable('expenses');
+    app()->forgetScopedInstances();
+    $pdf = "%PDF-1.4\nno invoice data\n%%EOF";
+    $this->post('/incoming-invoices/manual', inTyped(['file' => inUpload($pdf, 'racun.pdf')]))->assertSessionHasNoErrors();
+
+    $invoice = IncomingInvoice::query()->sole();
+    $this->get("/incoming-invoices/{$invoice->id}/original")->assertOk()->assertStreamedContent($pdf);
+    expect($invoice->only(['syntax', 'kind', 'number', 'supplier_name', 'currency', 'net_minor', 'tax_minor', 'gross_minor', 'cost_minor', 'status', 'problems']))->toEqual(['syntax' => 'manual', 'kind' => 'invoice', 'number' => 'R-17/2026', 'supplier_name' => 'Papir d.o.o.', 'currency' => 'EUR', 'net_minor' => 10_000, 'tax_minor' => 1_900, 'gross_minor' => 11_900, 'cost_minor' => 10_000, 'status' => 'received', 'problems' => []])
+        ->and([$invoice->issue_date->toDateString(), $invoice->due_date?->toDateString()])->toBe(['2026-11-03', '2026-11-18'])
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.received')->sole()->contextData())->toEqual(['number' => 'R-17/2026', 'gross_minor' => 11_900, 'currency' => 'EUR', 'source' => 'manual']);
+
+    $this->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->has('invoices', 1)->where('invoices.0.by_hand', true)->where('currency', 'EUR'));
+    $this->get("/incoming-invoices/{$invoice->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.syntax', 'manual')->where('invoice.has_file', true)->where('invoice.gross_minor', 11_900)->where('invoice.due_minor', 11_900)->where('invoice.problems', []));
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => [['work_package_id' => $this->package->id, 'cost_category' => 'other', 'amount_minor' => 10_000]]])->assertSessionHasNoErrors();
+    $this->get("/projects/{$this->project->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('project.work_packages.0.purchased_minor', 10_000));
+    app()->forgetScopedInstances();
+    expect($this->get('/dashboard')->assertOk()->inertiaProps('result')['totals'])->toEqual(['income' => 0, 'expense' => 10_000, 'result' => -10_000]);
+});
+
+it('needs no file for an invoice by hand, also for two of them, and names a missing due day (S-1748)', function () {
+    $this->post('/incoming-invoices/manual', inTyped(['due_date' => null]))->assertSessionHasNoErrors();
+    $this->post('/incoming-invoices/manual', inTyped(['number' => 'R-18/2026']))->assertSessionHasNoErrors();
+
+    $first = IncomingInvoice::query()->where('number', 'R-17/2026')->sole();
+    expect(IncomingInvoice::query()->count())->toBe(2)->and($first->file_id)->toBeNull()->and($first->problems)->toBe(['due_date']);
+    $this->get("/incoming-invoices/{$first->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.has_file', false));
+    $this->get("/incoming-invoices/{$first->id}/original")->assertNotFound();
+});
+
+it('saves nothing by hand when the amounts, days or the currency do not fit, and says it at the field (S-1748)', function (array $wrong, string $field) {
+    $this->post('/incoming-invoices/manual', inTyped([...$wrong, 'file' => inUpload("%PDF-1.4\nx", 'racun.pdf')]))->assertSessionHasErrors($field);
+    expect(IncomingInvoice::query()->count())->toBe(0)->and(StoredFile::query()->count())->toBe(0);
+})->with([
+    'a cent too much' => [['gross_minor' => 11_901], 'gross_minor'],
+    'a cent too little' => [['gross_minor' => 11_899], 'gross_minor'],
+    'nothing at all' => [['net_minor' => 0, 'tax_minor' => 0, 'gross_minor' => 0], 'gross_minor'],
+    'a minus' => [['net_minor' => -100, 'tax_minor' => 0, 'gross_minor' => -100], 'net_minor'],
+    'no whole minor units' => [['net_minor' => '100.5'], 'net_minor'],
+    'due before it was written' => [['due_date' => '2026-11-02'], 'due_date'],
+    'no currency' => [['currency' => 'XX1'], 'currency'],
+    'no number' => [['number' => ' '], 'number'],
+    'no country' => [['country' => 'Germany'], 'country'],
+]);
+
+it('takes no file by hand that is neither a PDF nor a picture (S-1748)', function () {
+    $this->post('/incoming-invoices/manual', inTyped(['file' => inUpload('<svg/>', 'racun.svg')]))->assertSessionHasErrors('file');
+    expect(IncomingInvoice::query()->count())->toBe(0)->and(StoredFile::query()->count())->toBe(0);
+    // A photo of the paper is fine.
+    $this->post('/incoming-invoices/manual', inTyped(['file' => UploadedFile::fake()->image('racun.jpg', 20, 20)]))->assertSessionHasNoErrors();
+    expect(IncomingInvoice::query()->count())->toBe(1);
+});
+
+it('keeps the audit entry of a file that the virus scanner refused by hand, and nothing else (S-1748)', function () {
+    app()->instance(MalwareScan::class, inScanner("stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->post('/incoming-invoices/manual', inTyped(['file' => inUpload("%PDF-1.4\nx", 'racun.pdf')]))->assertSessionHasErrors('file');
+    expect(IncomingInvoice::query()->count())->toBe(0)->and(StoredFile::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'files.refused')->count())->toBe(1);
+});
+
+it('warns of the same supplier and number and saves only what was confirmed (S-1748)', function () {
+    $file = fn () => inUpload("%PDF-1.4\nx", 'racun.pdf');
+    $this->post('/incoming-invoices/manual', inTyped(['file' => $file()]))->assertSessionHasNoErrors();
+
+    // Written a little differently: still the same supplier.
+    $again = inTyped(['supplier' => 'PAPIR  d.o.o', 'file' => $file()]);
+    $this->post('/incoming-invoices/manual', $again)->assertSessionHasErrors('twin');
+    expect(IncomingInvoice::query()->count())->toBe(1)->and(StoredFile::query()->count())->toBe(1);
+    // Another supplier with that number is no reason to ask.
+    $this->post('/incoming-invoices/manual', inTyped(['supplier' => 'Drugi d.o.o.']))->assertSessionHasNoErrors();
+
+    $this->post('/incoming-invoices/manual', [...$again, 'file' => $file(), 'confirmed' => true])->assertSessionHasNoErrors();
+    expect(IncomingInvoice::query()->count())->toBe(3);
+    $second = IncomingInvoice::query()->orderByDesc('id')->firstOrFail();
+    $this->get("/incoming-invoices/{$second->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.problems', ['twin']));
+
+    // An entry with a mistake is rejected and typed in again, with the same file and without a question.
+    IncomingInvoice::query()->get()->each(fn (IncomingInvoice $i) => app(IncomingInvoices::class)->reject($i, 'Typing mistake', $this->controller));
+    $this->post('/incoming-invoices/manual', inTyped(['file' => $file()]))->assertSessionHasNoErrors();
+});
+
+it('knows an e-invoice that was typed in before or after, and counts its cost once (S-1748)', function () {
+    app(TenantModules::class)->enable('expenses');
+    $totals = function (): array {
+        app()->forgetScopedInstances();
+
+        return $this->get('/dashboard')->assertOk()->inertiaProps('result')['totals'];
+    };
+    // Not in the customer list: the e-invoice names it by VAT ID, the person only by name.
+    $this->supplier->update(['name' => 'Somebody Else']);
+    $typed = inTyped(['supplier' => 'Subunternehmer Test GmbH', 'number' => 'RE-2026-77', 'net_minor' => 120_000, 'tax_minor' => 22_800, 'gross_minor' => 142_800]);
+    $xml = str_replace('DE123456789', 'DE111111125', inXml());
+    $this->post('/incoming-invoices/manual', $typed)->assertSessionHasNoErrors();
+    $received = inTake($xml);
+    $this->get("/incoming-invoices/{$received->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.problems', ['twin']));
+    expect($totals()['expense'])->toBe(120_000);
+
+    $this->post('/incoming-invoices/manual', $typed)->assertSessionHasErrors('twin');
+});
+
+it('decides by the country of the supplier and the own tax status what an invoice by hand costs (S-1748)', function () {
+    $cost = function (array $changes): int {
+        $this->post('/incoming-invoices/manual', inTyped([...$changes, 'number' => 'N-'.IncomingInvoice::query()->count()]))->assertSessionHasNoErrors();
+
+        return IncomingInvoice::query()->orderByDesc('id')->firstOrFail()->cost_minor;
+    };
+    // Registered: the tax of the own country is deducted, the one of another country is a cost.
+    expect($cost([]))->toBe(10_000)->and($cost(['country' => 'AT']))->toBe(11_900)
+        // In the list: linked, and its country counts unless the person says another one.
+        ->and($cost(['supplier' => 'Subunternehmer Test GmbH']))->toBe(10_000)
+        ->and(IncomingInvoice::query()->orderByDesc('id')->firstOrFail()->supplier_company_id)->toBe($this->supplier->id);
+    $this->tenant->update(['country_code' => 'BA']);
+    app()->forgetScopedInstances();
+    expect($cost(['supplier' => 'Subunternehmer Test GmbH']))->toBe(11_900)->and($cost(['supplier' => 'Subunternehmer Test GmbH', 'country' => 'BA']))->toBe(10_000);
+    inSettings('small_business');
+    expect($cost([]))->toBe(11_900);
+});
+
+it('refuses the entry by hand to who may only view, on the screen and by the API (S-1748)', function () {
+    $this->actingAs(inUser('tax_adviser'))->get('/incoming-invoices')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('canReceive', false));
+    $this->post('/incoming-invoices/manual', inTyped())->assertForbidden();
+
+    $admin = inUser('admin');
+    $api = function (array $scopes) use ($admin) {
+        $secret = app(ApiTokens::class)->create($admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    $api(['einvoice_inbound:read'])->postJson('/api/v1/incoming-invoices/manual', inTyped())->assertForbidden();
+    expect(IncomingInvoice::query()->count())->toBe(0);
+    $id = $api(['einvoice_inbound:read', 'einvoice_inbound:write'])->postJson('/api/v1/incoming-invoices/manual', inTyped())->assertCreated()->json('id');
+    $this->getJson("/api/v1/incoming-invoices/{$id}")->assertOk()->assertJsonPath('syntax', 'manual')->assertJsonPath('sha256', null);
+    $this->getJson('/api/v1/incoming-invoices')->assertOk()->assertJsonPath('data.0.by_hand', true);
+    $this->postJson('/api/v1/incoming-invoices/manual', inTyped())->assertUnprocessable()->assertJsonValidationErrors('twin');
+    // The right of the person counts on top of the scope of the token.
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['einvoice_inbound.receive']);
+    app()->forgetScopedInstances();
+    $this->postJson('/api/v1/incoming-invoices/manual', inTyped(['number' => 'X-1']))->assertForbidden();
+    expect(IncomingInvoice::query()->count())->toBe(1);
+});
+
+it('shows and asks about the invoices by hand of the own company only (S-1748)', function () {
+    $this->post('/incoming-invoices/manual', inTyped())->assertSessionHasNoErrors();
+    $id = IncomingInvoice::query()->sole()->id;
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    app(TenantContext::class)->run($other, function () use ($id): void {
+        expect(IncomingInvoice::query()->find($id))->toBeNull();
+        app(TenantModules::class)->enable('invoices');
+        app()->forgetScopedInstances();
+        $actor = inUser('admin');
+        // The same supplier and number is known to the first company only: no question here.
+        app(IncomingInvoices::class)->enter(['supplier' => 'Papir d.o.o.', 'number' => 'R-17/2026', 'country' => null, 'issue_date' => '2026-11-03', 'due_date' => null, 'currency' => 'EUR', 'net_minor' => 100, 'tax_minor' => 0, 'gross_minor' => 100], null, false, $actor);
+        expect(IncomingInvoice::query()->count())->toBe(1);
+    });
+});
+
+/** An outgoing payment of the bank in BAM, imported like a real file (S-1749). */
+function inPaid(string $amount, string $text): BankTransaction
+{
+    $n = BankTransaction::query()->count() + 1;
+    $xml = '<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Id>IN-'.$n.'</Id><Acct><Id><IBAN>BA391290079401028494</IBAN></Id><Ccy>BAM</Ccy></Acct>'
+        .'<Ntry><Amt Ccy="BAM">'.$amount.'</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-11-04</Dt></BookgDt><AcctSvcrRef>IN-REF-'.$n.'</AcctSvcrRef>'
+        ."<NtryDtls><TxDtls><RmtInf><Ustrd>{$text}</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>";
+    app(Statements::class)->import(test()->account, UploadedFile::fake()->createWithContent("p{$n}.xml", $xml), test()->controller);
+
+    return BankTransaction::query()->where('bank_ref', "IN-REF-{$n}")->firstOrFail();
+}
+
+function inBank(): void
+{
+    app(TenantModules::class)->enable('bank');
+    app()->forgetScopedInstances();
+    test()->account = app(Accounts::class)->create(['name' => 'Main', 'currency' => 'BAM', 'iban' => 'BA39 1290 0794 0102 8494'], test()->controller);
+}
+
+/** @param array<string, mixed> $changes */
+function inBill(array $changes = []): IncomingInvoice
+{
+    test()->post('/incoming-invoices/manual', inTyped(['currency' => 'BAM', 'net_minor' => 8_547, 'tax_minor' => 1_453, 'gross_minor' => 10_000, 'confirmed' => true, ...$changes]))->assertSessionHasNoErrors();
+
+    return IncomingInvoice::query()->orderByDesc('id')->firstOrFail();
+}
+
+it('pays a supplier invoice with the payment that names it, on the day of the bank, and opens it again (S-1749)', function () {
+    inBank();
+    $invoice = inBill();
+    $state = fn (): array => $this->get("/incoming-invoices/{$invoice->id}")->assertOk()->inertiaProps('invoice');
+    $tx = inPaid('100.00', 'Racun R-17/2026');
+    $page = "/bank/accounts/{$this->account->id}";
+    $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->has('supplierPayouts', 1)->where('supplierPayouts.0', ['transaction_id' => $tx->id, 'invoice_id' => $invoice->id, 'number' => 'R-17/2026', 'supplier' => 'Papir d.o.o.', 'amount_minor' => 10_000]));
+    expect($state()['payment'])->toBe('open')->and(IncomingPayment::query()->count())->toBe(0);
+
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    $payment = IncomingPayment::query()->sole();
+    expect($payment->amount_minor)->toBe(10_000)->and($payment->paid_on->toDateString())->toBe('2026-11-04')
+        ->and($state()['payment'])->toBe('paid')->and($state()['paid_on'])->toBe('2026-11-04')
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.paid')->sole()->contextData())->toEqual(['number' => 'R-17/2026', 'payment' => $payment->id, 'amount_minor' => 10_000, 'currency' => 'BAM', 'paid_on' => '2026-11-04']);
+    $this->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('invoices.0.payment', 'paid')->where('invoices.0.paid_on', '2026-11-04'));
+
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice/undo")->assertSessionHasNoErrors();
+    expect($state()['payment'])->toBe('open')->and($state()['paid_on'])->toBeNull()
+        ->and($payment->refresh()->reversed_at)->not->toBeNull()->and(BankSupplierPayout::query()->sole()->reversed_at)->not->toBeNull()
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.payment_taken_back')->count())->toBe(1)
+        ->and(fn () => $payment->update(['amount_minor' => 1]))->toThrow(LogicException::class)->and(fn () => $payment->delete())->toThrow(LogicException::class);
+    $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->has('supplierPayouts', 1));
+});
+
+it('offers only invoices that are still to be paid in the currency of the account (S-1749)', function () {
+    inBank();
+    $contract = fn (): array => array_column(app(SupplierInvoices::class)->unpaid($this->controller, 'BAM'), 'number');
+    inBill(['number' => 'EUR-1', 'currency' => 'EUR']);
+    $rejected = inBill(['number' => 'NO-1']);
+    app(IncomingInvoices::class)->reject($rejected, 'Not ours', $this->controller);
+    $credit = inBill(['number' => 'BACK-1']);
+    DB::table('incoming_invoices')->where('id', $credit->id)->update(['kind' => 'credit_note']);
+    $bill = inBill(['number' => 'YES-1']);
+    expect($contract())->toBe(['YES-1']);
+
+    // What was paid before is not to pay: the rest of the e-invoice counts.
+    $prepaid = inTake(str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>595.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>833.00', inXml()));
+    expect(app(SupplierInvoices::class)->due($this->controller, [$bill->id, $prepaid->id]))->toEqual([$bill->id => 10_000, $prepaid->id => 83_300]);
+
+    // Never another amount, another currency, a second time or a rejected invoice, whatever the caller says.
+    $pay = fn (IncomingInvoice $i, string $currency, int $minor) => app(SupplierInvoices::class)->pay($i->id, $currency, $minor, '2026-11-04', $this->controller);
+    foreach ([[$bill, 'BAM', 9_999], [$bill, 'EUR', 10_000], [$rejected, 'BAM', 10_000], [$credit, 'BAM', 10_000], [$prepaid, 'EUR', 142_800]] as [$i, $currency, $minor]) {
+        expect(fn () => $pay($i, $currency, $minor))->toThrow(ValidationException::class);
+    }
+    $pay($bill, 'BAM', 10_000);
+    expect(fn () => $pay($bill, 'BAM', 10_000))->toThrow(ValidationException::class)->and(IncomingPayment::query()->count())->toBe(1)->and($contract())->toBe([]);
+});
+
+it('says nothing about payment for a credit note, a rejected or prepaid invoice, or without the bank (S-1749)', function () {
+    $bill = inBill();
+    $shown = fn (): array => array_column($this->get('/incoming-invoices')->inertiaProps('invoices'), 'payment', 'number');
+    expect($shown())->toBe(['R-17/2026' => null]);
+    inBank();
+    expect($shown())->toBe(['R-17/2026' => 'open']);
+    inTake(str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>1428.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>0.00', inXml()));
+    app(IncomingInvoices::class)->reject($bill, 'Not ours', $this->controller);
+    expect($shown())->toEqual(['R-17/2026' => null, 'RE-2026-77' => null]);
+});
+
+it('proposes and marks nothing without the module, the right or the scope, or for another company (S-1749)', function () {
+    inBank();
+    $invoice = inBill();
+    $tx = inPaid('100.00', 'R-17/2026');
+    $admin = inUser('admin');
+    $api = function (array $scopes) use ($admin) {
+        $secret = app(ApiTokens::class)->create($admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    [$list, $pay, $undo] = ["/api/v1/bank/accounts/{$this->account->id}/supplier-proposals", "/api/v1/bank/transactions/{$tx->id}/supplier-invoice", "/api/v1/bank/transactions/{$tx->id}/supplier-invoice/undo"];
+    $api(['bank:read', 'bank:write'])->getJson($list)->assertForbidden();
+    $this->postJson($pay, ['invoice_id' => $invoice->id])->assertForbidden();
+    $api(['bank:read', 'bank:write', 'einvoice_inbound:read'])->getJson($list)->assertOk()->assertJsonPath('data.0.invoice_id', $invoice->id);
+    $this->postJson($pay, ['invoice_id' => $invoice->id])->assertForbidden();
+    expect(IncomingPayment::query()->count())->toBe(0)->and($tx->fresh()->status)->toBe('open');
+    $api(['bank:write', 'einvoice_inbound:read', 'einvoice_inbound:write'])->postJson($pay, ['invoice_id' => $invoice->id])->assertOk()->assertExactJson(['done' => true]);
+    $this->postJson($undo)->assertOk();
+    expect(IncomingPayment::query()->whereNull('reversed_at')->count())->toBe(0);
+
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(IncomingPayment::query()->count())->toBe(0)->and(BankSupplierPayout::query()->count())->toBe(0)->and(fn () => app(SupplierInvoices::class)->pay($invoice->id, 'BAM', 10_000, '2026-11-04', $this->controller))->toThrow(AuthorizationException::class));
+
+    app(TenantModules::class)->disable('einvoice_inbound');
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $this->actingAs($this->controller)->get("/bank/accounts/{$this->account->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('transactions', 1)->has('supplierPayouts', 0)->where('can.supplier', false));
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertForbidden();
 });

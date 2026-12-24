@@ -22,6 +22,7 @@ use Modules\Bank\Domain\Matching;
 use Modules\Bank\Domain\Payouts;
 use Modules\Bank\Domain\Receipts;
 use Modules\Bank\Domain\Statements;
+use Modules\Bank\Domain\SupplierPayouts;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Bank accounts, statements and matching over the API (S-1727, S-1728). Amounts are integer minor units. */
@@ -34,6 +35,8 @@ class BankApiController extends Controller
     private const array PROPOSAL = ['type' => 'object', 'required' => ['transaction_id', 'invoice_id', 'number', 'rank', 'amount_minor', 'open_minor'], 'properties' => ['transaction_id' => ['type' => 'string'], 'invoice_id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'customer' => ['type' => 'string'], 'rank' => ['type' => 'string', 'enum' => ['clear', 'number', 'rule', 'amount'], 'description' => '"rule": the account of the payer was remembered as this customer and one open invoice of it has the amount.'], 'amount_minor' => ['type' => 'integer', 'description' => 'Money of the payment.'], 'open_minor' => ['type' => 'integer', 'description' => 'Open on the invoice, in its currency.'], 'currency' => ['type' => 'string', 'description' => 'Currency of the invoice.'], 'invoice_amount_minor' => ['type' => 'integer', 'description' => 'What confirming books on the invoice, in its currency.'], 'rate' => ['type' => ['string', 'null'], 'description' => 'BAM for one EUR when the payment and the invoice differ in currency, else null. Converted proposals are confirmed one by one, on the booking day.'], 'can_remember' => ['type' => 'boolean', 'description' => 'The bank named the account of the payer and it is not remembered for this customer.'], 'together' => ['type' => 'boolean', 'description' => 'Clear, and no other clear proposal claims the invoice: it may be confirmed with others at once.']]];
 
     private const array PAYOUT = ['type' => 'object', 'required' => ['transaction_id', 'user_id', 'rank', 'amount_minor', 'count', 'expense_ids'], 'properties' => ['transaction_id' => ['type' => 'string'], 'user_id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'rank' => ['type' => 'string', 'enum' => ['clear', 'name', 'amount']], 'amount_minor' => ['type' => 'integer', 'description' => 'The money paid out, positive.'], 'count' => ['type' => 'integer'], 'expense_ids' => ['type' => 'array', 'items' => ['type' => 'string']]]];
+
+    private const array SUPPLIER_PROPOSAL = ['type' => 'object', 'required' => ['transaction_id', 'invoice_id', 'number', 'supplier', 'amount_minor'], 'properties' => ['transaction_id' => ['type' => 'string'], 'invoice_id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'supplier' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer', 'description' => 'The money paid out, positive.']]];
 
     private const array DONE = ['type' => 'object', 'required' => ['done'], 'properties' => ['done' => ['type' => 'boolean']]];
 
@@ -140,6 +143,29 @@ class BankApiController extends Controller
 
     #[ApiOperation(summary: 'Take the payout of a transaction back: the paid marks are removed from the expenses, the record of the match stays. The token needs the scopes bank:write and expenses:write.', scope: 'bank:write', permission: 'bank.match', response: self::DONE, tag: 'bank', invalid: true)]
     public function undoPayout(Request $request, string $transaction, Payouts $payouts): JsonResponse
+    {
+        $payouts->undo(BankTransaction::query()->findOrFail($transaction)->id, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Proposed matches of outgoing payments to unpaid invoices of suppliers: the payment names the number of exactly one invoice and is its whole open amount in the currency of the account. Nothing is marked by asking. Needs a module that keeps the invoices of suppliers, the right to decide on them there and its scope to read them, besides bank:read.', scope: 'bank:read', permission: 'bank.match', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::SUPPLIER_PROPOSAL]]], tag: 'bank')]
+    public function supplierProposals(Request $request, string $account, SupplierPayouts $payouts): JsonResponse
+    {
+        return response()->json(['data' => $payouts->proposals(BankAccount::query()->findOrFail($account), $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(summary: 'Confirm the proposal for an outgoing payment: the supplier invoice of the proposal is paid on the booking day of the bank. The token needs the scope bank:write and the scopes to read and write of the module that keeps the invoice.', scope: 'bank:write', permission: 'bank.match', response: self::DONE, request: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], tag: 'bank')]
+    public function paySupplier(Request $request, string $transaction, SupplierPayouts $payouts): JsonResponse
+    {
+        $request->validate(['invoice_id' => ['required', 'string', 'size:26']]);
+        $payouts->confirm(BankTransaction::query()->findOrFail($transaction)->id, $request->string('invoice_id')->toString(), $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Take the payment of a supplier invoice back: the invoice and the transaction are open again, the records stay. The token needs the scope bank:write and the scopes to read and write of the module that keeps the invoice.', scope: 'bank:write', permission: 'bank.match', response: self::DONE, tag: 'bank', invalid: true)]
+    public function undoSupplier(Request $request, string $transaction, SupplierPayouts $payouts): JsonResponse
     {
         $payouts->undo(BankTransaction::query()->findOrFail($transaction)->id, $this->currentUser($request));
 

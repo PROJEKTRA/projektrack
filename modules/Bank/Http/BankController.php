@@ -24,12 +24,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Bank\Contracts\SupplierInvoices;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankMatch;
 use Modules\Bank\Domain\BankPayout;
 use Modules\Bank\Domain\BankReceipt;
 use Modules\Bank\Domain\BankStatement;
+use Modules\Bank\Domain\BankSupplierPayout;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Csv;
 use Modules\Bank\Domain\Matching;
@@ -37,6 +39,7 @@ use Modules\Bank\Domain\Payouts;
 use Modules\Bank\Domain\Receipts;
 use Modules\Bank\Domain\StatementRefused;
 use Modules\Bank\Domain\Statements;
+use Modules\Bank\Domain\SupplierPayouts;
 use Modules\Bank\Domain\Transfers;
 use Modules\Expenses\Contracts\ExpensePayables;
 use Modules\Expenses\Contracts\ExpensePayouts;
@@ -93,7 +96,9 @@ class BankController extends Controller
         // Paying back expenses needs expenses, not invoices.
         $payouts = app()->bound(ExpensePayouts::class) ? app(Payouts::class) : null;
         $canPayout = $payouts?->allowed($user) ?? false;
-        $returned = $canMatch || $canPayout ? app(Matching::class)->returned($row) : [];
+        // Invoices of suppliers need a module that keeps them (S-1749).
+        $suppliers = $user->can('bank.match') && app(SupplierInvoices::class)->allowed($user) ? app(SupplierPayouts::class) : null;
+        $returned = $canMatch || $canPayout || $suppliers !== null ? app(Matching::class)->returned($row) : [];
         $formats = BankStatement::query()->where('account_id', $row->id)->pluck('format', 'id')->all();
         $matches = [];
         foreach (BankMatch::query()->whereIn('transaction_id', array_map(static fn (BankTransaction $t): string => $t->id, $transactions->all()))->whereNull('reversed_at')->orderBy('id')->get() as $m) {
@@ -103,6 +108,11 @@ class BankController extends Controller
         $paid = [];
         foreach (BankPayout::query()->whereIn('transaction_id', Lists::strings($transactions->pluck('id')))->whereNull('reversed_at')->get() as $p) {
             $paid[$p->transaction_id] = ['amount_minor' => ($paid[$p->transaction_id]['amount_minor'] ?? 0) + $p->amount_minor, 'count' => ($paid[$p->transaction_id]['count'] ?? 0) + 1];
+        }
+
+        $bills = [];
+        foreach (BankSupplierPayout::query()->whereIn('transaction_id', Lists::strings($transactions->pluck('id')))->whereNull('reversed_at')->get() as $p) {
+            $bills[$p->transaction_id] = ['amount_minor' => $p->amount_minor];
         }
 
         $receipts = app(Receipts::class)->of(Lists::strings($transactions->pluck('id')));
@@ -133,6 +143,7 @@ class BankController extends Controller
                 'status' => $t->status,
                 'matches' => $matches[$t->id] ?? [],
                 'payout' => $paid[$t->id] ?? null,
+                'supplier' => $bills[$t->id] ?? null,
                 'receipts' => $receipts[$t->id] ?? [],
                 'returned' => isset($returned[$t->id]),
                 'remembered' => isset($remembered[$t->id]),
@@ -140,12 +151,13 @@ class BankController extends Controller
             ])->all(),
             'proposals' => $matching !== null ? self::shown(array_map(fn (array $p): array => [...$p, 'amount' => self::amount($p['amount_minor'], $row->currency), 'open' => self::amount($p['open_minor'], $row->currency)], $matching->proposals($row)), $transactions, $formats) : [],
             'payouts' => $canPayout ? $payouts->proposals($row, $user) : [],
+            'supplierPayouts' => $suppliers?->proposals($row, $user) ?? [],
             // Read only when the person splits a payment by hand (S-1728).
             'openInvoices' => Inertia::optional(fn (): array => $canMatch ? array_map(static fn (array $i): array => ['id' => $i['id'], 'number' => $i['number'], 'customer' => $i['customer'], 'open_minor' => $i['open_minor'], ...($i['currency'] === $row->currency ? [] : ['currency' => $i['currency'], 'due_minor' => $i['due_minor'], 'rate' => Matching::RATE])], app(Matching::class)->payable($row->currency)) : []),
             'csvMapping' => $row->csv_mapping,
             'transfer' => $transfers === null ? null : ['ready' => array_map(fn (array $p): array => [...$p, 'amount' => self::amount($p['amount_minor'], $row->currency)], $transfers['ready']), 'missing' => array_map(fn (array $p): array => [...$p, 'amount' => self::amount($p['amount_minor'], $row->currency)], $transfers['missing']), 'sepa' => $row->currency === 'EUR'],
             // Attaching a receipt needs no invoicing module.
-            'can' => ['import' => $user->can('bank.import'), 'match' => $canMatch, 'payout' => $canPayout, 'receipts' => $user->can('bank.match')],
+            'can' => ['import' => $user->can('bank.import'), 'match' => $canMatch, 'payout' => $canPayout, 'supplier' => $suppliers !== null, 'receipts' => $user->can('bank.match')],
             'missing' => $missing,
         ]);
     }
@@ -317,6 +329,25 @@ class BankController extends Controller
         $row = BankTransaction::query()->findOrFail($transaction);
         $payouts->undo($row->id, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bank:toast.payout_undone')]);
+
+        return to_route('bank.accounts.show', $row->account_id);
+    }
+
+    public function paySupplier(Request $request, string $transaction, SupplierPayouts $payouts): RedirectResponse
+    {
+        $request->validate(['invoice_id' => ['required', 'string', 'size:26']]);
+        $row = BankTransaction::query()->findOrFail($transaction);
+        $payouts->confirm($row->id, $request->string('invoice_id')->toString(), $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bank:toast.supplier_paid')]);
+
+        return to_route('bank.accounts.show', $row->account_id);
+    }
+
+    public function undoSupplier(Request $request, string $transaction, SupplierPayouts $payouts): RedirectResponse
+    {
+        $row = BankTransaction::query()->findOrFail($transaction);
+        $payouts->undo($row->id, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bank:toast.supplier_undone')]);
 
         return to_route('bank.accounts.show', $row->account_id);
     }
