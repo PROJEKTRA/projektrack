@@ -23,6 +23,7 @@ const file = defineModel<File | null>({ required: true });
 const id = useId();
 const over = ref(false);
 
+// The value of the input is cleared before each choice: the same file, corrected, is a change again.
 function take(files: FileList | File[] | null | undefined): void {
     file.value = files?.[0] ?? null;
 }
@@ -52,6 +53,7 @@ function take(files: FileList | File[] | null | undefined): void {
                 :name="name"
                 :accept="accept"
                 class="sr-only"
+                @click="($event.target as HTMLInputElement).value = ''"
                 @change="take(($event.target as HTMLInputElement).files)"
             />
         </label>

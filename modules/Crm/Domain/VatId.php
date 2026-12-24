@@ -33,7 +33,7 @@ final class VatId
         return strtoupper((string) preg_replace('/[\s.\-]+/', '', $value));
     }
 
-    /** Countries without a known format accept letters and digits. */
+    /** Countries without a known format accept letters and digits, but no word without a digit. */
     public static function isValid(string $normalized, string $country): bool
     {
         if ($country === 'BA') {
@@ -42,6 +42,6 @@ final class VatId
         $prefix = $country === 'GR' ? 'EL' : $country;
         $pattern = self::PATTERNS[$prefix] ?? null;
 
-        return preg_match($pattern === null ? '/^[A-Z0-9]{4,20}\z/' : "/^{$prefix}{$pattern}\z/", $normalized) === 1;
+        return preg_match($pattern === null ? '/^(?=.*\d)[A-Z0-9]{4,20}\z/' : "/^{$prefix}{$pattern}\z/", $normalized) === 1;
     }
 }

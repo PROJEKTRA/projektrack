@@ -32,7 +32,7 @@ final class CompanyCsv
      */
     public static function read(string $content): array
     {
-        $refuse = fn (string $why, int $max = 0) => throw ValidationException::withMessages(['file' => __("crm:import.error.{$why}", ['max' => $max])]);
+        $refuse = fn (string $why, int $number = 0) => throw ValidationException::withMessages(['file' => __("crm:import.error.{$why}", ['max' => $number, 'line' => $number])]);
         if (str_contains($content, "\0")) {
             $refuse('not_csv');
         }
@@ -50,6 +50,11 @@ final class CompanyCsv
         // A small file of separators alone would take millions of cells and the memory with them.
         if (substr_count($content, $delimiter) > self::MAX_COLUMNS * self::MAX_ROWS) {
             $refuse('not_csv');
+        }
+        // A quote left open would take the rows after it into one cell without a word.
+        $line = self::openQuote($content, $delimiter);
+        if ($line !== null) {
+            $refuse('quote', $line);
         }
         $stream = fopen('php://temp', 'r+') ?: $refuse('not_csv');
         fwrite($stream, $content);
@@ -83,5 +88,30 @@ final class CompanyCsv
         }
 
         return ['columns' => $columns, 'rows' => $rows];
+    }
+
+    /** The line of the text with a quote that opens a cell and is not closed at the end of it; null when there is none. */
+    private static function openQuote(string $content, string $delimiter): ?int
+    {
+        $blank = $delimiter === "\t" ? ' ' : " \t";
+        $end = [$delimiter, "\r", "\n", ''];
+        for ($at = 0; ($open = strpos($content, '"', $at)) !== false; $at = $close + 1) {
+            $close = $open;
+            $before = rtrim(substr($content, $at, $open - $at), $blank);
+            // Only the first sign of a cell opens it: 5" is a plain text.
+            if ($before === '' ? $at > 0 && ! in_array($content[$at - 1], $end, true) : ! in_array($before[-1], $end, true)) {
+                continue;
+            }
+            do {
+                $close = strpos($content, '"', $close + 1);
+                $twice = $close !== false && ($content[$close + 1] ?? '') === '"';
+                $close = $twice ? $close + 1 : $close;
+            } while ($twice);
+            if ($close === false || ! in_array($content[$close + 1 + strspn($content, $blank, $close + 1)] ?? '', $end, true)) {
+                return substr_count($content, "\n", 0, $open) + 1;
+            }
+        }
+
+        return null;
     }
 }

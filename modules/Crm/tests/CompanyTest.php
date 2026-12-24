@@ -259,7 +259,7 @@ it('knows the formats of VAT IDs', function (string $country, string $value, boo
     expect(VatId::isValid(VatId::normalize($value), $country))->toBe($valid);
 })->with([
     ['DE', 'DE 123456789', true], ['DE', 'DE12345678', false], ['AT', 'ATU12345678', true], ['GR', 'EL123456789', true], ['GR', 'GR123456789', false],
-    ['NL', 'NL123456789B01', true], ['BA', '123456789012', true], ['BA', 'BA123', false], ['US', '12-3456789', true], ['DE', "DE123456789\n1", false],
+    ['NL', 'NL123456789B01', true], ['BA', '123456789012', true], ['BA', 'BA123', false], ['US', '12-3456789', true], ['RS', 'NEMA', false], ['DE', "DE123456789\n1", false],
 ]);
 
 it('checks the Leitweg-ID', function (string $value, bool $valid) {

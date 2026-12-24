@@ -100,7 +100,7 @@ it('creates only the valid new clients, as by hand, and the audit log says how m
     app()->forgetScopedInstances();
     $file = fn () => ciFile(
         CI_HEAD.';email;last_name',
-        'First d.o.o.;Ulica 1;Travnik;;236999999999;Office@First.test;',
+        'First d.o.o.;Ulica 1;Travnik;BA;236999999999;Office@First.test;',
         'Faulty;;Travnik;BA;;;',
         'Second GmbH;Teststr. 1;Stuttgart;DE;DE999999999;erika@second.test;Example',
         'first d.o.o.;Ulica 5;Zenica;BA;;;',
@@ -156,7 +156,7 @@ it('guesses no tax status of a foreign client without a VAT ID', function () {
     $result = ciCheck(ciFile(CI_HEAD, 'Abroad;Weg 1;Ort;DE;', 'Overseas;Road 1;Town;US;', 'With number;Weg 1;Beograd;RS;123456789'));
 
     expect($result)->toMatchArray(['new' => 1, 'failed' => 2])
-        ->and(array_column($result['items'], 'messages', 'row')[2])->toBe([__('crm:errors.tax_status_country')])
+        ->and(array_column($result['items'], 'messages', 'row')[2])->toBe([__('crm:import.error.tax_unknown')])
         ->and(array_column($result['items'], 'tax_status', 'row')[4])->toBe('non_eu_business');
 });
 
@@ -219,4 +219,97 @@ it('works over the API with the write scope', function () {
     $call(['crm:write'])->post('/api/v1/crm/companies/import', ['file' => $file()])->assertOk()->assertJson(['created' => 1, 'failed' => 1]);
     expect(Company::query()->sole()->name)->toBe('Good');
     $call(['crm:write'])->post('/api/v1/crm/companies/import', ['file' => ciFile(CI_HEAD)])->assertUnprocessable()->assertJsonValidationErrors('file');
+});
+
+it('commits 50 rows at a time, says how many were created when it stops, and goes on when the file is sent again', function () {
+    $file = fn () => ciFile(CI_HEAD, ...array_map(fn (int $i): string => "C{$i};A;B;BA;", range(1, 70)));
+    $broken = true;
+    Company::creating(function (Company $company) use (&$broken): void {
+        throw_if($broken && $company->name === 'C60', RuntimeException::class, 'Synthetic failure');
+    });
+
+    ciSend($file())->assertSessionHasErrors(['file' => __('crm:import.stopped', ['created' => 50])]);
+    $counts = fn (): array => AuditEntry::query()->where('action', 'crm.company.imported')->orderBy('seq')->pluck('context')->all();
+    expect(Company::query()->count())->toBe(50)->and($counts())->toBe(['{"count":50}']);
+
+    $broken = false;
+    ciSend($file())->assertSessionHasNoErrors();
+    expect(Company::query()->count())->toBe(70)
+        ->and(Company::query()->distinct()->count('name'))->toBe(70)
+        ->and($counts())->toBe(['{"count":50}', '{"count":20}']);
+});
+
+it('answers over the API what was created before the import stopped', function () {
+    $secret = app(ApiTokens::class)->create($this->controller, 't', ['crm:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    Company::creating(function (Company $company): void {
+        throw_if($company->name === 'C60', RuntimeException::class, 'Synthetic failure');
+    });
+
+    $this->withToken($secret)->withHeader('Accept', 'application/json')
+        ->post('/api/v1/crm/companies/import', ['file' => ciFile(CI_HEAD, ...array_map(fn (int $i): string => "C{$i};A;B;BA;", range(1, 70)))])
+        ->assertOk()->assertJson(['rows' => 70, 'created' => 50, 'new' => 50, 'stopped' => true]);
+});
+
+it('refuses contacts without the right before a row is created', function () {
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['crm.contacts.manage']);
+    $this->actingAs(ciUser('controller'));
+    $rows = array_map(fn (int $i): string => "C{$i};A;B;BA;;".($i === 60 ? 'a@example.test' : ''), range(1, 60));
+
+    ciSend(ciFile(CI_HEAD.';email', ...$rows), ['mapping' => ['name' => '0', 'line1' => '1', 'city' => '2', 'email' => '5']])->assertForbidden();
+    expect(Company::query()->count())->toBe(0);
+});
+
+it('takes no text that is no VAT ID for a business abroad', function (string $vatId, string $country, string $message) {
+    $result = ciCheck(ciFile(CI_HEAD, "Abroad;Weg 1;Ort;{$country};{$vatId}"));
+
+    expect($result)->toMatchArray(['new' => 0, 'failed' => 1])->and($result['items'][0]['messages'])->toBe([__($message)]);
+})->with([
+    'a dash' => ['-', 'RS', 'crm:import.error.tax_unknown'],
+    'a word for none' => ['NEMA', 'RS', 'crm:errors.vat_id_format'],
+    'a dash in the EU' => ['--', 'DE', 'crm:import.error.tax_unknown'],
+    'a word in the EU' => ['none', 'DE', 'crm:errors.vat_id_format'],
+]);
+
+it('refuses a file with a quote that is not closed and names the line', function (int $line, string ...$lines) {
+    ciSend(ciFile(CI_HEAD, ...$lines), ['preview' => '1'])->assertSessionHasErrors(['file' => __('crm:import.error.quote', ['line' => $line])]);
+})->with([
+    'to the end of the file' => [3, 'A;S;T;BA;', '"B;S;T;BA;', 'C;S;T;BA;', 'D;S;T;BA;'],
+    'to the next quote' => [2, '"A;S;T;BA;', '"B";S;T;BA;', 'C;S;T;BA;'],
+    'inside a quoted cell' => [2, '"Firm "X" d.o.o.";S;T;BA;', 'C;S;T;BA;'],
+]);
+
+it('reads quotes as a spreadsheet writes them', function () {
+    $result = ciCheck(ciFile(CI_HEAD, '"Firm ""X""" ;"Street 1', 'second line";T;BA;', 'Pipe 5" d.o.o.;S;T;BA;', '"";S;T;BA;', ' "B";S;T;BA;""'));
+
+    expect($result)->toMatchArray(['rows' => 4, 'new' => 3, 'failed' => 1])
+        ->and(array_column($result['items'], 'name', 'row'))->toEqualCanonicalizing([2 => 'Firm "X"', 3 => 'Pipe 5" d.o.o.', 4 => '', 5 => 'B']);
+});
+
+it('says how clients without a tax status were taken', function () {
+    $result = ciCheck(ciFile(CI_HEAD.';tax_status', 'Home;S;T;BA;;', 'Private;S;T;BA;;private', 'Germany;S;T;DE;DE999999999;', 'Serbia;S;T;RS;123456789;', 'Faulty;;T;BA;;'));
+
+    expect($result['tax_statuses'])->toBe(['domestic' => 1, 'private' => 1, 'eu_business' => 1, 'non_eu_business' => 1])
+        ->and($result['tax_assumed'])->toBe(3);
+});
+
+it('takes an empty cell of a country column for an error, not for the own country', function () {
+    $result = ciCheck(ciFile(CI_HEAD, 'A;S;T;;'));
+
+    expect($result)->toMatchArray(['new' => 0, 'failed' => 1])->and($result['items'][0]['messages'])->toHaveCount(1)
+        ->and(ciCheck(ciFile('name;line1;city', 'A;S;T'))['new'])->toBe(1);
+});
+
+it('gives a token without the read scope no number of a client that exists', function () {
+    ciSend(ciFile(CI_HEAD, 'Known;S;T;BA;'))->assertSessionHasNoErrors();
+    $message = function (array $scopes): array {
+        $secret = app(ApiTokens::class)->create($this->controller, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret)->withHeader('Accept', 'application/json')
+            ->post('/api/v1/crm/companies/import', ['file' => ciFile(CI_HEAD, 'Known;S;T;BA;'), 'preview' => '1'])->assertOk()->json('items.0.messages');
+    };
+
+    expect($message(['crm:write']))->toBe([__('crm:import.double.known')])
+        ->and($message(['crm:read', 'crm:write']))->toBe([__('crm:import.double.name', ['number' => 'C-00001'])]);
 });

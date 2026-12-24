@@ -15,9 +15,13 @@ import type { CompanyFormMeta } from '../types';
 
 /** What the server says about the file before anything of it is saved. */
 interface Check {
+    rows: number;
     new: number;
     double: number;
     failed: number;
+    /** New rows per tax status, and those whose status the file does not say. */
+    tax_statuses: Record<string, number>;
+    tax_assumed: number;
     columns: string[];
     mapping: Record<string, number>;
     items: {
@@ -108,7 +112,9 @@ function choose(field: string, column: string): void {
 
 /** First the check, then the import. The server reads and checks the file both times. */
 function send(): void {
-    if (!upload.file) {
+    const sent = upload.file;
+
+    if (!sent) {
         return;
     }
     const preview = !ready.value;
@@ -118,7 +124,16 @@ function send(): void {
         .post(CompanyImportController.store.url(), {
             preserveScroll: true,
             forceFormData: true,
+            onError: () => {
+                if (upload.file !== sent) {
+                    upload.clearErrors();
+                }
+            },
             onSuccess: async (page) => {
+                // Another file was chosen meanwhile: this answer is not about it.
+                if (upload.file !== sent) {
+                    return;
+                }
                 if (!preview) {
                     open.value = false;
 
@@ -225,6 +240,7 @@ function send(): void {
             <p role="status" class="font-medium">
                 {{
                     $t('crm:import.result', {
+                        rows: checked.rows,
                         new: checked.new,
                         double: checked.double,
                         failed: checked.failed,
@@ -236,6 +252,22 @@ function send(): void {
                 class="text-muted-foreground"
             >
                 {{ $t('crm:import.skipped') }}
+            </p>
+            <p v-if="checked.new > 0">
+                {{ $t('crm:import.tax_statuses') }}:
+                <template
+                    v-for="(count, status, i) in checked.tax_statuses"
+                    :key="status"
+                    >{{ i ? ' · ' : '' }}{{ $t(`crm:tax.${status}`) }}:
+                    {{ count }}</template
+                >
+            </p>
+            <p v-if="checked.tax_assumed > 0">
+                {{
+                    $t('crm:import.tax_assumed', {
+                        count: checked.tax_assumed,
+                    })
+                }}
             </p>
             <p v-if="cut" class="text-muted-foreground">
                 {{ $t('crm:import.shown') }}

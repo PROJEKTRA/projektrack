@@ -32,3 +32,27 @@ it('takes a file that is chosen or dropped and names it (S-1742)', async () => {
     expect(page.props('modelValue')).toBe(file);
     expect(page.text()).toContain('receipt.pdf');
 });
+
+it('takes the same file again after it was corrected (S-1753)', async () => {
+    const page = mount(FileDrop, {
+        props: {
+            modelValue: file,
+            name: 'f',
+            label: 'F',
+            help: '',
+            accept: '',
+        },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    const input = page.get('input[type="file"]');
+    // A browser fires no change when the value stays the same.
+    Object.defineProperty(input.element, 'value', {
+        value: 'C:\\fakepath\\clients.csv',
+        writable: true,
+    });
+
+    await input.trigger('click');
+
+    expect((input.element as HTMLInputElement).value).toBe('');
+    expect(page.emitted('update:modelValue')).toBeUndefined();
+});

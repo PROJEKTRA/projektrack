@@ -8,6 +8,7 @@
 namespace Modules\Crm\Http;
 
 use App\Audit\AuditLog;
+use App\Models\ApiToken;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\Settings;
@@ -21,15 +22,18 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyCsv;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\VatId;
+use Throwable;
 
 /**
  * Clients from a CSV file (S-1753). Each row is checked as the form checks it and created as the form
- * creates it. A row that is known already is left out, so a client that exists is never changed.
+ * creates it. A row that is known already is left out, so a client that exists is never changed, and a
+ * file that is sent again after a stop goes on where it stopped.
  *
  * @phpstan-import-type CompanyData from Companies
  *
- * @phpstan-type Item array{row: int, status: string, name: string, city: string, country_code: string, tax_status: string, messages: list<string>}
- * @phpstan-type Result array{rows: int, created: int, new: int, double: int, failed: int, columns: list<string>, mapping: array<string, int>, items: list<Item>}
+ * @phpstan-type Item array{row: int, status: string, name: string, city: string, country_code: string, tax_status: string, tax_assumed: bool, messages: list<string>}
+ * @phpstan-type Result array{rows: int, created: int, new: int, double: int, failed: int, stopped: bool, tax_statuses: array<string, int>, tax_assumed: int, columns: list<string>, mapping: array<string, int>, items: list<Item>}
+ * @phpstan-type Open array{columns: list<string>, rows: array<int, list<string>|null>, mapping: array<string, int>}
  */
 final class CompanyImport
 {
@@ -47,6 +51,9 @@ final class CompanyImport
     /** Rows shown of each kind; all of them are counted. */
     private const int SHOWN = 100;
 
+    /** Rows that are created under one lock: nobody else in the company waits for the whole file. */
+    private const int BATCH = 50;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly Settings $settings,
@@ -61,44 +68,99 @@ final class CompanyImport
      */
     public function check(string $content, ?array $mapping, User $user): array
     {
-        return $this->sort($content, $mapping, $user)['result'];
+        $file = $this->open($content, $mapping, $user);
+
+        return $this->result($file, $this->sort($file['rows'], $file['mapping'], $user)['items']);
     }
 
     /**
-     * Creates the valid new clients of the file and leaves out the others.
+     * Creates the valid new clients of the file and leaves out the others. What was created before an error stays.
      *
      * @param  array<string, int>|null  $mapping
      * @return Result
      */
     public function run(string $content, ?array $mapping, User $user): array
     {
-        return DB::transaction(function () use ($content, $mapping, $user): array {
-            // Before the rows are compared: nobody else adds a client meanwhile.
-            Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
-            ['result' => $result, 'new' => $new] = $this->sort($content, $mapping, $user);
-            foreach ($new as $data) {
-                $this->companies->create($data, $user);
-            }
-            $this->audit->record('crm.company.imported', null, ['count' => count($new)], $user);
+        $file = $this->open($content, $mapping, $user);
+        $items = [];
+        $created = 0;
+        foreach (array_chunk($file['rows'], self::BATCH, true) as $rows) {
+            try {
+                ['items' => $more, 'new' => $new] = DB::transaction(function () use ($rows, $file, $user): array {
+                    // Before the rows are compared: nobody else adds a client meanwhile.
+                    Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
+                    $sorted = $this->sort($rows, $file['mapping'], $user);
+                    foreach ($sorted['new'] as $data) {
+                        $this->companies->create($data, $user);
+                    }
+                    if ($sorted['new'] !== []) {
+                        $this->audit->record('crm.company.imported', null, ['count' => count($sorted['new'])], $user);
+                    }
 
-            return [...$result, 'created' => count($new)];
-        }, 3);
+                    return $sorted;
+                }, 3);
+            } catch (Throwable $e) {
+                if ($created === 0) {
+                    throw $e;
+                }
+                report($e);
+
+                return $this->result($file, $items, $created, true);
+            }
+            $items = [...$items, ...$more];
+            $created += count($new);
+        }
+
+        return $this->result($file, $items, $created);
     }
 
     /**
      * @param  array<string, int>|null  $mapping
-     * @return array{result: Result, new: list<CompanyData>}
+     * @return Open
      */
-    private function sort(string $content, ?array $mapping, User $user): array
+    private function open(string $content, ?array $mapping, User $user): array
     {
-        ['columns' => $columns, 'rows' => $rows] = CompanyCsv::read($content);
-        $mapping ??= $this->guess($columns, $user);
+        $file = CompanyCsv::read($content);
+        $mapping ??= $this->guess($file['columns'], $user);
+        // The form refuses it too, but only at the first row that has a contact.
+        abort_if(array_intersect_key($mapping, self::CONTACT) !== [] && ! $user->can('crm.contacts.manage'), 403);
+
+        return [...$file, 'mapping' => $mapping];
+    }
+
+    /**
+     * @param  Open  $file
+     * @param  list<Item>  $items
+     * @return Result
+     */
+    private function result(array $file, array $items, int $created = 0, bool $stopped = false): array
+    {
+        $of = fn (string $status): array => array_values(array_filter($items, fn (array $item): bool => $item['status'] === $status));
+        [$error, $double, $new] = [$of('error'), $of('double'), $of('new')];
+
+        return [
+            'rows' => count($file['rows']), 'created' => $created, 'new' => count($new), 'double' => count($double), 'failed' => count($error), 'stopped' => $stopped,
+            'tax_statuses' => array_count_values(array_column($new, 'tax_status')), 'tax_assumed' => count(array_filter(array_column($new, 'tax_assumed'))),
+            'columns' => array_map(fn (string $column): string => mb_substr($column, 0, 60), $file['columns']), 'mapping' => $file['mapping'],
+            'items' => [...array_slice($error, 0, self::SHOWN), ...array_slice($double, 0, self::SHOWN), ...array_slice($new, 0, self::SHOWN)],
+        ];
+    }
+
+    /**
+     * @param  array<int, list<string>|null>  $rows
+     * @param  array<string, int>  $mapping
+     * @return array{items: list<Item>, new: list<CompanyData>}
+     */
+    private function sort(array $rows, array $mapping, User $user): array
+    {
         $known = $this->known();
-        $items = ['error' => [], 'double' => [], 'new' => []];
-        $count = ['error' => 0, 'double' => 0, 'new' => 0];
+        // A token that may not read clients does not learn which one it met.
+        $named = ! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan('crm:read');
+        $items = [];
         $new = [];
         foreach ($rows as $number => $cells) {
             $input = $this->form($cells ?? [], $mapping);
+            $assumed = ($cells[$mapping['tax_status'] ?? -1] ?? '') === '';
             $name = self::text($input, 'name');
             // The keys by which a client is known: the name and the VAT ID.
             $keys = array_filter(['name' => self::same($name), 'vat_id' => VatId::normalize(self::text($input, 'tax.vat_id'))]);
@@ -111,7 +173,11 @@ final class CompanyImport
                 $holder = $known[$key][$value] ?? null;
                 if ($holder !== null) {
                     $status = 'double';
-                    $messages = [(string) (is_int($holder) ? __('crm:import.double.row', ['row' => $holder]) : __("crm:import.double.{$key}", ['number' => $holder]))];
+                    $messages = [(string) match (true) {
+                        is_int($holder) => __('crm:import.double.row', ['row' => $holder]),
+                        $named => __("crm:import.double.{$key}", ['number' => $holder]),
+                        default => __('crm:import.double.known'),
+                    }];
                     break;
                 }
             }
@@ -122,21 +188,24 @@ final class CompanyImport
                         $known[$key][$value] = $number;
                     }
                 } catch (ValidationException $e) {
-                    [$status, $messages] = ['error', array_values(array_unique(Lists::strings(Arr::flatten($e->errors()))))];
+                    $errors = $e->errors();
+                    // One column fills both countries.
+                    if (isset($errors['address.country_code'])) {
+                        unset($errors['tax.country_code']);
+                    }
+                    if ($assumed && isset($errors['tax.tax_status'])) {
+                        $errors['tax.tax_status'] = [__('crm:import.error.tax_unknown')];
+                    }
+                    [$status, $messages] = ['error', array_values(array_unique(Lists::strings(Arr::flatten($errors))))];
                 }
             }
-            if (++$count[$status] <= self::SHOWN) {
-                $items[$status][] = [
-                    'row' => $number, 'status' => $status, 'name' => mb_substr($name, 0, 191), 'city' => mb_substr(self::text($input, 'address.city'), 0, 120),
-                    'country_code' => mb_substr(self::text($input, 'address.country_code'), 0, 2), 'tax_status' => mb_substr(self::text($input, 'tax.tax_status'), 0, 32), 'messages' => $messages,
-                ];
-            }
+            $items[] = [
+                'row' => $number, 'status' => $status, 'name' => mb_substr($name, 0, 191), 'city' => mb_substr(self::text($input, 'address.city'), 0, 120),
+                'country_code' => mb_substr(self::text($input, 'address.country_code'), 0, 2), 'tax_status' => mb_substr(self::text($input, 'tax.tax_status'), 0, 32), 'tax_assumed' => $assumed, 'messages' => $messages,
+            ];
         }
 
-        return ['new' => $new, 'result' => [
-            'rows' => count($rows), 'created' => 0, 'new' => $count['new'], 'double' => $count['double'], 'failed' => $count['error'],
-            'columns' => array_map(fn (string $column): string => mb_substr($column, 0, 60), $columns), 'mapping' => $mapping, 'items' => [...$items['error'], ...$items['double'], ...$items['new']],
-        ]];
+        return ['items' => $items, 'new' => $new];
     }
 
     /**
@@ -153,11 +222,12 @@ final class CompanyImport
         foreach ($mapping as $field => $column) {
             $row[$field] = ($cells[$column] ?? '') === '' ? null : $cells[$column];
         }
-        $row['country_code'] = strtoupper($row['country_code'] ?? $home->country_code ?? '');
+        // An empty cell in a column of countries is a gap in the list; only a list without one is about the own country.
+        $row['country_code'] = array_key_exists('country_code', $mapping) ? ($row['country_code'] === null ? null : strtoupper($row['country_code'])) : $home->country_code;
         $row += ['name' => null, 'line1' => null, 'city' => null];
         // Only a VAT ID tells that a client abroad is a business. Nothing else about the tax is guessed.
         $row['tax_status'] ??= match (true) {
-            $row['country_code'] === $home->country_code || ($row['vat_id'] ?? null) === null => 'domestic',
+            $row['country_code'] === $home->country_code || VatId::normalize((string) ($row['vat_id'] ?? '')) === '' => 'domestic',
             in_array($row['country_code'], VatId::euCountries(), true) => 'eu_business',
             default => 'non_eu_business',
         };

@@ -83,6 +83,9 @@ async function answer(page: Page, more: object = {}) {
         .onSuccess({
             flash: {
                 companyImport: {
+                    rows: 3,
+                    tax_statuses: { domestic: 1 },
+                    tax_assumed: 1,
                     new: 1,
                     double: 1,
                     failed: 1,
@@ -147,7 +150,9 @@ it('checks the file, shows the rows with their reasons and then imports the new 
         'Bosna i Hercegovina',
         'crm:tax.domestic',
         'crm:import.skipped',
-        '{"new":1,"double":1,"failed":1}',
+        '{"rows":3,"new":1,"double":1,"failed":1}',
+        'crm:import.tax_assumed{"count":1}',
+        'crm:tax.domestic: 1',
     ]) {
         expect(text).toContain(part);
     }
@@ -211,4 +216,26 @@ it('imports nothing when no row is new, and offers contacts only to who may ente
     expect(save(page)).toBe('crm:import.check');
     expect(field(page, 'name')).toBeDefined();
     expect(field(page, 'email')).toBeUndefined();
+});
+
+it('ignores the answer about a file that was replaced meanwhile', async () => {
+    const page = mountDialog();
+    await choose(page, 'a.csv');
+    send(page);
+    await choose(page, 'b.csv');
+    await answer(page);
+
+    expect(page.find('[data-test="import-columns"]').exists()).toBe(false);
+    expect(save(page)).toBe('crm:import.check');
+    send(page);
+    expect(upload().sent).toMatchObject({ preview: true });
+    expect(upload().sent).not.toHaveProperty('mapping');
+
+    // Nor does an import that ends late close the dialog over the next file.
+    await answer(page);
+    send(page);
+    expect(upload().sent).toMatchObject({ preview: false });
+    await choose(page, 'c.csv');
+    await upload().post.mock.calls.at(-1)![1].onSuccess({ flash: {} });
+    expect(page.emitted('update:open')).toBeUndefined();
 });
