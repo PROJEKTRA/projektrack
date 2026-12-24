@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.19.0] „Behar“ - 2026-12-24
+
 ### Added
 
 - Tasks: after "@" in a comment or a description the people of the project are offered, so nobody has to know how a name is written (S-1755).
