@@ -43865,6 +43865,16 @@
                                                     },
                                                     "tile": {
                                                         "type": "boolean"
+                                                    },
+                                                    "look": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "How the task list looks and what its fields narrow it to, as in its address: view (board, calendar or timeline), columns (separated by commas), sort, dir and the filters of GET /tasks. Left out of a change, it stays as it is.",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
                                                     }
                                                 }
                                             }
@@ -43983,7 +43993,6 @@
                                 "type": "object",
                                 "required": [
                                     "name",
-                                    "pql",
                                     "shared"
                                 ],
                                 "properties": {
@@ -43991,10 +44000,24 @@
                                         "type": "string"
                                     },
                                     "pql": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "May be empty when \"look\" is given."
                                     },
                                     "shared": {
                                         "type": "boolean"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "How the task list looks and what its fields narrow it to, as in its address: view (board, calendar or timeline), columns (separated by commas), sort, dir and the filters of GET /tasks. Left out of a change, it stays as it is.",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
                                     }
                                 }
                             }
@@ -44100,7 +44123,6 @@
                                 "type": "object",
                                 "required": [
                                     "name",
-                                    "pql",
                                     "shared"
                                 ],
                                 "properties": {
@@ -44108,10 +44130,24 @@
                                         "type": "string"
                                     },
                                     "pql": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "May be empty when \"look\" is given."
                                     },
                                     "shared": {
                                         "type": "boolean"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "How the task list looks and what its fields narrow it to, as in its address: view (board, calendar or timeline), columns (separated by commas), sort, dir and the filters of GET /tasks. Left out of a change, it stays as it is.",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        }
                                     }
                                 }
                             }

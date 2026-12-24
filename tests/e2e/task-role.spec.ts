@@ -4,7 +4,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { E2E_ENV } from '../../playwright.config';
 import { lowControls, sideways, signIn } from './support';
 
@@ -49,6 +49,7 @@ const hit = (what: Locator): Promise<string> =>
     });
 
 test('time on a task is booked in the job role the person chooses (S-1750)', async ({
+    browser,
     page,
 }) => {
     test.slow();
@@ -161,4 +162,51 @@ test('time on a task is booked in the job role the person chooses (S-1750)', asy
     await expect(
         page.getByRole('listitem').filter({ hasText: `obuka ${stamp}` }),
     ).toContainText('0:30');
+
+    // S-1757: kept with its columns and sorting, and the same on another device.
+    const heads = (on: Page) =>
+        on.locator('thead [data-test^="sort-"]').allInnerTexts();
+    await page.goto('/tasks');
+    await page.getByTestId('columns').tap();
+    await page.getByTestId('column-priority').tap();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('sort-due_date').tap();
+    await expect(page).toHaveURL(/sort=due/);
+    const wanted = await heads(page);
+    await page.getByTestId('keep-filter').tap();
+    await dialog.locator('[name="name"]').fill(`Pogled ${stamp}`);
+    await page.screenshot({ path: `${SHOTS}/keep-filter-768.png` });
+    await page.getByTestId('dialog-save').tap();
+    await expect(dialog).toBeHidden();
+
+    const other = await browser.newContext({
+        viewport: { width: 1024, height: 768 },
+        hasTouch: true,
+        storageState: { ...(await page.context().storageState()), origins: [] },
+    });
+    const device = await other.newPage();
+    await device.goto('/tasks');
+    expect(await heads(device)).not.toEqual(wanted);
+    await device
+        .locator('[name="filter"]')
+        .selectOption({ label: `Pogled ${stamp}` });
+    await expect(device).toHaveURL(/kept=/);
+    expect(await heads(device)).toEqual(wanted);
+    await expect(
+        device.locator('th[aria-sort="ascending"]', {
+            has: device.getByTestId('sort-due_date'),
+        }),
+    ).toBeVisible();
+    await expect(device.getByTestId('keep-filter')).toHaveCount(0);
+
+    // Sorted another way it is offered as a change; the kept one stays as it was.
+    await device.getByTestId('sort-title').tap();
+    await expect(device.getByTestId('keep-filter')).toBeVisible();
+    await device.screenshot({ path: `${SHOTS}/kept-filter-1024.png` });
+    await device.goto('/tasks');
+    await device
+        .locator('[name="filter"]')
+        .selectOption({ label: `Pogled ${stamp}` });
+    await expect(device).toHaveURL(/sort=due/);
+    await other.close();
 });

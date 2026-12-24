@@ -151,7 +151,7 @@ Kliknite **Pretraga upitom** da tražite tačno ono što vam treba. Lista ispod 
 
 Riječi kao AND, IN i ORDER BY su engleske na svakom jeziku. Nazivi polja i vrijednosti važe na svakom jeziku koji vaša firma koristi. Nazivi s razmakom stoje u navodnicima.
 
-**Sačuvaj ovaj filter** čuva upit, za vas ili za sve u firmi. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
+**Sačuvaj ovaj filter** čuva šta lista prikazuje i kako: filtere ili upit, vrstu prikaza, kolone i sortiranje, za vas ili za sve u firmi. Na svakom uređaju se otvara isto. Ako poslije nešto promijenite, sačuvani filter ostaje kakav je bio dok njegov vlasnik ne izabere **Sačuvaj izmjene**; **Sačuvaj kao novi filter** pravi još jedan. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
 
 Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu, **x** označava zadatak, a **?** prikazuje sve tipke. Tamo ih možete i isključiti.
 

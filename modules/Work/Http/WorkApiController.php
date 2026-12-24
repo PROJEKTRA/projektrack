@@ -80,7 +80,9 @@ class WorkApiController extends Controller
         'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
 
-    private const array FILTER = ['type' => 'object', 'required' => ['name', 'pql', 'shared'], 'properties' => ['name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean']]];
+    private const array LOOK = ['type' => ['object', 'null'], 'description' => 'How the task list looks and what its fields narrow it to, as in its address: view (board, calendar or timeline), columns (separated by commas), sort, dir and the filters of GET /tasks. Left out of a change, it stays as it is.', 'additionalProperties' => self::TEXT];
+
+    private const array FILTER = ['type' => 'object', 'required' => ['name', 'shared'], 'properties' => ['name' => self::TEXT, 'pql' => [...self::NULLABLE, 'description' => 'May be empty when "look" is given.'], 'shared' => ['type' => 'boolean'], 'look' => self::LOOK]];
 
     private const array FIELD = ['type' => 'object', 'required' => ['name', 'kind', 'required', 'active'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => ['type' => 'string', 'enum' => CustomField::KINDS], 'required' => ['type' => 'boolean'], 'active' => ['type' => 'boolean'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name'], 'properties' => ['id' => self::NULLABLE, 'name' => self::TEXT, 'active' => ['type' => 'boolean']]]], 'project_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT], 'type_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT]]];
 
@@ -128,7 +130,7 @@ class WorkApiController extends Controller
         return response()->json(SearchController::many($request, $bulk, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Kept queries: the own ones and those others share.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean']]]]]], tag: 'work')]
+    #[ApiOperation(summary: 'Kept queries: the own ones and those others share.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean'], 'look' => self::LOOK]]]]], tag: 'work')]
     public function filters(Request $request, Filters $filters): JsonResponse
     {
         return response()->json(['data' => $filters->of($this->currentUser($request))]);

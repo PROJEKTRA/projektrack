@@ -142,21 +142,58 @@ const canCreate = computed(
     () => creatable.value.length > 0 || Boolean(props.newProject),
 );
 
+// An order the query gives comes first; without one the headers sort as they do for the fields.
+const ordered = computed(() => /\border\s+by\b/i.test(props.filters.pql ?? ''));
+
 // Either the fields or the query language narrows the list.
 const language = ref((props.filters.pql ?? '') !== '');
 const pql = ref(props.filters.pql ?? '');
 const selected = ref<string[]>([]);
 const changing = ref(false);
 const help = ref(false);
-const { hidden, show } = useListColumns();
+const { hidden: own, show: showOwn } = useListColumns();
+const COLUMNS = ['project', 'status', 'priority', 'assignee', 'due_date'];
 // A list of one project has no column for it.
-const hideable = computed(() => [
-    ...(props.project ? [] : ['project']),
-    'status',
-    'priority',
-    'assignee',
-    'due_date',
-]);
+const hideable = computed(() =>
+    COLUMNS.filter((c) => c !== 'project' || !props.project),
+);
+// The columns of a kept view are in the address; what the person chose for themselves stays aside.
+const columns = ref(props.filters.columns ?? '');
+const hidden = computed(() =>
+    columns.value === ''
+        ? own.value
+        : COLUMNS.filter((c) => !columns.value.split(',').includes(c)),
+);
+const shown = (gone: string[]) =>
+    ['title', ...COLUMNS.filter((c) => !gone.includes(c))].join(',');
+
+function show(column: string, on: boolean): void {
+    if (columns.value === '') {
+        showOwn(column, on);
+    } else {
+        const gone = hidden.value.filter((c) => c !== column);
+        columns.value = shown(on ? gone : [...gone, column]);
+        search();
+    }
+}
+
+/** What a kept view remembers, as the list shows it now. */
+const picture = computed(() => ({
+    ...Object.fromEntries(
+        Object.entries(props.filters).filter(
+            ([k]) => !['pql', 'kept', 'columns', 'view'].includes(k),
+        ),
+    ),
+    ...(props.view === ''
+        ? { columns: shown(hidden.value) }
+        : { view: props.view }),
+}));
+const plain = computed(
+    () =>
+        !props.filters.pql &&
+        hidden.value.length === 0 &&
+        Object.keys(picture.value).join() === 'columns',
+);
 
 // Only what is on the page can be chosen.
 watch(
@@ -229,12 +266,16 @@ function plan(item: PlanItem, start: string | null, end: string | null): void {
 
 function query(page = 1): Record<string, string> {
     const given = Object.entries(
-        language.value ? { pql: pql.value.trim() } : filter,
+        language.value
+            ? { pql: pql.value.trim(), sort: filter.sort, dir: filter.dir }
+            : filter,
     ).filter(([, v]) => v !== '');
 
     return {
         ...Object.fromEntries(given),
         ...(view.value === '' ? {} : { view: view.value }),
+        ...(columns.value === '' ? {} : { columns: columns.value }),
+        ...(props.filters.kept ? { kept: props.filters.kept } : {}),
         ...(view.value === 'calendar' ? { month: month.value } : {}),
         ...(page > 1 ? { page: String(page) } : {}),
     };
@@ -304,10 +345,20 @@ function change(to: boolean): void {
     }
 }
 
-function openKept(text: string): void {
-    pql.value = text;
-    language.value = true;
-    search();
+/** The page starts anew with what was kept; one kept before S-1757 leaves the view as it is. */
+function openKept(kept: Kept | null): void {
+    router.get(
+        IssueController.index.url(),
+        kept
+            ? {
+                  ...(kept.pql === '' ? {} : { pql: kept.pql }),
+                  ...(kept.look ??
+                      (view.value === '' ? {} : { view: view.value })),
+                  kept: kept.id,
+              }
+            : {},
+        { preserveScroll: true },
+    );
 }
 
 // The task chosen in the list, shown at once while the server sends the rest.
@@ -494,7 +545,10 @@ const named = (list: Named[]) =>
         >
             <FilterBar
                 :filters="kept"
-                :query="language ? (filters.pql ?? '') : ''"
+                :query="filters.pql ?? ''"
+                :look="picture"
+                :plain="plain"
+                :opened="filters.kept"
                 @open="openKept"
             />
             <Button
@@ -886,7 +940,7 @@ const named = (list: Named[]) =>
             :project="!project"
             :editable="editable"
             :selectable="bulk"
-            :sortable="!language"
+            :sortable="!ordered"
             :hidden="hidden"
             :sort="filter.sort"
             :dir="filter.dir"

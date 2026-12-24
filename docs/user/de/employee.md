@@ -152,7 +152,7 @@ Klicken Sie auf **Mit einer Abfrage suchen**, um genau das zu finden, was Sie br
 
 Wörter wie AND, IN und ORDER BY sind in jeder Sprache englisch. Namen von Feldern und Werten gelten in jeder Sprache, die Ihre Firma verwendet. Namen mit Leerzeichen stehen in Anführungszeichen.
 
-**Diesen Filter speichern** behält die Abfrage, für Sie oder für alle in der Firma. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
+**Diesen Filter speichern** behält, was die Liste zeigt und wie: die Filter oder die Abfrage, die Art der Ansicht, die Spalten und die Sortierung, für Sie oder für alle in der Firma. Er öffnet sich auf jedem Gerät gleich. Ändern Sie danach etwas, bleibt der gespeicherte Filter, wie er war, bis sein Besitzer **Änderungen speichern** wählt; **Als neuen Filter speichern** legt einen weiteren an. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
 
 Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** gehen durch die Liste, **x** wählt einen Vorgang aus und **?** zeigt alle Tasten. Dort lassen sie sich auch ausschalten.
 

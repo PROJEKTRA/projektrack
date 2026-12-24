@@ -133,6 +133,8 @@ export type Details = Row & {
 /** A query somebody keeps. */
 export type Kept = Named & {
     pql: string;
+    /** Parts of the address of the list (S-1757); null for one kept before. */
+    look: Record<string, string> | null;
     shared: boolean;
     own: boolean;
     tile: boolean;

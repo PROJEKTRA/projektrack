@@ -151,7 +151,7 @@ Click **Search with a query** to ask for exactly what you need. The list below t
 
 Words such as AND, IN and ORDER BY are English in every language. Names of fields and values work in each language your company uses. Names with spaces stand in quotes.
 
-**Keep this filter** saves the query, for you or for everybody in the company. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
+**Keep this filter** saves what the list shows and how: the filters or the query, the kind of view, the columns and the sorting, for you or for everybody in the company. It opens the same on every device. If you change something afterwards, the saved filter stays as it was until its owner chooses **Save changes**; **Keep as a new filter** makes another one. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
 
 Keys: **/** goes to the search, **c** creates a task, **j** and **k** move through the list, **x** selects a task and **?** shows all keys. There you can also switch them off.
 

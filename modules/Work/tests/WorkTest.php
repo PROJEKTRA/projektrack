@@ -624,6 +624,41 @@ it('keeps filters and shows them on the dashboard', function () {
     expect(app(Filters::class)->cards($this->stranger))->toBe([]);
 });
 
+it('keeps how the list looks with a filter, and counts its fields on the dashboard (S-1757)', function () {
+    workIssue('One', ['priority' => 'high', 'assignee_id' => $this->member->id]);
+    workIssue('Two', ['priority' => 'high']);
+    $look = ['view' => 'board', 'columns' => 'title,status', 'sort' => 'due', 'dir' => 'desc', 'priority' => 'high', 'assignee' => 'me'];
+    // Without a query, and without what is no part of a list.
+    $this->actingAs($this->lead)->post('/tasks/filters', ['name' => 'Monday', 'pql' => '', 'shared' => true, 'look' => [...$look, 'page' => '3', 'task' => 'x', 'q' => ' ']])->assertSessionHasNoErrors();
+    $view = WorkFilter::query()->sole();
+    expect($view->look)->toEqual($look)->and($view->query)->toBe('');
+    $this->post('/tasks/filters', ['name' => 'Nothing', 'pql' => '', 'shared' => true, 'look' => ['page' => '3']])->assertSessionHasErrors('pql');
+    $this->post('/tasks/filters', ['name' => 'Wrong', 'pql' => '', 'shared' => true, 'look' => ['sort' => ['due']]])->assertSessionHasErrors('look.sort');
+    $this->post('/tasks/filters', ['name' => 'Wrong', 'pql' => '', 'shared' => true, 'look' => ['view' => 'x']])->assertSessionHasErrors('look.view');
+
+    // A colleague opens it with the same look; "me" is whoever looks.
+    $this->actingAs($this->member)->get('/tasks?'.http_build_query([...$look, 'kept' => $view->id]))
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('view', 'board')->where('total', 1)->where('filters.columns', 'title,status')->where('filters.kept', $view->id)->where('kept.0.look.sort', 'due'));
+    $this->put("/tasks/filters/{$view->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    $card = app(Filters::class)->cards($this->member)[0];
+    parse_str((string) parse_url($card['href'], PHP_URL_QUERY), $address);
+    expect($card['value'])->toBe('1')->and($address)->toEqual([...$look, 'kept' => $view->id]);
+    // And cannot change it.
+    $this->put("/tasks/filters/{$view->id}", ['name' => 'Monday', 'pql' => '', 'shared' => true, 'look' => ['sort' => 'title']])->assertNotFound();
+    expect($view->refresh()->look)->toEqual($look);
+});
+
+it('leaves how a filter looks when the API changes only its name, and opens earlier filters as before (S-1757)', function () {
+    $view = app(Filters::class)->save(null, 'Late', 'priority = high', ['sort' => 'due'], false, $this->lead);
+    $old = WorkFilter::query()->create(['owner_id' => $this->lead->id, 'name' => 'Old', 'query' => 'priority = low', 'shared' => false]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
+    $this->putJson("/api/v1/tasks/filters/{$view->id}", ['name' => 'Later', 'pql' => 'priority = high', 'shared' => false])->assertOk();
+    expect($view->refresh()->only(['name', 'look']))->toEqual(['name' => 'Later', 'look' => ['sort' => 'due']]);
+    $rows = collect($this->getJson('/api/v1/tasks/filters')->assertOk()->json('data'))->keyBy('name');
+    expect($rows['Later']['look'])->toBe(['sort' => 'due'])->and($rows['Old']['look'])->toBeNull()->and($rows['Old']['pql'])->toBe($old->query);
+});
+
 it('changes many tasks at once', function () {
     $one = workIssue('One', ['due_date' => '2026-12-01', 'start_date' => '2026-12-01']);
     $two = workIssue('Two', ['start_date' => '2026-12-20']);

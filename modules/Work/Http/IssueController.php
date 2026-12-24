@@ -57,7 +57,7 @@ class IssueController extends Controller
 
     private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc'], 'project' => ['project_id', 'asc']];
 
-    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'reporter'];
+    public const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'reporter'];
 
     public function index(Request $request, Access $access, IssueReader $reader, Filters $filters): Response
     {
@@ -87,7 +87,7 @@ class IssueController extends Controller
             'view' => $over, 'month' => $month, 'today' => $today,
             'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
-            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'dir', 'pql']), is_string(...)),
+            'filters' => (object) array_filter($request->only([...self::FILTERS, ...Filters::LOOK, 'pql', 'kept']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
             'opened' => $this->opened($request, $access, $reader, $user),

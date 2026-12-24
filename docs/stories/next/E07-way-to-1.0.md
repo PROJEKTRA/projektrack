@@ -106,7 +106,7 @@ Time logic: tests first, review by finance and QA.
 
 ## S-1757 A saved filter keeps how the list looks
 
-Status 24.12.2026: written.
+Status 24.12.2026: built. The list groups by what it is sorted by, so the grouping is kept with the sorting.
 
 Persona: a project lead who looks at the same tasks in the same way every Monday.
 
@@ -121,7 +121,7 @@ Scenario: Opening a saved view
   Then I see the same view, columns and sorting
 
 Scenario: Shared with the team
-  Given I shared it with the project
+  Given I shared it with everybody in the company
   When a colleague opens it and changes the sorting
   Then the colleague sees the change, and my saved view stays as it was
 
