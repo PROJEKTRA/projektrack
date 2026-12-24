@@ -6,6 +6,14 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Release process: a finished release can be skipped for the live server. The next one names what it carries, tests all of it and updates from the live version, or it is not built (S-1747).
+
+### Fixed
+
+- A search, the help, the texts of a page or an export of the audit log that is answered late no longer signs a person out who confirmed their identity meanwhile (BL-168).
+
 ## [0.17.0] „Stećak“ - 2026-12-24
 
 ### Added

@@ -76,6 +76,19 @@ The workflow refuses a tag that is not a version, a commit that is not on `main`
 
 GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with write access can push to `main`, set tags and start builds. What protects existing instances is the key together with the review: nobody can give them an update they accept without a maintainer signing it.
 
+## Skipping a release
+
+A finished release need not go live. It stays in Git as finished, on a branch `release-X.Y`, and the next release that goes live carries its changes; several in a row can be skipped. The owner decides which one goes live.
+
+The next release then answers for all of it. In its QA report (`docs/qa/X.Y.md`):
+
+1. `Live version:` names the version the production server runs now, `Skipped releases:` those finished since then that never went live, or `none`.
+2. One row `Functions of X.Y` for each skipped release: its release notes gone through point by point on the commit to be released, with the result `passed`.
+3. The update test of the CI (`UPGRADE_FROM` in `.github/workflows/ci.yml`) starts from the live version.
+4. The upgrade notes of the skipped releases in `CHANGELOG.md` apply too: read them before the update.
+
+The release workflow runs `.github/scripts/check-skipped.sh X.Y` and builds nothing when one of the first three does not hold. The page About shows the notes of every release, also of a skipped one.
+
 ## Tests before production
 
 Every major release has a QA report, `docs/qa/X.Y.md` (`docs/qa/TEMPLATE.md`): test, record the findings, repair each with a test, retest. The release workflow refuses X.Y.0 without `Decision: approved` in it.
