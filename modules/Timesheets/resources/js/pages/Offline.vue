@@ -23,11 +23,13 @@ import {
     waiting,
 } from '@/lib/offline';
 import OfflineTime from '../components/OfflineTime.vue';
+import { booked } from '../rows';
 
 /*
  * PRD-TIME-04: time on the way, without a network. This page is kept on the
  * device once the person switched it on there.
  */
+/** A package stands once, or once for each job of the person: the value is a row of the timesheet. */
 const props = defineProps<{ packages: { value: string; text: string }[] }>();
 
 defineOptions({
@@ -132,7 +134,7 @@ function add(): void {
     }
 
     capture({
-        work_package_id: pack.value,
+        ...booked(pack.value),
         name: props.packages.find((p) => p.value === pack.value)?.text ?? '',
         date: date.value,
         minutes,

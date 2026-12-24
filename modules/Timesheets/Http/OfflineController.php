@@ -33,7 +33,7 @@ class OfflineController extends Controller
         $user = $this->currentUser($request);
 
         return Inertia::render('Timesheets::Offline', [
-            'packages' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['project']}: {$p['code']} {$p['name']}"], $projects->bookable($user->id, now($user->timezone ?? $tenant->current()->timezone)->toDateString())),
+            'packages' => TimesheetController::choices($user->id, $projects->bookable($user->id, now($user->timezone ?? $tenant->current()->timezone)->toDateString())),
         ]);
     }
 
@@ -72,7 +72,7 @@ class OfflineController extends Controller
             if (CapturedTime::query()->where('user_id', $user->id)->where('key', $key)->exists()) {
                 return;
             }
-            $timesheets->addTo($user, $cell['workPackageId'], $cell['date'], $cell['minutes'], $cell['description'], $cell['jobRoleId']);
+            $timesheets->addTo($user, $cell['workPackageId'], $cell['date'], $cell['minutes'], $cell['description'], $cell['jobRoleId'], entered: true);
             CapturedTime::query()->create(['user_id' => $user->id, 'key' => $key, 'created_at' => now()]);
         }, 3);
     }

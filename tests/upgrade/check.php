@@ -109,6 +109,7 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     // add_job_role_to_time: the column exists and is empty on time booked before.
     check('time entries and timers: job_role_id exists and is empty on earlier rows', Schema::hasColumn('time_entries', 'job_role_id') && Schema::hasColumn('timers', 'job_role_id')
         && ! DB::table('time_entries')->whereNotNull('job_role_id')->exists() && ! DB::table('timers')->whereNotNull('job_role_id')->exists());
+    check('recurring bookings: job_role_id exists and is empty on earlier rows', Schema::hasColumn('recurring_bookings', 'job_role_id') && ! DB::table('recurring_bookings')->whereNotNull('job_role_id')->exists());
     $worker = User::query()->where('email', 'upgrade-worker@example.test')->firstOrFail();
     $entries = DB::table('time_entries')->where('user_id', $worker->id);
     check('time on two work packages and a draft survived', (clone $entries)->count() === 3 && (clone $entries)->distinct()->count('work_package_id') === 2 && (clone $entries)->where('status', 'draft')->count() === 1 && (int) (clone $entries)->where('status', 'approved')->sum('duration_minutes') === 150);

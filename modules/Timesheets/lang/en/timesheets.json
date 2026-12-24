@@ -171,6 +171,8 @@
     "recurring.no_proposals": "Nothing to confirm.",
     "recurring.proposals": "To confirm",
     "recurring.remove": "Delete",
+    "recurring.role_gone": "Your job role {role} in this project was taken away. This booking books nothing: delete it and make a new one with another role.",
+    "recurring.role_off": "Job roles are switched off at the moment, so this booking for {role} waits. It books again when they are switched on.",
     "recurring.rules": "My recurring bookings",
     "recurring.save": "Save",
     "recurring.title": "Recurring bookings",

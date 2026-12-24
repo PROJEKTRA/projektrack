@@ -15,14 +15,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DaysOff;
 
 /**
  * Recurring bookings of a person (PRD-TIME-07), for example a quarter of an
  * hour every working day. The days are proposed; only a yes books them.
  *
- * @phpstan-type RuleData array{work_package_id: string, days: list<int>, minutes: int, description: string|null, valid_from: string, valid_to: string|null}
- * @phpstan-type Proposal array{rule_id: string, date: string, work_package_id: string, package: string, project: string, minutes: int, description: string|null}
+ * @phpstan-type RuleData array{work_package_id: string, job_role_id?: string|null, days: list<int>, minutes: int, description: string|null, valid_from: string, valid_to: string|null}
+ * @phpstan-type Proposal array{rule_id: string, date: string, work_package_id: string, job_role_id: string|null, role: string|null, role_gone: bool, role_off: bool, package: string, project: string, minutes: int, description: string|null}
  */
 final class RecurringBookings
 {
@@ -38,6 +39,7 @@ final class RecurringBookings
         private readonly TenantContext $tenant,
         private readonly Settings $settings,
         private readonly Formats $formats,
+        private readonly BookingRoles $roles,
     ) {}
 
     public function today(User $user): string
@@ -62,6 +64,10 @@ final class RecurringBookings
             if (! $this->projects->mayBook($user->id, $data['work_package_id'], max($data['valid_from'], $this->today($user)))) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
+            $role = $data['job_role_id'] ?? null;
+            if ($role !== null && ! in_array($role, $this->held($user->id, $this->projects->workPackages([$data['work_package_id']])[$data['work_package_id']]['project_id'] ?? ''), true)) {
+                throw ValidationException::withMessages(['job_role_id' => __('timesheets:errors.job_role')]);
+            }
             // Otherwise no proposal of it could ever be booked.
             $from = $this->settings->get('timesheets.description_from_minutes');
             if (is_int($from) && $from > 0 && $data['minutes'] >= $from && trim((string) $data['description']) === '') {
@@ -69,8 +75,40 @@ final class RecurringBookings
             }
             $weekdays = array_reduce(array_unique($data['days']), fn (int $bits, int $day): int => $bits | (1 << ($day - 1)), 0);
 
-            return RecurringBooking::query()->create(['user_id' => $user->id, 'work_package_id' => $data['work_package_id'], 'weekdays' => $weekdays, 'minutes' => $data['minutes'], 'description' => $data['description'], 'valid_from' => $data['valid_from'], 'valid_to' => $data['valid_to']]);
+            return RecurringBooking::query()->create(['user_id' => $user->id, 'work_package_id' => $data['work_package_id'], 'job_role_id' => $role, 'weekdays' => $weekdays, 'minutes' => $data['minutes'], 'description' => $data['description'], 'valid_from' => $data['valid_from'], 'valid_to' => $data['valid_to']]);
         }, 3);
+    }
+
+    /** @return list<string> the jobs the person has in the project now */
+    private function held(string $userId, string $projectId): array
+    {
+        return array_column($this->roles->of($userId, $projectId), 'id');
+    }
+
+    /**
+     * The job of each rule that has one, and whether the person lost it: then its time is
+     * refused until the rule is made again with another job (S-1750). While the module of the jobs is
+     * switched off (role_off) it is refused too, but nothing is lost: it books again afterwards.
+     *
+     * @param  list<RecurringBooking>  $rules
+     * @return array<string, array{role: string, role_gone: bool, role_off: bool}> rule id => job
+     */
+    public function jobs(array $rules): array
+    {
+        $with = array_filter($rules, fn (RecurringBooking $r): bool => $r->job_role_id !== null);
+        if ($with === []) {
+            return [];
+        }
+        $names = $this->roles->names(array_map(fn (RecurringBooking $r): ?string => $r->job_role_id, $with));
+        $packages = $this->projects->workPackages(array_values(array_unique(array_map(fn (RecurringBooking $r): string => $r->work_package_id, $with))));
+        $held = $jobs = [];
+        foreach ($with as $rule) {
+            $project = $packages[$rule->work_package_id]['project_id'] ?? '';
+            $held[$project] ??= $this->held($rule->user_id, $project);
+            $jobs[$rule->id] = ['role' => $names[(string) $rule->job_role_id] ?? '', 'role_gone' => ! in_array($rule->job_role_id, $held[$project], true), 'role_off' => ! $this->roles->enabled()];
+        }
+
+        return $jobs;
     }
 
     /** Time that was booked stays. */
@@ -99,6 +137,7 @@ final class RecurringBookings
             $answered[$answer->recurring_booking_id.$answer->work_date->toDateString()] = true;
         }
         $off = $this->daysOff->between($user->id, $from, $today);
+        $jobs = $this->jobs($rules);
         $result = [];
         for ($day = CarbonImmutable::parse($from, 'UTC'); ($date = $day->toDateString()) <= $today; $day = $day->addDay()) {
             $due = array_filter($rules, fn (RecurringBooking $r): bool => in_array($day->dayOfWeekIso, $r->days(), true) && $r->valid_from->toDateString() <= $date && ($r->valid_to === null || $r->valid_to->toDateString() >= $date) && ! isset($answered[$r->id.$date]));
@@ -109,7 +148,7 @@ final class RecurringBookings
             foreach ($due as $rule) {
                 $package = $packages[$rule->work_package_id] ?? null;
                 if ($package !== null) {
-                    $result[] = ['rule_id' => $rule->id, 'date' => $date, 'work_package_id' => $rule->work_package_id, 'package' => trim("{$package['code']} {$package['name']}"), 'project' => $package['project'], 'minutes' => $rule->minutes, 'description' => $rule->description];
+                    $result[] = ['rule_id' => $rule->id, 'date' => $date, 'work_package_id' => $rule->work_package_id, 'job_role_id' => $rule->job_role_id, 'role' => $jobs[$rule->id]['role'] ?? null, 'role_gone' => $jobs[$rule->id]['role_gone'] ?? false, 'role_off' => $jobs[$rule->id]['role_off'] ?? false, 'package' => trim("{$package['code']} {$package['name']}"), 'project' => $package['project'], 'minutes' => $rule->minutes, 'description' => $rule->description];
                 }
             }
         }
@@ -142,7 +181,7 @@ final class RecurringBookings
                 unset($open[$key]);
                 if ($book) {
                     try {
-                        $this->timesheets->addTo($user, $proposal['work_package_id'], $proposal['date'], $proposal['minutes'], $proposal['description']);
+                        $this->timesheets->addTo($user, $proposal['work_package_id'], $proposal['date'], $proposal['minutes'], $proposal['description'], $proposal['job_role_id']);
                     } catch (ValidationException $e) {
                         // Which one, so the person can leave it out.
                         throw ValidationException::withMessages(['items' => "{$this->formats->for($user)->day($proposal['date'])}, {$proposal['package']}: {$e->getMessage()}"]);

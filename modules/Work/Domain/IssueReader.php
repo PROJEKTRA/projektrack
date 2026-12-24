@@ -310,15 +310,16 @@ final class IssueReader
         return ($this->keys[$issue->project_id] ??= $this->issues->project($issue->project_id)->key)."-{$issue->no}";
     }
 
-    /** @return array{minutes: int, book: bool, today: string, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
+    /** @return array{minutes: int, book: bool, today: string, roles: list<array{id: string, name: string}>, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
     private function time(Issue $issue, User $user): array
     {
         $all = $this->access->may($user, 'timesheets.approve', $issue->project_id);
         $rows = IssueTime::query()->where('issue_id', $issue->id)->when(! $all, fn (Builder $q) => $q->where('user_id', $user->id))->orderByDesc('work_date')->orderByDesc('id')->limit(200)->get();
         $names = $this->names($rows->pluck('user_id')->all());
+        $package = $this->times->package($issue);
 
         return [
-            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $this->times->package($issue) !== null, 'today' => $this->times->today($user),
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user),
             'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
         ];
     }

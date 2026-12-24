@@ -51,10 +51,12 @@ final class Timesheets implements TimeBooking
      * Set the time of one cell of the timesheet: a user, a work package, a day.
      * Zero minutes empty it. What is submitted or approved stays untouched.
      * A person with several jobs in the project has a cell for each (BL-113).
+     *
+     * @param  bool  $entered  the time was written down on the day and is sent now: the job of that day counts
      */
-    public function book(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $adding = false): ?TimeEntry
+    public function book(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $adding = false, bool $entered = false): ?TimeEntry
     {
-        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId, $adding): ?TimeEntry {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId, $adding, $entered): ?TimeEntry {
             // Two requests for one user wait for each other.
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->ensureOpen($date);
@@ -84,7 +86,8 @@ final class Timesheets implements TimeBooking
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
             // A job the person has, or had when this time was first booked.
-            if ($role !== null && ! in_array($role, $held, true) && ($entry?->job_role_id !== $role || $minutes > $entry->duration_minutes)) {
+            if ($role !== null && ! in_array($role, $held, true) && ($entry?->job_role_id !== $role || $minutes > $entry->duration_minutes)
+                && ! ($entered && in_array($role, $this->roles->heldOn($user->id, $packages[$workPackageId]['project_id'], $date), true))) {
                 throw ValidationException::withMessages(['job_role_id' => __('timesheets:errors.job_role')]);
             }
             // An approved absence of the whole day (S-0998); less than before is always taken.
@@ -126,10 +129,10 @@ final class Timesheets implements TimeBooking
         return $this->daysOff->between($user->id, $date, $date)[$date]['away'] ?? false;
     }
 
-    /** Add to the draft of a cell, for example what a timer measured. */
-    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): ?TimeEntry
+    /** Add to the draft of a cell, for example what a timer measured or a device kept without a network ($entered). */
+    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $entered = false): ?TimeEntry
     {
-        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId): ?TimeEntry {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId, $entered): ?TimeEntry {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
@@ -142,13 +145,26 @@ final class Timesheets implements TimeBooking
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
             }
 
-            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId, adding: true);
+            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId, adding: true, entered: $entered);
         }, 3);
     }
 
-    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description): string
+    public function jobs(User $user, string $workPackageId): array
     {
-        return $this->addTo($user, $workPackageId, $date, $minutes, $description)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
+        $project = $this->projects->workPackages([$workPackageId])[$workPackageId]['project_id'] ?? '';
+        $jobs = $this->roles->of($user->id, $project);
+        if (count($jobs) < 2) {
+            return [];
+        }
+        $first = $this->jobOf($user->id, $project, null, $workPackageId)[0];
+        usort($jobs, fn (array $a, array $b): int => ($b['id'] === $first) <=> ($a['id'] === $first));
+
+        return $jobs;
+    }
+
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): string
+    {
+        return $this->addTo($user, $workPackageId, $date, $minutes, $description, $jobRoleId)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
     }
 
     public function take(User $user, string $entryId, int $minutes): void

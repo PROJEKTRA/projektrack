@@ -316,9 +316,10 @@ class IssueController extends Controller
     public static function time(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): IssueTime
     {
         $model = $access->issue($issue, $user);
-        $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'minutes' => ['required', 'integer', 'min:1', 'max:1500'], 'note' => ['nullable', 'string', 'max:500']]);
+        $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'minutes' => ['required', 'integer', 'min:1', 'max:1500'], 'note' => ['nullable', 'string', 'max:500'], 'job_role_id' => ['nullable', 'ulid']]);
 
-        return $times->book($model, $reader->key($model), $request->string('date')->toString(), $request->integer('minutes'), $request->filled('note') ? $request->string('note')->trim()->toString() : null, $user);
+        return $times->book($model, $reader->key($model), $request->string('date')->toString(), $request->integer('minutes'), $request->filled('note') ? $request->string('note')->trim()->toString() : null, $user,
+            $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
     }
 
     /**

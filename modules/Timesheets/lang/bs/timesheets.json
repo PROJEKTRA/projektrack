@@ -171,6 +171,8 @@
     "recurring.no_proposals": "Nema ništa za potvrdu.",
     "recurring.proposals": "Za potvrdu",
     "recurring.remove": "Obriši",
+    "recurring.role_gone": "Vaša radna uloga {role} u ovom projektu je uklonjena. Ovo ponavljajuće knjiženje ništa ne knjiži: obrišite ga i napravite novo s drugom ulogom.",
+    "recurring.role_off": "Radne uloge su trenutno isključene, pa ovo knjiženje za ulogu {role} čeka. Ponovo knjiži kad se uključe.",
     "recurring.rules": "Moja ponavljajuća knjiženja",
     "recurring.save": "Sačuvaj",
     "recurring.title": "Ponavljajuća knjiženja",

@@ -24,4 +24,14 @@ interface BookingRoles
      * @return array<string, string> id => name
      */
     public function names(array $ids): array;
+
+    /** Whether jobs can be chosen at all now: false while their module is switched off. */
+    public function enabled(): bool;
+
+    /**
+     * The jobs the person had there on a day, also those taken away since.
+     *
+     * @return list<string>
+     */
+    public function heldOn(string $userId, string $projectId, string $date): array;
 }

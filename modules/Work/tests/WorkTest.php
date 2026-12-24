@@ -23,6 +23,9 @@ use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackageRole;
+use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Access;
@@ -330,6 +333,60 @@ it('books time on a task into the timesheet', function () {
     // Emptied in the timesheet, it is gone from the task as well.
     app(Timesheets::class)->book($this->member, $package->id, '2026-12-01', 0, null);
     expect(IssueTime::query()->count())->toBe(0);
+});
+
+it('books time on a task in the role the person chose (S-1750)', function () {
+    app(TenantModules::class)->enable('timesheets');
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $task = workIssue('Work', ['work_package_id' => $package->id]);
+    $roles = array_map(fn (string $name): JobRole => JobRole::query()->create(['name' => $name]), ['Lead', 'Developer', 'Tester']);
+    [$lead, $developer, $tester] = $roles;
+    $hold = fn (JobRole $role) => ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->member->id, 'job_role_id' => $role->id]);
+    $shown = fn (): array => $this->actingAs($this->member)->get("/tasks/{$task->id}")->assertOk()->inertiaProps('issue.time.roles');
+    $time = ['date' => '2026-12-01', 'minutes' => 60];
+
+    // One role: nothing is asked, and it is the one booked in.
+    $hold($lead);
+    expect($shown())->toBe([]);
+    $this->post("/tasks/{$task->id}/time", $time)->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($lead->id);
+
+    $hold($developer);
+    expect(array_column($shown(), 'name'))->toBe(['Lead', 'Developer']);
+    $this->post("/tasks/{$task->id}/time", [...$time, 'job_role_id' => $developer->id])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->where('job_role_id', $developer->id)->sole()->duration_minutes)->toBe(60);
+    // The role the work package is assigned to stands first, as it is the one taken where none is said.
+    WorkPackageRole::query()->create(['work_package_id' => $package->id, 'job_role_id' => $developer->id]);
+    expect(array_column($shown(), 'name'))->toBe(['Developer', 'Lead']);
+
+    $this->post("/tasks/{$task->id}/time", [...$time, 'job_role_id' => $tester->id])->assertSessionHasErrors('job_role_id');
+    $this->post("/tasks/{$task->id}/time", [...$time, 'job_role_id' => 'x'])->assertSessionHasErrors('job_role_id');
+    expect((int) TimeEntry::query()->sum('duration_minutes'))->toBe(120)->and(IssueTime::query()->count())->toBe(2);
+
+    // The time taken back leaves the entry of its own role.
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->orderByDesc('id')->firstOrFail()->id)->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($lead->id);
+});
+
+it('books time on a task in a role through the API (S-1750)', function () {
+    app(TenantModules::class)->enable('timesheets');
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $task = workIssue('Work', ['work_package_id' => $package->id]);
+    foreach (['Lead', 'Developer'] as $name) {
+        $role = JobRole::query()->create(['name' => $name]);
+        ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->member->id, 'job_role_id' => $role->id]);
+    }
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->member->refresh(), ['work:read', 'work:write']);
+
+    $this->getJson("/api/v1/tasks/{$task->id}")->assertOk()->assertJsonPath('time.roles.1.id', $role->id);
+    $this->postJson("/api/v1/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => 30, 'job_role_id' => $role->id])->assertCreated();
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($role->id);
 });
 
 it('keeps own fields of the company on tasks', function () {

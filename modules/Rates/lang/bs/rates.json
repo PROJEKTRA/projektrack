@@ -142,6 +142,7 @@
     "roles.used.rates": "{count, plural, one {# cijena} few {# cijene} other {# cijena}}",
     "roles.used.time_entries": "{count, plural, one {# unos vremena} few {# unosa vremena} other {# unosa vremena}}",
     "roles.used.timers": "{count, plural, one {# pokrenuta štoperica} few {# pokrenute štoperice} other {# pokrenutih štoperica}}",
+    "roles.used.recurring_bookings": "{count, plural, one {# ponavljajuće knjiženje} few {# ponavljajuća knjiženja} other {# ponavljajućih knjiženja}}",
     "roles.used.quote_lines": "{count, plural, one {# stavka ponude} few {# stavke ponude} other {# stavki ponude}}",
     "roles.assign": "Dodijeli osobi",
     "roles.add_project": "Dodaj u projekat",

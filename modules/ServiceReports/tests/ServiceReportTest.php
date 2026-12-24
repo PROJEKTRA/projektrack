@@ -49,6 +49,7 @@ use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\ReportBatch;
+use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ReportsReady;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -1838,4 +1839,52 @@ it('prints a report in the own look of service reports when one is chosen (S-170
 
     expect($html)->toContain('#112233')->toContain('font-size: 10pt')->toContain('Family firm')->not->toContain('#aa3300')
         ->and($pdf)->not->toContain('DejaVuSerif');
+});
+
+// S-1752 The legal name of the seller profile on the report, as on the invoice.
+
+function srLegalName(?string $name): void
+{
+    app(Settings::class)->save('invoices', ['legal_name' => $name, 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'vat_status' => 'registered', 'legal_texts_confirmed' => true], srUser('admin'));
+}
+
+it('heads and signs a report with the legal name of the company, as its foot does (S-1752)', function () {
+    app(TenantModules::class)->enable('invoices');
+    srLegalName('Synthetic Seller GmbH');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+
+    expect($report->content()['seller'])->toBe('Synthetic Seller GmbH');
+    [$html] = srHtml($report);
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $footer);
+    preg_match('/<table class="sign".*?<\/table>/s', $html, $sign);
+    expect($footer[1] ?? '')->toContain('Synthetic Seller GmbH')->and($sign[0] ?? '')->toContain('Synthetic Seller GmbH')
+        ->and($html)->not->toContain(e($this->tenant->name))
+        ->and(srDocx($report))->toContain('Synthetic Seller GmbH')->not->toContain(e($this->tenant->name));
+});
+
+it('keeps the name of the workspace on a report without a legal name or without invoicing (S-1752)', function () {
+    app(TenantModules::class)->enable('invoices');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    expect(srReport()->content()['seller'])->toBe($this->tenant->name);
+
+    srLegalName('Synthetic Seller GmbH');
+    app(TenantModules::class)->disable('invoices');
+    expect(srReport()->content()['seller'])->toBe($this->tenant->name);
+});
+
+it('leaves an approved report as it was sealed when the legal name is entered later (S-1752)', function () {
+    Storage::fake('local');
+    app(TenantModules::class)->enable('invoices');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = app(Reports::class)->approve(srReport(), $this->controller);
+    [$snapshot, $hash, $pdf] = [$report->snapshot, $report->content_hash, app(ReportFiles::class)->bytes($report, 'pdf')];
+
+    srLegalName('Synthetic Seller GmbH');
+    $report->refresh();
+    expect($report->snapshot)->toBe($snapshot)->and($report->content_hash)->toBe($hash)
+        ->and(app(ReportFiles::class)->bytes($report, 'pdf'))->toBe($pdf)
+        ->and($report->content()['seller'])->toBe($this->tenant->name)
+        // Only the next version takes the name.
+        ->and(app(Reports::class)->newVersion($report, $this->controller)->content()['seller'])->toBe('Synthetic Seller GmbH');
 });

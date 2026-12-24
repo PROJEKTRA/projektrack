@@ -25,4 +25,14 @@ final class NoBookingRoles implements BookingRoles
     {
         return [];
     }
+
+    public function enabled(): bool
+    {
+        return false;
+    }
+
+    public function heldOn(string $userId, string $projectId, string $date): array
+    {
+        return [];
+    }
 }

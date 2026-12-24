@@ -104,6 +104,8 @@ export type Details = Row & {
         minutes: number;
         book: boolean;
         today: string;
+        /** The job roles to choose from, the usual one first; empty without a choice. */
+        roles: Named[];
         rows: {
             id: string;
             day: string;

@@ -142,6 +142,7 @@
     "roles.used.rates": "{count, plural, one {# rate} other {# rates}}",
     "roles.used.time_entries": "{count, plural, one {# time entry} other {# time entries}}",
     "roles.used.timers": "{count, plural, one {# running timer} other {# running timers}}",
+    "roles.used.recurring_bookings": "{count, plural, one {# recurring booking} other {# recurring bookings}}",
     "roles.used.quote_lines": "{count, plural, one {# quote line} other {# quote lines}}",
     "roles.assign": "Assign to a person",
     "roles.add_project": "Add to a project",

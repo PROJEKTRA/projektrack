@@ -18,13 +18,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $user_id
  * @property string $work_package_id
+ * @property string|null $job_role_id the job it books in; empty for the main one
  * @property int $weekdays one bit per day, Monday is 1
  * @property int $minutes
  * @property string|null $description
  * @property CarbonInterface $valid_from
  * @property CarbonInterface|null $valid_to
  */
-#[Fillable(['user_id', 'work_package_id', 'weekdays', 'minutes', 'description', 'valid_from', 'valid_to'])]
+#[Fillable(['user_id', 'work_package_id', 'job_role_id', 'weekdays', 'minutes', 'description', 'valid_from', 'valid_to'])]
 class RecurringBooking extends Model
 {
     use BelongsToTenant, HasUlids;

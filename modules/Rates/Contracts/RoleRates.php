@@ -18,11 +18,12 @@ interface RoleRates
     /**
      * Every job role with the rates of the day in one currency: its own, else
      * the one of the company; null where there is none or no exchange rate.
+     * With a client, the rates agreed with that client come first (S-1751).
      * A retired role is listed with its flag: it is offered for no new line (S-1721).
      *
      * @return list<array{id: string, name: string, sales: string|null, cost: string|null, retired: bool}> by name
      */
-    public function roles(string $currency, string $date): array;
+    public function roles(string $currency, string $date, ?string $companyId = null): array;
 
     /**
      * Holds these roles until the end of the transaction, so none is deleted while a line names it (S-1746).

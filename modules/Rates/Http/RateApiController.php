@@ -75,14 +75,14 @@ class RateApiController extends Controller
         'use' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
     ]];
 
-    #[ApiOperation(summary: 'Every job role with the people who hold it, the projects where somebody works in it, the number of work packages assigned to it and what else names it (use: rates, time_entries, timers, quote_lines). A role with deletable false cannot be deleted. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WORK_ROLE]]], tag: 'rates')]
+    #[ApiOperation(summary: 'Every job role with the people who hold it, the projects where somebody works in it, the number of work packages assigned to it and what else names it (use: rates, time_entries, timers, recurring_bookings, quote_lines). A role with deletable false cannot be deleted. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WORK_ROLE]]], tag: 'rates')]
     public function jobRoles(Request $request, WorkRoles $roles, ProjectDirectory $projects): JsonResponse
     {
         // Without what names it, "use" is an empty object, never an empty list.
         return response()->json(['data' => array_map(fn (array $r): array => [...$r, 'use' => (object) $r['use']], $roles->overview($projects, $this->currentUser($request)))]);
     }
 
-    #[ApiOperation(summary: 'Delete a job role that has no history; its assignments to people, projects and work packages are removed with it, and a work package without another role is open to all members again. A role named by a rate, time entry, timer, quote line or approved time of a person who held it is not deleted (422, field role): retire it instead. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'removed'], 'properties' => ['id' => ['type' => 'string'], 'removed' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']]]], tag: 'rates')]
+    #[ApiOperation(summary: 'Delete a job role that has no history; its assignments to people, projects and work packages are removed with it, and a work package without another role is open to all members again. A role named by a rate, time entry, timer, recurring booking, quote line or approved time of a person who held it is not deleted (422, field role): retire it instead. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'removed'], 'properties' => ['id' => ['type' => 'string'], 'removed' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']]]], tag: 'rates')]
     public function deleteJobRole(Request $request, string $role, WorkRoles $roles): JsonResponse
     {
         return response()->json(['id' => strtolower($role), 'removed' => $roles->delete($role, $this->currentUser($request))]);

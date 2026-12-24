@@ -462,6 +462,7 @@
     "take": "Übernehmen",
     "time.title": "Zeit",
     "time.sum_of": "Gebucht: {time} von geschätzt {estimate}",
+    "time.role": "Rolle",
     "time.sum": "Gebucht: {time}",
     "time.note": "Was Sie getan haben",
     "time.hours": "Stunden",

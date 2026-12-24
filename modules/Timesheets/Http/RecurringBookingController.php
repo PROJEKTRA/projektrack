@@ -26,11 +26,12 @@ class RecurringBookingController extends Controller
     {
         $user = $this->currentUser($request);
         $today = $recurring->today($user);
+        $rules = $recurring->rules($user);
 
         return Inertia::render('Timesheets::Recurring', [
-            'rules' => self::rules($recurring->rules($user), $projects),
+            'rules' => self::rules($rules, $projects, $recurring->jobs($rules)),
             'proposals' => $recurring->proposals($user),
-            'packages' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['project']}: {$p['code']} {$p['name']}"], $projects->bookable($user->id, $today)),
+            'packages' => TimesheetController::choices($user->id, $projects->bookable($user->id, $today)),
             'today' => $today,
         ]);
     }
@@ -72,28 +73,29 @@ class RecurringBookingController extends Controller
     /** @return RuleData */
     public static function input(Request $request): array
     {
-        /** @var array{work_package_id: string, days: list<int|string>, minutes: int|string, description?: string|null, valid_from: string, valid_to?: string|null} $data */
+        /** @var array{work_package_id: string, job_role_id?: string|null, days: list<int|string>, minutes: int|string, description?: string|null, valid_from: string, valid_to?: string|null} $data */
         $data = Validator::make($request->all(), [
-            'work_package_id' => ['required', 'ulid'], 'days' => ['required', 'list', 'max:7'], 'days.*' => ['integer', 'between:1,7'], 'minutes' => ['required', 'integer', 'between:1,1440'],
+            'work_package_id' => ['required', 'ulid'], 'job_role_id' => ['nullable', 'ulid'], 'days' => ['required', 'list', 'max:7'], 'days.*' => ['integer', 'between:1,7'], 'minutes' => ['required', 'integer', 'between:1,1440'],
             'description' => ['nullable', 'string', 'max:500'], 'valid_from' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], 'valid_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:valid_from', 'before:2100-01-01'],
         ])->validate();
 
         return [
-            'work_package_id' => strtolower($data['work_package_id']), 'days' => array_map(fn (int|string $d): int => (int) $d, $data['days']), 'minutes' => (int) $data['minutes'],
+            'work_package_id' => strtolower($data['work_package_id']), 'job_role_id' => isset($data['job_role_id']) ? strtolower($data['job_role_id']) : null, 'days' => array_map(fn (int|string $d): int => (int) $d, $data['days']), 'minutes' => (int) $data['minutes'],
             'description' => $data['description'] ?? null, 'valid_from' => $data['valid_from'], 'valid_to' => $data['valid_to'] ?? null,
         ];
     }
 
     /**
      * @param  list<RecurringBooking>  $rules
+     * @param  array<string, array{role: string, role_gone: bool, role_off: bool}>  $jobs  rule id => its job
      * @return list<array<string, mixed>>
      */
-    public static function rules(array $rules, ProjectDirectory $projects): array
+    public static function rules(array $rules, ProjectDirectory $projects, array $jobs): array
     {
         $packages = $projects->workPackages(array_values(array_unique(array_map(fn (RecurringBooking $r): string => $r->work_package_id, $rules))));
 
         return array_map(fn (RecurringBooking $r): array => [
-            ...$r->only(['id', 'work_package_id', 'minutes', 'description']), 'days' => $r->days(), 'package' => trim(($packages[$r->work_package_id]['code'] ?? '').' '.($packages[$r->work_package_id]['name'] ?? '')),
+            ...$r->only(['id', 'work_package_id', 'job_role_id', 'minutes', 'description']), ...($jobs[$r->id] ?? ['role' => null, 'role_gone' => false, 'role_off' => false]), 'days' => $r->days(), 'package' => trim(($packages[$r->work_package_id]['code'] ?? '').' '.($packages[$r->work_package_id]['name'] ?? '')),
             'valid_from' => $r->valid_from->toDateString(), 'valid_to' => $r->valid_to?->toDateString(),
         ], $rules);
     }

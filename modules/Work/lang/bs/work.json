@@ -462,6 +462,7 @@
     "take": "Preuzmi",
     "time.title": "Vrijeme",
     "time.sum_of": "Knjiženo: {time} od procijenjenih {estimate}",
+    "time.role": "Radna uloga",
     "time.sum": "Knjiženo: {time}",
     "time.note": "Šta ste radili",
     "time.hours": "Sati",

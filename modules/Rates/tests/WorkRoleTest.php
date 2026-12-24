@@ -30,6 +30,7 @@ use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\Timesheets\Domain\RecurringBooking;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -146,6 +147,12 @@ it('keeps a role that time or a running timer names (S-1746)', function () {
     expect(refusedFor($this->architect))->toEqual(['timers' => 1]);
 });
 
+it('keeps a role that a recurring booking names (S-1750)', function () {
+    RecurringBooking::query()->create(['user_id' => $this->employee->id, 'work_package_id' => $this->package->id, 'weekdays' => 1, 'minutes' => 30, 'valid_from' => '2026-11-02', 'job_role_id' => $this->architect->id]);
+
+    expect(refusedFor($this->architect))->toEqual(['recurring_bookings' => 1]);
+});
+
 it('keeps a role that explains approved time without a job of its own (S-1746)', function () {
     $approve = function (string $date): void {
         $entry = app(Timesheets::class)->book($this->employee, $this->package->id, $date, 60, null);
@@ -194,7 +201,7 @@ it('knows every table that names a work role (S-1746)', function () {
     $with = array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), fn (string $table): bool => Schema::hasColumn($table, 'job_role_id')));
 
     // A new table here needs an answer in a JobRoleUse (or in WorkRoles for rates itself), else a delete leaves it behind.
-    expect($with)->toEqualCanonicalizing(['rate_rules', 'user_job_roles', 'project_job_roles', 'work_package_roles', 'time_entries', 'timers', 'quote_lines']);
+    expect($with)->toEqualCanonicalizing(['rate_rules', 'user_job_roles', 'project_job_roles', 'work_package_roles', 'time_entries', 'timers', 'recurring_bookings', 'quote_lines']);
 });
 
 it('refuses the overview and the deletion without the rights (S-1746)', function () {
