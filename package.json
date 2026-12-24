@@ -25,7 +25,7 @@
         "@fontsource-variable/noto-naskh-arabic": "5.3.1",
         "@fontsource-variable/vazirmatn": "5.3.1",
         "@inertiajs/vue3": "~3.11.0",
-        "@lucide/vue": "^1.91.0",
+        "@lucide/vue": "^1.94.0",
         "@vueuse/core": "^15.1.0",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
@@ -55,11 +55,11 @@
         "prettier": "3.10.3",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "tailwindcss": "~4.3.5",
-        "tw-animate-css": "^1.2.5",
+        "tw-animate-css": "^1.5.0",
         "typescript": "~6.0.3",
-        "vite": "~8.4.3",
+        "vite": "~8.4.4",
         "vitest": "~5.1.2",
-        "vue-tsc": "^3.4.1"
+        "vue-tsc": "^3.4.3"
     },
     "overrides": {
         "glob": "^14.0.6",
