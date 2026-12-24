@@ -1,8 +1,8 @@
-# Napomene uz izdanje 0.18.0
+# Napomene uz izdanje 0.18.0 „Runolist“
 
-U razvoju, stanje 24.12.2026.
+Stanje: završeno 24.12.2026, još nije objavljeno.
 
-0.18 uvodi račune vaših dobavljača u evidenciju i skraćuje početak rada s mnogo klijenata.
+0.18 uvodi račune vaših dobavljača u evidenciju i skraćuje početak rada s mnogo klijenata. Ime nosi po runolistu, malom cvijetu visokih planina Bosne i Hercegovine.
 
 ## Šta je novo u 0.18
 
@@ -18,6 +18,9 @@ U razvoju, stanje 24.12.2026.
 
 - Vrijeme uneseno bez interneta ostaje u ulozi koju ste imali tog dana, i kad je uloga u međuvremenu uklonjena.
 - Pretraga ili prijedlog koji stigne kasno više vas ne odjavljuje i ne sakriva obavijest.
+- Iznosi na ekranu pišu se na bosanskom kao na dokumentima: 1.117,50 BAM.
+- Na vodoravnom tabletu forma za knjiženje vremena na zadatku ostaje u svojoj kartici.
+- I kad je neki modul isključen, možete dodijeliti ulogu administratora ili kontrolora i mijenjati voditelje projekata.
 
 ## Prije ažuriranja
 

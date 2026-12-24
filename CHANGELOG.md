@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.18.0] „Runolist“ - 2026-12-24
+
 ### Added
 
 - Release process: a finished release can be skipped for the live server. The next one names what it carries, tests all of it and updates from the live version, or it is not built (S-1747).

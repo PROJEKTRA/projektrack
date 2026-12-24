@@ -1,8 +1,8 @@
-# Release notes 0.18.0
+# Release notes 0.18.0 „Runolist“
 
-In development, as of 24.12.2026.
+Status: finished on 24.12.2026, not yet published.
 
-0.18 brings the bills of your suppliers into the books and makes the start with many clients shorter.
+0.18 brings the bills of your suppliers into the books and makes the start with many clients shorter. It is named after the edelweiss, a small flower of the high mountains of Bosnia and Herzegovina.
 
 ## What is new in 0.18
 
@@ -18,6 +18,9 @@ In development, as of 24.12.2026.
 
 - Time entered without a network is kept in the role you held on that day, also when the role was taken away since.
 - A search or a proposal that is answered late no longer signs you out or hides a notice.
+- In Bosnian, amounts on the screen are written as in documents: 1.117,50 BAM.
+- On a tablet held sideways, the form to book time on a task stays inside its card.
+- After a module was switched off, you can still give the role of an administrator or controller and change project leads.
 
 ## Before you update
 

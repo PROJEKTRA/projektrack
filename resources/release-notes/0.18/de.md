@@ -1,8 +1,8 @@
-# Versionshinweise 0.18.0
+# Versionshinweise 0.18.0 „Runolist“
 
-In Entwicklung, Stand 24.12.2026.
+Stand: fertig am 24.12.2026, noch nicht veröffentlicht.
 
-0.18 bringt die Rechnungen Ihrer Lieferanten in die Bücher und verkürzt den Einstieg mit vielen Kunden.
+0.18 bringt die Rechnungen Ihrer Lieferanten in die Bücher und verkürzt den Einstieg mit vielen Kunden. Der Name steht für das Edelweiß, eine kleine Blume der hohen Berge von Bosnien und Herzegowina.
 
 ## Was ist neu in 0.18
 
@@ -18,6 +18,9 @@ In Entwicklung, Stand 24.12.2026.
 
 - Ohne Netz erfasste Zeit bleibt in der Rolle, die Sie an dem Tag hatten, auch wenn sie seitdem entfernt wurde.
 - Eine Suche oder ein Vorschlag mit später Antwort meldet Sie nicht mehr ab und verdeckt keinen Hinweis.
+- Auf Bosnisch stehen Beträge am Bildschirm wie in Dokumenten: 1.117,50 BAM.
+- Auf einem quer gehaltenen Tablet bleibt das Formular zum Buchen von Zeit an einer Aufgabe in seiner Karte.
+- Auch wenn ein Modul ausgeschaltet wurde, können Sie die Rolle Administrator oder Controller vergeben und Projektleiter ändern.
 
 ## Vor dem Update
 
