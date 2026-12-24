@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Crm\Http\CertificateController;
 use Modules\Crm\Http\CompanyApiController;
 use Modules\Crm\Http\CompanyController;
+use Modules\Crm\Http\CompanyImportController;
 use Modules\Crm\Http\CompanyLogoController;
 use Modules\Crm\Http\ProspectController;
 
@@ -23,6 +24,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
         Route::get('/', 'index')->name('index');
         Route::get('{company}', 'show')->whereUlid('company')->name('show');
         Route::post('/', 'store')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('store');
+        // Clients from a CSV file (S-1753), for who may create one.
+        Route::post('import', [CompanyImportController::class, 'store'])->middleware(['permission:crm.manage', 'permission:crm.tax_profile.manage', 'throttle:20,1'])->name('import');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('update');
         // A prospect whose data would be erased (GS-02).
         Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
@@ -51,6 +54,7 @@ Route::prefix('api/v1/crm/companies')
         Route::get('/', 'index')->middleware('scope:crm:read')->name('index');
         Route::get('{company}', 'show')->whereUlid('company')->middleware('scope:crm:read')->name('show');
         Route::post('/', 'store')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('store');
+        Route::post('import', [CompanyImportController::class, 'apiStore'])->middleware(['scope:crm:write', 'permission:crm.manage', 'permission:crm.tax_profile.manage', 'throttle:20,1'])->name('import');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('update');
         Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
             Route::post('keep', 'apiKeep')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('keep');

@@ -33,6 +33,7 @@ use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankMatch;
 use Modules\Bank\Domain\BankReceipt;
 use Modules\Bank\Domain\BankRule;
+use Modules\Bank\Domain\BankSupplierPayout;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\CashBook;
 use Modules\Bank\Domain\Statements;
@@ -204,6 +205,7 @@ function xtWorld(): array
     app(Stock::class)->record($catalogItem->id, 'receipt', 10_000, null, $admin);
     $bankTransaction = BankTransaction::query()->where('account_id', $bankAccount->id)->firstOrFail();
     $bankMatch = BankMatch::query()->create(['transaction_id' => $bankTransaction->id, 'invoice_id' => $issued->id, 'payment_id' => strtolower((string) Str::ulid()), 'amount_minor' => 100, 'rank' => 'manual', 'confirmed_on' => '2026-10-02', 'confirmed_by' => $admin->id]);
+    BankSupplierPayout::query()->create(['transaction_id' => $bankTransaction->id, 'invoice_id' => $issued->id, 'payment_id' => strtolower((string) Str::ulid()), 'amount_minor' => 100, 'confirmed_on' => '2026-10-02', 'confirmed_by' => $admin->id]);
     BankRule::query()->create(['iban_hash' => str_repeat('0', 64), 'company_id' => $company->id, 'match_id' => $bankMatch->id, 'created_by' => $admin->id]);
 
     $cash = app(CashBook::class)->enter(['day' => '2026-10-01', 'amount_minor' => 100, 'description' => 'Victim cash', 'reference' => null], $admin);
@@ -274,6 +276,8 @@ function xtPayload(string $name): array
         ...$both('bank.accounts.match_clear', ['items' => [['transaction_id' => test()->ids['transaction'], 'invoice_id' => test()->ids['invoice'], 'amount_minor' => 1]]]),
         ...$both('bank.transactions.payout', ['expense_ids' => [test()->ids['expense']]]),
         ...$both('bank.transactions.payout_undo', []),
+        ...$both('bank.transactions.supplier', ['invoice_id' => test()->ids['invoice']]),
+        ...$both('bank.transactions.supplier_undo', []),
         ...$both('bank.cash.correct', ['reason' => 'Taken over']),
         ...$both('bank.receipts.add', ['receipt' => UploadedFile::fake()->image('receipt.png', 10, 10)]),
         ...$both('bank.accounts.import', ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')]),
@@ -498,6 +502,12 @@ it('refuses ids of another tenant inside the input', function () {
     $this->put($at("quotes/{$ownQuote}"), ['title' => 'Own', 'valid_until' => '2026-12-31', 'lines' => [['kind' => 'fixed', 'catalog_item_id' => $ids['item'], 'description' => 'X', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '1', 'rate_class' => 'standard', 'choice' => 'included']]])->assertSessionHasErrors('lines.0.catalog_item_id');
     // An imported file names no tenant: what it adds is the own one's.
     $this->post($at('invoices/catalog/import'), ['file' => UploadedFile::fake()->createWithContent('c.csv', "name;description;unit;unit_price;currency;locale;rate_class\nVictim item;Mine;piece;1;EUR;en;standard\n")])->assertSessionHasNoErrors();
+    // S-1753: nor does an imported client meet one of another tenant: it is new here.
+    $clients = fn (): UploadedFile => UploadedFile::fake()->createWithContent('c.csv', "name;line1;city\nVictim customer;Street 1;Town\n");
+    $this->post($at('crm/companies/import'), ['file' => $clients(), 'preview' => '1'])->assertSessionHasNoErrors();
+    expect(session('inertia.flash_data')['companyImport'])->toMatchArray(['new' => 1, 'double' => 0, 'failed' => 0]);
+    $this->post($at('crm/companies/import'), ['file' => $clients()])->assertSessionHasNoErrors();
+    expect(app(TenantContext::class)->run($this->other, fn (): int => Company::query()->where('name', 'Victim customer')->count()))->toBe(1);
     foreach (['project' => 'project', 'company' => 'company', 'user' => 'worker', 'job_role' => 'job_role'] as $scope => $key) {
         $this->post($at('rates'), ['scope' => $scope, 'scope_id' => $ids[$key], 'rate' => '1', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertSessionHasErrors('scope_id');
     }
