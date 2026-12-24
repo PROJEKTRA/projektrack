@@ -218,6 +218,22 @@ export const USERS = {
         secret: 'TASKJOBROLETWOAA',
         locale: 'bs',
     },
+    // Functions of 0.17 without a browser test before: the menu, payments received and what follows an accepted quote.
+    menu: {
+        email: 'e2e-menu@example.test',
+        secret: 'MENUSEARCHFIELDA',
+        locale: 'bs',
+    },
+    paymentin: {
+        email: 'e2e-paymentin@example.test',
+        secret: 'PAYMENTSRECEIVED',
+        locale: 'bs',
+    },
+    delivery: {
+        email: 'e2e-delivery@example.test',
+        secret: 'DELIVERYNOTESAAA',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',

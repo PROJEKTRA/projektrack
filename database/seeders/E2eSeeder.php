@@ -112,13 +112,18 @@ class E2eSeeder extends Seeder
         'supplierpaid' => ['email' => 'e2e-supplierpaid@example.test', 'secret' => 'SUPPLIERPAIDHAND', 'locale' => 'bs'],
         'clientimport' => ['email' => 'e2e-clientimport@example.test', 'secret' => 'CLIENTIMPORTCSVA', 'locale' => 'bs'],
         'taskrole' => ['email' => 'e2e-taskrole@example.test', 'secret' => 'TASKJOBROLETWOAA', 'locale' => 'bs'],
+        // Functions of 0.17, one user per test: the menu (tests/e2e/menu.spec.ts), payments received (tests/e2e/payments-received.spec.ts,
+        // S-1728) and what follows an accepted quote (tests/e2e/quote-delivery.spec.ts, S-1720, S-1731, S-1741).
+        'menu' => ['email' => 'e2e-menu@example.test', 'secret' => 'MENUSEARCHFIELDA', 'locale' => 'bs'],
+        'paymentin' => ['email' => 'e2e-paymentin@example.test', 'secret' => 'PAYMENTSRECEIVED', 'locale' => 'bs'],
+        'delivery' => ['email' => 'e2e-delivery@example.test', 'secret' => 'DELIVERYNOTESAAA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
     public const string CONTACT_EMAIL = 'e2e-contact@customer.example.test';
 
     /** The configuration of the browser test server, relative to the installation (tests/e2e/serve.ts); ignored by Git. */
-    private const string CONFIG_CACHE = 'database/e2e.sqlite.config.php';
+    private const string CONFIG_CACHE = 'database/e2e.sqlite.config';
 
     /** Plain recovery codes (synthetic) of the user whose phone is lost (BL-077) and of the one who confirms twice (S-1712). */
     public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
