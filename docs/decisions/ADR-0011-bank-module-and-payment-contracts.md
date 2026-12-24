@@ -18,7 +18,7 @@ Companies receive statements as files from their bank. The software must show th
 4. **Balances are chained by date**, not by the order of import; a gap is refused with the difference named; a statement without balances is stored as unverified.
 5. **Files are read as streams:** a document type declaration is refused, nothing is fetched, size, depth and the number of entries are bounded; amounts are decimal text, never floats.
 6. **IBANs** are stored encrypted with a keyed hash for lookup; the IBAN check is one shared helper of the core. A domestic account number is accepted as such and is not turned into an IBAN until the accountant confirms the rule **[accountant]**.
-7. **Both days are kept.** The booking day is the default day of a payment; the value day serves dunning and interest and is never in the future. A payment in another currency than the invoice needs a confirmed rate **[accountant]**.
+7. **Both days are kept.** The booking day is the default day of a payment; the value day serves dunning and interest and is never in the future. A payment in another currency than the invoice needs a confirmed rate **[accountant]**. Built 23.12.2026 for BAM and EUR only (fixed rate): the module converts, `Invoices` is given the amount in the currency of the invoice and still refuses a mismatch.
 8. **The first version is not a ledger.** "Paid" means that a bank credit was matched; it is not a cash book, not a certified book and not a tax basis.
 
 ## Consequences

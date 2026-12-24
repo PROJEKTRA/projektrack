@@ -52,7 +52,7 @@ final class History
     public const array FIELDS = [
         'name', 'company_id', 'status', 'billing_model', 'start_date', 'end_date', 'budget_minutes', 'budget_minor', 'currency', 'amber_percent',
         'number', 'contract_type', 'rounding_minutes', 'minimum_minutes',
-        'planned_minutes', 'planned_cost_minor', 'percent_complete', 'billable', 'service_category', 'contract_id', 'owner_id', 'assignee_ids',
+        'planned_minutes', 'planned_cost_minor', 'percent_complete', 'billable', 'service_category', 'contract_id', 'owner_id', 'assignee_ids', 'role_ids',
     ];
 
     public function __construct(private readonly FieldGate $gate, private readonly Figures $figures, private readonly ProjectFields $own) {}

@@ -35,12 +35,28 @@ type Plan = {
     next_on: string | null;
     problem: string | null;
     lines: Line[];
+    contract?: string | null;
+    contract_id?: string | null;
+};
+
+type Uncovered = {
+    id: string;
+    number: string;
+    company_id: string;
+    company: string;
+    currency: string | null;
+    start_date: string | null;
+    end_date: string | null;
 };
 
 const props = defineProps<{
     plans: Plan[];
     companies: { value: string; text: string }[];
     canCreate: boolean;
+    /** Retainer and maintenance contracts without a monthly invoice (S-1722). */
+    uncovered?: Uncovered[];
+    /** The contract page asked to set one up. */
+    setUp?: string | null;
 }>();
 
 defineOptions({
@@ -68,7 +84,10 @@ const form = useForm({
     months: '1',
     timing: 'arrears',
     lines: [] as Line[],
+    contract_id: '',
 });
+// The contract a new plan is made from: its client is fixed.
+const agreed = ref<Uncovered | null>(null);
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -83,7 +102,53 @@ function edit(plan: Plan | null): void {
     form.months = String(plan?.months ?? 1);
     form.timing = plan?.in_advance ? 'advance' : 'arrears';
     form.lines = (plan?.lines ?? []).map((l) => ({ ...l }));
+    form.contract_id = plan?.contract_id ?? '';
+    agreed.value = null;
     open.value = true;
+}
+
+/** A new plan filled from the contract; the amount is typed by the person. */
+function fromContract(contract: Uncovered): void {
+    edit(null);
+    agreed.value = contract;
+    form.contract_id = contract.id;
+    form.company_id = contract.company_id;
+    form.title = contract.number;
+    form.starts_on = contract.start_date ?? '';
+    form.ends_on = contract.end_date ?? '';
+    form.lines = [
+        {
+            description: t('invoices:recurring.contract_line', {
+                number: contract.number,
+            }),
+            quantity: '1',
+            unit: 'flat',
+            unit_price: '',
+            rate_class: 'standard',
+        },
+    ];
+}
+
+// Contracts a plan made by hand can be linked to: those of its client that have none.
+const linkable = computed(() =>
+    editing.value && !editing.value.contract_id
+        ? (props.uncovered ?? []).filter(
+              (c) => c.company_id === editing.value?.company_id,
+          )
+        : [],
+);
+
+/** Whether the client has a plan by hand, which may be the one meant. */
+function unlinked(contract: Uncovered): boolean {
+    return props.plans.some(
+        (p) => p.company_id === contract.company_id && !p.contract_id,
+    );
+}
+
+const asked = props.uncovered?.find((c) => c.id === props.setUp);
+
+if (asked) {
+    fromContract(asked);
 }
 
 function save(): void {
@@ -173,6 +238,16 @@ function remove(): void {
                         <td class="px-4 py-2">
                             <bdi>{{ p.title }}</bdi>
                             <span
+                                v-if="p.contract"
+                                class="block text-muted-foreground"
+                                data-test="plan-contract"
+                                >{{
+                                    $t('invoices:recurring.contract', {
+                                        number: p.contract,
+                                    })
+                                }}</span
+                            >
+                            <span
                                 v-if="p.problem"
                                 class="block text-destructive"
                                 role="status"
@@ -232,6 +307,41 @@ function remove(): void {
                 </tbody>
             </table>
         </div>
+        <section
+            v-if="uncovered?.length"
+            class="space-y-2"
+            data-test="uncovered"
+        >
+            <h2 class="text-lg font-semibold">
+                {{ $t('invoices:recurring.uncovered') }}
+            </h2>
+            <ul class="divide-y rounded-lg border text-sm">
+                <li
+                    v-for="c in uncovered"
+                    :key="c.id"
+                    class="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                >
+                    <span
+                        ><bdi>{{ c.number }}</bdi> ·
+                        <bdi>{{ c.company }}</bdi>
+                        <span
+                            v-if="unlinked(c)"
+                            class="block text-muted-foreground"
+                            data-test="has-plan"
+                            >{{ $t('invoices:recurring.has_plan') }}</span
+                        ></span
+                    >
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        :data-test="`set-up-${c.id}`"
+                        :aria-label="`${$t('invoices:recurring.set_up')}: ${c.number}`"
+                        @click="fromContract(c)"
+                        >{{ $t('invoices:recurring.set_up') }}</Button
+                    >
+                </li>
+            </ul>
+        </section>
     </div>
 
     <FormDialog
@@ -258,8 +368,14 @@ function remove(): void {
             :errors="errors"
             required
         />
+        <span v-if="agreed" class="self-center" data-test="agreed-client"
+            ><bdi>{{ agreed.company }}</bdi>
+            <span v-if="agreed.currency" class="text-muted-foreground"
+                >· <bdi>{{ agreed.currency }}</bdi></span
+            ></span
+        >
         <SelectField
-            v-if="!editing"
+            v-else-if="!editing"
             v-model="form.company_id"
             name="company_id"
             :label="$t('invoices:field.company')"
@@ -269,6 +385,22 @@ function remove(): void {
         <span v-else class="self-center"
             ><bdi>{{ editing.company }}</bdi></span
         >
+        <SelectField
+            v-if="linkable.length"
+            v-model="form.contract_id"
+            name="contract_id"
+            :label="$t('invoices:recurring.link_contract')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('invoices:recurring.no_contract') },
+                ...linkable.map((c) => ({ value: c.id, text: c.number })),
+            ]"
+        />
+        <InputError
+            v-else
+            class="sm:col-span-2"
+            :message="errors.contract_id"
+        />
         <template v-if="!fixed">
             <TextField
                 v-model="form.starts_on"

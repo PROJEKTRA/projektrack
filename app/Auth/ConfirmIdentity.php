@@ -7,6 +7,7 @@
 
 namespace App\Auth;
 
+use App\Audit\AuditLog;
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
@@ -47,6 +48,10 @@ final class ConfirmIdentity
             event(new Lockout(request()));
         }
 
+        if ($confirmed) {
+            $this->record($user, self::method($user, $secret));
+        }
+
         return $confirmed;
     }
 
@@ -63,6 +68,10 @@ final class ConfirmIdentity
             event(new Lockout(request()));
         }
 
+        if ($confirmed) {
+            $this->record($user, 'code');
+        }
+
         return $confirmed;
     }
 
@@ -70,6 +79,22 @@ final class ConfirmIdentity
     public static function acceptsCode(User $user): bool
     {
         return $user->hasEnabledTwoFactorAuthentication();
+    }
+
+    /** Every successful re-confirmation is in the audit log (S-1712): how, never what was typed. */
+    private function record(User $user, string $method): void
+    {
+        // Resolved here: the audit log needs its key, which the constructor must not depend on.
+        app(AuditLog::class)->record('auth.identity_confirmed', $user, ['method' => $method], $user);
+    }
+
+    private static function method(User $user, string $secret): string
+    {
+        if (! self::acceptsCode($user)) {
+            return 'password';
+        }
+
+        return preg_match('/^\s*(\d\s*){6}$/', $secret) === 1 ? 'code' : 'recovery_code';
     }
 
     /** Uses up the recovery code. */

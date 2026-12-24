@@ -106,6 +106,8 @@
     "prospect.notice": "The data of prospect {number} is erased on {date}. Open it to keep it.",
     "prospect.notice_label": "Prospect data ends soon",
     "settings.prospect_retention_months": "Keep data of prospects (months)",
+    "settings.payment_days": "Payment term of new customers (days)",
+    "settings.payment_days_help": "Filled in when a customer is created. Existing customers keep theirs.",
     "settings.prospect_retention_help": "Counted from the last quote sent or decided. Then contacts, address and name of a prospect without an order are erased.",
     "validation.attributes.business": "business customer",
     "validation.attributes.contact_name": "contact person",

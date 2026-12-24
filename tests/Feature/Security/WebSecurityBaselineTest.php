@@ -156,7 +156,9 @@ describe('secrets at rest', function () {
         'incoming_mailboxes.password' => 'encrypted with the application key by the model cast (PRD-INV-12)',
         'bank_accounts.iban_enc' => 'encrypted with the application key (S-1727)',
         'bank_accounts.iban_hash' => 'keyed hash (HMAC with the application key) to find an account, the IBAN is not readable from it (S-1727)',
+        'expense_payee_accounts.iban_enc' => 'encrypted with the application key, shown only masked (S-1730)',
         'bank_transactions.counterparty_iban_enc' => 'encrypted with the application key (S-1727)',
+        'bank_rules.iban_hash' => 'keyed hash (HMAC with the application key, per company) of a remembered payer, the IBAN is not readable from it (S-1728)',
     ];
 
     it('stores no secret-looking column unprotected', function () use ($reviewed) {

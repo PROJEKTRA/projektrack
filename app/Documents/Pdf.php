@@ -86,8 +86,9 @@ final class Pdf
      * @param  array<array-key, mixed>  $labels  sealed texts; others are read now
      * @param  string|null  $paper  a size the PDF library knows, "-L" for landscape; the usual one of the country when left out
      * @param  string  $font  a font the PDF library ships
+     * @param  bool  $ownFooter  the view sets its own page footer; the margin grows with it
      */
-    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null, string $font = 'dejavusans', ?string $watermark = null): string
+    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null, string $font = 'dejavusans', ?string $watermark = null, bool $ownFooter = false): string
     {
         // US Letter where it is the usual paper (PRD-US-01).
         $paper ??= in_array($this->tenant->current()->country_code, ['US', 'CA'], true) ? 'Letter' : 'A4';
@@ -123,7 +124,7 @@ final class Pdf
             'isolate' => fn (?string $text): string => $this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? "\u{2068}{$text}\u{2069}" : ($text ?? ''),
         ])->render();
 
-        $pdf = new Mpdf(['tempDir' => $temp, 'format' => $paper, 'default_font' => $font, 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);
+        $pdf = new Mpdf(['tempDir' => $temp, 'format' => $paper, 'default_font' => $font, 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, ...($ownFooter ? ['setAutoBottomMargin' => 'stretch'] : []), 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);
         if ($facturX !== null) {
             $pdf->SetAssociatedFiles([['name' => 'factur-x.xml', 'mime' => 'text/xml', 'description' => 'Factur-X', 'AFRelationship' => 'Alternative', 'content' => $facturX]]);
             $pdf->SetAdditionalXmpRdf(self::FACTUR_X);
@@ -132,7 +133,10 @@ final class Pdf
         // The product name stays out of the file.
         $pdf->SetCreator('');
         $pdf->SetDirectionality($this->strings->direction($locale));
-        $pdf->SetFooter('{PAGENO} / {nbpg}');
+        // A view with a footer of its own (htmlpagefooter) numbers its pages there.
+        if (! $ownFooter) {
+            $pdf->SetFooter('{PAGENO} / {nbpg}');
+        }
         // A mark across every page, for a document that is not final (a draft).
         if ($watermark !== null) {
             $pdf->watermark_font = $font;

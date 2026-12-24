@@ -27,20 +27,21 @@ final class Statements
     public function __construct(private readonly FileStore $files, private readonly AuditLog $audit) {}
 
     /**
+     * @param  array<array-key, mixed>|null  $mapping  the columns of a CSV file; the ones remembered for the account when none are sent
      * @return array{statements: int, added: int, duplicates: int}
      *
      * @throws StatementRefused
      */
-    public function import(BankAccount $account, UploadedFile $upload, User $by): array
+    public function import(BankAccount $account, UploadedFile $upload, User $by, ?array $mapping = null): array
     {
         $path = $upload->getRealPath();
         $content = $path !== false ? (string) file_get_contents($path, false, null, 0, Camt053::MAX_BYTES + 1) : '';
-        $read = StatementFile::parse($content);
+        $read = StatementFile::parse($content, $mapping ?? $account->csv_mapping, $account->currency);
         $parsed = $read['statements'];
         $format = $read['format'];
         $hash = hash('sha256', $content);
 
-        return DB::transaction(function () use ($account, $upload, $by, $parsed, $hash, $format): array {
+        return DB::transaction(function () use ($account, $upload, $by, $parsed, $hash, $format, $mapping): array {
             // One import at a time per account: the balances are checked against what is there.
             $locked = BankAccount::query()->lockForUpdate()->findOrFail($account->id);
 
@@ -48,15 +49,19 @@ final class Statements
                 return ['statements' => 0, 'added' => 0, 'duplicates' => array_sum(array_map(static fn (array $s): int => count($s['entries']), $parsed))];
             }
 
+            // A CSV file does not name its account: the person chose it. It has no balances either.
+            if ($format === 'csv') {
+                $parsed = array_map(fn (array $s): array => [...$s, 'iban' => $locked->iban() !== null ? Iban::plain($locked->iban()) : null, 'account_number' => $locked->domestic_number !== null ? preg_replace('/\s+/', '', $locked->domestic_number) : null], $parsed);
+            }
             // Everything is checked before the file is kept: a refused file leaves nothing behind.
             foreach ($parsed as $statement) {
-                $this->assertFits($locked, $statement);
+                $this->assertFits($locked, $statement, $format);
             }
             $file = $this->files->store($upload, 'bank_statements', $by, 'file');
             $added = $duplicates = 0;
             foreach ($parsed as $statement) {
                 // Again: two statements of one file may not overlap each other.
-                $this->assertFits($locked, $statement);
+                $this->assertFits($locked, $statement, $format);
                 $row = BankStatement::query()->create([
                     'account_id' => $locked->id,
                     'statement_id' => $statement['statement_id'],
@@ -73,8 +78,14 @@ final class Statements
                 $added += $new;
                 $duplicates += $known;
             }
+            $changed = false;
+            if ($format === 'csv' && $mapping !== null) {
+                $new = Csv::mapping($mapping);
+                $changed = $locked->csv_mapping !== $new;
+                $locked->update(['csv_mapping' => $new]);
+            }
             // Counts only: the statement holds personal data of third parties.
-            $this->audit->record('bank.statement_imported', $locked, ['statements' => count($parsed), 'added' => $added, 'duplicates' => $duplicates], $by);
+            $this->audit->record('bank.statement_imported', $locked, ['statements' => count($parsed), 'added' => $added, 'duplicates' => $duplicates, 'format' => $format, 'file' => substr($hash, 0, 16), 'mapping_changed' => $changed], $by);
 
             return ['statements' => count($parsed), 'added' => $added, 'duplicates' => $duplicates];
         });
@@ -85,7 +96,7 @@ final class Statements
      *
      * @throws StatementRefused
      */
-    private function assertFits(BankAccount $account, array $statement): void
+    private function assertFits(BankAccount $account, array $statement, string $format): void
     {
         // The file must name the account it belongs to: by the IBAN, or by the domestic number where the account has no IBAN.
         $iban = $account->iban();
@@ -122,18 +133,23 @@ final class Statements
         }
 
         $others = BankStatement::query()->where('account_id', $account->id);
-        $overlap = (clone $others)->where('from_on', '<', $statement['to_on'])->where('to_on', '>', $statement['from_on'])->exists();
+        // A CSV file may overlap another CSV file (the entries that came twice are known by their fields), never a statement with balances.
+        $overlap = $format === 'csv'
+            ? (clone $others)->where('format', '!=', 'csv')->whereDate('from_on', '<=', $statement['to_on'])->whereDate('to_on', '>=', $statement['from_on'])->exists()
+            : (clone $others)->where(fn ($q) => $q->where('format', '!=', 'csv')->whereDate('from_on', '<', $statement['to_on'])->whereDate('to_on', '>', $statement['from_on'])
+                ->orWhere(fn ($c) => $c->where('format', 'csv')->whereDate('from_on', '<=', $statement['to_on'])->whereDate('to_on', '>=', $statement['from_on'])))->exists();
         if ($overlap) {
             throw new StatementRefused('overlap');
         }
 
         // Chained by date, not by the order of import: an older statement may come later.
-        $before = (clone $others)->where('to_on', '<=', $statement['from_on'])->whereNotNull('closing_minor')->orderByDesc('to_on')->first();
-        if ($before !== null && $statement['opening_minor'] !== null && $before->closing_minor !== $statement['opening_minor']) {
+        // Only against the neighbour: across a CSV statement, which has no balances, nothing can be compared.
+        $before = (clone $others)->whereDate('to_on', '<=', $statement['from_on'])->orderByDesc('to_on')->orderByDesc('from_on')->first();
+        if ($before?->closing_minor !== null && $statement['opening_minor'] !== null && $before->closing_minor !== $statement['opening_minor']) {
             throw new StatementRefused('balance_gap', ['difference' => $this->money($statement['opening_minor'] - (int) $before->closing_minor, $account->currency), 'day' => $before->to_on->toDateString()]);
         }
-        $after = (clone $others)->where('from_on', '>=', $statement['to_on'])->whereNotNull('opening_minor')->orderBy('from_on')->first();
-        if ($after !== null && $statement['closing_minor'] !== null && $after->opening_minor !== $statement['closing_minor']) {
+        $after = (clone $others)->whereDate('from_on', '>=', $statement['to_on'])->orderBy('from_on')->orderBy('to_on')->first();
+        if ($after?->opening_minor !== null && $statement['closing_minor'] !== null && $after->opening_minor !== $statement['closing_minor']) {
             throw new StatementRefused('balance_gap', ['difference' => $this->money((int) $after->opening_minor - $statement['closing_minor'], $account->currency), 'day' => $after->from_on->toDateString()]);
         }
     }

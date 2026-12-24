@@ -127,6 +127,8 @@ Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php arti
 
 Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Gutschriften, gezählt ab der ersten Nummer jeder Serie und jedes Jahres, und nach Nummern über der zuletzt gezogenen. Er findet auch ausgestellte Dokumente, deren Inhalt nicht mehr zum Hash passt, deren Nummer oder Beträge vom versiegelten Inhalt abweichen, und Dokumente, die das Auditprotokoll nennt, die aber fehlen oder einen anderen Hash tragen. Das Ergebnis wird in der Datenbank gehalten (Tabelle `check_results`), geht also beim Leeren des Caches nicht verloren, und erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund. Lief die Prüfung mehr als einen Tag nicht, zeigt der Doktor auch das als kritisch: Prüfen Sie, ob der Scheduler (Cron) läuft.
 
+Wo das Modul Bank genutzt wird, prüft `php artisan projektrack:cash:check` jede Nacht auch das Kassenbuch: Keine Nummer des Buchs fehlt und jeder abgeschlossene Monat sagt noch, was abgeschlossen wurde. Derselbe Befehl startet die Prüfung von Hand. Ein Befund ist kritisch und erscheint im Doctor; füllen Sie eine Lücke nie von Hand, stellen Sie aus einer Sicherung wieder her.
+
 ## Virenprüfung von Uploads (optional)
 
 Uploads werden nicht geprüft, bis Sie einen ClamAV-Daemon nennen. Einfaches Hosting erlaubt selten einen Daemon auf derselben Maschine; nutzen Sie einen Daemon, den Sie selbst betreiben, auf diesem Host oder auf einem anderen, dem Sie vertrauen.

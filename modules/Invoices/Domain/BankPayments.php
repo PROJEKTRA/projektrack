@@ -37,6 +37,11 @@ final class BankPayments implements InvoicePayments
         return array_values(array_filter(array_map(static fn (Invoice $i): string => (string) $i->number, Invoice::query()->where('status', '!=', 'draft')->whereNotNull('number')->limit(5000)->get(['id', 'number'])->all()), static fn (string $n): bool => $n !== ''));
     }
 
+    public function isClosed(string $invoiceId): bool
+    {
+        return Invoice::query()->whereKey($invoiceId)->where('status', 'cancelled')->where('paid_minor', 0)->exists();
+    }
+
     public function record(string $invoiceId, string $currency, string $paidOn, int $amountMinor, string $note, User $actor): string
     {
         if (! $actor->can('invoices.payments.record')) {

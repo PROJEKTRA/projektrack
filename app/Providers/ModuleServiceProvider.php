@@ -13,6 +13,7 @@ use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Automation\Causation;
 use App\Dashboard\Dashboard;
+use App\Models\BrandProfile;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
@@ -40,6 +41,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton(Dashboard::class, function (): Dashboard {
             $dashboard = new Dashboard;
             $dashboard->step('core', 'core:dashboard.step.team', fn (): string => route('admin.users.index', absolute: false), fn (): bool => User::query()->count() > 1);
+            $dashboard->step('core', 'core:dashboard.step.brand', fn (): string => route('admin.brand.edit', absolute: false), fn (): bool => BrandProfile::query()->exists());
 
             return $dashboard;
         });

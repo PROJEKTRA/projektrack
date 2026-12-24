@@ -10,6 +10,7 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Auth\AuthenticateUser;
 use App\Auth\AuthenticationSubscriber;
+use App\Auth\ConfirmedResponse;
 use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
 use App\Auth\FailedConfirmationResponse;
@@ -24,7 +25,9 @@ use App\Auth\TwoFactor\SingleUseCodes;
 use App\Auth\TwoFactor\TwoFactorController;
 use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Auth\UniformPasswordResetLinkResponse;
+use App\Http\Middleware\RequireRecentConfirmation;
 use App\Models\User;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -42,6 +45,7 @@ use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\FailedPasswordConfirmationResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
+use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Features;
@@ -75,6 +79,10 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, UniformPasswordResetLinkResponse::class);
 
         $this->app->bind(FailedPasswordConfirmationResponse::class, FailedConfirmationResponse::class);
+
+        // S-1712: the grace period of the company instead of a fixed window, and the audit of it.
+        $this->app->bind(PasswordConfirmedResponse::class, ConfirmedResponse::class);
+        $this->app->bind(RequirePassword::class, RequireRecentConfirmation::class);
 
         // Passkeys are not built yet: no route of the package, whatever Fortify does.
         Passkeys::ignoreRoutes();

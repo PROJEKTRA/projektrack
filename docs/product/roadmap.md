@@ -109,6 +109,8 @@ AI is **optional and off by default**. No data reaches an AI provider until a te
 | 1.3 | **Knowledge:** wiki summaries, search answers with linked sources. |
 | 2.0 | **Agents:** multi-step tasks across modules via API and MCP server, within the user's permissions and with approval. |
 
+Proposed, release to be set by the owner (S-1723, edition Business): a command window with one typed command, one proposed action (create a task, assign a task, draft an invoice) and one confirmation. It is less than the agents of 2.0 and does not replace them.
+
 ---
 
 ## 4. Customer-zero milestones (PROJEKTRA internal use)

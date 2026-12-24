@@ -4,6 +4,8 @@ Status: stories written before the code. The release number and its name are the
 
 ## S-1724 A link copied by hand names the person it is for (BL-127, finding R16-SEC-7)
 
+Status 23.12.2026: built (quotes and sign-offs, screen and API, with tests).
+
 As the person who is responsible for what leaves the company
 I want that a link to a quote or a sign-off can only be copied for a named address of an allowed domain
 so that the policy for external sharing also holds for links that are not mailed by the system.
@@ -46,6 +48,8 @@ Priority Should. Estimate 6 h. Dependencies: BL-061. Modules: core (`SharedLinks
 First version: built as written for quotes and service report sign-offs, on the screen and over the API (field `recipient`). The address is kept on the link (`shared_links.recipient`); the audit entry holds the domain only.
 
 ## S-1725 A report and the invoice from the same time show the same amount (BL-129, finding R16-FIN-17)
+
+Status 23.12.2026: not built (the invoice from time still has one line per job role). Blocked: "Waits for the owner" (the two points to confirm below).
 
 As the person who sends invoices
 I want that the invoice made from time comes to the same amount as the signed service report

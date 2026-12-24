@@ -100,17 +100,23 @@ final class Invoices
      * A draft of agreed lines, such as those of an accepted quote (GS-06).
      *
      * @param  list<LineData>  $lines
+     * @param  array<string, string>  $documents  numbers of the documents of the same agreement, by kind
      */
-    public function agreedDraft(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): Invoice
+    public function agreedDraft(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null, array $documents = []): Invoice
     {
         $company = $this->companies->billing($companyId, $to) ?? abort(404);
 
-        return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId): Invoice {
+        return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId, $documents): Invoice {
             $invoice = $this->create($company, $projectId, $from, $to, $currency);
             $invoice->update(['discount_ppm' => $discountPpm]);
             $this->writeLines($invoice, $lines);
             $design = $this->seller->design();
-            $invoice->update(['intro' => trim(($design['intro'] ?? '')."\n\n".__('invoices:document.quote_reference', ['number' => $reference], $this->preview($invoice)['locale']))]);
+            $locale = $this->preview($invoice)['locale'];
+            $referred = __('invoices:document.quote_reference', ['number' => $reference], $locale);
+            foreach ($documents as $kind => $numbers) {
+                $referred .= "\n".__("invoices:document.{$kind}_reference", ['number' => $numbers], $locale);
+            }
+            $invoice->update(['intro' => trim(($design['intro'] ?? '')."\n\n".$referred)]);
             $this->audit->record('invoices.drafted', $invoice, ['reference' => $reference], $actor);
 
             return $invoice->refresh();
@@ -446,7 +452,7 @@ final class Invoices
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -592,13 +598,38 @@ final class Invoices
      */
     public function noticeTexts(array $preview): array
     {
-        $texts = array_map(fn (string $id): string => __($id), $preview['notices']);
-        if ($this->seller->data()['country'] === 'BA' && $preview['locale'] !== 'bs' && $preview['notices'] !== []) {
-            $bosnian = $this->pdf->labels(['invoices:legal_notice.'], 'bs');
-            $texts = [...$texts, ...array_map(fn (string $id): string => $bosnian[$id] ?? '', $preview['notices'])];
+        $country = $this->seller->data()['country'];
+        if ($country !== 'BA') {
+            return array_values(array_unique(array_filter(array_map(fn (string $id): string => __($id), $preview['notices']))));
         }
 
-        return array_values(array_unique(array_filter($texts)));
+        // What the document will say, in the languages it will say it.
+        return $this->noticesOf($preview['notices'], $country, $preview['locale']) ?? [];
+    }
+
+    /**
+     * The legal notes as the document prints them, in the words of each language itself, never of a
+     * fallback. A seller in Bosnia and Herzegovina writes them in Bosnian and English, a German document
+     * in German and Bosnian.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>|null null where a language has no words for a note
+     */
+    private function noticesOf(array $ids, string $country, string $locale): ?array
+    {
+        $notices = [];
+        foreach (TaxEngine::noticeLanguages($country, $locale) as $language) {
+            $words = $this->pdf->labels(['invoices:legal_notice.'], $language);
+            foreach (TaxEngine::noticesIn($ids, $country, $locale) as $id) {
+                if (! isset($words[$id])) {
+                    return null;
+                }
+                $notices[] = $words[$id];
+            }
+        }
+
+        // Two notices can read the same in one language.
+        return array_values(array_unique($notices));
     }
 
     /**
@@ -656,6 +687,11 @@ final class Invoices
         }
         if ($company !== null) {
             array_push($problems, ...EInvoice::missing($seller, $company, $invoice->currency));
+        }
+        // Every invoice of a seller in Bosnia and Herzegovina names its fiscal receipt: entered before the
+        // issue, because a sealed document can not take it later.
+        if ($invoice->fiscal_reference === null && $seller['country'] === 'BA' && $invoice->kind === 'invoice') {
+            $problems[] = 'fiscal_number_missing';
         }
         $warnings = $this->warnings($invoice, $company);
         if ($company === null || $company['tax'] === null) {
@@ -733,6 +769,7 @@ final class Invoices
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
             ...self::references($invoice),
             ...($invoice->bank_charges === null ? [] : ['bank_charges' => $invoice->bank_charges]),
+            ...($invoice->payment_days === null ? [] : ['payment_days' => $invoice->payment_days]),
             ...($invoice->fiscal_reference === null ? [] : ['fiscal_reference' => $invoice->fiscal_reference]),
             ...$this->ownFields($invoice, $locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
@@ -815,10 +852,6 @@ final class Invoices
             $warnings[] = 'tax_country_differs';
         }
         $seller = $this->seller->data();
-        // After the issue the number is kept with the document, but no longer printed on it.
-        if ($invoice->fiscal_reference === null && $seller['country'] === 'BA') {
-            $warnings[] = 'fiscal_number_missing';
-        }
         if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered') {
             [$turnover, $complete] = $this->turnoverInBam();
             // This draft on top of it, at the rate of today.
@@ -855,6 +888,11 @@ final class Invoices
         if ($source !== null && $source->net_minor !== $invoice->net_minor && $source->lines()->whereNotNull('minutes')->exists()) {
             $warnings[] = 'copy_rounded';
         }
+        // The own payment code chosen but no picture to print: the invoice would go out without (S-1745).
+        $design = $invoice->kind === 'invoice' ? $this->seller->design() : [];
+        if (($design['payment_qr'] ?? null) === 'own' && PaymentQr::own($design['payment_qr_file'] ?? null) === null) {
+            $warnings[] = 'payment_qr_missing';
+        }
 
         return $warnings;
     }
@@ -887,7 +925,7 @@ final class Invoices
         $invoice->setAttribute('locale', $preview['locale']);
         $today = now($this->tenant->current()->timezone)->toDateString();
         $company = $this->companies->billing($invoice->company_id, $invoice->service_to->toDateString());
-        $due = CarbonImmutable::parse($today, 'UTC')->addDays($company['payment_days'] ?? 0)->toDateString();
+        $due = self::dueDay($invoice, $company, $today);
         // Words outside the prefixes that are sealed into an invoice.
         $words = $this->pdf->labels(['invoices:draft.'], $invoice->locale);
         $content = $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
@@ -896,6 +934,24 @@ final class Invoices
         $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
 
         return $content;
+    }
+
+    /** @param array<string, mixed>|null $company */
+    private static function termDays(Invoice $invoice, ?array $company): int
+    {
+        $client = $company['payment_days'] ?? null;
+
+        return $invoice->payment_days ?? (is_int($client) ? $client : 0);
+    }
+
+    /**
+     * Calendar days from the day of issue, which is a date in the time zone of the company; a weekend does not move it.
+     *
+     * @param  array<string, mixed>|null  $company
+     */
+    private static function dueDay(Invoice $invoice, ?array $company, string $today): string
+    {
+        return CarbonImmutable::parse($today, 'UTC')->addDays(self::termDays($invoice, $company))->toDateString();
     }
 
     /** @param string $seen the hash of what the person saw (preview); anything else is not issued */
@@ -920,7 +976,7 @@ final class Invoices
             $today = now($this->tenant->current()->timezone)->toDateString();
             $this->ensureYear($taken['series_period'], $today);
             $company = $this->companies->billing($locked->company_id, $locked->service_to->toDateString());
-            $due = CarbonImmutable::parse($today, 'UTC')->addDays($company['payment_days'] ?? 0)->toDateString();
+            $due = self::dueDay($locked, $company, $today);
             $content = $this->issuedContent($locked, $preview, $number, $today, $due, $company);
             $this->seal($locked, $content, $actor, $taken);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
@@ -954,17 +1010,9 @@ final class Invoices
                 ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
             ];
         }
-        // The words of the document language itself, never of a fallback.
-        $legal = $this->pdf->labels(['invoices:legal_notice.'], $locked->locale);
         $seller = $this->seller->data();
-        // A seller in Bosnia and Herzegovina who writes in another language says the notices in Bosnian too.
-        $languages = [$legal, ...($seller['country'] === 'BA' && $locked->locale !== 'bs' && $preview['notices'] !== [] ? [$this->pdf->labels(['invoices:legal_notice.'], 'bs')] : [])];
-        $notices = [];
-        foreach ($languages as $words) {
-            foreach ($preview['notices'] as $id) {
-                $notices[] = $words[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]);
-            }
-        }
+        $notices = $this->noticesOf($preview['notices'], $seller['country'], $locked->locale)
+            ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]);
 
         return $this->localDetails([
             'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
@@ -973,8 +1021,7 @@ final class Invoices
             ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
             'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
             'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
-            // Two notices can read the same in one language.
-            'notices' => array_values(array_unique($notices)),
+            'notices' => $notices,
             // Entered before the issue, so the sealed document can name it.
             ...($locked->fiscal_reference === null ? [] : ['fiscal_reference' => $locked->fiscal_reference]),
             // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
@@ -989,7 +1036,7 @@ final class Invoices
             ...($locked->bank_charges === null ? [] : ['bank_charges' => $locked->bank_charges]),
             // The own fields filled in, with their names and whether they print (BL-068).
             ...$this->ownFields($locked, $locked->locale),
-            ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
+            ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => self::termDays($locked, $company)]]),
             // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
             ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
             // A correction names the invoice it replaces (QA-67).
@@ -1273,7 +1320,7 @@ final class Invoices
      * What the customer wants to find on the document (PRD-US-03). The place the
      * goods or services go to decides the sales tax in the United States.
      *
-     * @param  array{po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}  $changes  only what changes: a key left out stays
+     * @param  array{payment_days?: int|null, po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}  $changes  only what changes: a key left out stays
      */
     public function setReferences(Invoice $invoice, array $changes, User $actor): void
     {
@@ -1281,12 +1328,12 @@ final class Invoices
             // Written under the lock: what is left out is never taken from a copy read before it.
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
-            $changes = array_intersect_key($changes, ['po_number' => true, 'ship_to' => true, 'bank_charges' => true]);
+            $changes = array_intersect_key($changes, ['po_number' => true, 'ship_to' => true, 'bank_charges' => true, 'payment_days' => true]);
             if ($changes === []) {
                 return;
             }
             $locked->update($changes);
-            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null, 'bank_charges' => $locked->bank_charges], $actor);
+            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null, 'bank_charges' => $locked->bank_charges, 'payment_days' => $locked->payment_days], $actor);
         }, 3);
     }
 
@@ -1479,10 +1526,13 @@ final class Invoices
         }, 3);
     }
 
-    public function setFiscalReference(Invoice $invoice, string $reference, ?string $reason, User $actor): void
+    public function setFiscalReference(Invoice $invoice, string $reference, ?string $reason, User $actor, bool $draftOnly = false): void
     {
-        DB::transaction(function () use ($invoice, $reference, $reason, $actor): void {
+        DB::transaction(function () use ($invoice, $reference, $reason, $actor, $draftOnly): void {
             $locked = $this->locked($invoice->id);
+            if ($draftOnly) {
+                $this->ensureDraft($locked);
+            }
             // On a draft it is still being filled in; an issued document keeps one and changes it with a reason.
             if (! $locked->isDraft() && $reference === '') {
                 throw ValidationException::withMessages(['fiscal_reference' => __('validation.required', ['attribute' => 'fiscal_reference'])]);

@@ -33,6 +33,8 @@ Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spal
 
 Unter **Arbeitspakete** legt **Aus Tabelle einfügen** mehrere Pakete auf einmal an. Kopieren Sie Zeilen in Ihrer Tabelle und fügen Sie sie in das Feld ein. Spalten sind durch Tabulatoren getrennt, oder durch Semikolons, wenn der Text keinen Tabulator hat. Legen Sie unter jeder Spalte fest, was sie enthält: **Name**, **Geplante Stunden** (1:30, 1,5 oder 2) oder **Übergeordnet (PSP-Code)**, der Code eines vorhandenen Pakets wie 2.1; leer bedeutet oberste Ebene. Haken Sie **Die erste Zeile ist eine Kopfzeile und wird nicht verwendet** an, wenn Ihre Zeilen mit Spaltentiteln beginnen. Die Vorschau markiert jede Zeile als in Ordnung oder nennt den Fehler. Es passen höchstens 200 Zeilen auf einmal. Es werden alle Zeilen angelegt oder keine: Es geschieht nichts, bis jede Zeile stimmt. Nach dem Einfügen entfernt **Rückgängig** genau die neuen Pakete. Das geht nur, solange nichts an ihnen hängt: keine gebuchte Zeit, kein Timer, keine wiederkehrende Buchung, kein Meilenstein und keine Abhängigkeit, und kein Paket darunter, das woanders herkommt. Auch darf für sie kein Stundensatz, kein Zuschlag und kein Leistungsnachweis angelegt sein, keines darf seit dem Einfügen bearbeitet oder verschoben worden sein, und das Einfügen darf nicht älter als 24 Stunden sein (genau 24 Stunden gehen noch). Sonst nennt es den Grund, und nichts wird entfernt. Der Verlauf des Projekts behält die neuen Pakete, das Einfügen und das Zurücknehmen.
 
+Arbeitsrollen: In **Arbeitspaket bearbeiten** können Sie **Arbeitsrollen** ankreuzen. Wer eine dieser Rollen im Projekt hat, darf dann auf das Paket buchen, und die Zeit wird nach dieser Rolle bewertet. Genannte Bearbeitende dürfen immer buchen, ein Paket ohne Rollen steht jedem Mitglied offen. Legen Sie die Rollen je Paket fest: Untergeordnete Pakete übernehmen sie nicht. Bereits genehmigte Zeit ändert sich nicht.
+
 <!-- help: Projects::Project -->
 ## Team zusammenstellen
 
@@ -57,7 +59,7 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
 1. Öffnen Sie **Leistungsnachweise** und wählen Sie **Neuer Nachweis**.
 2. Wählen Sie **Projekt** und Zeitraum mit **Von** und **Bis**. Der letzte Monat ist vorgeschlagen.
-3. Wählen Sie **Erstellen**. Der Nachweis enthält nur genehmigte Zeit.
+3. Wählen Sie **Erstellen**. Der Nachweis enthält nur genehmigte Zeit. Während Sie wählen, zeigt das Fenster den Nachweis, wie er gedruckt würde, mit dem Vermerk **Entwurf** (auf schmalen Bildschirmen unter **Vorschau**); gespeichert wird erst mit **Erstellen**.
 4. Eine Meldung nennt nicht genehmigte Einträge des Zeitraums. Genehmigen Sie sie und erstellen Sie einen neuen Nachweis.
 5. Laden Sie ihn als **PDF**, **XLSX** oder **CSV** herunter.
 
@@ -88,7 +90,7 @@ Die **Projektampel** ist die der Projektseite: **Budget fast verbraucht** ab dem
 Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 
 1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein. Für jemanden, der noch kein Kunde ist, wählen Sie **Neuer Empfänger** und geben Name, E-Mail und Anschrift ein. Ohne Auftrag werden die Daten nach der für das Modul **Kunden** eingestellten Zeit gelöscht; Sie werden 30 Tage vorher informiert.
-2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter.
+2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter. Während Sie tippen, zeigt eine Vorschau, wie das Angebot gedruckt aussieht (neben dem Formular, auf schmalen Bildschirmen als zweiten Schritt); gespeichert wird dabei nichts. Der Editor ist eine eigene Seite wie beim Rechnungsentwurf: **Speichern** und der Weg zurück stehen oben, und beim Verlassen mit ungespeicherten Änderungen wird zuerst gefragt.
 3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
 4. Klicken Sie auf **Senden** und wählen Sie die Kontakte oder geben Sie weitere Adressen ein. Diese erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Kopie und Blindkopie erhalten nur das PDF, jeweils in eigener E-Mail; niemand sieht die anderen Adressen. Betreff und Nachricht können Sie selbst schreiben. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
 

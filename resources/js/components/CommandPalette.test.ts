@@ -6,6 +6,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { commandPaletteOpen } from '@/composables/useCommandPalette';
 import CommandPalette from './CommandPalette.vue';
 
 const visit = vi.hoisted(() => vi.fn());
@@ -136,6 +137,19 @@ describe('the command palette', () => {
         await flushPromises();
 
         expect(field()).not.toBeNull();
+    });
+
+    it('opens from elsewhere, and leaves out its button where the menu has the search field', async () => {
+        await wrapper.setProps({ trigger: false });
+        expect(
+            wrapper.find('[data-test="command-palette-trigger"]').exists(),
+        ).toBe(false);
+
+        commandPaletteOpen.value = true;
+        await flushPromises();
+
+        expect(field()).not.toBeNull();
+        expect(document.activeElement).toBe(field());
     });
 
     it('offers the pages and actions of the menu at first, and narrows them while typing, without asking the server', async () => {

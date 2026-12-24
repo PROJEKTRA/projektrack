@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Branding\Brand;
+use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxContext;
 use App\Domain\Tax\TaxEngine;
@@ -17,20 +18,49 @@ use Modules\Invoices\Contracts\DocumentBasis;
 
 final class Basis implements DocumentBasis
 {
-    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes) {}
+    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes, private readonly Pdf $pdf) {}
 
     public function seller(): array
     {
         return $this->seller->data();
     }
 
-    public function colors(): array
+    public function colors(string $document = 'invoices'): array
     {
-        $accent = $this->seller->design()['accent'];
+        $accent = $this->seller->design($document)['accent'];
         $on = Brand::readableOn($accent);
 
         // As on invoices: the brand color as text only where it reads on white (FIN-17).
         return ['accent' => $accent, 'text_accent' => $on === '#ffffff' ? $accent : Seller::ACCENT, 'on_accent' => $on];
+    }
+
+    public function design(string $document = 'invoices'): array
+    {
+        $chosen = $this->seller->design($document);
+        $design = [];
+        if (isset($chosen['font'], InvoicePdf::FONTS[$chosen['font']])) {
+            $design['font'] = InvoicePdf::FONTS[$chosen['font']];
+        }
+        if (isset($chosen['size'])) {
+            $design['size'] = $chosen['size'] === 'small' ? 8 : 10;
+        }
+        // The design page offers the position with the custom layout only, and only that invoice follows it.
+        if ($chosen['layout'] === 'custom' && in_array($position = $chosen['logo_position'] ?? null, ['center', 'end'], true)) {
+            $design['logo_position'] = $position;
+        }
+        if (isset($chosen['logo_size'])) {
+            $design['logo_height'] = $chosen['logo_size'] === 'small' ? 10 : 24;
+        }
+        $design += array_intersect_key($chosen, ['header_line' => true, 'footer_line' => true]);
+
+        return $design;
+    }
+
+    public function footerLabels(string $locale): array
+    {
+        $ids = ['tax_number', 'vat_id', 'bank', 'iban', 'bic', 'register_number', 'register_court', 'directors'];
+
+        return array_intersect_key($this->seller->labels($this->pdf, $locale), array_flip(array_map(fn (string $id): string => "invoices:document.{$id}", $ids)));
     }
 
     public function logo(): ?string

@@ -18,6 +18,7 @@ export default defineConfig({
         include: [
             'resources/js/**/*.test.ts',
             'modules/*/resources/js/**/*.test.ts',
+            'ee/modules/*/resources/js/**/*.test.ts',
             'scripts/**/*.test.ts',
         ],
         passWithNoTests: false,

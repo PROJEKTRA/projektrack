@@ -133,12 +133,19 @@ final class PermissionCatalog
     public function persist(array $permissions): void
     {
         $rows = [];
+        $known = DB::table('permissions')->whereIn('key', $permissions)->get(['key', 'module_key', 'risk_level'])->keyBy('key');
         foreach ($permissions as $key) {
             $module = $this->moduleOf($key) ?? throw new UnknownPermission($key);
+            $risk = self::CORE[$key] ?? 'normal';
+            // Granting a right again does not change the right.
+            $row = $known->get($key);
+            if ($row !== null && $row->module_key === $module && $row->risk_level === $risk) {
+                continue;
+            }
             $rows[] = [
                 'key' => $key,
                 'module_key' => $module,
-                'risk_level' => self::CORE[$key] ?? 'normal',
+                'risk_level' => $risk,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];

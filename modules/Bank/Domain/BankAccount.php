@@ -26,14 +26,15 @@ use LogicException;
  * @property string|null $iban_hash
  * @property string|null $domestic_number
  * @property bool $active
+ * @property array<string, mixed>|null $csv_mapping the columns of the CSV file of the bank, chosen once
  */
-#[Fillable(['name', 'currency', 'iban_enc', 'iban_hash', 'domestic_number', 'active'])]
+#[Fillable(['name', 'currency', 'iban_enc', 'iban_hash', 'domestic_number', 'active', 'csv_mapping'])]
 class BankAccount extends Model
 {
     use BelongsToTenant, HasUlids;
 
     /** The only columns that may change: what the account is called and whether it is in use. */
-    private const array CHANGEABLE = ['name', 'active', 'updated_at'];
+    private const array CHANGEABLE = ['name', 'active', 'csv_mapping', 'updated_at'];
 
     protected static function booted(): void
     {
@@ -49,7 +50,7 @@ class BankAccount extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'csv_mapping' => 'array'];
     }
 
     public function iban(): ?string

@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import RateTabs from '../components/RateTabs.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Coins, Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import WorkRoleController from '@/actions/Modules/Rates/Http/WorkRoleController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -60,6 +61,8 @@ const props = defineProps<{
     }[];
     /** From Admin > Users (BL-071): the rate dialog opens for this person. */
     person?: string | null;
+    /** From a client or a contract (S-1721): the level to add a rate on. */
+    prefill?: { scope: string; scope_id: string } | null;
 }>();
 
 defineOptions({
@@ -130,6 +133,10 @@ onMounted(() => {
         create();
         form.scope = 'user';
         form.scope_id = props.person;
+    } else if (props.prefill) {
+        create();
+        form.scope = props.prefill.scope;
+        form.scope_id = props.prefill.scope_id;
     }
 });
 
@@ -295,6 +302,14 @@ function end(): void {
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-semibold">{{ $t('rates:role.title') }}</h2>
             <div class="flex flex-wrap gap-2">
+                <!-- Renaming, retiring and deleting are on the page of the roles (S-1746). -->
+                <Button size="sm" variant="ghost" class="min-h-10" as-child
+                    ><Link
+                        :href="WorkRoleController.index()"
+                        data-test="all-roles"
+                        >{{ $t('rates:roles.all') }}</Link
+                    ></Button
+                >
                 <Button
                     size="sm"
                     variant="secondary"

@@ -21,6 +21,9 @@ final class Iban
         'RO' => 24, 'RS' => 22, 'SE' => 24, 'SI' => 19, 'SK' => 24, 'SM' => 27, 'TR' => 26, 'XK' => 20,
     ];
 
+    /** Countries a euro transfer by the common scheme reaches (BiH has applied and is not one). */
+    public const array SEPA = ['AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT', 'LI', 'LT', 'LU', 'LV', 'MC', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'SM', 'VA', 'AD'];
+
     /** Spaces and case do not matter. */
     public static function valid(string $value): bool
     {

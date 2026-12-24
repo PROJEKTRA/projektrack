@@ -80,7 +80,7 @@ class RateController extends Controller
             'scopes' => self::OFFERED,
             'choices' => [
                 'tenant' => [],
-                'job_role' => JobRole::query()->orderBy('name')->get()->map(fn (JobRole $r): array => ['value' => $r->id, 'text' => $r->name])->all(),
+                'job_role' => JobRole::query()->whereNull('retired_at')->orderBy('name')->get()->map(fn (JobRole $r): array => ['value' => $r->id, 'text' => $r->name])->all(),
                 'user' => User::query()->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
                 'company' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
                 'project' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects->active()),
@@ -92,7 +92,21 @@ class RateController extends Controller
             'projectRoles' => $this->projectRoles($projects, now($tenant->current()->timezone)->toDateString()),
             // From Admin > Users (BL-071): the rate dialog opens for this person; another tenant's id finds nobody.
             'person' => is_string($request->query('user')) ? User::query()->whereKey($request->query('user'))->value('id') : null,
+            // From a client or a contract (S-1721): the dialog opens with that level chosen.
+            'prefill' => self::prefill($request, $companies, $projects),
         ]);
+    }
+
+    /** @return array{scope: string, scope_id: string}|null */
+    private static function prefill(Request $request, CompanyDirectory $companies, ProjectDirectory $projects): ?array
+    {
+        $company = $request->string('company')->lower()->toString();
+        if ($company !== '') {
+            return $companies->names([$company]) === [] ? null : ['scope' => 'company', 'scope_id' => $company];
+        }
+        $contract = $request->string('contract')->lower()->toString();
+
+        return $contract !== '' && $projects->contract($contract) !== null ? ['scope' => 'contract', 'scope_id' => $contract] : null;
     }
 
     /**
@@ -185,7 +199,7 @@ class RateController extends Controller
         $known = match ($scope) {
             'tenant' => true,
             'user' => User::query()->whereKey($id)->exists(),
-            'job_role' => JobRole::query()->whereKey($id)->exists(),
+            'job_role' => JobRole::query()->whereKey($id)->whereNull('retired_at')->exists(),
             'company' => $companies->names([(string) $id]) !== [],
             'contract' => $projects->contract((string) $id) !== null,
             default => $projects->projects([(string) $id]) !== [],
@@ -195,7 +209,7 @@ class RateController extends Controller
         }
         // A rate of a project, client or contract can hold for one job role only (BL-038, S-1719).
         $role = $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null;
-        if ($role !== null && ! JobRole::query()->whereKey($role)->exists()) {
+        if ($role !== null && ! JobRole::query()->whereKey($role)->whereNull('retired_at')->exists()) {
             throw ValidationException::withMessages(['job_role_id' => __('rates:errors.scope')]);
         }
 
@@ -206,7 +220,7 @@ class RateController extends Controller
     {
         self::addJobRole($request, $tenant, $audit, $this->currentUser($request));
 
-        return to_route('rates.index');
+        return back();
     }
 
     /** Shared by the web route and the API. */
@@ -224,15 +238,59 @@ class RateController extends Controller
         return $role;
     }
 
+    /** Rename a role or retire it (S-1721). Shared by the web route and the API; the role is looked up before anything is checked. */
+    public static function changeJobRole(Request $request, string $id, TenantContext $tenant, AuditLog $audit, User $actor): JobRole
+    {
+        $found = JobRole::query()->findOrFail(strtolower($id));
+        $request->validate([
+            'name' => ['required', 'string', 'max:120', Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())->ignore($found->id)],
+            'retired' => ['sometimes', 'boolean'],
+        ]);
+
+        return DB::transaction(function () use ($request, $found, $audit, $actor): JobRole {
+            $role = JobRole::query()->whereKey($found->id)->lockForUpdate()->firstOrFail();
+            $name = $request->string('name')->toString();
+            if ($role->name !== $name) {
+                $audit->record('rates.job_role.updated', $role, ['from' => $role->name, 'to' => $name], $actor);
+                $role->name = $name;
+            }
+            if ($request->has('retired') && $request->boolean('retired') !== ($role->retired_at !== null)) {
+                $role->retired_at = $request->boolean('retired') ? now() : null;
+                $audit->record($request->boolean('retired') ? 'rates.job_role.retired' : 'rates.job_role.restored', $role, [], $actor);
+            }
+            $role->save();
+
+            return $role;
+        });
+    }
+
+    public function updateJobRole(Request $request, string $role, TenantContext $tenant, AuditLog $audit): RedirectResponse
+    {
+        self::changeJobRole($request, $role, $tenant, $audit, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** A retired role gives nothing new (S-1721); what it already gave stays. */
+    private static function mustBeActive(JobRole $role): void
+    {
+        if ($role->retired_at !== null) {
+            throw ValidationException::withMessages(['job_role_id' => __('rates:errors.role_retired')]);
+        }
+    }
+
     /** From a day on somebody works as; the role before ends the day before. */
     public function assign(Request $request, AuditLog $audit): RedirectResponse
     {
         $request->validate(['user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid'], 'valid_from' => ['required', 'date_format:Y-m-d']]);
         $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
+        self::mustBeActive($role);
         $from = $request->string('valid_from')->toString();
         DB::transaction(function () use ($user, $role, $from, $audit, $request): void {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // Read again under a lock: a retire at the same moment must not slip a new assignment through.
+            self::mustBeActive(JobRole::query()->whereKey($role->id)->lockForUpdate()->firstOrFail());
             if (UserJobRole::query()->where('user_id', $user->id)->whereDate('valid_from', '>=', $from)->exists()) {
                 throw ValidationException::withMessages(['valid_from' => __('rates:errors.later_role')]);
             }
@@ -241,7 +299,7 @@ class RateController extends Controller
             $audit->record('rates.job_role.assigned', $row, ['user' => $user->id, 'role' => $role->id, 'from' => $from], $this->currentUser($request));
         });
 
-        return to_route('rates.index');
+        return back();
     }
 
     /** A job of a person in one project; its rates are those of the job role (BL-113). */
@@ -249,7 +307,7 @@ class RateController extends Controller
     {
         self::addProjectRole($request, $projects, $audit, $this->currentUser($request));
 
-        return to_route('rates.index');
+        return back();
     }
 
     public function removeProjectRole(Request $request, string $assignment, AuditLog $audit): RedirectResponse
@@ -267,9 +325,13 @@ class RateController extends Controller
         abort_unless(isset($projects->projects([$project])[$project]), 404);
         $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
+        self::mustBeActive($role);
 
         // The change and its audit entry: both or neither.
         return DB::transaction(function () use ($project, $user, $role, $audit, $actor): ProjectJobRole {
+            // The person first, then the role: the order deleting a role takes them, so the two never block each other.
+            User::query()->whereKey($user->id)->lockForUpdate()->first(['id', 'tenant_id']);
+            self::mustBeActive(JobRole::query()->whereKey($role->id)->lockForUpdate()->firstOrFail());
             $row = ProjectJobRole::query()->firstOrCreate(['project_id' => $project, 'user_id' => $user->id, 'job_role_id' => $role->id]);
             if ($row->wasRecentlyCreated || $row->removed_at !== null) {
                 $row->update(['removed_at' => null]);

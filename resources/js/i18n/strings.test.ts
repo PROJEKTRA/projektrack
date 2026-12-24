@@ -7,6 +7,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed } from 'vue';
 import { loadStrings, setBrand, t, useBundle } from './strings';
 import type { StringBundle } from './strings';
 
@@ -392,5 +393,40 @@ describe('loading', () => {
         await old;
 
         expect(t('race:key')).toBe('with modules');
+    });
+
+    // Right after sign-in the page renders before the module texts arrived.
+    it('shows nothing for a missing text while a newer bundle is on its way', async () => {
+        const messages = { 'core:string_missing': 'Tekst nedostaje' };
+        const next = (version: string) => ({
+            locale: 'bs',
+            dir: 'ltr' as const,
+            version,
+            messages,
+            sources: {},
+            reserved: {},
+        });
+        useBundle(next('public'));
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        // As a rendered page does: it must follow when loading starts and ends.
+        const shown = computed(() => t('mod:title'));
+        expect(shown.value).toBe('Tekst nedostaje');
+
+        let answer: (r: Response) => void = () => undefined;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+        );
+        const loading = loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'signed-in',
+            url: '/strings/signed-in/bs/cccccccccccccccc.json',
+        });
+        expect(shown.value).toBe('');
+
+        answer(new Response(JSON.stringify(next('signed-in'))));
+        await loading;
+        expect(shown.value).toBe('Tekst nedostaje');
     });
 });

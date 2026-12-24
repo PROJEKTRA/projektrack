@@ -8,7 +8,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 1. Otvorite **Korisnici** i izaberite **Pozovi**.
 2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**, zatim **Pošalji pozivnicu**.
 3. Osoba dobija e-mail s linkom za postavljanje lozinke. Link važi 7 dana. Ako ga osoba nije iskoristila na vrijeme, izaberite **Pošalji pozivnicu ponovo**. Ako mail ne stigne, izaberite **Postavi lozinku**: račun je odmah aktivan, a lozinku osobi dajete lično ili telefonom, nikada mailom. Pri prvoj prijavi osoba mora odabrati vlastitu lozinku.
-4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator** i **Kontroler**. Ako osoba izgubi ili zamijeni telefon, izaberite **Resetuj dvofaktorsku**: osoba se odjavljuje svuda, dobija obavijest mailom i pri sljedećoj prijavi ponovo postavlja drugi faktor.
+4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator**, **Kontroler** i **Porezni savjetnik**. Ako osoba izgubi ili zamijeni telefon, izaberite **Resetuj dvofaktorsku**: osoba se odjavljuje svuda, dobija obavijest mailom i pri sljedećoj prijavi ponovo postavlja drugi faktor.
 5. Kasnije koristite **Uredi**: ime, e-mail i uloge. Stara adresa dobija obavijest o promjeni. Vlastite podatke mijenjate u Postavkama, a posljednji administrator zadržava ulogu.
 8. Kada neko ode, izaberite **Deaktiviraj** i potvrdite. Osoba se više ne može prijaviti; otvorene sesije, API tokeni i dijeljeni linkovi osobe odmah prestaju važiti. Podaci ostaju, a licenca osobu više ne broji. **Ponovo aktiviraj** to poništava. Ne možete deaktivirati sebe, posljednjeg administratora ni nekoga čije uloge imaju više od vaših.
 
@@ -19,6 +19,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 | Voditelj projekata | Kreiranje projekata, klijenti (pregled) i njihovi kontakti |
 | Zaposlenik | Knjiženje vlastitog vremena |
 | Vanjski saradnik | Knjiženje vlastitog vremena |
+| Porezni savjetnik (samo čitanje) | Vanjski porezni savjetnik: fakture, njihov izvoz i izvodi otvorenih stavki, banka s prilozima i blagajnom te primljene e-fakture. Ne pravi i ne mijenja ništa. Troškovi zaposlenika nisu uključeni. Osoba se broji kao puni korisnik |
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
 
@@ -28,6 +29,17 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 1. Otvorite **Postavke** u glavnom meniju. Svaka grupa ima svoje dugme **Sačuvaj**.
 2. Pod **Opće** postavite **Jezik organizacije**, **Regionalni format** i **Vremensku zonu**.
 3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
+4. Pod **Klijenti** postavite **Rok plaćanja novih klijenata (dana)**. Upisuje se pri dodavanju klijenta; postojeći klijenti zadržavaju svoj rok.
+
+<!-- help: admin/Settings -->
+## Potvrda identiteta
+
+Zaštićene stranice traže kod iz aplikacije za autentifikaciju ili rezervni kod (bez dvostruke prijave: vašu lozinku).
+
+- Jedna potvrda otvara sve zaštićene stranice na 15 minuta. Svaka zaštićena radnja pokreće vrijeme iznova, ali nikad duže od 60 minuta od potvrde; tada se potvrda traži ponovo.
+- Trajanje mijenjate u **Postavke**, pod **Opće** polje **Potvrda vrijedi (minuta)** (od 5 do 60), pa **Sačuvaj**. Za duže trajanje prvo se traži potvrda.
+- Osjetljive radnje traže potvrdu svaki put, ma koliko nedavno ste potvrdili: izdavanje, storniranje, knjižno odobrenje i ispravka fakture te promjena broja fiskalnog računa nakon izdavanja; svaka izmjena korisnika, njihovih uloga i dvostruke prijave; novi API tokeni; konekcije, pružaoci prijave, aplikacije, webhookovi, adresa za chat, AI pružaoci, sanduče za e-fakture i konekcije automatizacije; nova tajna u postavkama; vaš račun za povrat troškova; brisanje potencijalnog klijenta; stranice za brisanje podataka. Jedna potvrda vrijedi za jednu takvu radnju. Ako se pitanje otvori preko obrasca, potvrdite i ponovo pritisnite dugme.
+- Svaka potvrda i svako trajanje koje ona otvori upisani su u revizijski zapisnik.
 
 <!-- help: admin/Settings -->
 ## Postavke faktura
@@ -46,6 +58,8 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 2. Za vlastite izraze izaberite **Uredi tekstove**. Zadržite polja u vitičastim zagradama.
 3. Treba vam drugi jezik? Izaberite **Kopiraj jezik**, zatim **Izvezi**, prevedite i **Uvezi**.
 4. Otvorite **Brend**. Postavite **Naziv proizvoda**, **Ime pošiljaoca e-maila**, **Logo**, **Ikonu kartice preglednika** i **Primarnu boju**, zatim **Sačuvaj**. Ikona je zasebna kvadratna slika, pa je široki logo ne kvari; bez nje kartica pokazuje logo.
+
+Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice` i izmijenite rečenicu. Svaki poreski slučaj ima svoju rečenicu, a za izmjenu je potrebno pravo izmjene zakonskih napomena. Nove fakture je koriste, izdate zadržavaju svoj tekst. Svaku izmjenu neka potvrdi vaš računovođa.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
@@ -149,6 +163,8 @@ Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Upu
 
 Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Traži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
 
+Za **Komandni prozor** (izdanje Business) uključite modul **Komandni prozor**, a zatim pod **Za šta se koristi** istoimenu namjenu s podacima **Naredbe upisane u komandni prozor**.
+
 <!-- help: admin/Modules -->
 ## Uključite i isključite dijelove
 
@@ -189,11 +205,18 @@ Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
 
 1. Odaberite raspored, boju, font i veličinu slova. U rasporedu **Vlastiti** birate i gdje stoje logotip i adresa klijenta.
 2. Promijenite redoslijed kolona stavki. Samo redni broj se može izostaviti.
-3. Dodajte tekst iznad stavki i ispod ukupnih iznosa.
+3. Dodajte tekst iznad stavki i ispod ukupnih iznosa. **Tekst zaglavlja** i **Tekst podnožja** su običan tekst do četiri reda i 200 znakova, za fakture, ponude i izvještaje o radu: zaglavlje na vrhu prve stranice, podnožje ispod podataka o firmi na svakoj stranici. Čuvaju se, pečate uz dokument i vraćaju kao i ostatak izgleda, a stoje i na stornima i djelimičnim stornima.
 4. Dodajte vlastita polja, na primjer broj ugovora. Popunjavaju se na svakom nacrtu preko **Dodatna polja**; na fakturi i u e-fakturi pojavljuju se samo polja označena za štampu.
-5. **Prikaži primjer** pokazuje izbor prije nego što ga sačuvate.
+5. Primjer pored obrasca (od širine 1024 piksela; na užim ekranima pod **Pregled**) prati vaš izbor dok mijenjate izgled, prije nego što ga sačuvate. Vlastita polja prikazuje kako su zadnji put sačuvana, a njegov kod za uplatu ne sadrži ništa za platiti. **Prikaži primjer** ga otvara u zasebnoj kartici.
+6. **QR kod za uplatu**: odaberite bez koda, kod generisan iz fakture ili vlastitu sliku koju vam je dala banka. Generisani kod štampa se na fakturama u eurima s računom (IBAN) iz zemlje SEPA područja i sadrži iznos i broj fakture. Vlastita slika (PNG ili JPG) štampa se takva kakva je; prvo je provjerite aplikacijom svoje banke. Djelimični storni, storna i Word kopija nemaju kod. Računi u Bosni i Hercegovini još nisu u SEPA: učitajte kod koji vam je dala banka.
 
-Obavezni sadržaj i zakonske napomene isti su u svakom dizajnu. Izdata faktura zadržava dizajn i vrijednosti s kojima je izdata.
+U podnožju svake stranice fakture stoje naziv i adresa firme, porezni broj, PDV broj, banka i broj računa.
+
+**Ponude i servisni izvještaji.** Na vrhu stranice izaberite **Za**: ponude i servisni izvještaji izgledaju **Isto kao fakture** dok ne isključite tu kvačicu i ne date im vlastitu boju, font, veličinu slova, položaj i veličinu logotipa, tekst zaglavlja i tekst podnožja (prazan tekst preuzima se s faktura); historija navodi koji se dokument promijenio, a **Vrati zadani dizajn** djeluje na izabrani dokument.
+
+**Historija.** Svaka promjena izgleda čuva dizajn kakav je bio prije, s vremenom i osobom; na stranici je zadnjih deset. Promjena rasporeda na stranici općih postavki također se čuva. **Vrati** vraća jednu verziju, a **Vrati zadani dizajn** postavlja isporučeni dizajn; dizajn koji ste imali ostaje u historiji. Vaša polja i učitani kod za uplatu ostaju.
+
+Obavezni sadržaj i zakonske napomene isti su u svakom dizajnu. Izdata faktura zadržava dizajn i vrijednosti s kojima je izdata. PDF ponude i potvrde narudžbe prati izbor fonta, veličine fonta, boje i logotipa (položaj logotipa samo u rasporedu **Vlastiti**) i ima isto podnožje na svakoj stranici; poslana ponuda zadržava dizajn s kojim je poslana. Dok je fakturisanje uključeno, PDF servisnog izvještaja prati isti izbor, tekst zaglavlja i podnožje; odobren izvještaj zadržava izgled s kojim je odobren (Word, Excel i CSV se ne mijenjaju).
 
 <!-- help: Projects::Fields -->
 ## Vlastita polja na projektima
@@ -207,3 +230,13 @@ Otvorite **Projekti** > **Vlastita polja**. Potrebno vam je pravo za izmjenu pos
 5. Strelicama promijenite redoslijed, zatim **Sačuvaj**.
 
 Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati projekat. Polje koje uklonite nestaje iz svih projekata zajedno sa vrijednostima. Svaka izmjena polja i njihovih vrijednosti upisuje se u revizijski zapisnik, s nazivom polja, nikad s vrijednošću.
+
+<!-- help: admin/Setup -->
+## Vođeno podešavanje
+
+U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nadzornu ploču**. Kasnije na **Nadzornoj ploči** pod **Prvi koraci** odaberite **Vođeno podešavanje**. Prikazuje korake prvog podešavanja redom i šta je urađeno. Sa **Otvori** korak radite na njegovoj stranici, a **Preskoči korak** ga izostavlja; to vrijedi za cijelu firmu. Vratite se kad god želite: link ostaje dok je neki korak otvoren.
+
+<!-- help: admin/DataReset -->
+## Brisanje podataka (pregled)
+
+Operater ga uključuje za jednu firmu sa `DATA_RESET_COMPANY=<oznaka firme>` na serveru (samo na instalaciji s jednom firmom) i daje pravo jednom administratoru s dvostrukom prijavom komandom `php artisan projektrack:data-reset:grant <e-mail> --company=<oznaka>` (`...:revoke` ga oduzima; nova lozinka, adresa ili drugi faktor ga poništavaju). Ta osoba otvara `/admin/data-reset` preko adrese (stranica nije u meniju) i potvrđuje lozinku. Odaberite područja i osobe koje ostaju; pregled pokazuje šta bi brisanje obrisalo, a šta zadržalo. Ništa se ne briše.

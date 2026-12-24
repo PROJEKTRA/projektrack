@@ -34,6 +34,8 @@ class TenantFactory extends Factory
             'timezone' => 'Europe/Sarajevo',
             'region' => 'eu',
             'edition' => 'community',
+            // A company at work: the guided setup does not open by itself, neither in tests nor in the browser tests (S-1713).
+            'setup_offered_at' => now(),
         ];
     }
 

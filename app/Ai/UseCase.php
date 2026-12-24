@@ -17,7 +17,7 @@ namespace App\Ai;
 final readonly class UseCase
 {
     /** Kinds of data an administrator allows one by one. */
-    public const array CATEGORIES = ['texts', 'customers', 'hours', 'rules'];
+    public const array CATEGORIES = ['texts', 'customers', 'hours', 'rules', 'commands'];
 
     public string $module;
 

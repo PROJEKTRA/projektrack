@@ -38,6 +38,7 @@
     "errors.none": "None of these expenses can be handed in any more. Reload the page.",
     "errors.none_pay": "None of these expenses can be marked as paid back. Only approved expenses of others that were not paid back yet can. Reload the page.",
     "errors.none_undo": "None of these expenses is marked as paid back. Reload the page.",
+    "errors.payout_changed": "The expenses changed in the meantime: nothing was marked.",
     "errors.paid_back": "One of these expenses was paid back. Take that mark back first.",
     "errors.paid_before": "An expense cannot be paid back before it was approved.",
     "errors.paid_future": "The day cannot be in the future.",
@@ -141,5 +142,19 @@
     "validation.attributes.spent_on": "expense date",
     "validation.attributes.rate_id": "expense rate",
     "validation.attributes.paid_back_on": "day paid back",
-    "validation.attributes.reference": "payment reference"
+    "validation.attributes.reference": "payment reference",
+    "payee.holder_invalid": "Give the name of the account holder, at most 70 characters.",
+    "payee.iban_invalid": "This IBAN is not valid.",
+    "payee.title": "Account for paying back",
+    "payee.help": "The account to which approved expenses are paid back. It is stored encrypted and shown only with its last four characters.",
+    "payee.holder": "Account holder",
+    "payee.iban": "IBAN",
+    "payee.current": "Saved account: {account}",
+    "payee.none": "No account saved yet.",
+    "payee.save": "Save",
+    "payee.remove": "Remove",
+    "payee.saved": "The account is saved.",
+    "payee.removed": "The account is removed.",
+    "payee.link": "Account for paying back",
+    "dashboard.upload": "Upload receipt"
 }

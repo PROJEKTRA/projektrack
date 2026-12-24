@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Models\SkippedStep;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class Dashboard
 {
-    /** @var list<array{module: string, cards: Closure(User): list<array{label: string, name?: string, value: string, href: string, alert?: bool}>}> */
+    /** @var list<array{module: string, cards: Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}>}> */
     private array $sources = [];
 
     /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool}> */
@@ -139,13 +140,116 @@ final class Dashboard
         return null;
     }
 
-    /** @param Closure(User): list<array{label: string, name?: string, value: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */
+    private const int RESULT_MONTHS = 12;
+
+    /** @var list<array{module: string, side: 'income'|'expense', figures: Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, link: ?array{label: string, href: string}}}> */
+    private array $figures = [];
+
+    /**
+     * What a module adds to the result of the period (S-1742). The closure gets the person, the first
+     * and last day (Y-m-d) and the base currency, and answers null for a person who may not see the
+     * figures. "amounts" are net, in minor units of that currency only, each with its month (Y-m);
+     * "other" says that amounts in other currencies were left out; "link" leads to entering one.
+     *
+     * @param  'income'|'expense'  $side
+     * @param  Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, link: ?array{label: string, href: string}}  $figures
+     */
+    public function figures(string $module, string $side, Closure $figures): void
+    {
+        $this->figures[] = ['module' => $module, 'side' => $side, 'figures' => $figures];
+    }
+
+    /**
+     * Income, expenses and result per month, the last twelve up to the current one. Null unless both
+     * sides are there and the person may see every one of them: half a result would mislead.
+     *
+     * @param  string  $today  local date of the tenant, Y-m-d
+     * @return ?array{currency: string, labels: list<string>, income: list<int>, expense: list<int>, totals: array{income: int, expense: int, result: int}, partial: bool, links: list<array{label: string, href: string}>}
+     */
+    public function resultFor(User $user, string $today, string $currency): ?array
+    {
+        $first = CarbonImmutable::parse($today, 'UTC')->startOfMonth()->subMonths(self::RESULT_MONTHS - 1);
+        $labels = array_map(fn (int $i): string => $first->addMonths($i)->format('Y-m'), range(0, self::RESULT_MONTHS - 1));
+        $last = $first->addMonths(self::RESULT_MONTHS)->subDay()->toDateString();
+
+        $modules = app(TenantModules::class);
+        $sides = [];
+        $partial = false;
+        $links = [];
+        // Income first, not the order the modules happen to start in.
+        foreach (collect($this->figures)->sortBy(fn (array $s): int => $s['side'] === 'income' ? 0 : 1) as $source) {
+            if (! $modules->isEnabled($source['module'])) {
+                continue;
+            }
+            $found = ($source['figures'])($user, $first->toDateString(), $last, $currency);
+            if ($found === null) {
+                return null;
+            }
+            $sides[$source['side']] ??= array_fill(0, self::RESULT_MONTHS, 0);
+            foreach ($found['amounts'] as [$month, $minor]) {
+                $index = array_search($month, $labels, true);
+                if (is_int($index)) {
+                    $sides[$source['side']][$index] += $minor;
+                }
+            }
+            $partial = $partial || $found['other'];
+            if ($found['link'] !== null) {
+                $links[] = $found['link'];
+            }
+        }
+        if (! isset($sides['income'], $sides['expense'])) {
+            return null;
+        }
+        $income = $sides['income'];
+        $expense = $sides['expense'];
+
+        return [
+            'currency' => $currency,
+            'labels' => $labels,
+            'income' => $income,
+            'expense' => $expense,
+            'totals' => ['income' => array_sum($income), 'expense' => array_sum($expense), 'result' => array_sum($income) - array_sum($expense)],
+            'partial' => $partial,
+            'links' => $links,
+        ];
+    }
+
+    /** @var list<array{module: string, order: int, actions: Closure(User): list<array{label: string, href: string, icon: string}>}> */
+    private array $actions = [];
+
+    /**
+     * A quick action of a module (S-1742): one click to the real dialog or page. The closure answers for
+     * users who may do it; "label" is a string id, "icon" a name the page knows.
+     *
+     * @param  Closure(User): list<array{label: string, href: string, icon: string}>  $actions
+     */
+    public function action(string $module, Closure $actions, int $order = 100): void
+    {
+        $this->actions[] = ['module' => $module, 'actions' => $actions, 'order' => $order];
+    }
+
+    /** @return list<array{label: string, href: string, icon: string}> */
+    public function actionsFor(User $user): array
+    {
+        $modules = app(TenantModules::class);
+        $actions = [];
+        // Not the order the modules happen to start in.
+        foreach (collect($this->actions)->sortBy('order') as $source) {
+            if ($modules->isEnabled($source['module'])) {
+                array_push($actions, ...($source['actions'])($user));
+            }
+        }
+
+        return $actions;
+    }
+
+    /** @param Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */
     public function add(string $module, Closure $cards): void
     {
         $this->sources[] = ['module' => $module, 'cards' => $cards];
     }
 
-    /** @return list<array{label: string, name?: string, value: string, href: string, alert?: bool}> */
+    /** @return list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}> */
     public function for(User $user): array
     {
         $modules = app(TenantModules::class);

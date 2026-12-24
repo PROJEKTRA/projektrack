@@ -70,7 +70,7 @@ function values() {
         status: c?.status ?? 'active',
         document_locale: c?.document_locale ?? props.meta.defaults.locale,
         currency: c?.currency ?? props.meta.defaults.currency,
-        payment_days: c?.payment_days ?? 14,
+        payment_days: c?.payment_days ?? props.meta.defaults.payment_days,
         einvoice_format: c?.einvoice_format ?? 'pdf',
         leitweg_id: c?.leitweg_id ?? null,
         tax: {

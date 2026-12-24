@@ -13,8 +13,10 @@ use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\I18n\Strings;
 use App\Models\User;
+use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
+use Modules\Invoices\Contracts\DocumentBasis;
 use RuntimeException;
 
 /**
@@ -85,6 +87,12 @@ final class ReportFiles
         }
     }
 
+    /** A report that is not generated yet, as the PDF it would be, under its mark (S-1703). Nothing is stored. */
+    public function draft(ServiceReport $report): string
+    {
+        return $this->renderPdf($report, $report->number);
+    }
+
     public function render(ServiceReport $report, string $format): string
     {
         return match ($format) {
@@ -96,7 +104,7 @@ final class ReportFiles
         };
     }
 
-    private function renderPdf(ServiceReport $report): string
+    private function renderPdf(ServiceReport $report, ?string $mark = null): string
     {
         $content = $report->content();
         $format = $content['format'] ?? null;
@@ -104,7 +112,18 @@ final class ReportFiles
         $image = $this->brand->logoImage();
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo, 'groups' => $report->with_amounts ? $report->rateGroups() : []], $report->locale, $report->label(), is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null);
+        $labels = is_array($content['labels'] ?? null) ? $content['labels'] : [];
+        // The design of the company (S-1704), only while invoicing is on. The stored PDF of an approval keeps it.
+        $basis = app(TenantModules::class)->isEnabled('invoices') ? app(DocumentBasis::class) : null;
+        $design = $basis?->design(DocumentBasis::REPORTS);
+        $seller = $basis?->seller();
+        // A footer without the data of the company would be an empty block.
+        $footer = $seller !== null && ($seller['name'] !== '' || isset($design['footer_line']));
+        if ($footer) {
+            $labels += $basis->footerLabels($report->locale);
+        }
+
+        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo, 'groups' => $report->with_amounts ? $report->rateGroups() : [], 'design' => $design, 'colors' => $basis?->colors(DocumentBasis::REPORTS), 'seller' => $footer ? $seller : null], $report->locale, $report->label(), $labels, is_string($format) ? $format : null, font: $design['font'] ?? 'dejavusans', watermark: $mark, ownFooter: $footer);
     }
 
     private function renderCsv(ServiceReport $report): string

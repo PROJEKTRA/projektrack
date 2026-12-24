@@ -732,7 +732,8 @@ it('is changed or deleted only inside StatusReports, never by a query that skips
             if (! str_ends_with($path, '.php') || array_filter($own, fn (string $o): bool => str_contains($path, $o)) !== []) {
                 continue;
             }
-            $code = (string) file_get_contents($path);
+            // The data reset names the table to count its rows (S-1743); any other use of the name is still found.
+            $code = (string) preg_replace('/^.*DataAreas::class\)->add\(.*$/m', '', (string) file_get_contents($path));
             if (preg_match('/StatusReport::(query|where|whereKey|withoutGlobalScopes|destroy|truncate)\b[^;]*?->(update|delete|forceDelete|upsert|insert|increment|decrement)\(|StatusReport::destroy\(|project_status_reports/s', $code) === 1) {
                 $found[] = $path;
             }

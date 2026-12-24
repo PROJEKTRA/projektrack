@@ -62,7 +62,7 @@ final class Timesheets implements TimeBooking
             // The contract the time counts at, whatever happens to the package later (P-4).
             $packages = $this->projects->workPackages([$workPackageId]);
             $contract = $packages === [] ? null : $this->projects->contractOf($workPackageId);
-            [$role, $main, $held] = $this->jobOf($user->id, $packages[$workPackageId]['project_id'] ?? '', $jobRoleId);
+            [$role, $main, $held] = $this->jobOf($user->id, $packages[$workPackageId]['project_id'] ?? '', $jobRoleId, $workPackageId);
             $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, true, $adding ? $contract : false);
             // Time without a job that day is the main one's from now on: a second job stands beside it,
             // also when the main job changes later, so a row never gets two drafts.
@@ -133,7 +133,7 @@ final class Timesheets implements TimeBooking
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
-            [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId);
+            [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId, $workPackageId);
             $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, false, $package === null ? null : $this->projects->contractOf($workPackageId));
             $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
             $text = implode('; ', array_unique($notes));
@@ -213,9 +213,13 @@ final class Timesheets implements TimeBooking
     /** @param list<string> $ids */
     public function approve(User $approver, array $ids): int
     {
-        return DB::transaction(function () use ($approver, $ids): int {
+        // Whose entries, read before the transaction: its first read is then the lock, and what it reads after
+        // waiting is current, also a work role deleted meanwhile (S-1746). An entry never changes its person.
+        $owners = TimeEntry::query()->whereIn('id', $ids)->pluck('user_id')->unique()->all();
+
+        return DB::transaction(function () use ($approver, $ids, $owners): int {
             // People first, entries then, as in a booking: the cells of a person are decided one after the other.
-            User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
+            User::query()->whereIn('id', $owners)->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
@@ -487,15 +491,17 @@ final class Timesheets implements TimeBooking
     }
 
     /**
-     * The job a booking is for: the one said, else the main job of the person in the project.
+     * The job a booking is for: the one said, else the first job of the person that the work package is assigned to
+     * (S-1710), else the main job of the person in the project.
      *
      * @return array{0: string|null, 1: string|null, 2: list<string>} the job, the main job and all the person has there
      */
-    private function jobOf(string $userId, string $projectId, ?string $said): array
+    private function jobOf(string $userId, string $projectId, ?string $said, ?string $workPackageId = null): array
     {
         $held = array_column($this->roles->of($userId, $projectId), 'id');
+        $ofPackage = $said === null && $workPackageId !== null && count($held) > 1 ? array_values(array_intersect($held, $this->projects->packageRoles($workPackageId)))[0] ?? null : null;
 
-        return [$said ?? $held[0] ?? null, $held[0] ?? null, $held];
+        return [$said ?? $ofPackage ?? $held[0] ?? null, $held[0] ?? null, $held];
     }
 
     /**

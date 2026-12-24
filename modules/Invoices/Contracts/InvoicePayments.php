@@ -31,4 +31,7 @@ interface InvoicePayments
      * @return string the id of the payment
      */
     public function record(string $invoiceId, string $currency, string $paidOn, int $amountMinor, string $note, User $actor): string;
+
+    /** Cancelled with nothing paid on it: no payment can be recorded there any more, and none is owed back. */
+    public function isClosed(string $invoiceId): bool;
 }

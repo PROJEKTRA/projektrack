@@ -31,6 +31,8 @@ U dijelu **Radni paketi**, **Ploča** prikazuje pakete koji nemaju potpaketa u t
 
 U dijelu **Radni paketi**, **Zalijepi iz tabele** kreira više paketa odjednom. Kopirajte redove u tabeli i zalijepite ih u polje. Kolone se odvajaju tabulatorom, a ako teksta nema tabulatora, tačkom-zarezom. Ispod svake kolone navedite šta sadrži: **Naziv**, **Planirani sati** (1:30, 1,5 ili 2) ili **Nadređeni (WBS šifra)**, šifra paketa koji već postoji, npr. 2.1; prazno znači najviši nivo. Označite **Prvi red je zaglavlje i ne koristi se** ako redovi počinju naslovima kolona. Pregled svaki red označava kao ispravan ili navodi grešku. Odjednom stane najviše 200 redova. Kreiraju se svi redovi ili nijedan: ništa se ne dešava dok svaki red nije ispravan. Nakon lijepljenja, **Poništi** uklanja tačno nove pakete. To radi samo dok se ništa ne oslanja na njih: nema knjiženog vremena, tajmera ni ponavljajućeg knjiženja, nema prekretnice ni zavisnosti, niti paketa ispod njih koji je nastao drugdje. Za njih ne smije biti postavljena ni cijena ni doplata, niti napravljen servisni izvještaj, nijedan nije smio biti uređen ili premješten nakon lijepljenja, a lijepljenje ne smije biti starije od 24 sata (tačno 24 sata je još u redu). Inače kaže zašto i ništa se ne uklanja. Historija projekta čuva nove pakete, lijepljenje i poništavanje.
 
+Radne uloge: u **Uredi radni paket** možete označiti **Radne uloge**. Tada svako ko ima neku od tih uloga na projektu može knjižiti vrijeme na paket, a vrijeme se cijeni po toj ulozi. Imenovani izvršioci uvijek smiju knjižiti, a paket bez uloga otvoren je svakom članu. Uloge postavite na svakom paketu: podređeni paketi ih ne nasljeđuju. Već odobreno vrijeme se ne mijenja.
+
 <!-- help: Projects::Project -->
 ## Sastavite tim
 
@@ -55,7 +57,7 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
 1. Otvorite **Servisni izvještaji** i izaberite **Novi izvještaj**.
 2. Izaberite **Projekat** i period s **Od** i **Do**. Predložen je prošli mjesec.
-3. Izaberite **Napravi**. Izvještaj sadrži samo odobreno vrijeme.
+3. Izaberite **Napravi**. Izvještaj sadrži samo odobreno vrijeme. Dok birate, prozor prikazuje izvještaj kako bi bio odštampan, s oznakom **Nacrt** (na uskom ekranu pod **Pregled**); ništa se ne čuva dok ne izaberete **Napravi**.
 4. Poruka vam kaže ako unosi iz perioda nisu odobreni. Odobrite ih i napravite novi izvještaj.
 5. Preuzmite ga kao **PDF**, **XLSX** ili **CSV**.
 
@@ -87,7 +89,7 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
 1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov. Za nekoga ko još nije klijent izaberite **Novi primalac** i unesite ime, e-mail i adresu. Ako ne bude narudžbe, podaci se brišu poslije roka postavljenog za modul **Klijenti**; obavijest stiže 30 dana ranije.
-2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne sprema. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
 4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
 

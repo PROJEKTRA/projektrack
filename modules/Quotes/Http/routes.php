@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Quotes\Http\QuoteApiController;
@@ -21,6 +22,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::put('/', 'update')->middleware('permission:quotes.create')->name('update');
         Route::delete('/', 'discard')->middleware('permission:quotes.create')->name('discard');
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
+        // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
+        Route::post('draft-preview', 'livePreview')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview', KeepFlash::class])->name('live_preview');
+        Route::post('confirmation', 'confirm')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('confirm');
+        Route::get('confirmation/pdf', 'confirmationPdf')->middleware('throttle:60,1')->name('confirmation_pdf');
+        Route::post('delivery-notes', 'deliver')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('deliver');
+        Route::get('delivery-notes/{note}/pdf', 'deliveryPdf')->whereUlid('note')->middleware('throttle:60,1')->name('delivery_pdf');
+        Route::post('delivery-notes/{note}/cancel', 'cancelDelivery')->whereUlid('note')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('delivery_cancel');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
         Route::get('costing', 'costing')->middleware(['permission:rates.view_cost', 'throttle:60,1'])->name('costing');
         Route::post('duplicate', 'duplicate')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
@@ -29,6 +37,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::delete('links', 'endLinks')->middleware('permission:quotes.send')->name('links.end');
         Route::post('decision', 'decide')->middleware('permission:quotes.send')->name('decide');
         Route::post('project', 'project')->middleware(['permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
+        Route::post('accept-invoice', 'acceptInvoice')->middleware(['permission:quotes.send', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('accept_invoice');
         Route::post('invoice', 'invoice')->middleware(['permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('invoice');
     });
 });
@@ -42,6 +51,9 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
             Route::get('{quote}', 'show')->whereUlid('quote')->name('show');
             Route::get('{quote}/pdf', 'pdf')->whereUlid('quote')->middleware('throttle:60,1')->name('pdf');
+            Route::get('{quote}/confirmation/pdf', 'confirmationPdf')->whereUlid('quote')->middleware('throttle:60,1')->name('confirmation_pdf');
+            Route::get('{quote}/delivery-notes/{note}/pdf', 'deliveryPdf')->whereUlid('quote')->whereUlid('note')->middleware('throttle:60,1')->name('delivery_pdf');
+            Route::get('{quote}/delivery-notes', 'deliveries')->whereUlid('quote')->middleware('throttle:60,1')->name('deliveries');
             Route::get('{quote}/docx', 'docx')->whereUlid('quote')->middleware('throttle:60,1')->name('docx');
             Route::get('{quote}/costing', 'costing')->whereUlid('quote')->middleware(['scope:rates:read', 'permission:rates.view_cost', 'throttle:60,1'])->name('costing');
         });
@@ -49,11 +61,16 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::post('/', 'store')->middleware('permission:quotes.create')->name('store');
             Route::put('{quote}', 'update')->whereUlid('quote')->middleware('permission:quotes.create')->name('update');
             Route::delete('{quote}', 'discard')->whereUlid('quote')->middleware('permission:quotes.create')->name('discard');
+            Route::post('{quote}/draft-preview', 'livePreview')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview'])->name('live_preview');
             Route::post('{quote}/duplicate', 'duplicate')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
             Route::post('{quote}/send', 'send')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
             Route::post('{quote}/link', 'link')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
             Route::delete('{quote}/links', 'endLinks')->whereUlid('quote')->middleware('permission:quotes.send')->name('links.end');
+            Route::post('{quote}/delivery-notes', 'deliver')->whereUlid('quote')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('deliver');
+            Route::post('{quote}/delivery-notes/{note}/cancel', 'cancelDelivery')->whereUlid('quote')->whereUlid('note')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('delivery_cancel');
+            Route::post('{quote}/confirmation', 'confirm')->whereUlid('quote')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('confirm');
             Route::post('{quote}/decision', 'decide')->whereUlid('quote')->middleware('permission:quotes.send')->name('decide');
+            Route::post('{quote}/accept-invoice', 'acceptInvoice')->whereUlid('quote')->middleware(['scope:invoices:write', 'permission:quotes.send', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('accept_invoice');
             Route::post('{quote}/invoice', 'invoice')->whereUlid('quote')->middleware(['scope:invoices:write', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('invoice');
             Route::post('{quote}/project', 'project')->whereUlid('quote')->middleware(['scope:projects:write', 'scope:rates:write', 'permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
         });

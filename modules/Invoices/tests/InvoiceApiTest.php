@@ -487,3 +487,30 @@ it('keeps the reference or address that is not sent over the API, also when it c
     iaApi($write)->putJson($url, ['po_number' => 'PO-2'])->assertUnprocessable();
     expect($draft->refresh()->po_number)->toBe('PO-OTHER');
 });
+
+// S-1703: the preview of unsaved changes over the API, for who may change the draft.
+it('previews unsaved changes over the API with the write scope, storing nothing', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('2', '100')]];
+
+    iaApi(iaToken($this->controller, ['invoices:read']))->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertForbidden();
+    iaApi(iaToken(iaUser('employee'), ['invoices:write']))->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertForbidden();
+    $write = iaToken($this->controller, ['invoices:write']);
+    $audits = AuditEntry::query()->count();
+    $response = iaApi($write)->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(AuditEntry::query()->count())->toBe($audits)
+        ->and($draft->refresh()->net_minor)->toBe(10000);
+
+    iaIssue($draft);
+    $this->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
+});
+
+it('sets the payment term of a draft over the API', function () {
+    $draft = iaDraft([iaLine('1', '1')]);
+    $write = iaToken($this->controller, ['invoices:write']);
+
+    iaApi($write)->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 21])->assertOk()->assertJsonPath('payment_days', 21);
+    $this->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 366])->assertUnprocessable()->assertJsonValidationErrors('payment_days');
+});

@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -21,10 +22,13 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Projects\Contracts\JobRoleCatalog;
+use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackageRole;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
@@ -675,4 +679,223 @@ it('keeps the value of approved time in a project role when its rate changes lat
     expect($fixed->billable_minutes)->toBe(-30)
         ->and(Valuation::query()->where('kind', 'sales')->sum('amount_minor'))->toEqual(12000 + 13000 - 6500)
         ->and(Valuation::query()->where('kind', 'sales')->where('time_entry_id', $fixed->id)->sole()->rate)->toBe('130.0000');
+});
+
+/** The work roles of the package, sent as the project lead's dialog does (S-1710). */
+function packageRoles(array $roleIds, array $more = [])
+{
+    return test()->actingAs(test()->controller)->put('/projects/'.test()->project->id.'/work-packages/'.test()->package->id, ['name' => 'Consulting', 'billable' => true, 'role_ids' => array_map(fn (JobRole $r): string => $r->id, $roleIds), ...$more]);
+}
+
+it('assigns a package to work roles, keeps the roles as a field of the history, and refuses an unknown role (S-1710)', function () {
+    packageRoles([$this->developer, $this->lead])->assertSessionHasNoErrors();
+
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toEqualCanonicalizing([$this->developer->id, $this->lead->id])
+        ->and(AuditEntry::query()->where('action', 'projects.work_package.updated')->latest('seq')->firstOrFail()->contextData()['fields'])->toContain('role_ids');
+
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([$this->developer->id]);
+
+    $unknown = new JobRole;
+    $unknown->id = (string) Str::ulid();
+    packageRoles([$unknown])->assertSessionHasErrors('role_ids');
+    packageRoles([])->assertSessionHasNoErrors();
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([]);
+});
+
+it('lets those book on a package who hold one of its roles, or are named, and everybody where it has no role (S-1710)', function () {
+    $directory = fn (): bool => app(ProjectDirectory::class)->mayBook(test()->employee->id, test()->package->id, '2026-11-03');
+    expect($directory())->toBeTrue();
+
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+    expect($directory())->toBeFalse()->and(array_column(app(ProjectDirectory::class)->bookable($this->employee->id, '2026-11-03'), 'id'))->not->toContain($this->package->id);
+    expect(fn () => bookAs(null, 60))->toThrow(ValidationException::class);
+
+    works($this->lead);
+    expect($directory())->toBeFalse();
+    works($this->developer);
+    expect($directory())->toBeTrue();
+    expect(bookAs(null, 60)->duration_minutes)->toBe(60);
+});
+
+it('keeps a named person on the package that is assigned to roles the person does not hold (S-1710)', function () {
+    packageRoles([$this->developer], ['assignee_ids' => [$this->employee->id]])->assertSessionHasNoErrors();
+
+    expect(app(ProjectDirectory::class)->mayBook($this->employee->id, $this->package->id, '2026-11-03'))->toBeTrue();
+});
+
+it('prices the time by the role of the package when the person holds it, and not by the first role (S-1710)', function () {
+    works($this->lead);
+    works($this->developer);
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    $entry = bookAs(null, 60);
+    expect($entry->job_role_id)->toBe($this->developer->id);
+    approveWeek($entry);
+
+    expect(amounts($entry->refresh()))->toBe([8_000]);
+});
+
+it('does not change approved time when the roles of the package change (S-1710)', function () {
+    works($this->lead);
+    works($this->developer);
+    $entry = bookAs($this->lead, 60);
+    approveWeek($entry);
+    $before = [$entry->refresh()->job_role_id, $entry->duration_minutes, $entry->status, amounts($entry)];
+
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    expect([$entry->refresh()->job_role_id, $entry->duration_minutes, $entry->status, amounts($entry)])->toBe($before);
+});
+
+it('refuses a work role of another company and leaves the roles when none are sent (S-1710, qa review)', function () {
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, fn (): JobRole => JobRole::query()->create(['name' => 'Foreign']));
+    packageRoles([$foreign])->assertSessionHasErrors('role_ids');
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([$this->developer->id]);
+
+    // Sent without role_ids the roles stay as they are.
+    $this->actingAs($this->controller)->put("/projects/{$this->project->id}/work-packages/{$this->package->id}", ['name' => 'Consulting renamed', 'billable' => true])->assertSessionHasNoErrors();
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([$this->developer->id]);
+});
+
+it('gives the roles of a package only to who manages the work breakdown (S-1710, qa review)', function () {
+    $this->actingAs($this->employee)->put("/projects/{$this->project->id}/work-packages/{$this->package->id}", ['name' => 'Consulting', 'billable' => true, 'role_ids' => [$this->developer->id]])->assertForbidden();
+
+    expect(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([]);
+});
+
+it('narrows nothing where the rates module is off, and keeps what is stored (S-1710, qa review)', function () {
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+    expect(app(ProjectDirectory::class)->mayBook($this->employee->id, $this->package->id, '2026-11-03'))->toBeFalse();
+
+    app(TenantModules::class)->disable('rates');
+    app()->forgetScopedInstances();
+
+    expect(app(ProjectDirectory::class)->mayBook($this->employee->id, $this->package->id, '2026-11-03'))->toBeTrue()
+        ->and(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([$this->developer->id]);
+    expect(bookAs(null, 60)->job_role_id)->toBeNull();
+});
+
+it('refuses a timer on a package for roles the person does not hold, and keeps the draft of earlier time (S-1710, qa review)', function () {
+    works($this->lead);
+    $entry = bookAs($this->lead, 60);
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    expect(fn () => app(Timers::class)->start($this->employee, $this->package->id))->toThrow(ValidationException::class);
+    // The time booked before stays what it was; only more time is refused.
+    expect($entry->refresh()->duration_minutes)->toBe(60)->and($entry->job_role_id)->toBe($this->lead->id);
+    expect(fn () => bookAs($this->lead, 120))->toThrow(ValidationException::class);
+});
+
+it('removes the roles of pasted rows that are taken back (S-1710, qa review)', function () {
+    $pasted = app(WorkBreakdown::class)->paste($this->project, [['name' => 'Pasted', 'planned_minutes' => null, 'parent_code' => null]], 'paste-1');
+    app(WorkBreakdown::class)->people($pasted[0], null, [], [$this->developer->id]);
+    packageRoles([$this->lead])->assertSessionHasNoErrors();
+
+    app(WorkBreakdown::class)->undoPaste($this->project, 'paste-1');
+
+    expect(WorkPackageRole::query()->where('work_package_id', $pasted[0]->id)->count())->toBe(0)->and(WorkPackageRole::query()->where('work_package_id', $this->package->id)->count())->toBe(1);
+});
+
+it('books a named person who holds none of the package roles by the rule that exists today: the main job (S-1710, finance review)', function () {
+    works($this->lead);
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    packageRoles([$tester], ['assignee_ids' => [$this->employee->id]])->assertSessionHasNoErrors();
+
+    $entry = bookAs(null, 60);
+    approveWeek($entry);
+
+    expect($entry->refresh()->job_role_id)->toBe($this->lead->id)->and(amounts($entry))->toBe([12_000]);
+});
+
+it('renames a work role and keeps what was booked and priced (S-1721)', function () {
+    works($this->lead);
+    $entry = bookAs($this->lead, 60);
+    $put = fn (string $id, array $data) => $this->actingAs($this->controller)->put("/rates/job-roles/{$id}", $data);
+
+    $put($this->lead->id, ['name' => 'Senior lead'])->assertSessionHasNoErrors();
+    expect($this->lead->refresh()->name)->toBe('Senior lead')->and($entry->refresh()->job_role_id)->toBe($this->lead->id)
+        ->and(AuditEntry::query()->where('action', 'rates.job_role.updated')->count())->toBe(1);
+    $put($this->lead->id, ['name' => 'Developer'])->assertSessionHasErrors('name');
+    // The same name for itself is no clash.
+    $put($this->lead->id, ['name' => 'Senior lead'])->assertSessionHasNoErrors();
+    $put($this->lead->id, ['name' => ''])->assertSessionHasErrors('name');
+});
+
+it('retires a work role: nothing new is given by it, nothing old is lost, and it can come back (S-1721)', function () {
+    works($this->lead);
+    $entry = bookAs($this->lead, 60);
+    packageRoles([$this->lead])->assertSessionHasNoErrors();
+    $put = fn (array $data) => $this->actingAs($this->controller)->put("/rates/job-roles/{$this->lead->id}", ['name' => 'Project lead', ...$data]);
+
+    $put(['retired' => true])->assertSessionHasNoErrors();
+    expect($this->lead->refresh()->retired_at)->not->toBeNull()->and(AuditEntry::query()->where('action', 'rates.job_role.retired')->count())->toBe(1);
+
+    $this->actingAs($this->controller)->post('/rates/job-roles/assign', ['user_id' => $this->employee->id, 'job_role_id' => $this->lead->id, 'valid_from' => '2026-11-06'])->assertSessionHasErrors('job_role_id');
+    $this->actingAs($this->controller)->post('/rates/project-roles', ['project_id' => $this->project->id, 'user_id' => $this->controller->id, 'job_role_id' => $this->lead->id])->assertSessionHasErrors('job_role_id');
+    $this->actingAs($this->controller)->post('/rates', ['scope' => 'job_role', 'scope_id' => $this->lead->id, 'rate' => '90', 'currency' => 'EUR', 'valid_from' => '2026-11-06'])->assertSessionHasErrors('scope_id');
+    $this->actingAs($this->controller)->post('/rates', ['scope' => 'project', 'scope_id' => $this->project->id, 'job_role_id' => $this->lead->id, 'rate' => '90', 'currency' => 'EUR', 'valid_from' => '2026-11-06'])->assertSessionHasErrors('job_role_id');
+
+    // Offered nowhere: the lists of the page, the work roles of a package; held ones stay.
+    $this->actingAs($this->controller)->get('/rates')->assertInertia(fn (AssertableInertia $p) => $p->where('choices.job_role', fn ($c) => ! in_array($this->lead->id, array_column($c->toArray(), 'value'), true)));
+    // The overview of the roles lists it still (S-1746); its page is newer than the built assets.
+    $this->withoutVite();
+    expect(array_column($this->get('/rates/job-roles')->inertiaProps('roles'), 'id'))->toContain($this->lead->id);
+    expect(array_column(app(JobRoleCatalog::class)->options(), 'id'))->not->toContain($this->lead->id)
+        ->and(app(WorkBreakdown::class)->roleIds($this->package->id))->toBe([$this->lead->id])
+        ->and($entry->refresh()->job_role_id)->toBe($this->lead->id)
+        ->and(ProjectJobRole::query()->where('job_role_id', $this->lead->id)->count())->toBe(1);
+
+    $put(['retired' => false])->assertSessionHasNoErrors();
+    expect($this->lead->refresh()->retired_at)->toBeNull()->and(AuditEntry::query()->where('action', 'rates.job_role.restored')->count())->toBe(1);
+    $this->actingAs($this->controller)->post('/rates/job-roles/assign', ['user_id' => $this->employee->id, 'job_role_id' => $this->lead->id, 'valid_from' => '2026-11-06'])->assertSessionHasNoErrors();
+});
+
+it('renames and retires a work role through the API with the scopes, and not another company\'s (S-1721)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $write = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['rates:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $url = "/api/v1/rates/job-roles/{$this->developer->id}";
+
+    $this->withToken($read)->putJson($url, ['name' => 'Engineer'])->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->withToken($write)->putJson($url, ['name' => 'Engineer', 'retired' => true])->assertOk()->assertJsonPath('name', 'Engineer')->assertJsonPath('retired', true);
+    app('auth')->forgetGuards();
+    expect($this->developer->refresh()->retired_at)->not->toBeNull();
+
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, fn (): JobRole => JobRole::query()->create(['name' => 'Foreign']));
+    $this->withToken($write)->putJson("/api/v1/rates/job-roles/{$foreign->id}", ['name' => 'Taken over'])->assertNotFound();
+    expect(app(TenantContext::class)->run($other, fn (): string => JobRole::query()->findOrFail($foreign->id)->name))->toBe('Foreign');
+});
+
+it('shows the rates of a client and of a contract with where they come from, to who manages sales rates only (S-1721)', function () {
+    app(Rates::class)->add('tenant', null, '70', 'EUR', '2026-01-01', $this->controller);
+    app(Rates::class)->add('company', $this->project->company_id, '90', 'EUR', '2026-01-01', $this->controller, 'sales', $this->developer->id);
+    $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'C-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    app(Rates::class)->add('contract', $contract->id, '150', 'EUR', '2026-01-01', $this->controller, 'sales', $this->lead->id);
+    $short = fn (array $rows): array => array_map(fn (array $r): array => [$r['role'], (int) $r['rate'], $r['level']], $rows);
+
+    $client = $this->actingAs($this->controller)->get("/crm/companies/{$this->project->company_id}")->inertiaProps('rates');
+    expect($short($client['rows']))->toBe([['Developer', 90, 'company'], ['Project lead', 70, 'tenant']])
+        ->and($client['add_url'])->toBe("/rates?company={$this->project->company_id}");
+
+    // In the contract: its own, then the project's, before the client's.
+    $agreed = $this->get("/projects/{$this->project->id}")->inertiaProps('project.contracts.0.rates');
+    expect($short($agreed['rows']))->toBe([['Developer', 80, 'project'], ['Project lead', 150, 'contract']])
+        ->and($agreed['add_url'])->toBe("/rates?contract={$contract->id}");
+
+    expect($this->get("/rates?contract={$contract->id}")->inertiaProps('prefill'))->toBe(['scope' => 'contract', 'scope_id' => $contract->id])
+        ->and($this->get('/rates?company='.Str::ulid())->inertiaProps('prefill'))->toBeNull();
+
+    // Without the right to manage sales rates neither page carries any.
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.manage']);
+    app()->forgetScopedInstances();
+    $this->get("/projects/{$this->project->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('project.contracts.0.rates', null));
+    $this->get("/crm/companies/{$this->project->company_id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('rates', null));
 });

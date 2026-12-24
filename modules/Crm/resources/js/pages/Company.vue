@@ -20,6 +20,7 @@ import Certificates from '../components/Certificates.vue';
 import type { Certificate } from '../components/Certificates.vue';
 import CompanyDialog from '../components/CompanyDialog.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
+import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
     company: CompanyData;
@@ -30,6 +31,8 @@ const props = defineProps<{
     /** Only for companies in the United States. */
     certificates: Certificate[] | null;
     states: Record<string, string>;
+    /** The hourly rates in force for this client, for who manages them (S-1721). */
+    rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
 }>();
 
 defineOptions({
@@ -317,6 +320,7 @@ const facts = computed(() => {
                 :states="states"
                 :manage="form.can.tax"
             />
+            <RatesInForce v-if="rates" :rates="rates" />
         </div>
     </div>
 

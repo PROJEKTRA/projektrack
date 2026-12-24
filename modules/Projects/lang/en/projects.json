@@ -427,5 +427,9 @@
     "portfolio.unassigned": "Not assigned",
     "portfolio.not_planned": "Not planned",
     "fields.empty": "No own fields yet",
-    "fields.empty_description": "Add the first field to record something on every project, such as a cost centre."
+    "fields.empty_description": "Add the first field to record something on every project, such as a cost centre.",
+    "field.roles": "Work roles",
+    "field.roles_help": "Whoever holds one of these roles in the project can book time on the package, and the time is priced by that role. Members who hold no role in the project cannot book on it until they are given one under Rates. Named assignees may always book. Without roles every member may book. The same applies to expenses on the package.",
+    "errors.unknown_role": "This work role does not exist.",
+    "contract_invoice": "Set up monthly invoice"
 }

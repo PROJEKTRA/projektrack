@@ -21,24 +21,31 @@ import {
 import { computed, ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
+import DashboardActions from '@/components/DashboardActions.vue';
 import DashboardChart from '@/components/DashboardChart.vue';
+import DashboardResult from '@/components/DashboardResult.vue';
 import DashboardToday from '@/components/DashboardToday.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
-import type { Chart } from '@/lib/chart';
+import type { Chart, PeriodResult } from '@/lib/chart';
 import { settledCount } from '@/lib/steps';
 import type { Step } from '@/lib/steps';
-import { dashboard } from '@/routes';
+import { dashboard, setup } from '@/routes';
 
 const props = defineProps<{
+    actions: { label: string; href: string; icon: string }[];
     cards: {
         label: string;
         name?: string;
         value: string;
+        /** A second figure under the number, for example the amount. */
+        detail?: string;
         href: string;
         alert?: boolean;
     }[];
     charts: Chart[];
+    /** Null for who may not see the figures. */
+    result?: PeriodResult | null;
     steps: Step[];
     tasks: InstanceType<typeof DashboardToday>['$props']['tasks'];
     news: InstanceType<typeof DashboardToday>['$props']['news'];
@@ -142,12 +149,20 @@ defineOptions({
             </Button>
         </div>
 
+        <DashboardActions :actions="actions" />
+
         <section
             v-if="steps.length && !hidden"
             class="rounded-card border bg-card p-5"
             data-test="steps"
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
+                <Link
+                    :href="setup()"
+                    class="order-last inline-flex min-h-6 items-center text-sm underline underline-offset-4 pointer-coarse:min-h-10"
+                    data-test="setup-guide"
+                    >{{ $t('core:setup.guide') }}</Link
+                >
                 <h2 class="font-medium">{{ $t('core:dashboard.steps') }}</h2>
                 <span class="text-sm text-muted-foreground">{{
                     $t('core:dashboard.steps_done', {
@@ -298,6 +313,12 @@ defineOptions({
                                 aria-hidden="true"
                             /><bdi>{{ card.value }}</bdi></span
                         >
+                        <span
+                            v-if="card.detail"
+                            class="block font-medium tabular-nums"
+                            data-test="card-detail"
+                            ><bdi>{{ card.detail }}</bdi></span
+                        >
                         <span class="block text-sm text-muted-foreground"
                             ><bdi>{{ card.name ?? $t(card.label) }}</bdi></span
                         >
@@ -305,6 +326,8 @@ defineOptions({
                 </Link>
             </li>
         </ul>
+        <!-- With the charts, below what needs action. -->
+        <DashboardResult v-if="result" :result="result" />
         <div v-if="charts.length" class="grid gap-4 lg:grid-cols-2">
             <DashboardChart v-for="c in charts" :key="c.key" :chart="c" />
         </div>

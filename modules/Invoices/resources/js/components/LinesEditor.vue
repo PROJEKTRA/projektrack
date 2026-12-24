@@ -21,12 +21,36 @@ export type Line = {
     discount?: string | null;
 };
 
-defineProps<{
+const props = defineProps<{
     errors: Record<string, string | undefined>;
+    /** Items of the catalogue a line can be taken from: its values are copied, never linked. */
+    catalog?: {
+        id: string;
+        name: string;
+        description: string;
+        unit: string;
+        unit_price: string;
+        rate_class: string;
+    }[];
     /** Where the server takes no discount on a line. */
     noDiscount?: boolean;
 }>();
 const lines = defineModel<Line[]>({ required: true });
+const picked = ref('');
+
+function fromCatalog(): void {
+    const item = props.catalog?.find((c) => c.id === picked.value);
+    if (item) {
+        lines.value.push({
+            description: item.description,
+            quantity: '1',
+            unit: item.unit,
+            unit_price: item.unit_price,
+            rate_class: item.rate_class,
+        });
+    }
+    picked.value = '';
+}
 
 // The last removed line, kept until it is put back or another is removed.
 const removed = ref<{ line: Line; index: number } | null>(null);
@@ -49,15 +73,15 @@ function undo(): void {
 </script>
 
 <template>
-    <div class="space-y-4 sm:col-span-2">
+    <div class="@container space-y-4 sm:col-span-2">
         <div
             v-for="(line, i) in lines"
             :key="i"
-            class="grid gap-3 rounded-lg border p-3 sm:grid-cols-4"
+            class="grid gap-3 rounded-lg border p-3 @sm:grid-cols-2 @lg:grid-cols-4"
         >
             <TextField
                 v-model="line.description"
-                class="sm:col-span-4"
+                class="@sm:col-span-2 @lg:col-span-4"
                 :name="`lines.${i}.description`"
                 :label="$t('invoices:field.description')"
                 :errors="errors"
@@ -102,6 +126,7 @@ function undo(): void {
             />
             <SelectField
                 v-model="line.rate_class"
+                class="@lg:col-span-2"
                 :name="`lines.${i}.rate_class`"
                 :label="$t('invoices:field.rate_class')"
                 :errors="errors"
@@ -147,5 +172,18 @@ function undo(): void {
             "
             ><Plus class="size-4" />{{ $t('invoices:add_line') }}</Button
         >
+        <SelectField
+            v-if="catalog?.length"
+            v-model="picked"
+            name="catalog_item"
+            data-test="catalog-pick"
+            :label="$t('invoices:catalog.add')"
+            :errors="{}"
+            :options="[
+                { value: '', text: '' },
+                ...catalog.map((c) => ({ value: c.id, text: c.name })),
+            ]"
+            @update:model-value="fromCatalog"
+        />
     </div>
 </template>

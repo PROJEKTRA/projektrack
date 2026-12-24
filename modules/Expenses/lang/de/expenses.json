@@ -38,6 +38,7 @@
     "errors.none": "Keine dieser Auslagen kann noch eingereicht werden. Laden Sie die Seite neu.",
     "errors.none_pay": "Keine dieser Auslagen kann als ausgezahlt markiert werden. Das geht nur bei genehmigten Auslagen anderer, die noch nicht ausgezahlt sind. Laden Sie die Seite neu.",
     "errors.none_undo": "Keine dieser Auslagen ist als ausgezahlt markiert. Laden Sie die Seite neu.",
+    "errors.payout_changed": "Die Auslagen haben sich inzwischen geändert: Nichts wurde markiert.",
     "errors.paid_back": "Eine dieser Auslagen wurde ausgezahlt. Nehmen Sie zuerst diese Markierung zurück.",
     "errors.paid_before": "Eine Auslage kann nicht vor ihrer Genehmigung ausgezahlt werden.",
     "errors.paid_future": "Der Tag darf nicht in der Zukunft liegen.",
@@ -141,5 +142,19 @@
     "validation.attributes.spent_on": "Ausgabedatum",
     "validation.attributes.rate_id": "Auslagensatz",
     "validation.attributes.paid_back_on": "Auszahlungstag",
-    "validation.attributes.reference": "Zahlungsreferenz"
+    "validation.attributes.reference": "Zahlungsreferenz",
+    "payee.holder_invalid": "Geben Sie den Namen des Kontoinhabers an, höchstens 70 Zeichen.",
+    "payee.iban_invalid": "Diese IBAN ist ungültig.",
+    "payee.title": "Konto für die Erstattung",
+    "payee.help": "Das Konto, auf das genehmigte Auslagen erstattet werden. Es wird verschlüsselt gespeichert und nur mit den letzten vier Zeichen gezeigt.",
+    "payee.holder": "Kontoinhaber",
+    "payee.iban": "IBAN",
+    "payee.current": "Gespeichertes Konto: {account}",
+    "payee.none": "Noch kein Konto gespeichert.",
+    "payee.save": "Speichern",
+    "payee.remove": "Entfernen",
+    "payee.saved": "Das Konto ist gespeichert.",
+    "payee.removed": "Das Konto ist entfernt.",
+    "payee.link": "Konto für die Erstattung",
+    "dashboard.upload": "Beleg hochladen"
 }

@@ -248,7 +248,8 @@ final class Camt053
             'value_on' => self::day($value),
             'amount_minor' => self::signed(self::value($xp, $entry, '*[local-name()="Amt"]'), $credit ? 'CRDT' : 'DBIT', $currency) ?? throw new StatementRefused('entry_amount', ['position' => $position]),
             'currency' => $currency,
-            'reversal' => self::value($xp, $entry, '*[local-name()="RvslInd"]') === 'true',
+            // A return may come without the flag, only with its reason.
+            'reversal' => self::value($xp, $entry, '*[local-name()="RvslInd"]') === 'true' || self::value($xp, $entry, './/*[local-name()="RtrInf"]') !== null,
             'counterparty_name' => self::value($xp, $entry, "{$partyPath}/*[local-name()=\"{$party}\"]/*[local-name()=\"Nm\"]"),
             'counterparty_iban' => self::value($xp, $entry, "{$partyPath}/*[local-name()=\"{$party}Acct\"]/*[local-name()=\"Id\"]/*[local-name()=\"IBAN\"]"),
             'reference' => $reference !== null && $reference !== '' ? mb_substr($reference, 0, 280) : null,

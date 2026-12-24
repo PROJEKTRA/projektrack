@@ -6,7 +6,7 @@
 export type JsonResult<T> =
     { ok: true; data: T } | { ok: false; message: string | null };
 
-function xsrfToken(): string {
+export function xsrfToken(): string {
     const cookie = document.cookie
         .split('; ')
         .find((part) => part.startsWith('XSRF-TOKEN='));

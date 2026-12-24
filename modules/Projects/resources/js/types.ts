@@ -70,6 +70,18 @@ export type ContractData = {
     rounding_minutes: number;
     minimum_minutes: number;
     totals?: ContractTotals;
+    /** Where the monthly invoice of a retainer contract is set up (S-1722). */
+    invoice_url?: string | null;
+    /** The hourly rates in force, for who manages them (S-1721). */
+    rates?: {
+        rows: {
+            role: string;
+            rate: string;
+            currency: string;
+            level: string;
+        }[];
+        add_url: string;
+    } | null;
 };
 
 /**
@@ -115,6 +127,8 @@ export type PackageData = {
     percent_complete: number;
     owner_id: string | null;
     assignee_ids: string[];
+    /** Work roles the package is assigned to (S-1710). */
+    role_ids: string[];
     /** Plan against actual (S-0942); values only for those who may see them. */
     approved_minutes?: number;
     billable_minutes?: number;

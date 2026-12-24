@@ -8,6 +8,14 @@
             "maximum": 60,
             "x-label": "crm:settings.prospect_retention_months",
             "x-help": "crm:settings.prospect_retention_help"
+        },
+        "payment_days": {
+            "type": "integer",
+            "default": 14,
+            "minimum": 0,
+            "maximum": 365,
+            "x-label": "crm:settings.payment_days",
+            "x-help": "crm:settings.payment_days_help"
         }
     }
 }

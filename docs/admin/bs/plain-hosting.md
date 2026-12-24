@@ -127,6 +127,8 @@ Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu
 
 Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i knjižnih odobrenja, računajući od prvog broja svake serije i godine, te brojeve iznad posljednjeg izvučenog. Nalazi i izdane dokumente čiji sadržaj više ne odgovara hashu, čiji se broj ili iznosi razlikuju od zapečaćenog sadržaja, te dokumente koje revizijski zapis navodi, a nedostaju ili nose drugi hash. Rezultat se čuva u bazi (tabela `check_results`), pa ga čišćenje keša ne gubi, i prikazuje se u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog. Ako provjera nije radila više od jednog dana, doktor i to prikazuje kao kritično: provjerite radi li scheduler (cron).
 
+Gdje se koristi modul Banka, `php artisan projektrack:cash:check` svake noći provjerava i blagajničku knjigu: nijedan broj knjige ne nedostaje i svaki zaključeni mjesec i dalje kaže ono što je zaključeno. Istom komandom pokreće se i ručno. Nalaz je kritičan i vidi se u provjeri sistema; prazninu nikad ne popunjavajte ručno, vratite iz sigurnosne kopije.
+
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 
 Otpremanja se ne skeniraju dok ne navedete ClamAV daemon. Običan hosting rijetko dopušta daemon na istoj mašini; koristite daemon koji sami vodite, na ovom hostu ili na drugom kojem vjerujete.

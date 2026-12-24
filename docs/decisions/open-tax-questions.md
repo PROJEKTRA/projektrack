@@ -29,3 +29,39 @@ Projektrack decides the cautious way until these are answered. Each answer gets 
 | 26 | Fiscal device number and the new law of the Federation of Bosnia and Herzegovina: what must the invoice carry? | Nothing printed beyond the fiscal receipt number. | `Seller` |
 | 27 | Which fields of the regulation on the content of an invoice (article 107) must each invoice carry? | The fields in the legal texts confirmed by the accountant. | `Seller::complete()` |
 | 28 | A German company (GmbH, UG, AG): the business-letter data of section 35a GmbHG (legal form, seat, register court and number, all managing directors, chair of the supervisory board, share capital if stated). Do invoices need all of them? | Register number, court and directors can be entered and are printed when filled in; no seat, capital or supervisory board field yet. | `Seller::data()` |
+
+## Answers of the accountant, 22.12.2026 (written, passed on by the owner)
+
+Seller in Bosnia and Herzegovina outside the VAT system, services to businesses abroad.
+
+- The note on the place of taxation (article 15 of the VAT Act) is correct.
+- A Bosnian and English note on the reverse charge is wanted beside the German one. Owner, 22.12.2026: the notes are written in Bosnian and English unless the invoice is in German.
+- Every invoice must carry the fiscal receipt number. Built: no invoice is issued without it.
+- The number series may continue as it stands. This does not answer question 22 (restart each year).
+
+Still open: does a cancellation or a credit note need a fiscal receipt number of its own printed on it; must the number of the fiscal device be printed; for a German adviser, is the English wording enough on an invoice to a German business that is not in German.
+
+Order confirmation (S-1731): may it show tax, is the line "This confirmation is not an invoice" enough so it does not count as one, how is a wrong one withdrawn or replaced, and how long is it kept?
+
+Cash book (S-1733). Until the accountant answers, Projektrack decides the cautious way named after each question. No statement is made that the cash book meets a legal requirement.
+
+- Germany and Bosnia and Herzegovina: which content, form and rhythm must a cash book and its report have (daily recording, a counted cash balance per day, signature, VAT shown per entry, a voucher per entry, a maximum amount of cash)? Today: day, number, amount, text, optional receipt number, balance after each entry; no counting record, no tax figures, no limit on cash payments.
+- How late may a cash movement be entered? Today any past day is accepted while its month is not sealed; the moment of recording is stored.
+- On which day is a correction dated? Today: the day of the first entry, or the day of the correction when that month is sealed.
+- The entry number counts by the year in which the entry was recorded, not by the year of its day. Is that acceptable for entries of December recorded in January?
+- How long must entries and sealed reports be kept? Today nothing is deleted.
+
+Cash book, order within one day (23.12.2026): where the order of recording would show a shortage on a day, a reversal that brings money back is listed first on that day, so a corrected payment does not look like a shortage. To be confirmed by the accountant.
+
+Matching between BAM and EUR (S-1728, 23.12.2026). Built with the fixed rate 1.95583 and the booking day; nothing is written off. Open for the accountant:
+
+- A tolerance for a payment that differs from the converted amount by a few minor units, and the write-off of cents left open (example: 200.00 EUR paid with 391.16 BAM leaves 0.01 EUR open). Today nothing is tolerated or written off.
+- Booking of exchange differences. Today none is booked; money above the converted amount stays unallocated on the payment.
+- Bank fees, also those taken from the payment before it arrives. Today they are not booked.
+- May 10.00 BAM paid with 5.11 EUR count as paid? 5.11 EUR is 9.99 BAM at the fixed rate; 10.00 BAM is 5.11 EUR rounded half up. Today it counts as paid.
+- Which day and rate does the books and the VAT record need for such a payment (booking day or value day)? Today the booking day.
+
+Cash book (S-1733, review of 24.12.2026). For the accountant:
+
+- The right entry of a sealed month is dated today, like its reversal. Is that how the books want it, or with the day of the first entry in a note?
+- The book stays in its first currency. After a change of the company currency it cannot be closed and a new one started. Is that needed, and how is the change booked?

@@ -21,7 +21,10 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Address;
@@ -96,8 +99,13 @@ function storyDraft(array $lines, ?Company $company = null): Invoice
     return app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-10-01', '2026-10-31', $lines, test()->controller);
 }
 
+/** A seller in Bosnia and Herzegovina enters the fiscal receipt number before issuing. */
 function storyIssue(Invoice $invoice): Invoice
 {
+    if (app(TenantContext::class)->current()->refresh()->country_code === 'BA' && $invoice->kind !== 'cancellation' && $invoice->refresh()->fiscal_reference === null) {
+        $invoice->update(['fiscal_reference' => 'BF-TEST']);
+    }
+
     return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
 }
 
@@ -168,10 +176,10 @@ it('notes reverse charge on invoices from Bosnia and Herzegovina to EU businesse
     $notices = fn (string $status, string $country, ?string $vatId): array => app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany($status, $country, $vatId)))['notices'];
 
     expect($notices('eu_business', 'AT', 'ATU12345678'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge'])
-        // Germany keeps its own wording only: in German both notices read the same.
-        ->and($notices('eu_business', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
+        // Germany gets the note in the languages of the document and its own wording for a German one.
+        ->and($notices('eu_business', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge', 'invoices:legal_notice.reverse_charge_de'])
         // An exempt business is liable as well.
-        ->and($notices('exempt', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
+        ->and($notices('exempt', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge', 'invoices:legal_notice.reverse_charge_de'])
         ->and($notices('non_eu_business', 'RS', null))->toBe(['invoices:legal_notice.ba_export_service']);
 });
 
@@ -388,7 +396,7 @@ it('prints seller, buyer, both VAT IDs, number, dates, period, lines, notices, t
         ->toContain(e($format->money(400000, 'EUR')))
         ->toContain(e($content['notices'][0]))->toContain('Reverse charge')
         ->toContain(e('Please pay by '.$format->day($content['due_date']).'.'))
-        ->toContain('Test Bank DE89 3704 0044 0532 0130 00 TESTDEXX');
+        ->toContain('Bank: Test Bank')->toContain('IBAN: DE89 3704 0044 0532 0130 00')->toContain('BIC: TESTDEXX');
 });
 
 it('names the country in the address in the document language and leaves it out for a client in the seller country', function () {
@@ -492,7 +500,7 @@ it('says on the document of a seller outside the VAT system where it was issued,
     $content = $invoice->content();
     expect($content['notices'])->toBe([
         $text('ba_not_registered', 'de'), $text('ba_export_service', 'de'), $text('reverse_charge_de', 'de'),
-        $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'),
+        $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'), $text('reverse_charge', 'bs'),
     ])
         ->and([$content['place_of_issue'], $content['fiscal_reference']])->toBe(['Primjergrad', 'FR-TEST-2'])
         ->and($content['counter'])->toBe(['currency' => 'BAM', 'date' => '2026-11-05', 'gross_minor' => 195583, 'rate' => '1.95583'])
@@ -560,22 +568,17 @@ it('saves the fiscal receipt number with the rest of a draft, only for who may i
     expect($issued->refresh()->fiscal_reference)->toBeNull();
 });
 
-it('asks for the password again before the combined save changes the fiscal receipt number, as its own route does', function () {
+it('saves the fiscal receipt number of a draft with the rest without asking for the password (S-1712)', function () {
     $draft = storyDraft([storyLine('1', '100')]);
     $data = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]];
     $url = "/invoices/{$draft->id}";
-    $this->actingAs($this->controller)->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
-
     $this->withSession(['auth.password_confirmed_at' => 0]);
-    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-2'])->assertSessionHasErrors('fiscal_reference');
-    $this->put($url, [...$data, 'fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
-    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1');
 
-    // Unchanged or left out, the rest of the draft still saves.
-    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
-    $this->put($url, $data)->assertSessionHasNoErrors();
-    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1')
-        ->and(AuditEntry::query()->where('action', 'invoices.fiscal_reference')->count())->toBe(1);
+    $this->actingAs($this->controller)->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    $this->put($url, [...$data, 'fiscal_reference' => ''])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBeNull();
+    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-2'])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-2');
 });
 
 // BL-106: from 90,000 KM of the calendar year, before the threshold of 100,000 KM.
@@ -757,4 +760,90 @@ it('leads to the service reports only who may read them (S-1717)', function () {
     expect($url())->toBe('/service-reports');
     app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['service_reports.view']);
     expect($url())->toBeNull();
+});
+
+it('takes the fiscal receipt number of a draft without asking for the password, but not of an issued document (S-1712)', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $this->withSession(['auth.password_confirmed_at' => 0]);
+
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/draft-fiscal", ['fiscal_reference' => 'FR-DRAFT-1'])->assertSessionHasNoErrors()->assertRedirect("/invoices/{$draft->id}");
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-DRAFT-1')->and(AuditEntry::query()->where('action', 'invoices.fiscal_reference')->count())->toBe(1);
+    // Saved with the rest of the draft as well.
+    $this->put("/invoices/{$draft->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')], 'fiscal_reference' => 'FR-DRAFT-2'])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-DRAFT-2');
+    $this->actingAs(storyUser('employee'))->put("/invoices/{$draft->id}/draft-fiscal", ['fiscal_reference' => 'FR-X'])->assertForbidden();
+
+    $issued = storyIssue($draft->refresh());
+    $this->actingAs($this->controller)->put("/invoices/{$issued->id}/draft-fiscal", ['fiscal_reference' => 'FR-OTHER', 'reason' => 'typing error'])->assertSessionHasErrors('invoice');
+    // The issued document keeps asking for the password on its own route.
+    $this->put("/invoices/{$issued->id}/fiscal-reference", ['fiscal_reference' => 'FR-OTHER', 'reason' => 'typing error'])->assertRedirect(route('password.confirm'));
+    // Nor does the editor of a draft reach it.
+    $this->put("/invoices/{$issued->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')], 'fiscal_reference' => 'FR-OTHER'])->assertSessionHasErrors();
+    expect($issued->refresh()->fiscal_reference)->toBe('FR-DRAFT-2');
+});
+
+// S-1703 The preview of the editor shows what is typed, and nothing of it is saved.
+it('previews the unsaved changes of a draft and keeps none of them', function () {
+    Queue::fake();
+    Mail::fake();
+    $draft = storyDraft([storyLine('1', '100')]);
+    $seen = [];
+    View::composer('invoices::invoice', function ($view) use (&$seen): void {
+        $seen[] = $view->getData()['i'];
+    });
+    $rows = fn (): array => [Invoice::query()->sole()->getAttributes(), $draft->lines()->get()->map->getAttributes()->all(), AuditEntry::query()->count(), NumberSequence::query()->count()];
+    $before = $rows();
+
+    $response = $this->actingAs($this->controller)->postJson("/invoices/{$draft->id}/draft-preview", [
+        'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('2', '100', changes: ['description' => 'Changed line'])],
+        'intro' => 'New opening', 'discount' => '10', 'po_number' => 'PO-TEST-1', 'fiscal_reference' => 'FR-TEST-1',
+    ])->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('X-Robots-Tag'))->toContain('noindex')
+        ->and(str_contains((string) $response->getContent(), '/ca 0.12'))->toBeTrue()
+        ->and($seen)->toHaveCount(1)
+        ->and($seen[0]['lines'][0]['description'])->toBe('Changed line')
+        ->and($seen[0]['net_minor'])->toBe(18000)
+        ->and($seen[0]['po_number'])->toBe('PO-TEST-1')
+        ->and($rows())->toEqual($before);
+    Queue::assertNothingPushed();
+    Mail::assertNothingOutgoing();
+});
+
+it('previews changes only for who may edit, only for a draft, and refuses what a save would refuse', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('2', '100')]];
+    $this->actingAs(storyUser('employee'))->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertForbidden();
+
+    $this->actingAs($this->controller)->postJson("/invoices/{$draft->id}/draft-preview", [...$body, 'lines' => [storyLine('2', '100', changes: ['description' => ''])]])
+        ->assertUnprocessable()->assertJsonValidationErrors('lines.0.description');
+    // Refused only after the lines were written: they are taken back as well.
+    $this->postJson("/invoices/{$draft->id}/draft-preview", [...$body, 'lines' => [storyLine('1', '-50')], 'discount' => '10'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discount');
+    expect($draft->refresh()->net_minor)->toBe(10000);
+
+    storyIssue($draft);
+    $this->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
+    expect($draft->refresh()->net_minor)->toBe(10000);
+});
+
+// A preview must not hold up the rest of the company: no audit lock, and one of a person at a time.
+it('previews without touching the audit chain, one preview of a person at a time (S-1703)', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('2', '100')]];
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $this->actingAs($this->controller)->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertOk();
+    expect(implode(' ', $queries))->not->toContain('audit_');
+
+    $busy = Cache::lock("invoice-preview:{$this->controller->id}", 30);
+    expect($busy->get())->toBeTrue();
+    $this->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertTooManyRequests()->assertHeader('Retry-After');
+    $busy->release();
+    $this->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertOk();
 });

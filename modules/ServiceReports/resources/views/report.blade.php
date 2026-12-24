@@ -7,7 +7,16 @@
     table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; } th { background: #eef2f7; } th, td { padding: 1.4mm 1.6mm; border-bottom: 0.2mm solid #cccccc; vertical-align: top; text-align: start; }
     .num { text-align: {{ $end }}; white-space: nowrap; } .sign td { border: 0; padding-top: 18mm; width: 50%; }
 </style>
-@if (is_string($logo ?? null))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
+{{-- The design of the company (S-1704): colors, size, header line, logo and its footer on every page. --}}
+@if ($design !== null)
+<style>h1 { color: {{ $colors['text_accent'] }}; } th { background: {{ $colors['accent'] }}; color: {{ $colors['on_accent'] }}; }@if (isset($design['size'])) body { font-size: {{ (int) $design['size'] }}pt; }@endif</style>
+@if ($seller !== null)
+@include(\Modules\Invoices\Contracts\DocumentBasis::FOOTER, ['i' => ['seller' => $seller], 'sellerPlace' => \App\I18n\UsStates::place($seller['postal_code'], $seller['city'], $seller['region'], $seller['country'])])
+@endif
+@if (isset($design['header_line']))<div style="text-align: center; font-size: 7.5pt; color: #4b5563; margin-bottom: 3mm">{!! implode('<br>', array_map(static fn (string $line): string => (string) $bidi($line), explode("\n", $design['header_line']))) !!}</div>@endif
+@endif
+@if (is_string($logo ?? null) && (isset($design['logo_position']) || isset($design['logo_height'])))<div style="text-align: {{ ['center' => 'center', 'end' => $end][$design['logo_position'] ?? ''] ?? ($end === 'right' ? 'left' : 'right') }}"><img src="{{ $logo }}" alt="" style="height: {{ (int) ($design['logo_height'] ?? 14) }}mm; margin-bottom: 4mm"></div>
+@elseif (is_string($logo ?? null))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
 <h1>{{ $t('service_reports:document.title') }} {{ $bidi($r['number']) }}</h1>
 <table>
     <tr><td>{{ $t('service_reports:document.from') }}</td><td>{{ $bidi($r['seller']) }}</td><td>{{ $t('service_reports:document.customer') }}</td><td>{{ $bidi($r['company']) }}</td></tr>

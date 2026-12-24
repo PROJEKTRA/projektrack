@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Timesheets\Http\ApprovalController;
@@ -30,7 +31,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('tim
         Route::post('/', 'store')->middleware('throttle:240,1')->name('store');
     });
     Route::put('cells', [TimesheetController::class, 'book'])->middleware(['permission:timesheets.book', 'throttle:240,1'])->name('book');
-    Route::post('improve', [TimesheetController::class, 'improve'])->middleware(['permission:timesheets.book', 'throttle:30,1'])->name('improve');
+    Route::post('improve', [TimesheetController::class, 'improve'])->middleware(['permission:timesheets.book', 'throttle:30,1', KeepFlash::class])->name('improve');
     Route::post('timer', [TimerController::class, 'start'])->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
     Route::post('timer/stop', [TimerController::class, 'stop'])->middleware('permission:timesheets.book')->name('timer.stop');
     Route::delete('timer', [TimerController::class, 'discard'])->middleware('permission:timesheets.book')->name('timer.discard');

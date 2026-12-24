@@ -127,6 +127,8 @@ If step 4 fails: restore the database, run `php artisan up` in the old folder an
 
 Every night `php artisan projektrack:invoices:check` looks for gaps and doubles in the numbers of issued invoices, cancellations and credit notes, counted from the first number of each series and year, and for numbers above the last one drawn. It also finds issued documents whose content no longer matches its hash, whose number or amounts differ from the sealed content, and documents the audit log names that are missing or carry another hash. The result is kept in the database (table `check_results`), so clearing the cache does not lose it, and shows in the doctor. A finding is critical: never fill a gap by hand; restore the missing document from a backup or document the reason. When the check has not run for more than a day, the doctor shows that as critical too: check that the scheduler (cron) runs.
 
+Where the module Bank is used, `php artisan projektrack:cash:check` checks the cash book every night as well: no number of the book is missing and every sealed month still says what was sealed. Run it by hand with the same command. A finding is critical and shows in the doctor; never fill a gap by hand, restore from a backup.
+
 ## Virus scan of uploads (optional)
 
 Uploads are not scanned until you name a ClamAV daemon. Plain hosting rarely allows one on the same machine; use a daemon you run yourself, on this host or on another one you trust.

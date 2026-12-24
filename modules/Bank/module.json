@@ -17,21 +17,25 @@
     "bank.view",
     "bank.accounts.manage",
     "bank.import",
-    "bank.match"
+    "bank.match",
+    "bank.cash.write"
   ],
   "role_defaults": {
     "admin": [
       "bank.view",
       "bank.accounts.manage",
       "bank.import",
-      "bank.match"
+      "bank.match",
+    "bank.cash.write"
     ],
     "controller": [
       "bank.view",
       "bank.accounts.manage",
       "bank.import",
-      "bank.match"
-    ]
+      "bank.match",
+    "bank.cash.write"
+    ],
+    "tax_adviser": ["bank.view"]
   },
   "api_scopes": [
     {

@@ -14,7 +14,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
 
-<!-- help: Rates::Rates Rates::Surcharges -->
+<!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Stundensätze
 
 1. Öffnen Sie **Stundensätze** und wählen Sie **Neuer Satz**.
@@ -27,6 +27,21 @@ Ein Satz kann auch für einen **Vertrag** gelten und bei Projekt, Kunde oder Ver
 Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **Neuer Wechselkurs**. Ein Kurs darf höchstens 31 Tage älter als der Arbeitstag sein. BAM und EUR sind fest.
 
 Zuschläge für Samstag, Sonntag, Feiertage, Nacht- und Bereitschaftsarbeit: Öffnen Sie **Stundensätze** > **Zuschläge** und wählen Sie **Neuer Zuschlag**. Geben Sie Prozent des Satzes oder einen Betrag pro Stunde ein und für wen er gilt. Ein Feiertag ersetzt das Wochenende; Nacht und Bereitschaft kommen dazu. Zeit hat keine Uhrzeit, verwenden Sie daher für Nacht- oder Bereitschaftsarbeit ein eigenes Arbeitspaket. Geben Sie 0 ein, wenn ein Kunde keinen zahlt. Der Kunde sieht den Zuschlag im Bericht und auf der Rechnung. Feiertage kommen aus dem Modul **Abwesenheiten**, nach der Region der Person, die gearbeitet hat.
+
+Arbeitsrollen: Öffnen Sie **Arbeitsrollen** (im Menü neben **Stundensätze** oder der gleichnamige Reiter). Jede Rolle zeigt, wer sie seit wann hat, in welchen Projekten jemand in ihr arbeitet, wie viele Arbeitspakete ihr zugewiesen sind und wo sie sonst genannt wird. Gesucht wird nach Rolle, Person oder Projekt. Wer die Rolle hat, ändern Sie mit **Neue Rolle**, **Einer Person zuweisen**, **Zu Projekt hinzufügen**, **Beenden** und **Entfernen**.
+
+Mit **Umbenennen** ändern Sie einen Namen, mit **Stilllegen** legen Sie eine Rolle still. Eine stillgelegte Rolle kann keiner Person oder keinem Paket zugewiesen und für keinen neuen Satz genutzt werden; bereits gebuchte Zeit, Sätze und ausgestellte Rechnungen behalten sie. **Zurückholen** macht sie wieder verfügbar.
+
+**Löschen** geht nur bei einer Rolle ohne Vergangenheit: kein Satz, keine Zeit und kein Timer, keine Angebotsposition und keine freigegebene Zeit einer Person, solange sie die Rolle hatte. Ihre Zuweisungen an Personen, Projekte und Arbeitspakete werden mit entfernt, nachdem Sie die Liste bestätigt haben. Ein Arbeitspaket ohne weitere Rolle steht dann allen im Projekt offen. Eine Rolle mit Vergangenheit zeigt, wo sie genannt wird; legen Sie sie stattdessen still.
+
+Sätze beim Kunden und im Vertrag: Die Kundenseite und der Vertragsdialog zeigen je Rolle den heute gültigen Stundensatz und seine Herkunft; **Satz hinzufügen** öffnet den Dialog mit dieser Ebene. Nur wer Verkaufssätze verwaltet, sieht sie. Sätze einer einzelnen Person oder eines Arbeitspakets stehen nicht in dieser Liste.
+
+<!-- help: Quotes::Quote -->
+## Auftragsbestätigung und Lieferschein
+
+Auftragsbestätigung: Bei einem angenommenen Angebot gibt **Auftragsbestätigung erstellen** den angenommenen Positionen und der Summe eine eigene Nummer (OC-...). Sie entsteht einmal und ändert sich danach nicht; **Vorschau der Auftragsbestätigung** zeigt sie vorher. Das Nummernformat stellen Sie unter Einstellungen > Angebote ein. Der Kunde muss ein aktiver Kunde sein, kein Interessent. Der Rechnungsentwurf aus dem Angebot nennt die Bestätigung.
+
+Lieferschein: Bei einem angenommenen Angebot übernimmt **Lieferschein erstellen** die gelieferten Mengen (vorausgefüllt ist das Offene; 0 lässt eine Position weg). Ein falscher Schein wird mit **Zurücknehmen** und Grund zurückgenommen. Er zeigt keine Preise, erhält eine eigene Nummer (DN-...) und wird auf der Rechnung aus dem Angebot genannt. Nennt ihn schon ein Rechnungsentwurf, verwerfen Sie den Entwurf, bevor Sie den Schein zurücknehmen.
 
 <!-- help: Signoff::Signoffs -->
 ## Bestätigung durch den Kunden
@@ -61,7 +76,24 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 4. Doch etwas zu ändern? Wählen Sie **Monat wieder öffnen** und nennen Sie einen **Grund**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
-## Rechnung aus Zeit
+## Schnellaktionen und Statusreiter
+
+1. Auf dem **Dashboard** öffnen die großen Schaltflächen oben (**Rechnung schreiben**, **Beleg hochladen**, **Zahlungen zuordnen**) mit einem Klick den echten Dialog oder die Seite. Sie sehen nur, was Sie nutzen dürfen. **Beleg hochladen** öffnet eine neue Auslage.
+2. In **Rechnungen** zeigen die Reiter **Alle**, **Entwurf**, **Offen**, **Überfällig** und **Bezahlt**, wie viele Rechnungen sie enthalten. Ein Reiter behält Ihre Suche und die anderen Filter; **Offen** zählt auch die überfälligen.
+
+<!-- help: Dashboard -->
+## Ergebnis des Zeitraums
+
+Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausgaben und Ergebnis je Monat für die letzten 12 Monate, netto, in der Währung Ihrer Firma. **Als Tabelle zeigen** listet die Zahlen auf.
+
+- **Einnahmen**: ausgestellte Rechnungen nach Ausstellungsdatum, bezahlt oder nicht. Rechnungskorrekturen und Stornos mindern den Monat, in dem sie ausgestellt wurden.
+- **Ausgaben**: genehmigte Auslagen nach dem Ausgabetag, ohne die Steuer, die Sie zurückbekommen. Mit **Eingehende E-Rechnungen** auch nicht abgelehnte Lieferantenrechnungen nach ihrem Ausstellungsdatum.
+- **Nicht gezählt**: Entwürfe, noch nicht genehmigte Auslagen, Beträge in anderen Währungen und hier nicht erfasste Kosten wie Gehälter oder Miete. Es ist nicht der Gewinn Ihrer Buchhaltung.
+- Kosten, die Sie als Auslage erfassen und auch als E-Rechnung erhalten, zählen doppelt.
+- **Wer sie sieht**: nur wer Rechnungen sehen und Auslagen für die ganze Firma genehmigen darf und bei eingeschaltetem Modul auch Eingangsrechnungen sieht. Standardmäßig sind das Administratoren und Controller. Nötig sind **Rechnungen** sowie **Auslagen** oder **Eingehende E-Rechnungen**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice -->
+## Rechnung erstellen
 
 1. Öffnen Sie **Rechnungen**, klicken Sie auf **Neue Rechnung** und wählen Sie **Aus Zeiten**.
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
@@ -87,6 +119,8 @@ Neue Preise gelten ab dem nächsten Entwurf. Zum Beenden geben Sie den letzten T
 
 Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vorschau sagt das, und die Rechnung lässt sich sofort ausstellen. Ob die Steuer mit der Rechnung oder mit der Zahlung entsteht, hängt vom Land ab: Fragen Sie einmal Ihre Steuerberatung.
 
+**Retainer- und Wartungsverträge:** Am Projekt füllt **Monatsrechnung einrichten** neben dem Vertrag den Dialog mit Kunde, Vertragsnummer und Daten aus; den Betrag tragen Sie ein. Unter **Wiederkehrende Rechnungen** sehen Sie auch, welche aktiven Verträge noch keine haben. Für einen Zeitraum, der vor dem Vertrag beginnt oder über sein Ende hinausgeht, entsteht kein Entwurf. Ein geschlossener Vertrag erhält nur Entwürfe für Zeiträume bis zu seinem Enddatum, ohne Enddatum keine. Der Grund steht an der wiederkehrenden Rechnung. Ein Entwurf aus Zeit weist darauf hin, wenn sein Vertrag schon so abgerechnet wird.
+
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Versand, E-Rechnung, Zahlung
 
@@ -97,7 +131,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
 
-Der Editor des Entwurfs (**Bearbeiten**) ändert alles auf einmal und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**.
+Der Editor des Entwurfs (**Bearbeiten**) ist eine eigene Seite. Er ändert alles auf einmal, zeigt daneben schon beim Tippen, wie die Rechnung gedruckt aussieht (auf schmalen Bildschirmen als zweiten Schritt), ohne etwas zu speichern, und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. **Entwurf speichern** behält die Änderungen, **Abschließen** speichert sie und führt weiter zum Ausstellen der Rechnung, und beim Verlassen mit nicht gespeicherten Änderungen wird zuerst gefragt. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**. **Zahlungsziel (Tage)** bleibt leer, wenn das des Kunden gilt; geben Sie eine Zahl ein oder wählen Sie den Tag unter **Fällig am, wenn heute ausgestellt**, beide Felder bleiben im Gleichschritt. Die Fälligkeit der Rechnung zählt in Kalendertagen ab dem Ausstellungstag. Entwürfe aus Zeiten, einem Bericht, einem Angebot oder einer wiederkehrenden Rechnung beginnen mit dem Zahlungsziel des Kunden.
 
 <!-- help: Dunning::Dunning -->
 ## An überfällige Rechnungen erinnern
@@ -154,7 +188,7 @@ Rundung und Mindestabrechnung zählen einmal je Person, Arbeitspaket, Rolle, Tag
 4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (ohne eigenes Jahr nur vor der ersten Rechnung) setzen, ebenso für Stornos. Ohne eigenes Format müssen sich die beiden Präfixe unterscheiden, und ein Präfix, das die andere Reihe in diesem Jahr schon genutzt hat, wird abgelehnt. Um eine Reihe aus einem anderen System fortzusetzen, das **Jahr der ersten Nummern** (dieses oder das nächste) zu den ersten Nummern eintragen: Sie gelten nur für dieses Jahr, für Rechnungen und Stornos gleich, und lassen sich nicht mehr ändern, sobald eine Nummer dieses Jahres vergeben ist. Sind Nummern vergeben, wird eine neue erste Nummer ohne Jahr abgelehnt, weil sie nichts bewirken würde. Das **Format der Rechnungsnummern** (und der Stornos) besteht aus `{prefix}`, `{year}` oder `{yy}` und `{number}` oder `{number:3}` (mindestens drei Ziffern), verbunden durch `-`, `/` oder nichts, zum Beispiel ergibt `{prefix}-{year}-{number:3}` RE-2026-003. Das Jahr ist Pflicht, die Nummern beginnen jedes Jahr neu. Ein neues Format gilt für später ausgestellte Dokumente; ausgestellte behalten ihre Nummer. Angebote haben eigenes Präfix, Format und erste Nummer in den Einstellungen der Angebote. Ein `/` in einer Nummer wird im Dateinamen zu `-`. Projektrack stellt sicher, dass innerhalb eines Jahres keine Nummer doppelt vergeben und keine übersprungen wird; die Nummern Ihres früheren Systems kann es nicht prüfen. Fragen Sie vor einer Formatänderung mitten im Jahr Ihre Buchhaltung.
 5. Eine falsche Rechnungskorrektur: öffnen, **Rechnungskorrektur zurücknehmen** wählen und den Grund angeben. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Die Rechnung ist wieder offen. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
 6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Die Word-Datei ist eine Kopie und sagt das unter ihrem Titel; das PDF oder die E-Rechnung bleibt das maßgebliche Dokument.
-7. Aussteller aus Bosnien und Herzegowina: die **Nummer des Fiskalbelegs** vor dem Ausstellen auf dem Entwurf eintragen. Eine später eingetragene Nummer wird zum Dokument gespeichert, aber nicht darauf gedruckt.
+7. Aussteller aus Bosnien und Herzegowina: ohne die **Nummer des Fiskalbelegs** (BF) kann keine Rechnung ausgestellt werden. Tragen Sie sie mit der gleichnamigen Schaltfläche auf dem Entwurf ein. Die rechtlichen Hinweise erscheinen auf Englisch und Bosnisch, auf einem deutschen Dokument auf Deutsch und Bosnisch.
 8. Eine Rechnung in EUR zeigt auch den Betrag in KM zum Kurs 1,95583. Bei einer anderen Dokumentsprache stehen die gesetzlichen Hinweise auch auf Bosnisch.
 9. In den Einstellungen der Rechnungsstellung **Registernummer**, **Registergericht** und **Geschäftsführer** eintragen, wenn Ihre Dokumente sie zeigen müssen. Jedes Feld wird auf Rechnungen, Angeboten und der Word-Datei gedruckt, wenn es ausgefüllt ist; die Registernummer geht in die E-Rechnung, Gericht und Geschäftsführer als zusätzliche rechtliche Angabe. **IBAN**, **BIC** und **E-Mail** des Kontakts werden geprüft, wenn Sie sie ändern: die IBAN nach Land, Länge und Prüfziffern, der BIC nach seiner Form. Eine inländische Kontonummer ist keine IBAN: tragen Sie sie in das Feld für die Bank ein.
 9. Ohne MwSt.-Registrierung nennt eine Rechnung an eine Firma im Ausland, dass die Leistung in BiH nicht steuerbar ist, bei Firmen in der EU auch die Steuerschuldnerschaft des Leistungsempfängers. Den Wortlaut der Hinweise mit der Buchhaltung bestätigen.
@@ -180,15 +214,57 @@ Für Firmen in den Vereinigten Staaten. Öffnen Sie **Rechnungen** > **Sales Tax
 - **CSV** und **XLSX** enthalten alle ausgestellten Belege und Zahlungen für eine Tabelle. **IIF** ist für Buchhaltungsprogramme auf dem Rechner und enthält nur Ihre eigene Währung.
 - Der **Kontoauszug** gibt einem Kunden ein PDF mit dem, was berechnet, bezahlt und offen ist.
 
-Bei einem angenommenen Angebot erzeugt **Rechnung erstellen** einen Entwurf mit denselben Positionen und Rabatten; mit Projekt werden Stunden aus gebuchter Zeit abgerechnet.
+Bei einem angenommenen Angebot erzeugt **Rechnung erstellen** einen Entwurf mit denselben Positionen und Rabatten; mit Projekt werden Stunden aus gebuchter Zeit abgerechnet. Wenn Sie die Zusage eines versendeten Angebots eintragen, erledigt **Rechnungsentwurf gleich mit anlegen** beides in einem Schritt: Sie nennen die zusagende Person und den Tag, der Entwurf öffnet sich, und ein Interessent wird zum Kunden. Lässt sich der Entwurf nicht anlegen, wird nichts gespeichert und der Grund angezeigt.
 
+<!-- help: Bank::Accounts Bank::Account -->
 ## Bankkonten und Kontoauszüge
 
 Öffnen Sie **Bank** (schalten Sie das Modul zuvor ein).
 
 1. Wählen Sie **Neues Konto**, geben Sie Name und Währung sowie die IBAN ein (oder die inländische Kontonummer, wenn es keine IBAN gibt). Die IBAN wird an ihren Ziffern geprüft und verschlüsselt gespeichert.
-2. Öffnen Sie das Konto und wählen Sie **Kontoauszug importieren**. Nehmen Sie die Auszugsdatei aus Ihrem Online-Banking im Format CAMT.053 (XML), bis 10 MB.
+2. Öffnen Sie das Konto und wählen Sie **Kontoauszug importieren**. Nehmen Sie die Auszugsdatei aus Ihrem Online-Banking im Format CAMT.053 (XML) oder MT940, bis 10 MB.
 3. Die Umsätze erscheinen so, wie die Bank sie gemeldet hat. Sie können danach nicht geändert oder gelöscht werden. Eine zweimal importierte Datei fügt nichts hinzu; zwei gleiche Zahlungen desselben Tages bleiben zwei.
 4. Eine Datei wird mit Begründung abgelehnt, wenn sie kein Kontoauszug ist, zu einem anderen Konto oder einer anderen Währung gehört, einen schon importierten Auszug überschneidet oder nicht an den Saldo des vorherigen oder nächsten Auszugs anschließt. Importieren Sie zuerst den fehlenden Auszug.
 
-Nur Administratoren und Controller sehen diese Seite: Kontoauszüge zeigen private Zahlungen. Zuordnung: Zu jeder eingegangenen Zahlung schlägt die Seite die Rechnung vor, die sie am wahrscheinlichsten bezahlt: **Eindeutig**, wenn die Rechnungsnummer im Verwendungszweck steht und der Betrag dem offenen entspricht, **Nummer stimmt**, wenn der Betrag abweicht (Teilzahlung), **Nur der Betrag stimmt**, wenn genau eine offene Rechnung diesen Betrag hat. Nichts wird gebucht, bevor Sie **Bestätigen** drücken; die Zahlung wird dann mit dem Bankdatum auf der Rechnung erfasst. Eine Zahlung über dem offenen Betrag lässt den Rest nicht zugeordnet. **Zurücknehmen** bucht eine negative Zahlung; beide bleiben in der Historie. Nötig sind das Recht zur Zuordnung und das Recht, Zahlungen auf Rechnungen zu erfassen. Zahlungen in einer anderen Währung als die Rechnung werden nicht zugeordnet.
+Nur Administratoren und Controller sehen diese Seite: Kontoauszüge zeigen private Zahlungen. CSV-Dateien: Bietet Ihre Bank weder CAMT.053 noch MT940, importieren Sie deren CSV-Datei. Wählen Sie die Datei und dann einmal, welche Spalte das Datum, den Betrag (oder Eingang und Ausgang in zwei Spalten), den Verwendungszweck und den Namen der Gegenseite enthält, dazu das Datumsformat und das Dezimalzeichen. Die Wahl wird für das Konto gemerkt. Eine CSV-Datei hat keine Salden und gilt daher als ungeprüft; ein Eintrag, der in zwei überlappenden CSV-Dateien steht, wird einmal übernommen. Eine CSV-Datei darf einen Auszug mit Salden nicht überlappen.
+
+Zuordnung: Zu jeder eingegangenen Zahlung schlägt die Seite die Rechnung vor, die sie am wahrscheinlichsten bezahlt: **Eindeutig**, wenn die Rechnungsnummer im Verwendungszweck steht und der Betrag dem offenen entspricht, **Nummer stimmt**, wenn der Betrag abweicht (Teilzahlung), **Nur der Betrag stimmt**, wenn genau eine offene Rechnung diesen Betrag hat. Nichts wird gebucht, bevor Sie **Bestätigen** drücken; die Zahlung wird dann mit dem Bankdatum auf der Rechnung erfasst. Eine Zahlung über dem offenen Betrag lässt den Rest nicht zugeordnet. **Zurücknehmen** bucht eine negative Zahlung; beide bleiben in der Historie. Nötig sind das Recht zur Zuordnung und das Recht, Zahlungen auf Rechnungen zu erfassen. Zahlungen in einer anderen Währung als die Rechnung werden nicht zugeordnet. **Von Hand aufteilen** bei einer offenen oder teilweise zugeordneten eingegangenen Zahlung lässt Sie nach Nummer oder Kunde eine oder mehrere offene Rechnungen in der Kontowährung wählen und je einen Betrag eingeben; die Seite zeigt, was von der Zahlung übrig bleibt, und **Bestätigen** bucht alles oder nichts.
+
+BAM und EUR: Eine Zahlung in einer der beiden Währungen kann eine Rechnung in der anderen zum festen Kurs 1 EUR = 1,95583 BAM bezahlen. Vorgeschlagen wird sie nur, wenn der Verwendungszweck die Rechnungsnummer nennt (sonst **Von Hand aufteilen**), mit Kurs und Buchungstag angezeigt und einzeln bestätigt, nie zusammen mit anderen. Entspricht die Zahlung dem umgerechneten offenen Betrag, ist die Rechnung bezahlt; ist sie höher, ist die Rechnung bezahlt und der Rest der Zahlung bleibt nicht zugeordnet; ist sie niedriger, wird sie umgerechnet und lässt immer mindestens 0,01 offen. Nichts wird ausgebucht, und weder Kursdifferenzen noch Bankgebühren werden gebucht. Andere Währungen werden nicht zugeordnet.
+
+Sind zwei oder mehr Vorschläge **Eindeutig**, zeigt **Mehrere bestätigen** sie als Liste mit der Summe; **Buchen** erfasst dann jede Zahlung für sich. Was sich inzwischen geändert hat, wird nicht gebucht, und die Meldung nennt die Anzahl; zwei Zahlungen für eine Rechnung stehen nie in der Liste. Nennt die Bank das Konto des Zahlers, setzen Sie vor dem Bestätigen den Haken bei **Diesen Zahler als diesen Kunden merken**: eine spätere Zahlung von diesem Konto wird dann für die einzige offene Rechnung dieses Kunden mit demselben Betrag vorgeschlagen (**Gemerkter Zahler**), auch wenn ein anderer Kunde eine Rechnung über diesen Betrag hat. Es bleibt ein Vorschlag: prüfen und bestätigen. **Gemerkten Zahler vergessen** an einer solchen Zahlung oder **Zurücknehmen** der Zuordnung, aus der er gelernt wurde, entfernt ihn. CSV-Dateien nennen kein Zahlerkonto.
+
+Auslagen erstatten: Jede Person speichert ihr Konto für die Erstattung (Auslagen, **Konto für die Erstattung**; das Passwort wird verlangt, die IBAN wird verschlüsselt gespeichert und nur mit den letzten vier Zeichen gezeigt). Auf der Seite des Bankkontos listet der Bereich **Überweisungsdatei für Auslagen** die Personen mit genehmigten, noch nicht erstatteten Auslagen. Wählen Sie sie und den Tag und erstellen Sie die Datei: eine SEPA-Überweisungsdatei für ein EUR-Konto (nur für Konten im SEPA-Raum), eine einfache Liste für eine andere Währung. Es wird nichts gesendet und nichts als bezahlt markiert: Die Auslagen bleiben offen, bis die Zahlung im Kontoauszug zu sehen ist; erstellen Sie deshalb keine zweite Datei für dieselben Personen. Ein in den letzten 7 Tagen geändertes Konto ist markiert: Prüfen Sie es mit der Person, bevor Sie zahlen. Eine Person, deren offene Auslagen schon in einer früheren Datei stehen, ist mit deren Datum markiert, und beim Auswählen erscheint eine Warnung; die Datei kann trotzdem erstellt werden.
+
+Vom Konto bezahlte Auslagen: Für abgeflossenes Geld schlägt die Seite die genehmigten Auslagen einer Person vor, die es erstattet: alles Offene, das beim Erstellen der Überweisungsdatei Offene oder eine einzelne Auslage mit genau diesem Betrag. Die Summe muss auf den Cent stimmen und in der Währung des Kontos sein. **Eindeutig** heißt, das Geld ging auf das Konto, das die Person gespeichert hat; **Name und Betrag stimmen** und **Nur der Betrag stimmt** sind zu prüfen. Nichts wird markiert, bevor Sie **Als erstattet markieren** drücken; die Auslagen erhalten dann den Buchungstag der Bank. **Zurücknehmen** öffnet sie wieder, beides bleibt in der Historie. Nötig sind das Recht zum Zuordnen und das Recht, Auslagen für die ganze Firma zu genehmigen; eigene Auslagen werden Ihnen nie vorgeschlagen. Bucht Ihre Bank mehrere Überweisungen als eine Summe, markieren Sie diese Auslagen unter **Genehmigungen** als erstattet.
+
+Die Originaldatei eines Kontoauszugs kann in der Liste der Auszüge geladen werden (**Originaldatei**); das Passwort wird verlangt, der Abruf wird im Protokoll vermerkt.
+
+Belege: Auf dem Konto hängt **Beleg hinzufügen** ein PDF oder Foto (bis 10 MB) an einen Umsatz; er wird aufbewahrt und kann nicht entfernt werden. **Nur Zahlungen ohne Beleg** zeigt die Ausgänge, die noch keinen haben. Zum Öffnen eines Belegs wird Ihr Passwort verlangt.
+
+<!-- help: Bank::Cash -->
+## Kassenbuch
+
+1. Öffnen Sie **Kassenbuch** im Menü oder den Reiter **Kassenbuch** auf der Seite Bank. **Aktueller Bestand** ist das, was in der Kasse liegen sollte.
+2. **Neue Buchung**: Tag, **Einnahme** oder **Ausgabe**, Betrag, Belegnummer und Verwendungszweck eingeben. Der Tag darf nicht in der Zukunft liegen.
+3. Der Bestand steht nach jeder Buchung und fällt nie unter null: Eine Buchung, die ihn darunter brächte, auch eine rückdatierte, wird abgelehnt. Innerhalb eines Tages zählen die Buchungen in der Reihenfolge der Erfassung.
+4. Ein Fehler wird weder geändert noch gelöscht. **Korrigieren** fragt nach dem Grund, schreibt eine Stornobuchung und auf Wunsch die richtige Buchung. Alle bleiben stehen. Die Stornobuchung trägt den Tag der ersten Buchung, oder heute, wenn dieser Monat abgeschlossen ist.
+5. Ist ein Monat vorbei, bewahrt **Monat abschließen** seinen Bericht (Anfangsbestand, Buchungen, Endbestand) mit einem Prüfwert auf. Danach kann nichts mehr in diesen Monat oder davor datiert werden, und das lässt sich nicht rückgängig machen. Monate mit Buchungen werden der Reihe nach abgeschlossen.
+6. **CSV exportieren** und **PDF exportieren** liefern den gezeigten Monat; Ihr Passwort wird abgefragt. Ein nicht abgeschlossener Monat ist im PDF so gekennzeichnet.
+
+Es gibt ein Kassenbuch, in der Währung des Unternehmens. Zum Schreiben braucht es das Recht, das Kassenbuch zu führen (Administrator und Controlling); wer die Bank sehen darf, darf es lesen.
+
+<!-- help: Invoices::Catalog Invoices::Invoice -->
+## Gespeicherte Texte und Produkte
+
+Gespeicherte Texte: Im Editor eines Entwurfs speichert **Als Baustein speichern** den Einleitungs- oder Schlusstext unter einem Namen für die Sprache der Rechnung, **Gespeicherten Text einfügen** kopiert ihn ins Feld. Der Text ist eine Kopie: Ein geänderter oder entfernter Baustein ändert nie ein Dokument. Dieselben gespeicherten Texte stehen im Editor eines Angebots zur Verfügung, in der Sprache des Kunden, für Personen, die auch Rechnungen anlegen dürfen. Der Stift neben einem Baustein benennt ihn um oder ändert seinen Text. Bausteine gibt es auch für die interne Notiz eines Entwurfs; die Notiz wird nie gedruckt.
+
+Produkte und Leistungen: Unter **Rechnungen › Produkte und Leistungen** pflegen Sie Positionen mit Text, Einheit, Nettopreis, Währung, Sprache und Steuerklasse. Im Editor eines Entwurfs fügt **Zeile aus dem Katalog hinzufügen** eine Zeile mit diesen Werten ein. Die Zeile ist eine Kopie: Eine spätere Änderung oder Entfernung im Katalog ändert nie einen Entwurf oder ein ausgestelltes Dokument.
+
+Der Editor eines Angebots bietet dieselbe Auswahl **Zeile aus dem Katalog hinzufügen**, mit den Einträgen in der Währung des Angebots und der Sprache des Kunden, für Personen, die auch Rechnungen anlegen dürfen. Die Position ist eine Kopie und merkt sich, aus welchem Eintrag sie stammt; Einträge mit negativem Preis werden dort nicht angeboten.
+
+Auf der Seite des Katalogs liefert **CSV exportieren** alle Einträge als Datei (UTF-8, Semikolon). **CSV importieren** fügt Einträge aus einer solchen Datei mit den Spalten name, description, unit (piece, hour, day, flat), unit_price, currency, locale und rate_class hinzu, höchstens 2 MB und 1.000 Zeilen. **Datei prüfen** zeigt zuerst die Fehler je Zeile. Es werden alle Zeilen importiert oder keine. Ein Import fügt nur hinzu: Eine Zeile, deren Name, Sprache und Währung schon im Katalog stehen, ist ein Fehler; bestehende Einträge ändern Sie auf der Seite.
+
+Lagerbestand: Haken Sie im Dialog eines Eintrags **Bestand dieses Eintrags führen** an. Der Bestand steht in der Liste; wählen Sie die Zahl, um die Bewegungen zu sehen und **Wareneingang** oder **Korrektur** zu buchen (eine Korrektur darf negativ sein und braucht einen Grund). Eine Bewegung wird nie geändert oder gelöscht: Einen Fehler nehmen Sie mit einer Korrektur zurück.
+
+Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eintrag übernommen wurden, und das Zurücknehmen des Lieferscheins bucht die Ware zurück. Ein Lieferschein oder eine Korrektur, die den Bestand unter null bringen würde, wird abgelehnt, außer beim Eintrag ist **Der Bestand darf unter null gehen** angehakt (standardmäßig aus). Die Menge einer Position wird so gebucht, wie sie dasteht; behalten Sie dort deshalb die Einheit des Eintrags. Ein Eintrag mit Bewegungen kann nicht entfernt werden; schalten Sie seinen Bestand aus, wenn Sie ihn nicht mehr zählen.

@@ -213,13 +213,38 @@ function watch(page: Page, anonymous: boolean) {
                         ),
                     );
                 },
-                () => {
+                async () => {
                     // A page or data response whose body is gone was not checked.
-                    if (['document', 'xhr', 'fetch'].includes(resource)) {
-                        problems.push(
-                            `${response.url()}: body could not be checked`,
-                        );
+                    if (!['document', 'xhr', 'fetch'].includes(resource)) {
+                        return;
                     }
+                    // A bundle of strings is a file at a fixed address: when the browser
+                    // dropped it on navigation, it is asked for again and checked.
+                    if (/\/strings\//.test(response.url())) {
+                        // The local server drops a large answer now and then: asked up to three times.
+                        for (let attempt = 0; attempt < 3; attempt++) {
+                            try {
+                                const again = await page.request.get(
+                                    response.url(),
+                                );
+                                problems.push(
+                                    ...bodyProblems(
+                                        response.url(),
+                                        again.status(),
+                                        type,
+                                        await again.text(),
+                                        anonymous,
+                                    ),
+                                );
+                                return;
+                            } catch {
+                                // Asked again; reported below if it never comes.
+                            }
+                        }
+                    }
+                    problems.push(
+                        `${response.url()}: body could not be checked`,
+                    );
                 },
             ),
         );
@@ -328,6 +353,8 @@ test('anonymous visitors see nothing indexable or telling', async ({
 });
 
 test('signed-in pages keep every rule', async ({ page }) => {
+    // Every page of the app is visited: the time grows with their number.
+    test.slow();
     const watcher = watch(page, false);
     await signIn(page, 'crawl');
 

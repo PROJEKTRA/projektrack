@@ -8,6 +8,7 @@ import { onUnmounted } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import SidebarSearch from '@/components/SidebarSearch.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -40,6 +41,7 @@ onUnmounted(router.on('navigate', () => setOpenMobile(false)));
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
+            <SidebarSearch />
         </SidebarHeader>
 
         <SidebarContent>

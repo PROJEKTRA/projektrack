@@ -12,11 +12,13 @@ use App\Domain\Money\Amount;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\ProjectDirectory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -25,7 +27,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *
  * @phpstan-import-type LineData from Invoices
  *
- * @phpstan-type PlanData array{company_id: string, title: string, starts_on: string, months: int, ends_on: string|null, in_advance: bool, lines: list<LineData>}
+ * @phpstan-type PlanData array{company_id: string, title: string, starts_on: string, months: int, ends_on: string|null, in_advance: bool, lines: list<LineData>, contract_id?: string|null}
  */
 final class RecurringInvoices
 {
@@ -37,6 +39,7 @@ final class RecurringInvoices
         private readonly CompanyDirectory $companies,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
+        private readonly ProjectDirectory $projects,
     ) {}
 
     /** @param PlanData $data */
@@ -48,13 +51,18 @@ final class RecurringInvoices
         }
         $plan = new RecurringInvoice([...$data, 'currency' => $company['currency'], 'periods_done' => 0, 'created_by' => $actor->id]);
         $this->check($plan);
+        $this->checkContract($plan);
 
-        return DB::transaction(function () use ($plan, $actor): RecurringInvoice {
-            $plan->save();
-            $this->audit->record('invoices.recurring_created', $plan, $this->facts($plan), $actor);
+        try {
+            return DB::transaction(function () use ($plan, $actor): RecurringInvoice {
+                $plan->save();
+                $this->audit->record('invoices.recurring_created', $plan, $this->facts($plan), $actor);
 
-            return $plan;
-        }, 3);
+                return $plan;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract_taken')]);
+        }
     }
 
     /**
@@ -72,8 +80,14 @@ final class RecurringInvoices
             if ($data['company_id'] !== $locked->company_id || ($locked->periods_done > 0 && $moved)) {
                 throw ValidationException::withMessages(['starts_on' => __('invoices:recurring.error_fixed')]);
             }
-            $locked->fill([...$data, 'problem' => null]);
+            // A plan made by hand can be linked to its contract once; after that the contract stays (S-1722).
+            $locked->fill([...$data, 'contract_id' => $locked->contract_id ?? ($data['contract_id'] ?? null), 'problem' => null]);
             $this->check($locked);
+            if ($locked->isDirty('contract_id')) {
+                $this->checkContract($locked);
+            } elseif ($locked->isDirty('starts_on')) {
+                $this->checkStart($locked);
+            }
             $locked->save();
             $this->audit->record('invoices.recurring_changed', $locked, $this->facts($locked), $actor);
 
@@ -147,6 +161,7 @@ final class RecurringInvoices
                 return null;
             }
             [$from, $to] = $plan->period($plan->periods_done);
+            $this->stillAgreed($plan, $from->toDateString(), $to->toDateString());
             $company = $this->companies->isActive($plan->company_id) ? $this->companies->billing($plan->company_id, $to->toDateString()) : null;
             if ($company === null) {
                 throw ValidationException::withMessages(['company_id' => __('invoices:recurring.error_company')]);
@@ -161,6 +176,59 @@ final class RecurringInvoices
 
             return $plan->created_by;
         }, 3);
+    }
+
+    /** A new plan names only an active retainer or maintenance contract of its own client, one plan per contract (S-1722). */
+    private function checkContract(RecurringInvoice $plan): void
+    {
+        if ($plan->contract_id === null) {
+            return;
+        }
+        $contract = $this->projects->retainers([$plan->contract_id])[$plan->contract_id] ?? null;
+        if ($contract === null || ! $contract['active'] || $contract['company_id'] !== $plan->company_id) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract')]);
+        }
+        if (RecurringInvoice::query()->where('contract_id', $plan->contract_id)->when($plan->exists, fn ($q) => $q->whereKeyNot($plan->id))->exists()) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract_taken')]);
+        }
+        // A plan that has billed already keeps its first day; the run looks at each period (stillAgreed).
+        if ($plan->periods_done === 0) {
+            $this->checkStart($plan);
+        }
+    }
+
+    /** Nothing is billed for the time before the contract began (S-1722). */
+    private function checkStart(RecurringInvoice $plan): void
+    {
+        $start = $plan->contract_id === null ? null : ($this->projects->retainers([$plan->contract_id])[$plan->contract_id]['start_date'] ?? null);
+        if ($start !== null && $plan->starts_on->toDateString() < $start) {
+            throw ValidationException::withMessages(['starts_on' => __('invoices:recurring.error_contract_start', ['date' => $start])]);
+        }
+    }
+
+    /**
+     * A draft is made only for a period inside the agreed term of the contract of the plan's client (S-1722).
+     * A closed contract still gets the periods that ended by its end date; without one it gets none.
+     * No half period is billed.
+     */
+    private function stillAgreed(RecurringInvoice $plan, string $firstDay, string $lastDay): void
+    {
+        if ($plan->contract_id === null) {
+            return;
+        }
+        $contract = $this->projects->retainers([$plan->contract_id])[$plan->contract_id] ?? null;
+        if ($contract === null || (! $contract['active'] && ($contract['end_date'] === null || $lastDay > $contract['end_date']))) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract_closed')]);
+        }
+        if ($contract['company_id'] !== $plan->company_id) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract')]);
+        }
+        if ($contract['start_date'] !== null && $firstDay < $contract['start_date']) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract_start', ['date' => $contract['start_date']])]);
+        }
+        if ($contract['end_date'] !== null && $lastDay > $contract['end_date']) {
+            throw ValidationException::withMessages(['contract_id' => __('invoices:recurring.error_contract_ended', ['date' => $contract['end_date']])]);
+        }
     }
 
     /** Half periods are never billed, and lines no invoice can hold are refused now, not at night. */
@@ -199,6 +267,6 @@ final class RecurringInvoices
     /** @return array<string, mixed> for the audit log */
     private function facts(RecurringInvoice $plan): array
     {
-        return ['title' => $plan->title, 'starts_on' => $plan->starts_on->toDateString(), 'ends_on' => $plan->ends_on?->toDateString(), 'months' => $plan->months, 'in_advance' => $plan->in_advance, 'lines' => $plan->lines];
+        return ['contract_id' => $plan->contract_id, 'title' => $plan->title, 'starts_on' => $plan->starts_on->toDateString(), 'ends_on' => $plan->ends_on?->toDateString(), 'months' => $plan->months, 'in_advance' => $plan->in_advance, 'lines' => $plan->lines];
     }
 }

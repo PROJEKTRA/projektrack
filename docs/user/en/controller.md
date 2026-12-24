@@ -12,7 +12,7 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
-<!-- help: Rates::Rates Rates::Surcharges -->
+<!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
 
 1. Open **Hourly rates** and choose **New rate**.
@@ -25,6 +25,21 @@ A rate can also hold for one **Contract**, and on a project, client or contract 
 Rate in another currency than the project? Under **Exchange rates** choose **New exchange rate**. A rate may be at most 31 days older than the work day. BAM and EUR are fixed.
 
 Surcharges for Saturday, Sunday, public holidays, night and on-call work: open **Hourly rates** > **Surcharges** and choose **New surcharge**. Enter percent of the rate or an amount per hour and who it applies to. A holiday replaces the weekend; night and on-call come on top. Time has no clock time, so use a work package of its own for night or on-call work. Enter 0 where a customer pays none. The customer sees the surcharge in the report and on the invoice. Public holidays come from the module **Absences**, by the region of the person who worked.
+
+Work roles: open **Work roles** (in the menu next to **Hourly rates**, or the tab of the same name). Each role shows who holds it and from when, the projects where somebody works in it, the number of work packages assigned to it and where else it is named. Search by role, person or project. **New job role**, **Assign to a person**, **Add to a project**, **End** and **Remove** change who has it.
+
+Choose **Rename** to change a name, or **Retire** to stop using a role. A retired role cannot be given to a person or package or used for a new rate; time already booked, rates and issued invoices keep it. **Bring back** makes it available again.
+
+**Delete** works only for a role without history: no rate, no time or timer, no quote line, and no approved time of a person while they held it. Its assignments to people, projects and work packages are removed with it, after you confirm the list. A work package without another role is then open to everybody on the project. A role with history says where it is named; retire it instead.
+
+Rates at a client and a contract: the client page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
+
+<!-- help: Quotes::Quote -->
+## Order confirmation and delivery note
+
+Order confirmation: on an accepted quote, **Make order confirmation** gives the accepted lines and total a number of their own (OC-...). It is made once and does not change; **Preview order confirmation** shows it before. The format of the number is set under Settings > Quotes. The customer must be an active client, not a prospect. The invoice draft made from the quote names the confirmation.
+
+Delivery note: on an accepted quote, **Make delivery note** takes the quantities handed over (what is left is filled in; 0 leaves a line out). A wrong note is taken back with **Take back** and a reason. It shows no prices, gets its own number (DN-...) and is named on the invoice made from the quote. If an invoice draft already names it, discard the draft before you take the note back.
 
 <!-- help: Signoff::Signoffs -->
 ## Approval by the customer
@@ -59,7 +74,24 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 4. Need to change something? Choose **Reopen month** and give a **Reason**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
-## Invoice from time
+## Quick actions and status tabs
+
+1. On the **Dashboard**, the large buttons at the top (**Write invoice**, **Upload receipt**, **Assign payments**) open the real dialog or page in one click. You see only those you may use. **Upload receipt** opens a new expense.
+2. In **Invoices**, the tabs **All**, **Draft**, **Open**, **Overdue** and **Paid** each show how many invoices they hold. A tab keeps your search and the other filters; **Open** also counts the overdue ones.
+
+<!-- help: Dashboard -->
+## Result of the period
+
+The card **Result of the period** on the **Dashboard** shows income, expenses and result for each of the last 12 months, net, in your company's currency. **Show as table** lists the figures.
+
+- **Income**: issued invoices by their issue date, paid or not. Credit notes and cancellations take off in the month they were issued.
+- **Expenses**: approved expenses by the day spent, without the tax you get back. With **Incoming e-invoices** on, also supplier invoices you have not rejected, by their issue date.
+- **Not counted**: drafts, expenses not yet approved, amounts in other currencies, and costs not recorded here, such as salaries or rent. It is not your profit for the books.
+- A cost that you enter as an expense and also receive as an e-invoice counts twice.
+- **Who sees it**: only who may see invoices and approve expenses for the whole company, and see incoming invoices when that module is on. By default these are administrators and controllers. It needs **Invoices**, and **Expenses** or **Incoming e-invoices**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice -->
+## Create an invoice
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
@@ -85,6 +117,8 @@ New prices count from the next draft on. To end it, enter the last day of a peri
 
 With a draft at the beginning of the period you bill in advance. The preview says so, and the invoice can be issued at once. Whether the tax is due with the invoice or with the payment depends on your country: ask your tax advisor once.
 
+**Retainer and maintenance contracts:** on the project, **Set up monthly invoice** next to the contract fills the dialog with the client, the contract number and its dates; you type the amount. Under **Recurring invoices** you also see which active contracts have none. No draft is made for a period that starts before the contract or reaches past its end. A closed contract gets drafts only for periods up to its end date, and none without an end date. The reason stands at the recurring invoice. A draft from time says when its contract is already billed this way.
+
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Send, e-invoice, payment
 
@@ -95,7 +129,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
 
-The **Edit** editor of a draft changes everything at once and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
+The **Edit** editor of a draft is a page of its own. It changes everything at once, shows beside it how the invoice will print while you type (on narrow screens as a second step) without saving anything, and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. **Save draft** keeps the changes, **Finish** saves them and goes on to issuing the invoice, and leaving with unsaved changes asks first. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**. **Payment term (days)** is empty for the term of the customer; type a number, or pick the day in **Due date if issued today**, and the two stay in step. The due date of the invoice is counted in calendar days from the day it is issued. Drafts made from time, a report, a quote or a recurring invoice start with the term of the customer.
 
 <!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices
@@ -152,7 +186,7 @@ Rounding and the minimum billing count once for each person, work package, role,
 4. Under settings for invoicing set the **Invoice number prefix** and the **First invoice number** (without a year of their own only before the first invoice), and the same for cancellations. Without a format of your own, the two prefixes must differ, and a prefix the other series already used this year is refused. To continue a series from another system, enter the **Year of the first numbers** (this year or the next) with the first numbers: they count for that year only, for invoices and cancellations alike, and cannot change any more once a number of that year is issued. Once numbers exist, a new first number without a year is refused because it would do nothing. The **Format of invoice numbers** (and of cancellations) is built from `{prefix}`, `{year}` or `{yy}` and `{number}` or `{number:3}` (at least three digits), joined by `-`, `/` or nothing, for example `{prefix}-{year}-{number:3}` gives RE-2026-003. The year is required and the numbers start again every year. A new format applies to documents issued afterwards; issued documents keep their number. Quotes have their own prefix, format and first number under the settings for quotes. A `/` in a number becomes `-` in the name of a file. Projektrack makes sure no number is issued twice and none is skipped within a year; it cannot check the numbers of your earlier system. Ask your accountant before you change the format during a year.
 5. A credit note that was wrong: open it, choose **Take back credit note** and give the reason. A cancellation with its own number takes it back; nothing is deleted. The invoice is open again. An invoice credited in full shows **Credited in full**.
 6. Every issued document can be downloaded as **Word**. The Word file is a copy and says so under its title; the PDF or e-invoice stays the document of record.
-7. Seller in Bosnia and Herzegovina: enter the **Fiscal receipt number** on the draft before issuing. A number entered later is kept with the document but not printed on it.
+7. Seller in Bosnia and Herzegovina: an invoice cannot be issued without the **Fiscal receipt number** (BF). Enter it with the button of that name on the draft. The legal notes are printed in English and Bosnian; on a German document in German and Bosnian.
 8. An invoice in EUR also shows the amount in KM at the rate 1.95583. In another document language the legal notices are printed in Bosnian too.
 9. Under settings for invoicing enter the **Register number**, the **Register court** and the **Managing directors** if your documents must show them. Each is printed on invoices, quotes and the Word file when filled in; the register number goes into the e-invoice, with the court and the directors as additional legal information. The **IBAN**, the **BIC** and the **E-mail** of the contact are checked when you change them: the IBAN by country, length and check digits, the BIC by its form. A domestic account number is not an IBAN: write it into the field for the bank.
 9. Outside the VAT system, billing a business abroad, the invoice says that the service is not taxed in BiH, and for a business in the EU that the recipient is liable. Confirm the wording of the notices with your accountant.
@@ -178,15 +212,57 @@ Open **Invoices** > **Accounting** and choose the period.
 - **CSV** and **XLSX** hold all issued documents and payments for a spreadsheet. **IIF** is for desktop accounting programs and holds only your own currency.
 - **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.
 
-For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time.
+For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time. When you enter the acceptance of a sent quote, **Also create the invoice draft** does both in one step: you give the name of the person who accepted and the day, the draft opens, and a prospect becomes a client. If the draft cannot be made, nothing is saved and the reason is shown.
 
+<!-- help: Bank::Accounts Bank::Account -->
 ## Bank accounts and statements
 
 Open **Bank** (switch the module on first).
 
 1. Choose **New account**, give a name and the currency, and enter the IBAN (or the domestic account number if there is none). The IBAN is checked by its digits and stored encrypted.
-2. Open the account and choose **Import a statement**. Take the statement file from your online banking in the format CAMT.053 (XML), up to 10 MB.
+2. Open the account and choose **Import a statement**. Take the statement file from your online banking in the format CAMT.053 (XML) or MT940, up to 10 MB.
 3. The transactions appear as the bank reported them. They cannot be changed or deleted afterwards. A file imported twice adds nothing; two equal payments of one day stay two.
 4. A file is refused, with the reason, when it is not a statement, belongs to another account or currency, overlaps a statement already imported, or does not follow the balance of the statement before or after it. Import the missing statement first.
 
-Only administrators and controllers see this page: statements show private payments. Matching: for each payment received the page proposes the invoice it most likely pays: **Clear** when the invoice number is in the reference and the amount is what is open, **Number agrees** when the amount differs (a partial payment), **Only the amount agrees** when exactly one open invoice has that amount. Nothing is booked until you press **Confirm**; the payment is then recorded on the invoice with the day of the bank. A payment above what is open leaves the rest unallocated. **Take back** books a negative payment; both stay in the history. You need the right to match payments and the right to record payments on invoices. Payments in another currency than the invoice are not matched.
+Only administrators and controllers see this page: statements show private payments. CSV files: if your bank offers no CAMT.053 or MT940, import its CSV file. Choose the file, then choose once which column holds the day, the amount (or money in and money out in two columns), the purpose and the name of the other side, the format of the day and the decimal mark. The choice is remembered for the account. A CSV file has no balances, so it is marked unverified; an entry that is in two overlapping CSV files is taken in once. A CSV file may not overlap a statement with balances.
+
+Matching: for each payment received the page proposes the invoice it most likely pays: **Clear** when the invoice number is in the reference and the amount is what is open, **Number agrees** when the amount differs (a partial payment), **Only the amount agrees** when exactly one open invoice has that amount. Nothing is booked until you press **Confirm**; the payment is then recorded on the invoice with the day of the bank. A payment above what is open leaves the rest unallocated. **Take back** books a negative payment; both stay in the history. You need the right to match payments and the right to record payments on invoices. Payments in another currency than the invoice are not matched. **Split by hand** on a payment received that is open or partly matched lets you choose one or more open invoices in the currency of the account by number or customer and enter an amount for each; the page shows what is left of the payment, and **Confirm** books all of it or nothing.
+
+BAM and EUR: a payment in one of them can pay an invoice in the other at the fixed rate 1 EUR = 1.95583 BAM. It is proposed only when the reference names the invoice number (otherwise use **Split by hand**), is shown with the rate and the booking day, and is confirmed one by one, never with others. A payment that equals the converted open amount settles the invoice; more settles it and leaves the rest of the payment unallocated; less is converted and always leaves at least 0.01 open. Nothing is written off and no exchange difference or bank fee is booked. Other currencies are not matched.
+
+When two or more proposals are **Clear**, **Confirm several** shows them as a list with the total; **Book** then records each payment by itself. One that changed in the meantime is not booked and the message says how many; two payments for one invoice are never in the list. When the bank names the payer's account, tick **Remember this payer as this customer** before you confirm: a later payment from that account is then proposed for the one open invoice of that customer with the same amount (**Remembered payer**), also when another customer has an invoice of that amount. It is only a proposal: check it and confirm. **Forget the remembered payer** on such a payment, or **Take back** on the match it was learned from, removes it. CSV files name no payer account.
+
+Paying back expenses: each person saves the account for paying back (Expenses, **Account for paying back**; the password is asked, the IBAN is stored encrypted and shown only with its last four characters). On the bank account page the panel **Transfer file for expenses** lists the people with approved expenses that are not paid back yet. Choose them and the day and make the file: a SEPA transfer file for an EUR account (only for accounts in the SEPA area), a plain list for another currency. Nothing is sent and nothing is marked as paid: the expenses stay open until the payment shows in the statement, so do not make a second file for the same people. A person whose open expenses are already in an earlier file is marked with its day, and a warning shows when you choose them; the file can still be made. An account changed in the last 7 days is marked: check it with the person before you pay.
+
+Expenses paid from the account: for money that went out, the page proposes the approved expenses of one person that it pays back: everything open, what was open when the transfer file was made, or one expense of exactly that amount. The sum must agree to the cent and be in the currency of the account. **Clear** means the money went to the account the person saved; **Name and amount agree** and **Only the amount agrees** need a check. Nothing is marked until you press **Mark as paid back**; the expenses then carry the booking day of the bank. **Take back** opens them again, and both stay in the history. You need the right to match payments and the right to approve expenses for the whole company; your own expenses are never proposed to you. If your bank books several transfers as one total, mark those expenses as paid back under **Approvals** instead.
+
+The original file of a statement can be downloaded from the list of statements (**Original file**); the password is asked and the download is noted in the log.
+
+Receipts: on the account, **Add receipt** attaches a PDF or photo (up to 10 MB) to a transaction; it is kept and cannot be removed. **Only payments without a receipt** shows the money that went out and has none yet. Opening a receipt asks for your password.
+
+<!-- help: Bank::Cash -->
+## Cash book
+
+1. Open **Cash book** in the menu, or the tab **Cash book** on the Bank page. **Balance now** is what should be in the box.
+2. **New entry**: enter the day, **Cash in** or **Cash out**, the amount, the receipt number and what it was for. The day cannot be in the future.
+3. The balance is shown after each entry and never goes below zero: an entry that would take it below zero, also one dated back, is refused. Within a day the entries count in the order in which you record them.
+4. A mistake is not edited or deleted. **Correct** asks for a reason, writes a reversing entry and, if you wish, the right entry. Both and the first one stay. The reversing entry carries the day of the first one, or today when that month is sealed.
+5. When a month has ended, **Seal the month** keeps its report (opening balance, entries, closing balance) with a check value. Afterwards nothing can be dated into that month or before it, and this cannot be undone. Seal months with entries in their order.
+6. **Export CSV** and **Export PDF** give the month shown; your password is asked. A month that is not sealed is marked as such in the PDF.
+
+There is one cash book, in the currency of the company. Writing it needs the right to write the cash book (administrator and controller); who may see the bank may read it.
+
+<!-- help: Invoices::Catalog Invoices::Invoice -->
+## Saved texts and products
+
+Saved texts: in the editor of a draft, **Save as a block** keeps the opening or the closing text under a name for the language of the invoice, and **Insert a saved text** copies it into the field. The text is a copy: changing or removing a block never changes a document. The same saved texts are offered in the editor of a quote, in the language of the customer, for people who may also create invoices. The pencil beside a block renames it or changes its text. Blocks can also be kept for the internal note of a draft (**Edit note** on the draft); that note is never printed.
+
+Products and services: under **Invoices › Products and services** you keep items with a text, unit, net price, currency, language and tax class. In the editor of a draft, **Add a line from the catalogue** adds a line with those values. The line is a copy: a later change or removal in the catalogue never changes a draft or an issued document.
+
+The editor of a quote offers the same choice as **Add a line from the catalogue**, with the items in the currency of the quote and the language of the customer, for people who may also create invoices. The position is a copy and remembers which item it came from; items with a negative price are not offered there.
+
+On the page of the catalogue, **Export CSV** gives all items as a file (UTF-8, semicolon). **Import CSV** adds items from such a file with the columns name, description, unit (piece, hour, day, flat), unit_price, currency, locale and rate_class, at most 2 MB and 1,000 rows. **Check the file** shows the errors of each row first. All rows are imported or none. An import only adds: a row whose name, language and currency are already in the catalogue is an error, so change an existing item on the page.
+
+Stock: tick **Keep stock of this item** in the dialog of an item. The stock is shown in the list; select the number to see the movements and to record **Goods received** or a **Correction** (which may be negative and needs a reason). A movement is never changed or deleted: take a mistake back with a correction.
+
+A delivery note lowers the stock of its lines that were taken from such an item, and taking the note back puts the goods back. A note, or a correction, that would take the stock below zero is refused, unless the item has **The stock may go below zero** ticked (off by default). The quantity of a line moves as it stands, so keep the unit of the item on that line. An item with movements cannot be removed; untick its stock if you no longer count it.

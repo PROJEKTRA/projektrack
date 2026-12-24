@@ -100,6 +100,16 @@ Negative and risks:
 - Self-hosted model endpoints inside private networks require careful SSRF allowlisting.
 - Approval steps add friction; UX must make approve, edit and reject fast.
 
+### Proposed: the command window before the agents (S-1723, 23.12.2026)
+
+Status: proposed. The owner decided edition and commands on 21.12.2026; the release is the owner's.
+
+- One typed command, one proposed action, one confirmation by a person. Not an agent: no steps, no tools, nothing runs by itself. The agents of 2.0 stay as planned.
+- Actions: create a task, assign a task, draft an invoice (from the time of a project and period, or from an accepted quote). Edition Business, module `command_window` in `ee/modules`.
+- Use `command_window.command`, risk class financial, one data category of its own (`commands`): only the typed text is sent, no list of projects or people and no record content.
+- The model's answer is taken only in fixed shapes; names and numbers are matched on the server among what the person may see; the action of the module runs after confirmation with the person's rights and checks.
+- A file box from which AI sets up the system is not part of this and needs its own story and security review.
+
 ## Open questions
 
 - Default data categories per module and which are recommended for first enablement.

@@ -33,7 +33,7 @@ Rules that frame every story: optional services are detected and used, Community
 | One-stop-shop procedure for consumers in the EU | Missing | S-1738 |
 | Products and services catalogue, price list | Missing | S-1739 |
 | Reusable text blocks for documents | Missing | S-1740 |
-| Stock and inventory | Missing | S-1741 (Could) |
+| Stock and inventory | Built, not released | S-1741 (Could) |
 
 Total: Must 60 h (S-1727, S-1728), Should about 230 h, Could 40 h. The order of building is the order of the table, bank first. Nothing in this file is built yet.
 
@@ -78,11 +78,13 @@ Scenario: Another tenant
   Then a user of another company never sees these accounts or transactions
 ```
 
-Status 21.12.2026 (built, not released): slice A of the decisions below: module `Bank`, accounts, the shared IBAN check, CAMT.053 import with the balance rules, the list and detail screens in en, bs and de, and the cross-tenant and secret-column checks. The security review of the slice is worked in: a balance that cannot be read is refused, the file must name the account (IBAN or domestic number), a repeated bank reference keeps both payments, an entry in another currency is refused, the file is read in small parts with limits on depth, statements and entries, the period is bounded, the file is stored only after all checks, statements and account numbers cannot be changed. Left open as noted by the review: the keyed hash of the IBAN (a decrypted comparison is used for the check), recent password confirmation for importing, auditing of reads, a guard against bulk updates that bypass the model (needs the adapter layer). Slice B built: statements in the format MT940 are read by the same import (signs, booking day, bank reference, counterparty from the structured information field, balances), with the same rules and limits. Slice D1 built (incoming payments to invoices): the invoices module gives a contract `InvoicePayments` (open invoices of a currency, record a payment with the permission check); Bank proposes (clear, number, amount), a person confirms, partial and over payments, a split over several invoices and undo by a negative payment are covered by tests, table `bank_matches` keeps the record. The reviews of D1 are worked in: a credit the bank took back by a reversal is never proposed and a match on one is flagged for a look, an amount alone proposes nothing when the text names a known invoice, when the payment is partly matched, was booked before the invoice or the list of open invoices was cut, the screen shows customer, payer, amount and open amount and marks every rank but clear as to be checked, a credit that is no invoice payment can be set aside, a future booking day is refused, the audit entry names invoices, payments and rank, and the routes need the rights to see the statements and to record payments. Known and left open (owner or accountant): the automation of the paid event is raised inside the transaction as before and is not reversed by an undo, a negative payment is linked to the original by its note and the match record only (no source key on the payment), a closed tax period gives no warning, a set-aside credit cannot be brought back, a plain debit that returns money is not linked to its credit unless the bank flags it as a reversal, the payer and the customer are shown side by side but not compared. Not built yet: outgoing payments to expenses, remembered rules, currency conversion, bulk confirm, a screen to split by hand, CSV with mapping (slice C), the API endpoints and OpenAPI, original file download, retention purge, the user flow screenshots.
+Status 21.12.2026 (built, not released): slice A of the decisions below: module `Bank`, accounts, the shared IBAN check, CAMT.053 import with the balance rules, the list and detail screens in en, bs and de, and the cross-tenant and secret-column checks. The security review of the slice is worked in: a balance that cannot be read is refused, the file must name the account (IBAN or domestic number), a repeated bank reference keeps both payments, an entry in another currency is refused, the file is read in small parts with limits on depth, statements and entries, the period is bounded, the file is stored only after all checks, statements and account numbers cannot be changed. Left open as noted by the review: the keyed hash of the IBAN (a decrypted comparison is used for the check), recent password confirmation for importing, auditing of reads, a guard against bulk updates that bypass the model (needs the adapter layer). Slice B built: statements in the format MT940 are read by the same import (signs, booking day, bank reference, counterparty from the structured information field, balances), with the same rules and limits. Slice D1 built (incoming payments to invoices): the invoices module gives a contract `InvoicePayments` (open invoices of a currency, record a payment with the permission check); Bank proposes (clear, number, amount), a person confirms, partial and over payments, a split over several invoices and undo by a negative payment are covered by tests, table `bank_matches` keeps the record. The reviews of D1 are worked in: a credit the bank took back by a reversal is never proposed and a match on one is flagged for a look, an amount alone proposes nothing when the text names a known invoice, when the payment is partly matched, was booked before the invoice or the list of open invoices was cut, the screen shows customer, payer, amount and open amount and marks every rank but clear as to be checked, a credit that is no invoice payment can be set aside, a future booking day is refused, the audit entry names invoices, payments and rank, and the routes need the rights to see the statements and to record payments. Known and left open (owner or accountant): the automation of the paid event is raised inside the transaction as before and is not reversed by an undo, a negative payment is linked to the original by its note and the match record only (no source key on the payment), a closed tax period gives no warning, a set-aside credit cannot be brought back, a plain debit that returns money is not linked to its credit unless the bank flags it as a reversal, the payer and the customer are shown side by side but not compared. Slice C built: CSV files are read with columns chosen once on the screen (day format, decimal mark, one amount column or two) and remembered per account; no balances (unverified), entries that come twice are known by their fields, a CSV may not overlap a statement with balances. The API is built (scopes bank:read and bank:write; match, undo and proposals also need the invoices scopes) and documented in OpenAPI. The review of the CSV slice and the API is worked in: strict amount marks (thousands only between groups of three), NUL and years before 2000 refused, a CSV and a statement never overlap, also not on the boundary day, the audit entry names format, file and whether the columns changed, CSV transactions show as unverified. Left open by decision: a CSV file does not name its account, so the person's choice stands (shown as unverified); a CSV that holds only the second of two equal lines is counted as already known. The original file of a statement can be downloaded (password asked, audited). Not built yet: outgoing payments to expenses, remembered rules, currency conversion, bulk confirm, a screen to split by hand, retention purge, the user flow screenshots.
 
 Priority Must. Estimate 24 h. Dependencies: none. Modules: new module `Bank` (`modules/Bank`), core files. Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-engineer`.
 
 ## S-1728 A payment is matched to its invoice, with a confirmation
+
+Status 23.12.2026: partly built: incoming payments are proposed for invoices and confirmed, with partial, over and split payments and undo (screen and API). Outgoing payments are proposed for the approved expenses of one person (contract `ExpensePayouts`, table `bank_payouts`): the amounts agree to the minor unit in the currency of the account, a person confirms, the expenses are marked paid back on the booked day, undo removes the mark and keeps the record; rank clear (account of the person), name, amount. Missing for expenses: one bank total for several people (a transfer file booked as a batch) and part payments. Built too: several clear proposals are confirmed at once after a look at the list and the total (at most 50; two payments that claim one invoice are left out; each is checked and booked by itself, what changed in the meantime is counted and not booked). A payer can be remembered as a customer when the person asks with a confirmation (table `bank_rules`: keyed hash of the payer's account and the customer's id): a later payment from that account gets the rank "rule" when exactly one open invoice of that customer has the amount; it never books, and it is forgotten by a button or by taking back the match it was learned from. A payment received can be split by hand on the account page ("Split by hand": open invoices of the account currency by number or customer, an amount for each, what is left of the payment; the same confirm route and checks, over screen and API, rank "manual"). Payments between BAM and EUR are matched at the fixed rate 1.95583 (proposed only by the invoice number or picked by hand, rate and booking day shown, one by one; the match keeps both amounts, rate and day). Missing: incoming invoices of suppliers, remembered rules for outgoing payments, a rate for other currencies, tolerance, writing off leftover cents, exchange differences and bank fees (accountant, open-tax-questions).
 
 Persona: the person who wants to see which invoices are paid without checking the bank by hand.
 
@@ -155,6 +157,8 @@ Extra tests to write first: unsigned amounts with credit or debit mark, reversal
 
 ## S-1729 An optional live connection to the bank
 
+Status 23.12.2026: not built. Blocked: "the choice of the provider is the owner's".
+
 Persona: a company in a country where banks give an interface under the payment services directive (Germany and the EU) and that wants the statements without files.
 
 User story: As an administrator, I want to connect a bank account so that new transactions come in by themselves, so that S-1727 and S-1728 work without a manual import.
@@ -186,6 +190,8 @@ Priority Should (waits for the owner's decision on the provider). Estimate 40 h.
 
 ## S-1730 A transfer file for what the company owes
 
+Status 22.12.2026: S-1730 Slice E built for expenses of people (SEPA pain.001 for an EUR account in the SEPA area, a plain list for other currencies; payee account per person, encrypted, password asked, last four characters shown; the file asks expenses again for the amounts; nothing is marked paid; audit names recipients, the end of their accounts and the hash of the file). Since 23.12.2026: a warning, not a block, on the screen for a person whose open expenses were already in an earlier transfer file of the same currency (read from the audit log, the latest 200 files). Open: incoming invoices of suppliers (Business edition, no IBAN yet), a hold or second person for an account changed within 7 days (now only a mark), the match of the outgoing payment to the expenses in the statement (marks them paid back), a BIC for non-SEPA payees, reference text per person.
+
 Persona: the person who pays supplier invoices and expenses.
 
 User story: As a person who pays, I want to select approved incoming invoices and expenses and get a transfer file for the bank, so that I pay them in one step in my own online banking.
@@ -210,6 +216,8 @@ Priority Should. Estimate 16 h. Dependencies: S-1727, `Expenses` (incoming invoi
 
 ## S-1731 Order confirmation and delivery note
 
+Status 22.12.2026: slice 1 built: one order confirmation per accepted quote with the accepted lines and total, own gapless numbers (type order_confirmation, prefix OC, own format), sealed, without the offer texts of the quote, PDF with a marked preview, web and API. Refused where a tax the quote showed can no longer be determined for the accepted selection. An invoice draft made from the quote names its confirmation. Slice 2 built: delivery notes of an accepted quote in parts (quantities by line, never more than agreed, no prices, own numbers DN), named on the invoice draft made from the quote; a wrong note is taken back with a reason and its quantities are open again. Not built: sending by mail, withdrawing or replacing a confirmation (waits for the accountant).
+
 User story: As a seller, I want to make an order confirmation from an accepted quote and a delivery note for goods or work handed over, so that documents share one reference through to the invoice.
 
 Assumptions: both are documents with their own gapless numbering (S-1711 formats), content sealed when issued, no tax figures on a delivery note, the invoice names them; the order confirmation takes the accepted lines of the quote; permissions follow `quotes.*`.
@@ -228,6 +236,8 @@ Scenario: Delivery note
 Priority Should. Estimate 24 h. Modules: `Quotes`, `Invoices`. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1732 Receipts are captured, linked to the bank and recurring ones are made by themselves
+
+Status 22.12.2026: slice 1 built in Bank: receipts (PDF or image) attached to a transaction, kept (no change, no removal), listed on the account with a filter for payments without one, web and API. Not built: e-mail intake, suggestions by AI, the receipt-without-payment side, recurring receipts, foreign currency conversion.
 
 User story: As a person who keeps the books, I want to drop receipts, see which payments have none, and have rent or subscriptions entered every month, so that the books are complete before the adviser asks.
 
@@ -251,6 +261,8 @@ Priority Should. Estimate 40 h. Dependencies: S-1727. Modules: `Expenses`, `Bank
 
 ## S-1733 Cash book
 
+Status 23.12.2026: built, not released: cash book in `Bank` (page, menu entry and tab, API, right `bank.cash.write`). Entries are only added, the balance is never below zero in the order of day and recording, a correction is a reversing entry with an optional new one, numbers CB-year-n without a gap, an ended month is sealed with a hash (months with entries in their order), export as CSV and PDF. Open: the review by `finance-tax-expert` and `qa-engineer`, the cash book questions in the tax list, a test of concurrent writing on the databases of the CI, the screens in a browser at 768 and 1024 px. Not built: a counted cash balance, opening balance other than a first entry, several boxes or currencies, a link to invoices, expenses or bank withdrawals.
+
 User story: As a company that takes and pays cash, I want a cash book with a daily balance and a report, so that cash is kept as the law asks.
 
 Assumptions: entries are never changed or deleted, a mistake is a reversing entry; the balance never goes below zero (refused with the reason); numbering without a gap; the report per month is sealed and can be exported.
@@ -271,6 +283,10 @@ Priority Should. Estimate 20 h. Reviewers: `finance-tax-expert` (cash book rules
 
 ## S-1734 Cost centres
 
+Status 23.12.2026: not built. Blocked: "not built, waits for the accountant" (design below).
+
+Design 22.12.2026 (not built, waits for the accountant): a small module `CostCentres` (table with code and name, retire only, never delete) with a contract used by Invoices, Expenses and Bank. Slice 1 would be income on invoice lines: the cost centre id is part of the sealed lines (so credit notes and cancellations carry it), and an append-only table of postings per sealed document feeds a one-query report. Why it waits: (1) allocation of the document discount to lines (proportional, remainder on the largest line is proposed); (2) report basis, issue date or payment date; (3) a wrong cost centre after finalization is fixed by credit note and new invoice; (4) credit notes reduce income in the period they are issued; (5) no backfill of old invoices, so the report must say that earlier periods are incomplete; (6) whether an approved expense may be reassigned; (7) whether a retired centre may be reactivated.
+
 User story: As a person who evaluates, I want to put cost centres on income and expenses and filter by them, so that I see what each area earns and costs.
 
 Assumptions: a cost centre has a code and a name, can be retired but not deleted once used; an invoice line, an expense and a bank transaction can carry one; reports sum by cost centre and period in integer minor units.
@@ -289,6 +305,8 @@ Priority Should. Estimate 16 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1735 Assets and depreciation
 
+Status 23.12.2026: not built. Blocked: "waits for the accountant"; the table of useful lives "needs the accountant before the build".
+
 User story: As a company with equipment, I want an asset register with depreciation, including low-value assets, so that the yearly statement is complete.
 
 Assumptions: straight line by months, a table of useful lives per country chosen by the accountant (this needs the accountant before the build), the low-value limit as a setting, sale or scrapping with a day.
@@ -306,6 +324,8 @@ Scenario: Low-value asset
 Priority Could (waits for the accountant). Estimate 24 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1736 Reports: VAT advance return data, income surplus, profit and loss, business evaluation
+
+Status 23.12.2026: not built (only a sales tax report for the United States and a monthly result on the overview). Partly blocked: "the Bosnian form needs the accountant"; depends on S-1734, which waits too.
 
 User story: As the owner, I want the figures of the VAT advance return and the yearly statements from the books, so that the adviser or I can file them.
 
@@ -328,6 +348,8 @@ Priority Should (the first release carries the VAT figures). Estimate 60 h. Depe
 
 ## S-1737 Export for the tax adviser and access for the adviser
 
+Status 23.12.2026: the scenario "Adviser role" is built, not released: a system role with two-factor sign-in that holds only the rights to view invoices, the bank and received e-invoices; expense claims are not included, because the only right that shows those of others also approves them. Not built: the scenario "Export a month": there is a general accounting export (net, tax, gross per document, no account or tax code). Blocked for the export: "the file layout needs the exact specification of the format and the adviser's confirmation".
+
 User story: As the owner, I want to give my tax adviser the books in the format their software reads, or a login that sees only the books, so that the closing work needs no folders of paper.
 
 Assumptions: export of bookings and of documents in the accepted adviser formats (the file layout needs the exact specification of the format and the adviser's confirmation); the adviser login is a role that reads invoices, receipts, bank transactions and reports and changes nothing; every export is audited.
@@ -346,6 +368,8 @@ Priority Should. Estimate 30 h. Dependencies: S-1736. Reviewers: `finance-tax-ex
 
 ## S-1738 The one-stop-shop procedure for consumers in the EU
 
+Status 23.12.2026: not built. Blocked: "waits for the accountant, open question 16 of the tax list".
+
 User story: As a seller of electronic services to consumers in other EU states, I want the tax of the country of the consumer on the invoice and a report per country, so that I can file the procedure.
 
 Assumptions: the rates by country are data with a valid-from day; the report sums base and tax per country and quarter; the accountant confirms the cases in `TaxEngine` first.
@@ -359,6 +383,8 @@ Scenario: A consumer in another EU state
 Priority Could (waits for the accountant, open question 16 of the tax list). Estimate 24 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1739 Products and services catalogue
+
+Status 22.12.2026: built for invoice drafts (items with text, unit, net price as decimal text, currency, language and tax class; page, API with the invoice scopes, audit; a line copies the values). Open: the same choice in quotes, the optional cost centre, CSV import and export, a price per currency is covered by one item per currency (name, language and currency together are unique in an import) for one item.
 
 User story: As a seller, I want a list of my products and services with price, unit and tax class, so that I choose a line instead of typing it.
 
@@ -378,6 +404,8 @@ Priority Should. Estimate 20 h. Modules: new `Catalog` or `Invoices`. Reviewers:
 
 ## S-1740 Reusable text blocks
 
+Status 22.12.2026: built for the opening and the closing text of invoice drafts (table of blocks per kind and language, save and remove in the draft editor, insert as a copy, API with the invoice scopes, audit). Quotes use the same blocks for the opening and the closing text (for who may also keep invoice texts). Since 23.12.2026: a block is renamed and edited where it is listed (screen and API), and blocks of the kind "note" serve the internal note of an invoice draft. Quote drafts have no note field.
+
 User story: As a person who writes documents, I want saved text blocks for the introduction, the closing and notes, so that I do not retype them.
 
 Assumptions: blocks per document type and language, inserted into a draft as a copy; the legal notes of S-1715 are separate and not editable here.
@@ -391,6 +419,8 @@ Scenario: Insert a block
 Priority Could. Estimate 8 h.
 
 ## S-1741 Stock and inventory
+
+Status 23.12.2026: built, not released: stock of catalogue items (page and API), receipts and corrections with a reason, delivery notes lower the stock of the lines taken from a kept item and taking a note back reverses it, negative stock only where the item allows it. Open: the review by `qa-engineer`, a test of concurrent movements on the databases of the CI, the screens in a browser at 768 and 1024 px. Not built: several warehouses, stock value, minimum stock warnings, goods received from incoming invoices, conversion between units (a line moves its quantity as it stands), stock in the CSV file.
 
 User story: As a seller of goods, I want the stock of each product to go down when a delivery note is issued, so that I know what is left.
 
@@ -406,6 +436,8 @@ Scenario: A delivery note lowers the stock
 Priority Could. Estimate 32 h.
 
 ## S-1742 The money screens follow the job: quick actions, a calm overview, a grouped menu
+
+Status 22.12.2026: slice 1 built: quick actions on the dashboard (items 1 for invoice, receipt and payments; the tax tile waits for a tax screen) that follow rights and modules and open the real dialog at once, and status tabs with counts on the list of invoices (item 8, tabs and counts). The list shows status chip, due day, number, customer, date, net and open amount with the amounts at the end of their cells; each issued row ends with send (opens the mail dialog) and PDF. The dashboard cards of open and overdue invoices show the amounts per currency. Since 23.12.2026: the result of the period per month on the overview (in place of the older chart where shown), and the invoice and quote editors show a live preview (S-1703). The expense dialog is split from 1024 px: the receipt takes the left half, the details stand on the right (item 10, layout). Since 23.12.2026 too: the editor of an invoice draft is a full page (item 9) with the way back, "Save draft" and "Finish", sections, the preview beside it from 1024 px and a question before unsaved changes are lost. Since 23.12.2026 also in the editor: the number field (given at issue) with the way to the numbering formats, and the way to the document design, both for who may change the settings, in a new tab. Since 23.12.2026 the editor holds the term of payment as a day and a number of days (item 9): the draft stores the number, empty takes the term of the client. Not built yet: the tax card, of item 9 the e-invoice switch, the "Design" tab, the drop-down of "Finish" and the create step (still a dialog), and of item 10 the income switch, category search, gross toggle and lines.
 
 Persona: the owner of a small company who opens the app to do one of four things: write an invoice, upload a receipt, assign payments, prepare the tax figures.
 

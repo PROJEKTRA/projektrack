@@ -6,6 +6,8 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Files\MalwareScan;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\StoredFile;
 use App\Models\Tenant;
@@ -17,9 +19,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankAccount;
+use Modules\Bank\Domain\BankReceipt;
 use Modules\Bank\Domain\BankStatement;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Camt053;
+use Modules\Bank\Domain\Csv;
 use Modules\Bank\Domain\Mt940;
 use Modules\Bank\Domain\StatementRefused;
 use Modules\Bank\Domain\Statements;
@@ -387,4 +391,252 @@ it('takes the domestic account number of an MT940 file as the bank code and the 
     $account = app(Accounts::class)->create(['name' => 'Local', 'currency' => 'EUR', 'domestic_number' => '37040044532013000'], $this->admin);
 
     expect(app(Statements::class)->import($account, mt940File(mt940([':61:2611031103C119,00NTRFNONREF'], account: '37040044/532013000')), $this->admin)['added'])->toBe(1);
+});
+
+// S-1727, slice C: CSV files with the columns chosen once.
+
+const CSV_MAP = ['date' => 0, 'amount' => 1, 'debit' => null, 'credit' => null, 'reference' => 2, 'counterparty' => 3, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => true];
+
+function csvFile(string $text, string $name = 'export.csv'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, $text);
+}
+
+/** @param array<string, mixed> $mapping */
+function importCsv(BankAccount $account, string $text, ?array $mapping = CSV_MAP): array
+{
+    return app(Statements::class)->import($account, csvFile($text), test()->admin, $mapping);
+}
+
+it('reads a CSV file: decimal comma, thousands dots, minus in front, behind or in brackets, no float', function () {
+    $text = "Datum;Betrag;Zweck;Name\n03.11.2026;1.234,56;Payment INV-1;Synthetic Customer\n04.11.2026;-40,50;Rent;Landlord\n05.11.2026;10,00-;Fee;Bank\n06.11.2026;(2,05);Fee 2;Bank\n07.11.2026;0,07;Small;X\n";
+    $statement = Csv::parse($text, Csv::mapping(CSV_MAP), 'EUR')[0];
+
+    expect(array_column($statement['entries'], 'amount_minor'))->toBe([123456, -4050, -1000, -205, 7])
+        ->and($statement)->toMatchArray(['from_on' => '2026-11-03', 'to_on' => '2026-11-07', 'opening_minor' => null, 'closing_minor' => null])
+        ->and($statement['entries'][0])->toMatchArray(['booked_on' => '2026-11-03', 'reference' => 'Payment INV-1', 'counterparty_name' => 'Synthetic Customer']);
+});
+
+it('reads the point as decimal mark, separate columns for money in and out, and a file in Windows-1250', function () {
+    $dot = Csv::parse("d,a\n2026-11-03,\"1,234.56\"\n", Csv::mapping([...CSV_MAP, 'date_format' => 'Y-m-d', 'decimal' => '.', 'reference' => null, 'counterparty' => null]), 'EUR')[0];
+    expect($dot['entries'][0]['amount_minor'])->toBe(123456);
+
+    $split = Csv::parse("Datum;Out;In\n03.11.2026;;119,00\n04.11.2026;40,50;\n", Csv::mapping(['date' => 0, 'debit' => 1, 'credit' => 2, 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => true]), 'EUR')[0];
+    expect(array_column($split['entries'], 'amount_minor'))->toBe([11900, -4050]);
+
+    $latin = iconv('UTF-8', 'CP1250', "Datum;Betrag;Zweck\n03.11.2026;1,00;Račun šđčćž\n");
+    expect(Csv::parse($latin, Csv::mapping([...CSV_MAP, 'counterparty' => null]), 'EUR')[0]['entries'][0]['reference'])->toBe('Račun šđčćž');
+});
+
+it('reads the day in the format the person chose and refuses what does not fit it', function () {
+    $day = static fn (string $format, string $text): string => Csv::parse("a;b\n{$text};1,00\n", Csv::mapping([...CSV_MAP, 'date_format' => $format, 'reference' => null, 'counterparty' => null]), 'EUR')[0]['entries'][0]['booked_on'];
+
+    expect($day('d.m.Y', '03.04.2026'))->toBe('2026-04-03')
+        ->and($day('m/d/Y', '03/04/2026'))->toBe('2026-03-04')
+        ->and($day('d/m/Y', '03/04/2026'))->toBe('2026-04-03')
+        ->and(refusal(fn () => $day('m/d/Y', '13/04/2026')))->toBe('entry_date')
+        ->and(refusal(fn () => $day('d.m.Y', '31.02.2026')))->toBe('entry_date');
+});
+
+it('refuses a CSV file without columns, with unreadable amounts, without entries or with a far too long period', function () {
+    $account = bankAccount();
+
+    expect(refusal(fn () => app(Statements::class)->import($account, csvFile("a;b\n03.11.2026;1,00\n"), $this->admin)))->toBe('csv_mapping')
+        ->and(refusal(fn () => importCsv($account, "a;b\n03.11.2026;1,00\n", ['date' => 0])))->toBe('csv_mapping')
+        ->and(refusal(fn () => importCsv($account, "a;b\n03.11.2026;12,345\n")))->toBe('entry_amount')
+        ->and(refusal(fn () => importCsv($account, "a;b\n03.11.2026;abc\n")))->toBe('entry_amount')
+        ->and(refusal(fn () => importCsv($account, "a;b\n")))->toBe('not_csv')
+        ->and(refusal(fn () => importCsv($account, "a;b\n03.11.2026;1,00\n03.11.2028;1,00\n")))->toBe('statement_period')
+        ->and(BankTransaction::query()->count())->toBe(0);
+});
+
+it('imports a CSV file into the account of the person, without a balance, and remembers the columns', function () {
+    $account = bankAccount();
+    $text = "Datum;Betrag;Zweck;Name\n03.11.2026;119,00;Payment INV-1;Synthetic Customer\n04.11.2026;-40,50;Rent;Landlord\n";
+
+    expect(importCsv($account, $text))->toBe(['statements' => 1, 'added' => 2, 'duplicates' => 0])
+        ->and(BankStatement::query()->firstOrFail())->toMatchArray(['format' => 'csv', 'opening_minor' => null, 'closing_minor' => null])
+        ->and($account->fresh()->csv_mapping)->toMatchArray(['date' => 0, 'amount' => 1, 'date_format' => 'd.m.Y'])
+        // The same file again is no change, and the next file needs no columns: they are remembered.
+        ->and(importCsv($account->fresh(), $text, null)['added'])->toBe(0)
+        ->and(importCsv($account->fresh(), "Datum;Betrag;Zweck;Name\n05.11.2026;1,00;More;X\n", null)['added'])->toBe(1);
+});
+
+it('takes in only the new entries of a CSV file that overlaps an earlier one, and keeps two equal lines of one file', function () {
+    $account = bankAccount();
+    importCsv($account, "a;b;c;d\n03.11.2026;10,00;Same;X\n04.11.2026;5,00;Other;Y\n");
+    $result = importCsv($account, "a;b;c;d\n03.11.2026;10,00;Same;X\n04.11.2026;5,00;Other;Y\n05.11.2026;7,00;New;Z\n05.11.2026;7,00;New;Z\n");
+
+    expect($result)->toBe(['statements' => 1, 'added' => 2, 'duplicates' => 2])->and(BankTransaction::query()->count())->toBe(4);
+});
+
+it('never lets a CSV file overlap a statement with balances, nor the other way round', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('119.00')]));
+    expect(refusal(fn () => importCsv($account, "a;b;c;d\n03.11.2026;119,00;x;y\n")))->toBe('overlap');
+
+    $other = bankAccount('GB82 WEST 1234 5698 7654 32');
+    importCsv($other, "a;b;c;d\n03.11.2026;119,00;x;y\n");
+    expect(refusal(fn () => importCamt($other, camt([camtEntry('119.00')], iban: 'GB82WEST12345698765432'))))->toBe('overlap');
+});
+
+it('takes the columns over the screen and refuses columns that make no sense', function () {
+    $account = bankAccount();
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    $form = ['date' => '0', 'amount' => '1', 'debit' => '', 'credit' => '', 'reference' => '2', 'counterparty' => '3', 'date_format' => 'd.m.Y', 'decimal' => ',', 'header' => '1'];
+
+    $this->actingAs($this->admin)->post("/bank/accounts/{$account->id}/import", ['file' => csvFile("a;b;c;d\n03.11.2026;1,00;x;y\n"), 'mapping' => $form])->assertSessionHasNoErrors()->assertRedirect();
+    expect(BankTransaction::query()->count())->toBe(1);
+
+    $this->actingAs($this->admin)->post("/bank/accounts/{$account->id}/import", ['file' => csvFile("a;b;c;d\n04.11.2026;1,00;x;y\n"), 'mapping' => [...$form, 'date_format' => 'Y/m/d']])->assertSessionHasErrors('mapping.date_format');
+    $this->actingAs($this->admin)->post("/bank/accounts/{$account->id}/import", ['file' => csvFile("a;b;c;d\n04.11.2026;1,00;x;y\n"), 'mapping' => [...$form, 'amount' => '', 'debit' => '1']])->assertSessionHasErrors('file');
+    expect(BankTransaction::query()->count())->toBe(1);
+});
+
+// Findings of the security review of the CSV slice: each test below failed before the change.
+
+it('refuses amounts whose marks do not make sense instead of reading them 100 times too large', function () {
+    $amount = static fn (string $text, string $decimal): ?int => Csv::parse("a;b\n03.11.2026;{$text}\n", Csv::mapping([...CSV_MAP, 'decimal' => $decimal, 'reference' => null, 'counterparty' => null]), 'EUR')[0]['entries'][0]['amount_minor'];
+
+    expect($amount('1.234,50', ','))->toBe(123450)->and($amount('1,234.50', '.'))->toBe(123450)->and($amount('1.234', ','))->toBe(123400)->and($amount('12,50', ','))->toBe(1250)
+        ->and(refusal(fn () => $amount('12,50', '.')))->toBe('entry_amount')
+        ->and(refusal(fn () => $amount('1,23,4', '.')))->toBe('entry_amount')
+        ->and(refusal(fn () => $amount('1.2.3,00', ',')))->toBe('entry_amount')
+        ->and(refusal(fn () => $amount('(5', ',')))->toBe('entry_amount')
+        ->and(refusal(fn () => $amount('-5-', ',')))->toBe('entry_amount');
+});
+
+it('refuses a CSV file with a NUL byte or a day before the year 2000', function () {
+    expect(refusal(fn () => Csv::parse("a;b\n03.11.2026;1,00\0\n", Csv::mapping(CSV_MAP), 'EUR')))->toBe('not_csv')
+        ->and(refusal(fn () => Csv::parse("a;b\n03.11.1970;1,00\n", Csv::mapping(CSV_MAP), 'EUR')))->toBe('statement_period');
+});
+
+it('never lets a statement touch a CSV period, also on the boundary day, in either direction', function () {
+    $account = bankAccount();
+    importCsv($account, "a;b;c;d\n30.11.2026;1,00;x;y\n");
+
+    // A statement of November to the 30th overlaps the CSV day only on its boundary.
+    expect(refusal(fn () => importCamt($account, camt([camtEntry('1.00', day: '2026-11-30')], opening: null, closing: null, from: '2026-11-15', to: '2026-11-30'))))->toBe('overlap');
+
+    $other = bankAccount('GB82 WEST 1234 5698 7654 32');
+    importCamt($other, camt([camtEntry('119.00')], iban: 'GB82WEST12345698765432', from: '2026-11-01', to: '2026-11-30'));
+    expect(refusal(fn () => importCsv($other, "a;b;c;d\n30.11.2026;1,00;x;y\n")))->toBe('overlap');
+});
+
+it('says in the audit which format and file came in and whether the columns changed, and marks the CSV transactions as unverified', function () {
+    $account = bankAccount();
+    importCsv($account, "a;b;c;d\n03.11.2026;1,00;x;y\n");
+
+    $context = (string) AuditEntry::query()->where('action', 'bank.statement_imported')->latest('seq')->firstOrFail()->context;
+    expect($context)->toContain('"format":"csv"')->toContain('"mapping_changed":true')->and($context)->not->toContain('x');
+    $this->actingAs($this->admin)->get("/bank/accounts/{$account->id}")->assertInertia(fn ($page) => $page->where('transactions.0.unverified', true));
+});
+
+it('gives the original statement file back to who may see statements and asks a recent password, and audits it', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('119.00')]));
+    $statement = BankStatement::query()->firstOrFail();
+    $url = "/bank/statements/{$statement->id}/file";
+
+    $this->actingAs($this->admin)->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertDownload();
+    expect((string) AuditEntry::query()->where('action', 'bank.statement_downloaded')->firstOrFail()->context)->toContain($statement->id);
+
+    $employee = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($employee, Role::query()->where('key', 'employee')->firstOrFail());
+    $this->actingAs($employee)->get($url)->assertForbidden();
+    $this->flushSession();
+    $this->actingAs($this->admin)->get($url)->assertRedirect();
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    $this->actingAs($this->admin)->get('/bank/statements/'.str_repeat('0', 26).'/file')->assertNotFound();
+});
+
+it('does not let a CSV month without balances stop the next statement with balances (review)', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('10.00', day: '2026-09-02')], 'ST-0', '500.00', '510.00', '2026-09-01', '2026-09-30'));
+    importCsv($account, "d;a;r;n\n03.10.2026;5,00;r;n\n");
+
+    // November opens with 1000.00, not with the 510.00 of September: October in between has no balances.
+    expect(importCamt($account, camt([camtEntry('119.00')], 'ST-2'))['added'])->toBe(1);
+});
+
+it('knows an entry that came twice also after the columns were chosen differently (review)', function () {
+    $account = bankAccount();
+    $file = "d;a;r;n\n20.11.2026;119,00;Payment;Customer\n21.11.2026;40,00;Other;Someone\n";
+    expect(importCsv($account, $file, [...CSV_MAP, 'counterparty' => null])['added'])->toBe(2);
+
+    expect(importCsv($account, $file."22.11.2026;1,00;New;Customer\n"))->toMatchArray(['added' => 1, 'duplicates' => 2]);
+});
+
+it('keeps a negative value in the money-in column as money out (review)', function () {
+    $map = [...CSV_MAP, 'amount' => null, 'credit' => 1, 'debit' => 2, 'reference' => null, 'counterparty' => null];
+    $entries = Csv::parse("d;in;out\n03.11.2026;-50,00;\n04.11.2026;;-20,00\n05.11.2026;30,00;\n", Csv::mapping($map), 'EUR')[0]['entries'];
+
+    expect(array_column($entries, 'amount_minor'))->toBe([-5000, -2000, 3000]);
+});
+
+it('keeps the receipts of a payment with it, and lists the payments without one (S-1732)', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('40.00', 'DBIT'), camtEntry('119.00', ref: 'IN-1')], opening: '1000.00', closing: '1079.00'));
+    $paid = BankTransaction::query()->where('amount_minor', '<', 0)->sole();
+    $page = fn () => $this->actingAs($this->admin)->get("/bank/accounts/{$account->id}")->inertiaProps('transactions');
+
+    expect(collect($page())->firstWhere('id', $paid->id)['receipts'])->toBe([]);
+    $this->actingAs($this->admin)->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->image('rent.png', 20, 20)])->assertSessionHasNoErrors();
+    $receipt = BankReceipt::query()->sole();
+    expect(collect($page())->firstWhere('id', $paid->id)['receipts'])->toBe([['id' => $receipt->id, 'name' => 'rent.png']])
+        ->and(AuditEntry::query()->where('action', 'bank.receipt_added')->count())->toBe(1);
+    $this->get("/bank/receipts/{$receipt->id}")->assertOk()->assertDownload('rent.png');
+
+    // Kept for the books: neither changed nor removed.
+    expect(fn () => $receipt->delete())->toThrow(LogicException::class);
+    $this->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', '<html><script>alert(1)</script></html>')])->assertSessionHasErrors('receipt');
+    $this->post("/bank/transactions/{$paid->id}/receipts", [])->assertSessionHasErrors('receipt');
+});
+
+it('lets only who works with the bank attach and see receipts (S-1732)', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('40.00', 'DBIT')], opening: '1000.00', closing: '960.00'));
+    $paid = BankTransaction::query()->sole();
+    $employee = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($employee, Role::query()->where('key', 'employee')->firstOrFail());
+    app()->forgetScopedInstances();
+
+    $this->actingAs($employee)->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->image('r.png', 20, 20)])->assertForbidden();
+    expect(BankReceipt::query()->count())->toBe(0);
+});
+
+it('keeps the trace of a refused infected receipt and notes who takes a receipt (S-1732, review)', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('40.00', 'DBIT')], opening: '1000.00', closing: '960.00'));
+    $paid = BankTransaction::query()->sole();
+    // A scanner that can not be reached refuses, like one that finds something.
+    app()->instance(MalwareScan::class, new MalwareScan('tcp://scanner.invalid:3310', 1, fn () => false));
+
+    $this->actingAs($this->admin)->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->image('bad.png', 10, 10)])->assertSessionHasErrors();
+    expect(BankReceipt::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'files.refused')->count())->toBe(1);
+
+    app()->forgetInstance(MalwareScan::class);
+    $this->post("/bank/transactions/{$paid->id}/receipts", ['receipt' => UploadedFile::fake()->image('good.png', 10, 10)])->assertSessionHasNoErrors();
+    $this->get('/bank/receipts/'.BankReceipt::query()->sole()->id)->assertOk();
+    expect(AuditEntry::query()->where('action', 'bank.receipt_downloaded')->count())->toBe(1);
+});
+
+it('lets receipts be attached without the invoicing module, and lists every payment without one (S-1732, review)', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('40.00', 'DBIT'), camtEntry('5.00', 'DBIT', ref: 'B-2'), camtEntry('119.00', ref: 'IN-1')], opening: '1000.00', closing: '1074.00'));
+    $with = BankTransaction::query()->where('amount_minor', -4000)->sole();
+    $this->actingAs($this->admin)->post("/bank/transactions/{$with->id}/receipts", ['receipt' => UploadedFile::fake()->image('r.png', 10, 10)])->assertSessionHasNoErrors();
+    app(TenantModules::class)->disable('invoices');
+    app()->forgetScopedInstances();
+
+    $props = $this->get("/bank/accounts/{$account->id}?missing=1")->inertiaProps();
+    expect(array_column($props['transactions'], 'amount_minor'))->toBe([-500])
+        ->and($props['can']['receipts'])->toBeTrue()->and($props['can']['match'])->toBeFalse();
+});
+
+it('reads a booking that carries a return reason as taken back, also without the reversal flag', function () {
+    $entry = str_replace('<RmtInf>', '<RtrInf><Rsn><Cd>AC04</Cd></Rsn></RtrInf><RmtInf>', camtEntry('50.00', 'CRDT'));
+    $parsed = app(Camt053::class)->parse(camt([$entry, camtEntry('10.00')], closing: '1060.00'));
+
+    expect(array_column($parsed[0]['entries'], 'reversal'))->toBe([true, false]);
 });

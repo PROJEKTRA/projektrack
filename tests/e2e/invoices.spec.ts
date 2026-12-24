@@ -22,12 +22,19 @@ test('issues an invoice and records its payment', async ({ page }) => {
     await expect(page.getByTestId('gross')).toContainText(/235[.,]17/);
     // The editor of the draft saves text and reference in one go.
     await page.getByTestId('edit-invoice').click();
-    await field('intro').fill('Hvala na saradnji.');
-    await field('po_number').fill('NAR-77');
-    await page.getByTestId('dialog-save').click();
+    const editor = page.getByTestId('draft-editor');
+    await editor.locator('[name="intro"]').fill('Hvala na saradnji.');
+    await editor.locator('[name="po_number"]').fill('NAR-77');
+    await page.getByTestId('save-draft').click();
+    await expect(editor).toHaveCount(0);
     await expect(page.getByText('NAR-77')).toBeVisible();
     await expect(page.getByTestId('gross')).toContainText(/235[.,]17/);
-    // Issuing asks for a code first and comes back.
+    // A seller in Bosnia and Herzegovina issues only with the fiscal receipt number, which a
+    // draft takes without asking for anything. Issuing asks for a code first and comes back.
+    await expect(page.getByTestId('finalize')).toBeDisabled();
+    await page.getByTestId('draft-fiscal').click();
+    await field('fiscal_reference').fill('BF-E2E-1');
+    await page.getByTestId('dialog-save').click();
     await page.getByTestId('finalize').click();
     await confirmWithCode(page, 'invoices');
     await page.getByTestId('finalize').click();

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/sheet';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
+import { startWelcome } from '@/lib/welcome';
 
 /** The chapters of the guides about this page, beside it (PRD-HELP-01). */
 type Topic = { title: string; pages: string[]; html: string };
@@ -83,6 +84,12 @@ function start(tour: Tour): void {
     open.value = false;
     startTour(tour);
 }
+
+/** The short tour again (S-1714). */
+function restart(): void {
+    open.value = false;
+    startWelcome(usePage().props.auth.user.id);
+}
 </script>
 
 <template>
@@ -109,7 +116,14 @@ function start(tour: Tour): void {
             <div class="space-y-6 px-4 pb-6 text-sm">
                 <p v-if="failed" role="alert">{{ $t('core:help.failed') }}</p>
 
-                <div v-if="tours.length > 0" class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        variant="outline"
+                        class="h-10"
+                        data-test="tour-welcome"
+                        @click="restart"
+                        >{{ $t('core:tour.welcome.restart') }}</Button
+                    >
                     <Button
                         v-for="tour in tours"
                         :key="tour.key"

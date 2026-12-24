@@ -93,6 +93,16 @@ return [
                 'text/plain' => ['xml'],
             ],
         ],
+        // The company's own code to pay an invoice (S-1745): a picture, re-encoded; SVG is never accepted.
+        'payment_qr' => [
+            'max_kb' => 1024,
+            'max_side' => 2000,
+            'require_reencode' => true,
+            'types' => [
+                'image/png' => ['png'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+            ],
+        ],
         // Brand logo (S-0911): small raster images; SVG is never accepted.
         'logos' => [
             'max_kb' => 1024,
@@ -124,7 +134,8 @@ return [
                 'text/xml' => ['xml'],
                 'application/xml' => ['xml'],
                 // MT940 files have no fixed ending.
-                'text/plain' => ['sta', 'mt940', '940', 'txt', 'swi'],
+                'text/plain' => ['sta', 'mt940', '940', 'txt', 'swi', 'csv'],
+                'text/csv' => ['csv'],
             ],
         ],
         'images' => [

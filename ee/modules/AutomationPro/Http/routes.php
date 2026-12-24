@@ -18,8 +18,9 @@ Route::post('hooks/{token}', HookController::class)->where('token', '[A-Za-z0-9]
 
 Route::middleware(['web', 'auth', 'verified', 'module:automation_pro', 'permission:automation_pro.connections.manage'])->prefix('automation/connections')->name('automation_pro.connections.')->controller(ConnectionController::class)->group(function () {
     Route::get('/', 'index')->name('index');
-    Route::post('/', 'store')->name('store');
-    Route::delete('{connection}', 'destroy')->whereUlid('connection')->name('destroy');
+    // A connection holds a secret: making and removing one asks each time (S-1712).
+    Route::post('/', 'store')->middleware('sensitive:automation_connections')->name('store');
+    Route::delete('{connection}', 'destroy')->whereUlid('connection')->middleware('sensitive:automation_connections')->name('destroy');
 });
 
 // Whoever was asked decides, whatever their role.

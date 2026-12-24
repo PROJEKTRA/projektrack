@@ -14,12 +14,15 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\RecurringInvoice;
+use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Project;
 
 /*
  * PRD-INV-01: recurring invoices.
@@ -182,4 +185,128 @@ it('keeps the reason in the language of the company and marks its drafts', funct
     Company::query()->whereKey($this->company->id)->update(['currency' => 'EUR']);
     recRun();
     $this->actingAs($this->controller)->get('/invoices/'.Invoice::query()->sole()->id)->assertInertia(fn ($page) => $page->where('invoice.recurring', true));
+});
+
+/** @param array<string, mixed> $more */
+function recContract(string $number = 'R-1', array $more = []): Contract
+{
+    $project = Project::query()->create(['number' => "P-{$number}", 'name' => 'Care', 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+    return Contract::query()->create(['project_id' => $project->id, 'number' => $number, 'contract_type' => 'retainer', 'status' => 'active', 'start_date' => '2027-01-01', 'rounding_minutes' => 1, 'minimum_minutes' => 0, ...$more]);
+}
+
+it('links a recurring invoice to a retainer contract of its client, one per contract (S-1722)', function () {
+    $contract = recContract();
+    recSave(['contract_id' => $contract->id])->assertSessionHasNoErrors();
+
+    expect(RecurringInvoice::query()->sole()->contract_id)->toBe($contract->id);
+    recSave(['contract_id' => $contract->id])->assertSessionHasErrors('contract_id');
+
+    $other = app(Companies::class)->create([
+        'company' => ['name' => 'Customer Two', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 3', 'city' => 'Ort', 'postal_code' => '10000', 'country_code' => 'DE'],
+    ], $this->controller);
+    recSave(['contract_id' => recContract('R-2')->id, 'company_id' => $other->id])->assertSessionHasErrors('contract_id');
+    recSave(['contract_id' => recContract('R-3', ['contract_type' => 'fixed_price'])->id])->assertSessionHasErrors('contract_id');
+    recSave(['contract_id' => recContract('R-4', ['status' => 'closed'])->id])->assertSessionHasErrors('contract_id');
+    recSave(['contract_id' => (string) Str::ulid()])->assertSessionHasErrors('contract_id');
+});
+
+it('keeps the contract of a plan when the plan is changed (S-1722)', function () {
+    $contract = recContract();
+    recSave(['contract_id' => $contract->id])->assertSessionHasNoErrors();
+    $plan = RecurringInvoice::query()->sole();
+
+    $this->actingAs($this->controller)->put("/invoices/recurring/{$plan->id}", recData(['title' => 'Care plan']))->assertSessionHasNoErrors();
+
+    expect($plan->refresh()->contract_id)->toBe($contract->id)->and($plan->title)->toBe('Care plan');
+});
+
+it('makes no draft once the contract is closed or has ended, and says why (S-1722)', function () {
+    $closed = recContract();
+    recSave(['contract_id' => $closed->id])->assertSessionHasNoErrors();
+    $ended = recContract('R-2', ['end_date' => '2027-01-20']);
+    recSave(['contract_id' => $ended->id, 'title' => 'Ends'])->assertSessionHasNoErrors();
+    $closed->update(['status' => 'closed']);
+
+    // The scheduler writes the reason in the default language.
+    expect(recRun())->toBe([]);
+    $problems = RecurringInvoice::query()->orderBy('title')->pluck('problem', 'title');
+    expect($problems['Maintenance'])->toBe(__('invoices:recurring.error_contract_closed', locale: 'bs'))
+        ->and($problems['Ends'])->toBe(__('invoices:recurring.error_contract_ended', ['date' => '2027-01-20'], 'bs'));
+
+    $closed->update(['status' => 'active']);
+    expect(recRun())->toBe(['2027-01-01 2027-01-31']);
+});
+
+it('lists the contracts without a monthly invoice, only for who may make one (S-1722)', function () {
+    $with = recContract();
+    $without = recContract('R-2', ['contract_type' => 'maintenance']);
+    recContract('R-3', ['contract_type' => 'fixed_price']);
+    recContract('R-4', ['status' => 'closed']);
+    recSave(['contract_id' => $with->id])->assertSessionHasNoErrors();
+
+    $props = $this->actingAs($this->controller)->get('/invoices/recurring')->inertiaProps();
+    expect(array_column($props['uncovered'], 'number'))->toBe(['R-2'])
+        ->and($props['uncovered'][0]['id'])->toBe($without->id)
+        ->and($props['uncovered'][0]['company_id'])->toBe($this->company->id)
+        ->and($props['uncovered'][0]['start_date'])->toBe('2027-01-01')
+        ->and($props['plans'][0]['contract'])->toBe('R-1');
+
+    $prefill = $this->actingAs($this->controller)->get("/invoices/recurring?contract={$without->id}")->inertiaProps('setUp');
+    expect($prefill)->toBe($without->id);
+    expect($this->actingAs($this->controller)->get("/invoices/recurring?contract={$with->id}")->inertiaProps('setUp'))->toBeNull();
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    expect($this->actingAs($this->controller)->get('/invoices/recurring')->inertiaProps('uncovered'))->toBe([]);
+});
+
+it('offers the monthly invoice at the contract, only where there is none and for who may make one (S-1722)', function () {
+    $contract = recContract();
+    $url = fn (): ?string => $this->actingAs($this->controller)->get("/projects/{$contract->project_id}")->inertiaProps('project.contracts.0.invoice_url');
+
+    expect($url())->toBe("/invoices/recurring?contract={$contract->id}");
+    recSave(['contract_id' => $contract->id])->assertSessionHasNoErrors();
+    expect($url())->toBeNull();
+
+    RecurringInvoice::query()->delete();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    expect($url())->toBeNull();
+});
+
+it('still drafts the months inside the agreed term after a contract was closed (S-1722, finance review)', function () {
+    $contract = recContract('R-1', ['start_date' => '2026-12-01', 'end_date' => '2026-12-31']);
+    recSave(['contract_id' => $contract->id, 'starts_on' => '2026-12-01', 'ends_on' => null, 'in_advance' => false])->assertSessionHasNoErrors();
+    $contract->update(['status' => 'closed']);
+
+    expect(recRun())->toBe(['2026-12-01 2026-12-31']);
+});
+
+it('takes no plan that starts before its contract, and no draft for another client (S-1722, finance review)', function () {
+    $contract = recContract();
+    recSave(['contract_id' => $contract->id, 'starts_on' => '2026-01-01'])->assertSessionHasErrors('starts_on');
+
+    recSave(['contract_id' => $contract->id])->assertSessionHasNoErrors();
+    $next = app(Companies::class)->create([
+        'company' => ['name' => 'Customer Three', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 4', 'city' => 'Ort', 'postal_code' => '10000', 'country_code' => 'DE'],
+    ], $this->controller);
+    Project::query()->whereKey($contract->project_id)->update(['company_id' => $next->id]);
+    expect(recRun())->toBe([])->and(RecurringInvoice::query()->sole()->problem)->toBe(__('invoices:recurring.error_contract', locale: 'bs'));
+});
+
+it('links a plan made by hand to its contract instead of making a second one (S-1722, finance review)', function () {
+    $contract = recContract();
+    recSave()->assertSessionHasNoErrors();
+    $plan = RecurringInvoice::query()->sole();
+
+    $this->actingAs($this->controller)->put("/invoices/recurring/{$plan->id}", recData(['contract_id' => $contract->id]))->assertSessionHasNoErrors();
+    expect($plan->refresh()->contract_id)->toBe($contract->id);
+    // Once set, it stays.
+    $this->put("/invoices/recurring/{$plan->id}", recData(['contract_id' => recContract('R-2')->id]))->assertSessionHasNoErrors();
+    expect($plan->refresh()->contract_id)->toBe($contract->id);
 });

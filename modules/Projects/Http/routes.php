@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Projects\Http\ContractController;
@@ -62,7 +63,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
                 Route::delete('{report}', 'destroy')->name('destroy');
                 Route::post('{report}/versions', 'newVersion')->name('version');
                 // A suggestion of text by AI, when the company allows it; the report is not changed.
-                Route::post('{report}/suggest', 'suggest')->name('suggest');
+                Route::post('{report}/suggest', 'suggest')->middleware(KeepFlash::class)->name('suggest');
             });
             Route::post('{report}/approve', 'approve')->middleware(['permission:projects.view,project', 'permission:projects.reports.approve,project', 'throttle:30,1'])->name('approve');
             // Only an approved report has a PDF.

@@ -9,6 +9,7 @@ namespace Modules\Dunning;
 
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 use Modules\Dunning\Domain\Dunning;
@@ -26,6 +27,8 @@ class DunningServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('invoices', ['dunning_levels', 'dunning_notices', 'dunning_deliveries', 'dunning_holds']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'dunning');

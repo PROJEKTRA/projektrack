@@ -12,6 +12,8 @@ use App\Automation\Happened;
 use App\Branding\Brand;
 use App\Branding\SetMailSender;
 use App\Console\GuardedMigrate;
+use App\DataReset\DataAreas;
+use App\DataReset\DataResetRight;
 use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -32,6 +34,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -48,6 +51,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Settings::class);
         // Shareable object types; modules register theirs (S-0987).
         $this->app->singleton(SharedLinkTargets::class);
+        // What each module holds of the company's data (S-1743); the areas of the core first.
+        $this->app->singleton(DataAreas::class, function (): DataAreas {
+            $areas = new DataAreas;
+            $areas->add('people', ['users', 'user_identities', 'invitation_tokens', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
+            $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles']);
+            $areas->add('files', ['files', 'shared_links', 'shared_link_accesses']);
+            $areas->add('automation', ['webhooks', 'webhook_calls', 'chat_webhooks', 'identity_providers', 'oauth_apps', 'oauth_grants']);
+
+            return $areas;
+        });
         // License of this installation (S-0974).
         $this->app->bind(LicenseKeys::class, fn (): LicenseKeys => new LicenseKeys(config()->array('license-keys.keys')));
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));
@@ -63,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Not a permission of a role: one person, named by the operator (S-1743).
+        Gate::define('reset-company-data', fn (User $user): bool => $this->app->make(DataResetRight::class)->allows($user));
         $this->configureDefaults();
 
         // REST API (S-0913): tokens in their own tenant-scoped table, 60 requests a minute per token.

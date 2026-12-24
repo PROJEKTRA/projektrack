@@ -145,9 +145,56 @@ export const USERS = {
         secret: 'PAGECALENDARADMN',
         locale: 'bs',
     },
+    payee: {
+        email: 'e2e-payee@example.test',
+        secret: 'PAYEEACCOUNTSAAA',
+        locale: 'bs',
+    },
+    bank: {
+        email: 'e2e-bank@example.test',
+        secret: 'BANKSTATEMENTSAA',
+        locale: 'bs',
+    },
+    banktransfer: {
+        email: 'e2e-banktransfer@example.test',
+        secret: 'BANKTRANSFERAAAA',
+        locale: 'bs',
+    },
+    cash: {
+        email: 'e2e-cash@example.test',
+        secret: 'CASHBOOKENTRIESA',
+        locale: 'bs',
+    },
     p16cv: {
         email: 'e2e-p16cv@example.test',
         secret: 'PAGECALENDARVIEW',
+        locale: 'bs',
+    },
+    // The preview beside the draft editor and the payment code of the design (invoice-preview.spec.ts).
+    preview: {
+        email: 'e2e-preview@example.test',
+        secret: 'DRAFTPREVIEWAAAA',
+        locale: 'bs',
+    },
+    qr: {
+        email: 'e2e-qr@example.test',
+        secret: 'PAYMENTQRCODEAAA',
+        locale: 'bs',
+    },
+    tour: {
+        email: 'e2e-tour@example.test',
+        secret: 'TOURTOURTOURAAAA',
+        locale: 'bs',
+    },
+    quotepreview: {
+        email: 'e2e-quotepreview@example.test',
+        secret: 'QUOTEPREVIEWAAAA',
+        locale: 'bs',
+    },
+    // The page of the work roles (work-roles.spec.ts, S-1746).
+    workroles: {
+        email: 'e2e-workroles@example.test',
+        secret: 'WORKROLESPAGEAAA',
         locale: 'bs',
     },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
@@ -259,4 +306,13 @@ export async function confirmWithCode(
         .locator('#confirm-code')
         .fill(totp(USERS[who].secret, Date.now() + 30_000));
     await page.getByTestId('confirm-password-button').click();
+}
+
+/** The same question when a save asks it: a dialog on the page itself, so what was typed stays (S-1712). */
+export async function confirmOnPage(page: Page, who: TestUser): Promise<void> {
+    await page
+        .locator('#confirm-again')
+        .fill(totp(USERS[who].secret, Date.now() + 30_000));
+    await page.getByTestId('confirm-again-submit').click();
+    await expect(page.getByTestId('confirm-again')).toHaveCount(0);
 }

@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -19,12 +20,51 @@ final class Directory implements ProjectDirectory
 {
     public function bookable(string $userId, string $onDate): array
     {
-        return array_values($this->describe($this->open($userId, $onDate)->get()));
+        return array_values($this->describe($this->ofRoles($userId, $this->open($userId, $onDate)->get())));
     }
 
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool
     {
-        return $this->open($userId, $onDate)->whereKey($workPackageId)->exists();
+        return $this->ofRoles($userId, $this->open($userId, $onDate)->whereKey($workPackageId)->get())->isNotEmpty();
+    }
+
+    public function packageRoles(string $workPackageId): array
+    {
+        return Lists::strings(WorkPackageRole::query()->where('work_package_id', $workPackageId)->orderBy('job_role_id')->pluck('job_role_id'));
+    }
+
+    /**
+     * A package assigned to work roles is for people who hold one of them in its project, and for those it names (S-1710);
+     * one without roles is open as before. Where the rates module is off nothing narrows.
+     *
+     * @param  Collection<int, WorkPackage>  $packages
+     * @return Collection<int, WorkPackage>
+     */
+    private function ofRoles(string $userId, Collection $packages): Collection
+    {
+        $catalog = app(JobRoleCatalog::class);
+        if ($packages->isEmpty() || ! $catalog->enabled()) {
+            return $packages;
+        }
+        $ids = $packages->pluck('id')->all();
+        $roles = [];
+        foreach (WorkPackageRole::query()->whereIn('work_package_id', $ids)->get(['work_package_id', 'job_role_id']) as $row) {
+            $roles[$row->work_package_id][] = $row->job_role_id;
+        }
+        if ($roles === []) {
+            return $packages;
+        }
+        $named = Lists::strings(WorkPackageAssignee::query()->whereIn('work_package_id', array_keys($roles))->where('user_id', $userId)->pluck('work_package_id'));
+        $held = [];
+
+        return $packages->filter(function (WorkPackage $package) use ($roles, $named, $catalog, $userId, &$held): bool {
+            if (! isset($roles[$package->id]) || in_array($package->id, $named, true)) {
+                return true;
+            }
+            $held[$package->project_id] ??= $catalog->held($userId, $package->project_id);
+
+            return array_intersect($roles[$package->id], $held[$package->project_id]) !== [];
+        })->values();
     }
 
     public function workPackages(array $ids): array
@@ -57,6 +97,23 @@ final class Directory implements ProjectDirectory
         $c = Contract::query()->find($id);
 
         return $c === null ? null : ['id' => $c->id, 'number' => $c->number, 'project_id' => $c->project_id, 'budget_minutes' => $c->budget_minutes];
+    }
+
+    public function retainers(?array $ids = null): array
+    {
+        $query = Contract::query()->whereIn('contract_type', ['retainer', 'maintenance'])->orderBy('number')->orderBy('id');
+        $ids === null ? $query->where('status', 'active') : $query->whereIn('id', $ids);
+        $contracts = $query->limit(500)->get();
+        $projects = Project::query()->whereIn('id', $contracts->pluck('project_id'))->get(['id', 'tenant_id', 'company_id'])->keyBy('id');
+        $result = [];
+        foreach ($contracts as $c) {
+            $result[$c->id] = [
+                'id' => $c->id, 'number' => $c->number, 'company_id' => $projects[$c->project_id]->company_id, 'active' => $c->status === 'active',
+                'start_date' => $c->start_date?->toDateString(), 'end_date' => $c->end_date?->toDateString(),
+            ];
+        }
+
+        return $result;
     }
 
     public function outline(array $projectIds): array

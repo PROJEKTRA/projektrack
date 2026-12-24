@@ -53,15 +53,18 @@ final class Reports
     /**
      * @param  ServiceReport|null  $previous  the approved last version this one follows, under its number (S-0957)
      * @param  string  $scope  one of SCOPES; $scopeId names the work package, contract or user
+     * @param  bool  $preview  only shown (S-1703): no number, no lock, nothing stored or recorded
      */
-    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null): ServiceReport
+    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null, bool $preview = false): ServiceReport
     {
         $project = $this->projects->projects([$projectId])[$projectId] ?? abort(404);
         $preset = $this->preset($project['id'], $scope, $scopeId, $previous !== null);
 
-        return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset): ServiceReport {
+        return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset, $preview): ServiceReport {
             // A correction of the time waits until the report stands, and the report waits for a correction: the outdated mark takes the same lock.
-            $this->projects->lockForUpdate($project['id']);
+            if (! $preview) {
+                $this->projects->lockForUpdate($project['id']);
+            }
             $rows = $this->rows($project['id'], $from, $to, $preset);
             if (count($rows) > self::MAX_ROWS) {
                 throw ValidationException::withMessages(['period_to' => __('service_reports:errors.too_long')]);
@@ -143,7 +146,10 @@ final class Reports
 
             $entries = json_encode(self::billable($rows), JSON_THROW_ON_ERROR);
             $version = 1;
-            if ($previous === null) {
+            if ($preview) {
+                // The word of a draft stands where the number will be.
+                $number = $this->strings->get('service_reports:preview.mark', [], $locale);
+            } elseif ($previous === null) {
                 $number = $this->numbers->next('service_report', 'SR');
             } else {
                 $number = $previous->number;
@@ -155,11 +161,15 @@ final class Reports
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
                 'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($rows),
             ]);
-            $report = ServiceReport::query()->create([
+            $report = new ServiceReport([
                 'number' => $number, 'version' => $version, 'project_id' => $project['id'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
                 'with_amounts' => $withAmounts, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'entries' => $entries, 'created_by' => $actor->id,
                 'scope' => $scope, 'scope_id' => $preset['id'],
             ]);
+            if ($preview) {
+                return $report;
+            }
+            $report->save();
             $this->audit->record('service_reports.generated', $report, ['number' => $number, 'version' => $version, 'hash' => $report->content_hash], $actor);
             if ($previous !== null) {
                 $this->audit->record('service_reports.version_created', $report, ['number' => $number, 'version' => $version, 'previous' => $previous->id, 'hash' => $report->content_hash], $actor);

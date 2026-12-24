@@ -11,6 +11,7 @@ use App\Ai\UseCase;
 use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 use Modules\AutomationPro\Domain\AiStep;
@@ -24,6 +25,8 @@ class AutomationProServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('automation', ['automation_connections', 'automation_approvals', 'automation_approval_votes']);
         $this->app->make(UseCases::class)->add(new UseCase(AiStep::USE, 'internal', ['rules']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');

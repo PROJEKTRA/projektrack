@@ -158,7 +158,8 @@ final class TaxEngine
     {
         // Outside the VAT system, a service to a business abroad still says where it is taxed.
         $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private';
-        // Where a business recipient in the EU is liable; Germany has its own wording (section 14a(5) UStG).
+        // Where a business recipient in the EU is liable. Germany also has its own wording (section 14a(5) UStG), which
+        // a German document prints (noticesIn).
         $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && self::inEu($customerCountry)
             && $customerStatus !== 'private';
         $german = $d->case === TaxCase::EuB2bReverseCharge || ($liable && $customerCountry === 'DE');
@@ -166,9 +167,42 @@ final class TaxEngine
         return array_values(array_filter([
             $d->case->notice(),
             $unregistered ? 'invoices:legal_notice.ba_export_service' : null,
-            $liable && $customerCountry !== 'DE' ? 'invoices:legal_notice.reverse_charge' : null,
+            $liable ? 'invoices:legal_notice.reverse_charge' : null,
             $german ? 'invoices:legal_notice.reverse_charge_de' : null,
         ]));
+    }
+
+    /**
+     * The languages the legal notes of a document are written in. A seller in Bosnia and Herzegovina writes
+     * them in Bosnian and English, the language of the document first; a German document in German, with
+     * the Bosnian beside it (accountant, 16. and 22.12.2026). Every other seller in the document's language.
+     *
+     * @return list<string>
+     */
+    public static function noticeLanguages(string $sellerCountry, string $locale): array
+    {
+        return match (true) {
+            $sellerCountry !== 'BA' => [$locale],
+            $locale === 'bs' => ['bs', 'en'],
+            $locale === 'de' => ['de', 'bs'],
+            default => ['en', 'bs'],
+        };
+    }
+
+    /**
+     * The German wording of section 14a(5) UStG belongs on a German document. A seller in Bosnia and
+     * Herzegovina leaves it off other documents, which carry the same note in their own languages.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public static function noticesIn(array $ids, string $sellerCountry, string $locale): array
+    {
+        if ($sellerCountry !== 'BA' || $locale === 'de' || ! in_array('invoices:legal_notice.reverse_charge', $ids, true)) {
+            return $ids;
+        }
+
+        return array_values(array_diff($ids, ['invoices:legal_notice.reverse_charge_de']));
     }
 
     /**

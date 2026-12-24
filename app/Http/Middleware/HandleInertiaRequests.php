@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Ai\Gateway;
 use App\Authorization\Permissions;
 use App\Branding\Brand;
 use App\Doctor\Doctor;
@@ -86,6 +87,8 @@ class HandleInertiaRequests extends Middleware
             'unreadNotifications' => fn (): int => $user instanceof User
                 ? AppNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count()
                 : 0,
+            // Entry of the command window (S-1723): only where AI is set up for it and this person may use it.
+            'commandWindow' => fn (): bool => $user instanceof User && app(TenantContext::class)->has() && app(Gateway::class)->available($user, 'command_window.command'),
             // Integrity warning for those who may read the audit log (S-0907).
             'auditWarning' => fn (): ?string => $this->auditWarning($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

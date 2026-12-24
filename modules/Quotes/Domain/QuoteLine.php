@@ -20,6 +20,7 @@ use LogicException;
  * @property int $position
  * @property string $kind
  * @property string|null $job_role_id
+ * @property string|null $catalog_item_id the catalogue item the line was taken from; its values are copied
  * @property string $description
  * @property string $quantity
  * @property string $unit
@@ -32,7 +33,7 @@ use LogicException;
  * @property int $net_minor
  * @property int|null $cost_minor
  */
-#[Fillable(['quote_version_id', 'position', 'kind', 'job_role_id', 'description', 'quantity', 'unit', 'unit_price', 'unit_cost', 'discount_ppm', 'rate_class', 'choice', 'chosen', 'net_minor', 'cost_minor'])]
+#[Fillable(['quote_version_id', 'position', 'kind', 'job_role_id', 'catalog_item_id', 'description', 'quantity', 'unit', 'unit_price', 'unit_cost', 'discount_ppm', 'rate_class', 'choice', 'chosen', 'net_minor', 'cost_minor'])]
 class QuoteLine extends Model
 {
     use BelongsToTenant, HasUlids;

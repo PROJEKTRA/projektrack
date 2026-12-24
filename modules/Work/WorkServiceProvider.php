@@ -10,6 +10,7 @@ namespace Modules\Work;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Search\SearchSource;
@@ -21,6 +22,7 @@ use Modules\Projects\Contracts\TemplateParts;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\TaskChoices;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\EverybodyHere;
 use Modules\Work\Domain\Fields;
@@ -33,6 +35,7 @@ use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\OwnDay;
 use Modules\Work\Domain\Sprints;
+use Modules\Work\Domain\TaskFinder;
 use Modules\Work\Domain\TasksInPlan;
 use Modules\Work\Domain\TasksInTemplate;
 use Modules\Work\Domain\WorkAutomation;
@@ -47,6 +50,7 @@ class WorkServiceProvider extends ServiceProvider
     {
         $this->app->bindIf(Availability::class, EverybodyHere::class);
         $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
+        $this->app->bind(TaskChoices::class, TaskFinder::class);
         $this->app->scoped(IssueTypes::class);
         $this->app->scoped(Access::class);
         $this->app->scoped(Fields::class);
@@ -58,6 +62,8 @@ class WorkServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('projects', ['work_projects', 'issue_types', 'issue_type_projects', 'sprints', 'issues', 'issue_events', 'issue_comments', 'issue_links', 'issue_watchers', 'issue_labels', 'issue_files', 'boards', 'issue_times', 'custom_fields', 'custom_field_values', 'work_filters', 'work_filter_tiles', 'issue_checks']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(IssueTimes::class)->dropped($event));

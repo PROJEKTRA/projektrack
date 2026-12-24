@@ -8,6 +8,7 @@
 namespace Modules\Crm;
 
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -17,9 +18,11 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Directory;
+use Modules\Crm\Domain\NoClientRates;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Http\CompanySearchSource;
@@ -32,12 +35,15 @@ class CrmServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CompanyDirectory::class, Directory::class);
+        $this->app->bindIf(ClientRates::class, NoClientRates::class);
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class], SearchSource::TAG);
     }
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Artisan::command('projektrack:crm:prospects', function (): int {

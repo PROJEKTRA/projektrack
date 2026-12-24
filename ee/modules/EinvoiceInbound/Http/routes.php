@@ -26,8 +26,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:einvoice_inbound', 'permis
 // The mailbox holds a password: only after a fresh confirmation of who it is.
 Route::middleware(['web', 'auth', 'verified', 'module:einvoice_inbound', 'permission:einvoice_inbound.mailbox.manage', RequirePassword::class])->prefix('incoming-invoices/mailbox')->name('einvoice_inbound.mailbox')->controller(MailboxController::class)->group(function () {
     Route::get('/', 'show');
-    Route::put('/', 'save')->middleware('throttle:10,1')->name('.save');
-    Route::delete('/', 'remove')->name('.remove');
+    Route::put('/', 'save')->middleware(['sensitive:mailbox', 'throttle:10,1'])->name('.save');
+    Route::delete('/', 'remove')->middleware('sensitive:mailbox')->name('.remove');
 });
 
 Route::prefix('api/v1/incoming-invoices')->name('api.v1.einvoice_inbound.')

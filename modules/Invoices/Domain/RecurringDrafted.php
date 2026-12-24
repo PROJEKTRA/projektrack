@@ -34,6 +34,6 @@ class RecurringDrafted extends AppNotice
 
     public function url(): string
     {
-        return '/invoices';
+        return '/invoices?status=draft';
     }
 }

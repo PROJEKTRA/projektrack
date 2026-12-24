@@ -13,14 +13,30 @@
     body { font-size: 9pt; color: #1f2937; } h1 { font-size: 16pt; color: {{ $q['colors']['text_accent'] }}; margin: 6mm 0 1mm; } .small { font-size: 7.5pt; color: #4b5563; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 5mm; } th, td { padding: 1.6mm; vertical-align: top; text-align: start; } .lines th { background: {{ $q['colors']['accent'] }}; color: {{ $q['colors']['on_accent'] }}; } .lines td { border-bottom: 0.2mm solid #d1d5db; } .num { text-align: {{ $end }}; white-space: nowrap; } .grand { font-size: 12pt; font-weight: bold; }
 </style>
-@if (is_string($logo))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
+@if ($design !== null)
+{{-- The design of the company, sealed with the quote (S-1704): its footer on every page, size and logo. --}}
+@include(\Modules\Invoices\Contracts\DocumentBasis::FOOTER, ['i' => $q, 'sellerPlace' => $place($q['seller'])])
+@if (isset($design['size']))<style>body { font-size: {{ (int) $design['size'] }}pt; }</style>@endif
+@if (is_string($design['header_line'] ?? null))<div class="small" style="text-align: center; margin-bottom: 3mm">{!! implode('<br>', array_map(static fn (string $line): string => (string) $bidi($line), explode("\n", $design['header_line']))) !!}</div>@endif
+@endif
+@if (is_string($logo) && (isset($design['logo_position']) || isset($design['logo_height'])))<div style="text-align: {{ ['center' => 'center', 'end' => $end][$design['logo_position'] ?? ''] ?? ($end === 'right' ? 'left' : 'right') }}"><img src="{{ $logo }}" alt="" style="height: {{ (int) ($design['logo_height'] ?? 14) }}mm; margin-bottom: 4mm"></div>
+@elseif (is_string($logo))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
 <p class="small">{{ $bidi($q['seller']['name']) }}, {{ $bidi($q['seller']['street']) }}, {{ $bidi($place($q['seller'])) }}, {{ $bidi($country($q['seller']['country'])) }}</p>
 <p>{{ $bidi($q['buyer']['name']) }}@if ($q['buyer']['address'])<br>{{ $bidi($q['buyer']['address']['line1']) }}@if ($q['buyer']['address']['line2'])<br>{{ $bidi($q['buyer']['address']['line2']) }}@endif<br>{{ $bidi($place($q['buyer']['address'])) }}<br>{{ $bidi($country($q['buyer']['address']['country_code'])) }}@endif</p>
+@if (isset($q['quote_number']))
+{{-- The order confirmation of an accepted quote (S-1731). --}}
+<h1>{{ $t('quotes:document.confirmation') }} {{ $bidi($q['number'] ?? '') }}</h1>
+<p><strong>{{ $bidi($q['title']) }}</strong></p>
+@if ($draft)<p><strong>{{ $t('quotes:document.confirmation_draft') }}</strong></p>@endif
+<p>{{ $t('quotes:document.date') }}: {{ $format->day($q['date']) }}<br>{{ $t('quotes:document.confirmation_of', ['number' => $q['quote_number'].' v'.$q['quote_version'], 'date' => $format->day($q['accepted_on'])]) }}<br>{{ $t('quotes:document.customer_number') }}: {{ $bidi($q['buyer']['number']) }}</p>
+<p class="small">{{ $t('quotes:document.confirmation_not_invoice') }}</p>
+@else
 <h1>{{ $t('quotes:document.quote') }} {{ $bidi($q['number']) }} v{{ $q['version'] }}</h1>
 <p><strong>{{ $bidi($q['title']) }}</strong></p>
 @if ($draft)<p><strong>{{ $t('quotes:document.draft') }}</strong></p>@endif
 <p>{{ $t('quotes:document.date') }}: {{ $format->day($q['date']) }}<br>{{ $t('quotes:document.valid_until') }}: {{ $format->day($q['valid_until']) }}<br>{{ $t('quotes:document.customer_number') }}: {{ $bidi($q['buyer']['number']) }}</p>
-@if ($q['intro'])<p>{!! nl2br(e($q['intro'])) !!}</p>@endif
+@endif
+@if (($q['intro'] ?? null))<p>{!! nl2br(e($q['intro'])) !!}</p>@endif
 @foreach (['included', 'optional', 'alternative'] as $choice)
     @php($rows = array_values(array_filter($q['lines'], fn (array $l): bool => $l['choice'] === $choice)))
     @continue($rows === [])
@@ -49,5 +65,7 @@
 </table>
 @if ($q['gross_minor'] === null)<p>{{ $t('quotes:document.plus_tax') }}</p>@endif
 @foreach ($q['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
-@if ($q['closing'])<p>{!! nl2br(e($q['closing'])) !!}</p>@endif
+@if (($q['closing'] ?? null))<p>{!! nl2br(e($q['closing'])) !!}</p>@endif
+{{-- With the design the footer holds these, on every page. --}}@if ($design === null)
 <p class="small">{{ $bidi(implode(' | ', array_filter([$q['seller']['contact'], $q['seller']['tax_number'] === '' ? '' : $t('quotes:document.tax_number').': '.$q['seller']['tax_number'], $q['seller']['vat_id'] === '' ? '' : $t('quotes:document.vat_id').': '.$q['seller']['vat_id'], ...\Modules\Quotes\Domain\QuoteDoc::registry($q['seller'], $t)]))) }}</p>
+@endif

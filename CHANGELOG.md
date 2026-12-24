@@ -6,6 +6,95 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Command window (S-1723, Business, needs AI set up and the right to use it): one typed command proposes a new task, an assignment or an invoice draft as a filled form; the action runs only after **Confirm**, with the person's own rights. Only the typed text is sent to the AI provider.
+- New module Bank (S-1727): bank accounts and the import of statements in CAMT.053, MT940 or CSV (columns chosen once per account). Transactions are kept as the bank reported them and are never edited or deleted, a file imported twice adds nothing, and a file that does not fit the account or the balance chain is refused with the reason. REST API with the scopes `bank:read` and `bank:write`.
+- Bank: incoming payments are proposed for open invoices and outgoing payments for the approved expenses of a person (S-1728, first part). Nothing is booked until a person confirms; partial, over and split payments to invoices are supported, and every match can be taken back. A payment can be split over several invoices by hand. Up to 50 clear proposals are confirmed at once after a look at the list; each is checked and booked by itself. A payer can be remembered as a customer on request; a later payment from that account is only proposed, never booked, and the rule can be forgotten.
+- Bank: a payment in BAM can pay an invoice in EUR and the other way round at the fixed rate 1.95583, proposed only when it names the invoice number or picked by hand, shown with rate and booking day and confirmed one by one (S-1728).
+- Bank: a transfer file for approved expenses, a SEPA credit transfer for EUR accounts and a plain list for other currencies (S-1730, expenses only). Each person stores the account for the payback, encrypted and shown with its last four characters. Making the file sends nothing and marks nothing as paid.
+- Bank: receipts (PDF or picture) are attached to a transaction and kept, with a filter for payments without one (S-1732, first part).
+- Cash book (S-1733): cash in and out with the balance after each entry, never below zero; a mistake is corrected by a reversing entry, an ended month is sealed, and the month is exported as CSV or PDF. New right `bank.cash.write`.
+- Quotes: an order confirmation for an accepted quote and delivery notes in parts, each with its own gapless numbers; an invoice draft from the quote names them (S-1731).
+- Quotes: **Accepted: create invoice** records who accepted and when and opens the invoice draft in one step, all or nothing; a prospective customer becomes a customer (S-1720).
+- Invoices: saved texts for the opening and closing of a draft, also in quotes (S-1740), and a catalogue of products and services with CSV import and export, for lines of invoices and quotes; a line copies the values of the item (S-1739).
+- Stock of catalogue items (S-1741): receipts and corrections with a reason; a delivery note lowers the stock and taking it back reverses it. Negative stock only where the item allows it.
+- Invoices: saved text blocks can be renamed and edited, and blocks can be kept for the internal note of a draft (S-1740).
+- Invoices: the draft editor shows the number field, with the way to the numbering formats and to the document design for who may change them (S-1742).
+- Bank: the transfer file panel warns, without blocking, about a person whose open expenses are already in an earlier transfer file (S-1730).
+- Invoices: who bears the costs of the bank transfer (the customer, shared, the seller), as a default in the settings and per draft; nothing is printed until one is chosen (S-1707). Check the wording with your accountant before you use it.
+- Invoices: a QR code to pay, either generated (EPC, for invoices in EUR with an IBAN of a SEPA country) or your own picture from the bank; the choice needs the right to the settings and a password, is audited and is sealed with the invoice (S-1745).
+- Invoices: register number, register court and managing directors of the seller, printed when filled in (S-1709).
+- Numbering: own number format with year and padding, a start year, and an own series for cancellations and quotes, so an existing series can be continued (S-1711). Without a format the numbers stay as before.
+- Invoices and quotes: the draft editor shows the document as it will print while you type, and a new service report shows what it would contain (S-1703, first part).
+- Documents: invoices, quotes, service reports, status reports and reminders open as a preview in a window of the page (S-1702).
+- Invoice design: a history of the look with **Restore** and **Restore the default**, and a sample beside the form that follows unsaved choices; one header line and one footer line of plain text for invoices and quotes, sealed with the document (S-1704, part).
+- Invoice design: invoices, quotes and service reports can each have their own look or follow the look of the invoice (S-1704).
+- Invoice design: header and footer are texts of up to four lines, also their own for quotes and service reports, and a layout changed on the general settings page is kept in the history (S-1704).
+- An invoice draft is edited on its own page with the preview beside it; below 1024 px in two steps. Quote drafts use the same editor (S-1742, S-1703).
+- Recurring invoices can be set up from a retainer or maintenance contract; contracts without one are listed, and a draft from time warns where its contract is already billed this way (S-1722).
+- Rates: a rate per contract and role rates per client and per contract, also over the REST API (S-1719); the rates in force are shown on the customer page and in the contract, and job roles can be renamed, retired and brought back (S-1721).
+- Rates: a page **Work roles** shows every role with the people, projects and work packages it is assigned to and where else it is named; roles are assigned, renamed, retired and, where nothing with history names them, deleted there and over the REST API (S-1746).
+- Work packages can be assigned to job roles: who holds one of them may book on the package, and the time is priced by that role (S-1710).
+- Dashboard: quick actions for a new invoice, a receipt and payments, and the income, expenses and result of the last twelve months, shown only to those who may see all of them; where it is shown it replaces the chart of invoiced amounts (S-1742, first part). Invoice list: status tabs with counts.
+- Guided setup: the first steps of a company in their order, with skip and resume (S-1713). A short tour of the product for each person, by what they may do (S-1714).
+- Invoices: the draft editor holds the payment term in days and the due day, in step; empty takes the term of the customer. A company setting (default 14) prefills the term of new customers only; issued invoices do not change (S-1709, S-1742).
+- The guided setup opens by itself once, when an administrator of a new company first reaches the dashboard; companies that exist already are not sent there (S-1713).
+- A system role **Tax adviser (read only)** with two-factor sign-in that reads invoices, their export, the bank and cash book and received e-invoices, and changes nothing (S-1737, the role only, no export format).
+- Brand: an icon of the browser tab apart from the logo (S-1726).
+- Data reset, preview only (S-1743, first part): off unless the operator names one company in `DATA_RESET_COMPANY` and gives the right to one administrator on the server. The page shows what would be deleted and kept; nothing is deleted.
+
+### Changed
+
+- Invoices of a seller in Bosnia and Herzegovina: no invoice is issued without the fiscal receipt number. The legal notices are printed in English and Bosnian, on a German document in German and Bosnian (S-1715).
+- The fiscal receipt number of a draft no longer asks for the password; issuing still does, and so does a change on an issued document (S-1712, part).
+- One button **New invoice** asks for the kind of invoice, among them from an accepted quote (S-1717, S-1718).
+- Invoices: the currency of a draft is a button beside the amounts, with a notice when the customer now has another currency; drafts that cannot be converted say why (S-1705).
+- Invoices: every page of an invoice carries the company data with tax number, bank and account at its foot (S-1744).
+- Quotes: the PDF of a quote and of its order confirmation follows the font, size, color and logo of the invoice design and carries the same foot; quotes sent before keep their look.
+- Projects: health and the hour budgets of projects and contracts are shown only to people with `projects.budget.view` (BL-124).
+- Service reports, status report PDFs and the texts drafted by AI for the customer no longer show hour budgets. Reports approved before keep their stored files (BL-124).
+- External sharing: while the policy is on, copying the link of a quote or a sign-off request asks for the address it is meant for (S-1724).
+- Settings: a secret setting shows only whether it is set; its input opens on **Replace** (S-1708).
+- Collapsed menu: larger icons and targets and dividers between the areas (S-1716). Expense dialog from 1024 px: the receipt on the left, the details on the right.
+- Command palette: **Book time on project**. The time pages keep their tabs at one height (BL-126).
+- The check of IBAN, BIC and contact e-mail of the seller applies when they are changed; values stored before do not block saving (S-1709).
+
+### Fixed
+
+- A notice or a question that a save leaves is no longer lost when a proposal of AI is answered at the same time.
+- Names of countries, currencies and languages are shown in Bosnian where the browser has none, and the company list shows the country instead of its code (BL-139).
+- A number field of own project fields no longer reads "1.000" as 1; such a value is refused (BL-125).
+- Invoice list: the link to a draft has a touch size.
+
+### Security
+
+- A nightly check of the cash book finds a missing number and a sealed month that changed or is gone, and shows it in the doctor (BL-167).
+- One confirmation now opens the protected areas for a period the administrator sets (5 to 60 minutes, 15 by default) that starts again with each protected action, never longer than 60 minutes; issuing, cancelling, crediting and correcting, people and roles, secrets, API tokens, connections and providers, bank details, the own payment picture, linking a sign-in account, erasing a prospect and the data reset pages ask every time, as does a longer period; each confirmation is audited and gives the session a new ID (S-1712).
+- Task search offers only tasks of active projects, and the daily digest checks again that the reader may still open the item (BL-124).
+- Budget notices to contract managers need the permission to see budgets; changing an existing hour budget needs it too (BL-124).
+- The AI gateway refuses a text when its data-tag guard fails, and addresses given by users are accepted on ports 80 and 443 only (BL-124).
+- A link of a quote or a sign-off request copied by hand is judged by the external sharing policy; a refusal is audited with the domain only (BL-127).
+- A file locked by the virus scan is unlocked only when a new scan finds the unchanged file clean (`projektrack:files:locked --release=<id>`), and the system check warns while no virus scanner is set (BL-121).
+- Bank statements are read with limits of size, depth and number of entries and without external entities; account numbers are stored encrypted, and downloading a statement, a receipt, a transfer file or the cash book in the browser asks for the password.
+- The page policy allows frames for `blob:` only, for the document preview. No response of the application may be framed.
+- Docker image: the published fixes of the base image packages are installed when the image is built.
+
+### Upgrade notes
+
+- Make a backup first. The update runs 30 new database migrations: new tables for the bank (with payouts and remembered payers), cash book, payee accounts, saved texts, catalogue and stock, design history and the look of each document type, the payment term of a draft, the day the guided setup opened, the role of the tax adviser, job roles of work packages, order confirmations, delivery notes and the data reset right, and new columns on existing tables. Issued documents are not changed.
+- The module Bank is not switched on for existing companies: switch it on in Admin > Modules. New rights `bank.view`, `bank.accounts.manage`, `bank.import`, `bank.match` and `bank.cash.write` go to the system roles admin and controller; roles of your own get none. Matching also needs `invoices.payments.record`, paying back expenses `expenses.approve`. One migration gives `bank.cash.write` to admin and controller where they already match payments.
+- Seller in Bosnia and Herzegovina: enter the fiscal receipt number on each draft before you issue it.
+- Sensitive actions now ask for confirmation every time, also shortly after another one. The period for the other protected areas is a company setting (default 15 minutes).
+- People without `projects.budget.view` no longer see health or hour budgets, and the API leaves them out of its answers. Creating a status report without `health` answers 422 for them.
+- While an external sharing policy is set, API clients that create a quote or sign-off link must send `recipient`.
+- A work package with job roles is closed to people who hold none of them and are not named on it, also for expenses. Packages without roles stay open to every member.
+- A retired job role takes no new rate: bring it back to change the price for people who still hold it.
+- Everyone, also people who used the product before, sees the short tour once.
+- The system check shows a new warning while `UPLOAD_CLAMD` is empty.
+- `DATA_RESET_COMPANY` is new and empty by default.
+- A reverse proxy that sets its own content security policy must allow `frame-src blob:`, or the document preview stays empty.
+
 ## [0.16.0] „Ris“ - 2026-12-18
 
 ### Security

@@ -1036,3 +1036,9 @@ it('marks the ones that can be marked and leaves ones already paid back as they 
         ->and(substr((string) DB::table('expense_payments')->where('expense_id', $paid->id)->value('paid_back_on'), 0, 10))->toBe('2026-11-05')
         ->and(substr((string) DB::table('expense_payments')->where('expense_id', $open->id)->value('paid_back_on'), 0, 10))->toBe('2026-11-07');
 });
+
+it('offers the dialog of a new expense at once for who may submit (S-1742)', function () {
+    $this->actingAs($this->employee)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', true));
+    $this->actingAs($this->employee)->get('/expenses')->assertInertia(fn ($p) => $p->where('newDialog', false));
+    $this->actingAs($this->controller)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', $this->controller->can('expenses.submit')));
+});

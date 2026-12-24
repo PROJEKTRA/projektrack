@@ -13,6 +13,7 @@ use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Doctor\FindingSource;
 use App\Models\Tenant;
 use App\Models\User;
@@ -27,6 +28,9 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
+use Modules\Projects\Contracts\ContractBilling;
+use Modules\Projects\Contracts\ContractRates;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
 use Modules\Projects\Contracts\PlanSources;
@@ -42,7 +46,10 @@ use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\NoBookedTime;
+use Modules\Projects\Domain\NoContractBilling;
+use Modules\Projects\Domain\NoContractRates;
 use Modules\Projects\Domain\NoFigures;
+use Modules\Projects\Domain\NoJobRoleCatalog;
 use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\NothingPurchased;
@@ -51,10 +58,13 @@ use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
+use Modules\Projects\Domain\RoleAssignments;
 use Modules\Projects\Domain\Starter;
+use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
+use Modules\Rates\Contracts\JobRoleUse;
 
 /**
  * Projects, contracts and work packages (S-0940, S-0941, S-0942).
@@ -79,6 +89,11 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->tag([QueuedStatusReports::class], QueuedMails::TAG);
         // Quotes rebind this (S-0997).
         $this->app->bindIf(ProjectOrigin::class, NoOrigin::class);
+        $this->app->bindIf(JobRoleCatalog::class, NoJobRoleCatalog::class);
+        // Work packages assigned to a work role, removed with it (S-1746).
+        $this->app->tag([RoleAssignments::class], JobRoleUse::TAG);
+        $this->app->bindIf(ContractBilling::class, NoContractBilling::class);
+        $this->app->bindIf(ContractRates::class, NoContractRates::class);
         // The time tracking module rebinds this.
         $this->app->bindIf(BookedTime::class, NoBookedTime::class);
         $this->app->bindIf(LateBookings::class, NoBookedTime::class);
@@ -93,6 +108,8 @@ class ProjectsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');

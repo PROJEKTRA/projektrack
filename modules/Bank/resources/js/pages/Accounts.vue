@@ -13,6 +13,7 @@ import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import BankTabs from '../components/BankTabs.vue';
 
 defineProps<{
     accounts: {
@@ -69,6 +70,8 @@ function save(): void {
                 >{{ $t('bank:accounts.new') }}</Button
             >
         </div>
+
+        <BankTabs current="accounts" />
 
         <EmptyState
             v-if="accounts.length === 0"

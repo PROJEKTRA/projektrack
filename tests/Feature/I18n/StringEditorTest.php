@@ -142,7 +142,8 @@ describe('overriding a string', function () {
         $editor = app(StringEditor::class);
         $result = $editor->search('bs', 'reverse');
 
-        expect($result['rows'][0]['protected'])->toBeTrue()
+        // Module strings may also say "reverse": the legal notice is picked by its identifier.
+        expect(collect($result['rows'])->firstWhere('identifier', 'core:invoice.legal_notice_reverse_charge')['protected'])->toBeTrue()
             ->and(fn () => $editor->save('bs', 'core:invoice.legal_notice_reverse_charge', 'Obrnuta obaveza', stringAdmin()))
             ->toThrow(LanguageChangeRefused::class);
     });

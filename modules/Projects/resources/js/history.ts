@@ -52,6 +52,7 @@ const LABELS: Record<string, string> = {
     contract_id: 'projects:field.contract',
     owner_id: 'projects:field.owner',
     assignee_ids: 'projects:field.assignees',
+    role_ids: 'projects:field.roles',
 };
 
 /** What happened, in words; an action not known here is shown as a change. */

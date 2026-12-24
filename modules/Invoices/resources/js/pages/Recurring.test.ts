@@ -38,3 +38,35 @@ it('offers the first plan in the empty state, for those who may create one', asy
 
     expect(action(mountWith(false))).toBeUndefined();
 });
+
+it('lists contracts without a recurring invoice and fills the dialog from the one asked for (S-1722)', () => {
+    const contract = {
+        id: 'c1',
+        number: 'R-1',
+        company_id: 'k1',
+        company: 'Example Client',
+        currency: 'BAM',
+        start_date: '2027-01-01',
+        end_date: null,
+    };
+    const page = shallowMount(Recurring, {
+        props: {
+            plans: [],
+            companies: [],
+            canCreate: true,
+            uncovered: [contract],
+            setUp: 'c1',
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { FormDialog: { template: '<div><slot /></div>' } },
+        },
+    });
+
+    expect(page.find('[data-test="set-up-c1"]').exists()).toBe(true);
+    expect(page.get('[data-test="agreed-client"]').text()).toContain(
+        'Example Client',
+    );
+    expect(page.get('[data-test="agreed-client"]').text()).toContain('BAM');
+    expect(page.findAll('[name="title"]').length).toBeGreaterThan(0);
+});

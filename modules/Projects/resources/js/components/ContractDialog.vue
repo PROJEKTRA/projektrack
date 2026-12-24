@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import ContractController from '@/actions/Modules/Projects/Http/ContractController';
 import FormDialog from '@/components/FormDialog.vue';
+import RatesInForce from '@/components/RatesInForce.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
@@ -161,6 +162,11 @@ function submit(): void {
             :label="$t('projects:field.minimum')"
             :errors="errors"
             required
+        />
+        <RatesInForce
+            v-if="contract?.rates"
+            class="sm:col-span-2"
+            :rates="contract.rates"
         />
     </FormDialog>
 </template>

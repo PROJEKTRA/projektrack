@@ -268,6 +268,7 @@ describe('profile', () => {
 
 describe('dashboard', () => {
     const base = {
+        actions: [],
         charts: [],
         tasks: null,
         news: [],
@@ -325,6 +326,24 @@ describe('dashboard', () => {
         });
         expect(withHours.get('[data-test="book-time"]').text()).toContain(
             'core:dashboard.book_time',
+        );
+    });
+
+    it('shows what needs action above the chart of the year (tablet upright)', () => {
+        const wrapper = mount(Dashboard, {
+            global: { ...global, stubs: { DashboardResult: true } },
+            props: {
+                ...base,
+                steps: [],
+                result: {},
+                cards: [{ label: 'x', value: '3', href: '/invoices' }],
+            } as never,
+        });
+        const html = wrapper.html();
+
+        expect(html.indexOf('href="/invoices"')).toBeGreaterThan(-1);
+        expect(html.indexOf('href="/invoices"')).toBeLessThan(
+            html.indexOf('dashboard-result-stub'),
         );
     });
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -33,9 +35,14 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\CatalogItems;
+use Modules\Invoices\Contracts\SavedTexts;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\CostingSheet;
+use Modules\Quotes\Domain\Deliveries;
+use Modules\Quotes\Domain\DeliveryNote;
+use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
 use Modules\Quotes\Domain\QuoteDoc;
@@ -83,9 +90,16 @@ class QuoteController extends Controller
         $version = self::version($request, $model);
         $costs = $user->can('rates.view_cost');
         $today = $quotes->today();
+        $texts = $user->can('quotes.create') && $user->can('invoices.create');
+        $textLocale = (string) ($companies->billing($model->company_id, $today)['document_locale'] ?? 'bs');
         $project = $model->project_id === null ? null : ($projects->projects([$model->project_id])[$model->project_id] ?? null);
 
         return Inertia::render('Quotes::Quote', [
+            // What was delivered and what is left of the accepted lines (S-1731).
+            'deliveryNotes' => self::notesOf($model),
+            'toDeliver' => array_values(app(Deliveries::class)->open($model)),
+            // The order confirmation, once it is made (S-1731).
+            'confirmation' => OrderConfirmation::query()->where('quote_id', $model->id)->first(['id', 'tenant_id', 'number', 'issued_on'])?->only(['number', 'issued_on']),
             'quote' => [
                 ...$model->only(['id', 'number', 'title', 'currency']),
                 'company' => $companies->names([$model->company_id])[$model->company_id] ?? '',
@@ -102,13 +116,18 @@ class QuoteController extends Controller
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
             'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
             'today' => $today,
+            // Saved opening and closing texts, as for invoice drafts (S-1740): who may keep them there may use them here.
+            'textBlocks' => $texts ? app(SavedTexts::class)->forLocale($textLocale) : [],
+            'textLocale' => $texts ? $textLocale : null,
+            // Lines from the catalogue (S-1739), as on an invoice draft; only while invoicing is switched on.
+            'catalog' => $texts && $user->can('invoices.view') && app(TenantModules::class)->isEnabled('invoices') ? app(CatalogItems::class)->forDraft($textLocale, $model->currency) : [],
             // The own fields of projects, asked when the project starts (BL-104).
             'projectFields' => $user->can('quotes.convert') && $user->can('projects.create') ? $quotes->projectFields($user) : [],
             'link' => $request->session()->get('quote_link'),
             'linkNeedsRecipient' => app(ExternalSharing::class)->active(),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
-            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
+            'can' => ['confirm' => $user->can('quotes.convert'), 'create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
         ]);
     }
 
@@ -124,6 +143,40 @@ class QuoteController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.saved')]);
 
         return to_route('quotes.show', $quote);
+    }
+
+    /** The draft as the editor has it, as it would print: nothing of it is saved (S-1703). */
+    public function livePreview(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf): HttpResponse
+    {
+        $user = $this->currentUser($request);
+
+        return self::liveFile($request, Quote::query()->findOrFail($quote), $quotes, $pdf, $user, $user->can('rates.view_cost'));
+    }
+
+    /** Shared by the web route and the API. */
+    public static function liveFile(Request $request, Quote $quote, Quotes $quotes, QuotePdf $pdf, User $user, bool $costs): HttpResponse
+    {
+        abort_unless($quote->latest()->isDraft(), 404);
+        // One at a time for a person, so typing in large drafts cannot take all the workers.
+        $one = Cache::lock("quote-preview:{$user->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            // Saved as "Save" would, read, and always taken back: nothing is stored or recorded.
+            $content = app(AuditLog::class)->rehearse(function () use ($request, $quote, $quotes, $user, $costs): ?array {
+                $version = $quotes->save($quote, self::input($request), $user, $costs, self::seen($request));
+
+                // Read again: the title is among what was just written.
+                return $quotes->preview($quote->refresh(), $version)['content'];
+            });
+            abort_if($content === null, 422);
+
+            // Rendered after the rollback, so no row stays locked for as long as that takes.
+            return response($pdf->render($content, true), 200, [
+                'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="draft.pdf"', 'Cache-Control' => 'private, no-store',
+            ]);
+        } finally {
+            $one->release();
+        }
     }
 
     public function discard(Request $request, string $quote, Quotes $quotes): RedirectResponse
@@ -238,6 +291,25 @@ class QuoteController extends Controller
         return to_route('quotes.show', $quote);
     }
 
+    /** The acceptance confirmed with who and which day, and the invoice draft made in the same step (S-1720). */
+    public function acceptInvoice(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        return to_route('invoices.show', self::acceptedInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+    }
+
+    public static function acceptedInvoice(Request $request, Quote $quote, Quotes $quotes, User $user): string
+    {
+        $request->validate([
+            'decided_on' => ['required', 'date_format:Y-m-d'], 'name' => ['required', 'string', 'max:191'], 'note' => ['nullable', 'string', 'max:500'],
+            'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
+            'service_from' => ['nullable', 'required_with:service_to', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from'],
+        ]);
+        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+
+        return $quotes->acceptAndInvoice($sent, array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))), $request->string('name')->toString(), $text('note'), $request->string('decided_on')->toString(), $user, $text('service_from'), $text('service_to'));
+    }
+
     public function project(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
         return to_route('projects.show', self::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id);
@@ -251,7 +323,7 @@ class QuoteController extends Controller
 
     public static function newInvoice(Request $request, Quote $quote, Quotes $quotes, User $user): string
     {
-        $request->validate(['service_from' => ['nullable', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from']]);
+        $request->validate(['service_from' => ['nullable', 'required_with:service_to', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from']]);
         $day = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->toString() : null;
 
         return $quotes->toInvoice($quote, $user, $day('service_from'), $day('service_to'));
@@ -318,12 +390,12 @@ class QuoteController extends Controller
     {
         $number = 'regex:/^\d{1,10}([.,]\d{1,4})?\z/';
         $percent = ['nullable', 'string', 'regex:/^(100([.,]0{1,2})?|\d{1,2}([.,]\d{1,2})?)\z/'];
-        /** @var array{title: string, valid_until: string, discount?: string|null, intro?: string|null, closing?: string|null, lines?: list<array{id?: string|null, kind: string, job_role_id?: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost?: string|null, discount?: string|null, rate_class: string, choice: string}>} $data */
+        /** @var array{title: string, valid_until: string, discount?: string|null, intro?: string|null, closing?: string|null, lines?: list<array{id?: string|null, kind: string, job_role_id?: string|null, catalog_item_id?: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost?: string|null, discount?: string|null, rate_class: string, choice: string}>} $data */
         $data = Validator::make($request->all(), [
             'title' => ['required', 'string', 'max:191'], 'valid_until' => ['required', 'date_format:Y-m-d'], 'discount' => $percent,
             'intro' => ['nullable', 'string', 'max:5000'], 'closing' => ['nullable', 'string', 'max:5000'],
-            'lines' => ['present', 'list', 'max:200'], 'lines.*' => ['array:id,kind,job_role_id,description,quantity,unit,unit_price,unit_cost,discount,rate_class,choice'],
-            'lines.*.id' => ['nullable', 'ulid'], 'lines.*.kind' => ['required', Rule::in(QuoteLine::KINDS)], 'lines.*.job_role_id' => ['nullable', 'ulid'],
+            'lines' => ['present', 'list', 'max:200'], 'lines.*' => ['array:id,kind,job_role_id,catalog_item_id,description,quantity,unit,unit_price,unit_cost,discount,rate_class,choice'],
+            'lines.*.id' => ['nullable', 'ulid'], 'lines.*.kind' => ['required', Rule::in(QuoteLine::KINDS)], 'lines.*.job_role_id' => ['nullable', 'ulid'], 'lines.*.catalog_item_id' => ['nullable', 'ulid'],
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(QuoteLine::UNITS)],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.unit_cost' => ['nullable', 'string', $number], 'lines.*.discount' => $percent,
             'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
@@ -340,7 +412,7 @@ class QuoteController extends Controller
         return [
             'title' => $data['title'], 'valid_until' => $data['valid_until'], 'discount_ppm' => $ppm($data['discount'] ?? null), 'intro' => $data['intro'] ?? null, 'closing' => $data['closing'] ?? null,
             'lines' => array_map(fn (array $l): array => [
-                'id' => isset($l['id']) ? strtolower($l['id']) : null, 'kind' => $l['kind'], 'job_role_id' => isset($l['job_role_id']) ? strtolower($l['job_role_id']) : null, 'description' => $l['description'],
+                'id' => isset($l['id']) ? strtolower($l['id']) : null, 'kind' => $l['kind'], 'job_role_id' => isset($l['job_role_id']) ? strtolower($l['job_role_id']) : null, 'catalog_item_id' => isset($l['catalog_item_id']) ? strtolower($l['catalog_item_id']) : null, 'description' => $l['description'],
                 'quantity' => (string) $decimal($l['quantity']), 'unit' => $l['unit'], 'unit_price' => (string) $decimal($l['unit_price']), 'unit_cost' => $decimal($l['unit_cost'] ?? null),
                 'discount_ppm' => $ppm($l['discount'] ?? null), 'rate_class' => $l['rate_class'], 'choice' => $l['choice'],
             ], $data['lines'] ?? []),
@@ -423,6 +495,91 @@ class QuoteController extends Controller
         return $quotes->toProject($quote, $request->string('name')->toString(), $request->string('start_date')->toString(), $user, $request->input('fields'));
     }
 
+    /** The order confirmation of an accepted quote (S-1731), before it is made a marked preview. */
+    public static function confirmationFile(Quote $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit, User $user): HttpResponse
+    {
+        $made = OrderConfirmation::query()->where('quote_id', $quote->id)->first();
+        $accepted = $made === null ? $quote->versions()->where('status', 'accepted')->first() : null;
+        abort_if($made === null && $accepted === null, 404);
+        $content = $made !== null ? $made->content() : $quotes->confirmationContent($quote, $accepted);
+        $audit->record('quotes.downloaded', $quote, ['number' => $quote->number, 'confirmation' => $made?->number, 'as' => 'confirmation_pdf'], $user);
+
+        return response($pdf->render($content, $made === null), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($made === null ? $quote->number.'-confirmation' : $made->number).'.pdf"', 'Cache-Control' => 'no-store']);
+    }
+
+    public function confirm(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $quotes->confirm(Quote::query()->findOrFail($quote), $this->currentUser($request));
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function confirmationPdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): HttpResponse
+    {
+        return self::confirmationFile(Quote::query()->findOrFail($quote), $quotes, $pdf, $audit, $this->currentUser($request));
+    }
+
+    /** @return array<int, string> quantities by position as the form sends them */
+    public static function quantities(Request $request): array
+    {
+        $request->validate(['quantities' => ['required', 'array', 'max:500'], 'quantities.*' => ['nullable', 'string', 'max:20']]);
+        $quantities = [];
+        foreach ($request->array('quantities') as $position => $quantity) {
+            // Only line positions as they are: "01" or "1abc" would be read as line 1.
+            if ((string) (int) $position !== (string) $position) {
+                throw ValidationException::withMessages(['quantities' => __('quotes:errors.delivery_quantity')]);
+            }
+            $quantities[(int) $position] = is_string($quantity) ? $quantity : '';
+        }
+
+        return $quantities;
+    }
+
+    /** @return list<array{id: string, number: string, issued_on: string, cancelled: bool}> */
+    public static function notesOf(Quote $quote): array
+    {
+        return array_values(DeliveryNote::query()->where('quote_id', $quote->id)->orderBy('number')->get(['id', 'tenant_id', 'number', 'issued_on', 'cancelled_at'])
+            ->map(fn (DeliveryNote $n): array => ['id' => $n->id, 'number' => $n->number, 'issued_on' => $n->issued_on->toDateString(), 'cancelled' => $n->cancelled_at !== null])->all());
+    }
+
+    /** A delivery note of this quote only (S-1731). */
+    public static function deliveryFile(Quote $quote, string $note, QuotePdf $pdf, AuditLog $audit, User $user): HttpResponse
+    {
+        $row = DeliveryNote::query()->where('quote_id', $quote->id)->findOrFail(strtolower($note));
+        $audit->record('quotes.downloaded', $quote, ['number' => $quote->number, 'delivery' => $row->number, 'as' => 'delivery_pdf'], $user);
+
+        return response($pdf->delivery($row->content(), $row->cancelled_at !== null), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($row->number).'.pdf"', 'Cache-Control' => 'no-store']);
+    }
+
+    public function deliver(Request $request, string $quote, Deliveries $deliveries): RedirectResponse
+    {
+        $found = Quote::query()->findOrFail($quote);
+        $deliveries->deliver($found, self::quantities($request), $this->currentUser($request));
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function cancelDelivery(Request $request, string $quote, string $note, Deliveries $deliveries): RedirectResponse
+    {
+        $found = Quote::query()->findOrFail($quote);
+        $row = DeliveryNote::query()->where('quote_id', $found->id)->findOrFail(strtolower($note));
+        $deliveries->cancel($found, $row, self::reason($request), $this->currentUser($request));
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public static function reason(Request $request): string
+    {
+        $request->validate(['reason' => ['required', 'string', 'max:500']]);
+
+        return $request->string('reason')->toString();
+    }
+
+    public function deliveryPdf(Request $request, string $quote, string $note, QuotePdf $pdf, AuditLog $audit): HttpResponse
+    {
+        return self::deliveryFile(Quote::query()->findOrFail($quote), $note, $pdf, $audit, $this->currentUser($request));
+    }
+
     public static function pdfFile(Request $request, Quote $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit, User $user): HttpResponse
     {
         $version = self::version($request, $quote);
@@ -489,7 +646,7 @@ class QuoteController extends Controller
             'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
             'lines' => array_values($lines->map(fn (QuoteLine $l): array => [
-                ...$l->only(['id', 'position', 'kind', 'job_role_id', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice', 'chosen', 'net_minor']),
+                ...$l->only(['id', 'position', 'kind', 'job_role_id', 'catalog_item_id', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice', 'chosen', 'net_minor']),
                 'discount' => $percent($l->discount_ppm), 'replaces' => $replaces[$l->position] ?? null,
                 ...($costs ? ['unit_cost' => $l->unit_cost, 'cost_minor' => $l->cost_minor] : []),
             ])->all()),

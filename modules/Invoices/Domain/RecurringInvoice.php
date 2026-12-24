@@ -32,8 +32,9 @@ use Illuminate\Support\Carbon;
  * @property int $periods_done
  * @property string|null $problem
  * @property string $created_by
+ * @property string|null $contract_id
  */
-#[Fillable(['company_id', 'title', 'starts_on', 'months', 'ends_on', 'in_advance', 'currency', 'lines', 'periods_done', 'problem', 'created_by'])]
+#[Fillable(['company_id', 'title', 'starts_on', 'months', 'ends_on', 'in_advance', 'currency', 'lines', 'periods_done', 'problem', 'created_by', 'contract_id'])]
 class RecurringInvoice extends Model
 {
     use BelongsToTenant, HasUlids;

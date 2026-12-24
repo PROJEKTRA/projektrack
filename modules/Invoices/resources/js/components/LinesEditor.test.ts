@@ -71,3 +71,41 @@ it('asks a touch screen for the decimal keyboard on quantity, price and discount
         editor.get('input[name="lines.0.description"]').attributes('inputmode'),
     ).toBeUndefined();
 });
+
+it('adds a line with the values of the chosen catalogue item, and offers nothing without a catalogue', async () => {
+    const lines: Record<string, string>[] = [];
+    const wrapper = mount(LinesEditor, {
+        props: {
+            modelValue: lines as never,
+            errors: {},
+            catalog: [
+                {
+                    id: 'a',
+                    name: 'Consulting day',
+                    description: 'Consulting, one day',
+                    unit: 'day',
+                    unit_price: '800.00',
+                    rate_class: 'standard',
+                },
+            ],
+        },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+
+    await wrapper.find('select[name="catalog_item"]').setValue('a');
+    expect(lines).toEqual([
+        {
+            description: 'Consulting, one day',
+            quantity: '1',
+            unit: 'day',
+            unit_price: '800.00',
+            rate_class: 'standard',
+        },
+    ]);
+
+    const bare = mount(LinesEditor, {
+        props: { modelValue: [] as never, errors: {} },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    expect(bare.find('select[name="catalog_item"]').exists()).toBe(false);
+});

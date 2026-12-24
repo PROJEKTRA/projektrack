@@ -7,10 +7,11 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import SurchargeController from '@/actions/Modules/Rates/Http/SurchargeController';
+import WorkRoleController from '@/actions/Modules/Rates/Http/WorkRoleController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
-defineProps<{ current: 'rates' | 'surcharges' | 'margin' }>();
+defineProps<{ current: 'rates' | 'roles' | 'surcharges' | 'margin' }>();
 
 const page = usePage();
 const items = computed(() => {
@@ -25,6 +26,12 @@ const items = computed(() => {
             key: 'rates',
             text: t('rates:title'),
             href: RateController.index(),
+            show: has('rates.manage'),
+        },
+        {
+            key: 'roles',
+            text: t('rates:roles.title'),
+            href: WorkRoleController.index(),
             show: has('rates.manage'),
         },
         {

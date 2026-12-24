@@ -10,6 +10,8 @@ export type User = {
     user_type: 'full' | 'light' | 'portal' | 'service';
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
+    /** When the product tour was finished or skipped (S-1714). */
+    tour_seen_at: string | null;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

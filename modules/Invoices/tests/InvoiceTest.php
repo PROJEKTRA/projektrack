@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
+use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Doctor\FindingSource;
@@ -16,6 +17,7 @@ use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxCase;
 use App\Files\FileStore;
+use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\StringEditor;
 use App\Models\AuditEntry;
@@ -28,6 +30,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -49,6 +56,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
@@ -62,8 +70,11 @@ use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\Originals;
+use Modules\Invoices\Domain\PaymentQr;
+use Modules\Invoices\Domain\RecurringInvoice;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -131,8 +142,13 @@ function draft(array $lines, ?Company $company = null): Invoice
     return app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-10-01', '2026-10-31', $lines, test()->controller);
 }
 
+/** A seller in Bosnia and Herzegovina enters the fiscal receipt number before issuing. */
 function issue(Invoice $invoice): Invoice
 {
+    if (app(TenantContext::class)->current()->refresh()->country_code === 'BA' && $invoice->kind !== 'cancellation' && $invoice->refresh()->fiscal_reference === null) {
+        $invoice->update(['fiscal_reference' => 'BF-TEST']);
+    }
+
     return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
 }
 
@@ -180,17 +196,17 @@ it('prints the notice and both VAT IDs on reverse charge', function () {
 it('issues for a seller in Bosnia and Herzegovina', function () {
     $this->tenant->update(['country_code' => 'BA']);
     $euro = draft([freeLine('1', '1500')], invCompany('domestic', 'BA', '123456789012'));
-    expect(app(Invoices::class)->preview($euro)['problems'])->toBe(['tax_currency']);
+    expect(app(Invoices::class)->preview($euro)['problems'])->toBe(['fiscal_number_missing', 'tax_currency']);
     $customer = invCompany('domestic', 'BA', null);
     $customer->update(['currency' => 'BAM']);
-    expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['customer_id_ba']);
+    expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['customer_id_ba', 'fiscal_number_missing']);
     $customer->taxProfiles()->update(['tax_number' => '4200000000000']);
     $domestic = issue(draft([freeLine('1', '1500'), freeLine('1', '333.33')], $customer));
     $export = issue(draft([freeLine('40', '100')], invCompany('eu_business', 'DE', 'DE123456789')));
     expect([$domestic->tax_minor, $domestic->gross_minor])->toBe([31167, 214500])
-        ->and($export->tax_minor)->toBe(0)->and($export->content()['lines'][0]['tax_case'])->toBe('BA_EXPORT_SERVICE_B2B')->and($export->content()['notices'][0])->toContain('not subject to VAT in Bosnia and Herzegovina')->and($export->content()['notices'][1])->toBe('Steuerschuldnerschaft des Leistungsempfängers.');
+        ->and($export->tax_minor)->toBe(0)->and($export->content()['lines'][0]['tax_case'])->toBe('BA_EXPORT_SERVICE_B2B')->and($export->content()['notices'][0])->toContain('not subject to VAT in Bosnia and Herzegovina')->and($export->content()['notices'][1])->toStartWith('Reverse charge: the recipient');
     sellerData(['vat_id' => null]);
-    expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['seller_vat_id_ba']);
+    expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['seller_vat_id_ba', 'fiscal_number_missing']);
 });
 
 it('refuses to issue while something is missing and takes no number', function (Closure $make, string $problem) {
@@ -342,6 +358,59 @@ it('asks for the password before issuing', function () {
     $invoice = draft([freeLine('1', '100')]);
     $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => 0])->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertRedirect('/user/confirm-password');
     expect($invoice->refresh()->number)->toBeNull();
+});
+
+it('asks again to issue although the person confirmed a minute ago, and again to cancel (S-1712)', function () {
+    $this->answersConfirmations = false;
+    $invoice = draft([freeLine('1', '100')]);
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
+    $codes = app(RecoveryCodes::class)->issue($this->controller);
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => now()->subMinute()->getTimestamp()]);
+
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertRedirect('/user/confirm-password');
+    expect($invoice->refresh()->number)->toBeNull();
+
+    $this->post(route('password.confirm.store'), ['password' => $codes[0]])->assertSessionHasNoErrors();
+    $this->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('confirmed', true));
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->number)->not->toBeNull();
+
+    $this->post("/invoices/{$invoice->id}/cancel")->assertRedirect('/user/confirm-password');
+    $this->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('confirmed', false));
+});
+
+it('refuses to issue, cancel or renumber without a confirmation given for it (S-1712)', function () {
+    $this->answersConfirmations = false;
+    $draft = draft([freeLine('1', '100')]);
+    $issued = issue(draft([freeLine('1', '100')]));
+    $issued->newQuery()->whereKey($issued->id)->update(['fiscal_reference' => 'FR-1']);
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $edit = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [freeLine('1', '100')], 'fiscal_reference' => 'FR-2'];
+
+    $this->post("/invoices/{$draft->id}/finalize", ['seen' => app(Invoices::class)->preview($draft)['seen']])->assertRedirect('/user/confirm-password');
+    $this->post("/invoices/{$issued->id}/cancel")->assertRedirect('/user/confirm-password');
+    $this->put("/invoices/{$issued->id}/fiscal-reference", ['fiscal_reference' => 'FR-2', 'reason' => 'typing error'])->assertRedirect('/user/confirm-password');
+    $this->put("/invoices/{$issued->id}", $edit)->assertSessionHasErrors('fiscal_reference');
+
+    expect($draft->refresh()->number)->toBeNull()
+        ->and($issued->refresh()->fiscal_reference)->toBe('FR-1')
+        ->and(Invoice::query()->where('kind', 'cancellation')->count())->toBe(0);
+});
+
+it('takes a confirmation given for one invoice for no other (S-1712)', function () {
+    $this->answersConfirmations = false;
+    [$first, $second] = [draft([freeLine('1', '100')]), draft([freeLine('1', '200')])];
+    $seen = fn (Invoice $invoice): array => ['seen' => app(Invoices::class)->preview($invoice)['seen']];
+    $codes = app(RecoveryCodes::class)->issue($this->controller);
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+
+    $this->post("/invoices/{$first->id}/finalize", $seen($first))->assertRedirect('/user/confirm-password');
+    $this->post(route('password.confirm.store'), ['password' => $codes[0]])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$second->id}/finalize", $seen($second))->assertRedirect('/user/confirm-password');
+    expect($second->refresh()->number)->toBeNull();
+
+    $this->post("/invoices/{$first->id}/finalize", $seen($first))->assertSessionHasNoErrors();
+    expect($first->refresh()->number)->not->toBeNull()->and($second->refresh()->number)->toBeNull();
 });
 
 it('does not cancel a paid invoice before its payment is reversed', function () {
@@ -1223,11 +1292,13 @@ it('isolates numbers, codes, contacts and amounts in a right to left document, i
 
 it('isolates numbers, codes and amounts in a right to left Word copy, and only there (QA-37, QA-45)', function () {
     $invoice = issue(draft([freeLine('1', '100')]));
-    $ltr = docxPart((string) app(InvoiceDoc::class)->render($invoice), 'word/document.xml');
+    $bytes = (string) app(InvoiceDoc::class)->render($invoice);
+    $ltr = docxPart($bytes, 'word/document.xml').docxPart($bytes, 'word/footer1.xml');
     // An invoice issued in a right to left language: the sealed content with locale ar, sealed again.
     $snapshot = json_encode([...$invoice->content(), 'locale' => 'ar'], JSON_THROW_ON_ERROR);
     DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
-    $rtl = docxPart((string) app(InvoiceDoc::class)->render($invoice->refresh()), 'word/document.xml');
+    $bytes = (string) app(InvoiceDoc::class)->render($invoice->refresh());
+    $rtl = docxPart($bytes, 'word/document.xml').docxPart($bytes, 'word/footer1.xml');
 
     foreach (['DE89 3704 0044 0532 0130 00', 'TESTDEXX', 'DE999999999', 'billing@example.test', (string) $invoice->number] as $value) {
         expect($rtl)->toContain("\u{2068}{$value}\u{2069}")->and($ltr)->toContain($value);
@@ -1813,6 +1884,14 @@ it('takes a wrong credit note back by a document of its own, never by deleting (
 });
 
 /** One part of a Word file. */
+it('keeps the company data in the page footer of the Word copy (S-1744)', function () {
+    sellerData();
+    $bytes = app(InvoiceDoc::class)->render(issue(draft([freeLine('1', '100')])));
+
+    expect(docxPart($bytes, 'word/footer1.xml'))->toContain('Synthetic Seller GmbH')->toContain('99/999/99999')->toContain('DE89 3704 0044 0532 0130 00')->toContain('NUMPAGES')
+        ->and(docxPart($bytes, 'word/document.xml'))->not->toContain('DE89 3704 0044 0532 0130 00');
+});
+
 function docxPart(string $bytes, string $part): string
 {
     $file = (string) tempnam(sys_get_temp_dir(), 'docx');
@@ -1829,7 +1908,7 @@ function docxPart(string $bytes, string $part): string
 /** The words of a Word file, runs joined. */
 function docxText(string $bytes): string
 {
-    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "</w:p>\n", docxPart($bytes, 'word/document.xml')))) ?? '');
+    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "</w:p>\n", docxPart($bytes, 'word/document.xml').docxPart($bytes, 'word/footer1.xml')))) ?? '');
 }
 
 /** The words of the PDF template of an issued document, as the PDF gets them. */
@@ -2219,6 +2298,41 @@ it('prints the chosen color, columns, texts and own fields, and seals them (BL-0
     [$html] = designHtml($invoice->refresh());
     expect($html)->toContain('#aa3300')->toContain('C-77')->not->toContain('New words');
     expect(fn () => app(Invoices::class)->setCustomValues($invoice, [], $this->controller))->toThrow(ValidationException::class);
+});
+
+it('prints a header text at the top and a footer text in the foot of every page, sealed and escaped (S-1704)', function () {
+    saveDesign(['header_line' => "  Family firm <b>since</b>\n1998 ", 'footer_line' => 'Member of the {DATE Y} chamber']);
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $invoice = issue(draft([freeLine('1', '100')]));
+
+    // Lines stay lines, and no braces: the PDF library reads them as commands in a page footer.
+    expect($invoice->content()['design'])->toMatchArray(['header_line' => "Family firm <b>since</b>\n1998", 'footer_line' => 'Member of the DATE Y chamber'])
+        // The look only: the e-invoice says nothing of it.
+        ->and($invoice->content()['xml'])->not->toContain('Family firm')->not->toContain('chamber');
+
+    // A later change of the design leaves the issued invoice as it was.
+    saveDesign(['header_line' => 'New header', 'footer_line' => 'New footer']);
+    [$html] = designHtml($invoice->refresh());
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $footer);
+
+    expect($html)->toContain('Family firm &lt;b&gt;since&lt;/b&gt;<br>1998')->not->toContain('<b>since')->not->toContain('New header')->not->toContain('New footer')
+        ->and($footer[1])->toContain('Member of the DATE Y chamber')->not->toContain('Family firm')
+        ->and(strpos($html, 'Family firm'))->toBeLessThan(strpos($html, '<h1'))
+        ->and(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF')
+        ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Family firm <b>since</b> 1998 ')->toContain('Member of the DATE Y chamber');
+
+    // Part of the letterhead, unlike the texts of one invoice: the cancellation keeps both.
+    expect(app(Invoices::class)->cancel($invoice, $this->controller)->content()['design'])->toHaveKeys(['header_line', 'footer_line']);
+
+    // Kept in the history and restored like the other choices.
+    $version = designVersions()[0];
+    expect($version['options'])->toMatchArray(['header_line' => "Family firm <b>since</b>\n1998"]);
+    $this->post("/invoices/design/versions/{$version['id']}/restore")->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+    expect(InvoiceDesign::current()->options)->toMatchArray(['header_line' => "Family firm <b>since</b>\n1998", 'footer_line' => 'Member of the DATE Y chamber']);
+
+    $this->put('/invoices/design', designInput(['header_line' => str_repeat('a', 201), 'footer_line' => str_repeat('a', 201)]))
+        ->assertSessionHasErrors(['header_line', 'footer_line']);
 });
 
 it('keeps the required columns and ignores unknown choices', function () {
@@ -2908,4 +3022,571 @@ it('writes a register court of 0 to the e-invoice (S-1709)', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     sellerData(['register_court' => '0']);
     expect((string) issue(draft([freeLine('1', '100')]))->content()['xml'])->toContain('<ram:Description>0</ram:Description>');
+});
+
+it('counts the invoices of each status for the tabs of the list and keeps the other filters (S-1742)', function () {
+    issue(draft([freeLine('1', '100')]));
+    $late = issue(draft([freeLine('1', '100')]));
+    $paid = issue(draft([freeLine('1', '100')]));
+    draft([freeLine('1', '100')]);
+    Invoice::query()->whereKey($late->id)->update(['due_date' => '2026-11-01']);
+    Invoice::query()->whereKey($paid->id)->update(['paid_minor' => $paid->gross_minor]);
+    $other = invCompany('domestic', 'DE', null);
+    draft([freeLine('1', '100')], $other);
+
+    $counts = fn (string $query = ''): array => $this->actingAs($this->controller)->get("/invoices{$query}")->inertiaProps('counts');
+
+    expect($counts())->toEqual(['all' => 5, 'draft' => 2, 'open' => 2, 'overdue' => 1, 'paid' => 1]);
+    // The tab chosen does not change the numbers of the others; the other filters do.
+    expect($counts('?status=paid'))->toEqual(['all' => 5, 'draft' => 2, 'open' => 2, 'overdue' => 1, 'paid' => 1]);
+    expect($counts("?company_id={$other->id}"))->toEqual(['all' => 1, 'draft' => 1, 'open' => 0, 'overdue' => 0, 'paid' => 0]);
+});
+
+it('offers the dialog of a new invoice at once for who may write invoices (S-1742)', function () {
+    $this->actingAs($this->controller)->get('/invoices?new=1')->assertInertia(fn (AssertableInertia $p) => $p->where('newDialog', true));
+    $this->actingAs($this->controller)->get('/invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('newDialog', false));
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->controller)->get('/invoices?new=1')->assertInertia(fn (AssertableInertia $p) => $p->where('newDialog', false));
+});
+
+it('says on a draft from time that its contract has a recurring invoice (S-1722)', function () {
+    [$project, $employee] = billedProject();
+    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => 'R-9', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    TimeEntry::query()->where('project_id', $project->id)->update(['contract_id' => $contract->id]);
+    RecurringInvoice::query()->create(['company_id' => $this->company->id, 'contract_id' => $contract->id, 'title' => 'R-9', 'starts_on' => '2026-10-01', 'months' => 1, 'in_advance' => false, 'currency' => 'EUR', 'lines' => [freeLine('1', '500')], 'periods_done' => 0, 'created_by' => $this->controller->id]);
+
+    $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertSessionHasNoErrors();
+    $draft = Invoice::query()->where('status', 'draft')->sole();
+    $warnings = $this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings');
+
+    expect($warnings)->toContain(__('invoices:warning.recurring_contract', ['number' => 'R-9'], 'en'));
+    RecurringInvoice::query()->delete();
+    expect($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->not->toContain(__('invoices:warning.recurring_contract', ['number' => 'R-9'], 'en'));
+});
+
+it('issues nothing for a seller in Bosnia and Herzegovina without the fiscal receipt number (accountant, 22.12.2026)', function () {
+    $this->tenant->update(['country_code' => 'BA']);
+    sellerData(['vat_id' => '123456789012', 'tax_number' => null]);
+    $draft = draft([freeLine('40', '100')], invCompany('eu_business', 'DE', 'DE123456789'));
+    $preview = app(Invoices::class)->preview($draft);
+
+    expect($preview['problems'])->toBe(['fiscal_number_missing'])->and($preview['warnings'])->not->toContain('fiscal_number_missing');
+    $this->actingAs($this->controller)->post("/invoices/{$draft->id}/finalize", ['seen' => (string) $preview['seen']])->assertSessionHasErrors('invoice');
+    expect($draft->refresh()->number)->toBeNull();
+
+    $this->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'BF-TEST-1'])->assertSessionHasNoErrors();
+    $issued = issue($draft->refresh());
+    expect($issued->number)->toBe('INV-2026-0001')->and($issued->content()['fiscal_reference'])->toBe('BF-TEST-1');
+
+    // In English and Bosnian; the German wording belongs on a German document only.
+    $notices = implode("\n", $issued->content()['notices']);
+    expect($notices)->toContain('Reverse charge')->toContain('Prijenos porezne obaveze')->not->toContain('Steuerschuldnerschaft');
+});
+
+it('prints the legal note as the company worded it for its tax case and language, and leaves issued invoices alone (S-1715)', function () {
+    $this->tenant->update(['country_code' => 'BA']);
+    sellerData(['vat_id' => '123456789012', 'tax_number' => null]);
+    $customer = fn (): Company => invCompany('eu_business', 'AT', 'ATU12345678');
+    $before = issue(draft([freeLine('1', '100')], $customer()));
+
+    app(StringEditor::class)->save('en', 'invoices:legal_notice.reverse_charge', 'Reverse charge, worded by the company.', $this->controller);
+    app()->forgetScopedInstances();
+    $after = issue(draft([freeLine('1', '100')], $customer()));
+
+    expect($after->content()['notices'])->toContain('Reverse charge, worded by the company.')
+        ->and($before->refresh()->content()['notices'])->not->toContain('Reverse charge, worded by the company.')
+        ->and(AuditEntry::query()->where('action', 'strings.overridden')->count())->toBe(1);
+});
+
+it('says on the dashboard how much is open and how much of it is overdue, per currency (S-1742)', function () {
+    $late = issue(draft([freeLine('1', '100')]));
+    issue(draft([freeLine('1', '50')]));
+    Invoice::query()->whereKey($late->id)->update(['due_date' => '2026-11-01', 'paid_minor' => 1900]);
+    $cards = collect($this->actingAs($this->controller)->get('/dashboard')->inertiaProps('cards'))->keyBy('label');
+    $money = fn (int $minor): string => app(Formats::class)->for($this->controller)->money($minor, 'EUR');
+
+    expect($cards['invoices:dashboard.open']['value'])->toBe('2')->and($cards['invoices:dashboard.open']['detail'])->toBe($money(15950))
+        ->and($cards['invoices:dashboard.overdue']['value'])->toBe('1')->and($cards['invoices:dashboard.overdue']['detail'])->toBe($money(10000));
+});
+
+it('offers to send from the list: the page of an issued invoice opens its mail dialog at once (S-1742)', function () {
+    $issued = issue(draft([freeLine('1', '1')]));
+    $draft = draft([freeLine('1', '1')]);
+    $this->actingAs($this->controller)->get('/invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('canSend', true));
+    $this->get("/invoices/{$issued->id}?send=1")->assertInertia(fn (AssertableInertia $p) => $p->where('sendDialog', true));
+    $this->get("/invoices/{$issued->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('sendDialog', false));
+    $this->get("/invoices/{$draft->id}?send=1")->assertInertia(fn (AssertableInertia $p) => $p->where('sendDialog', false));
+    // A cancelled invoice is sent from its page, so the list may ask for it too.
+    $cancelled = issue(draft([freeLine('1', '1')]));
+    app(Invoices::class)->cancel($cancelled, $this->controller);
+    $this->get("/invoices/{$cancelled->id}?send=1")->assertInertia(fn (AssertableInertia $p) => $p->where('sendDialog', true));
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.finalize']);
+    app()->forgetScopedInstances();
+    $this->get('/invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('canSend', false));
+    $this->get("/invoices/{$issued->id}?send=1")->assertInertia(fn (AssertableInertia $p) => $p->where('sendDialog', false));
+});
+
+it('prints the company data in a fixed footer of every page, in every design', function (?string $design) {
+    sellerData(['design' => $design]);
+    [$html] = designHtml(issue(draft([freeLine('1', '100')])));
+
+    expect(preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $found))->toBe(1);
+    $footer = preg_replace('/\s+/', ' ', strip_tags($found[1]));
+    expect($footer)->toContain('Synthetic Seller GmbH')->toContain('99/999/99999')->toContain('DE999999999')->toContain('Test Bank')->toContain('DE89 3704 0044 0532 0130 00')->toContain('{PAGENO} / {nbpg}');
+    // Set for every page, and once: not repeated in the text that flows.
+    expect($html)->toContain('<sethtmlpagefooter name="company" value="on" show-this-page="1" />')
+        ->and(substr_count($html, 'DE89 3704 0044 0532 0130 00'))->toBe(1);
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business'], 'custom' => ['custom']]);
+
+function chooseQr(string $choice): void
+{
+    $design = InvoiceDesign::current();
+    $design->options = [...$design->options, 'payment_qr' => $choice];
+    $design->save();
+}
+
+it('builds the payment code of an invoice in euros for an account in the euro payment area (S-1745)', function () {
+    $content = ['kind' => 'invoice', 'currency' => 'EUR', 'gross_minor' => 123405, 'number' => 'INV-2026-0007', 'seller' => ['name' => 'Synthetic Seller GmbH', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX']];
+
+    expect(PaymentQr::payload($content))->toBe("BCD\n002\n1\nSCT\nTESTDEXX\nSynthetic Seller GmbH\nDE89370400440532013000\nEUR1234.05\n\n\nINV-2026-0007");
+});
+
+it('builds no payment code where it would not work (S-1745)', function (array $change) {
+    $content = array_replace_recursive(['kind' => 'invoice', 'currency' => 'EUR', 'gross_minor' => 100, 'number' => 'INV-1', 'seller' => ['name' => 'Synthetic Seller GmbH', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => '']], $change);
+
+    expect(PaymentQr::payload($content))->toBeNull();
+})->with([
+    'another currency' => [['currency' => 'BAM']],
+    'a credit note' => [['kind' => 'credit_note']],
+    'a cancellation' => [['kind' => 'cancellation']],
+    'nothing to pay' => [['gross_minor' => 0]],
+    'no account' => [['seller' => ['iban' => '']]],
+    'a wrong account number' => [['seller' => ['iban' => 'DE00 3704 0044 0532 0130 00']]],
+    'an account outside the euro payment area' => [['seller' => ['iban' => 'BA39 1290 0794 0102 8494']]],
+    'no bank code outside the European Economic Area' => [['seller' => ['iban' => 'GB82 WEST 1234 5698 7654 32', 'bic' => '']]],
+]);
+
+it('prints a payment code only when the company chose one (S-1745)', function () {
+    sellerData();
+    expect(designHtml(issue(draft([freeLine('1', '100')])))[0])->not->toContain('class="payment-qr"');
+
+    chooseQr('generated');
+    $invoice = issue(draft([freeLine('1', '100')]));
+    expect($invoice->content()['design']['payment_qr'])->toBe('generated')
+        ->and(designHtml($invoice)[0])->toContain('class="payment-qr"')->toContain('data:image/svg+xml;base64,');
+});
+
+it('writes the payment code without the character set mark that some banking apps cannot read (S-1745)', function () {
+    $content = ['kind' => 'invoice', 'currency' => 'EUR', 'gross_minor' => 100, 'number' => 'INV-1', 'seller' => ['name' => 'Synthetic Seller GmbH', 'iban' => 'DE89 3704 0044 0532 0130 00']];
+    $plain = (new ImageRenderer(new RendererStyle(300, 4), new SvgImageBackEnd))->render(Encoder::encode((string) PaymentQr::payload($content), ErrorCorrectionLevel::M(), 'UTF-8', null, false));
+
+    expect(PaymentQr::image($content, ['payment_qr' => 'generated']))->toBe('data:image/svg+xml;base64,'.base64_encode($plain));
+});
+
+it('prints no payable code on a sample or a draft (S-1745)', function () {
+    sellerData();
+    chooseQr('generated');
+    $content = issue(draft([freeLine('1', '100')]))->content();
+
+    expect(PaymentQr::image($content, ['payment_qr' => 'generated'], payable: false))->not->toBe(PaymentQr::image($content, ['payment_qr' => 'generated']))->toStartWith('data:image/svg+xml;base64,');
+});
+
+it('shows in the sample only the saved payment code, never one named in the address (S-1745)', function () {
+    Storage::fake('local');
+    sellerData();
+    $foreign = app(FileStore::class)->store(UploadedFile::fake()->image('foreign.png', 100, 100), 'payment_qr', invUser('admin'));
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+    app(InvoicePdf::class)->sample('en', ['payment_qr' => 'own', 'payment_qr_file' => $foreign->id]);
+
+    expect($data['qr'])->toBeNull();
+});
+
+it('warns before the issue when the own payment code has no picture (S-1745)', function () {
+    sellerData();
+    chooseQr('own');
+
+    expect(app(Invoices::class)->preview(draft([freeLine('1', '100')]))['warnings'])->toContain('payment_qr_missing');
+});
+
+it('prints the uploaded payment code and keeps it with issued invoices (S-1745)', function () {
+    Storage::fake('local');
+    sellerData();
+    $admin = invUser('admin');
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+
+    $this->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('qr.png', 200, 200)])->assertRedirect()->assertSessionHasNoErrors();
+    chooseQr('own');
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $printed = designHtml($invoice)[0];
+    expect($printed)->toContain('class="payment-qr"')->toContain('data:image/png;base64,');
+
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('new.png', 300, 300)])->assertRedirect();
+    expect(designHtml($invoice->refresh())[0])->toBe($printed)
+        ->and(AuditEntry::query()->where('action', 'invoices.payment_qr_changed')->count())->toBe(2);
+
+    // Removed: new invoices have no code, the issued one keeps it.
+    $this->delete('/invoices/design/qr')->assertRedirect();
+    expect(designHtml(issue(draft([freeLine('1', '100')])))[0])->not->toContain('class="payment-qr"')
+        ->and(designHtml($invoice->refresh())[0])->toBe($printed);
+});
+
+it('uses the own payment code as soon as its picture is uploaded (S-1745)', function () {
+    Storage::fake('local');
+    sellerData();
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('qr.png', 200, 200)])->assertRedirect();
+
+    expect(InvoiceDesign::current()->options['payment_qr'] ?? null)->toBe('own');
+});
+
+it('takes no payment code from a user without the settings right, and nothing that is no picture (S-1745)', function () {
+    Storage::fake('local');
+    sellerData();
+    $this->actingAs(invUser('employee'))->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('qr.png')])->assertForbidden();
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->createWithContent('qr.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')])
+        ->assertSessionHasErrors('image');
+    expect(StoredFile::query()->where('context', 'payment_qr')->count())->toBe(0);
+});
+
+/*
+ * S-1704: the history of the design. Every save that changes the look keeps the
+ * one before; the own fields and the uploaded payment code are not part of it.
+ */
+
+/** @return array<int, array<string, mixed>> the history as the page lists it, newest first */
+function designVersions(): array
+{
+    return test()->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/invoices/design')->assertOk()->inertiaProps('design.versions');
+}
+
+it('keeps the design before each save that changes the look, with who and when (S-1704)', function () {
+    $this->travelTo('2026-11-02 09:00:00');
+    saveDesign(['intro' => 'First words']);
+    saveDesign(['intro' => 'Second words']);
+    // Only the own fields: the look stays, so no version.
+    saveDesign(['intro' => 'Second words', 'fields' => []]);
+
+    $versions = designVersions();
+    expect($versions)->toHaveCount(2)
+        ->and($versions[0]['options'])->toMatchArray(['layout' => 'custom', 'color' => '#aa3300', 'intro' => 'First words'])
+        ->and($versions[0]['options'])->not->toHaveKeys(['fields', 'payment_qr_file'])
+        ->and($versions[0]['by'])->not->toBeEmpty()
+        ->and($versions[0]['replaced_at'])->toStartWith('2026-11-02T09:00:00')
+        // Before the first save it was the delivered design.
+        ->and($versions[1]['options'])->toBe(['layout' => 'classic']);
+});
+
+it('restores the default and a version, keeping the own fields, the payment code and issued invoices (S-1704)', function () {
+    Storage::fake('local');
+    $admin = invUser('admin');
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('code.png', 64, 64)])->assertSessionHasNoErrors();
+    $file = InvoiceDesign::current()->options['payment_qr_file'];
+    // The upload chose the own code: a change of the look like any other.
+    expect(designVersions()[0]['options'])->toBe(['layout' => 'classic']);
+
+    saveDesign(['payment_qr' => 'own']);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $sealed = $invoice->content();
+    $fields = InvoiceDesign::current()->fieldList();
+
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/default')->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+    expect(InvoiceDesign::current()->options)->toBe(['payment_qr_file' => $file])
+        ->and(app(Settings::class)->get('invoices.design'))->toBeNull()
+        ->and(InvoiceDesign::current()->fieldList())->toBe($fields)
+        ->and(PaymentQr::own($file))->not->toBeNull();
+
+    // The design of before the default is in the history and comes back.
+    $version = designVersions()[0];
+    expect($version['options'])->toMatchArray(['layout' => 'custom', 'intro' => 'Thank you for the order.', 'payment_qr' => 'own']);
+    $this->post("/invoices/design/versions/{$version['id']}/restore")->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+    expect(InvoiceDesign::current()->options)->toMatchArray(['intro' => 'Thank you for the order.', 'payment_qr' => 'own', 'payment_qr_file' => $file, 'color' => '#aa3300'])
+        ->and(app(Settings::class)->get('invoices.design'))->toBe('custom')
+        ->and(InvoiceDesign::current()->fieldList())->toBe($fields)
+        ->and(designVersions()[0]['options'])->toBe(['layout' => 'classic'])
+        ->and($invoice->refresh()->content())->toBe($sealed)
+        ->and(AuditEntry::query()->where('action', 'invoices.design_changed')->get()->last()->getAttributes())->toBeArray()
+        ->and(json_encode(AuditEntry::query()->where('action', 'invoices.design_changed')->get()->last()->getAttributes()))->toContain('restored')->toContain($version['id']);
+});
+
+it('lets only an administrator with a fresh password restore a design (S-1704)', function () {
+    saveDesign();
+    $version = designVersions()[0]['id'];
+    $options = InvoiceDesign::current()->options;
+
+    foreach (['/invoices/design/default', "/invoices/design/versions/{$version}/restore"] as $address) {
+        $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])->post($address)->assertForbidden();
+        $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => 0])->post($address)->assertRedirect(route('password.confirm'));
+    }
+    $this->withSession(['auth.password_confirmed_at' => time()])->post('/invoices/design/versions/'.strtolower((string) Str::ulid()).'/restore')->assertNotFound();
+    expect(InvoiceDesign::current()->options)->toBe($options);
+});
+
+it('serves the history and restores over the API (S-1704)', function () {
+    $admin = invUser('admin');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($admin, 't', ['invoices:read', 'invoices:write', 'core:admin'], 30)['secret'];
+    $writer = app(ApiTokens::class)->create($admin, 't', ['invoices:read', 'invoices:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($writer)->postJson('/api/v1/invoices/design/default')->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $this->withToken($token)->putJson('/api/v1/invoices/design', designInput())->assertOk()->assertJsonCount(1, 'versions');
+    $version = $this->postJson('/api/v1/invoices/design/default')->assertOk()->assertJsonPath('layout', 'classic')->assertJsonPath('intro', null)->assertJsonCount(2, 'versions')->json('versions.0.id');
+    $this->postJson("/api/v1/invoices/design/versions/{$version}/restore")->assertOk()->assertJsonPath('layout', 'custom')->assertJsonPath('intro', 'Thank you for the order.');
+    $this->post('/api/v1/invoices/design/sample', ['layout' => 'modern', 'columns' => ['description']])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+});
+
+it('gives quotes and service reports the look of invoices until they are given their own (S-1704)', function () {
+    saveDesign(['layout' => 'classic', 'logo_size' => 'small', 'header_line' => 'Family firm']);
+    $basis = fn (): DocumentBasis => app(DocumentBasis::class);
+    expect($basis()->design('quotes'))->toEqual($basis()->design())->and($basis()->colors('reports'))->toEqual($basis()->colors());
+
+    $invoices = InvoiceDesign::current()->options;
+    saveDesign(['document' => 'quotes', 'same' => false, 'color' => '#112233', 'font' => 'condensed', 'size' => 'small', 'logo_position' => 'center', 'logo_size' => null]);
+    // The own look replaces the five choices; the header line stays the one of invoices. The logo position needs no layout.
+    expect($basis()->design('quotes'))->toEqual(['font' => 'dejavusanscondensed', 'size' => 8, 'logo_position' => 'center', 'header_line' => 'Family firm'])
+        ->and($basis()->colors('quotes')['accent'])->toBe('#112233')
+        ->and($basis()->design('reports'))->toEqual($basis()->design())
+        ->and($basis()->colors()['accent'])->toBe('#aa3300')
+        ->and(InvoiceDesign::current()->options)->toEqual($invoices);
+    $props = $this->get('/invoices/design')->assertOk()->inertiaProps('design');
+    expect($props['documents']['quotes'])->toMatchArray(['same' => false, 'color' => '#112233', 'logo_size' => null])
+        ->and($props['documents']['reports']['same'])->toBeTrue()
+        ->and($props['versions'][0]['document'])->toBe('quotes')
+        ->and($props['versions'][0]['options'])->toBe(['same' => true])
+        ->and($props['versions'][1]['document'])->toBe('invoices');
+    $audit = AuditEntry::query()->where('action', 'invoices.design_changed')->get()->last();
+    expect(json_encode($audit->getAttributes()))->toContain('quotes')->toContain('#112233');
+
+    // Saving invoices leaves the own look; the same save twice makes no version.
+    saveDesign(['intro' => 'Other words']);
+    saveDesign(['document' => 'quotes', 'same' => false, 'color' => '#112233', 'font' => 'condensed', 'size' => 'small', 'logo_position' => 'center', 'logo_size' => null]);
+    expect($basis()->colors('quotes')['accent'])->toBe('#112233')->and(designVersions())->toHaveCount(3);
+
+    // An own look of nothing but defaults is still an own look.
+    saveDesign(['document' => 'reports', 'same' => false, 'color' => null, 'font' => null, 'size' => null, 'logo_position' => null, 'logo_size' => null]);
+    expect($basis()->design('reports'))->not->toHaveKeys(['font', 'size', 'logo_position']);
+});
+
+it('restores the look of one document type and leaves the others (S-1704)', function () {
+    saveDesign();
+    saveDesign(['document' => 'quotes', 'same' => false, 'font' => 'condensed']);
+    saveDesign(['document' => 'quotes', 'same' => true]);
+    $invoices = InvoiceDesign::current()->options;
+    $version = designVersions()[0];
+    expect($version['document'])->toBe('quotes')->and($version['options'])->toMatchArray(['same' => false, 'font' => 'condensed']);
+
+    $this->post("/invoices/design/versions/{$version['id']}/restore")->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+    expect(app(DocumentBasis::class)->design('quotes')['font'])->toBe('dejavusanscondensed')
+        ->and(InvoiceDesign::current()->options)->toEqual($invoices);
+
+    // The default of quotes is the look of invoices; the design of invoices stays.
+    $this->post('/invoices/design/default', ['document' => 'quotes'])->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+    expect(app(DocumentBasis::class)->design('quotes'))->toEqual(app(DocumentBasis::class)->design())
+        ->and(InvoiceDesign::current()->options)->toEqual($invoices)
+        ->and(app(Settings::class)->get('invoices.design'))->toBe('custom')
+        ->and(designVersions()[0]['document'])->toBe('quotes');
+});
+
+it('checks the own look of a document like the design of invoices (S-1704)', function () {
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/invoices/design', ['document' => 'quotes', 'same' => true])->assertForbidden();
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/invoices/design', ['document' => 'letters', 'same' => true])->assertSessionHasErrors('document');
+    $this->put('/invoices/design', ['document' => 'quotes', 'same' => false, 'color' => 'red', 'font' => 'comic'])->assertSessionHasErrors(['color', 'font']);
+    $this->put('/invoices/design', ['document' => 'quotes'])->assertSessionHasErrors('same');
+});
+
+it('shows the sample of posted choices, stores nothing and puts nothing to pay into its code (S-1704)', function () {
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+
+    $this->actingAs(invUser('admin'))->postJson('/invoices/design-sample', ['layout' => 'custom', 'color' => null, 'intro' => 'Pay elsewhere', 'payment_qr' => 'generated', 'columns' => ['net']])
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $sample = view('invoices::invoice', $data)->render();
+    expect($data['layout'])->toBe('custom')->and($sample)->toContain('Pay elsewhere')
+        ->and($data['qr'])->toBe(PaymentQr::image($data['i'], $data['design'], payable: false))
+        ->and(InvoiceDesign::query()->count())->toBe(0)
+        ->and(Invoice::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'like', 'invoices.%')->count())->toBe(0);
+
+    $this->actingAs($this->controller)->postJson('/invoices/design-sample', ['layout' => 'custom'])->assertForbidden();
+});
+
+// The PDF library fills words in braces inside a page footer, so none of the company data may bring its own.
+it('keeps braces of the company data out of the page footer (S-1744)', function () {
+    sellerData(['legal_name' => 'Synthetic {DATE j} GmbH']);
+    [$html] = designHtml(issue(draft([freeLine('1', '100')])));
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $found);
+
+    expect($found[1])->not->toContain('{DATE')->toContain('Synthetic DATE j GmbH');
+});
+
+// The picture decides where customers send money, as the bank details do (S-1712, S-1745).
+it('asks again before the own payment code is replaced, even inside the open period', function () {
+    Storage::fake('local');
+    sellerData();
+    $this->answersConfirmations = false;
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/invoices/design/qr', ['image' => UploadedFile::fake()->image('qr.png', 200, 200)]);
+
+    expect(StoredFile::query()->where('context', 'payment_qr')->count())->toBe(0);
+});
+
+// A preview runs beside a save: it must not use up the message the save left for the next page (S-1703).
+it('keeps the messages of a save for the page while a preview runs in between', function () {
+    sellerData();
+    $this->actingAs(invUser('admin'))->withSession([
+        'auth.password_confirmed_at' => time(),
+        'kept' => 'the refusal', '_flash' => ['old' => ['kept'], 'new' => []],
+    ])->post('/invoices/design-sample', ['layout' => 'classic'])->assertOk();
+
+    expect(session('kept'))->toBe('the refusal');
+});
+
+it('offers the numbering formats and the design of a draft only to who may change them (S-1742)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+
+    $may = fn (User $user): mixed => $this->actingAs($user)->get("/invoices/{$invoice->id}")->assertOk()->inertiaProps()['can']['design'];
+
+    expect($may(invUser('admin')))->toBeTrue()->and($may($this->controller))->toBeFalse();
+});
+
+/* S-1742 item 9: the term of payment of a draft, in days from the day of issue. */
+
+it('takes the payment term of the draft, else the one of the client', function (?int $days, string $due, int $printed) {
+    $this->company->update(['payment_days' => 30]);
+    // The days are printed with the way to pay, where the seller says one.
+    sellerData(['remittance' => 'Name the number of the invoice.']);
+    $draft = draft([freeLine('1', '1')]);
+    expect($draft->payment_days)->toBeNull();
+    $draft->update(['payment_days' => $days]);
+
+    $invoice = issue($draft);
+    expect([$invoice->issue_date?->toDateString(), $invoice->due_date?->toDateString()])->toBe(['2026-11-05', $due])
+        ->and($invoice->content()['payment']['days'])->toBe($printed);
+})->with([
+    'of the client' => [null, '2026-12-05', 30],
+    'of the draft' => [7, '2026-11-12', 7],
+    'due on the day of issue' => [0, '2026-11-05', 0],
+]);
+
+it('counts the term in calendar days from the day of issue in the time zone of the company', function (string $zone, string $previewed, string $issued, string $due) {
+    $this->tenant->update(['timezone' => $zone]);
+    $this->company->update(['payment_days' => 30]);
+    $this->travelTo($previewed);
+    $draft = draft([freeLine('1', '1')]);
+    $draft->update(['payment_days' => 14]);
+    $seen = (string) app(Invoices::class)->preview($draft)['seen'];
+    $this->travelTo($issued);
+
+    expect(app(Invoices::class)->finalize($draft, $this->controller, $seen)->due_date?->toDateString())->toBe($due);
+})->with([
+    'issued days after the preview' => ['Europe/Berlin', '2026-12-23 10:00', '2026-12-28 10:00', '2027-01-11'],
+    'over a leap day' => ['Europe/Berlin', '2028-02-20 10:00', '2028-02-20 10:00', '2028-03-05'],
+    'already the next day there' => ['Europe/Sarajevo', '2026-12-23 23:30', '2026-12-23 23:30', '2027-01-07'],
+]);
+
+it('saves the payment term of a draft, shows it to the editor and copies it', function () {
+    $draft = draft([freeLine('1', '1')]);
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/references", ['payment_days' => 7])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$draft->id}/references", ['po_number' => 'PO-1'])->assertSessionHasNoErrors();
+    expect($draft->refresh()->payment_days)->toBe(7);
+    $this->get("/invoices/{$draft->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('invoice.payment_days', 7)->where('invoice.client_payment_days', 14));
+    expect(app(Invoices::class)->copy($draft, $this->controller)->payment_days)->toBe(7);
+
+    $this->put("/invoices/{$draft->id}/references", ['payment_days' => null])->assertSessionHasNoErrors();
+    expect($draft->refresh()->payment_days)->toBeNull();
+});
+
+it('refuses a payment term outside 0 to 365 days', function (int|string $days) {
+    $draft = draft([freeLine('1', '1')]);
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/references", ['payment_days' => $days])->assertSessionHasErrors('payment_days');
+    expect($draft->refresh()->payment_days)->toBeNull();
+})->with([-1, 366, '7.5']);
+
+it('refuses to issue after the term changed and never changes an issued invoice', function () {
+    $draft = draft([freeLine('1', '1')]);
+    $seen = (string) app(Invoices::class)->preview($draft)['seen'];
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/references", ['payment_days' => 7])->assertSessionHasNoErrors();
+    expect(fn () => app(Invoices::class)->finalize($draft, $this->controller, $seen))->toThrow(ValidationException::class);
+
+    $invoice = issue($draft->refresh());
+    $this->put("/invoices/{$invoice->id}/references", ['payment_days' => 60])->assertSessionHasErrors();
+    $this->company->update(['payment_days' => 60]);
+    expect([$invoice->refresh()->payment_days, $invoice->due_date?->toDateString()])->toBe([7, '2026-11-12'])
+        ->and(fn () => $invoice->update(['payment_days' => 60]))->toThrow(LogicException::class);
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->due_date?->toDateString())->toBe($cancellation->issue_date?->toDateString());
+});
+
+it('takes a footer of up to four lines without empty ones, keeps each on every page and refuses a fifth (S-1704)', function () {
+    saveDesign(['footer_line' => "One\r\n\r\n  Two \nThree\nFour\n", 'header_line' => null]);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    expect($invoice->content()['design']['footer_line'])->toBe("One\nTwo\nThree\nFour");
+
+    [$html] = designHtml($invoice);
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $footer);
+    // Below the company data, which stay as they are.
+    expect($footer[1])->toContain('One<br>Two<br>Three<br>Four')->toContain('DE999999999')
+        ->and(strpos($footer[1], 'DE999999999'))->toBeLessThan(strpos($footer[1], 'One<br>'))
+        ->and(docxPart(app(InvoiceDoc::class)->render($invoice), 'word/footer1.xml'))->not->toContain("One\nTwo")->toContain('>Four<');
+
+    $this->put('/invoices/design', designInput(['footer_line' => "1\n2\n3\n4\n5", 'header_line' => "1\n2\n3\n4\n5"]))
+        ->assertSessionHasErrors(['header_line', 'footer_line']);
+});
+
+it('gives quotes and reports their own header and footer text, and those of invoices while left empty (S-1704)', function () {
+    saveDesign(['header_line' => 'Invoice head', 'footer_line' => 'Invoice foot']);
+    $this->put('/invoices/design', ['document' => 'quotes', 'same' => false, 'header_line' => "Quote head\nsecond"])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $basis = app(DocumentBasis::class);
+
+    expect($basis->design('quotes'))->toMatchArray(['header_line' => "Quote head\nsecond", 'footer_line' => 'Invoice foot'])
+        ->and($basis->design('reports'))->toMatchArray(['header_line' => 'Invoice head', 'footer_line' => 'Invoice foot'])
+        ->and($basis->design())->toMatchArray(['header_line' => 'Invoice head', 'footer_line' => 'Invoice foot'])
+        ->and(designVersions()[0])->toMatchArray(['document' => 'quotes', 'options' => ['same' => true]]);
+
+    // Back to the look of invoices, and the own texts are in the history.
+    $this->put('/invoices/design', ['document' => 'quotes', 'same' => true])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(DocumentBasis::class)->design('quotes'))->toMatchArray(['header_line' => 'Invoice head'])
+        ->and(designVersions()[0]['options'])->toMatchArray(['same' => false, 'header_line' => "Quote head\nsecond"]);
+
+    $this->put('/invoices/design', ['document' => 'reports', 'same' => false, 'footer_line' => "1\n2\n3\n4\n5"])->assertSessionHasErrors(['footer_line']);
+});
+
+it('keeps a version of the look when the layout changes on the general settings page, once (S-1704)', function () {
+    $values = app(Settings::class)->values('invoices');
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/admin/settings/invoices', [...$values, 'design' => 'modern'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    $versions = designVersions();
+    expect($versions)->toHaveCount(1)->and($versions[0]['options'])->toBe(['layout' => 'classic']);
+
+    // Nothing to keep while the layout stays, and the design page keeps its own version only.
+    $this->put('/admin/settings/invoices', [...app(Settings::class)->values('invoices')])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(designVersions())->toHaveCount(1);
+    saveDesign(['layout' => 'custom']);
+    expect(designVersions())->toHaveCount(2);
 });

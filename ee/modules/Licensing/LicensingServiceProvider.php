@@ -7,6 +7,7 @@
 
 namespace Modules\Licensing;
 
+use App\DataReset\DataAreas;
 use App\Modules\TenantModules;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -30,6 +31,8 @@ class LicensingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('invoices', ['license_plans', 'license_orders', 'license_order_events']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->commands([OverdueOrders::class]);

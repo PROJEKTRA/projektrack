@@ -11,6 +11,7 @@ use App\Models\ApiToken;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Closure;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -35,11 +36,34 @@ final class AuditLog
 
     private ?string $correlationId = null;
 
+    private bool $rehearsing = false;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly ChainKeys $keys,
         private readonly AuditAnchor $anchor,
     ) {}
+
+    /**
+     * Runs a change and always takes it back, for a preview of its result. Nothing stays, so
+     * nothing is recorded, and the chain head of the company is not locked meanwhile.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $change
+     * @return T
+     */
+    public function rehearse(Closure $change): mixed
+    {
+        $this->rehearsing = true;
+        DB::beginTransaction();
+        try {
+            return $change();
+        } finally {
+            DB::rollBack();
+            $this->rehearsing = false;
+        }
+    }
 
     /**
      * @param  Model|array{0: string, 1: string|null}|null  $subject  a model, or [type, id]
@@ -53,6 +77,9 @@ final class AuditLog
         ?User $actor = null,
         ?string $tenantId = null,
     ): void {
+        if ($this->rehearsing) {
+            return;
+        }
         $tenantId ??= $this->tenant->id();
         $request = app()->bound('request') ? app('request') : null;
         $request = $request instanceof Request ? $request : null;

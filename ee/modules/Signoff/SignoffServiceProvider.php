@@ -8,6 +8,7 @@
 namespace Modules\Signoff;
 
 use App\Backup\QueuedMails;
+use App\DataReset\DataAreas;
 use App\SharedLinks\SharedLinkTargets;
 use Illuminate\Support\ServiceProvider;
 use Modules\Signoff\Domain\QueuedRequests;
@@ -25,6 +26,8 @@ class SignoffServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('reports', ['signoff_requests', 'signoff_events', 'signoff_deliveries']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(SignoffLink::class)));

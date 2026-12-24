@@ -8,12 +8,14 @@
 namespace Modules\ServiceReports\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\ServiceReports\Domain\ReportBatch;
+use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
@@ -61,6 +63,12 @@ class ReportApiController extends Controller
     public function store(Request $request, Reports $reports): JsonResponse
     {
         return response()->json($this->row(ReportController::generate($request, $this->currentUser($request), $reports, $this->permissions)), 201);
+    }
+
+    #[ApiOperation(summary: 'The report that the same body would generate, as a PDF under a "Draft" mark. Nothing of it is stored, audited or numbered. One preview of a person at a time (429 with Retry-After). service_reports.generate in the project, and service_reports.view_amounts for amounts; 422 where generating would refuse.', scope: 'service_reports:write', permission: 'service_reports.generate', request: self::GENERATE, response: ['type' => 'string', 'contentMediaType' => 'application/pdf'], tag: 'service_reports', notFound: true)]
+    public function livePreview(Request $request, Reports $reports, ReportFiles $files, AuditLog $audit): Response
+    {
+        return app(ReportController::class)->livePreview($request, $reports, $files, $audit);
     }
 
     // The right is checked in the project of the report, not by the route.

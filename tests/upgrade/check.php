@@ -65,12 +65,23 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     check('issued invoice: PDF of this code', str_starts_with(app(InvoicePdf::class)->render($issued), '%PDF'));
     check('issued invoice: Word file', str_starts_with(app(InvoiceDoc::class)->render($issued), 'PK'));
 
-    $final = $invoices->finalizeUnseen(Invoice::query()->whereNull('number')->firstOrFail(), $user);
+    // Since 0.17 a seller in Bosnia and Herzegovina enters the fiscal receipt number before issuing, also on
+    // drafts of before. A synthetic number stands in for the person who types it.
+    $draft = Invoice::query()->whereNull('number')->firstOrFail();
+    try {
+        $refused = $invoices->finalizeUnseen($draft, $user)->number === null;
+    } catch (ValidationException) {
+        $refused = $draft->refresh()->number === null;
+    }
+    check('open draft waits for its fiscal receipt number', $refused);
+    $invoices->setFiscalReference($draft, 'BF-1001', null, $user);
+    $final = $invoices->finalizeUnseen($draft->refresh(), $user);
     check('open draft is issued with the same amount', $final->number !== null && $final->gross_minor === 35096);
 
     if ($since('0.13.0')) {
         $accepted = Quote::query()->orderByDesc('number')->firstOrFail();
         $id = $quotes->toInvoice($accepted, $user);
+        $invoices->setFiscalReference(Invoice::query()->findOrFail($id), 'BF-1002', null, $user);
         $made = $invoices->finalizeUnseen(Invoice::query()->findOrFail($id), $user);
         check('quote accepted before is invoiced with its amounts', $made->net_minor === 100000 && $made->gross_minor === 117000);
         try {
@@ -111,7 +122,12 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     check('project role project_lead got the three status report rights', $holds(ProjectRole::query()->where('key', 'project_lead')->where('is_system', true)->firstOrFail()) === $rights);
     check('project role project_member got none of them', $holds(ProjectRole::query()->where('key', 'project_member')->firstOrFail()) === []);
     check('the three rights are in the permission catalog', DB::table('permissions')->whereIn('key', $rights)->count() === 3);
-    check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', ['projects.reports', 'projects.reports.send'])->count() === 2);
+    // The steps this update brings; a start version that has a step already ran it before the company was there.
+    $steps = ['bank.cash.write', 'role.tax_adviser', ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
+    check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', $steps)->count() === count($steps));
+    $adviser = Role::query()->where('key', 'tax_adviser')->get();
+    check('the tax adviser role came once, only with rights to view, and nobody holds it', $adviser->count() === 1 && array_filter($adviser[0]->permissionKeys(), fn (string $right): bool => ! str_ends_with($right, '.view')) === []
+        && ! DB::table('user_roles')->where('role_id', $adviser[0]->id)->exists());
     $custom = Role::query()->where('key', 'upgrade-custom')->firstOrFail();
     check('a custom role that managed projects got none and keeps its own', $holds($custom) === [] && $custom->permissionKeys() === ['projects.manage', 'projects.view', 'timesheets.view']);
 

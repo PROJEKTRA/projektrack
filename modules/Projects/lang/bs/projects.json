@@ -427,5 +427,9 @@
     "portfolio.unassigned": "Nije dodijeljeno",
     "portfolio.not_planned": "Nije planirano",
     "fields.empty": "Još nema vlastitih polja",
-    "fields.empty_description": "Dodajte prvo polje da na svakom projektu bilježite nešto svoje, na primjer mjesto troška."
+    "fields.empty_description": "Dodajte prvo polje da na svakom projektu bilježite nešto svoje, na primjer mjesto troška.",
+    "field.roles": "Radne uloge",
+    "field.roles_help": "Svako ko ima neku od ovih uloga na projektu može knjižiti vrijeme na paket, a vrijeme se cijeni po toj ulozi. Članovi bez ijedne uloge na projektu ne mogu knjižiti dok im se ne dodijeli uloga u dijelu Cijene. Imenovani izvršioci uvijek smiju knjižiti. Bez uloga smije svaki član. Isto vrijedi za troškove na paketu.",
+    "errors.unknown_role": "Ova radna uloga ne postoji.",
+    "contract_invoice": "Postavi mjesečnu fakturu"
 }

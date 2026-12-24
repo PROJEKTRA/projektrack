@@ -72,14 +72,23 @@ final class Seller
     /**
      * The look of the document (BL-067): the chosen layout, the color and the
      * other choices of the design, sealed with each invoice. The required
-     * content is the same in every design.
+     * content is the same in every design. For another document type with its own
+     * look (S-1704) those choices replace the ones of invoices; it has no layouts,
+     * so its logo position always applies, as in the custom layout.
      *
-     * @return array{layout: string, accent: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, columns?: list<string>, intro?: string, outro?: string}
+     * @return array{layout: string, accent: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, payment_qr?: string, payment_qr_file?: string, columns?: list<string>, intro?: string, outro?: string, header_line?: string, footer_line?: string}
      */
-    public function design(): array
+    public function design(string $document = 'invoices'): array
     {
         $layout = $this->settings->get('invoices.design');
-        $options = InvoiceDesign::clean(InvoiceDesign::current()->options);
+        $design = InvoiceDesign::current();
+        $options = InvoiceDesign::clean($design->options);
+        if (($own = $design->own($document)) !== null) {
+            // The five choices of InvoiceDesign::OWN.
+            unset($options['color'], $options['font'], $options['size'], $options['logo_position'], $options['logo_size']);
+            $options = [...$options, ...$own];
+            $layout = 'custom';
+        }
         $accent = $options['color'] ?? $this->brand->current()['primaryColor'];
         unset($options['color']);
 

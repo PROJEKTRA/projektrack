@@ -7,6 +7,7 @@
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
@@ -15,6 +16,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HideTwoFactorSecret;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RefuseOptionsRequests;
+use App\Http\Middleware\RequireFreshConfirmation;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\RequireTokenScope;
@@ -30,6 +32,7 @@ use App\Tenancy\CrossTenantWrite;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -62,11 +65,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // proxy is believed (TrustProxies), so isSecure() is right behind it.
         $middleware->append(RedirectToHttps::class);
 
+        // S-1743: a switched-off data reset is not found before anybody is asked to sign in.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: DataResetEnabled::class);
         $middleware->alias([
             'module' => RequireModule::class,
             'permission' => RequirePermission::class,
             'access' => RouteAccess::class,
             'scope' => RequireTokenScope::class,
+            'sensitive' => RequireFreshConfirmation::class,
             'throttle' => ThrottleRequests::class,
         ]);
 

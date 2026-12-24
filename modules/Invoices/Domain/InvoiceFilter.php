@@ -32,6 +32,29 @@ final class InvoiceFilter
     }
 
     /**
+     * How many invoices each tab of the list holds, under the other filters but not the chosen status (S-1742).
+     * One query; "open" holds the overdue ones as well, as the filter does.
+     *
+     * @param  array<string, string>  $filters
+     * @return array{all: int, draft: int, open: int, overdue: int, paid: int}
+     */
+    public static function counts(array $filters, CompanyDirectory $companies, string $today): array
+    {
+        unset($filters['status']);
+        /** @var object{total: numeric-string|int, drafts: numeric-string|int, open_count: numeric-string|int, overdue_count: numeric-string|int, paid_count: numeric-string|int} $row an aggregate query always answers with one row */
+        $row = self::apply(Invoice::query(), $filters, $companies, $today)->reorder()->toBase()->selectRaw(
+            "count(*) as total,
+            coalesce(sum(case when status = 'draft' then 1 else 0 end), 0) as drafts,
+            coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor < gross_minor + credited_minor then 1 else 0 end), 0) as open_count,
+            coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor < gross_minor + credited_minor and due_date < ? then 1 else 0 end), 0) as overdue_count,
+            coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor >= gross_minor + credited_minor and paid_minor > 0 then 1 else 0 end), 0) as paid_count",
+            [$today],
+        )->first();
+
+        return ['all' => (int) $row->total, 'draft' => (int) $row->drafts, 'open' => (int) $row->open_count, 'overdue' => (int) $row->overdue_count, 'paid' => (int) $row->paid_count];
+    }
+
+    /**
      * @param  Builder<Invoice>  $query
      * @param  array<string, string>  $filters
      * @param  string  $today  in the time zone of the tenant

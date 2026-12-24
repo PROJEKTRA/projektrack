@@ -3,11 +3,19 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { ArrowRight, FileText, MoreHorizontal } from '@lucide/vue';
+import {
+    ArrowRight,
+    Download,
+    FileText,
+    Mail,
+    MoreHorizontal,
+} from '@lucide/vue';
 import InvoiceTabs from '../components/InvoiceTabs.vue';
+import ModuleTabs from '@/components/ModuleTabs.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
+import CatalogController from '@/actions/Modules/Invoices/Http/CatalogController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -64,12 +72,18 @@ const props = defineProps<{
         next_page_url: string | null;
     };
     open: boolean;
+    /** How many invoices each status tab holds. */
+    counts: Record<'all' | 'draft' | 'open' | 'overdue' | 'paid', number>;
     companies: Option[];
     projects: Option[];
     from: string;
     to: string;
     canCreate: boolean;
+    /** The dashboard asked for a new invoice. */
+    newDialog?: boolean;
     canDesign: boolean;
+    /** Whether a row offers to send its invoice. */
+    canSend?: boolean;
     /** The reports page, for who may make an invoice from a report. */
     reportsUrl: string | null;
     fromQuotes: boolean;
@@ -135,11 +149,58 @@ const ready = computed(
         kind.value !== '' &&
         (kind.value !== 'quote' || (props.quotes?.length ?? 0) > 0),
 );
+// In the order a person scans them (S-1742): state and due day first, the amounts at the end.
+const columns = [
+    'status',
+    'due_date',
+    'number',
+    'company',
+    'issue_date',
+    'net',
+    'open',
+] as const;
+
+// The status tabs keep the other filters and start at the first page.
+const statusTabs = computed(() =>
+    (
+        [
+            ['all', 'invoices:show_all'],
+            ['draft', 'invoices:status.draft'],
+            ['open', 'invoices:status.open'],
+            ['overdue', 'invoices:status.overdue'],
+            ['paid', 'invoices:status.paid'],
+        ] as const
+    ).map(([key, label]) => {
+        const rest = { ...props.filters };
+        delete rest.status;
+
+        return {
+            key,
+            test: `status-${key}`,
+            text: `${t(label)} (${props.counts[key]})`,
+            href: InvoiceController.index({
+                query: key === 'all' ? rest : { ...rest, status: key },
+            }),
+        };
+    }),
+);
+
 function openNew() {
     kind.value = '';
     quote.clearErrors();
     newOpen.value = true;
 }
+// From the quick action of the dashboard: the dialog opens at once and the address is cleaned.
+if (props.newDialog) {
+    openNew();
+    router.replace({
+        url: InvoiceController.index.url(),
+        props: (current) => ({ ...current, newDialog: false }),
+        preserveState: true,
+        preserveScroll: true,
+    });
+}
+
 function choose(chosen: Kind) {
     kind.value = chosen;
     if (chosen === 'quote') {
@@ -209,6 +270,13 @@ const timeErrors = computed(
                             >{{ $t('invoices:settings.design_sample') }}</a
                         ></Button
                     >
+                    <Button as-child variant="ghost" class="max-sm:hidden"
+                        ><Link
+                            :href="CatalogController.index.url()"
+                            data-test="catalog-link"
+                            >{{ $t('invoices:catalog.link') }}</Link
+                        ></Button
+                    >
                     <Button data-test="new-invoice" @click="openNew">{{
                         $t('invoices:new')
                     }}</Button>
@@ -246,19 +314,11 @@ const timeErrors = computed(
             </div>
         </div>
         <InvoiceTabs current="all" />
-        <div class="flex flex-wrap gap-2">
-            <Button as-child :variant="open ? 'outline' : 'secondary'"
-                ><Link :href="InvoiceController.index()">{{
-                    $t('invoices:show_all')
-                }}</Link></Button
-            >
-            <Button as-child :variant="open ? 'secondary' : 'outline'"
-                ><Link
-                    :href="InvoiceController.index({ query: { show: 'open' } })"
-                    >{{ $t('invoices:show_open') }}</Link
-                ></Button
-            >
-        </div>
+        <ModuleTabs
+            :items="statusTabs"
+            :current="filters.status ?? 'all'"
+            :label="$t('invoices:status_tabs')"
+        />
         <ListFilters
             :empty="invoices.data.length === 0"
             :url="InvoiceController.index.url()"
@@ -298,25 +358,51 @@ const timeErrors = computed(
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
-                            v-for="c in [
-                                'number',
-                                'company',
-                                'status',
-                                'issue_date',
-                                'due_date',
-                                'gross',
-                                'open',
-                            ]"
+                            v-for="c in columns"
                             :key="c"
                             scope="col"
-                            class="px-4 py-2 text-start font-medium"
+                            class="px-4 py-2 font-medium"
+                            :class="
+                                c === 'net' || c === 'open'
+                                    ? 'text-end'
+                                    : 'text-start'
+                            "
                         >
                             {{ $t(`invoices:field.${c}`) }}
+                        </th>
+                        <th scope="col" class="px-4 py-2">
+                            <span class="sr-only">{{
+                                $t('invoices:row_actions')
+                            }}</span>
                         </th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="i in invoices.data" :key="i.id" class="border-t">
+                        <td class="px-4 py-2">
+                            <Badge
+                                :variant="
+                                    i.overdue_days
+                                        ? 'destructive'
+                                        : i.status === 'draft'
+                                          ? 'outline'
+                                          : 'secondary'
+                                "
+                                >{{ $t(`invoices:status.${i.status}`) }}</Badge
+                            >
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ i.due_date && formatDay(i.due_date) }}</bdi>
+                            <span
+                                v-if="i.overdue_days"
+                                class="block text-destructive"
+                                >{{
+                                    $t('invoices:overdue', {
+                                        days: i.overdue_days,
+                                    })
+                                }}</span
+                            >
+                        </td>
                         <td class="px-4 py-2">
                             <Link
                                 :href="InvoiceController.show(i.id)"
@@ -330,43 +416,52 @@ const timeErrors = computed(
                             <bdi>{{ i.company }}</bdi>
                         </td>
                         <td class="px-4 py-2">
-                            <Badge variant="secondary">{{
-                                $t(`invoices:status.${i.status}`)
-                            }}</Badge>
-                        </td>
-                        <td class="px-4 py-2">
                             <bdi>{{
                                 i.issue_date && formatDay(i.issue_date)
                             }}</bdi>
                         </td>
-                        <td class="px-4 py-2">
-                            <bdi>{{ i.due_date && formatDay(i.due_date) }}</bdi>
-                            <span
-                                v-if="i.overdue_days"
-                                class="text-destructive"
-                                >{{
-                                    $t('invoices:overdue', {
-                                        days: i.overdue_days,
-                                    })
-                                }}</span
-                            >
-                        </td>
-                        <td class="px-4 py-2 tabular-nums">
+                        <td class="px-4 py-2 text-end tabular-nums">
                             <bdi>{{
-                                formatMoney(
-                                    i.status === 'draft'
-                                        ? i.net_minor
-                                        : i.gross_minor,
-                                    i.currency,
-                                )
+                                formatMoney(i.net_minor, i.currency)
                             }}</bdi>
                         </td>
-                        <td class="px-4 py-2 tabular-nums">
+                        <td class="px-4 py-2 text-end tabular-nums">
                             <bdi>{{
                                 i.open_minor
                                     ? formatMoney(i.open_minor, i.currency)
                                     : ''
                             }}</bdi>
+                        </td>
+                        <td class="px-4 py-2 text-end whitespace-nowrap">
+                            <!-- Only an issued document has a file and can be sent (S-1742). -->
+                            <template v-if="i.number">
+                                <Button
+                                    v-if="canSend"
+                                    as-child
+                                    size="icon"
+                                    variant="ghost"
+                                >
+                                    <Link
+                                        :href="
+                                            InvoiceController.show(i.id, {
+                                                query: { send: 1 },
+                                            })
+                                        "
+                                        :data-test="`row-send-${i.id}`"
+                                        :aria-label="`${$t('invoices:send.title')}: ${i.number}`"
+                                        ><Mail aria-hidden="true"
+                                    /></Link>
+                                </Button>
+                                <Button as-child size="icon" variant="ghost">
+                                    <a
+                                        :href="InvoiceController.pdf.url(i.id)"
+                                        download
+                                        :data-test="`row-pdf-${i.id}`"
+                                        :aria-label="`PDF: ${i.number}`"
+                                        ><Download aria-hidden="true"
+                                    /></a>
+                                </Button>
+                            </template>
                         </td>
                     </tr>
                 </tbody>

@@ -239,6 +239,11 @@ final class Rates
     {
         return DB::transaction(function () use ($scope, $scopeId, $rate, $currency, $validFrom, $actor, $kind, $jobRoleId): RateRule {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
+            // A role deleted meanwhile gets no rate (S-1746).
+            $named = $jobRoleId ?? ($scope === 'job_role' ? $scopeId : null);
+            if ($named !== null && JobRole::hold([$named]) === []) {
+                throw ValidationException::withMessages([$jobRoleId === null ? 'scope_id' : 'job_role_id' => __('rates:errors.scope')]);
+            }
             $same = fn (): Builder => RateRule::query()->where('kind', $kind)->where('scope', $scope)->where('scope_id', $scopeId)->where('job_role_id', $jobRoleId);
             if ($same()->whereDate('valid_from', '>=', $validFrom)->exists()) {
                 throw ValidationException::withMessages(['valid_from' => __('rates:errors.later_rule')]);

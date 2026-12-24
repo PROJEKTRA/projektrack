@@ -25,6 +25,8 @@ Reading rules: the format is that of `docs/stories/0.9` (persona, user story, Gh
 
 ## S-1701 Show a person only the projects, boards and pages they are given
 
+Status 23.12.2026: not built (a member of a project still sees its board; no grants). Blocked by the open question to the owner: "Decide whether several boards per project come first (a data model change), or whether this story stays at project level plus the grant per person."
+
 Persona: the project lead (and the administrator) who gives work to people inside and outside the team; the team member who should see only their own work.
 
 User story: As a project lead, I want to give each member of the team access to exactly the projects, boards and, once the wiki exists, pages I choose, so that a member sees only their own project and board and nothing else.
@@ -74,6 +76,8 @@ Priority Must. Estimate 30 h. Dependencies: S-0906, BL-124 (digest and search ch
 
 ## S-1702 Preview every document in a window of the page
 
+Status 23.12.2026: built (preview window for invoices, quotes, service reports, status reports and reminders; download where there is no viewer; frames only for blob:).
+
 Persona: the accountant, the sales person and the project lead, who check a quote, an invoice or a report before they send or sign it.
 
 User story: As a person who works with documents, I want every document, including invoices and quotes, to open in a window over the page and not in a new browser tab with a bare PDF, so that I see it, can scroll through it, and close it to land where I was.
@@ -115,6 +119,8 @@ Priority Must. Estimate 14 h. Dependencies: none. Modules: `Quotes`, `Invoices`,
 
 ## S-1703 Edit a document draft with a live preview (first of two requests: "visual editor")
 
+Status 23.12.2026: partly built: drafts of invoices and quotes show the unsaved document as it would print in one shared editor page, and the "new report" dialog of service reports shows the report it would generate with the same steps and preview part (from 1024 px beside the form, below as a second step), with unit tests. Missing: the browser tests of the shared editor have not run yet, a check on real tablets.
+
 Persona: the person who writes quotes and invoices every day.
 
 User story: As the writer of a document, I want to change a draft in an editor that shows the document as it will print, updating while I type, so that I see the result of every change and need not open a PDF to check it.
@@ -152,6 +158,8 @@ Priority Should. Estimate 40 h in a first version for invoices and quotes; servi
 
 ## S-1704 A designer of the layout of documents (second of two requests: "visual editor")
 
+Status 23.12.2026: partly built: invoice designs with logo position and size, font, colour, column order (only the position column can be left out), and the design is sealed with the issued document; a history of the look (who, when; own fields and uploaded files are not part of it) with restore of a version and "Restore the default", and a sample beside the form that follows the unsaved choices (from 1024 px, below as a second step; own fields as last saved). A layout changed on the general settings page makes no version of its own. The PDF of a quote and of its order confirmation follows the font, size, colour and logo of the invoice design and carries the same company footer on every page, sealed with the quote version (quotes sent before keep their look; the logo picture is the current one, as on invoices; the Word copy and the delivery note are unchanged). While invoicing is on, the service report PDF follows the same font, size, colour, logo position and size, header line and company footer on every page; an approved report serves the file stored at its approval, so it never changes and earlier ones keep their old look (Word, Excel and CSV unchanged). Header and footer blocks in their smallest form: one plain header line at the top of the first page and one footer line in the company footer of every page (up to 200 characters each), on invoices (PDF and Word copy), quotes and order confirmations, sealed, in the history. Per document type in its smallest form: on the design page a choice for invoices, quotes and service reports; quotes and reports look like invoices unless given their own color, font, size, logo position and size (sealed as before, history and restore per document type, no sample beside the form for them). Since 23.12.2026 header and footer are texts of up to four lines (200 characters), quotes and service reports with an own look can have their own (left empty: those of invoices), and a layout changed on the general settings page is kept as a version. Missing: columns, texts above and below the lines per document type, a sample beside the form for quotes and reports; not checked: the browser tests, a look on real tablets, the reviews of `finance-tax`, `ux`, `security` and `qa`.
+
 Persona: the owner or office manager who wants quotes and invoices to look like the company, without help from the maker of the software.
 
 User story: As the person who sets up the documents of the company, I want to arrange the layout of quotes, invoices and reports visually (logo and its place, columns of the lines table, fonts and sizes, colours of the brand, header and footer blocks), so that every document looks as the company wants and I see the result while I change it.
@@ -185,6 +193,8 @@ Scenario: The default template can always be restored
 Priority Should. Estimate 40 h for invoices and quotes. Dependencies: S-1703 (the preview), the sealing of the layout with the document. Modules: `Invoices`, `Quotes`, `ServiceReports`, core (fonts, brand). Edition: Community. Reviewers: `finance-tax` (legal content of a document, e-invoice), `ux`, `security`, `qa`.
 
 ## S-1705 The currency of an invoice draft follows the client, or can be changed by hand
+
+Status 23.12.2026: built (currency button on the draft, notice when the client has another currency, reason on drafts from time or a report, with tests).
 
 Persona: the accountant who writes the invoices of a client whose currency has changed (report of the product owner, 19.12.2026: after the currency of the client changed, the draft of an invoice keeps the old currency, and it cannot be changed by hand).
 
@@ -232,6 +242,8 @@ Priority Must (a wrong currency on an invoice is a money error). Estimate 12 h. 
 
 ## S-1706 An invoice in one currency shows its totals also in a second currency
 
+Status 23.12.2026: built with tests on the branch next-s1706-second-currency (not merged, behind the current branch), not on this one. Blocked: "Not to be merged or released before the accountant confirms it in writing" (questions 17 and 18).
+
 Persona: the accountant who sells in the EU market with an invoice in BAM (observation of the product owner, 19.12.2026: the invoice shows only the exchange rate, not the amount in EUR).
 
 User story: As the person who issues an invoice in BAM to a customer in the EU, I want the document to show the net, tax and gross also in EUR at the printed rate, so that the customer and the tax office of the customer see the amounts without calculating.
@@ -266,6 +278,8 @@ Scenario: No second currency, nothing shown
 Priority Must for exports to the EU. Estimate 10 h. Dependencies: S-1705 (the currency and the rate on the draft). Modules: `Invoices`, core (exchange rates). Edition: Community. Reviewers: `finance-tax-expert` and `qa-engineer` before it is done (money, tax, rounding), `ux`.
 
 ## S-1707 Who bears the costs of a bank transfer is set on the invoice
+
+Status 23.12.2026: built (setting, choice on the draft, printed sentence, e-invoice note, sealed, API). Open: the wording waits for the accountant (question 20: "The sentences are a proposal until question 20 ... is answered").
 
 Persona: the accountant who invoices a customer abroad and wants the full amount to arrive (observation of the product owner, 19.12.2026: there is no setting for who bears the transaction costs).
 
@@ -305,6 +319,8 @@ Scenario: No amount changes
 Priority Should. Estimate 8 h. Dependencies: none. Modules: `Invoices`. Edition: Community. Reviewers: `finance-tax-expert` (wording), `ux`, `qa`.
 
 ## S-1708 Secrets are write only: no stored value and no password field on the settings pages
+
+Status 23.12.2026: built (a secret setting shows set or not set, the input opens on Replace). Open: the mail settings page, "only after the owner's decision"; the reported refusal of the page was not reproduced.
 
 Persona: the administrator who fills in the settings of the company, also with the help of an assistant program that refuses a page it takes for one with a password field (change request of the product owner, 19.12.2026; the cause is not yet known, see the correction below).
 
@@ -399,13 +415,15 @@ Scenario: No real data in the repository
   Then the tests and seeds use synthetic values only
 ```
 
-Status 21.12.2026 (built, not released): the register number, the register court and the managing directors are settings of the seller, sealed with the document only when filled in (older documents and their hashes stay as they were), printed in the four designs, the quote and the Word files, and written to the e-invoice as BT-30 and BT-33; the IBAN (country, length, check digits), the BIC and the contact e-mail are checked when they are changed, so a value stored before the check does not block saving. Not built (waits): the note for reverse charge (accountant, S-1715), the fiscal device number, the imprint (owner), the default term of payment as a prefill, and the legal name of the profile in the service report. The e-invoice change is not checked by the official validators here: the CI sample run does it.
+Status 21.12.2026 (built, not released): the register number, the register court and the managing directors are settings of the seller, sealed with the document only when filled in (older documents and their hashes stay as they were), printed in the four designs, the quote and the Word files, and written to the e-invoice as BT-30 and BT-33; the IBAN (country, length, check digits), the BIC and the contact e-mail are checked when they are changed, so a value stored before the check does not block saving. Not built (waits): the note for reverse charge (accountant, S-1715), the fiscal device number, the imprint (owner), and the legal name of the profile in the service report. Since 23.12.2026: the default term of payment (company setting, 14 days) prefills new customers only, and a draft can hold its own term. The e-invoice change is not checked by the official validators here: the CI sample run does it.
 
 Priority Must (the first invoices are issued from this data). Estimate 12 h with the checks of every field and the PDF tests. Dependencies: S-1707 for the bank cost choice, BL-034 (the accountant confirms the legal texts and the reverse charge note). Modules: `Invoices`, `Quotes`, `ServiceReports`, core (imprint). Edition: Community. Reviewers: `finance-tax-expert` (mandatory fields of the seller, reverse charge, numbering) and `qa-engineer`, `i18n-localization-expert` (the notes in bs, de, en), `security-engineer` (no real data, bank data).
 
 Note for S-1710 to S-1716: they come from the change request of 19.12.2026 (changes 4 to 10) on the staging instance of version 0.16. The facts below were read in the code on 19.12.2026 and are to be confirmed on the instance where it says so. No real data of the company is in this file.
 
 ## S-1710 Work package assignees are work roles, not people
+
+Status 22.12.2026: built (table of package roles in Projects, contract JobRoleCatalog answered by Rates, booking narrowed to holders of a role or named assignees, the role of the package taken as the default job where a person holds several, dialog field, API field, history). Reviewed by finance-tax and qa 22.12.2026, no critical or high finding; tests added. Owner decisions open: (1) a person who holds several jobs may still pick another held job than the one of the package (the grid shows a row per job); the story says the package role prices the time only when it is one of the person's roles, so this is left as it is; (2) a reduction of a draft or a corrected entry is refused after the roles of the package changed so that the person no longer qualifies (same as on a closed package); (3) people without any role in the project are shut out of a package with roles, also for expenses (the dialog says so); (4) the check of the held roles is not date-aware; (5) the contract minimum may count twice when the timer and the grid use different jobs on one day. Also open: no inheritance to sub-packages, roles are not copied by templates and pasting.
 
 Persona: the project lead who plans work packages and prices time by role (change 4).
 
@@ -482,6 +500,8 @@ Priority Must (the first real invoices continue the series). Estimate 12 h. Modu
 
 ## S-1712 One re-confirmation unlocks the protected areas for a grace period
 
+Status 23.12.2026: built, not released: the period is a company setting (5 to 60 minutes, default 15), starts again with each protected action and ends 60 minutes after the confirmation at the latest; sensitive actions need a confirmation given for them, used once within 5 minutes (issuing, cancelling, crediting, correcting, the fiscal number after issue; users, roles and two-factor reset; API tokens, connections, providers, webhooks, mailbox, new secrets; a change of the company's bank details (bank, IBAN, BIC, also when cleared); linking a sign-in account; payee account; erasing a prospect; data reset pages; a longer period, also by leaving the field empty); every confirmation and period is in the audit log and gives the session a new ID; API tokens and two-factor sign-in behave as before. The findings of the security review (M1, M2, L1 to L4) are worked in, with tests. Not built: "trust this device for 30 days" (optional in the assumptions). Open for the owner: whether project members and project roles, the bank downloads (with the transfer file) and deletion of everyday records should also ask each time. Not run yet: the full Pest run, the browser tests, the retest by `security-engineer` and the reviews of `ux` and `qa`.
+
 Persona: the administrator who is asked for a new code again and again within minutes (change 6).
 
 User story: As an administrator, I want one re-confirmation to unlock all protected areas for a grace period, and to be asked only for really sensitive actions, so that I do not wait for the next code every time.
@@ -518,6 +538,8 @@ Priority Should. Estimate 10 h. Modules: core (authentication, `RequirePassword`
 
 ## S-1713 First setup in one guided wizard
 
+Status 22.12.2026: built as a guided page (/setup) over the steps of the getting-started list in the order of a first setup, with three new steps (logo and colours, invoice numbers, legal notes), progress, skip and resume; each step opens its own page. Since 23.12.2026: it opens by itself once, when an administrator of a new company first reaches the dashboard (companies that exist at the update are not sent there). Not built: the forms shown inside the wizard.
+
 Persona: the first administrator of a new tenant (change 7).
 
 User story: As the first administrator, I want one guided wizard for the first setup, so that I do not have to find eight separate pages and see what is still open.
@@ -548,6 +570,8 @@ Priority Should. Estimate 40 h. Dependencies: S-1709, S-1711. Modules: core, `Cr
 
 ## S-1714 A short product tour per role
 
+Status 23.12.2026 (built, not released): a small card of four to six steps chosen by what the person may do (permissions of enabled modules), with a link to each place, Next, Back, Skip and Escape; finished or skipped is remembered per person (web and API route), restart from the help panel; strings in bs, en and de. People who existed before the update see it once too. Not checked: the browser tests, a look on real tablets, the reviews of `ux`, `i18n` and `qa`; other languages than bs, en and de fall back.
+
 Persona: a first-time user: administrator, project lead, team member, accountant (change 8).
 
 User story: As a new user, I want a short tour that shows the most important places for my role, so that I find booking time, my tasks, approvals, quotes and invoices without help.
@@ -575,6 +599,11 @@ Scenario: Nothing is blocked
 Priority Could. Estimate 24 h. Modules: core. Edition: Community. Reviewers: `ux`, `i18n`, `qa`.
 
 ## S-1715 Legal notes of a document are editable per tax case and language
+
+Written answer of the accountant, 22.12.2026 (passed on by the owner): the note on services to a business abroad is correct for this seller; a Bosnian and English note on the reverse charge is wanted beside the German one; every invoice must carry the fiscal receipt number; the number series may continue. Owner, 22.12.2026: the notes are written in Bosnian and English unless the invoice is in German. This replaces points (2) and (3) of the oral answer below.
+
+Status 22.12.2026: built for a seller in Bosnia and Herzegovina: no invoice is issued without the fiscal receipt number; notes in English and Bosnian (a German document: German and Bosnian as before); the German reverse charge wording stays on German documents; quotes follow the same languages. Texts per tax case and language can already be changed by who holds the right to override legal notices (text editor of the language); a test shows that new invoices use the changed sentence, issued ones keep theirs and the change is audited. Open: whether a cancellation or credit note needs a fiscal receipt number of its own on the document (BL-128), and whether the number of the fiscal device must be printed.
+
 
 Persona: an administrator of any company that uses Projektrack, and the accountant who confirms the texts (change 9 and the reported answer of the accountant).
 
@@ -617,6 +646,8 @@ Scenario: An issued invoice keeps its texts
 Priority Must (legal texts of the first real invoices). Estimate 24 h. Dependencies: BL-034 (confirmation by the accountant), S-1709. Modules: `Invoices`, `Quotes`, core (languages). Edition: Community. Reviewers: `finance-tax-expert` (mandatory), `i18n-localization-expert`, `qa-engineer`.
 
 ## S-1716 The icons of the collapsed sidebar are large enough
+
+Status 23.12.2026: built (larger targets and icons, dividers, tooltip, active item; browser test).
 
 Persona: any user of a collapsed navigation, on a tablet in particular (change 10).
 

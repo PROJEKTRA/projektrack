@@ -55,6 +55,7 @@ const props = defineProps<{
     roles: Option[];
     contractTypes: string[];
     categories: string[];
+    jobRoles: { id: string; name: string }[];
     /** The day where the company works (Y-m-d). */
     today: string;
 }>();
@@ -803,6 +804,18 @@ const contractValues = computed(() =>
                             $t(`projects:contract.${c.contract_type}`)
                         }}</span>
                         <Button
+                            v-if="c.invoice_url"
+                            as-child
+                            variant="outline"
+                            size="sm"
+                        >
+                            <Link
+                                :href="c.invoice_url"
+                                :data-test="`set-up-invoice-${c.number}`"
+                                >{{ $t('projects:contract_invoice') }}</Link
+                            >
+                        </Button>
+                        <Button
                             v-if="form.can.contracts"
                             variant="ghost"
                             size="icon"
@@ -857,6 +870,7 @@ const contractValues = computed(() =>
         :project="project"
         :work-package="workPackage"
         :categories="categories"
+        :job-roles="jobRoles"
         :cost="form.can.cost ?? false"
     />
 

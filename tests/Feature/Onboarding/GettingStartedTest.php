@@ -72,7 +72,7 @@ it('checks "book first time entry" as soon as anybody in the tenant books time, 
     $steps = fn (): array => array_column($this->actingAs($this->admin)->get('/dashboard')->assertOk()->inertiaProps('steps'), 'done', 'label');
 
     $before = $steps();
-    expect(array_keys($before))->toEqualCanonicalizing(['core:dashboard.step.team', 'rates:dashboard.step', 'crm:dashboard.step', 'projects:dashboard.step', 'timesheets:dashboard.step', 'service_reports:dashboard.step', 'invoices:dashboard.seller_step', 'invoices:dashboard.step'])
+    expect(array_keys($before))->toEqualCanonicalizing(['core:dashboard.step.team', 'rates:dashboard.step', 'crm:dashboard.step', 'projects:dashboard.step', 'timesheets:dashboard.step', 'service_reports:dashboard.step', 'invoices:dashboard.seller_step', 'invoices:dashboard.step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step', 'invoices:dashboard.legal_step'])
         ->and($before['timesheets:dashboard.step'])->toBeFalse();
 
     app(Timesheets::class)->book($employee, $package, '2026-11-02', 30, 'Analysis');
@@ -89,7 +89,7 @@ it('never checks a step by what happened in another tenant', function () {
     app(TenantContext::class)->run(Tenant::factory()->create(), function () {
         app(TenantModules::class)->enable('invoices');
         $done = array_column(app(Dashboard::class)->steps(), 'done', 'label');
-        expect($done)->toHaveCount(8)->and(array_filter($done))->toBe([]);
+        expect($done)->toHaveCount(11)->and(array_filter($done))->toBe([]);
     });
     expect(array_column(app(Dashboard::class)->steps(), 'done', 'label')['timesheets:dashboard.step'])->toBeTrue();
 });
@@ -148,8 +148,8 @@ it('hides the list once every step is done or skipped', function () {
         $this->post('/dashboard/steps/skip', ['step' => $step['label']])->assertRedirect();
     }
     $props = $this->get('/dashboard')->inertiaProps('steps');
-    expect($props)->toHaveCount(8)
-        ->and(count(array_filter($props, fn (array $s): bool => $s['done'] || $s['skipped'])))->toBe(7);
+    expect($props)->toHaveCount(11)
+        ->and(count(array_filter($props, fn (array $s): bool => $s['done'] || $s['skipped'])))->toBe(10);
 
     $this->post('/dashboard/steps/skip', ['step' => $open()[0]['label']]);
     expect($this->get('/dashboard')->inertiaProps('steps'))->toBe([]);
@@ -185,7 +185,7 @@ it('skips and undoes a step over the API', function () {
 
     $skipped = fn (string $action): array => array_column((array) $this->withToken($secret)->postJson("/api/v1/getting-started/{$action}", ['step' => 'crm:dashboard.step'])->assertOk()->json('data'), 'skipped', 'label');
 
-    expect($skipped('skip'))->toHaveCount(8)->and($skipped('skip')['crm:dashboard.step'])->toBeTrue()
+    expect($skipped('skip'))->toHaveCount(11)->and($skipped('skip')['crm:dashboard.step'])->toBeTrue()
         ->and($skipped('undo')['crm:dashboard.step'])->toBeFalse();
     $this->postJson('/api/v1/getting-started/skip', ['step' => 'nothing'])->assertNotFound();
     $this->postJson('/api/v1/getting-started/skip', [])->assertUnprocessable();

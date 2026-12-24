@@ -22,10 +22,12 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -36,6 +38,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -1685,4 +1688,154 @@ it('makes the reports of last month for a rule and asks the project leads to app
     // A second run on the same day makes nothing twice and tells nobody.
     expect($source->act('service_reports.make', $settings, $tick, $this->controller, false)->values['reports.count'])->toBe('0');
     Notification::assertSentToTimes($lead, ReportsReady::class, 1);
+});
+
+// S-1703: what the "new report" dialog holds, shown as the report it would give.
+function srPreviewBody(array $changes = []): array
+{
+    return array_replace(['project_id' => test()->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true], $changes);
+}
+
+it('previews the report the dialog would generate and keeps nothing of it (S-1703)', function () {
+    Storage::fake('local');
+    srRole($this->employee, 'Junior Consultant', '80');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $data = null;
+    View::composer('service_reports::report', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+    $audit = AuditEntry::query()->count();
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $response = $this->actingAs($this->controller)->postJson('/service-reports/draft-preview', srPreviewBody())->assertOk()->assertHeader('content-type', 'application/pdf');
+    expect((string) $response->headers->get('cache-control'))->toContain('no-store')
+        ->and(substr((string) $response->getContent(), 0, 5))->toBe('%PDF-')
+        // The word of a draft stands where the number will be.
+        ->and($data['r']['number'])->toBe('Draft')
+        ->and(array_column($data['r']['lines'], 'description'))->toBe(['Setup'])
+        ->and($data['r']['amounts'])->toBe(['EUR' => 8000])
+        // No number is taken, no audit entry written and no project held.
+        ->and(implode(' ', $queries))->not->toContain('number_sequences')->not->toContain('audit_')->not->toContain('for update')
+        ->and(ServiceReport::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->count())->toBe($audit)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+
+    expect(srReport()->number)->toBe('SR-2026-0001');
+});
+
+it('previews a report only for who may generate it, and refuses what generating would refuse (S-1703)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $this->actingAs($this->employee)->postJson('/service-reports/draft-preview', srPreviewBody(['with_amounts' => false]))->assertForbidden();
+
+    $lead = srMember('project_lead', 'project_lead');
+    $this->actingAs($lead)->postJson('/service-reports/draft-preview', srPreviewBody(['with_amounts' => false]))->assertOk();
+    $this->postJson('/service-reports/draft-preview', srPreviewBody())->assertForbidden();
+    $other = Project::query()->create(['number' => 'P-00002', 'name' => 'Other', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+    $this->postJson('/service-reports/draft-preview', srPreviewBody(['project_id' => $other->id, 'with_amounts' => false]))->assertForbidden();
+
+    $this->actingAs($this->controller)->postJson('/service-reports/draft-preview', srPreviewBody(['period_from' => '2026-09-01', 'period_to' => '2026-09-30']))
+        ->assertUnprocessable()->assertJsonValidationErrors('period_from');
+    $this->postJson('/service-reports/draft-preview', srPreviewBody(['scope' => 'contract', 'scope_id' => null]))
+        ->assertUnprocessable()->assertJsonValidationErrors('scope_id');
+    expect(ServiceReport::query()->count())->toBe(0);
+});
+
+it('makes one report preview of a person at a time (S-1703)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $busy = Cache::lock("report-preview:{$this->controller->id}", 30);
+    expect($busy->get())->toBeTrue();
+    $this->actingAs($this->controller)->postJson('/service-reports/draft-preview', srPreviewBody())->assertTooManyRequests()->assertHeader('Retry-After');
+    $busy->release();
+    $this->postJson('/service-reports/draft-preview', srPreviewBody())->assertOk();
+    // A refused preview frees the person as well.
+    $this->postJson('/service-reports/draft-preview', srPreviewBody(['period_from' => '2026-09-01', 'period_to' => '2026-09-30']))->assertUnprocessable();
+    $this->postJson('/service-reports/draft-preview', srPreviewBody())->assertOk();
+});
+
+it('previews a report through the API with a write token (S-1703)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['service_reports:read'], 30)['secret'];
+    $this->withToken($read)->postJson('/api/v1/service-reports/draft-preview', srPreviewBody())->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    // The preview shows what is in the report: a token that may only write does not get it.
+    $this->withToken($secret)->postJson('/api/v1/service-reports/draft-preview', srPreviewBody())->assertForbidden();
+    app('auth')->forgetGuards();
+    $both = app(ApiTokens::class)->create($this->controller, 'rw', ['service_reports:read', 'service_reports:write'], 30)['secret'];
+    $this->withToken($both)->postJson('/api/v1/service-reports/draft-preview', srPreviewBody())->assertOk()->assertHeader('content-type', 'application/pdf');
+    expect(ServiceReport::query()->count())->toBe(0);
+});
+
+// S-1704 The report PDF follows the design of the company, while invoicing is on.
+
+/** @param  array<string, string>  $options */
+function srDesign(array $options): void
+{
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'vat_status' => 'registered', 'legal_texts_confirmed' => true, 'design' => 'custom'], srUser('admin'));
+    InvoiceDesign::query()->updateOrCreate([], ['options' => $options, 'fields' => []]);
+    app()->forgetScopedInstances();
+}
+
+it('prints a report in the design of the company with its footer on every page (S-1704)', function () {
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    srDesign(['font' => 'serif', 'size' => 'large', 'logo_position' => 'center', 'logo_size' => 'large', 'color' => '#aa3300', 'header_line' => 'Family firm', 'footer_line' => 'Member of the chamber']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    [$html, , $pdf] = srHtml(srReport());
+
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $footer);
+    expect($html)->toContain('font-size: 10pt')->toContain('height: 24mm')->toContain('text-align: center')->toContain('#aa3300')->toContain('Setup')
+        ->and(strpos($html, 'Family firm'))->toBeLessThan(strpos($html, '<h1'))
+        ->and($footer[1] ?? '')->toContain('Synthetic Seller GmbH')->toContain('IBAN: DE89 3704 0044 0532 0130 00')->toContain('Member of the chamber')
+        ->and($pdf)->toContain('DejaVuSerif');
+});
+
+it('keeps the look a report was approved with, and reports approved before the design as they were (S-1704)', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    // Approved while invoicing is off: the look there always was.
+    $old = srApprove(srReport());
+    $before = (string) $this->get(srUrl($old, 'pdf'))->assertOk()->getContent();
+
+    srDesign(['font' => 'serif']);
+    $new = srApprove(srReport());
+    $sealed = (string) $this->get(srUrl($new, 'pdf'))->assertOk()->getContent();
+    srDesign(['font' => 'condensed']);
+
+    expect((string) $this->get(srUrl($old, 'pdf'))->getContent())->toBe($before)
+        ->and($before)->not->toContain('DejaVuSerif')
+        ->and((string) $this->get(srUrl($new, 'pdf'))->getContent())->toBe($sealed)
+        ->and($sealed)->toContain('DejaVuSerif');
+});
+
+it('prints a report as before while invoicing is off (S-1704)', function () {
+    srDesign(['font' => 'serif', 'size' => 'large', 'header_line' => 'Family firm']);
+    app(TenantModules::class)->disable('invoices');
+    app()->forgetScopedInstances();
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    [$html, , $pdf] = srHtml(srReport());
+
+    expect($html)->toContain('color: #0e285c')->not->toContain('htmlpagefooter')->not->toContain('Family firm')->not->toContain('font-size: 10pt')
+        ->and($pdf)->not->toContain('DejaVuSerif');
+});
+
+it('prints a report in the own look of service reports when one is chosen (S-1704)', function () {
+    Storage::fake('local');
+    srDesign(['font' => 'serif', 'color' => '#aa3300', 'header_line' => 'Family firm']);
+    InvoiceDesign::query()->sole()->forceFill(['documents' => ['reports' => ['size' => 'large', 'color' => '#112233']]])->save();
+    app()->forgetScopedInstances();
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    [$html, , $pdf] = srHtml(srReport());
+
+    expect($html)->toContain('#112233')->toContain('font-size: 10pt')->toContain('Family firm')->not->toContain('#aa3300')
+        ->and($pdf)->not->toContain('DejaVuSerif');
 });

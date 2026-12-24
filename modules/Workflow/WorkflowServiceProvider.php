@@ -7,6 +7,7 @@
 
 namespace Modules\Workflow;
 
+use App\DataReset\DataAreas;
 use Illuminate\Support\ServiceProvider;
 use Modules\Workflow\Contracts\WorkflowItems;
 use Modules\Workflow\Contracts\Workflows;
@@ -28,6 +29,8 @@ class WorkflowServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('automation', ['workflow_definitions', 'workflow_versions']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
     }

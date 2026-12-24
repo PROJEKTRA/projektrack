@@ -12,6 +12,7 @@ use App\Ai\UseCases;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
@@ -20,6 +21,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
+use Modules\Rates\Contracts\JobRoleUse;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\BookingRoleGiven;
 use Modules\Timesheets\Contracts\BookingRoles;
@@ -36,6 +38,7 @@ use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
 use Modules\Timesheets\Domain\PackageUsage;
+use Modules\Timesheets\Domain\RoleHistory;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
@@ -62,10 +65,14 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bindIf(RatesSetByHand::class, NoRatesByHand::class);
         $this->app->bindIf(BookingRoles::class, NoBookingRoles::class);
         $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);
+        // Time and timers that keep a work role from being deleted (S-1746).
+        $this->app->tag([RoleHistory::class], JobRoleUse::TAG);
     }
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
         Event::listen(BookingRoleGiven::class, fn (BookingRoleGiven $event) => $this->app->make(Timesheets::class)->joinRows($event->userId, $event->projectId));
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

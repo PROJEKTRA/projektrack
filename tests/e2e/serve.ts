@@ -11,6 +11,7 @@ import {
     statSync,
 } from 'node:fs';
 import { createServer, request } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 
 /*
@@ -61,16 +62,93 @@ execFileSync(
     { stdio: 'inherit' },
 );
 
+// On Windows PHP's built-in server cuts answers above 64 KB off now and then (64,512 bytes, then a
+// reset after 20 seconds): the texts of a page went missing. There each request runs in php-cgi.
+const windows = process.platform === 'win32';
+
 // The router script takes the current directory as the public directory.
-const php = spawn(
-    'php',
-    [
-        '-S',
-        `127.0.0.1:${phpPort}`,
-        '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
-    ],
-    { cwd: 'public', stdio: 'inherit' },
-);
+const php = windows
+    ? null
+    : spawn(
+          'php',
+          [
+              '-S',
+              `127.0.0.1:${phpPort}`,
+              '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
+          ],
+          { cwd: 'public', stdio: 'inherit' },
+      );
+
+/** One request in a PHP process of its own, as a web server does it over CGI. */
+function runCgi(incoming: IncomingMessage, outgoing: ServerResponse): void {
+    const url = incoming.url ?? '/';
+    const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        GATEWAY_INTERFACE: 'CGI/1.1',
+        SERVER_PROTOCOL: 'HTTP/1.1',
+        SERVER_NAME: '127.0.0.1',
+        SERVER_PORT: String(port),
+        REMOTE_ADDR: '127.0.0.1',
+        REDIRECT_STATUS: '200',
+        REQUEST_METHOD: incoming.method,
+        REQUEST_URI: url,
+        QUERY_STRING: url.includes('?') ? url.slice(url.indexOf('?') + 1) : '',
+        DOCUMENT_ROOT: publicDir,
+        SCRIPT_NAME: '/index.php',
+        SCRIPT_FILENAME: join(publicDir, 'index.php'),
+        CONTENT_TYPE: incoming.headers['content-type'] ?? '',
+        CONTENT_LENGTH: incoming.headers['content-length'] ?? '',
+    };
+    for (const [name, value] of Object.entries(incoming.headers)) {
+        env[`HTTP_${name.toUpperCase().replaceAll('-', '_')}`] = String(value);
+    }
+
+    const cgi = spawn('php-cgi', [], {
+        cwd: publicDir,
+        env,
+        stdio: ['pipe', 'pipe', 'inherit'],
+    });
+    const parts: Buffer[] = [];
+    cgi.stdout.on('data', (part: Buffer) => parts.push(part));
+    // The browser may leave, and PHP may answer without reading the whole body.
+    cgi.stdin.on('error', () => {});
+    cgi.on('error', (error) => {
+        console.error(`php-cgi: ${error.message}`);
+        outgoing.writeHead(502);
+        outgoing.end();
+    });
+    cgi.on('close', () => {
+        const answer = Buffer.concat(parts);
+        const split = answer.indexOf('\r\n\r\n');
+        if (outgoing.headersSent) {
+            return;
+        }
+        if (split < 0) {
+            outgoing.writeHead(502);
+            outgoing.end();
+
+            return;
+        }
+        let status = 200;
+        const headers: Record<string, string[]> = {};
+        for (const line of answer
+            .subarray(0, split)
+            .toString('latin1')
+            .split('\r\n')) {
+            const colon = line.indexOf(':');
+            const name = line.slice(0, colon).toLowerCase();
+            const value = line.slice(colon + 1).trim();
+            if (name === 'status') {
+                status = Number.parseInt(value, 10);
+            } else {
+                (headers[name] ??= []).push(value);
+            }
+        }
+        outgoing.writeHead(status, headers);
+        outgoing.end(answer.subarray(split + 4));
+    });
+    incoming.pipe(cgi.stdin);
+}
 
 function isStaticFile(url: string): boolean {
     let path: string;
@@ -130,6 +208,12 @@ const proxy = createServer((incoming, outgoing) => {
         return;
     }
 
+    if (windows) {
+        runCgi(incoming, outgoing);
+
+        return;
+    }
+
     const upstream = request(
         {
             host: '127.0.0.1',
@@ -166,7 +250,7 @@ const proxy = createServer((incoming, outgoing) => {
 proxy.listen(port, '127.0.0.1');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.on(signal, () => php.kill(signal));
+    process.on(signal, () => (php ? php.kill(signal) : process.exit(0)));
 }
 
-php.on('exit', (code) => process.exit(code ?? 0));
+php?.on('exit', (code) => process.exit(code ?? 0));

@@ -31,6 +31,8 @@ Under **Work packages**, **Board** shows the packages that have nothing under th
 
 Under **Work packages**, **Paste from spreadsheet** creates several packages at once. Copy rows in your spreadsheet and paste them into the box. Columns are separated by tabs, or by semicolons if the text has no tab. Under each column say what it holds: **Name**, **Planned hours** (1:30, 1.5 or 2) or **Parent (WBS code)**, the code of a package that already exists such as 2.1; leave it empty for the top level. Tick **The first row is a header and is not used** if your rows start with column titles. The preview marks every row as correct or names the error. Up to 200 rows fit at once. All rows are created or none: nothing happens until every row is correct. After the paste, **Undo** removes exactly the new packages. It works only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, and no package below them that came from elsewhere. No rate rule, surcharge rule or service report may be set for one of them either, none of them may have been edited or moved since the paste, and the paste may not be older than 24 hours (exactly 24 hours is still fine). Otherwise it says why and nothing is removed. The History of the project keeps the new packages, the paste and the undo.
 
+Work roles: in **Edit work package** you can tick **Work roles**. Whoever holds one of those roles in the project can then book time on the package, and the time is priced by that role. Assignees you name may always book, and a package without roles is open to every member. Set the roles on each package: packages below do not inherit them. Time that was already approved does not change.
+
 <!-- help: Projects::Project -->
 ## Build the team
 
@@ -55,7 +57,7 @@ Approved time never changes. Your controller books corrections.
 
 1. Open **Service reports** and choose **New report**.
 2. Choose the **Project** and the period with **From** and **To**. The last month is suggested.
-3. Choose **Generate**. The report contains only approved time.
+3. Choose **Generate**. The report contains only approved time. While you choose, the window shows the report as it would print, marked **Draft** (on a narrow screen under **Preview**); nothing is stored until you choose **Generate**.
 4. A message tells you if entries of the period are not approved. Approve them and generate a new report.
 5. Download it as **PDF**, **XLSX** or **CSV**.
 
@@ -87,7 +89,7 @@ For all projects at once choose **All reports of a period**: **Create reports** 
 If the module **Quotes** is on, the menu shows **Quotes**.
 
 1. Click **New quote**, choose the customer and enter a title. For somebody who is not a customer yet, choose **New recipient** and enter name, email and address. Without an order their data is erased after the time set for the module **Customers**; you are told 30 days before.
-2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
 3. Click **Save** and read what is listed under **Before sending**.
 4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only, each in a mail of their own, so nobody sees the other addresses. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
 

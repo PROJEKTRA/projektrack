@@ -102,10 +102,18 @@ Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
 
 1. Klicken Sie auf **Neue Auslage** und wählen Sie Art, Tag und Projekt.
 2. Für Kilometer und Tagegelder geben Sie die Kilometer oder Tage ein. Für alles andere geben Sie den bezahlten Betrag ein und die Umsatzsteuer Ihres eigenen Landes, wenn sie auf dem Beleg steht. Bei Belegen aus anderen Ländern lassen Sie die Steuer leer.
-3. Fügen Sie ein Foto oder PDF des Belegs hinzu und klicken Sie auf **Speichern**.
+3. Ziehen Sie ein Foto oder PDF des Belegs auf die Fläche oben (oder klicken Sie zum Auswählen) und klicken Sie auf **Speichern**.
 4. Wählen Sie die Auslagen aus und klicken Sie auf **Einreichen**.
 
 Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein. Eine einmal genehmigte Auslage lässt sich korrigieren, aber nicht löschen.
+
+<!-- help: Expenses::PayeeAccount -->
+## Konto für die Erstattung
+
+1. Öffnen Sie **Auslagen** und **Konto für die Erstattung**.
+2. Geben Sie Kontoinhaber und IBAN ein und speichern Sie. Dafür wird Ihr Passwort verlangt.
+
+Die IBAN wird verschlüsselt gespeichert, angezeigt werden nur ihre letzten Zeichen.
 
 <!-- help: Work::Task Work::Tasks -->
 ## An Vorgängen arbeiten
@@ -161,9 +169,18 @@ Für die Bahn, den Keller oder den Kunden ohne Netz. Nutzen Sie es nur auf eigen
 
 Die Abmeldung entfernt alles vom Gerät. Über das Menü des Browsers legen Sie die Seite auf den Startbildschirm Ihres Telefons.
 
+## Kurzer Rundgang und Hilfe
+
+Nach der ersten Anmeldung zeigt eine kleine Karte vier bis sechs Stellen, die Sie nutzen dürfen. Die Seite bleibt daneben bedienbar. **Weiter** und **Zurück** führen durch die Schritte, **Überspringen** oder **Esc** schließt die Karte, danach startet sie nicht mehr von selbst. Das Fragezeichen oben erklärt die aktuelle Seite; dort zeigt **Rundgang starten** die Karte erneut.
+
 ## Suchen und springen
 
 Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden, Projekte und Aufgaben gefunden, nur die, die Sie öffnen dürfen. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
+
+<!-- help: CommandWindow::CommandWindow -->
+## Befehlsfenster
+
+In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, haben Menü und Suche den Eintrag **Befehlsfenster**. Geben Sie einen Befehl ein, zum Beispiel "Lege in Portal eine Aufgabe an: Backup prüfen", "Weise PORT-12 an Amar zu" oder "Erstelle die Rechnung für Portal für Januar", und wählen Sie **Vorschlagen**. Sie sehen das ausgefüllte Formular. Passen mehrere Projekte, Aufgaben oder Personen, wählen Sie selbst. Erst mit **Bestätigen** passiert etwas, und zwar mit Ihren eigenen Rechten: Eine Rechnung bleibt ein Entwurf. Das Fenster stellt nie etwas aus, sendet, storniert oder löscht nie. Der eingegebene Text geht an den KI-Anbieter Ihres Unternehmens; Ihre Listen und Datensätze nicht. Alles geht auch ohne das Fenster auf der jeweiligen Seite.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Benachrichtigungen und Profil
@@ -182,4 +199,4 @@ Ein neues Passwort nach dem Zurücksetzen beendet alles davon.
 <!-- help: Dashboard About -->
 ## Dashboard
 
-Das Dashboard zeigt, womit Sie arbeiten: Ihre Zeit, Ihre Projekte und was auf Sie wartet. Was Sie sehen, hängt von Ihren Rechten ab. Administratoren finden dort auch die Schritte für den Anfang. **Über**, im Menü mit Ihrem Namen, zeigt die Neuerungen.
+Das Dashboard zeigt, womit Sie arbeiten: Ihre Zeit, Ihre Projekte und was auf Sie wartet. Was Sie sehen, hängt von Ihren Rechten ab. Administratoren finden dort auch die Schritte für den Anfang. Ist das Modul **Auslagen** eingeschaltet, öffnet **Beleg hochladen** oben eine neue Auslage. **Über**, im Menü mit Ihrem Namen, zeigt die Neuerungen.

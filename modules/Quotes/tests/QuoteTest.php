@@ -6,7 +6,10 @@
  */
 
 use App\Api\ApiTokens;
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
+use App\Branding\Brand;
+use App\Documents\NumberSequence;
 use App\Files\FileStore;
 use App\I18n\Formats;
 use App\Models\AuditEntry;
@@ -26,10 +29,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -42,14 +49,19 @@ use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\Invoices\Contracts\BillableQuotes;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\TextBlock;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Quotes\Domain\DeliveryNote;
+use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
 use Modules\Quotes\Domain\QuoteExpiring;
@@ -57,6 +69,7 @@ use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuoteMail;
 use Modules\Quotes\Domain\QuoteNotice;
 use Modules\Quotes\Domain\QuotePage;
+use Modules\Quotes\Domain\QuotePdf;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
@@ -88,6 +101,8 @@ beforeEach(function () {
     app(Rates::class)->add('job_role', $this->role->id, '100', 'EUR', '2026-01-01', $this->admin);
     app(Rates::class)->add('job_role', $this->role->id, '60', 'EUR', '2026-01-01', $this->admin, kind: 'cost');
     $this->actingAs($this->admin);
+    // Erasing a prospect asks who it is (S-1712).
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 });
 
 function quoteUser(string $role): User
@@ -1809,4 +1824,557 @@ it('shows the register data and the managing directors of the seller on the quot
 
     expect($xml)->toContain('Register number: HRB 000000')->toContain('Register court: Synthetic District Court')->toContain('Managing directors: Alex Example');
     expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
+});
+
+it('offers the saved texts of the invoice module in the language of the customer, to who may keep them', function () {
+    app(TenantModules::class)->enable('invoices');
+    TextBlock::query()->create(['kind' => 'closing', 'locale' => 'en', 'name' => 'English closing', 'body' => 'Thanks.', 'created_by' => $this->admin->id]);
+    TextBlock::query()->create(['kind' => 'closing', 'locale' => 'bs', 'name' => 'Bosnian closing', 'body' => 'Hvala.', 'created_by' => $this->admin->id]);
+    $quote = quoteDraft();
+
+    $props = quoteProps($quote);
+    expect($props['textLocale'])->toBe('en')->and(array_column($props['textBlocks'], 'name'))->toBe(['English closing']);
+
+    // Somebody who writes quotes but may not keep invoice texts sees none.
+    $seller = quoteUser('project_lead');
+    expect($seller->can('quotes.create'))->toBeTrue()->and($seller->can('invoices.create'))->toBeFalse();
+    $this->actingAs($seller);
+    $props = quoteProps($quote);
+    expect($props['textBlocks'])->toBe([])->and($props['textLocale'])->toBeNull();
+});
+
+/** @param array<string, mixed> $with */
+function quoteAcceptInvoice(Quote $quote, array $with = [])
+{
+    return test()->post("/quotes/{$quote->id}/accept-invoice", [...['decided_on' => '2026-11-05', 'name' => 'Buyer', 'note' => null, 'service_from' => '2026-11-01', 'service_to' => '2026-11-04'], ...$with]);
+}
+
+it('records the acceptance and makes the invoice draft in one step, and a prospect becomes a client (S-1720)', function () {
+    app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'convert_prospect_on_accept' => false], $this->admin);
+    app()->forgetScopedInstances();
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    expect(prospectOf($quote)->kind)->toBe('prospect');
+
+    quoteAcceptInvoice($quote->refresh())->assertSessionHasNoErrors()->assertRedirect();
+
+    $quote->refresh();
+    $version = $quote->versions()->sole();
+    $invoice = Invoice::query()->sole();
+    expect($version->status)->toBe('accepted')->and($version->decided_name)->toBe('Buyer')->and($version->decided_on?->toDateString())->toBe('2026-11-05')
+        ->and($quote->invoice_id)->toBe($invoice->id)->and($invoice->status)->toBe('draft')->and(prospectOf($quote)->kind)->toBe('customer');
+    expect(AuditEntry::query()->whereIn('action', ['quotes.accepted', 'quotes.invoiced'])->count())->toBe(2);
+});
+
+it('takes the chosen optional lines into the draft and its net is the accepted net (S-1720)', function () {
+    $quote = quoteSent([quoteLine(['kind' => 'fixed', 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '1000']), quoteLine(['kind' => 'fixed', 'description' => 'Training', 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '300', 'choice' => 'optional']), quoteLine(['kind' => 'fixed', 'description' => 'Extra', 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '200', 'choice' => 'optional'])]);
+
+    quoteAcceptInvoice($quote, ['positions' => [2]])->assertSessionHasNoErrors();
+
+    $version = $quote->refresh()->versions()->sole();
+    $invoice = Invoice::query()->sole();
+    expect($version->net_minor)->toBe(130_000)->and($invoice->lines()->count())->toBe(2)->and((int) $invoice->lines()->sum('net_minor'))->toBe(130_000)
+        ->and($invoice->lines()->pluck('description')->all())->toContain('Training')->not->toContain('Extra');
+});
+
+it('saves nothing when the draft cannot be made, and says the reason (S-1720)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->mock(InvoiceDrafts::class, fn ($mock) => $mock->shouldReceive('agreed')->andThrow(ValidationException::withMessages(['quote' => 'No draft today.'])));
+    app()->forgetScopedInstances();
+
+    quoteAcceptInvoice($quote->refresh())->assertSessionHasErrors('quote');
+
+    expect($quote->refresh()->versions()->sole()->status)->toBe('sent')->and(prospectOf($quote)->kind)->toBe('prospect')->and(Invoice::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'quotes.accepted')->count())->toBe(0);
+});
+
+it('asks who accepted, refuses a quote that was not offered or no longer holds, and needs the rights (S-1720)', function () {
+    $draft = quoteDraft();
+    quoteAcceptInvoice($draft)->assertSessionHasErrors('quote');
+
+    $sent = quoteSent();
+    quoteAcceptInvoice($sent, ['name' => ''])->assertSessionHasErrors('name');
+    quoteAcceptInvoice($sent, ['decided_on' => '2026-12-06'])->assertSessionHasErrors('decided_on');
+    expect($sent->refresh()->versions()->sole()->status)->toBe('sent');
+
+    $declined = quoteSent();
+    quoteDecision($declined, ['decision' => 'decline'])->assertSessionHasNoErrors();
+    quoteAcceptInvoice($declined->refresh())->assertSessionHasErrors('quote');
+    expect(Invoice::query()->count())->toBe(0);
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    quoteAcceptInvoice($sent)->assertForbidden();
+    expect($sent->refresh()->versions()->sole()->status)->toBe('sent');
+});
+
+it('accepts and invoices a quote for a prospect without tax data, and the draft says what is missing (S-1720)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    // A quote is not sent without tax data; they are gone by the time the yes arrives.
+    $company = prospectOf($quote);
+    $company->taxProfiles()->delete();
+
+    quoteAcceptInvoice($quote->refresh())->assertSessionHasNoErrors()->assertRedirect();
+
+    $invoice = Invoice::query()->sole();
+    expect($company->refresh()->kind)->toBe('customer')->and($invoice->status)->toBe('draft')
+        ->and($quote->refresh()->invoice_id)->toBe($invoice->id);
+    $props = $this->get("/invoices/{$invoice->id}")->assertOk()->inertiaProps();
+    expect($props['invoice']['problems'])->not->toBe([])->and($props['invoice']['gross_minor'])->toBeNull();
+});
+
+it('does the same over the API with the scopes of quotes and invoices (S-1720)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $quote = quoteSent();
+    $call = function (array $scopes) {
+        $secret = app(ApiTokens::class)->create($this->admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    $body = ['decided_on' => '2026-11-05', 'name' => 'Buyer'];
+
+    $call(['quotes:write'])->postJson("/api/v1/quotes/{$quote->id}/accept-invoice", $body)->assertForbidden();
+    expect(Invoice::query()->count())->toBe(0);
+    $call(['quotes:write', 'invoices:write'])->postJson("/api/v1/quotes/{$quote->id}/accept-invoice", $body)->assertCreated()->assertJsonStructure(['invoice_id']);
+    expect(Invoice::query()->sole()->id)->toBe($quote->refresh()->invoice_id);
+});
+
+it('puts the service period entered in the same step on the draft, and refuses an end without a start (S-1720, finance review)', function () {
+    $quote = quoteSent();
+    quoteAcceptInvoice($quote, ['service_from' => null, 'service_to' => '2026-11-04'])->assertSessionHasErrors('service_from');
+    expect($quote->refresh()->versions()->sole()->status)->toBe('sent');
+
+    quoteAcceptInvoice($quote, ['service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    expect($invoice->service_from?->toDateString())->toBe('2026-10-01')->and($invoice->service_to?->toDateString())->toBe('2026-10-31');
+});
+
+it('refuses the acceptance on a day after the quote is valid, nothing saved, and keeps the net with a discount (S-1720, finance review)', function () {
+    $late = quoteSent();
+    DB::table('quote_versions')->where('quote_id', $late->id)->update(['sent_at' => '2026-11-04 08:00:00', 'valid_until' => '2026-11-04']);
+    quoteAcceptInvoice($late, ['decided_on' => '2026-11-05'])->assertSessionHasErrors('decided_on');
+    expect(Invoice::query()->count())->toBe(0)->and($late->refresh()->versions()->sole()->status)->toBe('sent');
+
+    $quote = quoteSent([quoteLine(['kind' => 'fixed', 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '999.99', 'rate_class' => 'standard']), quoteLine(['kind' => 'fixed', 'description' => 'Reduced', 'unit' => 'flat', 'quantity' => '3', 'unit_price' => '33.33', 'rate_class' => 'reduced'])], ['discount' => '7.5']);
+    quoteAcceptInvoice($quote)->assertSessionHasNoErrors();
+    $draft = Invoice::query()->sole();
+    // The lines add up to 1,099.98; the discount of 7.5 % is taken once on the total, as the quote did.
+    expect((int) $draft->lines()->sum('net_minor'))->toBe(109_998)->and($draft->discount_ppm)->toBe(75_000)->and($quote->refresh()->versions()->sole()->net_minor)->toBe(101_748)
+        ->and($draft->net_minor)->toBe(101_748);
+});
+
+it('needs the right to convert as well as to decide, and refuses a second call and an invoiced quote (S-1720, qa review)', function () {
+    $quote = quoteSent();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['quotes.convert']);
+    app()->forgetScopedInstances();
+    quoteAcceptInvoice($quote)->assertForbidden();
+    expect($quote->refresh()->versions()->sole()->status)->toBe('sent');
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['quotes.convert']);
+    app()->forgetScopedInstances();
+    quoteAcceptInvoice($quote)->assertSessionHasNoErrors();
+    // A repeat, also with the same entries, makes no second invoice.
+    quoteAcceptInvoice($quote)->assertSessionHasErrors('quote');
+    expect(Invoice::query()->count())->toBe(1)->and(AuditEntry::query()->where('action', 'quotes.accepted')->count())->toBe(1);
+});
+
+it('does not take a retired work role on a new hours line, and keeps it on a line that already has it (S-1721, review)', function () {
+    $quote = quoteDraft();
+    $this->role->forceFill(['retired_at' => now()])->save();
+    $other = JobRole::query()->create(['name' => 'Second']);
+    $other->forceFill(['retired_at' => now()])->save();
+
+    // The line that held the role keeps it; a new line with a retired role is refused.
+    $old = $quote->versions()->firstOrFail()->lines()->firstOrFail();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['id' => $old->id])]))->assertSessionHasNoErrors();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['job_role_id' => $other->id])]))->assertSessionHasErrors('lines.0.job_role_id');
+
+    // The editor still names the role of its line; the flag lets it hide the role elsewhere.
+    $this->get("/quotes/{$quote->id}")->assertInertia(fn ($p) => $p->where('roles', fn ($r) => collect($r->toArray())->firstWhere('id', $this->role->id)['retired'] === true));
+});
+
+it('makes one order confirmation from an accepted quote, with its own number and the accepted lines (S-1731)', function () {
+    $quote = quoteSent([quoteLine(), quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '50', 'description' => 'Extra cable', 'choice' => 'optional'])]);
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasErrors('quote');
+    quoteDecision($quote, ['positions' => []])->assertSessionHasNoErrors();
+
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasNoErrors();
+    $confirmation = OrderConfirmation::query()->sole();
+    $content = $confirmation->content();
+    $accepted = $quote->refresh()->versions()->sole();
+
+    expect($confirmation->number)->toBe('OC-2026-0001')->and($content['number'])->toBe('OC-2026-0001')
+        ->and($content['quote_number'])->toBe($quote->number)->and($content['accepted_on'])->toBe('2026-11-05')
+        // Only what counts: the option not taken is not on it, and the total is the accepted one.
+        ->and(array_column($content['lines'], 'description'))->toBe(['Consulting'])->and($content['net_minor'])->toBe($accepted->net_minor)
+        ->and($content)->not->toHaveKey('accepted_by')
+        ->and(AuditEntry::query()->where('action', 'quotes.confirmed')->count())->toBe(1);
+    // Once only, and it never changes.
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasErrors('quote');
+    expect(fn () => $confirmation->update(['number' => 'X']))->toThrow(LogicException::class)->and(fn () => $confirmation->delete())->toThrow(LogicException::class);
+
+    $this->get("/quotes/{$quote->id}")->assertInertia(fn ($p) => $p->where('confirmation.number', 'OC-2026-0001'));
+    $this->get("/quotes/{$quote->id}/confirmation/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+});
+
+it('gives the confirmation only to who may convert, and no confirmation before the acceptance (S-1731)', function () {
+    $quote = quoteSent();
+    $this->get("/quotes/{$quote->id}/confirmation/pdf")->assertNotFound();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['quotes.convert']);
+    app()->forgetScopedInstances();
+
+    $this->post("/quotes/{$quote->id}/confirmation")->assertForbidden();
+    expect(OrderConfirmation::query()->count())->toBe(0);
+});
+
+it('confirms a taken option and alternative with the discount, with the tax of the selection, and no quote number as its own (S-1731, review)', function () {
+    $quote = quoteSent([
+        quoteLine(),
+        quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '50', 'description' => 'Extra cable', 'choice' => 'optional']),
+        quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '300', 'description' => 'Box']),
+        quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '400', 'description' => 'Better box', 'choice' => 'alternative']),
+    ], ['discount' => '10', 'closing' => 'This offer is valid for 30 days.']);
+    quoteDecision($quote, ['positions' => [2, 4]])->assertSessionHasNoErrors();
+
+    $preview = app(Quotes::class)->confirmationContent($quote->refresh(), $quote->versions()->sole());
+    expect($preview['number'])->toBe('')->and($preview)->not->toHaveKey('closing');
+
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasNoErrors();
+    $content = OrderConfirmation::query()->sole()->content();
+    $accepted = $quote->versions()->sole();
+
+    // 4000 + 50 + 400, the box replaced, less ten percent.
+    expect(array_column($content['lines'], 'description'))->toBe(['Consulting', 'Extra cable', 'Better box'])
+        ->and($content['net_minor'])->toBe(400_500)->and($content['net_minor'])->toBe($accepted->net_minor)
+        ->and($content['gross_minor'])->toBe($content['net_minor'] + array_sum(array_column($content['groups'], 'tax_minor')));
+});
+
+it('names the order confirmation on the invoice draft of the quote, beside the quote (S-1731)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasNoErrors();
+
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+
+    expect(Invoice::query()->sole()->intro)->toContain($quote->number)->toContain('OC-2026-0001');
+});
+
+it('delivers the lines of an accepted quote in parts, on delivery notes without prices (S-1731)', function () {
+    $quote = quoteSent([quoteLine(['quantity' => '10']), quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '3', 'unit_price' => '50', 'description' => 'Cable'])]);
+    $deliver = fn (array $quantities) => $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => $quantities]);
+
+    $deliver([1 => '1'])->assertSessionHasErrors('quote');
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $deliver([])->assertSessionHasErrors('quantities');
+    $deliver([1 => '11'])->assertSessionHasErrors('quantities.1');
+    $deliver([9 => '1'])->assertSessionHasErrors('quantities.9');
+
+    $deliver([1 => '4', 2 => '0'])->assertSessionHasNoErrors();
+    $first = DeliveryNote::query()->sole();
+    $content = $first->content();
+    expect($first->number)->toBe('DN-2026-0001')->and($content['lines'])->toBe([['position' => 1, 'description' => 'Consulting', 'quantity' => '4', 'unit' => 'hour']])
+        // No money anywhere: the lines are exactly those four fields, and there are no totals.
+        ->and($content)->not->toHaveKey('net_minor')->not->toHaveKey('gross_minor')->not->toHaveKey('groups');
+
+    // Only what is left can be delivered.
+    $deliver([1 => '7'])->assertSessionHasErrors('quantities.1');
+    $deliver([1 => '6', 2 => '3'])->assertSessionHasNoErrors();
+    $deliver([2 => '1'])->assertSessionHasErrors('quantities.2');
+    expect(DeliveryNote::query()->count())->toBe(2)->and(AuditEntry::query()->where('action', 'quotes.delivered')->count())->toBe(2);
+    expect(fn () => $first->delete())->toThrow(LogicException::class);
+
+    $this->get("/quotes/{$quote->id}")->assertInertia(fn ($p) => $p->has('deliveryNotes', 2)->where('toDeliver', []));
+    $this->get("/quotes/{$quote->id}/delivery-notes/{$first->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->intro)->toContain('DN-2026-0001')->toContain('DN-2026-0002');
+});
+
+it('makes delivery notes only for who may convert, and answers another quote as missing (S-1731)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => [1 => '1']])->assertSessionHasNoErrors();
+    $note = DeliveryNote::query()->sole();
+    $other = quoteSent();
+    $this->get("/quotes/{$other->id}/delivery-notes/{$note->id}/pdf")->assertNotFound();
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['quotes.convert']);
+    app()->forgetScopedInstances();
+    $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => [1 => '1']])->assertForbidden();
+});
+
+it('takes back a wrong delivery note with a reason: its quantities are open again and the invoice leaves it out (S-1731, review)', function () {
+    $quote = quoteSent([quoteLine(['quantity' => '10'])]);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => [1 => '10']])->assertSessionHasNoErrors();
+    $wrong = DeliveryNote::query()->sole();
+    $cancel = fn (array $data) => $this->post("/quotes/{$quote->id}/delivery-notes/{$wrong->id}/cancel", $data);
+
+    $cancel([])->assertSessionHasErrors('reason');
+    $cancel(['reason' => 'Typed 10 instead of 1'])->assertSessionHasNoErrors();
+    $cancel(['reason' => 'again'])->assertSessionHasErrors('quote');
+    expect($wrong->refresh()->cancelled_at)->not->toBeNull()->and($wrong->content()['number'])->toBe($wrong->number)
+        ->and(AuditEntry::query()->where('action', 'quotes.delivery_cancelled')->count())->toBe(1);
+
+    $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => [1 => '1,5']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->intro)->toContain('DN-2026-0002')->not->toContain($wrong->number);
+});
+
+it('takes only line positions as keys and no negative quantity, and lists the notes over the API (S-1731, review)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $quote = quoteSent([quoteLine(['quantity' => '2.5'])]);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $post = fn (array $quantities) => $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => $quantities]);
+
+    $post(['1abc' => '1'])->assertSessionHasErrors('quantities');
+    $post(['01' => '1'])->assertSessionHasErrors('quantities');
+    $post([1 => '-1'])->assertSessionHasErrors('quantities.1');
+    $post([1 => '1'])->assertSessionHasNoErrors();
+
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson("/api/v1/quotes/{$quote->id}/delivery-notes")->assertOk()
+        ->assertJsonPath('data.0.number', 'DN-2026-0001')->assertJsonPath('open.0.remaining', '1.5');
+});
+
+it('takes no delivery note back once an invoice draft of the quote names it (S-1731, review)', function () {
+    $quote = quoteSent([quoteLine(['quantity' => '10'])]);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/delivery-notes", ['quantities' => [1 => '1']])->assertSessionHasNoErrors();
+    $note = DeliveryNote::query()->sole();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+
+    $this->post("/quotes/{$quote->id}/delivery-notes/{$note->id}/cancel", ['reason' => 'wrong'])->assertSessionHasErrors('quote');
+    expect($note->refresh()->cancelled_at)->toBeNull();
+
+    // With the draft discarded it can be taken back.
+    $this->delete('/invoices/'.Invoice::query()->sole()->id)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/delivery-notes/{$note->id}/cancel", ['reason' => 'wrong'])->assertSessionHasNoErrors();
+});
+
+// S-1703 The preview of the editor shows what is typed, and nothing of it is saved.
+it('previews the unsaved changes of a quote draft and keeps none of them (S-1703)', function () {
+    Queue::fake();
+    Mail::fake();
+    $quote = quoteDraft();
+    $seen = [];
+    View::composer('quotes::quote', function ($view) use (&$seen): void {
+        $seen[] = $view->getData();
+    });
+    $rows = fn (): array => [
+        $quote->fresh()->getAttributes(), $quote->versions()->get()->map->getAttributes()->all(), $quote->latest()->lines()->get()->map->getAttributes()->all(),
+        AuditEntry::query()->count(), NumberSequence::query()->get()->map->getAttributes()->all(),
+    ];
+    $before = $rows();
+
+    $response = $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData([quoteLine(['quantity' => '10', 'description' => 'Changed line'])], ['title' => 'New title', 'intro' => 'New opening', 'discount' => '10']))->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('X-Robots-Tag'))->toContain('noindex')
+        ->and((string) $response->getContent())->toStartWith('%PDF')
+        ->and($seen)->toHaveCount(1)
+        ->and($seen[0]['draft'])->toBeTrue()
+        ->and($seen[0]['q']['title'])->toBe('New title')
+        ->and($seen[0]['q']['intro'])->toBe('New opening')
+        ->and($seen[0]['q']['lines'][0]['description'])->toBe('Changed line')
+        ->and($seen[0]['q']['net_minor'])->toBe(90_000)
+        ->and($rows())->toEqual($before);
+    Queue::assertNothingPushed();
+    Mail::assertNothingOutgoing();
+});
+
+it('previews a quote only for who may edit, only for a draft, and refuses what a save would refuse (S-1703)', function () {
+    $quote = quoteDraft();
+    $this->actingAs(quoteUser('employee'))->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertForbidden();
+
+    $this->actingAs($this->admin)->postJson("/quotes/{$quote->id}/draft-preview", quoteData([quoteLine(['description' => ''])]))
+        ->assertUnprocessable()->assertJsonValidationErrors('lines.0.description');
+    // Refused only while the lines are written: what was written before is taken back.
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData([quoteLine(['quantity' => '1']), quoteLine(['quantity' => '9999999999', 'unit_price' => '9999999999'])]))
+        ->assertUnprocessable()->assertJsonValidationErrors('lines');
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData(with: ['seen' => str_repeat('0', 64)]))
+        ->assertUnprocessable()->assertJsonValidationErrors('quote');
+    expect($quote->latest()->net_minor)->toBe(400_000)->and($quote->latest()->lines()->count())->toBe(1);
+
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertNotFound();
+    expect($quote->versions()->count())->toBe(1);
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['quotes.create']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin->fresh())->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertForbidden();
+});
+
+// A preview must not hold up the rest of the company: no audit lock, and one of a person at a time.
+it('previews a quote without touching the audit chain, one preview of a person at a time (S-1703)', function () {
+    $quote = quoteDraft();
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertOk();
+    expect(implode(' ', $queries))->not->toContain('audit_');
+
+    $busy = Cache::lock("quote-preview:{$this->admin->id}", 30);
+    expect($busy->get())->toBeTrue();
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertTooManyRequests()->assertHeader('Retry-After');
+    $busy->release();
+    $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertOk();
+});
+
+it('previews unsaved quote changes over the API with the write scope, storing nothing (S-1703)', function () {
+    $quote = quoteDraft();
+    $read = app(ApiTokens::class)->create($this->admin, 'r', ['quotes:read'], 30)['secret'];
+    $write = app(ApiTokens::class)->create($this->admin, 'w', ['quotes:write'], 30)['secret'];
+    auth()->logout();
+    $body = quoteData([quoteLine(['quantity' => '1'])]);
+
+    $this->withToken($read)->postJson("/api/v1/quotes/{$quote->id}/draft-preview", $body)->assertForbidden();
+    auth()->forgetGuards();
+    $audits = AuditEntry::query()->count();
+    $response = $this->withToken($write)->postJson("/api/v1/quotes/{$quote->id}/draft-preview", $body)->assertOk();
+
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(AuditEntry::query()->count())->toBe($audits)
+        ->and($quote->latest()->net_minor)->toBe(400_000);
+});
+
+// S-1704 The quote PDF follows the design of the company.
+
+/** @param  array<string, string>  $options */
+function companyDesign(array $options, string $layout = 'custom'): void
+{
+    app(Settings::class)->save('invoices', array_replace(app(Settings::class)->values('invoices'), ['design' => $layout]), test()->admin);
+    InvoiceDesign::query()->updateOrCreate([], ['options' => $options, 'fields' => []]);
+    app()->forgetScopedInstances();
+}
+
+/**
+ * The rendered view of a quote content and the PDF made of it.
+ *
+ * @param  array<array-key, mixed>  $content
+ * @return array{0: string, 1: string}
+ */
+function quoteLook(array $content): array
+{
+    $data = null;
+    View::composer('quotes::quote', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+    $pdf = app(QuotePdf::class)->render($content);
+
+    return [view('quotes::quote', $data)->render(), $pdf];
+}
+
+function quoteLogo(): void
+{
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', test()->admin, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], test()->admin);
+}
+
+it('prints a quote in the design of the company, with its footer on every page, and seals it with the sent version (S-1704)', function () {
+    quoteLogo();
+    companyDesign(['font' => 'serif', 'size' => 'large', 'logo_position' => 'center', 'logo_size' => 'large', 'color' => '#aa3300']);
+    $quote = quoteSent();
+    $sealed = $quote->versions()->sole()->content();
+
+    expect($sealed['design'])->toEqual(['font' => 'dejavuserif', 'size' => 10, 'logo_position' => 'center', 'logo_height' => 24])
+        ->and($sealed['colors']['accent'])->toBe('#aa3300')
+        ->and($sealed['labels'])->toHaveKeys(['invoices:document.iban', 'invoices:document.bank', 'invoices:document.tax_number']);
+
+    // A later change of the design leaves the sent quote as it was.
+    companyDesign(['font' => 'condensed', 'size' => 'small', 'color' => '#112233'], 'modern');
+    [$html, $pdf] = quoteLook($quote->versions()->sole()->content());
+
+    expect($html)->toContain('font-size: 10pt')->toContain('height: 24mm')->toContain('text-align: center')->toContain('#aa3300')->not->toContain('#112233')
+        ->toContain('<htmlpagefooter name="company">')->toContain('IBAN: DE89 3704 0044 0532 0130 00')->toContain('BIC: TESTDEXX')
+        // The company data stand once, in the footer, not a second time below the text.
+        ->and(substr_count($html, 'DE999999999'))->toBe(1)
+        ->and(substr_count($html, 'billing@example.test'))->toBe(1)
+        ->and($pdf)->toContain('DejaVuSerif');
+});
+
+it('prints the header and footer line on a quote and seals them with the sent version (S-1704)', function () {
+    companyDesign(['header_line' => 'Family <b>firm</b>', 'footer_line' => 'Member of the chamber']);
+    $quote = quoteSent();
+    companyDesign(['header_line' => 'New header', 'footer_line' => 'New footer']);
+    $content = $quote->versions()->sole()->content();
+    expect($content['design'])->toEqual(['header_line' => 'Family <b>firm</b>', 'footer_line' => 'Member of the chamber']);
+
+    [$html] = quoteLook($content);
+    preg_match('/<htmlpagefooter name="company">(.*?)<\/htmlpagefooter>/s', $html, $footer);
+    expect($html)->toContain('Family &lt;b&gt;firm&lt;/b&gt;')->not->toContain('<b>firm')->not->toContain('New header')->not->toContain('New footer')
+        ->and($footer[1])->toContain('Member of the chamber')->not->toContain('Family')
+        ->and(strpos($html, 'Family'))->toBeLessThan(strpos($html, '<h1'));
+});
+
+it('keeps a quote sealed before the design exactly as it looked (S-1704)', function () {
+    quoteLogo();
+    $quote = quoteSent();
+    $content = $quote->versions()->sole()->content();
+    unset($content['design']);
+    $snapshot = CanonicalJson::encode($content);
+    QuoteVersion::query()->where('quote_id', $quote->id)->toBase()->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+    companyDesign(['font' => 'serif', 'size' => 'large', 'logo_position' => 'end', 'logo_size' => 'small']);
+
+    [$html, $pdf] = quoteLook($quote->versions()->sole()->content());
+
+    expect($html)->toContain('height: 14mm; margin-bottom: 4mm')->not->toContain('htmlpagefooter')->not->toContain('IBAN')
+        ->not->toContain('font-size: 10pt')->toContain('billing@example.test | ')
+        ->and($pdf)->not->toContain('DejaVuSerif');
+});
+
+it('shows a draft in the design of today, and places the logo only where the design offers it (S-1704)', function () {
+    quoteLogo();
+    companyDesign(['logo_position' => 'end', 'size' => 'small'], 'modern');
+    $quote = quoteDraft();
+    $content = app(Quotes::class)->preview($quote, $quote->latest())['content'];
+
+    // The position belongs to the custom layout; invoices ignore it elsewhere too.
+    expect($content['design'])->toEqual(['size' => 8]);
+    [$html] = quoteLook($content);
+    expect($html)->toContain('font-size: 8pt')->toContain('height: 14mm')->toContain('<htmlpagefooter name="company">');
+
+    companyDesign(['logo_position' => 'end']);
+    [$html] = quoteLook(app(Quotes::class)->preview($quote, $quote->latest())['content']);
+    expect($html)->toContain('<div style="text-align: right"><img');
+});
+
+it('gives the order confirmation the design sealed with the accepted quote (S-1704)', function () {
+    companyDesign(['font' => 'serif']);
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    companyDesign(['font' => 'condensed']);
+    $this->post("/quotes/{$quote->id}/confirmation")->assertSessionHasNoErrors();
+
+    $content = OrderConfirmation::query()->sole()->content();
+    expect($content['design'])->toEqual(['font' => 'dejavuserif']);
+    [$html, $pdf] = quoteLook($content);
+    expect($html)->toContain('<htmlpagefooter name="company">')->and($pdf)->toContain('DejaVuSerif');
+});
+
+it('seals the own look of quotes when one is chosen, not the one of invoices (S-1704)', function () {
+    companyDesign(['font' => 'serif', 'color' => '#aa3300', 'footer_line' => 'Member of the chamber'], 'modern');
+    InvoiceDesign::query()->sole()->forceFill(['documents' => ['quotes' => ['font' => 'condensed', 'color' => '#112233', 'logo_position' => 'center']]])->save();
+    app()->forgetScopedInstances();
+    $sealed = quoteSent()->versions()->sole()->content();
+
+    expect($sealed['design'])->toEqual(['font' => 'dejavusanscondensed', 'logo_position' => 'center', 'footer_line' => 'Member of the chamber'])
+        ->and($sealed['colors']['accent'])->toBe('#112233');
+});
+
+it('words the footer of a quote as the invoice does for a company in the United States (S-1704)', function () {
+    $this->tenant->update(['country_code' => 'US']);
+    app()->forgetScopedInstances();
+
+    expect(app(DocumentBasis::class)->footerLabels('en')['invoices:document.tax_number'])->toBe('EIN');
 });

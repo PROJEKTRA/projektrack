@@ -9,6 +9,7 @@ namespace Modules\ServiceReports;
 
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\PackageReferences;
@@ -42,6 +43,8 @@ class ServiceReportsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('reports', ['service_reports', 'service_report_files'], ['projects', 'time'], fn (): int => ServiceReport::query()->whereNotNull('approved_at')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Automations::class)->add('service_reports', ReportAutomation::class);

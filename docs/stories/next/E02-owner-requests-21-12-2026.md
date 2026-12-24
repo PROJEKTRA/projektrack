@@ -28,6 +28,8 @@ Total 108 h: Must 32 h, Should 36 h, Could 40 h. If time is short, cut from the 
 
 ## S-1717 One "New invoice" button, the type is chosen in a dialog
 
+Status 23.12.2026: built (one button "New invoice" with the kinds in a dialog, with tests).
+
 Persona: the accountant or office manager who writes invoices and should not have to know on which page each kind starts.
 
 User story: As a person who writes invoices, I want one button "New invoice" on the invoices page that asks me what kind of invoice I want, so that I find every way to make one in one place.
@@ -79,6 +81,8 @@ First version (built 21.12.2026):
 - The module of service reports is a requirement of invoices and cannot be off on its own, so that entry depends on the right to read reports.
 
 ## S-1718 Invoice from an accepted quote, from the invoices window
+
+Status 23.12.2026: built (kind "From a quote" lists accepted quotes without an invoice, with tests).
 
 Persona: the accountant who works in the invoices window and does not know which quotes wait for an invoice.
 
@@ -132,6 +136,8 @@ First version (built 21.12.2026):
 - No new REST endpoint: the draft is made by the existing route of the quote.
 
 ## S-1719 A rate per contract, and role rates per client and per contract
+
+Status 23.12.2026: built (rate per contract and role rates per client and contract, screen and API, with tests).
 
 Persona: the owner or administrator who agrees other hourly prices with one client, or in one contract.
 
@@ -192,6 +198,8 @@ First version (built 21.12.2026):
 
 ## S-1720 Record the acceptance and make the invoice in one step
 
+Status 22.12.2026: built (web, API with the scopes of quotes and invoices, option in the decision dialog; tests for all five scenarios). Reviewed by finance-tax and security 22.12.2026, findings worked in: the service period is asked in the same dialog (an end without a start is refused, also on the invoice route), tests for the expired day, the discount net and an explicit period. Since 23.12.2026: the test for a prospect without tax data (a quote cannot be sent without them; where they are gone by the time of acceptance, the client and the draft are made and the draft lists what is missing and cannot be issued). Open: qa review and the legal question whether a service period that defaults to today is acceptable for fixed-price work (accountant).
+
 Persona: the sales person who gets the "yes" by phone or e-mail and wants to invoice at once.
 
 User story: As a person who sends quotes, I want to record that the client accepted and get the invoice draft in one step, so that the quote says accepted, the prospective client is a client and the invoice is ready.
@@ -244,6 +252,8 @@ Priority Should (both results are reachable today in two steps). Estimate 8 h. D
 
 ## S-1721 Rates reachable from the client and the contract; roles can be renamed and retired
 
+Status 22.12.2026: the role half is built (rename, retire, bring back; web and API with the rates scopes; a retired role is refused for people, packages and new rates and is left out of the lists; held ones, booked time and issued documents stay). Quotes refuse a retired role on a new line and keep it on a line that has it. Owner decision open: a retired role takes no new rate (as the story says), so a price change for people who still hold it needs the role brought back first. The rates in force stand on the client page and in the contract dialog, with the level and a link that opens the rate dialog prefilled (sales rates only; a person's or a work package's own rate is not part of the list, which the story asks per role only).
+
 Persona: the administrator who looks at a client and asks "what does an hour cost here?".
 
 User story: As a person who manages prices, I want to see and add rates where the client and the contract are, and to keep the list of roles tidy, so that I need not search a long rate table.
@@ -281,6 +291,8 @@ Scenario: Rename a role
 Priority Should. Estimate 12 h. Dependencies: S-1719. Modules: `Rates`, `Crm`, `Projects` (the pages take the block from `Rates` through a contract, not its tables). Edition: Community. Reviewers: `ux`, `security`, `qa`, `finance-tax` (retiring a role).
 
 ## S-1722 A retainer or maintenance contract gets its monthly invoice
+
+Status 22.12.2026: built (a recurring invoice names one contract of its client, at most one per contract; set up from the contract or from the list of contracts without one; no draft for a closed contract or a period past its end; the draft notice opens the list of drafts; a draft from time warns). The amount stays in the recurring invoice only. Rules from the finance review: nothing before the start or past the end of the contract; a closed contract still gets the periods that ended by its end date; a plan made by hand can be linked once. Open for the accountant or owner: after a closed contract is opened again the months in between are drafted (drafts only, delete those not owed); a term that starts or ends inside a month leaves that part unbilled (no half periods); a closed project with an open contract keeps being drafted. To confirm on the instance: the scheduled tasks run.
 
 Persona: the owner with clients who pay a fixed amount every month.
 
@@ -331,6 +343,8 @@ Scenario: Rights
 Priority Should. Estimate 16 h. Dependencies: none. Modules: `Invoices`, `Projects`. Edition: Community. Reviewers: `finance-tax-expert` and `qa-engineer` before it is done, `ux`, `security`.
 
 ## S-1723 A command window: one command, one proposal, a person confirms
+
+Status 23.12.2026: built (module `command_window` in `ee/modules`, page reached from the menu and the command palette, API, with Pest and Vitest tests). Still open: browser walk and Playwright, the reviews named below, and the owner's choice of release (notes in ADR-0009, PRD and roadmap are marked as proposed). The file box needs a story of its own.
 
 Persona: a user who knows what they want and not on which page it is.
 
@@ -385,6 +399,8 @@ Priority Could. Estimate 40 h for the three actions in bs, de and en; further ac
 
 
 ## S-1726 The brand has an icon of its own, apart from the logo (BL-157)
+
+Status 23.12.2026: built (own icon of the browser tab, with tests).
 
 Persona: the administrator of a company whose logo is wide.
 

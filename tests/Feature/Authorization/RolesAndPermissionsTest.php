@@ -125,9 +125,9 @@ TenantIsolation::for(Role::class, fn () => Role::factory()->create());
 TenantIsolation::for(ProjectRole::class, fn () => ProjectRole::factory()->create());
 
 describe('role templates', function () {
-    it('gives every new tenant the six global roles and three project roles', function () {
+    it('gives every new tenant the seven global roles and three project roles', function () {
         expect(Role::query()->orderBy('key')->pluck('key')->all())
-            ->toBe(['admin', 'controller', 'customer', 'employee', 'external', 'project_lead'])
+            ->toBe(['admin', 'controller', 'customer', 'employee', 'external', 'project_lead', 'tax_adviser'])
             ->and(ProjectRole::query()->orderBy('key')->pluck('key')->all())
             ->toBe(['project_lead', 'project_member', 'project_viewer']);
     });
@@ -144,7 +144,7 @@ describe('role templates', function () {
     it('installs the templates once per tenant, also when run again', function () {
         app(RoleTemplates::class)->install($this->tenant);
 
-        expect(Role::query()->count())->toBe(6);
+        expect(Role::query()->count())->toBe(7);
     });
 
     it('applies module suggestions once, when the tenant first enables the module', function () {

@@ -10,6 +10,7 @@ use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\SkippedStep;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -30,18 +31,25 @@ use Modules\Ai\Domain\Provider;
 use Modules\Automation\Domain\Rules;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankMatch;
+use Modules\Bank\Domain\BankReceipt;
+use Modules\Bank\Domain\BankRule;
 use Modules\Bank\Domain\BankTransaction;
+use Modules\Bank\Domain\CashBook;
 use Modules\Bank\Domain\Statements;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
+use Modules\Invoices\Domain\CatalogItem;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDesignVersion;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\RecurringInvoice;
 use Modules\Invoices\Domain\SalesTaxRate;
+use Modules\Invoices\Domain\Stock;
+use Modules\Invoices\Domain\TextBlock;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Plan;
@@ -49,6 +57,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\ProjectTemplate;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
@@ -188,8 +197,16 @@ function xtWorld(): array
 
     $bankAccount = app(Accounts::class)->create(['name' => 'Victim account', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $admin);
     app(Statements::class)->import($bankAccount, UploadedFile::fake()->createWithContent('victim.xml', '<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt><Id>V-1</Id><Acct><Id><IBAN>DE89370400440532013000</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">1.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-10-01</Dt></BookgDt></Ntry></Stmt></BkToCstmrStmt></Document>'), $admin);
+    $textBlock = TextBlock::query()->create(['kind' => 'closing', 'locale' => 'en', 'name' => 'Victim block', 'body' => 'Victim text', 'created_by' => $admin->id]);
+    $catalogItem = CatalogItem::query()->create(['name' => 'Victim item', 'description' => 'Victim line', 'unit' => 'piece', 'unit_price' => '10.00', 'currency' => 'EUR', 'locale' => 'en', 'rate_class' => 'standard', 'created_by' => $admin->id]);
+    // S-1741: the item keeps stock and has a movement.
+    $catalogItem->forceFill(['stock_kept' => true])->save();
+    app(Stock::class)->record($catalogItem->id, 'receipt', 10_000, null, $admin);
     $bankTransaction = BankTransaction::query()->where('account_id', $bankAccount->id)->firstOrFail();
     $bankMatch = BankMatch::query()->create(['transaction_id' => $bankTransaction->id, 'invoice_id' => $issued->id, 'payment_id' => strtolower((string) Str::ulid()), 'amount_minor' => 100, 'rank' => 'manual', 'confirmed_on' => '2026-10-02', 'confirmed_by' => $admin->id]);
+    BankRule::query()->create(['iban_hash' => str_repeat('0', 64), 'company_id' => $company->id, 'match_id' => $bankMatch->id, 'created_by' => $admin->id]);
+
+    $cash = app(CashBook::class)->enter(['day' => '2026-10-01', 'amount_minor' => 100, 'description' => 'Victim cash', 'reference' => null], $admin);
 
     return [
         // Where modules use the same word, "<module>.<parameter>".
@@ -197,9 +214,11 @@ function xtWorld(): array
         'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'item' => $package->id, 'template' => $template->id,
         'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
-        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id,
-        'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
-        'account' => $bankAccount->id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id,
+        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id, 'role' => $jobRole->id,
+        'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'quotes.note' => DeliveryNote::query()->create(['quote_id' => $quote->id, 'number' => 'DN-2026-9999', 'issued_on' => '2026-11-05', 'snapshot' => '{}', 'content_hash' => hash('sha256', '{}'), 'created_by' => $admin->id])->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
+        'block' => $textBlock->id, 'item' => $catalogItem->id, 'account' => $bankAccount->id, 'statement' => $bankTransaction->statement_id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id, 'receipt' => BankReceipt::query()->create(['transaction_id' => $bankTransaction->id, 'file_id' => StoredFile::query()->where('context', '!=', '')->firstOrFail()->id, 'added_by' => $admin->id])->id,
+        'cash' => $cash->id,
+        'invoices.version' => InvoiceDesignVersion::query()->create(['options' => ['layout' => 'modern'], 'created_by' => $admin->id])->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -248,10 +267,16 @@ function xtPayload(string $name): array
         // The same for the web and the API.
         ...$both('ai.decide', ['accepted' => true]),
         'bank.accounts.store' => ['name' => 'Taken over', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'],
-        'bank.transactions.match' => ['invoice_id' => test()->ids['invoice']],
-        'bank.matches.undo' => [],
-        'bank.transactions.ignore' => [],
-        'bank.accounts.import' => ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')],
+        ...$both('bank.transactions.match', ['invoice_id' => test()->ids['invoice']]),
+        ...$both('bank.matches.undo', []),
+        ...$both('bank.transactions.ignore', []),
+        ...$both('bank.transactions.forget', []),
+        ...$both('bank.accounts.match_clear', ['items' => [['transaction_id' => test()->ids['transaction'], 'invoice_id' => test()->ids['invoice'], 'amount_minor' => 1]]]),
+        ...$both('bank.transactions.payout', ['expense_ids' => [test()->ids['expense']]]),
+        ...$both('bank.transactions.payout_undo', []),
+        ...$both('bank.cash.correct', ['reason' => 'Taken over']),
+        ...$both('bank.receipts.add', ['receipt' => UploadedFile::fake()->image('receipt.png', 10, 10)]),
+        ...$both('bank.accounts.import', ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')]),
         ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
         ...$both('automation.switch', ['enabled' => false]),
         ...$both('automation.start', ['item' => test()->ids['issue']]),
@@ -278,16 +303,27 @@ function xtPayload(string $name): array
         'api.v1.projects.wbs.people' => ['owner_id' => null, 'assignee_ids' => []],
         'rates.end' => ['valid_to' => '2026-12-31'],
         'api.v1.rates.rules.end' => ['valid_to' => '2026-12-31'],
+        'rates.update_job_role' => ['name' => 'Renamed'],
+        'api.v1.rates.job_roles.update' => ['name' => 'Renamed'],
         'rates.end_role' => ['valid_to' => '2026-10-31'],
         'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
         'rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
         'api.v1.rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
         'absences.people.update' => ['year' => 2026, 'halves' => 1, 'carried_halves' => 0],
         'api.v1.absences.people.update' => ['year' => 2026, 'halves' => 1, 'carried_halves' => 0],
+        'quotes.deliver' => $delivery = ['quantities' => [1 => '1']],
+        'api.v1.quotes.deliver' => $delivery,
+        ...$both('invoices.catalog.movements.store', ['kind' => 'receipt', 'quantity' => '1']),
+        ...$both('invoices.text_blocks.update', ['name' => 'Taken over', 'body' => 'Taken over']),
+        'quotes.delivery_cancel' => $takeBack = ['reason' => 'Taken over'],
+        'api.v1.quotes.delivery_cancel' => $takeBack,
         'quotes.update' => $quote = ['title' => 'Taken over', 'valid_until' => '2026-12-31', 'lines' => []],
         'api.v1.quotes.update' => $quote,
+        ...$both('quotes.live_preview', ['title' => 'Taken over', 'valid_until' => '2026-12-31', 'lines' => []]),
         'quotes.decide' => $decision = ['decision' => 'accept', 'decided_on' => '2026-11-05'],
         'api.v1.quotes.decide' => $decision,
+        'quotes.accept_invoice' => $acceptInvoice = ['decided_on' => '2026-11-05', 'name' => 'Buyer'],
+        'api.v1.quotes.accept_invoice' => $acceptInvoice,
         'quotes.project' => $start = ['name' => 'Taken over', 'start_date' => '2026-12-01'],
         'api.v1.quotes.project' => $start,
         'expenses.update' => $trip = ['project_id' => test()->ids['project'], 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Taken over', 'quantity' => '1'],
@@ -299,13 +335,17 @@ function xtPayload(string $name): array
         'timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
+        ...$both('service_reports.live_preview', ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']),
         'invoices.update' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
+        'invoices.live_preview' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
+        'api.v1.invoices.live_preview' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
         'invoices.finalize' => ['seen' => str_repeat('0', 64)],
         'invoices.credit' => ['reason' => 'x', 'lines' => ['1' => '1']],
         'invoices.tax_case' => ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'A reason that is long enough'],
         'invoices.pay' => ['amount' => '1', 'paid_on' => '2026-11-05'],
         'invoices.send' => ['recipients' => ['billing@customer.test']],
         'invoices.fiscal' => ['fiscal_reference' => 'FR-TEST-0001'],
+        'invoices.draft_fiscal' => ['fiscal_reference' => 'FR-TEST-0001'],
         'api.v1.invoices.update' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
         'api.v1.invoices.finalize' => ['seen' => str_repeat('0', 64)],
         'api.v1.invoices.credit' => ['reason' => 'x', 'lines' => ['1' => '1']],
@@ -394,7 +434,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write', 'work:read', 'work:write', 'workflow:read', 'workflow:write', 'automation:read', 'automation:write', 'ai:read', 'ai:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write', 'work:read', 'work:write', 'workflow:read', 'workflow:write', 'automation:read', 'automation:write', 'ai:read', 'ai:write', 'bank:read', 'bank:write', 'core:admin'], 30)['secret']);
     // More addresses than requests a minute.
     RateLimiter::for('api', fn (): Limit => Limit::none());
     RateLimiter::for('api-ip', fn (): Limit => Limit::none());
@@ -410,6 +450,7 @@ it('answers every API address with an id of another tenant as missing and change
     }
     expect($wrong)->toBe([]);
     $this->postJson('http://other.test/api/v1/invoices/from-report', ['report_id' => $this->ids['report']])->assertNotFound();
+    $this->postJson('http://other.test/api/v1/service-reports/draft-preview', ['project_id' => $this->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertNotFound();
     $this->putJson('http://other.test/api/v1/timesheets/entries', ['work_package_id' => $this->ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable();
     $this->getJson('http://other.test/api/v1/timesheets/entries?from=2026-10-01&to=2026-10-31')->assertOk()->assertJsonCount(0, 'data');
     // The intruder has no timer; the running timer of the first tenant stays.
@@ -451,12 +492,19 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('expenses/approvals'), ['ids' => [$ids['expense']], 'decision' => 'approve'])->assertSessionHasNoErrors();
     $this->post($at('expenses'), ['project_id' => $ids['project'], 'type' => 'hotel', 'spent_on' => '2026-11-03', 'description' => 'X', 'amount' => '1'])->assertSessionHasErrors('project_id');
     $this->post($at('quotes'), ['company_id' => $ids['company'], 'title' => 'X'])->assertNotFound();
+    // S-1739: a quote of the own tenant never takes a catalogue item of another one.
+    $ownQuote = app(TenantContext::class)->run($this->other, fn (): string => app(Quotes::class)->create(Company::query()->firstOrFail()->id, 'Own', $this->intruder)->id);
+    app()->forgetScopedInstances();
+    $this->put($at("quotes/{$ownQuote}"), ['title' => 'Own', 'valid_until' => '2026-12-31', 'lines' => [['kind' => 'fixed', 'catalog_item_id' => $ids['item'], 'description' => 'X', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '1', 'rate_class' => 'standard', 'choice' => 'included']]])->assertSessionHasErrors('lines.0.catalog_item_id');
+    // An imported file names no tenant: what it adds is the own one's.
+    $this->post($at('invoices/catalog/import'), ['file' => UploadedFile::fake()->createWithContent('c.csv', "name;description;unit;unit_price;currency;locale;rate_class\nVictim item;Mine;piece;1;EUR;en;standard\n")])->assertSessionHasNoErrors();
     foreach (['project' => 'project', 'company' => 'company', 'user' => 'worker', 'job_role' => 'job_role'] as $scope => $key) {
         $this->post($at('rates'), ['scope' => $scope, 'scope_id' => $ids[$key], 'rate' => '1', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertSessionHasErrors('scope_id');
     }
     $this->post($at('rates/job-roles/assign'), ['user_id' => $ids['worker'], 'job_role_id' => $ids['job_role'], 'valid_from' => '2026-01-01'])->assertNotFound();
     $this->post($at('rates/margin/value'), ['from' => '2026-10-01', 'to' => '2026-10-31'])->assertSessionHasNoErrors();
     $this->post($at('service-reports'), $period)->assertNotFound();
+    $this->post($at('service-reports/draft-preview'), $period)->assertNotFound();
     $this->post($at('invoices'), ['company_id' => $ids['company'], 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
     $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();
@@ -479,13 +527,15 @@ it('keeps a skipped step in the tenant that skipped it', function () {
 });
 
 it('lists nothing of another tenant', function (string $path) {
+    // Read from the response, not from built assets.
+    $this->withoutVite();
     $page = (string) $this->actingAs($this->intruder)->get("http://other.test/{$path}")->assertOk()->getContent();
 
     foreach ($this->ids as $key => $id) {
         expect(str_contains($page, $id))->toBeFalse("{$path} shows {$key}");
     }
     expect($page)->not->toContain('Victim');
-})->with(['crm/companies', 'projects', 'projects/portfolio', 'timesheets?date=2026-10-05', 'timesheets/day?date=2026-10-13', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'admin/users', 'dashboard', 'absences?year=2026', 'absences/team?month=2026-12', 'absences/approvals', 'absences/manage?year=2026', 'quotes', 'expenses?month=2026-11', 'expenses/approvals?month=2026-11', 'expenses/rates']);
+})->with(['crm/companies', 'projects', 'projects/portfolio', 'timesheets?date=2026-10-05', 'timesheets/day?date=2026-10-13', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/job-roles', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'invoices/catalog', 'invoices/catalog/export', 'admin/users', 'dashboard', 'absences?year=2026', 'absences/team?month=2026-12', 'absences/approvals', 'absences/manage?year=2026', 'quotes', 'expenses?month=2026-11', 'expenses/approvals?month=2026-11', 'expenses/rates']);
 
 it('refuses every module route a role does not hold and changes nothing', function (?string $role, array $allowed) {
     $user = $role === null ? User::factory()->withTwoFactor()->create(['locale' => 'en']) : xtUser($role);
@@ -517,7 +567,7 @@ it('refuses every module route a role does not hold and changes nothing', functi
 })->with([
     'no role' => [null, ['expenses.receipt', 'projects.index', 'projects.portfolio']],
     // An absence one may not decide on is answered as missing.
-    'employee' => ['employee', ['absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
-    'external' => ['external', ['expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
-    'project lead of no project' => ['project_lead', ['absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.discard', 'quotes.pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
+    'employee' => ['employee', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'external' => ['external', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'project lead of no project' => ['project_lead', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.live_preview', 'quotes.discard', 'quotes.pdf', 'quotes.confirm', 'quotes.deliver', 'quotes.delivery_pdf', 'quotes.delivery_cancel', 'quotes.confirmation_pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
 ]);

@@ -32,11 +32,12 @@ describe('rate tabs', () => {
         expect(shown('rates.manage', 'rates.view_cost')).toEqual([]);
         expect(shown('rates.manage', 'rates.view_sales')).toEqual([
             'tab-rates',
+            'tab-roles',
             'tab-surcharges',
         ]);
         expect(
             shown('rates.manage', 'rates.view_cost', 'rates.view_sales'),
-        ).toEqual(['tab-rates', 'tab-surcharges', 'tab-margin']);
+        ).toEqual(['tab-rates', 'tab-roles', 'tab-surcharges', 'tab-margin']);
         // One view alone needs no row of tabs.
         expect(shown('rates.view_cost', 'rates.view_sales')).toEqual([]);
     });

@@ -20,6 +20,9 @@ interface ProjectDirectory
     /** Whether the user may book on this work package on that day. */
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool;
 
+    /** @return list<string> the work roles a package is assigned to; empty means it is open to everybody who may book (S-1710) */
+    public function packageRoles(string $workPackageId): array;
+
     /**
      * Any work package, open or not, for display.
      *
@@ -45,6 +48,15 @@ interface ProjectDirectory
 
     /** @return array{id: string, number: string, project_id: string, budget_minutes: int|null}|null */
     public function contract(string $id): ?array;
+
+    /**
+     * Retainer and maintenance contracts, for their monthly invoice (S-1722): with ids those contracts
+     * whatever their status, without them every active one, by number.
+     *
+     * @param  list<string>|null  $ids
+     * @return array<string, array{id: string, number: string, company_id: string, active: bool, start_date: string|null, end_date: string|null}> by id
+     */
+    public function retainers(?array $ids = null): array;
 
     /**
      * What a service report of a project can be made for (S-0953): its work packages

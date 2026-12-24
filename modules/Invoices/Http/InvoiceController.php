@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Http;
 
 use App\Audit\AuditLog;
+use App\Auth\Confirmation;
 use App\Authorization\Permissions;
 use App\Documents\Numbers;
 use App\Domain\Tax\TaxCase;
@@ -30,6 +31,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +42,8 @@ use Inertia\Response;
 use LogicException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\BillableQuotes;
+use Modules\Invoices\Domain\CatalogItem;
+use Modules\Invoices\Domain\ContractPlans;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
@@ -53,6 +57,7 @@ use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
+use Modules\Invoices\Domain\TextBlock;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -150,13 +155,19 @@ class InvoiceController extends Controller
         return Inertia::render('Invoices::Invoices', [
             'invoices' => ['data' => array_map(fn (Invoice $i): array => [...self::row($i, $today), 'company' => $names[$i->company_id] ?? ''], $page->items()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'open' => $open,
+            'counts' => InvoiceFilter::counts($filters, $companies, now($tenant->current()->timezone)->toDateString()),
             'filters' => (object) $filters,
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
-            'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()),
+            // Only the dialog of a new invoice uses them: who may not create gets no list of projects.
+            'projects' => $user->can('invoices.create') ? array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()) : [],
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
             'canCreate' => $user->can('invoices.create'),
+            // The quick action of the dashboard opens the dialog at once (S-1742).
+            'newDialog' => $request->boolean('new') && $user->can('invoices.create'),
             'canDesign' => $this->currentUser($request)->can('core.settings.manage'),
+            // Whether a row offers to send its invoice (S-1742).
+            'canSend' => $user->can('invoices.finalize'),
             // What else the dialog of a new invoice offers (S-1717, S-1718).
             'reportsUrl' => $user->can('invoices.create') && in_array('service_reports.view', $permissions->anywhere($user), true) ? route('service_reports.index', absolute: false) : null,
             'fromQuotes' => $quotes->offered($user),
@@ -186,10 +197,17 @@ class InvoiceController extends Controller
         }
 
         return Inertia::render('Invoices::Invoice', [
+            'catalog' => $i->isDraft() && $request->user()?->can('invoices.create') ? CatalogItem::forDraft((string) $i->locale, $i->currency) : [],
+            'textLocale' => (string) $i->locale,
+            'textBlocks' => $i->isDraft() && $request->user()?->can('invoices.create') ? TextBlock::forDraft((string) $i->locale) : [],
+            // The list asked for the mail dialog of an issued document (S-1742).
+            'sendDialog' => $request->boolean('send') && ! $i->isDraft() && $user->can('invoices.finalize'),
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
+                'payment_days' => $i->isDraft() ? $i->payment_days : null,
+                'client_payment_days' => $i->isDraft() ? ($companies->billing($i->company_id, $i->service_to->toDateString())['payment_days'] ?? 0) : null,
                 'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
                 'internal_note' => $i->internal_note,
                 'discount_ppm' => $i->isDraft() ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
@@ -204,7 +222,11 @@ class InvoiceController extends Controller
                 'credits' => $i->credits_id === null ? null : Invoice::query()->findOrFail($i->credits_id)->only(['id', 'number']),
                 'override_case' => $i->override_case,
                 'seen' => $preview['seen'] ?? null,
-                'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
+                'warnings' => [
+                    ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
+                    // Time of a contract that is also billed by a recurring invoice (S-1722).
+                    ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
+                ],
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 'recurring' => $i->recurring_invoice_id !== null,
                 'currency_fixed' => $fixed,
@@ -222,11 +244,11 @@ class InvoiceController extends Controller
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
-            'confirmed' => self::confirmed($request),
+            'confirmed' => self::confirmed($request, $i->id),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
             'country' => $tenant->current()->country_code,
-            'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record')],
+            'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
     }
 
@@ -284,21 +306,27 @@ class InvoiceController extends Controller
 
     public function update(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
+        self::saveEditor($request, Invoice::query()->findOrFail($invoice), $invoices, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** All that the editor of a draft holds: saved by "Save", and by the preview, which takes it back. */
+    public static function saveEditor(Request $request, Invoice $model, Invoices $invoices, User $actor): void
+    {
         [$from, $to, $lines] = self::content($request);
         $texts = self::textsInput($request);
         $discount = $request->has('discount') ? self::discountInput($request) : null;
         $values = $request->has('values') ? self::fieldsInput($request) : null;
-        $model = Invoice::query()->findOrFail($invoice);
         $references = self::referencesInput($request);
-        $actor = $this->currentUser($request);
         // The number of the fiscal receipt is for who may issue, as on its own route.
         $fiscal = null;
         if ($request->has('fiscal_reference')) {
             abort_unless($actor->can('invoices.finalize'), 403);
             $request->validate(['fiscal_reference' => ['nullable', 'string', 'max:120']]);
             $fiscal = $request->string('fiscal_reference')->toString();
-            // A change asks for the password again, as the route of its own does.
-            if ($fiscal !== (string) $model->fiscal_reference && ! self::confirmed($request)) {
+            // An issued document asks again, as the route of its own does; a draft does not (S-1712).
+            if (! $model->isDraft() && $fiscal !== (string) $model->fiscal_reference && ! self::confirmed($request, $model->id)) {
                 throw ValidationException::withMessages(['fiscal_reference' => __('invoices:errors.fiscal_confirm')]);
             }
         }
@@ -326,14 +354,12 @@ class InvoiceController extends Controller
                 throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
             }
         }, 3);
-
-        return to_route('invoices.show', $invoice);
     }
 
-    /** Whether the password was confirmed within the timeout of the RequirePassword step. */
-    private static function confirmed(Request $request): bool
+    /** Whether a confirmation given for this invoice is waiting: issuing and cancelling ask each time (S-1712). */
+    private static function confirmed(Request $request, string $invoice): bool
     {
-        return (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout');
+        return $request->hasSession() && app(Confirmation::class)->isFresh($request->session(), "invoices:{$invoice}");
     }
 
     public function discard(Request $request, string $invoice, Invoices $invoices): RedirectResponse
@@ -343,7 +369,7 @@ class InvoiceController extends Controller
         return to_route('invoices.index');
     }
 
-    /** Asks for the password (route) and comes back to the invoice. */
+    /** Asks who it is (route) and comes back to the invoice. */
     public function confirm(string $invoice): RedirectResponse
     {
         return to_route('invoices.show', Invoice::query()->findOrFail($invoice)->id);
@@ -539,12 +565,12 @@ class InvoiceController extends Controller
     /**
      * Only what is sent: a value that is left out stays as the draft has it, sent empty it is taken off.
      *
-     * @return array{po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}
+     * @return array{payment_days?: int|null, po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}
      */
     public static function referencesInput(Request $request): array
     {
         $request->validate([
-            'bank_charges' => ['nullable', 'string', Rule::in(['payer', 'shared', 'payee'])], 'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
+            'payment_days' => ['nullable', 'integer', 'between:0,365'], 'bank_charges' => ['nullable', 'string', Rule::in(['payer', 'shared', 'payee'])], 'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
             'ship_to.line1' => ['required_with:ship_to', 'string', 'max:191'], 'ship_to.line2' => ['nullable', 'string', 'max:191'], 'ship_to.postal_code' => ['nullable', 'string', 'max:20'],
             'ship_to.city' => ['required_with:ship_to', 'string', 'max:120'], 'ship_to.region' => ['nullable', 'string', 'max:120'], 'ship_to.country_code' => ['required_with:ship_to', 'string', Rule::in(Countries::CODES)],
         ]);
@@ -552,6 +578,9 @@ class InvoiceController extends Controller
         $changes = $request->has('po_number') ? ['po_number' => $text('po_number')] : [];
         if ($request->has('bank_charges')) {
             $changes['bank_charges'] = $text('bank_charges');
+        }
+        if ($request->has('payment_days')) {
+            $changes['payment_days'] = $request->filled('payment_days') ? $request->integer('payment_days') : null;
         }
         if ($request->has('ship_to')) {
             $changes['ship_to'] = $request->input('ship_to') === null ? null : [
@@ -723,6 +752,16 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
+    /** The number on a draft, without the password that the route of an issued document asks for (S-1712). */
+    public function draftFiscal(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $found = Invoice::query()->findOrFail($invoice);
+        [$reference] = self::fiscalInput($request);
+        $invoices->setFiscalReference($found, $reference, null, $this->currentUser($request), draftOnly: true);
+
+        return to_route('invoices.show', $invoice);
+    }
+
     /** @return array{0: string, 1: string|null} the fiscal reference and a reason */
     public static function fiscalInput(Request $request): array
     {
@@ -737,11 +776,24 @@ class InvoiceController extends Controller
     public function sample(Request $request, InvoicePdf $pdf): HttpResponse
     {
         // The design screen previews choices not saved yet; only known values are used.
-        $preview = $this->currentUser($request)->can('core.settings.manage') ? $request->query() : [];
+        $preview = $this->currentUser($request)->can('core.settings.manage') ? $request->all() : [];
 
         return response($pdf->sample(app()->getLocale(), $preview), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="sample.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /** The sample with choices not saved yet, posted by the design page while they change (S-1704). */
+    public function liveSample(Request $request, InvoicePdf $pdf): HttpResponse
+    {
+        // One at a time for a person, together with the preview of a draft.
+        $one = Cache::lock("invoice-preview:{$this->currentUser($request)->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            return $this->sample($request, $pdf);
+        } finally {
+            $one->release();
+        }
     }
 
     public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
@@ -778,10 +830,49 @@ class InvoiceController extends Controller
         } catch (ValidationException $e) {
             abort(422, $e->getMessage());
         }
+
+        return self::markedPdf($i, $content, $pdf);
+    }
+
+    /** The draft as the editor has it, as it would print: nothing of it is saved (S-1703). */
+    public function livePreview(Request $request, string $invoice, Invoices $invoices, InvoicePdf $pdf): HttpResponse
+    {
+        return self::liveFile($request, Invoice::query()->findOrFail($invoice), $this->currentUser($request), $invoices, $pdf);
+    }
+
+    /** Shared by the web route and the API. */
+    public static function liveFile(Request $request, Invoice $i, User $user, Invoices $invoices, InvoicePdf $pdf): HttpResponse
+    {
+        abort_unless($i->isDraft() && $i->kind === 'invoice', 404);
+        // One at a time for a person, so typing in large drafts cannot take all the workers.
+        $one = Cache::lock("invoice-preview:{$user->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            // Saved as "Save" would, read, and always taken back: nothing is stored or recorded,
+            // and whatever waits for the commit never happens.
+            $content = app(AuditLog::class)->rehearse(function () use ($request, $i, $invoices, $user): array {
+                self::saveEditor($request, $i, $invoices, $user);
+
+                return $invoices->draftContent($i);
+            });
+
+            // Rendered after the rollback, so no row stays locked for as long as that takes.
+            return self::markedPdf($i, $content, $pdf);
+        } finally {
+            $one->release();
+        }
+    }
+
+    /** @param array<array-key, mixed> $content */
+    private static function markedPdf(Invoice $i, array $content, InvoicePdf $pdf): HttpResponse
+    {
         // The number of a draft is the word "Draft", which is also the mark across the page.
         $mark = is_string($content['number'] ?? null) ? $content['number'] : 'Draft';
+        // In the language of the content, as the issued document will be; only on a copy.
+        $shown = clone $i;
+        $shown->setAttribute('locale', is_string($content['locale'] ?? null) ? $content['locale'] : $i->locale);
 
-        return response($pdf->render($i, $content, $mark), 200, [
+        return response($pdf->render($shown, $content, $mark), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="draft.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
     }

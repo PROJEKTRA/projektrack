@@ -8,10 +8,14 @@
 namespace Modules\Rates;
 
 use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Users\UserLinks;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientRates;
+use Modules\Projects\Contracts\ContractRates;
+use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\PackageReferences;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Rates\Contracts\CurrencyRates;
@@ -25,6 +29,7 @@ use Modules\Rates\Domain\PackageValues;
 use Modules\Rates\Domain\ProjectRoles;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\RatesInForce;
 use Modules\Rates\Domain\StoredValues;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\RatesSetByHand;
@@ -41,6 +46,9 @@ class RatesServiceProvider extends ServiceProvider
         $this->app->bind(TimeValues::class, StoredValues::class);
         $this->app->bind(RatesSetByHand::class, EntryRatesByHand::class);
         $this->app->bind(BookingRoles::class, ProjectRoles::class);
+        $this->app->bind(JobRoleCatalog::class, ProjectRoles::class);
+        $this->app->bind(ClientRates::class, RatesInForce::class);
+        $this->app->bind(ContractRates::class, RatesInForce::class);
         $this->app->bind(WorkValues::class, PackageValues::class);
         $this->app->bind(CurrencyRates::class, ExchangeRates::class);
         $this->app->bind(RoleRates::class, AgreedRates::class);
@@ -49,6 +57,9 @@ class RatesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // What a data reset counts and keeps of this module (S-1743).
+        $this->app->make(DataAreas::class)->add('rates', ['rate_rules', 'exchange_rates', 'job_roles', 'user_job_roles', 'surcharge_rules', 'project_job_roles']);
+        $this->app->make(DataAreas::class)->add('time', ['time_entry_valuations', 'entry_rates']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Dashboard::class)->step('rates', 'rates:dashboard.step', fn (): string => route('rates.index', absolute: false), fn (): bool => RateRule::query()->exists());
