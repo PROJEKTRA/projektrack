@@ -12,6 +12,10 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
+Many customers at once: under **Customers** choose **Import CSV**. The file is UTF-8, at most 2 MB, 500 rows and 60 columns, with headings in the first row. **Check the file** shows the new, existing and faulty rows with the reason; nothing is saved yet. Under **Columns** choose which column holds what; name, street and city are needed. **Import new customers** then creates the new ones only. A customer with the same name or VAT ID is never changed, not even an archived one. For a longer list, split the file. The customers are saved 50 at a time: if the import stops, the message says how many were created; send the same file again and it goes on from there.
+
+Compare **Rows read** with your list. A file with a quote (") that is not closed is refused, with the line where it opens. What the file leaves out starts with the values of a new customer: your country, your currency, your payment term. If the file has a column for the country, every row needs one. A business abroad is recognised by its VAT ID; without one the row is faulty until the column **Tax status** says what the customer is. The check shows how many new customers have which tax status. These columns take the codes: country as two letters (BA, DE), tax status `domestic`, `eu_business`, `non_eu_business`, `private`, `exempt` or `public_sector`, kind `customer`, `prospect`, `partner` or `supplier`, invoice format `pdf`, `zugferd`, `xrechnung_cii` or `xrechnung_ubl`. Without the column **Tax status** a private person in your own country is entered as domestic. An imported contact receives invoices; an email without a person is kept under the name of the customer.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
 
@@ -30,7 +34,7 @@ Work roles: open **Work roles** (in the menu next to **Hourly rates**, or the ta
 
 Choose **Rename** to change a name, or **Retire** to stop using a role. A retired role cannot be given to a person or package or used for a new rate; time already booked, rates and issued invoices keep it. **Bring back** makes it available again.
 
-**Delete** works only for a role without history: no rate, no time or timer, no quote line, and no approved time of a person while they held it. Its assignments to people, projects and work packages are removed with it, after you confirm the list. A work package without another role is then open to everybody on the project. A role with history says where it is named; retire it instead.
+**Delete** works only for a role without history: no rate, no time or timer, no recurring booking, no quote line, and no approved time of a person while they held it. Its assignments to people, projects and work packages are removed with it, after you confirm the list. A work package without another role is then open to everybody on the project. A role with history says where it is named; retire it instead.
 
 Rates at a client and a contract: the client page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
 
@@ -54,14 +58,20 @@ If the module **Customer sign-off** is on, the menu shows **Customer sign-off** 
 <!-- help: EinvoiceInbound::IncomingInvoices EinvoiceInbound::IncomingInvoice EinvoiceInbound::Mailbox -->
 ## Incoming invoices
 
-If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices**. It reads XRechnung as XML and ZUGFeRD or Factur-X as PDF. A PDF without invoice data is refused.
+If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices**. It reads XRechnung as XML and ZUGFeRD or Factur-X as PDF. A PDF without invoice data is refused there: enter that invoice by hand.
 
 1. Choose the file and **Upload**, or let your suppliers send it to your mailbox for e-invoices.
 2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
 3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
 4. Not yours? Choose **Reject** and give a reason. The file is kept, and you can still confirm costs later if it was a mistake.
 
-The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country.
+The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country. Sales tax of the United States is always part of the cost.
+
+An invoice on paper or in a plain PDF: choose **Enter by hand**, fill in supplier, number, date, due date, currency, total without tax, tax (0 when there is none) and total with tax, and add the PDF or a photo if you have it. Total without tax plus tax must be the total with tax, else nothing is saved. When the supplier has an invoice with that number already, you are warned and nothing is saved until you press **Save anyway**; for the result it still counts as one cost. **Country of the supplier** decides, with your tax status, whether the tax is a cost: leave it as in the customer list, or choose another country for a foreign supplier who is not in the list. The invoice is marked **By hand** and then works like a received one. It cannot be changed: reject a wrong entry and enter it again. A credit note cannot be entered by hand.
+
+An invoice shows **Payment open** or **Paid** with the day. A payment confirmed on the bank account page makes it paid (see **Bank accounts and statements**). For a bill paid in cash, by card, from another account or long ago choose **Mark as paid** on the invoice, or tick several in the list first (**Only open invoices** shows what is left, the box in the heading ticks all of it). Enter the **Day of the payment** and a **Note** if you like: the whole open amount counts as paid, for all chosen invoices or for none. No money is moved and the result does not change. **Take the payment back** on the invoice opens it again; a payment the bank made is taken back on the bank account page. A paid invoice cannot be rejected until its payment is taken back.
+
+One bill counts once in the result: the same supplier, the same number (capital letters and spaces do not matter), the same kind and the same year of issue. A credit note, or a bill of another year with that number, counts on its own.
 
 An administrator sets up the mailbox under **Mailbox for e-invoices**: mail server, user name and password of a mailbox used only for invoices. New mails are read every 15 minutes. Anybody can write to this address: compare the bank account before you pay.
 
@@ -235,6 +245,8 @@ When two or more proposals are **Clear**, **Confirm several** shows them as a li
 Paying back expenses: each person saves the account for paying back (Expenses, **Account for paying back**; the password is asked, the IBAN is stored encrypted and shown only with its last four characters). On the bank account page the panel **Transfer file for expenses** lists the people with approved expenses that are not paid back yet. Choose them and the day and make the file: a SEPA transfer file for an EUR account (only for accounts in the SEPA area), a plain list for another currency. Nothing is sent and nothing is marked as paid: the expenses stay open until the payment shows in the statement, so do not make a second file for the same people. A person whose open expenses are already in an earlier file is marked with its day, and a warning shows when you choose them; the file can still be made. An account changed in the last 7 days is marked: check it with the person before you pay.
 
 Expenses paid from the account: for money that went out, the page proposes the approved expenses of one person that it pays back: everything open, what was open when the transfer file was made, or one expense of exactly that amount. The sum must agree to the cent and be in the currency of the account. **Clear** means the money went to the account the person saved; **Name and amount agree** and **Only the amount agrees** need a check. Nothing is marked until you press **Mark as paid back**; the expenses then carry the booking day of the bank. **Take back** opens them again, and both stay in the history. You need the right to match payments and the right to approve expenses for the whole company; your own expenses are never proposed to you. If your bank books several transfers as one total, mark those expenses as paid back under **Approvals** instead.
+
+Supplier invoices paid from the account (needs **Incoming e-invoices**): when an outgoing payment names the number of an unpaid supplier invoice and is exactly its open amount in the currency of the account, the page proposes that invoice. The amount alone proposes nothing, and where two invoices fit, none is proposed. **Mark as paid** sets the invoice to paid on the booking day of the bank; **Take back** opens it again, and both records stay. You need the right to match payments and the right to assign incoming invoices. Part payments, one payment for several invoices and payments in another currency are not matched yet.
 
 The original file of a statement can be downloaded from the list of statements (**Original file**); the password is asked and the download is noted in the log.
 

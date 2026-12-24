@@ -659,6 +659,7 @@
     "catalog.import.done": "Importierte Einträge: {count}",
     "catalog.import.error.not_csv": "Das ist keine CSV-Datei.",
     "catalog.import.error.encoding": "Die Datei ist nicht in UTF-8. Speichern Sie sie als CSV mit UTF-8-Kodierung.",
+    "catalog.import.error.quote": "Das Anführungszeichen, das in Zeile {line} öffnet, ist nicht geschlossen. Berichtigen Sie es dort; sonst gingen die Zeilen danach verloren.",
     "catalog.import.error.columns": "Die erste Zeile muss genau diese Spalten nennen: {columns}.",
     "catalog.import.error.too_many": "Die Datei hat mehr als {max} Zeilen.",
     "catalog.import.error.empty": "Die Datei hat keine Zeilen.",

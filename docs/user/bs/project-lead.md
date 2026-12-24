@@ -61,7 +61,7 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 4. Poruka vam kaže ako unosi iz perioda nisu odobreni. Odobrite ih i napravite novi izvještaj.
 5. Preuzmite ga kao **PDF**, **XLSX** ili **CSV**.
 
-Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
+Izvještaj se ne mijenja. Nosi pravni naziv vaše firme iz postavki faktura, a ako nije upisan, naziv unesen pri uspostavi Projektracka. Opcija **S iznosima** je za kontrolera.
 
 Kad dvije radne uloge istog radnog paketa imaju istu cijenu, odobreni servisni izvještaj i faktura iz upisanog vremena mogu se razlikovati za jedan cent: izvještaj zaokružuje jednom za svaki radni paket i cijenu, faktura jednom za svaku radnu ulogu. Stranica projekta tada taj cent drži kao nefakturisan. To je prihvaćeno zaokruživanje, a ne greška.
 
@@ -89,7 +89,7 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
 1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov. Za nekoga ko još nije klijent izaberite **Novi primalac** i unesite ime, e-mail i adresu. Ako ne bude narudžbe, podaci se brišu poslije roka postavljenog za modul **Klijenti**; obavijest stiže 30 dana ranije.
-2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne sprema. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu, i to cijenu dogovorenu s klijentom ako postoji, inače opću. Stavke koje su već u ponudi zadržavaju svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne sprema. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
 4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
 

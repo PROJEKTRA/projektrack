@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Support\CsvQuotes;
 use App\Support\TextTable;
 use Illuminate\Validation\ValidationException;
 
@@ -44,7 +45,7 @@ final class CatalogCsv
      */
     public static function read(string $content): array
     {
-        $refuse = fn (string $why, ?string $columns = null, int $max = 0) => throw ValidationException::withMessages(['file' => __("invoices:catalog.import.error.{$why}", ['columns' => $columns, 'max' => $max])]);
+        $refuse = fn (string $why, ?string $columns = null, int $number = 0) => throw ValidationException::withMessages(['file' => __("invoices:catalog.import.error.{$why}", ['columns' => $columns, 'max' => $number, 'line' => $number])]);
         if (str_contains($content, "\0")) {
             $refuse('not_csv');
         }
@@ -62,6 +63,10 @@ final class CatalogCsv
         // A small file of separators alone would take millions of cells and the memory with them.
         if (substr_count($content, $delimiter) > 20 * self::MAX_ROWS) {
             $refuse('not_csv');
+        }
+        $line = CsvQuotes::open($content, $delimiter);
+        if ($line !== null) {
+            $refuse('quote', number: $line);
         }
         $stream = fopen('php://temp', 'r+') ?: $refuse('not_csv');
         fwrite($stream, $content);
@@ -87,7 +92,7 @@ final class CatalogCsv
             }
             if (count($rows) === self::MAX_ROWS) {
                 fclose($stream);
-                $refuse('too_many', max: self::MAX_ROWS);
+                $refuse('too_many', number: self::MAX_ROWS);
             }
             $rows[$number] = implode('', array_slice($cells, count($head))) !== '' ? null
                 : array_combine($head, array_slice(array_pad($cells, count($head), ''), 0, count($head)));

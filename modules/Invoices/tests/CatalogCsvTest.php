@@ -171,6 +171,15 @@ it('refuses a file of nothing but separators before it is taken apart', function
         ->assertSessionHasErrors(['file' => __('invoices:catalog.import.error.not_csv')]);
 });
 
+it('refuses a file with a quote that is not closed and names the line', function (int $line, string ...$lines) {
+    $this->post('/invoices/catalog/import', ['file' => ccFile(CC_HEAD, ...$lines)])
+        ->assertSessionHasErrors(['file' => __('invoices:catalog.import.error.quote', ['line' => $line])]);
+    expect(CatalogItem::query()->count())->toBe(0);
+})->with([
+    'to the end of the file' => [3, 'A;x;day;1;EUR;en;standard', '"B;x;day;1;EUR;en;standard', 'C;x;day;1;EUR;en;standard'],
+    'to the next quote' => [2, '"A;x;day;1;EUR;en;standard', '"B";x;day;1;EUR;en;standard'],
+]);
+
 it('keeps the catalogue at the size the page can show', function () {
     $admin = ccUser('admin');
     ccItem();
