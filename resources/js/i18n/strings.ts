@@ -6,6 +6,7 @@ import { IntlMessageFormat } from 'intl-messageformat';
 import type { PrimitiveType } from 'intl-messageformat';
 import { computed, shallowRef } from 'vue';
 import type { ComputedRef } from 'vue';
+import { numberLocale } from './formats';
 
 /**
  * Client side of the string system (S-0916, ADR-0005 section 3).
@@ -140,7 +141,9 @@ function formatter(
 
     try {
         // Pseudo-locales (xx, xx-rtl) use the plural rules of en, like the server.
-        const formatLocale = locale.startsWith('xx') ? 'en' : locale;
+        const formatLocale = locale.startsWith('xx')
+            ? 'en'
+            : numberLocale(locale);
         const created = new IntlMessageFormat(
             message,
             formatLocale,

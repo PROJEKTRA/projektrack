@@ -18,6 +18,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- In Bosnian, Chrome and Edge wrote amounts and numbers the English way (BAM 1,117.50). They are now written as in documents: 1.117,50 BAM.
 - A search, the help, the texts of a page or an export of the audit log that is answered late no longer signs a person out who confirmed their identity meanwhile (BL-168).
 - Service reports: header and signature show the legal name of the company from the invoice settings, as the foot does. Approved reports stay as they were (S-1752).
 - Incoming invoices (Business): the result of the period counts a credit note, and a bill of another year, that has the number of another invoice of the supplier; it counted only the first of them. A bill whose number is written another way counts once. Sales tax of the United States is part of the cost of invoices received from now on.
