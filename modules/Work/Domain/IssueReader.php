@@ -358,7 +358,7 @@ final class IssueReader
         };
 
         return array_values($events->map(function (IssueEvent $e) use ($people, $word): array {
-            $line = ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? ''];
+            $line = ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule];
             if (str_starts_with($e->field, 'field:')) {
                 $field = $this->fields->find(substr($e->field, 6));
                 $text = fn (?string $value): ?string => $value === null || $field === null ? null : $this->fields->text($field, $value);

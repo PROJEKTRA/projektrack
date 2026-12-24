@@ -25,14 +25,21 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\Rules;
+use Modules\Automation\Domain\RulesInTemplate;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Contracts\TemplateTools;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Work\Domain\CustomField;
+use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Sprint;
 
 /*
  * PRD-AUTO-01, PRD-AUTO-03, PRD-AUTO-06, PRD-AUTO-07: rules, their runs and their safety.
@@ -275,4 +282,80 @@ it('counts the most rules for each project and for the company by itself (S-1758
     app(Rules::class)->save(null, 'Everywhere', null, $content, null, $this->admin);
     app(Rules::class)->save(null, 'Elsewhere', $this->other->id, $content, null, $this->admin);
     expect(Rule::query()->count())->toBe(202);
+});
+
+/** @param array<string, mixed> $more */
+function autoField(string $name, string $kind, array $more = []): CustomField
+{
+    return app(Fields::class)->save(null, ['name' => $name, 'kind' => $kind, 'required' => false, 'active' => true, 'options' => array_map(fn (string $o): array => ['id' => null, 'name' => $o, 'active' => true], $more['options'] ?? []), 'project_ids' => $more['project_ids'] ?? null, 'type_ids' => null], test()->admin);
+}
+
+it('sets the other fields of a task and its own fields at once, and the history names the rule (S-1761)', function () {
+    $this->travelTo('2026-12-25 09:00:00');
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true], null);
+    $sprint = Sprint::query()->create(['project_id' => $this->project->id, 'name' => 'Sprint 1', 'state' => 'active']);
+    $origin = autoField('Origin', 'select', ['options' => ['Customer', 'Team']]);
+    [$cost, $areas, $check, $tester, $order] = [autoField('Cost', 'number'), autoField('Areas', 'multi_select', ['options' => ['Shop', 'App']]), autoField('Check on', 'date'), autoField('Tester', 'user'), autoField('Order', 'text')];
+    $rule = autoRule($this->lead, 'work.created', [['do' => 'work.edit', 'settings' => [
+        'estimate' => '1,5', 'points' => '3', 'start_in' => '1', 'due_in' => '3', 'work_package' => $package->id, 'sprint' => 'active', 'reporter' => $this->member->id,
+        "field:{$origin->id}" => $origin->options[0]['id'], "field:{$cost->id}" => '12,50', "field:{$areas->id}" => [$areas->options[1]['id']], "field:{$check->id}" => '7', "field:{$tester->id}" => $this->member->id, "field:{$order->id}" => 'For {{task.key}}',
+    ]]], ['project_id' => $this->project->id]);
+    $issue = autoIssue('Broken');
+    autoWork();
+    app()->forgetScopedInstances();
+
+    $issue->refresh();
+    expect($issue->estimate_minutes)->toBe(90)->and((string) $issue->points)->toStartWith('3')->and($issue->start_date?->toDateString())->toBe('2026-12-26')->and($issue->due_date?->toDateString())->toBe('2026-12-28')
+        ->and($issue->work_package_id)->toBe($package->id)->and($issue->sprint_id)->toBe($sprint->id)->and($issue->reporter_id)->toBe($this->member->id)
+        ->and(array_column(app(Fields::class)->shown($issue), 'text', 'name'))->toBe(['Origin' => 'Customer', 'Cost' => '12.5', 'Areas' => 'App', 'Check on' => '2027-01-01', 'Tester' => 'Mo', 'Order' => 'For '.app(IssueReader::class)->key($issue)])
+        ->and(Run::query()->sole()->log[0]['what'])->toContain('Origin: Customer')->toContain('Sprint 1');
+    $this->actingAs($this->lead)->get("/tasks/{$issue->id}")->assertInertia(function (AssertableInertia $p) use ($rule): void {
+        $history = collect($p->toArray()['props']['issue']['history'])->keyBy(fn (array $h): string => $h['name'] ?? $h['field']);
+        expect($history['Origin']['rule'])->toBe($rule->name)->and($history['sprint']['rule'])->toBe($rule->name)->and($history['created']['rule'])->toBeNull();
+    });
+});
+
+it('empties fields, and sets one that is also asked to be emptied (S-1761)', function () {
+    $this->travelTo('2026-12-25 09:00:00');
+    $note = autoField('Note', 'text');
+    $sprint = Sprint::query()->create(['project_id' => $this->project->id, 'name' => 'Sprint 1', 'state' => 'active']);
+    $issue = app(Issues::class)->create($this->project->id, ['title' => 'Later', 'issue_type_id' => array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id, 'start_date' => '2026-12-20', 'due_date' => '2026-12-24', 'estimate_minutes' => 60, 'points' => '2', 'sprint_id' => $sprint->id], [], $this->admin, [$note->id => 'old']);
+    autoRule($this->lead, 'work.commented', [['do' => 'work.edit', 'settings' => ['clear' => ['start_date', 'due_date', 'estimate', 'points', 'sprint', "field:{$note->id}"], 'due_in' => '2']]], ['project_id' => $this->project->id]);
+    app(Issues::class)->comment($issue, 'Later', $this->admin);
+    autoWork();
+    app()->forgetScopedInstances();
+    $issue->refresh();
+    expect([$issue->start_date, $issue->estimate_minutes, $issue->points, $issue->sprint_id])->toBe([null, null, null, null])->and($issue->due_date?->toDateString())->toBe('2026-12-27')
+        ->and(array_column(app(Fields::class)->shown($issue), 'text', 'name')['Note'])->toBe('');
+});
+
+it('leaves out what the project does not use, says so, and changes nothing when something does not fit (S-1761)', function () {
+    $elsewhere = autoProject('P-00077', 'Elsewhere');
+    $field = autoField('Origin', 'text', ['project_ids' => [$elsewhere->id]]);
+    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'high', "field:{$field->id}" => 'Customer', 'sprint' => 'active']]]);
+    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'estimate' => '-1']]]);
+    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ["field:{$field->id}" => 'Customer']]]);
+    $issue = autoIssue('Here');
+    autoWork();
+    $runs = Run::query()->orderBy('automation_rule_id')->get();
+    expect($issue->refresh()->priority)->toBe('high')->and($runs->pluck('status')->all())->toBe(['done', 'failed', 'failed'])
+        ->and($runs[0]->log[0]['what'])->toContain('Origin')->toContain('Sprint');
+    // Only what the project asks for is offered to a rule of the project.
+    app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true], null);
+    $keys = fn (?string $project): array => array_column(collect($this->actingAs($this->admin)->getJson('/automation/choices'.($project === null ? '' : "?project={$project}"))->assertOk()->json('actions'))->firstWhere('key', 'work.edit')['settings'], 'key');
+    expect($keys($this->project->id))->toContain('work_package')->not->toContain("field:{$field->id}")->and($keys(null))->toContain("field:{$field->id}")->not->toContain('work_package');
+});
+
+it('takes the work package of a rule along in a template (S-1761)', function () {
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true], null);
+    app(Rules::class)->save(null, 'Pack', $this->project->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'work.edit', 'settings' => ['work_package' => $package->id]]]], null, $this->lead);
+    $tools = new TemplateTools('2026-12-01', ['en']);
+    $refs = ["package:{$package->id}" => 'p1'];
+    $data = app(RulesInTemplate::class)->take($this->project->id, $refs, $tools, $this->lead);
+    expect(json_encode($data))->not->toContain($package->id);
+    $next = autoProject('P-00078', 'Next');
+    $there = app(WorkBreakdown::class)->add($next, ['name' => 'Support', 'billable' => true], null);
+    app(RulesInTemplate::class)->apply($data, $next->id, ['p1' => "package:{$there->id}"], $tools, $this->admin);
+    $rule = Rule::query()->where('project_id', $next->id)->sole();
+    expect(app(Rules::class)->version($rule)->content['steps'][0]['settings']['work_package'])->toBe($there->id);
 });

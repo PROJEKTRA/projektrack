@@ -175,6 +175,7 @@ final class Definition
             match ($setting['kind']) {
                 'choice' => in_array($value, array_column($setting['options'] ?? [], 'value'), true) ?: self::refuse($at, 'choice'),
                 'number' => preg_match('/^-?\d{1,4}\z/', $value) === 1 ?: self::refuse($at, 'number'),
+                'decimal' => preg_match('/^-?\d{1,14}([.,]\d{1,4})?\z/', $value) === 1 ?: self::refuse($at, 'decimal'),
                 'query' => $this->query($value, $trigger, $user, $projectId, $at),
                 'text' => $this->text($value, 255, $trigger, $at),
                 default => $this->text($value, 5000, $trigger, $at),

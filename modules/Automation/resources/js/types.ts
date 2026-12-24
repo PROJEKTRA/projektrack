@@ -9,7 +9,17 @@ export type Option = { value: string; text: string };
 export type Setting = {
     key: string;
     label: string;
-    kind: 'text' | 'long' | 'number' | 'choice' | 'choices' | 'query' | 'steps';
+    /** What the company called it, in place of the label. */
+    name?: string;
+    kind:
+        | 'text'
+        | 'long'
+        | 'number'
+        | 'decimal'
+        | 'choice'
+        | 'choices'
+        | 'query'
+        | 'steps';
     required: boolean;
     options?: Option[];
 };

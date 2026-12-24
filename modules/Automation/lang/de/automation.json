@@ -153,5 +153,6 @@
     "remove_condition": "Bedingung {n} entfernen",
     "conditions_hint": "Alle Bedingungen müssen zutreffen. Ohne Bedingung läuft die Regel immer.",
     "validation.attributes.conditions": "Bedingungen",
-    "try_conditions": "Die Bedingungen werden in dieser Probe nicht geprüft."
+    "try_conditions": "Die Bedingungen werden in dieser Probe nicht geprüft.",
+    "not_set": "Nicht gesetzt"
 }

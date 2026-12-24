@@ -18,10 +18,18 @@ final class Causation
     /** @var list<string> */
     private array $rules = [];
 
+    private ?string $rule = null;
+
     /** @return list<string> ids, the first one first */
     public function rules(): array
     {
         return $this->rules;
+    }
+
+    /** The name of the rule whose step is taken now. */
+    public function rule(): ?string
+    {
+        return $this->rule;
     }
 
     /**
@@ -31,14 +39,14 @@ final class Causation
      * @param  Closure(): T  $callback
      * @return T
      */
-    public function within(array $rules, Closure $callback): mixed
+    public function within(array $rules, Closure $callback, ?string $rule = null): mixed
     {
-        $before = $this->rules;
-        $this->rules = $rules;
+        [$before, $named] = [$this->rules, $this->rule];
+        [$this->rules, $this->rule] = [$rules, $rule];
         try {
             return $callback();
         } finally {
-            $this->rules = $before;
+            [$this->rules, $this->rule] = [$before, $named];
         }
     }
 }

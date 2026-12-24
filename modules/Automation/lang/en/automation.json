@@ -153,5 +153,6 @@
     "remove_condition": "Remove condition {n}",
     "conditions_hint": "All conditions must hold. Without one the rule always runs.",
     "try_conditions": "The conditions are not checked in this trial.",
-    "validation.attributes.conditions": "conditions"
+    "validation.attributes.conditions": "conditions",
+    "not_set": "Not set"
 }

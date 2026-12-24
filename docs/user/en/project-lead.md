@@ -154,7 +154,7 @@ The administrator switches on the module Automation. Open **Automation > New rul
 
 1. Choose what starts the rule, for example "A task changes its status", and for which project. The whole company is for administrators.
 2. Under **Only if**, write a condition in the language of the task search, such as `priority = high and assignee is empty`. Leave it empty for all. For invoices, absences and time, choose conditions from a list instead, for example "Amount is at least 5000 BAM". All must hold.
-3. Add steps: assign, change the status, comment, create a task, tell somebody. Words like `{{task.key}}` fill themselves in.
+3. Add steps: assign, change the status, set or empty fields, comment, create a task, tell somebody. Fields the company added are offered too; one that a project does not use is left out and named in the log. Words like `{{task.key}}` fill themselves in.
 4. **Try it** shows what the rule would do with a task, without doing it.
 5. Save, then switch it on.
 

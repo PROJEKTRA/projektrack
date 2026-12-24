@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
+use App\Automation\Causation;
 use App\Automation\Happened;
 use App\Files\FileStore;
 use App\Models\StoredFile;
@@ -449,7 +450,7 @@ final class Issues
 
     public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor): void
     {
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'occurred_at' => now()]);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => app(Causation::class)->rule(), 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue

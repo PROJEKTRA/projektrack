@@ -23,9 +23,10 @@ use LogicException;
  * @property string $field
  * @property string|null $old_value
  * @property string|null $new_value
+ * @property string|null $rule name of the rule that made the change
  * @property CarbonInterface $occurred_at
  */
-#[Fillable(['issue_id', 'actor_id', 'field', 'old_value', 'new_value', 'occurred_at'])]
+#[Fillable(['issue_id', 'actor_id', 'field', 'old_value', 'new_value', 'rule', 'occurred_at'])]
 class IssueEvent extends Model
 {
     use BelongsToTenant, HasUlids;

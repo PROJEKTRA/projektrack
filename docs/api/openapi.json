@@ -45046,6 +45046,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -48681,6 +48688,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -49497,6 +49511,13 @@
                                                     },
                                                     "by": {
                                                         "type": "string"
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
                                                     },
                                                     "field": {
                                                         "type": "string"
@@ -51016,6 +51037,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -52307,6 +52335,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -53159,6 +53194,13 @@
                                                     },
                                                     "by": {
                                                         "type": "string"
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
                                                     },
                                                     "field": {
                                                         "type": "string"

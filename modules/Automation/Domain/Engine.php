@@ -293,7 +293,7 @@ final class Engine
                     // A condition is never put together from texts.
                     $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
                 }
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial));
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name);
             } catch (Throwable $e) {
                 return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }

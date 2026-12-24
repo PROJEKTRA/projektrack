@@ -153,5 +153,6 @@
     "remove_condition": "Ukloni uslov {n}",
     "conditions_hint": "Svi uslovi moraju biti ispunjeni. Bez uslova pravilo se uvijek pokreće.",
     "validation.attributes.conditions": "uslovi",
-    "try_conditions": "Uslovi se u ovoj probi ne provjeravaju."
+    "try_conditions": "Uslovi se u ovoj probi ne provjeravaju.",
+    "not_set": "Nije zadano"
 }

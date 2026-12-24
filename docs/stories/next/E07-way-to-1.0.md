@@ -262,7 +262,7 @@ Scenario: Something is missing
 
 ## S-1761 Rules set more fields of a task
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As a project lead, I want a rule to set every field of a task I could set myself, so that a routine needs no hand.
 
