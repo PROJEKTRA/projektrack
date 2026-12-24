@@ -9,6 +9,8 @@ namespace App\Authorization;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Lists;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who an administrator may act on (S-0931, SEC-31): never the own account and
@@ -40,6 +42,20 @@ final readonly class ChangeableUsers
     /** The actor holds every permission of the role; one of a module that is switched off counts by the own roles. */
     public function mayHandOut(User $actor, Role $role): bool
     {
-        return array_diff($role->permissionKeys(), $this->permissions->ofRoles($actor)) === [];
+        return $this->handOut($actor, [$role->id]) !== [];
+    }
+
+    /**
+     * Those of the roles the actor may hand out, asked once for all of them.
+     *
+     * @param  list<string>  $roleIds
+     * @return list<string>
+     */
+    public function handOut(User $actor, array $roleIds): array
+    {
+        $beyond = Lists::strings(DB::table('role_permissions')->where('tenant_id', $actor->tenant_id)->whereIn('role_id', $roleIds)
+            ->whereNotIn('permission_key', $this->permissions->ofRoles($actor))->distinct()->pluck('role_id'));
+
+        return array_values(array_diff($roleIds, $beyond));
     }
 }

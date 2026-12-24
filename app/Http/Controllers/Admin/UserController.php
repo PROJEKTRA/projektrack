@@ -24,6 +24,7 @@ use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
 use App\Notifications\PasswordWasSet;
 use App\SharedLinks\SharedLinks;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
@@ -58,6 +59,7 @@ class UserController extends Controller
     {
         $actor = $this->currentUser($request);
         $roles = $this->roles();
+        $allowed = $this->users->handOut($actor, Lists::strings($roles->pluck('id')));
         $held = DB::table('user_roles')->where('tenant_id', $actor->tenant_id)->get(['user_id', 'role_id'])->groupBy('user_id');
         // Invitations not used yet, open or past their 7 days (BL-071).
         $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
@@ -82,7 +84,7 @@ class UserController extends Controller
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
-            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
+            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => in_array($r->id, $allowed, true)])->all(),
         ]);
     }
 

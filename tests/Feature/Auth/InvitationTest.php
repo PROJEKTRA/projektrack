@@ -223,3 +223,22 @@ it('deletes expired invitation and reset tokens every day (SEC-44)', function ()
     expect(DB::table('invitation_tokens')->pluck('email')->all())->toBe(['new@example.test'])
         ->and(DB::table('password_reset_tokens')->count())->toBe(0);
 });
+
+it('asks for the rights behind the roles once, however many roles the company has', function () {
+    $asked = 0;
+    DB::listen(function ($query) use (&$asked): void {
+        $asked += str_contains($query->sql, 'role_permissions') ? 1 : 0;
+    });
+    $look = function () use (&$asked): int {
+        app()->forgetScopedInstances();
+        $asked = 0;
+        $this->get('/admin/users')->assertOk();
+
+        return $asked;
+    };
+    $few = $look();
+    foreach (range(1, 8) as $n) {
+        app(RoleManager::class)->grant(Role::query()->create(['key' => "extra_{$n}", 'is_portal' => false]), ['core.users.manage']);
+    }
+    expect($look())->toBe($few);
+});
