@@ -204,6 +204,20 @@ it('keeps the job of a timer, and books the main one where the job was taken awa
         ->and(TimeEntry::query()->where('job_role_id', $this->developer->id)->sole()->duration_minutes)->toBe(30);
 });
 
+it('books the time of a timer in the job the person had on that day (S-1756)', function () {
+    works($this->developer);
+    $timers = app(Timers::class);
+    $this->travelTo('2026-11-30 15:00:00');
+    // Only one job, so none was asked for.
+    $timers->start($this->employee, $this->package->id);
+    $this->travelTo('2026-12-01 09:00:00');
+    ProjectJobRole::query()->where('job_role_id', $this->developer->id)->update(['removed_at' => now()]);
+    ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'job_role_id' => $this->lead->id]);
+    $this->travelTo('2026-12-01 10:00:00');
+    $timers->stop($this->employee, null, '2026-11-30T17:00');
+    expect(TimeEntry::query()->sole()->only(['job_role_id', 'duration_minutes']))->toBe(['job_role_id' => $this->developer->id, 'duration_minutes' => 60]);
+});
+
 it('names the job of the entry in a service report and values late time at its rate', function () {
     app(TenantModules::class)->enable('service_reports');
     works($this->developer);

@@ -434,7 +434,7 @@ it('books the time so far where the timer ran before it starts on another task (
     $this->travelTo('2026-12-01 09:10:00');
     expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer'))->toBe(['here' => false, 'started_at' => '2026-12-01T09:00:00Z']);
 
-    $this->post("/tasks/{$two->id}/timer")->assertSessionHasNoErrors();
+    $this->post("/tasks/{$two->id}/timer")->assertSessionHasNoErrors()->assertInertiaFlash('toast.message', '10 minutes booked');
     expect(IssueTime::query()->sole()->only(['issue_id', 'minutes']))->toBe(['issue_id' => $one->id, 'minutes' => 10]);
     expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer.here'))->toBeTrue();
 
@@ -510,7 +510,7 @@ it('keeps the time of a task with the entry its own was joined into (S-1756)', f
     expect($left->refresh()->duration_minutes)->toBe(25)->and((int) IssueTime::query()->sum('minutes'))->toBe(25);
 });
 
-it('names a task once in the timesheet, however often its timer runs (S-1756)', function () {
+it('says in the timesheet what each run of a timer was, and nothing twice (S-1756)', function () {
     $task = timedTask();
     $other = workIssue('Other', ['work_package_id' => $this->package->id]);
     $this->actingAs($this->member);
@@ -524,7 +524,7 @@ it('names a task once in the timesheet, however often its timer runs (S-1756)', 
     $this->actingAs($this->lead)->post("/tasks/{$task->id}/timer/stop")->assertSessionHasErrors('timer');
     expect(Timer::query()->sole()->issue_id)->toBe($task->id);
     $this->actingAs($this->member)->post("/tasks/{$task->id}/timer/stop", ['description' => 'Login'])->assertSessionHasNoErrors();
-    expect(TimeEntry::query()->sole()->only(['duration_minutes', 'description']))->toBe(['duration_minutes' => 30, 'description' => 'CARO-1: Work; CARO-2: Other; Login']);
+    expect(TimeEntry::query()->sole()->only(['duration_minutes', 'description']))->toBe(['duration_minutes' => 30, 'description' => 'CARO-1: Work; CARO-2: Other; CARO-1: Work; Login']);
 });
 
 it('says why and goes on when the person left the project while the timer ran (S-1756)', function () {

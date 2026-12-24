@@ -44,9 +44,14 @@ final class Timers implements TaskTimer
         return $timer === null ? null : ['issue_id' => $timer->issue_id, 'started_at' => $timer->started_at->toIso8601ZuluString()];
     }
 
-    public function startOn(User $user, string $workPackageId, string $issueId, string $title, ?string $jobRoleId = null): void
+    public function startOn(User $user, string $workPackageId, string $issueId, string $title, ?string $jobRoleId = null): int
     {
-        $this->start($user, $workPackageId, $jobRoleId, ['issue_id' => $issueId, 'description' => mb_substr($title, 0, 500)]);
+        return DB::transaction(function () use ($user, $workPackageId, $issueId, $title, $jobRoleId): int {
+            $minutes = $this->stop($user, null);
+            $this->start($user, $workPackageId, $jobRoleId, ['issue_id' => $issueId, 'description' => mb_substr($title, 0, 500)]);
+
+            return $minutes;
+        }, 3);
     }
 
     /** @param array{issue_id?: string, description?: string} $task */
@@ -66,7 +71,8 @@ final class Timers implements TaskTimer
             }
             $this->stop($user, null);
 
-            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'job_role_id' => $jobRoleId, 'started_at' => now(), ...$task]);
+            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, // The job of now, also where there was no choice: another one given later is not that of this time.
+                'job_role_id' => $jobRoleId ?? $this->timesheets->usualJob($user, $workPackageId), 'started_at' => now(), ...$task]);
         }, 3);
     }
 
@@ -99,14 +105,14 @@ final class Timers implements TaskTimer
                 }
                 $end = $named->max($started);
             }
-            // A job taken away meanwhile: the time is kept, in the main job.
-            $job = $timer->job_role_id !== null && $this->holds($user, $timer->work_package_id, $timer->job_role_id) ? $timer->job_role_id : null;
             $text = implode('; ', array_filter([$timer->description, $description], fn (?string $t): bool => $t !== null && trim($t) !== ''));
             $total = 0;
             $parts = [];
             foreach (self::split($started, $end, $this->zone($user)) as $date => $minutes) {
-                $entry = $this->timesheets->add($user, $timer->work_package_id, $date, $minutes, $text === '' ? null : $text, $job);
-                $parts[] = ['date' => $date, 'minutes' => $minutes, 'entry_id' => $entry];
+                // A job the person did not have on that day: the time is kept, in the main job.
+                $job = $timer->job_role_id !== null && $this->had($user, $timer->work_package_id, $timer->job_role_id, $date) ? $timer->job_role_id : null;
+                $entry = $this->timesheets->addTo($user, $timer->work_package_id, $date, $minutes, $text === '' ? null : $text, $job, entered: true);
+                $parts[] = ['date' => $date, 'minutes' => $minutes, 'entry_id' => $entry->id ?? throw new \LogicException('Time that was worked is booked.')];
                 $total += $minutes;
             }
             $timer->delete();
@@ -119,6 +125,13 @@ final class Timers implements TaskTimer
 
             return $total;
         }, 3);
+    }
+
+    private function had(User $user, string $workPackageId, string $jobRoleId, string $date): bool
+    {
+        $project = $this->projects->workPackages([$workPackageId])[$workPackageId]['project_id'] ?? '';
+
+        return $this->holds($user, $workPackageId, $jobRoleId) || in_array($jobRoleId, $this->roles->heldOn($user->id, $project, $date), true);
     }
 
     private function holds(User $user, string $workPackageId, string $jobRoleId): bool

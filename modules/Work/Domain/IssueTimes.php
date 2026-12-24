@@ -61,12 +61,13 @@ final class IssueTimes
         }, 3);
     }
 
-    /** The timer of the person runs on this task from now on; one that ran is booked first (S-1756). */
-    public function startTimer(Issue $issue, string $key, User $user, ?string $jobRoleId): void
+    /** The timer of the person runs on this task from now on; one that ran is booked first (S-1756). @return int its minutes */
+    public function startTimer(Issue $issue, string $key, User $user, ?string $jobRoleId): int
     {
         abort_unless($this->open($user), 403);
         $package = $this->package($issue) ?? throw ValidationException::withMessages(['timer' => __('work:errors.no_package')]);
-        app(TaskTimer::class)->startOn($user, $package, $issue->id, "{$key}: {$issue->title}", $jobRoleId);
+
+        return app(TaskTimer::class)->startOn($user, $package, $issue->id, "{$key}: {$issue->title}", $jobRoleId);
     }
 
     /** @return int the minutes booked */

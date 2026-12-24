@@ -304,7 +304,10 @@ class IssueController extends Controller
 
     public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse
     {
-        self::timerOn($request, $issue, $access, $times, $reader, $this->currentUser($request));
+        [, $minutes] = self::timerOn($request, $issue, $access, $times, $reader, $this->currentUser($request));
+        if ($minutes > 0) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('work:time.timer_booked', ['minutes' => $minutes])]);
+        }
 
         return back();
     }
@@ -328,13 +331,14 @@ class IssueController extends Controller
 
     // Shared by the web routes and the API.
 
-    public static function timerOn(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): Issue
+    /** @return array{0: Issue, 1: int} the task, and the minutes booked for the timer that ran before */
+    public static function timerOn(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): array
     {
         $model = $access->issue($issue, $user);
         $request->validate(['job_role_id' => ['nullable', 'ulid']]);
-        $times->startTimer($model, $reader->key($model), $user, $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
+        $minutes = $times->startTimer($model, $reader->key($model), $user, $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
 
-        return $model;
+        return [$model, $minutes];
     }
 
     public static function timerOff(Request $request, string $issue, Access $access, IssueTimes $times, User $user): int

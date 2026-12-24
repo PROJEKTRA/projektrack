@@ -138,9 +138,9 @@ final class Timesheets implements TimeBooking
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
             [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId, $workPackageId);
             $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, false, $package === null ? null : $this->projects->contractOf($workPackageId));
-            // What the cell says already is not said again: a task whose timer runs twice is named once.
-            $new = array_diff(explode('; ', (string) $description), explode('; ', (string) $entry?->description));
-            $notes = array_filter([$entry?->description, implode('; ', $new)], fn (?string $n): bool => $n !== null && trim($n) !== '');
+            // What the cell says already is not said again; a new text stays whole, so it tells which note belongs to what.
+            $said = $description !== null && str_contains("; {$entry?->description}; ", '; '.trim($description).'; ');
+            $notes = array_filter([$entry?->description, $said ? null : $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
             $text = implode('; ', $notes);
             // Refused, not cut: the caller keeps what it measured and the person shortens the note.
             if (mb_strlen($text) > self::DESCRIPTION) {
@@ -149,6 +149,12 @@ final class Timesheets implements TimeBooking
 
             return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId, adding: true, entered: $entered);
         }, 3);
+    }
+
+    /** The job time on a package counts to now, where none is said. */
+    public function usualJob(User $user, string $workPackageId): ?string
+    {
+        return $this->jobOf($user->id, $this->projects->workPackages([$workPackageId])[$workPackageId]['project_id'] ?? '', null, $workPackageId)[0];
     }
 
     public function jobs(User $user, string $workPackageId): array

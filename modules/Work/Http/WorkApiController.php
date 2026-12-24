@@ -319,7 +319,7 @@ class WorkApiController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return response()->json(['timer' => $times->timer(IssueController::timerOn($request, $issue, $access, $times, $reader, $user), $user)]);
+        return response()->json(['timer' => $times->timer(IssueController::timerOn($request, $issue, $access, $times, $reader, $user)[0], $user)]);
     }
 
     #[ApiOperation(summary: 'Stop the timer that runs on this task and book its time on the task and in the timesheet, per local day. 422 when it does not run here, or when its time cannot be booked; then it goes on. The description takes 500 characters.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['description' => self::NULLABLE]], tag: 'work')]

@@ -20,10 +20,11 @@ interface TaskTimer
      * A running timer is stopped and booked first.
      *
      * @param  string  $title  what the time entry says, for example the key and the title of the task
+     * @return int the minutes booked for the one that ran
      *
      * @throws ValidationException when the work package takes no time today, or the time so far cannot be booked
      */
-    public function startOn(User $user, string $workPackageId, string $issueId, string $title, ?string $jobRoleId = null): void;
+    public function startOn(User $user, string $workPackageId, string $issueId, string $title, ?string $jobRoleId = null): int;
 
     /** @return array{issue_id: string|null, started_at: string}|null the running timer; without a task when it runs on a work package */
     public function state(User $user): ?array;
