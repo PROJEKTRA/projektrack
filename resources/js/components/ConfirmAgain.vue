@@ -67,7 +67,8 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <Dialog v-model:open="open">
+    <!-- Made anew each time: a window that was there before the form of the page would open below it. -->
+    <Dialog v-if="open" v-model:open="open">
         <DialogContent data-test="confirm-again">
             <DialogHeader>
                 <DialogTitle>{{

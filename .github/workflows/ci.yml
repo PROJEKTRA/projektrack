@@ -74,6 +74,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install dependencies
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -206,6 +213,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install and build
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -263,6 +277,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install and build
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -296,6 +317,13 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
 
       - name: Install and build
         run: |
@@ -378,6 +406,13 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
 
       - name: Build, sign, verify, tamper
         run: |
@@ -521,6 +556,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install and build
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -584,6 +626,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install and build
         run: |
           composer install --no-interaction --no-progress --prefer-dist
@@ -621,6 +670,13 @@ jobs:
           extensions: intl, bcmath, sodium, gd, fileinfo, zip
           tools: composer:v2
           coverage: none
+
+      # Kept between runs: GitHub limits how often the packages are downloaded.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
 
       - name: Write the samples
         run: |

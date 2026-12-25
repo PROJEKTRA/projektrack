@@ -14,6 +14,7 @@ Stanje: završeno 25.12.2026, još nije objavljeno.
 | Pravila          | Slanje izvan firme je posebno pravo. Pravilo čiji je vlasnik izgubio pravo upravljanja pravilima staje, a prekinuto izvršenje se zatvara i prijavljuje                                                                        |
 | Banka            | Na uspravnom tabletu prijedlog stoji ispod svoje uplate                                                                                                                                                                       |
 | Brojevi          | Brojači, bodovi i dani koriste cifre koje ste izabrali, kao iznosi i datumi                                                                                                                                                   |
+| Potvrda          | Prozor koji traži lozinku ili kod više se ne otvara iza obrasca                                                                                                                                                               |
 
 ## Prije ažuriranja
 

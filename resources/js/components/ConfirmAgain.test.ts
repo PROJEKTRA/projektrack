@@ -1,9 +1,10 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Dialog } from '@/components/ui/dialog';
+import FormDialog from '@/components/FormDialog.vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { requestJson } from '@/lib/requestJson';
@@ -45,7 +46,7 @@ it('opens only for the question of a sensitive action', async () => {
     const page = mountIt();
     refuse({ name: 'Required' });
     await flushPromises();
-    expect(page.findComponent(Dialog).props('open')).toBe(false);
+    expect(page.findComponent(Dialog).exists()).toBe(false);
 
     refuse({ confirmation: 'Confirm' });
     await flushPromises();
@@ -72,7 +73,7 @@ it('confirms with what was typed and closes; a refusal stays open', async () => 
     expect(vi.mocked(requestJson).mock.lastCall?.[2]).toEqual({
         password: '123456',
     });
-    expect(page.findComponent(Dialog).props('open')).toBe(false);
+    expect(page.findComponent(Dialog).exists()).toBe(false);
 });
 
 it('posts back what it was asked for', async () => {
@@ -111,4 +112,23 @@ it('announces a wrong code and links it to the field', async () => {
     await flushPromises();
     expect(page.findComponent(Input).attributes('aria-invalid')).toBe('true');
     expect(page.findComponent(InputError).attributes('role')).toBe('alert');
+});
+
+it('stands above a form of a page that was opened later', async () => {
+    const options = {
+        attachTo: document.body,
+        global: { mocks: { $t: (key: string) => key } },
+    };
+    mount(ConfirmAgain, options);
+    const form = mount(FormDialog, {
+        ...options,
+        props: { open: false, title: 'Copy', save: 'Save', processing: false },
+    });
+    await form.setProps({ open: true });
+    refuse({ confirmation: 'Confirm' });
+    await flushPromises();
+
+    const windows = [...document.querySelectorAll('[role="dialog"]')];
+    expect(windows).toHaveLength(2);
+    expect(windows[1].getAttribute('data-test')).toBe('confirm-again');
 });

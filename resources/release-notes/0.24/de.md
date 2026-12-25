@@ -14,6 +14,7 @@ Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
 | Regeln      | Nach außen senden ist ein eigenes Recht. Eine Regel, deren Besitzer keine Regeln mehr verwalten darf, pausiert, und ein abgebrochener Lauf wird geschlossen und gemeldet                                                                                                          |
 | Bank        | Auf dem hochkant gehaltenen Tablet steht der Vorschlag unter seiner Zahlung                                                                                                                                                                                                       |
 | Zahlen      | Zähler, Punkte und Tage nutzen die Ziffern, die Sie gewählt haben, wie Beträge und Daten                                                                                                                                                                                          |
+| Bestätigung | Das Fenster, das nach Passwort oder Code fragt, öffnet sich nicht mehr hinter dem Formular                                                                                                                                                                                        |
 
 ## Vor der Aktualisierung
 
