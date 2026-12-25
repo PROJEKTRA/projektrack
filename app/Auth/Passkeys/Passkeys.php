@@ -14,7 +14,6 @@ use App\Notifications\PasskeyChanged;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -124,10 +123,25 @@ final class Passkeys
         return $count === 0 ? $message : $message.' '.__('core:passkeys.stay', ['count' => $count]);
     }
 
-    /** How many open the account; at this address only, when one is given. */
-    public static function count(User $user, ?string $address = null): int
+    /** How many open the account. */
+    public static function count(User $user): int
     {
-        return UserPasskey::query()->where('user_id', $user->id)->when($address, fn (Builder $q) => $q->where('address', $address))->count();
+        return UserPasskey::query()->where('user_id', $user->id)->count();
+    }
+
+    /**
+     * Whether it does for password and code together. A store may have copied it to another device: then it
+     * stands for the password only, and who has set up the app gives the code as well (PK-1).
+     */
+    public static function isBoth(UserPasskey $passkey, User $user): bool
+    {
+        return ! $passkey->copied() || ! $user->hasEnabledTwoFactorAuthentication();
+    }
+
+    /** Whether the person can confirm who they are with a passkey at this address. */
+    public static function canConfirm(User $user, string $address): bool
+    {
+        return UserPasskey::query()->where('user_id', $user->id)->where('address', $address)->get()->contains(fn (UserPasskey $p): bool => self::isBoth($p, $user));
     }
 
     /**
@@ -147,12 +161,13 @@ final class Passkeys
     }
 
     /**
-     * The passkey that answered; owner() says whose it is. A refusal says the same as a wrong password does and counts for the
+     * Whose passkey answered, as read before the check, and which one it was. A refusal says the same as a wrong password does and counts for the
      * lock of the account, once it is known which one.
      *
      * @param  'sign_in'|'confirm'  $for
+     * @return array{User, UserPasskey}
      */
-    public function verify(Request $request, string $for, ?User $user = null): UserPasskey
+    public function verify(Request $request, string $for, ?User $user = null): array
     {
         [$options] = $this->question($request, $for, $user, PublicKeyCredentialRequestOptions::class);
         $answer = $this->answer($request);
@@ -169,7 +184,7 @@ final class Passkeys
             $this->refuse($owner, $for);
         }
 
-        return $passkey->setRelation('owner', $owner);
+        return [$owner, $passkey];
     }
 
     /** @param  'sign_in'|'confirm'  $for */
@@ -199,7 +214,7 @@ final class Passkeys
         });
         if ($copied) {
             // The device of the person may be the one that is refused from now on.
-            $this->tell($passkey->owner()->firstOrFail(), $passkey, 'copied');
+            $this->tell(User::query()->findOrFail($passkey->user_id), $passkey, 'copied');
         }
 
         return $holds;

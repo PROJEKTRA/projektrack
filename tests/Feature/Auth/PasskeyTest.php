@@ -5,9 +5,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Auth\Confirmation;
 use App\Auth\LoginThrottle;
 use App\Auth\Passkeys\Passkeys;
 use App\Auth\Passkeys\UserPasskey;
+use App\Auth\Sessions;
 use App\Auth\TwoFactor\ResetTwoFactor;
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
@@ -371,27 +373,65 @@ it('keeps the question where an installation keeps the session, and what the pag
         ->and($stored->get('_flash.new'))->toBe([])->and($stored->get('_flash.old'))->toContain('status');
 })->with([['/passkey/options', false], ['/user/confirm-passkey/options', true]]);
 
-it('asks for the code as well when a passkey that can be copied opens an account whose role needs a second factor (PK-1)', function (bool $synced, string $role, bool $code) {
-    $user = User::factory()->withTwoFactor()->create();
-    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+it('takes a passkey that can be copied for the password only, once the app is set up (PK-1)', function (bool $synced, bool $app, bool $code) {
+    $this->answersConfirmations = false;
+    $user = $app ? User::factory()->withTwoFactor()->create() : User::factory()->create();
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    app(Confirmation::class)->grant(session()->driver(), 'passkeys');
     $device = new SoftPasskey;
     $device->synced = $synced;
     pkRegister($device)->assertSessionHasNoErrors();
     $this->get('/settings/security')->assertInertia(fn (AssertableInertia $p) => $p->where('passkeys.0.copied', $synced));
+
+    // Confirming who one is: offered and taken only when it does for both.
+    $this->get('/user/confirm-password')->assertInertia(fn (AssertableInertia $p) => $p->where('passkey', ! $code));
+    $answer = $device->get($this->postJson('/user/confirm-passkey/options')->json());
+    session()->forget('auth.password_confirmed_at');
+    $this->post('/user/confirm-passkey', ['credential' => $answer])->assertSessionHas($code ? 'errors' : 'auth.password_confirmed_at');
+    expect(session()->has('auth.password_confirmed_at'))->toBe(! $code);
+
     pkOut();
-    $answer = $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasNoErrors();
+    $signIn = $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'auth.passkey_used')->sole()->contextData())->toEqual($code ? ['code_asked' => true] : []);
     if ($code) {
-        $answer->assertRedirect('/two-factor-challenge');
+        $signIn->assertRedirect('/two-factor-challenge');
         $this->assertGuest();
         $this->post('/two-factor-challenge', ['recovery_code' => 'recovery-code-1'])->assertRedirect('/dashboard');
     }
     $this->assertAuthenticatedAs($user);
 })->with([
-    'an administrator with a store that copies' => [true, 'admin', true],
-    'an administrator with a key of its own' => [false, 'admin', false],
-    'an employee with a store that copies' => [true, 'employee', false],
+    'copied, with the app' => [true, true, true],
+    'stays on its device, with the app' => [false, true, false],
+    'copied, without the app' => [true, false, false],
 ]);
+
+it('tells of removed passkeys only once the change is written (R26-17)', function () {
+    $user = pkUser();
+    pkRegister(new SoftPasskey);
+    Notification::fake();
+    rescue(fn () => DB::transaction(function () use ($user): void {
+        app(Sessions::class)->endAll($user);
+        throw new RuntimeException('taken back');
+    }), report: false);
+    Notification::assertNothingSent();
+    DB::transaction(function () use ($user): void {
+        app(Sessions::class)->endAll($user);
+        Notification::assertNothingSent();
+    });
+    Notification::assertSentTo($user, PasskeyChanged::class);
+});
+
+it('binds the sign-in to the state of the account before the check, so a reset at that moment ends it (R26-18)', function () {
+    $user = pkUser();
+    $device = new SoftPasskey;
+    pkRegister($device);
+    pkOut();
+    $answer = $device->get(pkAsked());
+    UserPasskey::updated(fn () => User::query()->whereKey($user->id)->toBase()->increment('session_version'));
+    $this->post('/passkey', ['credential' => $answer]);
+    app('auth')->forgetGuards();
+    $this->get('/dashboard')->assertRedirect('/login');
+});
 
 it('removes a passkey that was made at the moment of the second factor (R26-12)', function () {
     $user = pkUser();

@@ -134,7 +134,7 @@ final class Confirmation
         $user = $request->user();
 
         return ['confirmation' => __('core:auth.confirm_again.needed'), 'confirmation_for' => $for]
-            + ($user instanceof User && Passkeys::count($user, $request->getHost()) > 0 ? ['confirmation_passkey' => '1'] : []);
+            + ($user instanceof User && Passkeys::canConfirm($user, $request->getHost()) ? ['confirmation_passkey' => '1'] : []);
     }
 
     public function grant(Session $session, string $for): void

@@ -7,11 +7,9 @@
 
 namespace App\Auth\Passkeys;
 
-use App\Models\User;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Passkeys\Passkey;
 
 /**
@@ -42,12 +40,6 @@ class UserPasskey extends Passkey
 
     /** @var list<string> */
     protected $hidden = ['credential', 'credential_id', 'credential_hash'];
-
-    /** @return BelongsTo<User, $this> */
-    public function owner(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id');
-    }
 
     /** Whether the store of the device may have copied it to other devices, as the device said when it was made. */
     public function copied(): bool

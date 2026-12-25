@@ -494,5 +494,10 @@
     "team.needs": "Personas: {roles}",
     "fields.description_work_package": "Campos que su empresa añade a cada paquete de trabajo, por ejemplo un centro de costes. Están en la ventana del paquete de trabajo.",
     "fields.description_contract": "Campos que su empresa añade a cada contrato, por ejemplo el número de pedido del cliente. Las facturas ya emitidas no cambian nunca.",
-    "fields.for": "Campos de"
+    "fields.for": "Campos de",
+    "hint.budget_hours": "Las horas previstas para el trabajo. El programa muestra cuántas quedan y no impide ningún registro. Ejemplo: 120 o 37:30.",
+    "hint.budget": "El importe acordado para el proyecto, sin impuestos. Sirve para su control y no limita ni registros ni facturas. Ejemplo: 12000.",
+    "hint.amber_percent": "A partir de esta parte de las horas, el proyecto aparece como casi agotado. Ejemplo: con 80 y un presupuesto de 100 horas, desde 80 horas registradas.",
+    "hint.rounding": "Lo que una persona registra en un día para el mismo trabajo se suma y se redondea a este paso para la factura. El tiempo registrado no cambia. Ejemplo: con 15, 50 minutos se facturan como 60.",
+    "hint.minimum": "Lo que una persona registra en un día para el mismo trabajo se factura al menos con estos minutos. Ejemplo: con 30, una llamada de 10 minutos se factura como 30. 0 significa sin mínimo."
 }

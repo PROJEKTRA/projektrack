@@ -494,5 +494,10 @@
     "team.needs": "Personnes : {roles}",
     "fields.description_work_package": "Champs que votre entreprise ajoute à chaque lot de travail, par exemple un centre de coûts. Ils se trouvent dans la fenêtre du lot de travail.",
     "fields.description_contract": "Champs que votre entreprise ajoute à chaque contrat, par exemple le numéro de commande du client. Les factures déjà émises ne changent jamais.",
-    "fields.for": "Champs pour"
+    "fields.for": "Champs pour",
+    "hint.budget_hours": "Les heures prévues pour le travail. Le programme montre combien il en reste et n’empêche aucune saisie. Exemple : 120 ou 37:30.",
+    "hint.budget": "Le montant convenu pour le projet, hors taxe. Il sert à votre suivi et ne limite ni les saisies ni les factures. Exemple : 12000.",
+    "hint.amber_percent": "À partir de cette part des heures, le projet apparaît comme presque épuisé. Exemple : avec 80 et un budget de 100 heures, à partir de 80 heures saisies.",
+    "hint.rounding": "Ce qu’une personne saisit en un jour pour le même travail est additionné, puis arrondi à ce pas pour la facture. Le temps saisi ne change pas. Exemple : avec 15, 50 minutes sont facturées comme 60.",
+    "hint.minimum": "Ce qu’une personne saisit en un jour pour le même travail est facturé au moins pour ce nombre de minutes. Exemple : avec 30, un appel de 10 minutes est facturé comme 30. 0 signifie sans minimum."
 }

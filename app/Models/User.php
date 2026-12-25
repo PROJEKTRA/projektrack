@@ -51,6 +51,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $locale
  * @property string|null $timezone
  * @property string|null $format_locale
+ * @property bool $compact lists and forms closer together (S-1816)
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -78,7 +79,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      *
      * @var array<string, mixed>
      */
-    protected $attributes = ['user_type' => 'light', 'session_version' => 1];
+    protected $attributes = ['user_type' => 'light', 'session_version' => 1, 'compact' => false];
 
     /**
      * A new password, a new address or a deactivation ends every open
@@ -216,6 +217,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'asks_profile' => 'boolean',
             'tour_seen_at' => 'datetime',
             'anonymized_at' => 'datetime',
+            'compact' => 'boolean',
             'skills' => Words::class,
             'languages' => Words::class,
         ];

@@ -494,5 +494,10 @@
     "team.needs": "People: {roles}",
     "fields.description_work_package": "Fields your company adds to every work package, such as a cost centre. They stand in the window of the work package.",
     "fields.description_contract": "Fields your company adds to every contract, such as the order number of the client. Invoices already issued never change.",
-    "fields.for": "Fields of"
+    "fields.for": "Fields of",
+    "hint.budget_hours": "The hours planned for the work. The program shows how many are left and stops no booking. Example: 120 or 37:30.",
+    "hint.budget": "The amount agreed for the project, without tax. It is for your overview and limits neither bookings nor invoices. Example: 12000.",
+    "hint.amber_percent": "From this share of the hours on, the project is shown as nearly used up. Example: with 80 and a budget of 100 hours, from 80 booked hours on.",
+    "hint.rounding": "What one person books on one day for the same work is added up and then rounded up to this step for the invoice. The booked time stays as it is. Example: with 15, 50 minutes are billed as 60.",
+    "hint.minimum": "What one person books on one day for the same work is billed as at least so many minutes. Example: with 30, a call of 10 minutes is billed as 30. 0 means no minimum."
 }

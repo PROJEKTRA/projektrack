@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\AppController;
+use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\NewAuthenticatorAppController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\PasskeyController;
@@ -16,8 +17,6 @@ use App\Http\Controllers\Settings\SessionController;
 use App\Http\Controllers\Settings\StartController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Inertia\Response;
 
 // Own account only: every route here acts on the signed-in user.
 Route::middleware(['auth', 'access:self'])->group(function () {
@@ -90,5 +89,6 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('notification-settings.edit');
     Route::put('settings/notifications', [NotificationSettingsController::class, 'update'])->name('notification-settings.update');
 
-    Route::get('settings/appearance', fn (): Response => Inertia::render('settings/Appearance'))->name('appearance.edit');
+    Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+    Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
 });

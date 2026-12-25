@@ -691,7 +691,7 @@ Scenario: Second factor
   When they sign in or confirm who they are with a passkey that stays on its device
   Then no code is asked for
   But when their password store can copy the passkey to other devices
-  Then the sign-in asks for the code as well
+  Then the sign-in asks for the code as well, and to confirm who they are they give the code
 
 Scenario: Manage
   Then a person can list, rename and remove their passkeys, each with its address and the day it was last used

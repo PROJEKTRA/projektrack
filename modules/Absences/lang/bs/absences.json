@@ -298,5 +298,6 @@
     "errors.week_empty": "Upišite sate za barem jedan dan.",
     "errors.region_page": "Sati ili odsustva već postoje, pa drugi praznici trebaju prvi dan. Promijenite ih pod Odsustva, Dani odmora i praznici, Praznici i uobičajena sedmica.",
     "notice.recounted": "Promijenili su se praznici ili radno vrijeme ({name}). Vaše odsustvo od {from} do {to} sada troši drugi broj dana.",
-    "validation.attributes.region_from": "prvi dan praznika"
+    "validation.attributes.region_from": "prvi dan praznika",
+    "hint.time_from": "Od ovog dana su sati ispod cilj, i prekovremeni se računaju prema njima. Dani prije toga zadržavaju ono što je tada važilo. Primjer: prvi dan prelaska na nepuno radno vrijeme."
 }

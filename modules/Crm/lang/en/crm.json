@@ -213,5 +213,10 @@
     "field.delivery_channel": "How invoices get there",
     "channel.email": "By email",
     "channel.portal": "In a portal of the client",
-    "channel.paper": "On paper"
+    "channel.paper": "On paper",
+    "hint.tax_status": "Says what the client is for the tax. Together with the country it decides which tax stands on the invoice. Example: a company in Austria with a VAT ID is \"Business in another EU country\" for a seller in Germany.",
+    "hint.vat_id": "The number a business has for VAT, in the EU with the country in front. Example: DE123456789. Without it, a business in another EU country can get no invoice without tax.",
+    "hint.einvoice_format": "In an electronic invoice the program of the client can read the data. ZUGFeRD is a PDF with the data inside. XRechnung is only the data, as public clients in Germany ask for it. A PDF alone is no electronic invoice.",
+    "hint.leitweg_id": "The address of a public client in Germany for electronic invoices. The client gives it to you, mostly with the order. Example: 04011000-1234512345-06.",
+    "hint.delivery_channel": "How the client wants to get invoices. With \"In a portal of the client\" and \"On paper\" the program sends nothing: you hand the invoice over and note the day on it."
 }

@@ -213,5 +213,10 @@
     "field.delivery_channel": "Weg der Rechnungen",
     "channel.email": "Per E-Mail",
     "channel.portal": "Im Portal des Kunden",
-    "channel.paper": "Auf Papier"
+    "channel.paper": "Auf Papier",
+    "hint.tax_status": "Sagt, was der Kunde für die Steuer ist. Zusammen mit dem Land entscheidet das, welche Steuer auf der Rechnung steht. Beispiel: Eine Firma in Österreich mit USt-IdNr. ist für einen Verkäufer in Deutschland „Unternehmen in einem anderen EU-Land“.",
+    "hint.vat_id": "Die Nummer eines Unternehmens für die Umsatzsteuer, in der EU mit dem Land davor. Beispiel: DE123456789. Ohne sie kann ein Unternehmen in einem anderen EU-Land keine Rechnung ohne Steuer bekommen.",
+    "hint.einvoice_format": "Bei einer elektronischen Rechnung kann das Programm des Kunden die Daten lesen. ZUGFeRD ist ein PDF mit den Daten darin. XRechnung sind nur die Daten, wie sie öffentliche Kunden in Deutschland verlangen. Ein PDF allein ist keine elektronische Rechnung.",
+    "hint.leitweg_id": "Die Adresse eines öffentlichen Kunden in Deutschland für elektronische Rechnungen. Der Kunde nennt sie Ihnen, meist mit dem Auftrag. Beispiel: 04011000-1234512345-06.",
+    "hint.delivery_channel": "Wie der Kunde Rechnungen bekommen will. Bei „Im Portal des Kunden“ und „Auf Papier“ versendet das Programm nichts: Sie übergeben die Rechnung und vermerken dort den Tag."
 }

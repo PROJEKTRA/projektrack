@@ -321,6 +321,7 @@ function saveAdjustment(): void {
             name="valid_from"
             type="date"
             :label="$t('absences:time.from')"
+            :hint="$t('absences:hint.time_from')"
             :errors="errorsOf(form)"
             required
         />

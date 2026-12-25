@@ -213,5 +213,10 @@
     "field.delivery_channel": "Kako fakture stižu",
     "channel.email": "E-mailom",
     "channel.portal": "U portalu klijenta",
-    "channel.paper": "Na papiru"
+    "channel.paper": "Na papiru",
+    "hint.tax_status": "Kaže šta je klijent za porez. Zajedno s državom odlučuje koji porez stoji na fakturi. Primjer: firma u Austriji s PDV brojem je za prodavca iz Njemačke „Firma u drugoj državi EU“.",
+    "hint.vat_id": "Broj koji firma ima za PDV, u EU s oznakom države ispred. Primjer: DE123456789. Bez njega firma u drugoj državi EU ne može dobiti fakturu bez poreza.",
+    "hint.einvoice_format": "Kod elektronske fakture program klijenta može čitati podatke. ZUGFeRD je PDF s podacima u sebi. XRechnung su samo podaci, kako ih traže javni klijenti u Njemačkoj. Sam PDF nije elektronska faktura.",
+    "hint.leitweg_id": "Adresa javnog klijenta u Njemačkoj za elektronske fakture. Daje vam je klijent, najčešće uz narudžbu. Primjer: 04011000-1234512345-06.",
+    "hint.delivery_channel": "Kako klijent želi dobijati fakture. Kod „U portalu klijenta“ i „Na papiru“ program ništa ne šalje: vi predate fakturu i na njoj zabilježite dan."
 }

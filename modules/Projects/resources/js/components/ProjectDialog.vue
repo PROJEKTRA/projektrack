@@ -250,6 +250,7 @@ function minor(text: string): number | string | null {
             v-model="form.budget_minutes"
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"
+            :hint="$t('projects:hint.budget_hours')"
             :errors="errors"
         />
         <TextField
@@ -257,6 +258,7 @@ function minor(text: string): number | string | null {
             v-model="form.budget_minor"
             name="budget_minor"
             :label="$t('projects:field.budget')"
+            :hint="$t('projects:hint.budget')"
             :errors="errors"
         />
         <CurrencyField
@@ -270,6 +272,7 @@ function minor(text: string): number | string | null {
             name="amber_percent"
             type="number"
             :label="$t('projects:field.amber_percent')"
+            :hint="$t('projects:hint.amber_percent')"
             :errors="errors"
             required
         />

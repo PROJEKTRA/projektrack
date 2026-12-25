@@ -494,5 +494,10 @@
     "team.needs": "Personen: {roles}",
     "fields.description_work_package": "Felder, die Ihre Firma jedem Arbeitspaket hinzufügt, etwa eine Kostenstelle. Sie stehen im Fenster des Arbeitspakets.",
     "fields.description_contract": "Felder, die Ihre Firma jedem Vertrag hinzufügt, etwa die Bestellnummer des Kunden. Bereits ausgestellte Rechnungen ändern sich nie.",
-    "fields.for": "Felder für"
+    "fields.for": "Felder für",
+    "hint.budget_hours": "Die Stunden, die für die Arbeit geplant sind. Das Programm zeigt, wie viele übrig sind, und verhindert keine Buchung. Beispiel: 120 oder 37:30.",
+    "hint.budget": "Der für das Projekt vereinbarte Betrag ohne Steuer. Er dient Ihrer Übersicht und begrenzt weder Buchungen noch Rechnungen. Beispiel: 12000.",
+    "hint.amber_percent": "Ab diesem Anteil der Stunden erscheint das Projekt als fast aufgebraucht. Beispiel: bei 80 und einem Budget von 100 Stunden ab 80 gebuchten Stunden.",
+    "hint.rounding": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird addiert und für die Rechnung auf diesen Schritt aufgerundet. Die gebuchte Zeit bleibt, wie sie ist. Beispiel: Bei 15 werden 50 Minuten als 60 berechnet.",
+    "hint.minimum": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird mit mindestens so vielen Minuten berechnet. Beispiel: Bei 30 wird ein Anruf von 10 Minuten als 30 berechnet. 0 bedeutet kein Mindestmaß."
 }

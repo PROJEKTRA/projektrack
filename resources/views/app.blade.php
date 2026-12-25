@@ -4,7 +4,7 @@
 --}}
 <!DOCTYPE html>
 @php($strings = $page['props']['strings'] ?? null)
-<html lang="{{ $strings['locale'] ?? str_replace('_', '-', app()->getLocale()) }}" dir="{{ $strings['dir'] ?? 'ltr' }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ $strings['locale'] ?? str_replace('_', '-', app()->getLocale()) }}" dir="{{ $strings['dir'] ?? 'ltr' }}" @class(['dark' => ($appearance ?? 'system') == 'dark', 'compact' => $compact ?? false])>
     <head>
         <meta charset="utf-8">
         {{-- CSP nonce for runtime <style> elements of libraries (S-0909); readable only through the nonce property --}}

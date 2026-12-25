@@ -793,5 +793,8 @@
     "handover.done_paper": "On paper on {date}",
     "handover.saved": "The handover is noted.",
     "handover.help_xml": "The structured file (XML) belongs to the invoice: hand it over too, because for an e-invoice the PDF is only its picture.",
-    "warning.einvoice_de": "Between companies in Germany an e-invoice (XRechnung or ZUGFeRD) is the rule. Paper and a plain PDF are only allowed in exceptions and for a transition period. Ask your tax adviser, or change format and way at the client."
+    "warning.einvoice_de": "Between companies in Germany an e-invoice (XRechnung or ZUGFeRD) is the rule. Paper and a plain PDF are only allowed in exceptions and for a transition period. Ask your tax adviser, or change format and way at the client.",
+    "settings.vat_status_help": "Decides whether tax stands on your invoices. Germany: a small business shows none. Bosnia and Herzegovina: who is not registered for VAT shows none.",
+    "settings.vat_id_help": "The VAT number of your company. Germany: DE and nine digits. Bosnia and Herzegovina: twelve digits. Empty when you have none.",
+    "settings.contact_name_help": "The person the client can ask about an invoice. An XRechnung needs name, phone and email."
 }

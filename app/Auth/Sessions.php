@@ -118,11 +118,14 @@ final class Sessions
         if ($told || $user->deactivated_at !== null) {
             return;
         }
-        try {
-            $user->notify(new PasskeyChanged('all_removed', count: $count));
-        } catch (Throwable $e) {
-            report($e);
-        }
+        // Not while the change is still open: a slow mail server would hold it, and it may still be taken back.
+        DB::afterCommit(function () use ($user, $count): void {
+            try {
+                $user->notify(new PasskeyChanged('all_removed', count: $count));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /** Other sessions in the session table (database driver only, else null). */

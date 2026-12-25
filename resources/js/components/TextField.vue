@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { useId } from 'vue';
+import FieldHint from '@/components/FieldHint.vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +19,8 @@ defineProps<{
     autocomplete?: string;
     /** The keyboard a touch screen shows, e.g. `decimal` for a quantity. */
     inputmode?: 'decimal' | 'numeric';
+    /** What a difficult field is for, with an example; opened by a sign beside the label. */
+    hint?: string;
 }>();
 
 const value = defineModel<string | number | null>({ required: true });
@@ -26,7 +29,10 @@ const id = useId();
 
 <template>
     <div class="grid content-start gap-1.5">
-        <Label :for="id">{{ label }}</Label>
+        <div class="flex items-center gap-1">
+            <Label :for="id">{{ label }}</Label>
+            <FieldHint v-if="hint" :id="`${id}-hint`" :label :text="hint" />
+        </div>
         <Input
             :id="id"
             :model-value="value ?? ''"
@@ -37,6 +43,7 @@ const id = useId();
             :autocomplete="autocomplete"
             :inputmode="inputmode"
             :aria-invalid="errors[name] ? true : undefined"
+            :aria-describedby="hint ? `${id}-hint` : undefined"
             dir="auto"
             @update:model-value="value = $event"
         />

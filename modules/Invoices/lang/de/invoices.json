@@ -793,5 +793,8 @@
     "handover.done_paper": "Auf Papier am {date}",
     "handover.saved": "Die Übergabe ist vermerkt.",
     "handover.help_xml": "Die strukturierte Datei (XML) gehört zur Rechnung: Übergeben Sie sie mit, denn bei einer E-Rechnung ist das PDF nur ihr Abbild.",
-    "warning.einvoice_de": "Zwischen Unternehmen in Deutschland ist die E-Rechnung (XRechnung oder ZUGFeRD) die Regel. Papier und ein einfaches PDF sind nur in Ausnahmen und für eine Übergangszeit erlaubt. Fragen Sie Ihre Steuerberatung, oder ändern Sie Format und Weg beim Kunden."
+    "warning.einvoice_de": "Zwischen Unternehmen in Deutschland ist die E-Rechnung (XRechnung oder ZUGFeRD) die Regel. Papier und ein einfaches PDF sind nur in Ausnahmen und für eine Übergangszeit erlaubt. Fragen Sie Ihre Steuerberatung, oder ändern Sie Format und Weg beim Kunden.",
+    "settings.vat_status_help": "Entscheidet, ob auf Ihren Rechnungen Steuer steht. Deutschland: Kleinunternehmer weisen keine aus. Bosnien und Herzegowina: Wer nicht für die Steuer registriert ist, weist keine aus.",
+    "settings.vat_id_help": "Die Umsatzsteuer-Nummer Ihres Unternehmens. Deutschland: DE und neun Ziffern. Bosnien und Herzegowina: zwölf Ziffern. Leer, wenn Sie keine haben.",
+    "settings.contact_name_help": "Die Person, die der Kunde zu einer Rechnung fragen kann. Eine XRechnung braucht Name, Telefon und E-Mail."
 }

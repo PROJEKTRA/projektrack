@@ -137,6 +137,7 @@ function submit(): void {
             v-model="form.budget_minutes"
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"
+            :hint="$t('projects:hint.budget_hours')"
             :errors="errors"
         />
         <TextField
@@ -157,6 +158,7 @@ function submit(): void {
             v-model="form.rounding_minutes"
             name="rounding_minutes"
             :label="$t('projects:field.rounding')"
+            :hint="$t('projects:hint.rounding')"
             :errors="errors"
             :options="roundings"
         />
@@ -165,6 +167,7 @@ function submit(): void {
             name="minimum_minutes"
             type="number"
             :label="$t('projects:field.minimum')"
+            :hint="$t('projects:hint.minimum')"
             :errors="errors"
             required
         />

@@ -60,7 +60,8 @@
             "type": ["string", "null"],
             "default": null,
             "maxLength": 20,
-            "x-label": "invoices:settings.vat_id"
+            "x-label": "invoices:settings.vat_id",
+            "x-help": "invoices:settings.vat_id_help"
         },
         "vat_status": {
             "type": "string",
@@ -71,7 +72,8 @@
                 "invoices:settings.small_business",
                 "invoices:settings.not_registered"
             ],
-            "x-label": "invoices:settings.vat_status"
+            "x-label": "invoices:settings.vat_status",
+            "x-help": "invoices:settings.vat_status_help"
         },
         "bank": {
             "type": ["string", "null"],
@@ -128,7 +130,8 @@
             "type": ["string", "null"],
             "default": null,
             "maxLength": 120,
-            "x-label": "invoices:settings.contact_name"
+            "x-label": "invoices:settings.contact_name",
+            "x-help": "invoices:settings.contact_name_help"
         },
         "contact_phone": {
             "type": ["string", "null"],

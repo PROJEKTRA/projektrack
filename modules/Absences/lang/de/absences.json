@@ -298,5 +298,6 @@
     "errors.week_empty": "Geben Sie für mindestens einen Tag Stunden ein.",
     "errors.region_page": "Es gibt schon Stunden oder Abwesenheiten, deshalb brauchen andere Feiertage einen ersten Tag. Ändern Sie sie unter Abwesenheiten, Urlaub und Feiertage, Feiertage und übliche Arbeitswoche.",
     "notice.recounted": "Feiertage oder Arbeitszeit haben sich geändert ({name}). Ihre Abwesenheit vom {from} bis {to} zählt jetzt eine andere Zahl von Tagen.",
-    "validation.attributes.region_from": "erster Tag der Feiertage"
+    "validation.attributes.region_from": "erster Tag der Feiertage",
+    "hint.time_from": "Ab diesem Tag sind die Stunden unten das Soll, und Überstunden zählen dagegen. Die Tage davor behalten, was damals galt. Beispiel: der erste Tag einer Umstellung auf Teilzeit."
 }

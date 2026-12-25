@@ -167,7 +167,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
             'acceptsCode' => $request->user() instanceof User && ConfirmIdentity::acceptsCode($request->user()),
-            'passkey' => $request->user() instanceof User && OwnPasskeys::count($request->user(), $request->getHost()) > 0,
+            'passkey' => $request->user() instanceof User && OwnPasskeys::canConfirm($request->user(), $request->getHost()),
         ]));
     }
 

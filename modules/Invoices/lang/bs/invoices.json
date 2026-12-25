@@ -793,5 +793,8 @@
     "handover.done_paper": "Na papiru {date}",
     "handover.saved": "Predaja je zabilježena.",
     "handover.help_xml": "Strukturirana datoteka (XML) pripada fakturi: predajte i nju, jer je kod e-fakture PDF samo njena slika.",
-    "warning.einvoice_de": "Između firmi u Njemačkoj pravilo je e-faktura (XRechnung ili ZUGFeRD). Papir i običan PDF dozvoljeni su samo u izuzecima i u prelaznom periodu. Pitajte poreznog savjetnika ili promijenite format i način dostave kod klijenta."
+    "warning.einvoice_de": "Između firmi u Njemačkoj pravilo je e-faktura (XRechnung ili ZUGFeRD). Papir i običan PDF dozvoljeni su samo u izuzecima i u prelaznom periodu. Pitajte poreznog savjetnika ili promijenite format i način dostave kod klijenta.",
+    "settings.vat_status_help": "Odlučuje da li na vašim fakturama stoji porez. Njemačka: mali poduzetnik ga ne iskazuje. Bosna i Hercegovina: ko nije u sistemu PDV-a ga ne iskazuje.",
+    "settings.vat_id_help": "PDV broj vaše firme. Njemačka: DE i devet cifara. Bosna i Hercegovina: dvanaest cifara. Prazno ako ga nemate.",
+    "settings.contact_name_help": "Osoba koju klijent može pitati o fakturi. XRechnung traži ime, telefon i e-mail."
 }

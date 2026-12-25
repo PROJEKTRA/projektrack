@@ -494,5 +494,10 @@
     "team.needs": "Ljudi: {roles}",
     "fields.description_work_package": "Polja koja vaša firma dodaje svakom radnom paketu, na primjer mjesto troška. Nalaze se u prozoru radnog paketa.",
     "fields.description_contract": "Polja koja vaša firma dodaje svakom ugovoru, na primjer broj narudžbe klijenta. Već izdane fakture se nikada ne mijenjaju.",
-    "fields.for": "Polja za"
+    "fields.for": "Polja za",
+    "hint.budget_hours": "Sati planirani za posao. Program pokazuje koliko ih je ostalo i ne sprečava knjiženje. Primjer: 120 ili 37:30.",
+    "hint.budget": "Iznos dogovoren za projekat, bez poreza. Služi vašem pregledu i ne ograničava ni knjiženja ni fakture. Primjer: 12000.",
+    "hint.amber_percent": "Od ovog dijela sati projekat se prikazuje kao skoro potrošen. Primjer: uz 80 i budžet od 100 sati, od 80 knjiženih sati.",
+    "hint.rounding": "Ono što jedna osoba u jednom danu knjiži za isti posao se sabere i za fakturu zaokruži naviše na ovaj korak. Knjiženo vrijeme ostaje kakvo jeste. Primjer: uz 15 se 50 minuta fakturiše kao 60.",
+    "hint.minimum": "Ono što jedna osoba u jednom danu knjiži za isti posao se fakturiše kao najmanje toliko minuta. Primjer: uz 30 se poziv od 10 minuta fakturiše kao 30. 0 znači bez najmanjeg vremena."
 }

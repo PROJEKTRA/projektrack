@@ -298,5 +298,6 @@
     "errors.week_empty": "Enter hours for at least one day.",
     "errors.region_page": "Hours or absences already exist, so other holidays need a first day. Change them under Absences, Vacation and holidays, Holidays and usual week.",
     "notice.recounted": "Holidays or working hours changed ({name}). Your absence from {from} to {to} now takes another number of days.",
-    "validation.attributes.region_from": "first day of the holidays"
+    "validation.attributes.region_from": "first day of the holidays",
+    "hint.time_from": "From this day on the hours below are the target, and overtime is counted against them. The days before keep what counted then. Example: the first day of a change to part time."
 }

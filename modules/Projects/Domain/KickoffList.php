@@ -9,6 +9,7 @@ namespace Modules\Projects\Domain;
 
 use App\Audit\AuditLog;
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,10 +27,25 @@ final class KickoffList
     /** @param list<string> $texts of a template; without any the usual five in the language of the company */
     public function begin(Project $project, array $texts = []): void
     {
-        $texts = array_slice($texts, 0, self::MAX) ?: array_map(fn (string $key): string => $this->strings->get("projects:kickoff.usual.{$key}", [], $this->tenant->current()->default_locale), self::USUAL);
+        $texts = array_slice($texts, 0, self::MAX) ?: $this->usual($this->tenant->current()->default_locale);
         foreach ($texts as $i => $text) {
             ProjectCheck::query()->create(['project_id' => $project->id, 'text' => $text, 'sort_order' => $i + 1]);
         }
+    }
+
+    /** Whether nobody wrote a point of their own: the usual ones may be gone or ticked. */
+    public function isUsual(Project $project): bool
+    {
+        // The language of the company may be another one by now.
+        $usual = array_merge(...array_map($this->usual(...), app(TenantLanguages::class)->forOrganization()));
+
+        return array_diff($this->texts($project), $usual) === [];
+    }
+
+    /** @return list<string> */
+    private function usual(string $locale): array
+    {
+        return array_map(fn (string $key): string => $this->strings->get("projects:kickoff.usual.{$key}", [], $locale), self::USUAL);
     }
 
     /** @return list<string> */

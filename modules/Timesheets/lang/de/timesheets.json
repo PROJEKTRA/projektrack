@@ -203,5 +203,6 @@
     "rights.lock_period_help": "Die Zeiten aller in der Firma sehen, einen Monat sperren, damit sich darin nichts mehr ändert, und ihn wieder öffnen.",
     "rights.correct": "Freigegebene Zeiten korrigieren",
     "rights.correct_help": "Freigegebene Zeiten anderer korrigieren. Die Zeitbuchung bleibt bestehen, die Differenz wird als Korrektur gebucht. Braucht auch „Monate abschließen“.",
-    "keys.week": "Von Feld zu Feld in der Woche; Eingabe geht nach unten"
+    "keys.week": "Von Feld zu Feld in der Woche; Eingabe geht nach unten",
+    "settings.day_warning_minutes_help": "Bucht jemand an einem Tag mehr, zeigt die Zeiterfassung eine Warnung. Speichern geht trotzdem. Beispiel: 600 für 10 Stunden."
 }

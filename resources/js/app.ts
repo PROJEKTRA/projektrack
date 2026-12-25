@@ -54,6 +54,10 @@ router.on('navigate', (event) => {
     }
 
     setFormats(event.detail.page.props.formats as FormatsMeta | undefined);
+    document.documentElement.classList.toggle(
+        'compact',
+        Boolean(event.detail.page.props.auth?.user?.compact),
+    );
     brandName.value = String(event.detail.page.props.name ?? '');
     setBrand(brandName.value);
 });

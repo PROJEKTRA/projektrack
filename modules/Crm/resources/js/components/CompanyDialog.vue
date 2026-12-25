@@ -218,6 +218,7 @@ function submit(): void {
                                 v-model="form.tax.tax_status"
                                 name="tax.tax_status"
                                 :label="$t('crm:field.tax_status')"
+                                :hint="$t('crm:hint.tax_status')"
                                 :errors="errors"
                                 :options="options('tax', meta.taxStatuses)"
                             />
@@ -231,6 +232,7 @@ function submit(): void {
                                 v-model="form.tax.vat_id"
                                 name="tax.vat_id"
                                 :label="$t('crm:field.vat_id')"
+                                :hint="$t('crm:hint.vat_id')"
                                 :errors="errors"
                             />
                             <TextField
@@ -292,6 +294,7 @@ function submit(): void {
                                 v-model="form.einvoice_format"
                                 name="einvoice_format"
                                 :label="$t('crm:field.einvoice_format')"
+                                :hint="$t('crm:hint.einvoice_format')"
                                 :errors="errors"
                                 :options="
                                     options('einvoice', meta.einvoiceFormats)
@@ -305,6 +308,7 @@ function submit(): void {
                                 v-model="form.leitweg_id"
                                 name="leitweg_id"
                                 :label="$t('crm:field.leitweg_id')"
+                                :hint="$t('crm:hint.leitweg_id')"
                                 :errors="errors"
                             />
                             <SelectField
@@ -312,6 +316,7 @@ function submit(): void {
                                 v-model="form.delivery_channel"
                                 name="delivery_channel"
                                 :label="$t('crm:field.delivery_channel')"
+                                :hint="$t('crm:hint.delivery_channel')"
                                 :errors="errors"
                                 :options="options('channel', meta.channels)"
                             />
