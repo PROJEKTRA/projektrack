@@ -27,9 +27,6 @@ final class Access
     /** @var array<string, list<string>> */
     private array $roles = [];
 
-    /** @var list<Project>|null active ones, read once: a page asks for each right */
-    private ?array $active = null;
-
     public function __construct(private readonly Permissions $permissions, private readonly ProjectMemberships $memberships, private readonly ProjectDirectory $directory) {}
 
     /** @return list<string>|null null for every project */
@@ -49,7 +46,7 @@ final class Access
     {
         $ids = $this->projectIds($user, $permission);
 
-        return array_values(array_filter($this->active ??= $this->directory->active(), fn (array $p): bool => $ids === null || in_array($p['id'], $ids, true)));
+        return array_values(array_filter($this->directory->active(), fn (array $p): bool => $ids === null || in_array($p['id'], $ids, true)));
     }
 
     /**

@@ -607,7 +607,9 @@ final class Issues
             }
         }
         $issue->unsetRelation('labels');
-        DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
+        if (array_diff_key($wanted, $has->all()) !== []) {
+            DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
+        }
     }
 
     private function follow(Issue $issue, string $userId): void

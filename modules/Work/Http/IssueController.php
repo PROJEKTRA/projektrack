@@ -78,11 +78,14 @@ class IssueController extends Controller
         }
         $project = $request->string('project')->toString();
         $projects = $access->projects($user);
-        $known = in_array($project, array_column($projects, 'id'), true);
+        $all = array_column($projects, 'id');
+        $known = in_array($project, $all, true);
+        // Of the projects already read: a company can have hundreds, and the page asks for three rights.
+        $may = fn (string $permission): array => ($ids = $access->projectIds($user, $permission)) === null ? $all : array_values(array_intersect($all, $ids));
 
         return Inertia::render('Work::Tasks', [
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
-            'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
+            'creatable' => $may('work.create'), 'editable' => $may('work.edit'), 'bulk' => $may('work.bulk_edit') !== [],
             'view' => $over, 'month' => $month, 'today' => $today,
             'moves' => isset($list['moves']) ? (object) $list['moves'] : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
