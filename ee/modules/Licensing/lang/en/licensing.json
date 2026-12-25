@@ -156,5 +156,16 @@
     "mail.install": "In your installation open Admin > License, choose the license file and then Install license.",
     "mail.body": "The license for {customer} is ready. It is attached to this e-mail (order {number}).",
     "mail.greeting": "Hello,",
-    "mail.subject": "Your license {number}"
+    "mail.subject": "Your license {number}",
+    "event.change_reversed": "Change taken back, its invoice was refunded",
+    "event.second_license": "This installation already has a license",
+    "event.test_payment": "Test payment, no money arrived",
+    "event.changed": "Changed at the merchant of record",
+    "event.refunded": "Money given back by the merchant of record",
+    "event.amount_differs": "Another amount was paid",
+    "errors.not_paid": "An invoice of this order is not paid, or was cancelled. Settle it first.",
+    "change_status.reversed": "Given back",
+    "change_status.review": "Paid otherwise, please check",
+    "new_prices_text": "For new orders, and for the next term of licenses whose price is no longer locked.",
+    "new_prices": "New prices"
 }

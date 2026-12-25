@@ -12,6 +12,7 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 use Modules\Licensing\Domain\Changes;
+use Modules\Licensing\Domain\Checkouts;
 use Modules\Licensing\Domain\Orders;
 
 class OverdueOrders extends Command
@@ -27,6 +28,7 @@ class OverdueOrders extends Command
                 if (app(TenantModules::class)->isEnabled('licensing')) {
                     app(Orders::class)->check();
                     app(Changes::class)->check();
+                    app(Checkouts::class)->prune();
                 }
             });
         }

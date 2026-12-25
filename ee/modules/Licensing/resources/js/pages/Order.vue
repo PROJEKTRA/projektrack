@@ -40,7 +40,7 @@ const props = defineProps<{
     changes: {
         id: string;
         kind: 'seats' | 'renewal';
-        status: 'open' | 'applied' | 'withdrawn';
+        status: 'open' | 'applied' | 'withdrawn' | 'review' | 'reversed';
         full_seats: number;
         light_seats: number;
         invoice_id: string | null;

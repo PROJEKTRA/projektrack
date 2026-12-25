@@ -27,6 +27,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:licensing', 'permission:li
     Route::get('orders/{order}', 'show')->whereUlid('order')->name('show');
     Route::get('orders/{order}/payload', 'payload')->whereUlid('order')->middleware('permission:licensing.subscriptions.manage')->name('payload');
     Route::post('plans/{plan}/retire', 'retire')->whereUlid('plan')->middleware('permission:licensing.plans.manage')->name('retire');
+    Route::post('plans/{plan}/prices', 'prices')->whereUlid('plan')->middleware('permission:licensing.plans.manage')->name('prices');
     Route::post('orders/{order}/cancel', 'cancel')->whereUlid('order')->middleware('permission:licensing.subscriptions.manage')->name('cancel');
     Route::post('orders/{order}/invoice', 'invoiceAgain')->whereUlid('order')->middleware('permission:licensing.subscriptions.manage')->name('invoice');
     Route::post('orders/{order}/license', 'enter')->whereUlid('order')->middleware('permission:licensing.subscriptions.manage')->name('enter');

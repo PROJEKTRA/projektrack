@@ -156,5 +156,16 @@
     "mail.install": "Öffnen Sie in Ihrer Installation Admin > Lizenz, wählen Sie die Lizenzdatei und dann Lizenz installieren.",
     "mail.body": "Die Lizenz für {customer} ist fertig. Sie liegt dieser E-Mail bei (Auftrag {number}).",
     "mail.greeting": "Guten Tag,",
-    "mail.subject": "Ihre Lizenz {number}"
+    "mail.subject": "Ihre Lizenz {number}",
+    "event.change_reversed": "Änderung zurückgenommen, ihre Rechnung wurde erstattet",
+    "event.second_license": "Diese Installation hat bereits eine Lizenz",
+    "event.test_payment": "Testzahlung, kein Geld eingegangen",
+    "event.changed": "Beim Wiederverkäufer geändert",
+    "event.refunded": "Geld vom Wiederverkäufer zurückgezahlt",
+    "event.amount_differs": "Ein anderer Betrag wurde bezahlt",
+    "errors.not_paid": "Eine Rechnung dieses Auftrags ist nicht bezahlt oder wurde storniert. Klären Sie das zuerst.",
+    "change_status.reversed": "Zurückgegeben",
+    "change_status.review": "Anders bezahlt, bitte prüfen",
+    "new_prices_text": "Für neue Aufträge und für die nächste Laufzeit von Lizenzen, deren Preis nicht mehr gesperrt ist.",
+    "new_prices": "Neue Preise"
 }

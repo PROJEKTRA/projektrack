@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -246,19 +247,6 @@ final class Orders
         }, 3);
     }
 
-    /** Only orders bought online: those with an invoice are right when the invoice is. */
-    public function checked(LicenseOrder $order, User $actor): void
-    {
-        DB::transaction(function () use ($order, $actor): void {
-            $locked = $this->locked($order->id);
-            if ($locked->channel === 'direct' || $locked->status !== 'review') {
-                throw ValidationException::withMessages(['order' => __('licensing:errors.not_active')]);
-            }
-            $this->log($locked, 'checked', $actor);
-            $this->due($locked, 'paid');
-        }, 3);
-    }
-
     /** Only a paid order, and only once per serial: the job may run twice. */
     public function issue(string $orderId): void
     {
@@ -323,19 +311,46 @@ final class Orders
         return $order->invoice_id === null ? null : $this->invoices->state($order->invoice_id);
     }
 
-    /** The agreed amounts were invoiced and paid, and nothing given back. */
+    /** What counts today was invoiced and paid as agreed, or a person accepted it, and nothing waits for one. */
     private function matches(LicenseOrder $order): bool
     {
-        if ($order->channel !== 'direct') {
-            return true;
-        }
-        foreach (LicenseOrderChange::query()->where('license_order_id', $order->id)->where('status', 'applied')->get() as $change) {
-            if (! $this->settles($change->invoice_id, $change->net_minor, $order->currency)) {
-                return false;
-            }
+        $changes = LicenseOrderChange::query()->where('license_order_id', $order->id)->whereIn('status', ['applied', 'review'])->orderBy('id')->get();
+        if ($changes->contains('status', 'review')) {
+            return false;
         }
 
-        return $this->settles($order->invoice_id, $order->net_minor, $order->currency);
+        return $order->channel !== 'direct'
+            || ($changes->every(fn (LicenseOrderChange $c): bool => $this->fits($c, $order->currency)) && ($this->firstIsOver($changes) || $this->firstFits($order)));
+    }
+
+    /** The invoice of a change is as agreed or was accepted; one for a term that ended is history. */
+    public function fits(LicenseOrderChange $change, string $currency): bool
+    {
+        return $change->ends_on->toDateString() < $this->today()
+            || ($change->accepted ? $change->invoice_id === null || $this->stands($change->invoice_id) : $this->settles($change->invoice_id, $change->net_minor, $currency));
+    }
+
+    public function firstFits(LicenseOrder $order): bool
+    {
+        return $order->accepted ? $this->stands($order->invoice_id) : $this->settles($order->invoice_id, $order->net_minor, $order->currency);
+    }
+
+    /**
+     * Another term has begun: the first invoice is history.
+     *
+     * @param  Collection<int, LicenseOrderChange>  $changes
+     */
+    public function firstIsOver(Collection $changes): bool
+    {
+        return $changes->contains(fn (LicenseOrderChange $c): bool => $c->kind === 'renewal' && $c->status === 'applied' && $c->starts_on->toDateString() <= $this->today());
+    }
+
+    /** Accepted as it is, until all of it is given back. */
+    private function stands(?string $invoiceId): bool
+    {
+        $invoice = $invoiceId === null ? null : $this->invoices->state($invoiceId);
+
+        return $invoice !== null && ! $invoice['void'];
     }
 
     public function settles(?string $invoiceId, int $net, string $currency): bool
@@ -345,14 +360,14 @@ final class Orders
         return $invoice !== null && $invoice['settled'] && $invoice['net_minor'] === $net && $invoice['currency'] === $currency;
     }
 
-    /** Something is not as agreed: nothing is signed until a person looked. */
-    public function review(LicenseOrder $order): int
+    /** Something is not as agreed: nothing is signed until a person looked. The event says what; news are told also while one is at it. */
+    public function review(LicenseOrder $order, string $event = 'review'): int
     {
-        if ($order->status === 'review') {
+        if ($order->status === 'review' && $event === 'review') {
             return 0;
         }
         $order->update(['status' => 'review']);
-        $this->log($order, 'review', null);
+        $this->log($order, $event, null);
         DB::afterCommit(fn () => $this->tell('licensing:notice.review', $order));
 
         return 1;
@@ -370,7 +385,7 @@ final class Orders
      * @param  list<array{string, int, string}>  $items  full, light or onboarding, the quantity and the price
      * @return array{invoice_id: string, net_minor: int}
      */
-    public function bill(LicenseOrder $order, string $plan, array $items, string $from, string $to, User $actor): array
+    public function bill(LicenseOrder $order, string $plan, array $items, string $from, string $to, User $actor, bool $inAdvance = false): array
     {
         $today = $this->today();
         $company = $order->company_id === null ? null : $this->companies->billing($order->company_id, $today);
@@ -393,8 +408,8 @@ final class Orders
                 $lines[] = ['description' => "{$plan}: {$text}", 'quantity' => (string) $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard'];
             }
         }
-        // The license is delivered today: that is the day of supply on the invoice.
-        $id = $this->invoices->draft($order->company_id, $today, $today, $lines, $actor);
+        // Delivered today: that is the day of supply on the invoice. The next term is billed in advance, so its invoice names the period.
+        $id = $inAdvance ? $this->invoices->draft($order->company_id, $from, $to, $lines, $actor, true) : $this->invoices->draft($order->company_id, $today, $today, $lines, $actor);
         // An order whose invoice could never be issued is not confirmed.
         $never = array_filter($this->invoices->problems($id), fn (string $key): bool => preg_match('/^(tax_|customer_|language|negative_total)/', $key) === 1, ARRAY_FILTER_USE_KEY);
         if ($never !== []) {

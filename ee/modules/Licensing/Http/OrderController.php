@@ -79,6 +79,23 @@ class OrderController extends Controller
         return to_route('licensing.index');
     }
 
+    /** New prices: for new orders, and for the next term of those whose price is no longer locked. */
+    public function prices(Request $request, string $plan, AuditLog $audit): RedirectResponse
+    {
+        $price = ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'];
+        $request->validate(['full_price' => $price, 'light_price' => $price]);
+        $data = array_map(fn (string $key): string => str_replace(',', '.', $request->string($key)->toString()), ['full_price' => 'full_price', 'light_price' => 'light_price']);
+        if (! BigDecimal::of($data['full_price'])->isPositive()) {
+            throw ValidationException::withMessages(['full_price' => __('licensing:errors.price')]);
+        }
+        $model = LicensePlan::query()->findOrFail($plan);
+        $before = $model->only(['full_price', 'light_price']);
+        $model->update($data);
+        $audit->record('licensing.plan.prices', $model, ['from' => $before, 'to' => $data], $this->currentUser($request));
+
+        return to_route('licensing.index');
+    }
+
     /** A plan that is no longer sold; its orders keep it. */
     public function retire(Request $request, string $plan, AuditLog $audit): RedirectResponse
     {
@@ -131,7 +148,7 @@ class OrderController extends Controller
         $manage = $this->currentUser($request)->can('licensing.subscriptions.manage');
         $state = $o->invoice_id === null ? null : $invoices->state($o->invoice_id);
         $changes = LicenseOrderChange::query()->where('license_order_id', $o->id)->orderBy('id')->get();
-        $open = $changes->contains('status', 'open');
+        $open = $changes->whereIn('status', ['open', 'review'])->isNotEmpty();
 
         return Inertia::render('Licensing::Order', [
             'order' => [...$o->only(['id', 'number', 'status', 'license_id', 'serial', 'full_seats', 'light_seats', 'instance_id', 'domain', 'invoice_id', 'channel', 'renews']), 'company' => $o->company_id === null ? $o->customer_name : $companies->names([$o->company_id])[$o->company_id] ?? '', 'token' => $manage ? $o->token : null, 'price_locked_until' => $o->price_locked_until->toDateString(), 'starts_on' => $o->starts_on->toDateString(), 'ends_on' => $o->ends_on->toDateString(), 'pending_until' => $o->pending_until?->toIso8601String()],
@@ -141,7 +158,7 @@ class OrderController extends Controller
             'can' => [
                 'manage' => $manage, 'sign' => $manage && ! in_array($o->status, ['cancelled', 'review'], true),
                 'change' => $manage && ! $open && $o->channel === 'direct' && in_array($o->status, ['paid', 'active'], true), 'withdraw' => $manage && $open,
-                'renews' => $manage && $o->channel === 'direct' && $o->status !== 'cancelled', 'checked' => $manage && $o->channel !== 'direct' && $o->status === 'review',
+                'renews' => $manage && $o->channel === 'direct' && $o->status !== 'cancelled', 'checked' => $manage && $o->status === 'review',
                 'cancel' => $manage && ! $open && $o->status !== 'cancelled' && ($state === null || $state['void'] || $state['status'] === 'draft'), 'invoice' => $manage && in_array($o->status, ['pending_payment', 'review'], true) && ($state['void'] ?? false),
             ],
         ]);
@@ -206,10 +223,10 @@ class OrderController extends Controller
         return to_route('licensing.show', $order);
     }
 
-    /** A person looked at an order bought online: the license is issued again. */
-    public function checked(Request $request, string $order, Orders $orders): RedirectResponse
+    /** A person looked at an order under review: the license is issued again. */
+    public function checked(Request $request, string $order, Changes $changes): RedirectResponse
     {
-        $orders->checked(LicenseOrder::query()->findOrFail($order), $this->currentUser($request));
+        $changes->checked(LicenseOrder::query()->findOrFail($order), $this->currentUser($request));
 
         return to_route('licensing.show', $order);
     }

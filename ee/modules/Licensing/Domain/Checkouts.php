@@ -9,6 +9,7 @@ namespace Modules\Licensing\Domain;
 
 use App\Documents\Numbers;
 use App\Domain\Money\Amount;
+use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -51,8 +52,7 @@ final class Checkouts
      */
     public function start(LicensePlan $plan, array $data, string $locale, callable $page): string
     {
-        $running = LicenseOrder::query()->where('instance_id', $data['instance_id'])->whereIn('status', ['pending_payment', 'paid', 'active', 'review'])->where('ends_on', '>=', $this->orders->today())->exists();
-        if ($running) {
+        if ($this->running($data['instance_id'])) {
             throw ValidationException::withMessages(['instance_id' => __('licensing:errors.open_order')]);
         }
         $price = BigDecimal::of($plan->full_price)->multipliedBy($data['full_seats'])->plus(BigDecimal::of($plan->light_price)->multipliedBy($data['light_seats']));
@@ -63,6 +63,17 @@ final class Checkouts
         ]);
 
         return $this->provider->checkout($checkout, (string) $plan->provider_product, $page($secret));
+    }
+
+    private function running(string $instance): bool
+    {
+        return LicenseOrder::query()->where('instance_id', $instance)->whereIn('status', ['pending_payment', 'paid', 'active', 'review'])->where('ends_on', '>=', $this->orders->today())->exists();
+    }
+
+    /** Daily: what nobody paid for is forgotten after a month. */
+    public function prune(): void
+    {
+        LicenseCheckout::query()->whereNull('license_order_id')->where('created_at', '<', now()->subDays(30))->delete();
     }
 
     public function find(string $secret): ?LicenseCheckout
@@ -112,14 +123,22 @@ final class Checkouts
             'starts_on' => $start->toDateString(), 'ends_on' => Orders::lastDay($start, $plan->term_months),
             'price_locked_until' => $plan->price_lock_months === 0 ? $start->toDateString() : Orders::lastDay($start, $plan->price_lock_months),
         ]);
+        // Two payments for one installation wait for each other: the second one is for a person, as is one beside a direct order.
+        Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->firstOrFail();
+        $why = match (true) {
+            $this->provider->test() => 'test_payment',
+            $this->running($checkout->instance_id) => 'second_license',
+            ! $this->agreed($order, $message) => 'amount_differs',
+            default => null,
+        };
         $order->number = $this->numbers->next('license_order', 'LO');
         $order->save();
         $checkout->update(['license_order_id' => $order->id]);
         $this->orders->log($order, 'bought', null);
-        if ($this->agreed($order, $message)) {
+        if ($why === null) {
             $this->orders->due($order, 'paid');
         } else {
-            $this->orders->review($order);
+            $this->orders->review($order, $why);
         }
     }
 
@@ -134,13 +153,25 @@ final class Checkouts
 
             return;
         }
-        if ($message->type !== PaymentMessage::RENEWED || ! $this->agreed($order, $message)) {
-            $this->orders->review($order);
+        if ($message->type !== PaymentMessage::RENEWED || $this->provider->test()) {
+            $this->orders->review($order, $message->type === PaymentMessage::RENEWED ? 'test_payment' : $message->type);
 
             return;
         }
-        $start = CarbonImmutable::parse($order->ends_on->toDateString(), 'UTC')->addDay();
-        $order->update(['ends_on' => Orders::lastDay($start, LicensePlan::query()->findOrFail($order->license_plan_id)->term_months)]);
+        // A term that waits for a person comes first.
+        $waits = LicenseOrderChange::query()->where('license_order_id', $order->id)->where('status', 'review')->orderByDesc('id')->first();
+        $start = CarbonImmutable::parse(($waits ?? $order)->ends_on->toDateString(), 'UTC')->addDay();
+        $end = Orders::lastDay($start, LicensePlan::query()->findOrFail($order->license_plan_id)->term_months);
+        if ($waits !== null || ! $this->agreed($order, $message)) {
+            LicenseOrderChange::query()->create([
+                ...$order->only(['full_seats', 'light_seats', 'full_price', 'light_price']), 'license_order_id' => $order->id, 'kind' => 'renewal', 'status' => 'review',
+                'starts_on' => $start->toDateString(), 'ends_on' => $end, 'net_minor' => $message->netMinor,
+            ]);
+            $this->orders->review($order, 'amount_differs');
+
+            return;
+        }
+        $order->update(['ends_on' => $end]);
         if ($order->status === 'review') {
             $this->orders->log($order, 'renewed', null);
         } else {

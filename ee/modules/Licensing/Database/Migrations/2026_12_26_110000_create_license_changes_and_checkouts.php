@@ -31,6 +31,8 @@ return new class extends Migration
             $table->string('provider_subscription', 100)->nullable();
             // Days before the end the managers were last told about.
             $table->unsignedSmallInteger('renewal_notice')->nullable();
+            // A person took the first invoice as it is.
+            $table->boolean('accepted')->default(false);
 
             $table->unique(['tenant_id', 'provider_subscription']);
         });
@@ -45,8 +47,13 @@ return new class extends Migration
             $table->unsignedInteger('light_seats');
             $table->decimal('full_price', 19, 4);
             $table->decimal('light_price', 19, 4);
+            $table->unsignedInteger('added_full')->default(0);
+            $table->unsignedInteger('added_light')->default(0);
+            // The days it covers.
+            $table->date('starts_on');
             $table->date('ends_on');
             $table->bigInteger('net_minor');
+            $table->boolean('accepted')->default(false);
             $table->timestamps();
 
             $table->foreign(['tenant_id', 'license_order_id'])->references(['tenant_id', 'id'])->on('license_orders')->restrictOnDelete();

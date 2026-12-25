@@ -156,5 +156,16 @@
     "mail.install": "U svojoj instalaciji otvorite Admin > Licenca, izaberite datoteku licence, zatim Instaliraj licencu.",
     "mail.body": "Licenca za {customer} je spremna. U prilogu je ovog e-maila (narudžba {number}).",
     "mail.greeting": "Poštovani,",
-    "mail.subject": "Vaša licenca {number}"
+    "mail.subject": "Vaša licenca {number}",
+    "event.change_reversed": "Promjena poništena, njena faktura je vraćena",
+    "event.second_license": "Ova instalacija već ima licencu",
+    "event.test_payment": "Testno plaćanje, novac nije stigao",
+    "event.changed": "Promijenjeno kod posrednika",
+    "event.refunded": "Posrednik je vratio novac",
+    "event.amount_differs": "Uplaćen je drugi iznos",
+    "errors.not_paid": "Faktura ove narudžbe nije plaćena ili je stornirana. Prvo to riješite.",
+    "change_status.reversed": "Vraćeno",
+    "change_status.review": "Plaćeno drugačije, provjerite",
+    "new_prices_text": "Za nove narudžbe i za sljedeći period licenci čija cijena više nije zaključana.",
+    "new_prices": "Nove cijene"
 }

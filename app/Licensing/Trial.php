@@ -48,7 +48,10 @@ final class Trial
     {
         $ends = $this->endsAt();
 
-        return $ends !== null && CarbonImmutable::now('UTC')->max($this->latest) < $ends;
+        $now = CarbonImmutable::now('UTC');
+
+        // Started with a clock that was ahead: it does not run before that day, give or take two.
+        return $ends !== null && $now->max($this->latest) < $ends && $now->addDays(2) >= $ends->subDays(self::DAYS);
     }
 
     /** Only where there is something to try, and only once. */
