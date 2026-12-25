@@ -38,6 +38,7 @@ use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
+use Modules\Work\Domain\Flow;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueCheck;
 use Modules\Work\Domain\IssueComment;
@@ -56,6 +57,7 @@ use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
+use Modules\Work\Domain\Sprints;
 use Modules\Work\Domain\WorkFilter;
 use Modules\Work\Domain\WorkProject;
 use Modules\Workflow\Contracts\Workflows;
@@ -314,6 +316,65 @@ it('runs a sprint from plan to burndown', function () {
     $this->post("/tasks/{$a->id}/move", ['status' => 'todo']);
     $this->get("{$project}/reports")->assertInertia(fn (AssertableInertia $p) => $days($p)->has('velocity', 1));
     $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2));
+});
+
+it('counts a task of a sprint on the days it was in it, with its points of that day (S-1768, review)', function () {
+    $project = "/tasks/projects/{$this->project->id}";
+    [$a, $b, $c] = [workIssue('A', ['points' => 5]), workIssue('B', ['points' => 3]), workIssue('C', ['points' => 2])];
+    $this->post("{$project}/sprints", ['name' => 'S1', 'start_date' => '2026-12-02', 'end_date' => '2026-12-04'])->assertSessionHasNoErrors();
+    $sprint = Sprint::query()->sole();
+    $on = function (string $moment): void {
+        $this->travelTo($moment);
+        auth()->logout();
+        $this->flushSession()->actingAs($this->lead);
+    };
+    foreach ([$a, $b, $c] as $issue) {
+        $this->post("/tasks/{$issue->id}/rank", ['sprint_id' => $sprint->id])->assertSessionHasNoErrors();
+    }
+    // Taken out before the start: in no day.
+    $this->post("/tasks/{$c->id}/rank", ['sprint_id' => null])->assertSessionHasNoErrors();
+    $on('2026-12-02 09:00:00');
+    $this->post("/tasks/sprints/{$sprint->id}/start")->assertSessionHasNoErrors();
+    $on('2026-12-03 10:00:00');
+    $this->post("/tasks/{$b->id}/rank", ['sprint_id' => null])->assertSessionHasNoErrors();
+    $on('2026-12-04 10:00:00');
+    $this->patch("/tasks/{$a->id}", ['points' => 8])->assertSessionHasNoErrors();
+
+    $days = app(Sprints::class)->burndown($sprint->refresh());
+    expect(array_column($days, 'points'))->toEqual([8, 5, 8])->and(array_column($days, 'count'))->toBe([2, 1, 1]);
+});
+
+it('says where old and moved tasks stood at the end of each week, over a change of the clock (S-1768, review)', function () {
+    Tenant::query()->whereKey(app(TenantContext::class)->id())->update(['timezone' => 'Europe/Sarajevo']);
+    app(TenantContext::class)->set(Tenant::query()->findOrFail(app(TenantContext::class)->id()));
+    $this->travelTo('2026-12-02 10:00:00');
+    auth()->logout();
+    $this->flushSession();
+    $put = function (Issue $issue, string $category, string $changed, ?string $from = null): void {
+        DB::table('issues')->where('id', $issue->id)->update(['status_category' => $category, 'created_at' => '2026-02-01 08:00:00', 'updated_at' => $changed, 'resolved_at' => $category === 'done' ? $changed : null]);
+        if ($from !== null) {
+            IssueEvent::query()->create(['issue_id' => $issue->id, 'field' => 'status_category', 'old_value' => $from, 'new_value' => $category, 'occurred_at' => $changed]);
+        }
+    };
+    $put(workIssue('Done long ago'), 'done', '2026-03-01 08:00:00', 'todo');
+    $put(workIssue('Begun lately'), 'in_progress', '2026-11-10 08:00:00', 'todo');
+    // The clock went back on Sunday, 25 October. The last second of that week, and the first of the next.
+    $put(workIssue('Last second'), 'done', '2026-10-25 22:59:59', 'todo');
+    $put(workIssue('First second'), 'done', '2026-10-25 23:00:00', 'todo');
+    $open = workIssue('Never touched');
+    $put(workIssue('Part', ['parent_id' => $open->id], 'subtask'), 'todo', '2026-02-01 08:00:00');
+    $put($open, 'todo', '2026-02-01 08:00:00');
+    $put(workIssue('Heading', [], 'epic'), 'done', '2026-11-10 08:00:00', 'todo');
+    $gone = workIssue('Gone');
+    $put($gone, 'done', '2026-11-10 08:00:00', 'todo');
+    $gone->delete();
+
+    $flow = app(Flow::class)->of($this->project->id);
+    expect($flow['stages'][0]['week'])->toBe('2026-09-14')->and($flow['stages'][5]['week'])->toBe('2026-10-19')
+        ->and(array_column($flow['stages'], 'todo'))->toBe([5, 5, 5, 5, 5, 4, 3, 3, 2, 2, 2, 2])
+        ->and(array_column($flow['stages'], 'in_progress'))->toBe([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1])
+        ->and(array_column($flow['stages'], 'done'))->toBe([1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 3, 3])
+        ->and(array_column($flow['weeks'], 'done'))->toBe([0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
 });
 
 it('books time on a task into the timesheet', function () {
@@ -1619,6 +1680,14 @@ it('asks the database no more often for tasks of more projects, the ones changed
     expect($look(7))->toBe($few);
 });
 
+it('puts tasks changed at the same moment in the order they were made, the newest first (S-1768, review)', function () {
+    $made = array_map(fn (string $title): string => workIssue($title)->id, ['One', 'Two', 'Three']);
+    DB::table('issues')->update(['updated_at' => '2026-12-01 09:00:00']);
+    $ids = fn (string $dir): array => array_column($this->get("/tasks?sort=updated&dir={$dir}")->assertOk()->inertiaProps('issues'), 'id');
+    sort($made);
+    expect($ids('asc'))->toBe($made)->and($ids('desc'))->toBe(array_reverse($made));
+});
+
 it('asks the database no more often for the board over all projects with more of them (S-1768)', function () {
     $admin = workUser('admin', 'Adm In');
     $first = workIssue('Project one');
@@ -1643,13 +1712,18 @@ it('asks the database no more often for the board over all projects with more of
     expect($look($admin, 7))->toBe($few)->and($look($this->member, 7))->toBe($fewOfMember);
 });
 
-it('offers a new label of a project at once, although the list is kept (S-1768)', function () {
+it('offers a new label of a project at once and a removed one no more, although the list is kept (S-1768)', function () {
     $labels = fn (): array => $this->actingAs($this->member)->get('/tasks?project='.$this->project->id)->assertOk()->inertiaProps('options')['labels'];
     $task = workIssue('First', ['labels' => ['urgent']]);
     expect($labels())->toBe(['urgent']);
 
     $this->actingAs($this->lead)->patch("/tasks/{$task->id}", ['labels' => ['urgent', 'web']])->assertSessionHasNoErrors();
     expect($labels())->toBe(['urgent', 'web']);
+
+    $this->actingAs($this->lead)->patch("/tasks/{$task->id}", ['labels' => ['web']])->assertSessionHasNoErrors();
+    expect($labels())->toBe(['web']);
+    app(Issues::class)->delete($task->id, $this->lead);
+    expect($labels())->toBe([]);
 });
 
 it('asks the database no more often for a board with more cards (0.20, review)', function () {

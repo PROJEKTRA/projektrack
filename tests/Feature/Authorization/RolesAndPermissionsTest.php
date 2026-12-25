@@ -230,6 +230,8 @@ describe('global and project roles', function () {
 
         expect($ana->can('timesheets.approve'))->toBeFalse()
             ->and($ana->can('timesheets.approve', inProject('gg-operations')))->toBeTrue()
+            // Two of the databases take an id in capitals for the same, so an address can hold it.
+            ->and($ana->can('timesheets.approve', inProject('GG-OPERATIONS')))->toBeTrue()
             ->and($ana->can('timesheets.approve', inProject('another-project')))->toBeFalse()
             ->and(Gate::forUser($ana)->allows('timesheets.book', inProject('another-project')))->toBeTrue();
     });

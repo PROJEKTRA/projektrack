@@ -64,7 +64,7 @@ final class Permissions
      */
     public function projectRoleIdsOf(User $user, string $projectId): array
     {
-        return ($this->projectRoles[$this->cacheKey($user)] ??= $this->memberships->rolesByProject($user))[$projectId] ?? [];
+        return ($this->projectRoles[$this->cacheKey($user)] ??= $this->memberships->rolesByProject($user))[strtolower($projectId)] ?? [];
     }
 
     /**

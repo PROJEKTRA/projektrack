@@ -159,15 +159,17 @@ final class IssueReader
         }
         $rows = $names = $states = [];
         foreach ($list as $i) {
-            $column = "{$i->workflow_id}.{$i->status}";
-            $type = $this->types->find($i->issue_type_id);
+            // Each read of a field of a model costs: a full backlog has two thousand rows.
+            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$i->id, $i->project_id, $i->issue_type_id, $i->workflow_id, $i->status, $i->assignee_id];
+            $type = $this->types->find($typeId);
+            $column = "{$workflowId}.{$status}";
             $rows[] = [
-                'id' => $i->id, 'key' => $this->key($i), 'title' => $i->title, 'project_id' => $i->project_id, 'project' => $projects[$i->project_id]['name'] ?? '',
-                'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
-                'status' => $i->status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => $column,
-                'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
+                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $i->title, 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
+                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
+                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category, 'column' => $column,
+                'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
-                'labels' => $labels[$i->id] ?? [], 'checks' => $checks[$i->id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
+                'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
             ];
         }
 

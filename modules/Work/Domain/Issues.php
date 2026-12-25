@@ -330,6 +330,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }
 
@@ -607,7 +608,7 @@ final class Issues
             }
         }
         $issue->unsetRelation('labels');
-        if (array_diff_key($wanted, $has->all()) !== []) {
+        if ($has->count() !== count($wanted) || array_diff_key($wanted, $has->all()) !== []) {
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }
     }
