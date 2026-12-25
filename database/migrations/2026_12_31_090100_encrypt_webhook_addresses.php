@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Crypt;
@@ -19,7 +20,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('webhooks', fn (Blueprint $table) => $table->text('url')->change());
-        $this->each(Crypt::encryptString(...));
+        $this->each(function (string $value): string {
+            // Encrypted already by a run of this update that broke off.
+            try {
+                Crypt::decryptString($value);
+
+                return $value;
+            } catch (DecryptException) {
+                return Crypt::encryptString($value);
+            }
+        });
     }
 
     public function down(): void

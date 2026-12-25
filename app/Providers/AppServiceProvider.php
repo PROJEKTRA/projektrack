@@ -134,7 +134,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('work-query', function (Request $request): Limit {
             $user = $request->user();
 
-            return $request->filled('pql') && $user instanceof User ? Limit::perMinute(120)->by('work-query:'.$user->tenant_id.'|'.$user->id) : Limit::none();
+            return ! in_array($request->query('pql'), [null, ''], true) && $user instanceof User ? Limit::perMinute(120)->by('work-query:'.$user->tenant_id.'|'.$user->id) : Limit::none();
         });
 
         // Audit log export and chain check (SEC-33): per tenant and user, web and API alike.

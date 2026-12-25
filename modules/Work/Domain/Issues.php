@@ -386,7 +386,8 @@ final class Issues
     public function prune(): void
     {
         $long = now()->subDays(self::KEEP_DELETED_DAYS);
-        IssueComment::query()->onlyTrashed()->where('deleted_at', '<', $long)->forceDelete();
+        // Not forceDelete(): on a query it forgets the scope of the company.
+        IssueComment::query()->onlyTrashed()->where('deleted_at', '<', $long)->toBase()->delete();
         // Parts before what they are part of: the next run takes what still has some.
         foreach (Issue::query()->onlyTrashed()->where('deleted_at', '<', $long)->orderByDesc('id')->lazy(200) as $issue) {
             DB::transaction(function () use ($issue): void {
@@ -399,8 +400,8 @@ final class Issues
                 }
                 if (IssueTime::query()->where('issue_id', $issue->id)->doesntExist() && Issue::query()->withTrashed()->where('parent_id', $issue->id)->doesntExist()) {
                     $issue->forceDelete();
-                } elseif ($issue->description !== null) {
-                    IssueComment::query()->withTrashed()->where('issue_id', $issue->id)->forceDelete();
+                } else {
+                    IssueComment::query()->withTrashed()->where('issue_id', $issue->id)->toBase()->delete();
                     IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'description')->delete();
                     $issue->update(['description' => null]);
                 }

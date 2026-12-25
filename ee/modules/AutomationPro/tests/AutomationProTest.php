@@ -654,6 +654,12 @@ it('sends no answer of AI that somebody refused, and leaves the owner out where 
     proIssue('Another');
     proWork();
     expect(Approval::query()->where('subject', 'Alone')->sole()->votes()->pluck('user_id')->all())->toBe([$this->admin->id]);
+    // Somebody who left is nobody else to ask.
+    proRule('work.created', [$ai, $ask(['owner', $this->boss->id], 'Left'), $mail]);
+    $this->boss->forceFill(['deactivated_at' => now()])->save();
+    proIssue('Third');
+    proWork();
+    expect(Approval::query()->where('subject', 'Left')->sole()->votes()->pluck('user_id')->all())->toBe([$this->admin->id]);
 });
 
 it('lets rules send only for who holds the right to (S-1779, AUT-12)', function () {
@@ -722,7 +728,7 @@ it('encrypts what is there already when it is updated (S-1779, AUT-8, AUT-11)', 
     $rule = proRule('work.created', [['do' => 'automation_pro.note', 'settings' => ['text' => 'x']]]);
     $run = Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'waiting', 'log' => [], 'state' => ['owner' => 'Somebody']]);
     $raw = fn (): array => [DB::table('webhooks')->value('url'), DB::table('automation_connections')->value('url'), DB::table('automation_runs')->value('state')];
-    foreach ([['down', true], ['up', false]] as [$way, $plain]) {
+    foreach ([['down', true], ['up', false], ['up', false]] as [$way, $plain]) {
         foreach (['database/migrations/2026_12_31_090100_encrypt_webhook_addresses', 'ee/modules/AutomationPro/Database/Migrations/2026_12_31_090200_encrypt_connection_addresses', 'modules/Automation/Database/Migrations/2026_12_31_090000_encrypt_state_of_runs'] as $file) {
             (require base_path("{$file}.php"))->{$way}();
         }

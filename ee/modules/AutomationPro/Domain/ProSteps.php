@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -235,7 +236,8 @@ final class ProSteps extends AutomationSource
                 $ids[] = $who;
             }
         }
-        $ids = array_values(array_unique($ids));
+        // Who can answer at all: somebody who left does not count as another one.
+        $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
             $ids = array_values(array_diff($ids, [$as->id]));

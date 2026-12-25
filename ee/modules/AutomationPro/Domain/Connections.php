@@ -79,7 +79,7 @@ final class Connections
         $refuse = fn (string $why): ValidationException => ValidationException::withMessages(['target' => __("automation_pro:errors.{$why}", ['name' => $connection->name])]);
         $client = $this->addresses->client($url) ?? throw $refuse('address');
         try {
-            $response = $client->withOptions(['sink' => Chat::body()])->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$body}", (string) $connection->secret)])->withBody($body, 'application/json')->post($url);
+            $response = $client->withOptions(['sink' => Chat::body(Chat::LONG_ANSWER)])->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$body}", (string) $connection->secret)])->withBody($body, 'application/json')->post($url);
         } catch (Throwable) {
             // The message of the client can hold the address.
             throw $refuse('unreachable');

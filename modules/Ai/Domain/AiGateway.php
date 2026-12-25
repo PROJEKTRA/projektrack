@@ -55,7 +55,7 @@ final class AiGateway implements Gateway
             self::refuse('nothing');
         }
         $redact = AiSetting::current()->redact;
-        $customers = $redact && $this->modules->isEnabled('crm') ? array_column(app(CompanyDirectory::class)->choices(), 'name') : [];
+        $customers = $redact && $this->modules->isEnabled('crm') ? app(CompanyDirectory::class)->allNames() : [];
         $redactor = new Redactor($redact ? [...Lists::strings(User::query()->pluck('name')), ...$customers, ...$hide] : []);
         // Each text is hidden before it is wrapped: a name that equals a word of a tag must not rewrite the tag.
         $hidden = fn (string $text): string => $redact ? $redactor->hide($text) : $text;

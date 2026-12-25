@@ -400,7 +400,12 @@ Schedule::command('projektrack:sign-ups:prune')->hourly()->withoutOverlapping(30
 // S-1780: own addresses whose domain leads elsewhere now.
 Artisan::command('projektrack:addresses:look', function (TenantContext $tenants, Addresses $addresses) {
     foreach (Tenant::query()->whereIn('id', TenantDomain::query()->withoutGlobalScope(TenantScope::class)->where('kind', 'custom')->select('tenant_id'))->orderBy('id')->get() as $tenant) {
-        $tenants->run($tenant, fn () => $addresses->look());
+        try {
+            $tenants->run($tenant, fn () => $addresses->look());
+        } catch (Throwable $e) {
+            // One company does not hold up the others.
+            report($e);
+        }
     }
 
     return 0;

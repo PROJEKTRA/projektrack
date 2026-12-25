@@ -153,10 +153,16 @@ final class Addresses
         foreach (TenantDomain::query()->where('kind', 'custom')->get() as $domain) {
             if (array_intersect($this->dns->servers($domain->host), $here) !== []) {
                 Cache::forget("address-lost:{$domain->id}");
-            } elseif (Cache::add("address-lost:{$domain->id}", true, now()->addYear())) {
-                $this->audit->record('tenant.address_lost', $domain, ['host' => $domain->host]);
-                Notification::send(User::query()->whereNull('deactivated_at')->whereIn('id', DataAreas::administrators())->get(), new AddressLost($domain->host));
+
+                continue;
             }
+            // Only the second look in a row counts: the first can be a name server that did not answer.
+            $looks = Cache::get("address-lost:{$domain->id}", 0);
+            if ($looks === 1) {
+                Notification::send(User::query()->whereNull('deactivated_at')->whereIn('id', DataAreas::administrators())->get(), new AddressLost($domain->host));
+                $this->audit->record('tenant.address_lost', $domain, ['host' => $domain->host]);
+            }
+            Cache::put("address-lost:{$domain->id}", $looks === 0 ? 1 : 2, now()->addYear());
         }
     }
 

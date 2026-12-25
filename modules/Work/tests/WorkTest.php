@@ -1826,6 +1826,8 @@ it('removes for good what was deleted long ago, and keeps what hours were booked
     $stored = StoredFile::query()->sole();
     app(Issues::class)->comment($old, 'Words', $this->lead);
     app(Issues::class)->change($booked->id, ['description' => 'Secret'], null, null, $this->lead);
+    app(Issues::class)->change($booked->id, ['description' => null], null, null, $this->lead);
+    app(Issues::class)->comment($booked, 'Left', $this->lead);
     IssueTime::query()->create(['issue_id' => $booked->id, 'user_id' => $this->member->id, 'work_date' => '2026-12-01', 'minutes' => 60, 'time_entry_id' => (string) Str::ulid()]);
     $kept = app(Issues::class)->comment($young, 'Stays', $this->lead);
     $gone = app(Issues::class)->comment($young, 'Goes', $this->lead);
@@ -1840,7 +1842,7 @@ it('removes for good what was deleted long ago, and keeps what hours were booked
     $this->travel(2)->days();
     Artisan::call('projektrack:work:prune');
     expect(Issue::query()->withTrashed()->orderBy('title')->pluck('title')->all())->toBe(['Booked', 'Young'])
-        ->and(Issue::query()->withTrashed()->find($booked->id)->description)->toBeNull()->and(IssueEvent::query()->where('issue_id', $booked->id)->where('field', 'description')->count())->toBe(0)
+        ->and(IssueComment::query()->withTrashed()->where('issue_id', $booked->id)->count())->toBe(0)->and(Issue::query()->withTrashed()->find($booked->id)->description)->toBeNull()->and(IssueEvent::query()->where('issue_id', $booked->id)->where('field', 'description')->count())->toBe(0)
         ->and(IssueTime::query()->count())->toBe(1)->and(IssueComment::query()->withTrashed()->pluck('id')->all())->toBe([$kept->id])
         ->and(StoredFile::query()->count())->toBe(0);
     Storage::disk($stored->disk)->assertMissing($stored->storage_key);
@@ -1862,6 +1864,8 @@ it('limits searches with a query, and no plain list (S-1780, WRK-6)', function (
     RateLimiter::increment(md5('work-query'.'work-query:'.$this->member->tenant_id.'|'.$this->member->id), 60, 120);
     $this->get('/tasks?pql='.urlencode('title ~ "One"'))->assertTooManyRequests();
     $this->get('/tasks')->assertOk();
+    // A body that says something else does not get around it.
+    $this->json('GET', '/tasks?pql='.urlencode('title ~ "One"'), ['pql' => ''])->assertTooManyRequests();
 });
 
 it('takes the name of the task out of the timesheet with its time (S-1781, BL-172)', function () {
@@ -1890,4 +1894,14 @@ it('takes the name of the task out of the timesheet with its time (S-1781, BL-17
     expect($text())->toBe('Own words; CARO-2: Two; part 2');
     $drop($plain, $two);
     expect($text())->toBe('Own words')->and(TimeEntry::query()->sole()->duration_minutes)->toBe(60);
+});
+
+it('removes for good only what belongs to the company it runs for (S-1780, review)', function () {
+    app(Issues::class)->removeComment(app(Issues::class)->comment(workIssue('One'), 'Goes', $this->lead), true, $this->lead);
+    $this->travel(91)->days();
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    app(TenantContext::class)->run($other, fn () => app(Issues::class)->prune());
+    expect(IssueComment::query()->withTrashed()->count())->toBe(1);
+    app(Issues::class)->prune();
+    expect(IssueComment::query()->withTrashed()->count())->toBe(0);
 });

@@ -18,7 +18,8 @@ return new class extends Migration
     {
         Schema::table('project_templates', fn (Blueprint $table) => $table->json('outline')->nullable());
         foreach (DB::table('project_templates')->orderBy('id')->pluck('id') as $id) {
-            $payload = json_decode((string) DB::table('project_templates')->where('id', $id)->value('payload'), true);
+            $payload = DB::table('project_templates')->where('id', $id)->value('payload');
+            $payload = is_string($payload) ? json_decode($payload, true) : null;
             DB::table('project_templates')->where('id', $id)->update(['outline' => json_encode(ProjectTemplate::outlineOf(is_array($payload) ? $payload : []), JSON_THROW_ON_ERROR)]);
         }
     }

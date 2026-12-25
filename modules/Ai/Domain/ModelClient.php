@@ -15,6 +15,7 @@ use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -65,7 +66,7 @@ class ModelClient
                     ->post("{$base}/messages", ['model' => $provider->model, 'max_tokens' => self::MAX_TOKENS, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $input]]])
                 : ($key === null ? $client : $client->withToken($key))
                     ->post("{$base}/chat/completions", ['model' => $provider->model, 'max_completion_tokens' => self::MAX_TOKENS, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $input]]]);
-        } catch (ConnectionException|TransferException) {
+        } catch (ConnectionException|RequestException|TransferException) {
             throw new ModelFailed('unreachable', charged: $sent > 0);
         }
         if (! $response->successful()) {

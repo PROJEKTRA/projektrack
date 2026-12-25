@@ -336,6 +336,19 @@ it('calls a webhook signed, and only for what it listens to', function () {
         ->and(WebhookCall::query()->sole()->status)->toBe('sent');
 });
 
+it('takes a long answer to a webhook and ends only an endless one (review of 0.24)', function () {
+    $took = [];
+    Http::fake(function ($request, array $options) use (&$took) {
+        $took = [$options['sink']->write(str_repeat('a', 20480)), $options['sink']->write(str_repeat('a', 1048576))];
+
+        return Http::response('', 200);
+    });
+    $webhooks = app(Webhooks::class);
+    $webhook = $webhooks->create('Hook', 'https://hook.example.com/in', ['work.created'], person('admin'))['webhook'];
+    $call = WebhookCall::query()->create(['webhook_id' => $webhook->id, 'event' => 'work.created', 'body' => '{}', 'status' => 'waiting', 'attempts' => 0]);
+    expect($webhooks->send($call, $webhook))->toBeTrue()->and($took)->toBe([20480, 0]);
+});
+
 it('switches a webhook off that nobody answers', function () {
     Http::fake(['hook.example.com/*' => Http::response('', 500)]);
     $webhooks = app(Webhooks::class);

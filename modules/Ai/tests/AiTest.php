@@ -12,8 +12,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -375,7 +378,7 @@ it('hides the names of customers in every use (S-1780, AIG-2)', function () {
     aiOn();
     app(TenantModules::class)->enable('crm');
     app()->forgetScopedInstances();
-    Company::query()->create(['number' => 'C-00001', 'name' => 'Primjer Gradnja', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    Company::query()->create(['number' => 'C-00001', 'name' => 'Primjer Gradnja', 'kind' => 'customer', 'status' => 'inactive', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
     Http::fake(['api.example.com/*' => Http::response(aiChat('Call with [NAME_1].'))]);
     $this->actingAs($this->worker)->postJson('/timesheets/improve', ['text' => 'call with primjer gradnja'])->assertOk()->assertJsonPath('text', 'Call with primjer gradnja.');
     Http::assertSent(fn ($request): bool => ! str_contains(mb_strtolower($request->body()), 'primjer gradnja'));
@@ -397,4 +400,11 @@ it('asks for a fresh confirmation before settings and uses of AI change (S-1780,
     foreach (['ai.update', 'ai.uses.update'] as $name) {
         expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain('sensitive:ai');
     }
+});
+
+it('ends a call as failed when an answer with an error breaks off (S-1780, review)', function () {
+    aiOn();
+    Http::fake(fn (): never => throw new RequestException(new Response(new PsrResponse(500, [], 'half of what was sent'))));
+    $this->actingAs($this->worker)->postJson('/timesheets/improve', ['text' => 'vpn'])->assertUnprocessable();
+    expect(AiRequest::query()->sole()->status)->toBe('failed')->and(DB::table('audit_log')->where('action', 'ai.asked')->count())->toBe(1);
 });

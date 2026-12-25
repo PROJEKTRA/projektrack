@@ -22,6 +22,11 @@ final class Directory implements CompanyDirectory
             ->map(fn (Company $c): array => ['id' => $c->id, 'number' => $c->number, 'name' => $c->name])->all());
     }
 
+    public function allNames(): array
+    {
+        return Lists::strings(Company::query()->pluck('name'));
+    }
+
     public function billing(string $id, string $onDate): ?array
     {
         $c = Company::query()->find($id);

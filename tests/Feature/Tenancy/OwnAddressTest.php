@@ -254,6 +254,9 @@ it('tells the administrators once when an own address leads to another server (S
     Notification::assertNothingSent();
     $this->dns->servers = ['localhost' => ['93.184.215.14'], 'good.my-company.example' => ['93.184.215.14', '2606:2800::1'], 'lost.my-company.example' => ['93.184.215.99']];
     Artisan::call('projektrack:addresses:look');
+    // One look can be a name server that did not answer.
+    Notification::assertNothingSent();
+    Artisan::call('projektrack:addresses:look');
     Artisan::call('projektrack:addresses:look');
     Notification::assertSentToTimes($this->admin, AddressLost::class, 1);
     Notification::assertSentTo($this->admin, AddressLost::class, fn (AddressLost $n): bool => $n->arguments() === ['host' => 'lost.my-company.example']);
