@@ -517,3 +517,70 @@ Scenario: Letters without their marks
 Scenario: Without JavaScript
   Then the website works as before, without the field
 ```
+
+# Release 0.22: languages
+
+Basis: `docs/decisions/ADR-0005-i18n-and-rtl.md` sections 3, 6 and 10 and the code of 0.21, read on 25.12.2026. Order: S-1772, S-1773.
+
+## S-1772 Dates and digits as a person reads them
+
+User story: As a person who reads Arabic or Persian, I want dates in my calendar and numbers in my digits, so that I do not have to convert them.
+
+Decision: calendar and digits are part of the regional format a person already chooses (`fa-IR-u-ca-persian-nu-latn`), so there is no new field and no change of the database. The calendar is a choice of a person only: the format of the organization also writes e-mails and reminders about money, which stay Gregorian.
+
+```gherkin
+Scenario: Solar Hijri calendar
+  Given I choose "Persian (Iran), Persian calendar" as my regional format
+  Then 1 November 2026 is shown as ۱۴۰۵/۰۸/۱۰ on every page and in every message to me
+  And what is stored stays the Gregorian date
+
+Scenario: Hijri calendar with Western digits
+  Given I choose "Arabic (Saudi Arabia), Hijri calendar, Western digits"
+  Then 1 November 2026 is shown as 21/05/1448 and an amount as 1,234.50
+
+Scenario: Gregorian unless chosen
+  Given my regional format is "Persian (Iran)"
+  Then the browser and the server both show the Gregorian date
+
+Scenario: Months stay the months of the books
+  Given I use another calendar
+  Then a month of the timesheet, of an absence or of the bank is still named as the Gregorian month it is
+
+Scenario: The organization
+  When an administrator chooses the regional format of the organization
+  Then digits can be chosen, but no other calendar
+  And invoices, quotes and service reports do not change
+```
+
+Not included: fields for entering a date follow the calendar of the browser.
+
+## S-1773 Four more languages as a preview
+
+User story: As an administrator, I want to offer French, Spanish, Arabic and Persian before a native speaker has read them, so that people can start in their language and nobody takes a draft for a checked text.
+
+Decision: the four languages are shipped, but not offered until the organization switches one on. A draft never writes a document to a customer.
+
+```gherkin
+Scenario: What there is
+  When I open the languages of the organization
+  Then French, Spanish, Arabic and Persian are listed as "Preview" with how much is translated in percent
+  And none of them is offered to people yet
+
+Scenario: Switch one on
+  When I activate Arabic
+  Then people can choose it in their profile, with the word "Preview" beside its name
+  And the pages are written from right to left
+
+Scenario: Something is not translated
+  Given I use a preview language
+  Then a text that is missing is shown in the language of the organization, never as a raw key
+
+Scenario: Documents to customers
+  Given Arabic is active as a preview
+  Then it is not offered as the language of the documents of a customer
+  And a copy of it that the organization has read and made its own is offered
+
+Scenario: Update from an earlier version
+  Given an operator has set the languages of the installation (`I18N_LOCALES`)
+  Then the languages people use before the update are the same after it
+```
