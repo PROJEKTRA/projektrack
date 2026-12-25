@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `absences` |
 | Edition | Community |
-| Version of this model | 1 |
-| Last updated | 10.12.2026 |
+| Version of this model | 3 |
+| Last updated | 25.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
 | Status | Draft |
@@ -57,6 +57,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | T-02 | Tampering | Holidays changed later change decided absences. | 1 | 1 | 1 | The days are stored with the request. | "lets the region of a person win over the one of the company, and company days count as off" | Mitigated |
 | R-01 | Repudiation | An approver denies a decision. | 1 | 2 | 2 | Hash-chained audit log, decider and time on the request, requests are never deleted; a reason is required to reject or to cancel for somebody else. | "cancels: the own before it begins, later only an approver" | Mitigated |
 | D-01 | Denial of service | The team page or the own page multiplies queries. | 1 | 2 | 2 | Who may decide is asked once per page, not per day; 200 people per page; at most 366 days per request; `throttle:60,1` on new requests. | "asks the database no more for many people and days than for few" | Mitigated |
+| E-03 | Elevation of privilege | An open session or a connected app changes the holidays or the usual week of everybody, and with them hours and balances (S-1788). | 2 | 3 | 6 | `core.settings.manage` and a fresh password on the page; over the API the scope `core:admin`, which no app gets and which lasts 30 days. Hours handed in and locked months do not move; each change is in the audit log. | `modules/Absences/tests/UsualTimesTest.php` "asks for a fresh password, and lets no connected app change what counts for everybody", "refuses a day hours were handed in for, or in a locked month" | Mitigated |
 
 ## 4. Residual risks
 
@@ -71,3 +72,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 |---|---|---|---|
 | 1 | 10.12.2026 | Initial model, after the first independent review of the module | security-engineer (pending) |
 | 2 | 17.12.2026 | Booked days on the approval list (I-05) | security-engineer |
+| 3 | 25.12.2026 | Holidays and usual week of the company from a day on (S-1788) | Findings of the security review of 25.12.2026 repaired, retest open |

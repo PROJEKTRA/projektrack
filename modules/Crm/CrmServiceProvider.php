@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\Samples\Samples;
 use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
@@ -97,6 +98,6 @@ class CrmServiceProvider extends ServiceProvider
             return 0;
         })->purpose('Tell about prospects whose data ends soon and erase it when the time is over');
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:crm:prospects')->dailyAt('04:20')->withoutOverlapping(30));
-        $this->app->make(Dashboard::class)->step('crm', 'crm:dashboard.step', fn (): string => route('crm.companies.index', absolute: false), fn (): bool => Company::query()->exists());
+        $this->app->make(Dashboard::class)->step('crm', 'crm:dashboard.step', fn (): string => route('crm.companies.index', absolute: false), fn (): bool => Samples::without(Company::query())->exists());
     }
 }

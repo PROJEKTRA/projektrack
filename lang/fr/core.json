@@ -1588,7 +1588,7 @@
     "table.too_large": "Le tableur est trop volumineux. N’y laissez que la feuille contenant la liste.",
     "table.cells": "Cette ligne contient plus de cellules qu’il n’y a de colonnes.",
     "users.list": "Inviter depuis une liste",
-    "users.list_help": "Un fichier CSV ou un tableur avec les en-têtes {name}, {email} et {role}. Séparez plusieurs rôles par une virgule. Vous voyez d’abord ce qui va se passer ; rien n’est envoyé avant votre confirmation.",
+    "users.list_help": "Un fichier CSV ou un tableur (XLSX) avec les en-têtes {name}, {email} et {role}, au plus 200 lignes et 2 Mo. Séparez plusieurs rôles par une virgule. Vous voyez d’abord ce qui va se passer ; rien n’est envoyé avant votre confirmation.",
     "users.list_file": "Liste des personnes",
     "users.list_check": "Vérifier le fichier",
     "users.list_send": "{count, plural, one {Inviter # personne} many {Inviter # personnes} other {Inviter # personnes}}",
@@ -1617,9 +1617,11 @@
     "samples.made": "Les exemples sont ajoutés.",
     "samples.present": "Ces clients et projets sont des exemples, avec tout leur contenu :",
     "samples.remove": "Retirer les exemples",
-    "samples.confirm": "Retirer tous les exemples avec tout leur contenu ? C’est irréversible.",
+    "samples.confirm": "Supprimer tous les exemples avec tout leur contenu, y compris ce que vous y avez ajouté, par exemple des listes de contrôle ? Cette action est irréversible.",
     "samples.removed": "Les exemples sont retirés.",
     "samples.in_use": "Rien n’a été retiré : des données de votre entreprise dépendent des exemples. Déplacez ou supprimez d’abord ceci.",
-    "samples.renamed": "{name} porte un nouveau nom et compte donc comme le vôtre.",
-    "samples.not_empty": "Les exemples ne s’ajoutent qu’à une entreprise sans clients ni projets."
+    "samples.renamed": "{name} a été modifié et compte donc comme le vôtre. Supprimez-le ou rétablissez-le.",
+    "samples.not_empty": "Les exemples ne s’ajoutent qu’à une entreprise sans clients ni projets.",
+    "basics.counts_from_empty": "Laissez le jour vide si la réponse vaut depuis le début.",
+    "users.email_page": "L’adresse d’une personne qui s’est déjà connectée se modifie sur la page des utilisateurs, pas par l’API."
 }

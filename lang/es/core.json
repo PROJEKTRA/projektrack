@@ -1588,7 +1588,7 @@
     "table.too_large": "La hoja de cálculo es demasiado grande. Deje solo la hoja con la lista.",
     "table.cells": "Esta fila tiene más celdas que columnas hay.",
     "users.list": "Invitar desde una lista",
-    "users.list_help": "Un archivo CSV o una hoja de cálculo con los encabezados {name}, {email} y {role}. Separe varios roles con una coma. Primero ve qué ocurrirá; no se envía nada antes de confirmar.",
+    "users.list_help": "Un archivo CSV o una hoja de cálculo (XLSX) con los encabezados {name}, {email} y {role}, como máximo 200 filas y 2 MB. Separe varios roles con una coma. Primero ve qué ocurrirá; no se envía nada antes de confirmar.",
     "users.list_file": "Lista de personas",
     "users.list_check": "Comprobar el archivo",
     "users.list_send": "{count, plural, one {Invitar a # persona} many {Invitar a # personas} other {Invitar a # personas}}",
@@ -1617,9 +1617,11 @@
     "samples.made": "Los datos de ejemplo están añadidos.",
     "samples.present": "Estos clientes y proyectos son ejemplos, con todo lo que contienen:",
     "samples.remove": "Quitar los datos de ejemplo",
-    "samples.confirm": "¿Quitar todos los ejemplos con todo su contenido? No se puede deshacer.",
+    "samples.confirm": "¿Eliminar todos los ejemplos con todo su contenido, también lo que usted añadió, por ejemplo listas de control? No se puede deshacer.",
     "samples.removed": "Los ejemplos se han quitado.",
     "samples.in_use": "No se ha quitado nada: hay datos de su empresa que dependen de los ejemplos. Mueva o elimine antes esto.",
-    "samples.renamed": "{name} tiene un nombre nuevo y cuenta como propio.",
-    "samples.not_empty": "Los datos de ejemplo solo se añaden a una empresa sin clientes ni proyectos."
+    "samples.renamed": "{name} se modificó, por lo que cuenta como suyo. Elimínelo o devuélvalo a su estado anterior.",
+    "samples.not_empty": "Los datos de ejemplo solo se añaden a una empresa sin clientes ni proyectos.",
+    "basics.counts_from_empty": "Deje el día vacío si la respuesta vale desde el principio.",
+    "users.email_page": "La dirección de una persona que ya ha iniciado sesión se cambia en la página de usuarios, no por la API."
 }

@@ -7,6 +7,7 @@
 
 use App\Support\TableFile;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -86,6 +87,10 @@ it('refuses what is no list', function (Closure $content, string $why, int $max 
 })->with([
     'a damaged file' => [fn (): string => substr(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 0, 900), 'not_table'],
     'another packed file' => [fn (): string => sheetWith('', 'word/document.xml', fn (): string => 'x'), 'not_table'],
+    'half a sheet' => [fn (): string => sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/worksheets/sheet1.xml', fn (string $xml): string => substr($xml, 0, intdiv(strlen($xml), 2))), 'not_table'],
+    'cut texts' => [fn (): string => sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/sharedStrings.xml', fn (string $xml): string => substr($xml, 0, -20)), 'not_table'],
+    'cut relations' => [fn (): string => sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/_rels/workbook.xml.rels', fn (string $xml): string => substr($xml, 0, -20)), 'not_table'],
+    'a cell that does not exist' => [fn (): string => sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('r="A2"', 'r="A0B"', $xml)), 'not_table'],
     'only headings' => [fn (): string => sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray(['A', 'B'])), 'empty'],
     'nothing' => [fn (): string => sheetFile(fn (Spreadsheet $b) => null), 'empty'],
     'too many rows' => [fn (): string => sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray(array_fill(0, 502, ['x']))), 'too_many', 500],
@@ -103,3 +108,38 @@ it('reads no file of the server by an entity', function () {
     $file = sheetWith($file, 'xl/sharedStrings.xml', fn (string $xml): string => str_replace('<sst', '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/hosts">]><sst', str_replace('<t>b</t>', '<t>&e;</t>', $xml)));
     expect(tableError($file))->toBe(__('core:table.not_table'));
 });
+
+/** A sheet with these columns widened and these rows of cells. */
+function wideSheet(int $rows, int $cells): string
+{
+    $lines = '';
+    for ($r = 1; $r <= $rows; $r++) {
+        $lines .= "<row r=\"{$r}\" ht=\"15\">";
+        for ($c = 1; $c <= $cells; $c++) {
+            $lines .= '<c r="'.Coordinate::stringFromColumnIndex($c).$r.'"><v>1</v></c>';
+        }
+        $lines .= '</row>';
+    }
+
+    return sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace('~(<cols>.*?</cols>)?<sheetData>.*</sheetData>~s', "<cols><col min=\"1\" max=\"16384\" width=\"12\"/></cols><sheetData>{$lines}</sheetData>", $xml));
+}
+
+it('reads a list whose columns are widened to the edge of the sheet, and quickly', function () {
+    $file = wideSheet(400, 3);
+    $from = hrtime(true);
+    expect(TableFile::read($file, 500)['rows'])->toHaveCount(399)->and((hrtime(true) - $from) / 1e9)->toBeLessThan(3.0);
+});
+
+it('stops at a small file that would take minutes or the memory (security review)', function (int $rows, int $cells, string $why, int $max) {
+    $file = wideSheet($rows, $cells);
+    expect(strlen($file))->toBeLessThan(1_000_000);
+    $from = hrtime(true);
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+    expect(tableError($file))->toBe(__("core:table.{$why}", ['max' => $max, 'line' => $max]))
+        ->and((hrtime(true) - $from) / 1e9)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $before)->toBeLessThan(96_000_000);
+})->with([
+    'many cells' => [3000, 60, 'too_large', 0],
+    'more than a list ever has' => [5000, 60, 'too_large', 0],
+    'many rows' => [100_000, 1, 'too_many', 5000],
+]);

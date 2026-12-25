@@ -41,9 +41,9 @@ class SampleController extends Controller
     }
 
     #[ApiOperation(summary: 'Whether sample data can be made (only while there is no client and no project), and the names of the sample clients and projects there are.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE)]
-    public function apiShow(Samples $samples): JsonResponse
+    public function apiShow(Request $request, Samples $samples): JsonResponse
     {
-        return response()->json(['offered' => $samples->offered(), 'names' => $samples->present()]);
+        return response()->json(['offered' => $samples->offered($this->currentUser($request)), 'names' => $samples->present()]);
     }
 
     #[ApiOperation(summary: 'Make sample data: three clients, two projects with work packages and fifteen tasks. No people, hours, amounts or documents, and nobody is told. 422 once there is a client or a project.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE, status: 201)]
@@ -51,10 +51,10 @@ class SampleController extends Controller
     {
         $samples->make($this->currentUser($request));
 
-        return $this->apiShow($samples)->setStatusCode(201);
+        return $this->apiShow($request, $samples)->setStatusCode(201);
     }
 
-    #[ApiOperation(summary: 'Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were renamed and the number of records by area.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE)]
+    #[ApiOperation(summary: 'Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were changed and the number of records by area.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE)]
     public function apiDestroy(Request $request, Samples $samples): JsonResponse
     {
         try {
@@ -63,6 +63,6 @@ class SampleController extends Controller
             return response()->json(['message' => __('core:samples.in_use'), 'renamed' => $e->renamed, 'areas' => (object) $e->areas], 409);
         }
 
-        return $this->apiShow($samples);
+        return $this->apiShow($request, $samples);
     }
 }

@@ -40,6 +40,11 @@ final class SampleTasks implements SampleSource
         return 30;
     }
 
+    public function right(): string
+    {
+        return 'projects.create';
+    }
+
     public function tables(): array
     {
         return ['issues'];
@@ -73,7 +78,7 @@ final class SampleTasks implements SampleSource
                     'resolved_at' => $status['category'] === 'done' ? now() : null, 'lock_version' => 1,
                 ]);
                 $this->issues->note($issue, 'created', null, null, $actor);
-                $made[$issue->id] = null;
+                $made[$issue->id] = self::words($issue->title, null);
                 $rank = Rank::after($rank);
             }
             $project->update(['next_no' => count($tasks) + 1]);
@@ -84,7 +89,18 @@ final class SampleTasks implements SampleSource
 
     public function names(array $ids): array
     {
-        return [];
+        $names = [];
+        // A task in the bin goes with its project.
+        foreach (Issue::query()->whereIn('id', $ids['issues'] ?? [])->orderBy('id')->get(['id', 'title', 'description']) as $issue) {
+            $names[$issue->id] = self::words($issue->title, $issue->description);
+        }
+
+        return $names;
+    }
+
+    private static function words(string $title, ?string $description): string
+    {
+        return mb_substr(trim($title).(trim((string) $description) === '' ? '' : ': '.trim((string) $description)), 0, 191);
     }
 
     public function remove(array $ids, User $actor): void

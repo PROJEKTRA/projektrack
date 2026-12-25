@@ -107,3 +107,12 @@ Change of the VAT status of the company (S-1787, 25.12.2026). Built: the status 
 - Bosnia and Herzegovina: may or must the VAT number stand on an invoice for a service before the registration? Today it is printed when filled in.
 - Is the price agreed with a private customer in a quote the total price after the change? Today the draft warns, and the invoice shows the tax of the day of the service. Also for a lawyer.
 - Issued invoices of the time after a first day in the past: cancel and issue again, or a correction document, and in which tax period? Today they are named, and a person corrects them.
+
+VAT number at the public registers and the tax case of a client (S-1791, S-1799, 25.12.2026). Built: rule set 2026.3 asks for the VAT number of a business client in the EU also from a registered company in Bosnia and Herzegovina (rule BA.13); the answer of a register is kept unchanged, and it never changes the tax. For the accountant:
+
+- Bosnia and Herzegovina: which proof does the tax authority want that a client in the EU is a taxable person, the number alone or an answer of the register? The register gives no reference to a company outside the EU.
+- Germany: is the qualified answer over the interface, kept with the raw text, its hash, time and person, enough as proof, and for how long must it be kept? How often is a check expected for a client with regular invoices? Today a hint after 30 days.
+- Germany: what must a company do when name or address "do not match" while the number is valid? Today it is shown, and nothing is stopped.
+- Does a number that was valid at the time of the service and not valid at the time of the invoice, or the other way round, change the tax case?
+- Bosnia and Herzegovina: may an invoice without tax go to a business in the EU that has no VAT number, for example a small business, and with which other proof? Today it is refused, also when a person chooses the case.
+- Bosnia and Herzegovina: a service before the registration, invoiced after it. Is the sentence "On the day of the service the issuer was not registered" right, and does the VAT number stand on this document?

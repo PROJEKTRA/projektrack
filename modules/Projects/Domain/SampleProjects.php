@@ -37,6 +37,11 @@ final class SampleProjects implements SampleSource
         return 20;
     }
 
+    public function right(): string
+    {
+        return 'projects.create';
+    }
+
     public function tables(): array
     {
         return ['projects', 'work_packages'];
@@ -61,8 +66,8 @@ final class SampleProjects implements SampleSource
             foreach (self::PROJECTS[$key] as $n => $package) {
                 $from = $monday->addWeeks($i + 2 * $n);
                 $made['work_packages'][$this->packages->add($project, [
-                    'name' => __("projects:samples.{$package}", [], $locale), 'billable' => true, 'start_date' => $from->toDateString(), 'end_date' => $from->addDays(11)->toDateString(),
-                ], null)->id] = null;
+                    'name' => $name = __("projects:samples.{$package}", [], $locale), 'billable' => true, 'start_date' => $from->toDateString(), 'end_date' => $from->addDays(11)->toDateString(),
+                ], null)->id] = $name;
             }
         }
 
@@ -72,8 +77,11 @@ final class SampleProjects implements SampleSource
     public function names(array $ids): array
     {
         $names = [];
-        foreach (Project::query()->whereIn('id', $ids)->orderBy('number')->get(['id', 'name']) as $project) {
+        foreach (Project::query()->whereIn('id', $ids['projects'] ?? [])->orderBy('number')->get(['id', 'name']) as $project) {
             $names[$project->id] = $project->name;
+        }
+        foreach (WorkPackage::query()->whereIn('id', $ids['work_packages'] ?? [])->orderBy('id')->get(['id', 'name']) as $package) {
+            $names[$package->id] = $package->name;
         }
 
         return $names;

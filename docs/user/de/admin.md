@@ -27,6 +27,14 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
 
+Viele Personen auf einmal? Wählen Sie **Aus einer Liste einladen**.
+
+1. Bereiten Sie eine CSV-Datei oder eine Tabelle (XLSX) mit den Überschriften **Name**, **E-Mail** und **Rollen** in der ersten Zeile vor, höchstens 200 Zeilen und 2 MB. Mehrere Rollen in einer Zelle trennt ein Komma.
+2. Wählen Sie die Datei und dann **Datei prüfen**. Jede Zeile zeigt **Wird eingeladen**, **Schon vorhanden** oder **Fehlerhaft**, mit dem Grund. Gesendet wird noch nichts.
+3. Wählen Sie die Schaltfläche mit der Zahl, zum Beispiel **12 Personen einladen**. Bestätigen Sie mit Ihrem Code und wählen Sie die Schaltfläche erneut. Die E-Mails gehen nacheinander hinaus.
+
+Fehlerhafte und schon vorhandene Zeilen bleiben aus. Korrigieren Sie sie und senden Sie dieselbe Datei erneut: Niemand bekommt eine zweite E-Mail. Eine Rolle, die mehr erlaubt als Ihre, macht die Zeile fehlerhaft. Hat Ihr Tarif zu wenige Plätze, wird niemand eingeladen, und die Seite sagt, wie viele fehlen. Projekte stehen nicht in der Datei: Nehmen Sie die Personen im Projekt ins Team auf.
+
 <!-- help: admin/Roles admin/Role -->
 ## Rollen und Rechte
 
@@ -77,6 +85,7 @@ Programme verwenden `POST /api/v1/outside-people/data` und `POST /api/v1/outside
 2. Legen Sie unter **Allgemein** **Sprache der Organisation**, **Regionales Format** und **Zeitzone** fest.
 3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest.
 4. Legen Sie unter **Kunden** das **Zahlungsziel neuer Kunden (Tage)** fest. Es wird beim Anlegen eines Kunden vorausgefüllt; bestehende Kunden behalten ihres.
+5. Unter **Kunden** schalten Sie auch **USt-IdNr. beim öffentlichen Register prüfen** ein. Anfangs ist es aus, und dann wird nie ein Register gefragt. Ist es an und wählt jemand bei einem Kunden **Jetzt prüfen**, geht die USt-IdNr. des Kunden an das Register der Europäischen Kommission (VIES), zusammen mit Ihrer eigenen, wenn sie aus einem EU-Land ist. Ist Ihre eigene USt-IdNr. deutsch, wird stattdessen das Bundeszentralamt für Steuern gefragt, und Name und Anschrift des Kunden gehen ebenfalls dorthin. Ohne diesen Klick wird nichts gesendet.
 
 <!-- help: admin/Settings -->
 ## Identität bestätigen
@@ -319,6 +328,8 @@ Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausges
 
 Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen geändert werden, die das Projekt ändern dürfen. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Jede Änderung der Felder und ihrer Werte steht im Prüfprotokoll, mit dem Namen des Feldes und nie mit dem Wert.
 
+Eingeschränkte Felder bleiben für alle verschlossen, die das Budget nicht sehen dürfen. Dürfen Sie die Einstellungen ändern, aber das Budget nicht sehen, sagt diese Seite nur, dass es weitere Felder gibt; beim Speichern bleiben sie, wie sie sind. Der **Verlauf** des Projekts lässt jedes eigene Feld weg, das der Leser nicht sehen darf, ohne Hinweis darauf, dass etwas fehlt, auch nachdem das Feld umbenannt oder entfernt wurde. Das Prüfprotokoll nennt die Felder weiterhin.
+
 <!-- help: admin/Setup admin/Basics -->
 ## Geführte Einrichtung
 
@@ -326,7 +337,15 @@ In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator 
 
 Der erste Schritt sind die **Grunddaten der Firma**: Land, Währung, Sprache, Zeitzone und USt-Status auf einer Seite. Wenn Sie das Land ändern, passen sich Währung und Zeitzone an; vor **Speichern** wird nichts übernommen. Die Währung steht fest, sobald es Beträge gibt, das Land, sobald ein Dokument mit Steuern ausgestellt ist. Die Seite sagt dann, warum.
 
-Ändert sich der USt-Status und gibt es schon Dokumente, geben Sie den ersten Tag des neuen an. Leistungen davor werden nach dem alten Status besteuert, auch wenn Sie die Rechnung später schreiben. Ändert er sich mitten im Leistungszeitraum, schreiben Sie für Stunden oder vereinbarte Teile eine Rechnung bis zu diesem Tag und eine ab ihm; bei einem abgeschlossenen Werk tragen Sie den Tag der Fertigstellung als Zeitraum ein. Eine Rechnung im Voraus wartet, bis der neue Status zählt. Sind für die Zeit ab diesem Tag schon Rechnungen ausgestellt, nennt die Seite sie und fragt vor dem Speichern; korrigieren Sie sie danach oder fragen Sie zuerst Ihre Steuerberatung. Einen falschen Tag berichtigen Sie, indem Sie für denselben Tag den alten Status wieder setzen und ihn dann neu eingeben.
+Ändert sich der USt-Status, geben Sie den ersten Tag des neuen an. Solange es keine Dokumente gibt, kann der Tag leer bleiben; der Status gilt dann von Anfang an. Leistungen davor werden nach dem alten Status besteuert, auch wenn Sie die Rechnung später schreiben. Ändert er sich mitten im Leistungszeitraum, schreiben Sie für Stunden oder vereinbarte Teile eine Rechnung bis zu diesem Tag und eine ab ihm; bei einem abgeschlossenen Werk tragen Sie den Tag der Fertigstellung als Zeitraum ein. Eine Rechnung im Voraus wartet, bis der neue Status zählt. Sind für die Zeit ab diesem Tag schon Rechnungen ausgestellt, nennt die Seite sie und fragt vor dem Speichern; korrigieren Sie sie danach oder fragen Sie zuerst Ihre Steuerberatung. Einen falschen Tag berichtigen Sie, indem Sie für denselben Tag den alten Status wieder setzen und ihn dann neu eingeben.
+
+Möchten Sie sich vor den eigenen Daten erst umsehen? Solange die Firma keinen Kunden und kein Projekt hat, bietet die Seite der Einrichtung **Beispieldaten** an.
+
+1. Wählen Sie **Beispieldaten anlegen**. Sie erhalten drei erfundene Kunden, zwei Projekte mit Arbeitspaketen und fünfzehn Vorgänge. Die Namen der Kunden und Projekte enden auf "(Beispiel)". Es entstehen keine Personen, Stunden, Beträge oder Dokumente, und keine E-Mail wird gesendet.
+2. Probieren Sie das Programm damit aus.
+3. Wählen Sie **Beispieldaten entfernen** und bestätigen Sie. Das lässt sich nicht rückgängig machen; Ihre eigenen Daten bleiben.
+
+Machen Sie aus Beispielen keine echten Daten und buchen Sie keine echten Stunden darauf: Hängt etwas Eigenes an einem Beispiel oder wurde ein Kunde, Kontakt, Projekt, Paket oder Vorgang umgeschrieben, wird nichts entfernt, und die Seite nennt, was im Weg steht. Löschen Sie es oder ändern Sie es zurück. Checklisten und andere Ergänzungen an einem Beispiel gehen mit ihm. Haben Sie bis dahin keinen eigenen Kunden oder kein eigenes Projekt, beginnen deren Nummern wieder bei 1. Das Prüfprotokoll hält fest, wer die Beispiele angelegt und entfernt hat.
 
 <!-- help: admin/DataReset -->
 ## Daten zurücksetzen (Vorschau)

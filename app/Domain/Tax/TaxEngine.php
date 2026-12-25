@@ -162,8 +162,8 @@ final class TaxEngine
         $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private';
         // Where a business recipient in the EU is liable. Germany also has its own wording (section 14a(5) UStG), which
         // a German document prints (noticesIn).
-        $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && self::inEu($customerCountry)
-            && $customerStatus !== 'private';
+        // Without the VAT ID the document does not say so (BR-AE-02), whatever the case.
+        $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && $d->category === 'AE';
         $german = $d->case === TaxCase::EuB2bReverseCharge || ($liable && $customerCountry === 'DE');
 
         return array_values(array_filter([

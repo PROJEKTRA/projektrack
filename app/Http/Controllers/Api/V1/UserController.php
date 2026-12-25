@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The people of the company, as Admin > Users (S-1793, BL-071). A password, a second factor and deleting
@@ -83,10 +84,14 @@ class UserController extends Controller
         return response()->json(['sent' => $this->people->inviteAgain($this->currentUser($request), $user) === Password::RESET_LINK_SENT]);
     }
 
-    #[ApiOperation(summary: 'Change name, address or roles; what is left out stays. "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422). A new address must be confirmed by the person, and the old one hears of it.', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES]])]
+    #[ApiOperation(summary: 'Change name or roles; what is left out stays. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES]])]
     public function update(Request $request, string $user): JsonResponse
     {
         $input = $request->all();
+        // Whoever holds the address can set a password: a token must not become a way into an account.
+        if (isset($input['email']) && $this->people->unusedInvitations([strtolower($user)]) === []) {
+            throw ValidationException::withMessages(['email' => __('core:users.email_page')]);
+        }
         $input['roles'] ??= $this->permissions->roleIdsOf(User::query()->findOrFail($user));
 
         return $this->one($this->people->change($this->currentUser($request), $user, $input)->refresh());

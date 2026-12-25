@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import { setup } from '@/routes';
 import { week } from '../week';
 
 /*
@@ -34,6 +35,7 @@ const props = defineProps<{
 defineOptions({
     layout: () => ({
         breadcrumbs: [
+            { title: t('core:setup.title'), href: setup() },
             {
                 title: t('absences:usual.title'),
                 href: UsualTimesController.index(),

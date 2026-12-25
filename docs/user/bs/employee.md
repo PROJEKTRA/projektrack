@@ -9,6 +9,17 @@ Knjižite svoju sedmicu i pošaljite je. Potreban vam je račun i mjesto u timu 
 3. Upišite e-mail adresu i lozinku i izaberite **Prijavi se**.
 4. Link je istekao? Na stranici prijave izaberite **Zaboravili ste lozinku?** i zatražite novi.
 
+<!-- help: auth/Start -->
+## Provjerite ime, jezik i vremensku zonu
+
+Ako ste pozvani, stranica **Dobro došli** otvara se jednom, odmah nakon lozinke i prije svih drugih stranica.
+
+1. Provjerite **Ime**, **Jezik** i **Vremensku zonu**. Polja su već popunjena; jezik i vremenska zona dolaze iz vašeg preglednika kada ih vaša firma nudi.
+2. Izaberite **Sačuvaj i nastavi**. Jezik važi odmah, i za e-mailove koje dobijate.
+3. Nemate vremena? Izaberite **Ne sada**. Tada važe jezik i vremenska zona vaše firme, a stranica se više ne pojavljuje.
+
+Sve troje kasnije mijenjate pod **Postavke** > **Profil**.
+
 <!-- help: settings/Security -->
 ## Uključite dvofaktorsku autentifikaciju
 
@@ -22,6 +33,8 @@ Knjižite svoju sedmicu i pošaljite je. Potreban vam je račun i mjesto u timu 
 Novi telefon? Otvorite **Postavke** > **Sigurnost**, pod **Novi telefon** unesite kod iz stare aplikacije ili kod za oporavak, izaberite **Postavi novu aplikaciju** i skenirajte QR kod novim telefonom. Stara aplikacija radi dok ne potvrdite novu. Zatim sačuvajte nove kodove za oporavak; stari više ne vrijede.
 
 Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** i početak promjene troše po jedan, zato čuvajte najmanje tri.
+
+Nova lozinka od jedne ili dvije česte riječi se odbija, i kada su oko njih cifre i znakovi, na primjer "Sunshine2026!": uzmite dužu frazu od više nepovezanih riječi.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Knjižite sedmicu
@@ -177,7 +190,7 @@ Poslije prve prijave mala kartica pokazuje četiri do šest mjesta koja smijete 
 
 ## Pretraga i skok
 
-Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti, projekti i zadaci, samo oni koje smijete otvoriti. Strelice i **Enter** biraju, **Esc** zatvara.
+Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti i njihovi kontakti, projekti, zadaci, ponude i fakture, samo ono što smijete otvoriti. Kontakt se nalazi po imenu ili e-mail adresi i otvara klijenta. Strelice i **Enter** biraju, **Esc** zatvara.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Komandni prozor

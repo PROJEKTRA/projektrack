@@ -7,12 +7,14 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\InvitationLink;
 use App\Users\PeopleList;
 use App\Users\SendInvitation;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
@@ -127,4 +129,48 @@ it('does the same by the API, with a trial run', function () {
     expect(User::query()->where('email', 'ana@example.test')->exists())->toBeFalse();
     $this->withToken($token)->post('/api/v1/users/list', ['file' => peopleFile('Ana;ana@example.test;employee')], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('items.0.status', 'new');
     Queue::assertPushed(SendInvitation::class, 1);
+});
+
+it('locks the company before it looks who is there', function () {
+    DB::enableQueryLog();
+    app(PeopleList::class)->invite("name;email;role\nAna;ana@example.test;employee", $this->admin);
+    $tables = array_values(array_filter(array_map(fn (array $q): string => preg_match('/from ["`](tenants|users)["`]/', $q['query'], $m) === 1 ? $m[1] : '', DB::getQueryLog())));
+    expect($tables[0])->toBe('tenants');
+});
+
+it('takes ten lists in an hour, by the page and the API together (security review)', function () {
+    Queue::fake();
+    foreach (range(1, 10) as $i) {
+        app(PeopleList::class)->invite("name;email;role\nP;p{$i}@example.test;employee", $this->admin);
+    }
+    $this->post('/admin/users/list', ['file' => peopleFile('Ana;ana@example.test;employee')])->assertStatus(429);
+    expect(User::query()->where('email', 'ana@example.test')->exists())->toBeFalse();
+    $this->travel(61)->minutes();
+    app(PeopleList::class)->invite("name;email;role\nAna;ana@example.test;employee", $this->admin);
+    expect(User::query()->where('email', 'ana@example.test')->exists())->toBeTrue();
+});
+
+it('changes the address by the API only while the invitation is unused (security review)', function () {
+    $token = app(ApiTokens::class)->create($this->admin, 'People', ['core:people'], 30)['secret'];
+    $there = User::factory()->create(['email' => 'there@example.test']);
+    app('auth')->forgetGuards();
+    $this->withToken($token)->patchJson("/api/v1/users/{$there->id}", ['email' => 'other@example.test'])->assertUnprocessable()->assertJsonValidationErrors(['email' => __('core:users.email_page')]);
+    $this->patchJson('/api/v1/users/'.strtoupper($there->id), ['email' => 'other@example.test'])->assertUnprocessable();
+    $this->patchJson("/api/v1/users/{$there->id}", ['name' => 'New Name'])->assertOk()->assertJsonPath('email', 'there@example.test');
+    $new = $this->postJson('/api/v1/users', ['name' => 'Ana', 'email' => 'anna@example.test', 'roles' => [Role::query()->where('key', 'employee')->sole()->id]])->assertCreated()->json('id');
+    $this->patchJson("/api/v1/users/{$new}", ['email' => 'ana@example.test'])->assertOk()->assertJsonPath('email', 'ana@example.test');
+});
+
+it('keeps the last administrator and the places of the plan by the API, and ends what a leaver had open', function () {
+    $second = listPerson('admin');
+    $token = app(ApiTokens::class)->create($second, 'People', ['core:people'], 30)['secret'];
+    $open = app(ApiTokens::class)->create($this->admin, 'Mine', ['core:people'], 30);
+    app('auth')->forgetGuards();
+    $this->withToken($token)->postJson("/api/v1/users/{$this->admin->id}/deactivate")->assertOk()->assertJsonPath('active', false);
+    expect($open['token']->fresh())->toBeNull()->and(AuditEntry::query()->where('action', 'users.deactivated')->sole()->actor_id)->toBe($second->id);
+
+    $this->tenant->forceFill(['max_users' => User::query()->whereNull('deactivated_at')->count()])->save();
+    $this->postJson("/api/v1/users/{$this->admin->id}/reactivate")->assertUnprocessable();
+    $this->postJson('/api/v1/users', ['name' => 'Ana', 'email' => 'ana@example.test', 'roles' => []])->assertUnprocessable();
+    expect(User::query()->where('email', 'ana@example.test')->exists())->toBeFalse();
 });

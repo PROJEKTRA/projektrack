@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -32,6 +33,8 @@ use Illuminate\Validation\ValidationException;
 final readonly class PeopleList
 {
     public const int MAX_ROWS = 200;
+
+    private const int PER_HOUR = 10;
 
     private const array COLUMNS = ['name' => 'core:users.name', 'email' => 'core:users.email', 'role' => 'core:users.roles'];
 
@@ -59,7 +62,12 @@ final readonly class PeopleList
      */
     public function invite(string $content, User $actor): array
     {
+        // Up to 200 mails each time, so far fewer than single invitations, on the page and by the API together.
+        abort_if(RateLimiter::attempt("people-list:{$this->tenant->id()}", self::PER_HOUR, fn (): bool => true, 3600) !== true, 429);
+
         return DB::transaction(function () use ($content, $actor): array {
+            // First of all, so the same list sent twice at once finds the people of the other one.
+            $this->tenant->current()->newQuery()->whereKey($this->tenant->id())->lockForUpdate()->first();
             [$result, $new] = $this->sorted($content, $actor);
             if ($new === []) {
                 throw ValidationException::withMessages(['file' => __('core:users.list_none')]);

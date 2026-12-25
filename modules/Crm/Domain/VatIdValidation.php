@@ -25,7 +25,7 @@ use LogicException;
  * @property bool $qualified name and address were asked as well
  * @property bool $valid
  * @property array<string, string|null> $about name, street, postal_code and city of the client at that moment
- * @property array{name?: string, address?: string, matches?: array<string, string>} $told
+ * @property array{name?: string, address?: string, matches?: array<string, string>, valid_from?: string, valid_to?: string, special?: bool} $told
  * @property string|null $reference
  * @property string|null $checked_by
  * @property CarbonInterface $checked_at
@@ -47,5 +47,19 @@ class VatIdValidation extends Model
     protected function casts(): array
     {
         return ['qualified' => 'boolean', 'valid' => 'boolean', 'about' => 'array', 'told' => 'array', 'checked_at' => 'datetime'];
+    }
+
+    /** Valid on a day (Y-m-d): by the days the register names, else by its answer. */
+    public function validOn(string $day): bool
+    {
+        [$from, $to] = [$this->told['valid_from'] ?? null, $this->told['valid_to'] ?? null];
+
+        return $from === null && $to === null ? $this->valid : ($from === null || $from <= $day) && ($to === null || $day <= $to);
+    }
+
+    /** The register knows the number by another name. */
+    public function nameDiffers(): bool
+    {
+        return ($this->told['matches']['name'] ?? null) === 'differs';
     }
 }

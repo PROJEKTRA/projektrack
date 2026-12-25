@@ -775,5 +775,9 @@
     "live.discount": "Discount",
     "live.not_saved": "Not saved yet. The tax is decided when the invoice is issued.",
     "warning.vat_id_invalid": "The public register says the VAT number of the client is not valid. Ask the client before you issue without tax.",
-    "warning.vat_id_unchecked": "The VAT number of the client was not checked at the public register in the last 30 days."
+    "warning.vat_id_unchecked": "The VAT number of the client was not checked at the public register in the last 30 days.",
+    "errors.vat_status_beginning": "This VAT status counts from the beginning. If it starts later, first save the status from before, then this one with its first day.",
+    "client_tax.vat_id_missing": "The VAT ID is missing: without it no e-invoice can go to this client.",
+    "warning.vat_id_differs": "The VAT number of the client is valid, but the public register knows it by another name. Compare name and address before you issue without tax.",
+    "legal_notice.ba_not_registered_then": "On the day of the service the issuer was not registered for VAT in Bosnia and Herzegovina: no VAT is charged."
 }

@@ -345,6 +345,9 @@ Scenario: The number of people
   When the token invites
   Then it is refused with the reason, as on the page
 
+Scenario: The address
+  Then the token changes an e-mail address only while the invitation is unused: later it would open the account of somebody else
+
 Scenario: Connected apps
   Then an app a person has connected cannot get this scope
 
@@ -514,7 +517,7 @@ What exists: `DemoData` fills a company from the command line, never in producti
 Scenario: Only into an empty company
   Given a company without clients and projects and a person with the right core.settings.manage
   When they choose sample data in the setup
-  Then there are three clients, two projects with work packages and about fifteen tasks, each marked as a sample
+  Then there are three clients, two projects with work packages and about fifteen tasks, the clients and projects marked as samples by their name
 
 Scenario: What is never made
   Then there are no sample people, hours, reports, quotes, invoices, rates or amounts, no mail is sent and no number of a document is used

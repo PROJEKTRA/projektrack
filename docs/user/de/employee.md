@@ -11,6 +11,17 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 3. Geben Sie E-Mail-Adresse und Passwort ein und wählen Sie **Anmelden**.
 4. Link abgelaufen? Wählen Sie auf der Anmeldeseite **Passwort vergessen?** und fordern Sie einen neuen an.
 
+<!-- help: auth/Start -->
+## Name, Sprache und Zeitzone prüfen
+
+Wurden Sie eingeladen, öffnet sich die Seite **Willkommen** einmal, gleich nach dem Passwort und vor jeder anderen Seite.
+
+1. Prüfen Sie **Name**, **Sprache** und **Zeitzone**. Die Felder sind ausgefüllt; Sprache und Zeitzone kommen aus Ihrem Browser, wenn Ihre Firma sie anbietet.
+2. Wählen Sie **Speichern und weiter**. Die Sprache gilt sofort, auch für die E-Mails an Sie.
+3. Keine Zeit? Wählen Sie **Nicht jetzt**. Dann gelten Sprache und Zeitzone Ihrer Firma, und die Seite kommt nicht wieder.
+
+Alle drei ändern Sie später unter **Einstellungen** > **Profil**.
+
 <!-- help: settings/Security -->
 ## Zwei-Faktor-Anmeldung einschalten
 
@@ -24,6 +35,8 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 Neues Telefon? Öffnen Sie **Einstellungen** > **Sicherheit**, geben Sie unter **Neues Telefon** einen Code der alten App oder einen Wiederherstellungscode ein, wählen Sie **Neue App einrichten** und scannen Sie den QR-Code mit dem neuen Telefon. Die alte App gilt, bis Sie die neue bestätigen. Speichern Sie danach die neuen Wiederherstellungscodes; die alten gelten nicht mehr.
 
 Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit** und der Start der Umstellung brauchen je einen, behalten Sie also mindestens drei.
+
+Ein neues Passwort aus einem oder zwei häufigen Wörtern wird abgelehnt, auch mit Ziffern und Zeichen darum herum, etwa "Sunshine2026!": Nehmen Sie eine längere Folge aus mehreren Wörtern, die nichts miteinander zu tun haben.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Woche buchen
@@ -178,7 +191,7 @@ Nach der ersten Anmeldung zeigt eine kleine Karte vier bis sechs Stellen, die Si
 
 ## Suchen und springen
 
-Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden, Projekte und Aufgaben gefunden, nur die, die Sie öffnen dürfen. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
+Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden und deren Kontakte, Projekte, Aufgaben, Angebote und Rechnungen gefunden, nur die, die Sie öffnen dürfen. Ein Kontakt wird über Name oder E-Mail-Adresse gefunden und öffnet den Kunden. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Befehlsfenster

@@ -138,3 +138,8 @@ it('negates exactly for cancellations', function () {
     $b = TaxTotals::of([['decision' => $s, 'net_minor' => -150]]);
     expect($b->taxMinor)->toBe(-$a->taxMinor)->and($b->grossMinor())->toBe(-$a->grossMinor());
 });
+
+it('names the customer as owing the tax only where they do', function () {
+    $of = fn (bool $vatId): array => TaxEngine::notices(decision('BA', status: 'not_registered', country: 'DE', customer: 'eu_business', vatId: $vatId), 'DE', 'eu_business');
+    expect(array_values(array_diff($of(true), $of(false))))->toBe(['invoices:legal_notice.reverse_charge', 'invoices:legal_notice.reverse_charge_de'])->and($of(false))->toContain('invoices:legal_notice.ba_not_registered');
+});

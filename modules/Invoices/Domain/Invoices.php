@@ -368,11 +368,8 @@ final class Invoices
             $position = is_numeric($last) ? (int) $last : 0;
             $rates = [];
             foreach ($rows as $row) {
-                [$price, $rate] = $this->converted($row, $locked->currency);
+                [$price, $rate, $description] = $this->priced($row, $locked);
                 if ($rate !== null) {
-                    $format = $this->pdf->format($locked->locale);
-                    $note = $this->strings->get('invoices:expenses.converted', ['amount' => $format->money($row['net_minor'], $row['currency']), 'rate' => "1 {$rate['from']} = {$rate['rate']} {$rate['to']}", 'date' => $format->day($rate['date'])], $locked->locale);
-                    $row['description'] = mb_substr($row['description'], 0, 499 - mb_strlen($note)).' '.$note;
                     $rates[] = ['expense' => $row['id'], 'amount_minor' => $row['net_minor'], ...$rate];
                 }
                 try {
@@ -381,7 +378,7 @@ final class Invoices
                     throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
                 }
                 InvoiceLine::query()->create([
-                    'invoice_id' => $locked->id, 'position' => ++$position, 'description' => $row['description'], 'minutes' => null, 'quantity' => '1', 'unit' => 'flat',
+                    'invoice_id' => $locked->id, 'position' => ++$position, 'description' => $description, 'minutes' => null, 'quantity' => '1', 'unit' => 'flat',
                     'unit_price' => $price, 'rate_class' => $rateClass, 'net_minor' => Amount::line('1', $price, $locked->currency), 'expense_id' => $row['id'],
                 ]);
             }
@@ -481,9 +478,9 @@ final class Invoices
             }
             // Locked first, so no expense is taken back between its release and the new draft.
             $held = InvoiceExpense::query()->where('invoice_id', $locked->id)->get()->keyBy('expense_id');
-            if ($held->isNotEmpty()) {
-                $this->expenses->lock(array_values($held->map(fn (InvoiceExpense $e): string => $e->expense_id)->all()), $this->projectsOf($locked), $locked->locale);
-            }
+            $rows = $held->isEmpty() ? [] : array_column($this->expenses->lock(array_values($held->map(fn (InvoiceExpense $e): string => $e->expense_id)->all()), $this->projectsOf($locked), $locked->locale), null, 'id');
+            $seller = $locked->content()['seller'] ?? null;
+            $status = is_array($seller) ? ($seller['vat_status'] ?? null) : null;
             $this->cancel($locked, $actor);
             $copy = $this->copy($locked, $actor, true);
             // The new draft bills what the cancelled invoice billed, so its time and service report
@@ -498,8 +495,14 @@ final class Invoices
                 if ($expense !== null) {
                     InvoiceExpense::query()->create(['invoice_id' => $copy->id, 'expense_id' => $expense->expense_id, 'active_key' => $expense->expense_id, 'spent_on' => $expense->spent_on->toDateString()]);
                     $lines[$i]->update(['expense_id' => $line->expense_id]);
+                    // Taken with or without the tax on the receipt by another VAT status: taken again, or it is taxed twice (S-1787).
+                    if (isset($rows[$expense->expense_id]) && $this->vat->on($expense->spent_on->toDateString()) !== $status) {
+                        [$price, , $description] = $this->priced($rows[$expense->expense_id], $copy);
+                        $lines[$i]->update(['description' => $description, 'unit_price' => $price, 'net_minor' => self::lineNet('1', $price, $line->discount_ppm, $copy->currency)]);
+                    }
                 }
             }
+            $this->total($copy);
             $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id, 'billed_in_advance' => $locked->billed_in_advance]);
 
             return $copy;
@@ -736,6 +739,17 @@ final class Invoices
         if ($lines === []) {
             $problems[] = 'no_lines';
         }
+        // Only where the recipient owes the tax, with the number this document names. It says it and never stops one (S-1799).
+        if ($invoice->isDraft() && array_any($decisions, fn (TaxDecision $d): bool => $d->category === 'AE')) {
+            $hint = $this->companies->vatIdHint($company['id'], (string) $company['tax']['vat_id'], $company['tax']['country_code'], $date);
+            if ($hint !== null) {
+                $warnings[] = "vat_id_{$hint}";
+            }
+        }
+        // In the VAT system since: the document must not say that the company is not (S-1787).
+        if ($this->vat->on() === 'registered') {
+            $notices = array_map(fn (string $n): string => $n === 'invoices:legal_notice.ba_not_registered' ? 'invoices:legal_notice.ba_not_registered_then' : $n, $notices);
+        }
         if ($notices !== [] && ! $this->seller->textsConfirmed()) {
             $problems[] = 'texts_not_confirmed';
         }
@@ -859,11 +873,6 @@ final class Invoices
         $address = is_array($company['address'] ?? null) ? $company['address'] : null;
         if ($tax !== null && $address !== null && $tax['country_code'] !== $address['country_code']) {
             $warnings[] = 'tax_country_differs';
-        }
-        // Says it, and never stops the invoice: the tax case does not hang on the register (S-1799).
-        $vatId = $this->companies->vatIdHint($invoice->company_id);
-        if ($vatId !== null) {
-            $warnings[] = "vat_id_{$vatId}";
         }
         $seller = $this->seller->data($invoice->service_to->toDateString());
         if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered' && $this->vat->on() === 'not_registered') {
@@ -1586,6 +1595,25 @@ final class Invoices
         $price = (string) $quote['rate']->multipliedBy($expense['net_minor'])->dividedBy(10 ** Currency::of($expense['currency'])->getDefaultFractionDigits())->toScale(Currency::of($currency)->getDefaultFractionDigits(), RoundingMode::HalfUp);
 
         return [$price, $expense['currency'] === $currency ? null : [...self::printedRate($expense['currency'], $currency, $quote['rate']), 'date' => $quote['date'] ?? $expense['date']]];
+    }
+
+    /**
+     * An expense as a line of this invoice: its price, the rate where it was paid in another currency, and its words.
+     *
+     * @param  BillableExpense  $row
+     * @return array{string, array{from: string, to: string, rate: string, date: string}|null, string}
+     */
+    private function priced(array $row, Invoice $invoice): array
+    {
+        [$price, $rate] = $this->converted($row, $invoice->currency);
+        $description = $row['description'];
+        if ($rate !== null) {
+            $format = $this->pdf->format($invoice->locale);
+            $note = $this->strings->get('invoices:expenses.converted', ['amount' => $format->money($row['net_minor'], $row['currency']), 'rate' => "1 {$rate['from']} = {$rate['rate']} {$rate['to']}", 'date' => $format->day($rate['date'])], $invoice->locale);
+            $description = mb_substr($description, 0, 499 - mb_strlen($note)).' '.$note;
+        }
+
+        return [$price, $rate, $description];
     }
 
     /** @return array{number: string, name: string} the project an invoice bills, as it is printed */

@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AskProfile
 {
-    private const array PASSED = ['start.*', 'strings.signed_in', 'verification.*', 'password.*', 'oauth.*', 'sso.*'];
+    private const array PASSED = ['start.*', 'brand.*', 'strings.signed_in', 'verification.*', 'password.*', 'oauth.*', 'sso.*'];
 
     public function handle(Request $request, Closure $next): Response
     {

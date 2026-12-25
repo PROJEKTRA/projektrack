@@ -34,7 +34,7 @@ class UsualTimesApiController extends Controller
         return response()->json(UsualTimesController::state($calendar));
     }
 
-    #[ApiOperation(summary: 'Set the public holidays of the company. "region_from" is needed once hours or absences exist, and lies after the last hours handed in and the last locked month.', scope: 'absences:write', permission: 'core.settings.manage', response: self::STATE, request: ['type' => 'object', 'required' => ['region'], 'properties' => ['region' => ['type' => 'string', 'enum' => Holidays::REGIONS], 'region_from' => self::DATE]], tag: 'absences')]
+    #[ApiOperation(summary: 'Set the public holidays of the company. "region_from" is needed once hours or absences exist, and lies after the last hours handed in and the last locked month.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE, request: ['type' => 'object', 'required' => ['region'], 'properties' => ['region' => ['type' => 'string', 'enum' => Holidays::REGIONS], 'region_from' => self::DATE]], tag: 'absences')]
     public function region(Request $request, UsualTimes $usual, WorkCalendar $calendar): JsonResponse
     {
         UsualTimesController::setRegion($request, $this->currentUser($request), $usual);
@@ -42,7 +42,7 @@ class UsualTimesApiController extends Controller
         return response()->json(UsualTimesController::state($calendar));
     }
 
-    #[ApiOperation(summary: 'Set the usual week from a day on, for everybody without a working time of their own, in minutes from Monday to Sunday.', scope: 'absences:write', permission: 'core.settings.manage', response: self::STATE, request: ['type' => 'object', 'required' => ['valid_from', 'minutes'], 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]], tag: 'absences')]
+    #[ApiOperation(summary: 'Set the usual week from a day on, for everybody without a working time of their own, in minutes from Monday to Sunday.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE, request: ['type' => 'object', 'required' => ['valid_from', 'minutes'], 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]], tag: 'absences')]
     public function week(Request $request, UsualTimes $usual, WorkCalendar $calendar): JsonResponse
     {
         UsualTimesController::setWeek($request, $this->currentUser($request), $usual);
@@ -50,7 +50,7 @@ class UsualTimesApiController extends Controller
         return response()->json(UsualTimesController::state($calendar));
     }
 
-    #[ApiOperation(summary: 'Remove a usual week that no hours were handed in for yet.', scope: 'absences:write', permission: 'core.settings.manage', response: self::STATE, tag: 'absences')]
+    #[ApiOperation(summary: 'Remove a usual week that no hours were handed in for yet.', scope: 'core:admin', permission: 'core.settings.manage', response: self::STATE, tag: 'absences')]
     public function destroy(Request $request, string $week, UsualTimes $usual, WorkCalendar $calendar): JsonResponse
     {
         $usual->dropWeek(UsualWeek::query()->findOrFail($week), $this->currentUser($request));

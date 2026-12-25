@@ -35,8 +35,8 @@ final class KeepVatStatus
         if ($status === $before) {
             $latest = $this->status->latest();
             // Never silently nothing: another day for the same status is taken back first.
-            if ($saving->from !== null && $latest !== null && $saving->from !== $latest['from']) {
-                throw ValidationException::withMessages(['vat_status_from' => __('invoices:errors.vat_status_same')]);
+            if ($saving->from !== null && $saving->from !== ($latest['from'] ?? null)) {
+                throw ValidationException::withMessages(['vat_status_from' => __($latest === null ? 'invoices:errors.vat_status_beginning' : 'invoices:errors.vat_status_same')]);
             }
 
             return;

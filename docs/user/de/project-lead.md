@@ -126,6 +126,17 @@ Hat jemand versehentlich ein Passwort in einen Vorgang geschrieben? Nehmen Sie e
 
 Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel.
 
+<!-- help: Work::Deleted -->
+## Einen gelöschten Vorgang zurückholen
+
+**Löschen** auf der Seite eines Vorgangs fragt nicht nach, weil Sie es zurücknehmen können.
+
+1. Gerade gelöscht? Wählen Sie **Rückgängig** in der Meldung, die erscheint.
+2. Später öffnen Sie **Vorgänge** > Projekt > **Backlog** und wählen unten **Gelöschte Aufgaben**. Die Liste zeigt, wer welchen Vorgang wann gelöscht hat.
+3. Wählen Sie neben dem Vorgang **Zurückholen**.
+
+Das geht 90 Tage lang, für alle, die im Projekt Vorgänge löschen dürfen. Der Vorgang kommt mit Nummer, Kommentaren, Dateien und Verknüpfungen zurück. Wurde der übergeordnete Vorgang gelöscht, steht er für sich; ist sein Sprint abgeschlossen oder nicht mehr da, geht ein offener Vorgang ins Backlog. Ein Vorgang mit Vorgängen darunter lässt sich nicht löschen. Gebuchte Stunden bleiben unberührt.
+
 <!-- help: Projects::Plan -->
 ## Über die Zeit planen
 
@@ -141,7 +152,7 @@ Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** f
 <!-- help: Projects::History -->
 ## Sehen, wer was geändert hat
 
-Öffnen Sie das Projekt, dann **Verlauf**. Sie sehen, neueste zuerst, wann und von wem das Projekt, seine Verträge und seine Arbeitspakete angelegt oder geändert wurden und welche Felder geändert wurden. Der Verlauf hält die Namen der Felder fest, nicht deren alte und neue Werte. Ein Feld, das Sie nicht sehen dürfen, zum Beispiel das Geldbudget ohne das Recht dazu, erscheint als **Eingeschränktes Feld**. Wer das Projekt öffnen darf, darf auch seinen Verlauf öffnen.
+Öffnen Sie das Projekt, dann **Verlauf**. Sie sehen, neueste zuerst, wann und von wem das Projekt, seine Verträge und seine Arbeitspakete angelegt oder geändert wurden und welche Felder geändert wurden. Der Verlauf hält die Namen der Felder fest, nicht deren alte und neue Werte. Ein Feld, das Sie nicht sehen dürfen, zum Beispiel das Geldbudget ohne das Recht dazu, erscheint als **Eingeschränktes Feld**. Ein eigenes Feld Ihrer Firma, das Sie nicht sehen dürfen, fehlt ganz. Wer das Projekt öffnen darf, darf auch seinen Verlauf öffnen.
 
 <!-- help: Projects::StatusReports -->
 ## Einen Statusbericht schreiben

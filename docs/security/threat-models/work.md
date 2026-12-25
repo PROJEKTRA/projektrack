@@ -4,7 +4,7 @@
 |---|---|
 | Module key | `work` |
 | Edition | Community |
-| Version of this model | 2 |
+| Version of this model | 3 |
 | Last updated | 25.12.2026 |
 | Authors | security-engineer |
 | Independent reviewer | Open |
@@ -69,6 +69,8 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-04 | Elevation of privilege | A project template brings types, columns or rules somebody may not set. | 1 | 2 | 2 | What is taken is checked with the rights of who takes it. | `modules/Work/tests/TemplateTest.php` "takes nothing of the board and the rules that the person may not see or that names people (S-1758, review)" | Mitigated |
 | R-01 | Repudiation | A task or comment is deleted and nobody did it. | 2 | 2 | 4 | Both deletions are in the audit log (`Domain/Issues.php:331,368`); the rows are kept, marked as deleted. | Review | Mitigated, rest WRK-2 |
 | D-01 | Denial of service | Very many files, labels or lines on one task. | 2 | 1 | 2 | 50 files, 20 labels, 100 lines of a checklist; 60 comments, files or lines a minute; quota of storage for person and company. | "keeps a checklist of a task, counted on its card, for who may edit" | Mitigated, rest WRK-6 |
+| I-09 | Information disclosure | The page of deleted tasks shows tasks of a project the person may not see (S-1794). | 2 | 2 | 4 | `work.view` and `work.delete` in this project for the list and for bringing back; another project or company answers 404. | `modules/Work/tests/WorkTest.php`, `CrossTenantHttpTest.php` | Mitigated |
+| T-07 | Tampering | Removing the sample tasks deletes words of the company (S-1798). | 2 | 2 | 4 | A task with another title or a description, a comment, a file or hours stop the removal and are named; the samples are locked before the look, so nothing is added in between. Checklists and values of own fields go with the task, which the question says. | `SamplesTest.php` "removes nothing while something of the company hangs on a sample, and says what", "locks the samples before it looks what hangs on them" | Mitigated |
 
 ## 4. Residual risks
 
@@ -91,3 +93,4 @@ No open risk of this module is high or medium.
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code of `next-1-0` | Open |
 | 2 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |
+| 3 | 25.12.2026 | Deleted tasks and bringing them back (S-1794), sample tasks and their removal (S-1798) | Findings of the security review of 25.12.2026 repaired, retest open |

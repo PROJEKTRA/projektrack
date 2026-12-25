@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `quotes` |
 | Edition | Community |
-| Version of this model | 2 |
-| Last updated | 10.12.2026 |
+| Version of this model | 4 |
+| Last updated | 25.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
 | Status | Draft |
@@ -56,6 +56,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | T-04 | Tampering | Somebody sends or overwrites a draft that a colleague changed meanwhile. | 2 | 2 | 4 | Saving and sending carry a hash of what was seen and are refused when it differs. | "saves and sends nothing over a change nobody saw" | Mitigated |
 | E-01 | Elevation of privilege | Somebody makes projects and rates through a quote without the right to. | 1 | 2 | 2 | `quotes.convert` and `projects.create` are both needed; runs once per quote. | "makes a project with contract, budget, packages and the agreed rates, once", `CrossTenantHttpTest.php` | Mitigated |
 | D-01 | Denial of service | Large quotes or many files use up the server. | 1 | 2 | 2 | 200 lines per quote, amounts with an upper limit, `throttle` on files, sending and links, ten files a minute per link. | "refuses bad figures", "makes at most ten files a minute through one link" | Mitigated |
+| I-05 | Information disclosure | The search finds quotes for somebody who may not see them (S-1792). | 1 | 3 | 3 | The source asks for `quotes.view` and the module, and starts from the tenant scope. | `tests/Feature/Search/GlobalSearchTest.php` | Mitigated |
 
 ## 4. Residual risks
 
@@ -71,3 +72,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 1 | 10.12.2026 | Initial model | security-engineer |
 | 2 | 10.12.2026 | After the independent review: links that end, the link and hash of a decision, files per link, seen drafts | security-engineer (retest pending) |
 | 3 | 21.12.2026 | S-1724: while the policy for external sharing is on, a copied link names its recipient, who is judged and kept on the link (also for sign-off links); the address is removed when a prospect is erased and with the link's log entry. Not verified: where the link is really sent. | security review of 21.12.2026 |
+| 4 | 25.12.2026 | Search (S-1792) | Findings of the security review of 25.12.2026 repaired, retest open |

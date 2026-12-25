@@ -23,7 +23,7 @@ class VatCheckController extends Controller
 {
     private const array CHECK = ['type' => 'object', 'properties' => [
         'id' => ['type' => 'string'], 'vat_id' => ['type' => 'string'], 'own_vat_id' => ['type' => ['string', 'null']], 'register' => ['type' => 'string', 'enum' => ['vies', 'bzst']], 'qualified' => ['type' => 'boolean', 'description' => 'Name and address were asked as well.'],
-        'valid' => ['type' => 'boolean'], 'about' => ['type' => 'object', 'description' => 'Name and address of the client at that moment.'], 'told' => ['type' => 'object', 'description' => '"matches" by field (match, differs, not_asked, not_told), or the "name" and "address" the register has.'],
+        'valid' => ['type' => 'boolean'], 'about' => ['type' => 'object', 'description' => 'Name and address of the client at that moment.'], 'told' => ['type' => 'object', 'description' => '"matches" by field (match, differs, not_asked, not_told), or the "name" and "address" the register has; "valid_from" and "valid_to" where it names days; "special" where the German office asks to be contacted.'],
         'reference' => ['type' => ['string', 'null']], 'checked_at' => ['type' => 'string', 'format' => 'date-time'], 'checked_by' => ['type' => ['string', 'null']], 'answer' => ['type' => 'string', 'description' => 'As it came.'], 'answer_hash' => ['type' => 'string', 'description' => 'SHA-256 of the answer.'],
     ]];
 
@@ -31,13 +31,13 @@ class VatCheckController extends Controller
     {
         $outcome = $register->check(Company::query()->findOrFail($company), $this->currentUser($request));
         Inertia::flash('toast', ['type' => match ($outcome) {
-            'valid' => 'success', 'invalid' => 'error', default => 'warning'
+            'valid' => 'success', 'invalid', 'limited' => 'error', default => 'warning'
         }, 'message' => __("crm:vat_check.outcome.{$outcome}")]);
 
         return to_route('crm.companies.show', $company);
     }
 
-    #[ApiOperation(summary: 'The kept answers of the public registers about the VAT number of a client, the last one first; "state" says what counts for the number, name and address of today. A check itself is started only by a person on the page of the client.', scope: 'crm:read', permission: 'crm.view', response: ['type' => 'object', 'properties' => ['state' => ['type' => 'string', 'enum' => ['valid', 'invalid', 'unchecked']], 'data' => ['type' => 'array', 'items' => self::CHECK]]], tag: 'crm')]
+    #[ApiOperation(summary: 'The kept answers of the public registers about the VAT number of a client, the last one first; "state" says what counts for the number, name and address of today. A check itself is started only by a person on the page of the client.', scope: 'crm:read', permission: 'crm.view', response: ['type' => 'object', 'properties' => ['state' => ['type' => 'string', 'enum' => ['valid', 'differs', 'invalid', 'unchecked'], 'description' => '"differs": valid, but the register knows it by another name.'], 'data' => ['type' => 'array', 'items' => self::CHECK]]], tag: 'crm')]
     public function apiIndex(string $company, VatRegister $register): JsonResponse
     {
         $model = Company::query()->findOrFail($company);
@@ -62,7 +62,7 @@ class VatCheckController extends Controller
     private static function state(?VatIdValidation $current): string
     {
         return match ($current?->valid) {
-            true => 'valid', false => 'invalid', default => 'unchecked'
+            true => $current->nameDiffers() ? 'differs' : 'valid', false => 'invalid', default => 'unchecked'
         };
     }
 

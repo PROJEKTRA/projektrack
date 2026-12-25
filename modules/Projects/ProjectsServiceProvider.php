@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\Samples\Samples;
 use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
@@ -153,7 +154,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->make(InvitationChoices::class)->add('projects', 'projects', fn (User $actor): ?array => $this->app->make(Members::class)->offer($actor), fn (User $actor, User $person, mixed $chosen): array => $this->app->make(Members::class)->invite($actor, $person, $chosen));
         // S-1787: amounts of the company, so its currency stays.
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists());
-        $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
+        $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Samples::without(Project::query())->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }
 }

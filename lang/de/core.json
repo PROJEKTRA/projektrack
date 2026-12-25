@@ -1588,7 +1588,7 @@
     "table.too_large": "Die Tabelle ist zu groß. Lassen Sie nur das Blatt mit der Liste darin.",
     "table.cells": "Diese Zeile hat mehr Zellen, als es Spalten gibt.",
     "users.list": "Aus einer Liste einladen",
-    "users.list_help": "Eine CSV-Datei oder Tabelle mit den Überschriften {name}, {email} und {role}. Mehrere Rollen trennt ein Komma. Zuerst sehen Sie, was geschieht; vor Ihrer Bestätigung wird nichts gesendet.",
+    "users.list_help": "Eine CSV-Datei oder Tabelle (XLSX) mit den Überschriften {name}, {email} und {role}, höchstens 200 Zeilen und 2 MB. Mehrere Rollen trennt ein Komma. Zuerst sehen Sie, was geschieht; vor Ihrer Bestätigung wird nichts gesendet.",
     "users.list_file": "Liste der Personen",
     "users.list_check": "Datei prüfen",
     "users.list_send": "{count, plural, one {# Person einladen} other {# Personen einladen}}",
@@ -1617,9 +1617,11 @@
     "samples.made": "Die Beispieldaten sind angelegt.",
     "samples.present": "Diese Kunden und Projekte sind Beispiele, mit allem, was darin ist:",
     "samples.remove": "Beispieldaten entfernen",
-    "samples.confirm": "Alle Beispiele mit allem, was darin ist, entfernen? Das lässt sich nicht rückgängig machen.",
+    "samples.confirm": "Alle Beispiele mit allem darin entfernen, auch was Sie dort ergänzt haben, zum Beispiel Checklisten? Das lässt sich nicht rückgängig machen.",
     "samples.removed": "Die Beispiele sind entfernt.",
     "samples.in_use": "Es wurde nichts entfernt: An den Beispielen hängen Daten Ihres Unternehmens. Verschieben oder löschen Sie zuerst Folgendes.",
-    "samples.renamed": "{name} hat einen neuen Namen und gilt damit als Ihr eigener Eintrag.",
-    "samples.not_empty": "Beispieldaten gibt es nur in einem Unternehmen ohne Kunden und Projekte."
+    "samples.renamed": "{name} wurde geändert und zählt darum als Ihr eigener Eintrag. Löschen Sie ihn oder ändern Sie ihn zurück.",
+    "samples.not_empty": "Beispieldaten gibt es nur in einem Unternehmen ohne Kunden und Projekte.",
+    "basics.counts_from_empty": "Lassen Sie den Tag leer, wenn die Antwort von Anfang an gilt.",
+    "users.email_page": "Die Adresse einer Person, die sich schon angemeldet hat, wird auf der Seite der Benutzer geändert, nicht über die API."
 }

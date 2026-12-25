@@ -132,7 +132,8 @@ class CompanyController extends Controller
         $address = $request->filled('address') ? [
             'postal_code' => $request->string('address.postal_code')->toString(), 'region' => $request->string('address.region')->toString(), 'country_code' => $request->string('address.country_code')->toString(),
         ] : null;
-        $case = $cases->of($tax, $address, strtolower($request->string('company_id')->toString()));
+        // Half a number is none: saving refuses it as well.
+        $case = $cases->of(['vat_id' => VatId::isValid((string) $vatId, $tax['country_code']) ? $vatId : null] + $tax, $address, strtolower($request->string('company_id')->toString()));
 
         return response()->json(['tax' => $case, 'suggestion' => $case === null ? null : TaxStatus::suggest($tax['tax_status'], $tax['country_code'], $vatId, $tenant->current()->country_code)]);
     }

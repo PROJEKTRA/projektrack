@@ -1588,7 +1588,7 @@
     "table.too_large": "Tabela je prevelika. Ostavite u njoj samo list s podacima.",
     "table.cells": "Ovaj red ima više polja nego što ima kolona.",
     "users.list": "Pozovi s liste",
-    "users.list_help": "CSV datoteka ili tabela s naslovima {name}, {email} i {role}. Više uloga odvojite zarezom. Prvo vidite šta će se desiti; ništa se ne šalje prije vaše potvrde.",
+    "users.list_help": "CSV datoteka ili tabela (XLSX) s naslovima {name}, {email} i {role}, najviše 200 redova i 2 MB. Više uloga odvojite zarezom. Prvo vidite šta će se desiti; ništa se ne šalje prije vaše potvrde.",
     "users.list_file": "Lista osoba",
     "users.list_check": "Provjeri datoteku",
     "users.list_send": "{count, plural, one {Pozovi # osobu} few {Pozovi # osobe} other {Pozovi # osoba}}",
@@ -1617,9 +1617,11 @@
     "samples.made": "Primjeri su dodani.",
     "samples.present": "Ovi klijenti i projekti su primjeri, sa svime što je u njima:",
     "samples.remove": "Ukloni primjere",
-    "samples.confirm": "Ukloniti sve primjere sa svime što je u njima? To se ne može poništiti.",
+    "samples.confirm": "Ukloniti sve primjere sa svime što je u njima, i ono što ste tamo dodali, na primjer kontrolne liste? To se ne može poništiti.",
     "samples.removed": "Primjeri su uklonjeni.",
     "samples.in_use": "Ništa nije uklonjeno: podaci vaše firme vezani su za primjere. Prvo premjestite ili obrišite ovo.",
-    "samples.renamed": "{name} ima novo ime, pa se računa kao vaše.",
-    "samples.not_empty": "Primjeri se dodaju samo u firmu bez klijenata i projekata."
+    "samples.renamed": "{name} je izmijenjeno, pa se računa kao vaše. Obrišite to ili vratite kako je bilo.",
+    "samples.not_empty": "Primjeri se dodaju samo u firmu bez klijenata i projekata.",
+    "basics.counts_from_empty": "Ostavite dan prazan ako odgovor važi od početka.",
+    "users.email_page": "Adresa osobe koja se već prijavila mijenja se na stranici korisnika, ne preko API-ja."
 }

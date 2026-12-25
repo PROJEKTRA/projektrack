@@ -58,12 +58,8 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
         // S-1787: the holidays of another country do not count here.
         Event::listen(CountryChanging::class, function (CountryChanging $changing): void {
-            $settings = $this->app->make(Settings::class);
-            $region = isset($settings->definitions()['absences']) ? $settings->get('absences.region') : null;
-            if (is_string($region) && $region !== 'none' && explode('_', $region)[0] !== strtolower($changing->country)) {
-                $usual = $this->app->make(UsualTimes::class);
-                $today = $this->app->make(WorkCalendar::class)->today();
-                $usual->setRegion(null, 'none', $usual->regionNeedsDay() ? max($today, $usual->earliestRegion() ?? $today) : null, $changing->actor);
+            if (isset($this->app->make(Settings::class)->definitions()['absences'])) {
+                $this->app->make(UsualTimes::class)->leaveRegion($changing->country, $changing->actor);
             }
         });
         // S-1788: once something was counted by the holidays, others need a first day, which the page of all settings does not ask for.

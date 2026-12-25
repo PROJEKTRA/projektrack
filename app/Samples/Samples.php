@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Container\Attributes\Tag;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,20 +47,22 @@ final class Samples
     ) {}
 
     /** Whether samples may be made: only while there is no client and no project, whoever made it. */
-    public function offered(): bool
+    public function offered(User $actor): bool
     {
         $sources = $this->sources();
 
-        return $sources !== [] && ! array_any($sources, fn (SampleSource $s): bool => array_any($s->tables(), fn (string $t): bool => DB::table($t)->where('tenant_id', $this->tenant->id())->exists()));
+        return $sources !== [] && array_all($sources, fn (SampleSource $s): bool => $actor->can($s->right())) && ! array_any($sources, fn (SampleSource $s): bool => array_any($s->tables(), fn (string $t): bool => DB::table($t)->where('tenant_id', $this->tenant->id())->exists()));
     }
 
-    /** @return list<string> the names of the samples there are, as they are now */
+    /** @return list<string> the names of the clients and projects that are samples, as they are now */
     public function present(): array
     {
         $ids = $this->ids();
         $names = [];
         foreach ($this->sources() as $source) {
-            $names[] = array_values($source->names($ids[$source->tables()[0]] ?? []));
+            if (in_array($source->tables()[0], ['companies', 'projects'], true)) {
+                $names[] = array_values(array_intersect_key($source->names($ids), array_flip($ids[$source->tables()[0]] ?? [])));
+            }
         }
 
         return array_merge(...$names);
@@ -68,7 +72,7 @@ final class Samples
     {
         DB::transaction(function () use ($actor): void {
             $this->lock();
-            if (! $this->offered()) {
+            if (! $this->offered($actor)) {
                 throw ValidationException::withMessages(['samples' => __('core:samples.not_empty')]);
             }
             $ids = [];
@@ -93,6 +97,10 @@ final class Samples
             if ($ids === []) {
                 return;
             }
+            // Nobody adds a comment or hours to them between the look and the removal.
+            foreach ($ids as $table => $samples) {
+                DB::table($table)->where('tenant_id', $this->tenant->id())->whereIn('id', $samples)->orderBy('id')->lockForUpdate()->pluck('id');
+            }
             $renamed = $this->renamed($ids);
             $areas = $this->hanging($ids);
             if ($renamed !== [] || $areas !== []) {
@@ -111,6 +119,21 @@ final class Samples
     public static function mark(string $name, string $locale): string
     {
         return __('core:samples.mark', ['name' => $name], $locale);
+    }
+
+    /**
+     * Without the samples: they are no step of the company itself.
+     *
+     * @template TModel of Model
+     *
+     * @param  EloquentBuilder<TModel>  $query
+     * @return EloquentBuilder<TModel>
+     */
+    public static function without(EloquentBuilder $query): EloquentBuilder
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query->whereNotIn("{$table}.id", DB::table('sample_records')->where('tenant_id', app(TenantContext::class)->id())->where('kind', $table)->select('record_id'));
     }
 
     /** One company at a time, as for the numbers of clients and projects. */
@@ -154,7 +177,7 @@ final class Samples
         $given = DB::table('sample_records')->where('tenant_id', $this->tenant->id())->whereNotNull('name')->pluck('name', 'record_id');
         $renamed = [];
         foreach ($this->sources() as $source) {
-            foreach ($source->names($ids[$source->tables()[0]] ?? []) as $id => $name) {
+            foreach ($source->names($ids) as $id => $name) {
                 if ($given->has($id) && $given->get($id) !== $name) {
                     $renamed[] = $name;
                 }
@@ -217,7 +240,7 @@ final class Samples
             $loose = self::LOOSE[$column] ?? null;
             if ($loose !== null && isset($ids[$loose])) {
                 $columns[$column] ??= $ids[$loose];
-            } elseif ($column === 'target_id') {
+            } elseif (in_array($column, ['target_id', 'scope_id'], true)) {
                 $columns[$column] ??= array_merge(...array_values($ids));
             }
         }

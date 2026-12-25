@@ -294,3 +294,11 @@ it('says in the audit log which status lost the check by a second person, and te
     app()->forgetScopedInstances();
     expect((array) $this->actingAs(wfUser('employee'))->get("/workflows/{$id}")->inertiaProps('workflow.items'))->toBe([]);
 });
+
+it('takes only so many changes of workflows a minute by API (S-1780)', function () {
+    Sanctum::actingAs($this->admin, ['workflow:write']);
+    foreach (range(1, 30) as $ignored) {
+        $this->postJson('/api/v1/workflows', [])->assertUnprocessable();
+    }
+    $this->postJson('/api/v1/workflows', [])->assertTooManyRequests();
+});

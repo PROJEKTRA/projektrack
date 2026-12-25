@@ -125,6 +125,17 @@ Did somebody write a password into a task by mistake? Take it out of the task fi
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title.
 
+<!-- help: Work::Deleted -->
+## Bring back a deleted task
+
+**Delete** on the page of a task does not ask first, because you can take it back.
+
+1. Just deleted? Choose **Undo** in the message that appears.
+2. Later, open **Tasks** > project > **Backlog** and choose **Deleted tasks** at the bottom. The list shows who deleted each task and when.
+3. Choose **Bring back** beside the task.
+
+This works for 90 days, for everybody who may delete tasks in the project. The task returns with its number, comments, files and links. If the task above it was deleted, it stands on its own; if its sprint is closed or gone, an open task goes to the backlog. A task with tasks below it cannot be deleted. Booked hours are not touched.
+
 <!-- help: Projects::Plan -->
 ## Plan over time
 
@@ -140,7 +151,7 @@ A work package with packages below it always covers them. In **Tasks** you also 
 <!-- help: Projects::History -->
 ## See who changed what
 
-Open the project, then **History**. You see, newest first, when and by whom the project, its contracts and its work packages were created or changed, and which fields were changed. The history keeps the names of the fields, not their old and new values. A field you may not see, for example the money budget without the right to see it, appears as **Restricted field**. Everyone who may open the project may open its history.
+Open the project, then **History**. You see, newest first, when and by whom the project, its contracts and its work packages were created or changed, and which fields were changed. The history keeps the names of the fields, not their old and new values. A field you may not see, for example the money budget without the right to see it, appears as **Restricted field**. An own field of your company that you may not see is left out completely. Everyone who may open the project may open its history.
 
 <!-- help: Projects::StatusReports -->
 ## Write a status report

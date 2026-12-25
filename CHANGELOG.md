@@ -6,22 +6,38 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.25.0] „Ljubičica“ - 2026-12-25
+
 ### Added
 
 - Admin > Roles: what every role may do, each right with a name, an explanation and a hint why it is risky; all roles side by side; rights given and taken; own roles as a copy of another; the roles in projects (S-1785). REST: `/api/v1/roles`, `/api/v1/project-roles`, with the new scope `core:people` (tokens of 30 days at most).
 - The roles service agent and product owner, also in existing companies (S-1785).
 - Basics of the company: country, currency, language, time zone and VAT status on one page, the first step of the guided setup (S-1787). REST: `/api/v1/company`.
-- Holidays and the usual week of the company on one page, both from a day on, with the next holidays of a region; also a step of the setup (S-1788). REST: `/api/v1/absences/usual`.
+- Holidays and the usual week of the company on one page, both from a day on, with the next holidays of a region; also a step of the setup (S-1788). A change asks for a fresh password. REST: `/api/v1/absences/usual`, writing with the scope `core:admin`.
 - An invitation can name the projects of the new person and the role in each (S-1789).
-- People by the API: list, invite, invite again, change, deactivate and reactivate, with the scope `core:people` and the limits of the page (S-1793). REST: `/api/v1/users`.
+- People by the API: list, invite, invite again, change, deactivate and reactivate, with the scope `core:people` and the limits of the page (S-1793). The e-mail address only while the invitation is unused. REST: `/api/v1/users`.
 - View as a role or a person: menus, pages and projects as they see them, nothing can be changed, and own data stays own (S-1786).
+- Invite many people from a list of up to 200 rows, from a CSV file or a spreadsheet, with a look before anything is sent, at most ten lists an hour (S-1801). REST: `/api/v1/users/list`.
+- The first page of an invited person: name, language and time zone, asked once (S-1790).
+- Clients: the page shows while you type which tax an invoice will have and why, suggests the tax status that goes with the country, and lists clients whose status does not fit (S-1791).
+- Clients: the VAT number of an EU client is checked at the public register with one click, and the answer is kept as proof; a number that is registered under another name is shown as such. Off until the company switches it on, at most 200 questions a day (S-1799). REST: reading the proofs, `/api/v1/crm/companies/{company}/vat-checks`.
+- The import of clients reads spreadsheets (XLSX) as well (S-1795).
+- The search finds contacts, quotes and invoices, each only for who may see them (S-1792).
+- Deleted tasks of a project are listed and brought back for 90 days (S-1794).
+- Sample data for an empty company in the setup, removed again without a trace while nothing of the company hangs on it (S-1798). REST: `/api/v1/samples`.
+- Invoice drafts: net of each line, discount, tax by rate and total while the lines are entered (S-1800). REST: `/api/v1/invoices/{invoice}/draft-totals`.
 
 ### Changed
 
 - Holders of the administrator role reach every person, also one with a right the administrator role has lost (S-1785).
+- Passwords made of one or two very common words with a few digits or signs are refused (S-1796).
+- A registered company in Bosnia and Herzegovina needs the VAT number of a business client in the EU before an invoice without tax goes out (tax rule set 2026.3, S-1791). Until now a missing number was not noticed.
 
 ### Fixed
 
+- An invoice that is corrected after the VAT status of the company has changed prices its expenses again; until now it could tax them twice (S-1787).
+- The pages for a code and for opening a workspace no longer leave their title on the next page.
+- Saving the fields of projects dropped fields the person may not see, and the history told their names (S-1797).
 - The VAT status of the company counts from a day. Until now a change in the middle of the year also changed the tax of services from before it, so an invoice written later could show a tax it must not show, or miss one (S-1787). Expenses and incoming invoices follow the same day, an incoming invoice the day of its service. Issued invoices of the time from that day on are named before the change is saved, and an invoice in advance waits until the new status counts.
 - Other public holidays of the company or of a person changed the target hours of months already approved. They count from a day now, and what was handed in stays (S-1788).
 

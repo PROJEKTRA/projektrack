@@ -16,6 +16,7 @@ use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Crm\Contracts\ClientTax;
 use Throwable;
 
@@ -45,6 +46,11 @@ final class VatRegister
 
     private const int MAX_ANSWER = 16_384;
 
+    /** Questions of one company in a day, and of the whole installation in a minute. */
+    private const int PER_DAY = 200;
+
+    private const int PER_MINUTE = 60;
+
     public function __construct(
         private readonly Settings $settings,
         private readonly Companies $companies,
@@ -62,12 +68,13 @@ final class VatRegister
     /**
      * What a check of this client would ask; null when there is no number of another EU country.
      *
-     * @return array{vat_id: string, own: string|null, register: string, qualified: bool, about: array{name: string|null, street: string|null, postal_code: string|null, city: string|null}, business: bool}|null
+     * @param  array{vat_id: string, country_code: string}|null  $tax  of another day than today
+     * @return array{vat_id: string, own: string|null, register: string, qualified: bool, about: array{name: string|null, street: string|null, postal_code: string|null, city: string|null}}|null
      */
-    public function question(Company $company): ?array
+    public function question(Company $company, ?array $tax = null): ?array
     {
         $now = $this->companies->describe($company);
-        $tax = is_array($now['tax']) ? $now['tax'] : [];
+        $tax ??= is_array($now['tax']) ? $now['tax'] : [];
         $address = is_array($now['address']) ? $now['address'] : [];
         $vatId = self::text($tax, 'vat_id');
         $country = (string) self::text($tax, 'country_code');
@@ -80,30 +87,40 @@ final class VatRegister
         $register = $own !== null && $home === 'DE' && $country !== 'DE' ? 'bzst' : 'vies';
         $about = ['name' => $company->legal_name ?? $company->name, 'street' => self::text($address, 'line1'), 'postal_code' => self::text($address, 'postal_code'), 'city' => self::text($address, 'city')];
 
-        return ['vat_id' => $vatId, 'own' => $own, 'register' => $register, 'qualified' => $register === 'bzst' && $about['city'] !== null, 'about' => $about, 'business' => self::text($tax, 'tax_status') === 'eu_business'];
+        return ['vat_id' => $vatId, 'own' => $own, 'register' => $register, 'qualified' => $register === 'bzst' && $about['city'] !== null, 'about' => $about];
     }
 
-    /** The last answer about this number, name and address; with any of them changed the client counts as not checked. */
+    /** The last answer to what would be asked today; with the number, name, address or the own number changed the client counts as not checked. */
     public function current(Company $company): ?VatIdValidation
     {
-        $question = $this->question($company);
-        if ($question === null) {
-            return null;
-        }
-        $last = VatIdValidation::query()->where('company_id', $company->id)->orderByDesc('checked_at')->orderByDesc('id')->first();
-
-        return $last !== null && $last->vat_id === $question['vat_id'] && $last->about == $question['about'] ? $last : null;
+        return $this->answerTo($company, $this->question($company));
     }
 
-    /** What to say before an invoice without tax goes out: "invalid", "unchecked" or nothing. It never stops one. */
-    public function hint(Company $company): ?string
+    /** @param array{vat_id: string, own: string|null, register: string, qualified: bool, about: array{name: string|null, street: string|null, postal_code: string|null, city: string|null}}|null $question */
+    private function answerTo(Company $company, ?array $question): ?VatIdValidation
     {
-        $last = $this->current($company);
-        if ($last !== null && ! $last->valid) {
-            return 'invalid';
-        }
+        $last = $question === null ? null : VatIdValidation::query()->where('company_id', $company->id)->where('vat_id', $question['vat_id'])->orderByDesc('checked_at')->orderByDesc('id')->first();
 
-        return $this->enabled() && ($this->question($company)['business'] ?? false) && ($last === null || self::old($last)) ? 'unchecked' : null;
+        return $last !== null && [$last->own_vat_id, $last->register, $last->qualified] === [$question['own'], $question['register'], $question['qualified']]
+            // By name: a database may give the parts back in another order.
+            && array_all($question['about'], fn (?string $value, string $part): bool => ($last->about[$part] ?? null) === $value) ? $last : null;
+    }
+
+    /**
+     * What to say before an invoice without tax goes out that names this number, for a service of that day:
+     * "invalid", "differs", "unchecked" or nothing. It never stops one.
+     */
+    public function hint(Company $company, string $vatId, string $country, string $day): ?string
+    {
+        $question = $this->question($company, ['vat_id' => $vatId, 'country_code' => $country]);
+        $last = $this->answerTo($company, $question);
+
+        return match (true) {
+            $last !== null && ! $last->validOn($day) => 'invalid',
+            $last !== null && $last->nameDiffers() => 'differs',
+            $question !== null && $this->enabled() && ($last === null || self::old($last)) => 'unchecked',
+            default => null,
+        };
     }
 
     public static function old(VatIdValidation $answer): bool
@@ -114,7 +131,7 @@ final class VatRegister
     /**
      * One call for one click. Without a clear answer nothing is kept, because nothing is known.
      *
-     * @return string "valid", "invalid", "unavailable" or "own_number"
+     * @return string "valid", "special", "differs", "invalid", "limited", "unavailable" or "own_number"
      */
     public function check(Company $company, User $actor): string
     {
@@ -125,17 +142,18 @@ final class VatRegister
         $one = Cache::lock("vat-check:{$company->id}", 30);
         abort_unless($one->get() === true, 429, '', ['Retry-After' => '5']);
         try {
-            $raw = $this->ask($question);
+            $raw = self::free($company->tenant_id) ? $this->ask($question) : null;
             $answer = $raw === null ? 'unavailable' : ($question['register'] === 'bzst' ? self::readBzst($raw) : self::readVies($raw, $question['vat_id']));
-            $outcome = is_string($answer) ? $answer : ($answer['valid'] ? 'valid' : 'invalid');
+            $outcome = is_string($answer) ? $answer : self::outcome($answer);
+            $proof = null;
             if (is_array($answer) && $raw !== null) {
-                VatIdValidation::query()->create([
+                $proof = VatIdValidation::query()->create([
                     ...$answer, 'company_id' => $company->id, 'vat_id' => $question['vat_id'], 'own_vat_id' => $question['own'], 'register' => $question['register'], 'qualified' => $question['qualified'],
                     'about' => $question['about'], 'checked_by' => $actor->id, 'checked_at' => now(), 'answer' => $raw, 'answer_hash' => hash('sha256', $raw),
                 ]);
             }
-            // The numbers stay out of the log; they stand in the proof.
-            $this->audit->record('crm.vat_id.checked', $company, ['number' => $company->number, 'register' => $question['register'], 'outcome' => $outcome], $actor);
+            // The numbers stay out of the log; they stand in the proof, and its hash here shows that it is still the same.
+            $this->audit->record('crm.vat_id.checked', $company, ['number' => $company->number, 'register' => $question['register'], 'outcome' => $outcome, ...($proof === null ? [] : ['proof' => $proof->id, 'hash' => $proof->answer_hash])], $actor);
 
             return $outcome;
         } finally {
@@ -143,7 +161,13 @@ final class VatRegister
         }
     }
 
-    /** @param array{vat_id: string, own: string|null, register: string, qualified: bool, about: array{name: string|null, street: string|null, postal_code: string|null, city: string|null}, business: bool} $question */
+    /** The registers see one address for all companies of an installation: none may use up what the others need. */
+    private static function free(string $tenantId): bool
+    {
+        return RateLimiter::attempt("vat-check:{$tenantId}", self::PER_DAY, fn (): bool => true, 86400) === true && RateLimiter::attempt('vat-check', self::PER_MINUTE, fn (): bool => true) === true;
+    }
+
+    /** @param array{vat_id: string, own: string|null, register: string, qualified: bool, about: array{name: string|null, street: string|null, postal_code: string|null, city: string|null}} $question */
     private function ask(array $question): ?string
     {
         $url = self::ADDRESSES[$question['register']];
@@ -200,7 +224,23 @@ final class VatRegister
             }
         }
 
-        return ['valid' => $valid, 'reference' => self::text($data, 'id'), 'told' => $matches === [] ? [] : ['matches' => $matches]];
+        // The days show that a number not valid today may have been so on the day of the service.
+        $days = array_filter(array_map(fn (string $key): ?string => preg_match('/^\d{4}-\d{2}-\d{2}/', (string) self::text($data, $key), $day) === 1 ? $day[0] : null, ['valid_from' => 'gueltigAb', 'valid_to' => 'gueltigBis']));
+
+        return ['valid' => $valid, 'reference' => self::text($data, 'id'), 'told' => [...($matches === [] ? [] : ['matches' => $matches]), ...$days, ...($status === 'evatr-2008' ? ['special' => true] : [])]];
+    }
+
+    /** @param array{valid: bool, told: array<string, mixed>, ...} $answer */
+    private static function outcome(array $answer): string
+    {
+        $told = $answer['told'];
+
+        return match (true) {
+            ! $answer['valid'] => isset($told['valid_from']) || isset($told['valid_to']) ? 'limited' : 'invalid',
+            is_array($told['matches'] ?? null) && ($told['matches']['name'] ?? null) === 'differs' => 'differs',
+            isset($told['special']) => 'special',
+            default => 'valid',
+        };
     }
 
     /** Keeps the answer up to a length: a longer one ends the call. */

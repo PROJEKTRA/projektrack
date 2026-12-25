@@ -128,7 +128,7 @@ Evaluated top to bottom; first matching row wins. "Valid VAT ID" means a syntact
 | 10 | DE | registered | non-EU | private | other general | `EU_B2C_SELLER_COUNTRY` |
 | 11 | BA | not_registered | any | any | any | `BA_NOT_REGISTERED` |
 | 12 | BA | registered | BA | any | general | `BA_DOMESTIC_STANDARD` |
-| 13 | BA | registered | outside BA | business | general | `BA_EXPORT_SERVICE_B2B` |
+| 13 | BA | registered | outside BA | business; in the EU only with a VAT ID, otherwise review (2026.3, **[accountant]**) | general | `BA_EXPORT_SERVICE_B2B` |
 | 14 | BA | registered | outside BA | private | general | `BA_DOMESTIC_STANDARD` **[accountant]** |
 | 15 | other EU (generic pack) | registered | same as seller | any | general | `<CC>_DOMESTIC_STANDARD` from pack rates |
 | 16 | other EU (generic pack) | registered | EU other / non-EU | business | general | rows 5 / 8 analogously |

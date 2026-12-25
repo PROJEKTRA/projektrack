@@ -33,6 +33,11 @@ final class SampleClients implements SampleSource
         return 10;
     }
 
+    public function right(): string
+    {
+        return 'crm.manage';
+    }
+
     public function tables(): array
     {
         return ['companies', 'contacts'];
@@ -56,7 +61,7 @@ final class SampleClients implements SampleSource
             ], $actor);
             $made['companies'][$company->id] = $company->name;
             foreach ($company->contacts()->get() as $contact) {
-                $made['contacts'][$contact->id] = null;
+                $made['contacts'][$contact->id] = self::contact($contact);
             }
         }
 
@@ -66,11 +71,20 @@ final class SampleClients implements SampleSource
     public function names(array $ids): array
     {
         $names = [];
-        foreach (Company::query()->whereIn('id', $ids)->orderBy('number')->get(['id', 'name']) as $company) {
+        foreach (Company::query()->whereIn('id', $ids['companies'] ?? [])->orderBy('number')->get(['id', 'name']) as $company) {
             $names[$company->id] = $company->name;
+        }
+        // A real person entered over the invented one is no sample any more.
+        foreach (Contact::query()->whereIn('id', $ids['contacts'] ?? [])->orderBy('id')->get() as $contact) {
+            $names[$contact->id] = self::contact($contact);
         }
 
         return $names;
+    }
+
+    private static function contact(Contact $contact): string
+    {
+        return mb_substr(implode(' ', array_filter([$contact->first_name, $contact->last_name, $contact->email_normalized, $contact->phone])), 0, 191);
     }
 
     public function remove(array $ids, User $actor): void

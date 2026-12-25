@@ -767,5 +767,8 @@
     "live.discount": "Remise",
     "live.not_saved": "Pas encore enregistré. La taxe est déterminée à l’émission de la facture.",
     "warning.vat_id_invalid": "D’après le registre public, le numéro de TVA du client n’est pas valide. Demandez au client avant d’émettre sans taxe.",
-    "warning.vat_id_unchecked": "Le numéro de TVA du client n’a pas été vérifié dans le registre public au cours des 30 derniers jours."
+    "warning.vat_id_unchecked": "Le numéro de TVA du client n’a pas été vérifié dans le registre public au cours des 30 derniers jours.",
+    "errors.vat_status_beginning": "Ce statut de TVA compte depuis le début. S’il commence plus tard, enregistrez d’abord le statut d’avant, puis celui-ci avec son premier jour.",
+    "client_tax.vat_id_missing": "Le numéro de TVA manque : sans lui, aucune facture électronique ne peut être envoyée à ce client.",
+    "warning.vat_id_differs": "Le numéro de TVA du client est valide, mais le registre public le connaît sous un autre nom. Comparez le nom et l’adresse avant d’émettre sans taxe."
 }

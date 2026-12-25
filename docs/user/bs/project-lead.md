@@ -89,7 +89,7 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
 1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov. Za nekoga ko još nije klijent izaberite **Novi primalac** i unesite ime, e-mail i adresu. Ako ne bude narudžbe, podaci se brišu poslije roka postavljenog za modul **Klijenti**; obavijest stiže 30 dana ranije.
-2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu, i to cijenu dogovorenu s klijentom ako postoji, inače opću. Stavke koje su već u ponudi zadržavaju svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne sprema. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu, i to cijenu dogovorenu s klijentom ako postoji, inače opću. Stavke koje su već u ponudi zadržavaju svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne čuva. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
 4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
 
@@ -104,7 +104,7 @@ Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projekti
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
 
-Ko u firmi smije odobravati, troškove označava i kao isplaćene: označite ih pod **Odobreno**, izaberite dan i kliknite **Označi kao isplaćeno**. Dan nije u budućnosti i nije prije odobrenja. Iznosi se ne mijenjaju. **Prikaži** filtrira listu na otvorene ili isplaćene, a **Izvezi CSV** sprema ono što je prikazano. Svi prikazuje troškove mjeseca u kojem su nastali, Isplaćeno one isplaćene u prikazanom mjesecu, a Otvoreni svaki odobreni trošak koji još nije isplaćen, iz bilo kojeg mjeseca. Možete dodati referencu isplate (do 120 znakova, na primjer bankovnu referencu); prikazuje se uz dan. Datoteka sadrži ID troška, količinu, cijenu, ko je odobrio i kada, ko je isplatio, račun, referencu te iznos i porez i u najmanjim jedinicama i kao decimalne iznose valute. Za poništenje oznake označite troškove, unesite razlog i kliknite **Poništi isplatu**; ko, kada i zašto ostaje u dnevniku. Isplaćen trošak se ne može vratiti dok se oznaka ne poništi.
+Ko u firmi smije odobravati, troškove označava i kao isplaćene: označite ih pod **Odobreno**, izaberite dan i kliknite **Označi kao isplaćeno**. Dan nije u budućnosti i nije prije odobrenja. Iznosi se ne mijenjaju. **Prikaži** filtrira listu na otvorene ili isplaćene, a **Izvezi CSV** čuva u datoteku ono što je prikazano. Svi prikazuje troškove mjeseca u kojem su nastali, Isplaćeno one isplaćene u prikazanom mjesecu, a Otvoreni svaki odobreni trošak koji još nije isplaćen, iz bilo kojeg mjeseca. Možete dodati referencu isplate (do 120 znakova, na primjer bankovnu referencu); prikazuje se uz dan. Datoteka sadrži ID troška, količinu, cijenu, ko je odobrio i kada, ko je isplatio, račun, referencu te iznos i porez i u najmanjim jedinicama i kao decimalne iznose valute. Za poništenje oznake označite troškove, unesite razlog i kliknite **Poništi isplatu**; ko, kada i zašto ostaje u dnevniku. Isplaćen trošak se ne može vratiti dok se oznaka ne poništi.
 
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Planirajte zadatke i sprintove
@@ -125,6 +125,17 @@ Je li neko greškom upisao lozinku u zadatak? Prvo je uklonite iz samog zadatka.
 
 Izbrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov.
 
+<!-- help: Work::Deleted -->
+## Vratite izbrisani zadatak
+
+**Izbriši** na stranici zadatka ne pita prije brisanja, jer ga možete poništiti.
+
+1. Upravo ste ga izbrisali? Izaberite **Poništi** u poruci koja se pojavi.
+2. Kasnije otvorite **Zadaci** > projekat > **Backlog** i na dnu izaberite **Obrisani zadaci**. Lista pokazuje ko je i kada izbrisao koji zadatak.
+3. Pored zadatka izaberite **Vrati**.
+
+To je moguće 90 dana, za svakoga ko u projektu smije brisati zadatke. Zadatak se vraća s brojem, komentarima, datotekama i vezama. Ako je nadređeni zadatak izbrisan, stoji samostalno; ako je njegov sprint zatvoren ili ga više nema, otvoren zadatak ide u backlog. Zadatak koji ima zadatke ispod sebe ne može se izbrisati. Knjiženi sati se ne diraju.
+
 <!-- help: Projects::Plan -->
 ## Plan kroz vrijeme
 
@@ -140,7 +151,7 @@ Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate 
 <!-- help: Projects::History -->
 ## Pogledajte ko je šta mijenjao
 
-Otvorite projekat, zatim **Historija**. Vidite, od najnovijeg, kada su i ko je kreirao ili izmijenio projekat, njegove ugovore i radne pakete, i koja su polja izmijenjena. Historija čuva nazive polja, ne i njihove stare i nove vrijednosti. Polje koje ne smijete vidjeti, na primjer novčani budžet bez prava da ga vidite, prikazano je kao **Ograničeno polje**. Historiju može otvoriti svako ko može otvoriti projekat.
+Otvorite projekat, zatim **Historija**. Vidite, od najnovijeg, kada su i ko je kreirao ili izmijenio projekat, njegove ugovore i radne pakete, i koja su polja izmijenjena. Historija čuva nazive polja, ne i njihove stare i nove vrijednosti. Polje koje ne smijete vidjeti, na primjer novčani budžet bez prava da ga vidite, prikazano je kao **Ograničeno polje**. Vlastito polje vaše firme koje ne smijete vidjeti izostavlja se u potpunosti. Historiju može otvoriti svako ko može otvoriti projekat.
 
 <!-- help: Projects::StatusReports -->
 ## Napišite izvještaj o stanju
@@ -149,7 +160,7 @@ Otvorite projekat, zatim **Izvještaji o stanju**, pa **Novi izvještaj**. Odabe
 
 Evidentirani sati uključuju i vrijeme koje još nije odobreno i vrijeme vraćeno na ispravku. Odobreno znači odobreno na evidenciji vremena; to nisu sati za naplatu niti fakturisani sati, pa izvještaj nije dokaz za naplatu. Sati perioda se dodjeljuju prema danu kada je rad obavljen, a ne prema danu evidentiranja ili odobravanja. Ukupni sati vrijede za vrijeme navedeno na izvještaju, a ne za kraj perioda, pa nisu jednaki zbiru perioda. Vrijeme evidentirano, odobreno ili ispravljeno nakon odobravanja izvještaja nije u njemu: odobrite izvještaj nakon što je vrijeme perioda odobreno i mjesec zaključan, a ako se nešto promijeni, napravite novu verziju. Dok nacrt još ima vrijeme svog perioda koje nije odobreno, stranica kaže koliko je to stavki i ponavlja to pri odobravanju; odobravanje je i dalje moguće.
 
-Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za uređivanje ima **Predloži tekst**. Popunjava postignuća, rizike i sljedeće korake koji su još prazni, na osnovu brojki, prekretnica i prethodnog izvještaja; tekst koji ste napisali ostaje kakav jest i ništa se ne sprema dok ne pritisnete Sačuvaj. Izvještaj ide vašem klijentu, zato prijedlog uvijek pročitajte i ispravite prije nego što ga sačuvate i odobrite: može biti pogrešan ili nepotpun. AI je opcionalan i svaki prijedlog se bilježi.
+Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za uređivanje ima **Predloži tekst**. Popunjava postignuća, rizike i sljedeće korake koji su još prazni, na osnovu brojki, prekretnica i prethodnog izvještaja; tekst koji ste napisali ostaje kakav jest i ništa se ne čuva dok ne pritisnete Sačuvaj. Izvještaj ide vašem klijentu, zato prijedlog uvijek pročitajte i ispravite prije nego što ga sačuvate i odobrite: može biti pogrešan ili nepotpun. AI je opcionalan i svaki prijedlog se bilježi.
 
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Neka pravila rade za vas

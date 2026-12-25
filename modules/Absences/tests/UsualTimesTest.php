@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Http\Middleware\GuardApiRequest;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\Role;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Absences\Domain\AbsenceRequest;
@@ -48,6 +50,7 @@ beforeEach(function () {
     $this->employee = usualPerson('employee');
     $this->usual = app(UsualTimes::class);
     usualRegion('none');
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 });
 
 function usualPerson(string $role): User
@@ -146,6 +149,17 @@ it('changes the holidays from a day on and leaves the days before', function () 
         ->and(app(PublicHolidays::class)->isHoliday($this->employee->id, '2027-03-01'))->toBeFalse()
         ->and(app(PublicHolidays::class)->isHoliday(null, '2027-05-01'))->toBeTrue();
 });
+
+it('leaves the holidays of the old country with a move, also planned ones', function (string $now, ?string $planned) {
+    usualRegion($now);
+    usualHours('2026-11-16', 'submitted');
+    if ($planned !== null) {
+        $this->usual->setRegion(null, $planned, '2027-01-04', $this->admin);
+    }
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->put('/setup/basics', ['country' => 'DE'])->assertRedirect()->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect($this->tenant->fresh()->country_code)->toBe('DE')->and(app(WorkCalendar::class)->region())->toBe('none');
+})->with([['ba_fbih', null], ['none', 'ba_fbih'], ['ba_rs', 'ba_fbih']]);
 
 it('changes the holidays of one person from a day on, also back to those of the company', function () {
     usualRegion('ba_fbih');
@@ -276,14 +290,14 @@ it('sends the page of all settings to this one once something was counted', func
 
 it('keeps this to who sets up the company, and inside of it', function () {
     foreach (['controller', 'employee'] as $role) {
-        $this->flushSession()->actingAs(usualPerson($role));
+        $this->flushSession()->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs(usualPerson($role));
         $this->get('/absences/usual')->assertForbidden();
         $this->put('/absences/usual/region', ['region' => 'ba_rs'])->assertForbidden();
         $this->put('/absences/usual/week', ['valid_from' => '2026-12-07', 'minutes' => FULL_WEEK])->assertForbidden();
     }
     $other = Tenant::factory()->create();
     $strange = app(TenantContext::class)->run($other, fn (): string => UsualWeek::query()->create(['valid_from' => '2026-12-07', 'minutes' => FULL_WEEK, 'created_by' => User::factory()->create()->id])->id);
-    $this->flushSession()->actingAs($this->admin)->delete("/absences/usual/weeks/{$strange}")->assertNotFound();
+    $this->flushSession()->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->delete("/absences/usual/weeks/{$strange}")->assertNotFound();
     $this->put('/absences/usual/week', ['valid_from' => '2026-12-07', 'minutes' => [0, 0, 0, 0, 0, 0, 0]])->assertSessionHasErrors('minutes');
     $this->put('/absences/usual/week', ['valid_from' => '2026-12-07', 'minutes' => [1441, 0, 0, 0, 0, 0, 0]])->assertSessionHasErrors('minutes.0');
     $this->put('/absences/usual/region', ['region' => 'xx'])->assertSessionHasErrors('region');
@@ -291,11 +305,20 @@ it('keeps this to who sets up the company, and inside of it', function () {
 });
 
 it('does the same over the API', function () {
-    $this->withToken(app(ApiTokens::class)->create($this->admin, 't', ['absences:read', 'absences:write'])['secret']);
+    $this->withToken(app(ApiTokens::class)->create($this->admin, 't', ['absences:read', 'core:admin'])['secret']);
 
     $this->putJson('/api/v1/absences/usual/region', ['region' => 'ba_fbih'])->assertOk()->assertJsonPath('region', 'ba_fbih')->assertJsonPath('region_changes', []);
     $id = $this->putJson('/api/v1/absences/usual/week', ['valid_from' => '2026-12-07', 'minutes' => FULL_WEEK])->assertOk()->assertJsonPath('weeks.0.minutes', FULL_WEEK)->json('weeks.0.id');
     $this->putJson('/api/v1/absences/usual/region', ['region' => 'ba_rs', 'region_from' => '2026-12-14'])->assertOk()->assertJsonPath('region_changes.0', ['from' => '2026-12-14', 'before' => 'ba_fbih']);
     $this->getJson('/api/v1/absences/usual')->assertOk()->assertJsonPath('region', 'ba_rs');
     $this->deleteJson("/api/v1/absences/usual/weeks/{$id}")->assertOk()->assertJsonPath('weeks', []);
+});
+
+it('asks for a fresh password, and lets no connected app change what counts for everybody (security review)', function () {
+    $this->flushSession()->actingAs($this->admin)->get('/absences/usual')->assertRedirect(route('password.confirm'));
+    $this->put('/absences/usual/week', ['valid_from' => '2026-12-07', 'minutes' => FULL_WEEK])->assertRedirect(route('password.confirm'));
+    expect(UsualWeek::query()->count())->toBe(0);
+    auth()->logout();
+    $this->flushSession()->withToken(app(ApiTokens::class)->create($this->admin, 't', ['absences:read', 'absences:write'])['secret'])->putJson('/api/v1/absences/usual/region', ['region' => 'ba_fbih'])->assertForbidden();
+    expect(GuardApiRequest::needsPerson(Route::getRoutes()->getByName('api.v1.absences.usual.region')))->toBeTrue();
 });

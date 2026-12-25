@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -127,7 +128,7 @@ it('keeps the answer with time, person and reference, and sends the numbers only
         ->and($proof->told)->toEqual(['name' => 'Synthetic Client GmbH', 'address' => "Weg 2\n1000 Ort"])
         ->and(fn () => $proof->update(['valid' => ! $valid]))->toThrow(LogicException::class);
     // The log of the company has no number in it.
-    expect(AuditEntry::query()->where('action', 'crm.vat_id.checked')->sole()->contextData())->toEqual(['number' => $client->number, 'register' => 'vies', 'outcome' => $state]);
+    expect(AuditEntry::query()->where('action', 'crm.vat_id.checked')->sole()->contextData())->toEqual(['number' => $client->number, 'register' => 'vies', 'outcome' => $state, 'proof' => $proof->id, 'hash' => $proof->answer_hash]);
     $this->get("/crm/companies/{$client->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('vatCheck.state', $state)->where('vatCheck.enabled', true)->where('vatCheck.checks.0.checked_by', $this->controller->name));
 })->with([[true, 'valid'], [false, 'invalid']]);
 
@@ -154,7 +155,7 @@ it('reads the German answers: not valid, not known, or the own number is wrong',
 
     expect(session('inertia.flash_data')['toast']['message'])->toBe(__("crm:vat_check.outcome.{$outcome}"))->and(VatIdValidation::query()->count())->toBe($kept);
 })->with([
-    'not assigned' => [404, 'evatr-2001', 'invalid', 1], 'only later' => [200, 'evatr-2002', 'invalid', 1], 'only before' => [200, 'evatr-2006', 'invalid', 1], 'special case' => [200, 'evatr-2008', 'valid', 1],
+    'not assigned' => [404, 'evatr-2001', 'invalid', 1], 'only later' => [200, 'evatr-2002', 'invalid', 1], 'only before' => [200, 'evatr-2006', 'invalid', 1], 'special case' => [200, 'evatr-2008', 'special', 1],
     'busy' => [503, 'evatr-0011', 'unavailable', 0], 'too many' => [403, 'evatr-0008', 'unavailable', 0], 'unknown' => [200, 'evatr-9999', 'unavailable', 0],
     'own number' => [404, 'evatr-2005', 'own_number', 0],
 ]);
@@ -248,4 +249,91 @@ it('is for who keeps the tax data; an app reads the proof and cannot start a che
     $this->postJson("/api/v1/crm/companies/{$client->id}/vat-checks")->assertNotFound();
     $this->postJson("/api/v1/crm/companies/{$client->id}/vat-check")->assertNotFound();
     Http::assertSentCount(1);
+});
+
+/** The warnings about the number on a draft for a service of these days. */
+function vatWarnings(Company $client, string $from, string $to): array
+{
+    $draft = app(Invoices::class)->draft($client->id, $from, $to, [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], test()->controller);
+
+    return array_values(array_filter(app(Invoices::class)->preview($draft)['warnings'], fn (string $w): bool => str_starts_with($w, 'vat_id_')));
+}
+
+function vatAnswered(Company $client, array $answer, int $http = 200): void
+{
+    Http::fake(['api.evatr.vies.bzst.de/*' => Http::response($answer, $http)]);
+    test()->post("/crm/companies/{$client->id}/vat-check")->assertRedirect();
+}
+
+it('shows a number with another name as such, warns before the invoice and changes no tax', function () {
+    vatGermanSeller();
+    vatOn();
+    $client = vatClient();
+    vatAnswered($client, ['status' => 'evatr-0000', 'ergFirmenname' => 'B']);
+
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'warning', 'message' => __('crm:vat_check.outcome.differs')]);
+    $this->get("/crm/companies/{$client->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('vatCheck.state', 'differs'));
+    expect(vatWarnings($client, '2026-10-01', '2026-10-31'))->toBe(['vat_id_differs']);
+});
+
+it('counts the days the register names: valid at the service, not valid today', function () {
+    vatGermanSeller();
+    vatOn();
+    $client = vatClient();
+    vatAnswered($client, ['status' => 'evatr-2006', 'gueltigAb' => '2020-01-01', 'gueltigBis' => '2026-10-31']);
+
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'error', 'message' => __('crm:vat_check.outcome.limited')])
+        ->and(VatIdValidation::query()->sole()->told)->toEqual(['valid_from' => '2020-01-01', 'valid_to' => '2026-10-31'])
+        ->and(vatWarnings($client, '2026-10-01', '2026-10-31'))->toBe([])
+        ->and(vatWarnings($client, '2026-11-01', '2026-11-04'))->toBe(['vat_id_invalid']);
+});
+
+it('looks at the number the invoice names, not at the one of today', function () {
+    vatGermanSeller();
+    vatOn();
+    $client = vatClient();
+    vatAnswered($client, ['status' => 'evatr-0000']);
+    // Another number from December on: the services of October keep the old one.
+    $this->travelTo('2026-12-02 09:00:00');
+    auth()->logout();
+    $this->flushSession()->actingAs($this->controller);
+    app(Companies::class)->update($client, array_replace_recursive(vatInput(), ['tax' => ['vat_id' => 'ATU87654321', 'valid_from' => '2026-12-01']]), $this->controller);
+    $client = $client->fresh();
+
+    expect(vatWarnings($client, '2026-10-01', '2026-10-31'))->toBe([])->and(vatWarnings($client, '2026-12-01', '2026-12-02'))->toBe(['vat_id_unchecked']);
+});
+
+it('asks about no number where the customer owes no tax', function () {
+    vatGermanSeller();
+    vatOn();
+    expect(vatWarnings(vatClient('AT', 'ATU12345678', 'public_sector'), '2026-10-01', '2026-10-31'))->toBe(['vat_id_unchecked'])
+        ->and(vatWarnings(vatClient('DE', 'DE123456789', 'domestic'), '2026-10-01', '2026-10-31'))->toBe([]);
+});
+
+it('counts an answer without the own number, or to another postal code, as no answer', function () {
+    vatOn();
+    $client = vatClient();
+    Http::fake(['ec.europa.eu/*' => Http::response(viesAnswer(true))]);
+    $this->post("/crm/companies/{$client->id}/vat-check");
+    $state = fn (string $state) => $this->get("/crm/companies/{$client->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('vatCheck.state', $state));
+    $state('valid');
+    $this->put("/crm/companies/{$client->id}", array_replace_recursive(vatForm(), ['address' => ['postal_code' => '01000']]))->assertSessionHasNoErrors();
+    $state('unchecked');
+    $this->put("/crm/companies/{$client->id}", vatForm())->assertSessionHasNoErrors();
+    $state('valid');
+
+    // The German office asks more than the other register did.
+    vatGermanSeller();
+    $state('unchecked');
+});
+
+it('asks no more than a day allows for one company, and says that the register gave no answer (security review)', function () {
+    vatOn();
+    $client = vatClient();
+    Http::fake(['ec.europa.eu/*' => Http::response(viesAnswer(true))]);
+    RateLimiter::increment("vat-check:{$client->tenant_id}", 86400, 199);
+    $this->post("/crm/companies/{$client->id}/vat-check")->assertRedirect();
+    $this->post("/crm/companies/{$client->id}/vat-check")->assertRedirect();
+    Http::assertSentCount(1);
+    expect(session('inertia.flash_data')['toast']['message'])->toBe(__('crm:vat_check.outcome.unavailable'));
 });

@@ -162,7 +162,7 @@ const choices = (list: { value: string; label: string }[]) =>
                 :options="choices(timezones)"
             />
             <template v-for="question in questions" :key="question.name">
-                <div class="space-y-1.5">
+                <div class="space-y-1.5 sm:col-span-2">
                     <SelectField
                         v-model="form[question.name]"
                         :name="question.name"
@@ -180,7 +180,6 @@ const choices = (list: { value: string; label: string }[]) =>
                 <div
                     v-if="
                         question.dated &&
-                        (locked.country || question.note) &&
                         form[question.name] !== values[question.name]
                     "
                     class="space-y-1.5"
@@ -195,10 +194,13 @@ const choices = (list: { value: string; label: string }[]) =>
                             })
                         "
                         :errors="form.errors"
-                        required
+                        :required="!!(locked.country || question.note)"
                     />
                     <p class="text-sm text-muted-foreground">
                         {{ $t('core:basics.counts_from_help') }}
+                        <template v-if="!locked.country && !question.note">{{
+                            $t('core:basics.counts_from_empty')
+                        }}</template>
                     </p>
                     <div
                         v-if="form.errors[`${question.name}_confirm`]"

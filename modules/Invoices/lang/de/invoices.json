@@ -775,5 +775,9 @@
     "live.discount": "Rabatt",
     "live.not_saved": "Noch nicht gespeichert. Über die Steuer wird beim Ausstellen entschieden.",
     "warning.vat_id_invalid": "Laut öffentlichem Register ist die USt-IdNr. des Kunden nicht gültig. Fragen Sie den Kunden, bevor Sie ohne Steuer ausstellen.",
-    "warning.vat_id_unchecked": "Die USt-IdNr. des Kunden wurde in den letzten 30 Tagen nicht beim öffentlichen Register geprüft."
+    "warning.vat_id_unchecked": "Die USt-IdNr. des Kunden wurde in den letzten 30 Tagen nicht beim öffentlichen Register geprüft.",
+    "errors.vat_status_beginning": "Dieser Umsatzsteuerstatus zählt von Anfang an. Beginnt er später, speichern Sie zuerst den Status von vorher und dann diesen mit seinem ersten Tag.",
+    "client_tax.vat_id_missing": "Die USt-IdNr. fehlt: Ohne sie kann keine E-Rechnung an diesen Kunden gehen.",
+    "warning.vat_id_differs": "Die USt-IdNr. des Kunden ist gültig, das öffentliche Register führt sie aber unter einem anderen Namen. Vergleichen Sie Name und Anschrift, bevor Sie ohne Steuer ausstellen.",
+    "legal_notice.ba_not_registered_then": "Am Tag der Leistung war der Aussteller in Bosnien und Herzegowina nicht für die Mehrwertsteuer registriert: Es wird keine Mehrwertsteuer berechnet."
 }

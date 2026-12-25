@@ -458,6 +458,8 @@ it('lets apps use only these routes of the administration and of data protection
     expect($open)->toBe([
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
-        'api.v1.getting_started.skip', 'api.v1.getting_started.undo', 'api.v1.projects.fields.update', 'api.v1.settings.show',
+        'api.v1.getting_started.skip', 'api.v1.getting_started.undo', 'api.v1.projects.fields.update',
+        // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
+        'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
     ]);
 });

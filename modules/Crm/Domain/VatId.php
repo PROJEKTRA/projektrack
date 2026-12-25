@@ -9,7 +9,7 @@ namespace Modules\Crm\Domain;
 
 /**
  * Format of a VAT ID per country (S-0939). Only the format: whether the number
- * is assigned is answered by VIES, which is not called.
+ * is assigned is answered by the public register, which a person asks (VatRegister).
  */
 final class VatId
 {

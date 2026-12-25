@@ -8,12 +8,12 @@ import { ref } from 'vue';
 import VatCheckController from '@/actions/Modules/Crm/Http/VatCheckController';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/i18n/formats';
+import { formatDate, formatDateTime } from '@/i18n/formats';
 
 export type VatCheckData = {
     enabled: boolean;
     /** What counts for the number, name and address of today. */
-    state: 'valid' | 'invalid' | 'unchecked';
+    state: 'valid' | 'differs' | 'invalid' | 'unchecked';
     /** The answer is older than 30 days. */
     old: boolean;
     register: 'vies' | 'bzst' | null;
@@ -30,6 +30,9 @@ export type VatCheckData = {
             name?: string;
             address?: string;
             matches?: Record<string, string>;
+            valid_from?: string;
+            valid_to?: string;
+            special?: boolean;
         };
         reference: string | null;
         checked_at: string;
@@ -128,6 +131,21 @@ function ask(): void {
                     {{ $t('crm:vat_check.reference') }}:
                     <bdi>{{ c.reference }}</bdi>
                 </p>
+                <p v-if="c.told.valid_from || c.told.valid_to">
+                    {{
+                        $t('crm:vat_check.days', {
+                            from: c.told.valid_from
+                                ? formatDate(c.told.valid_from)
+                                : '…',
+                            to: c.told.valid_to
+                                ? formatDate(c.told.valid_to)
+                                : '…',
+                        })
+                    }}
+                </p>
+                <p v-if="c.told.special">
+                    {{ $t('crm:vat_check.outcome.special') }}
+                </p>
                 <ul
                     v-if="c.told.matches"
                     class="text-muted-foreground"
@@ -159,7 +177,7 @@ function ask(): void {
                         class="overflow-x-auto rounded-md bg-muted p-3 text-xs"
                         >{{ c.answer }}</pre>
                     <p class="text-xs break-all text-muted-foreground">
-                        SHA-256: <bdi>{{ c.answer_hash }}</bdi>
+                        <bdi>{{ `SHA-256: ${c.answer_hash}` }}</bdi>
                     </p>
                 </details>
             </li>

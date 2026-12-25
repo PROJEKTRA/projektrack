@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Absences\Http\AbsenceApiController;
 use Modules\Absences\Http\AbsenceController;
@@ -34,7 +35,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware('permission:absences.manage')->name('adjust');
     });
     // What counts for everybody: a step of the setup (S-1788).
-    Route::middleware('permission:core.settings.manage')->controller(UsualTimesController::class)->prefix('usual')->name('usual.')->group(function () {
+    Route::middleware(['permission:core.settings.manage', RequirePassword::class])->controller(UsualTimesController::class)->prefix('usual')->name('usual.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::put('region', 'region')->name('region');
         Route::put('week', 'week')->name('week');
@@ -88,9 +89,9 @@ Route::prefix('api/v1/absences/usual')->name('api.v1.absences.usual.')
     ->controller(UsualTimesApiController::class)
     ->group(function () {
         Route::get('/', 'index')->middleware('scope:absences:read')->name('index');
-        Route::put('region', 'region')->middleware('scope:absences:write')->name('region');
-        Route::put('week', 'week')->middleware('scope:absences:write')->name('week');
-        Route::delete('weeks/{week}', 'destroy')->whereUlid('week')->middleware('scope:absences:write')->name('weeks.destroy');
+        Route::put('region', 'region')->middleware('scope:core:admin')->name('region');
+        Route::put('week', 'week')->middleware('scope:core:admin')->name('week');
+        Route::delete('weeks/{week}', 'destroy')->whereUlid('week')->middleware('scope:core:admin')->name('weeks.destroy');
     });
 
 Route::prefix('api/v1/absences/overtime')->name('api.v1.absences.overtime.')

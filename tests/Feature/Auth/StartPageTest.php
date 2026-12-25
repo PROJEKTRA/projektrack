@@ -39,6 +39,16 @@ it('asks once, saves like the profile and goes on to where the person wanted', f
     $this->get('/start')->assertRedirect('/dashboard');
 });
 
+it('lets the logo through and goes on to the page the person wanted', function () {
+    $person = startPerson();
+    $this->actingAs($person)->get('/settings/profile')->assertRedirect('/start');
+    // A picture on the page itself; without the way through it became the page to go on to.
+    foreach (['/brand/logo/1', '/brand/favicon/1'] as $picture) {
+        expect($this->get($picture)->headers->get('Location'))->toBeNull();
+    }
+    $this->patch('/start', ['name' => 'Emir', 'locale' => 'en', 'timezone' => 'Europe/Berlin'])->assertRedirect('/settings/profile');
+});
+
 it('takes the values of the company when it is skipped, and does not ask again', function () {
     $person = startPerson();
     $this->actingAs($person)->post('/start/skip')->assertRedirect('/dashboard');

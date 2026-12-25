@@ -892,12 +892,15 @@ class InvoiceController extends Controller
                 self::saveEditor($request, $i, $invoices, $user);
                 $preview = $invoices->preview($i->refresh());
                 $lines = $i->lines()->orderBy('position')->get();
+                // No single tax fits a period in which the VAT status changes, so none is shown.
+                $totals = in_array('vat_status_split', $preview['problems'], true) ? null : $preview['totals'];
+                $why = array_filter($preview['problems'], fn (string $p): bool => in_array($p, ['customer_tax', 'vat_status_split', 'vat_status_early'], true) || str_starts_with($p, 'tax_'));
 
                 return [
                     'line_nets' => array_values($lines->whereNull('minutes')->whereNull('expense_id')->map(fn (InvoiceLine $l): int => $l->net_minor)->all()),
                     'discount_minor' => array_sum($lines->map(fn (InvoiceLine $l): int => $l->net_minor)->all()) - (int) $i->net_minor, 'net_minor' => (int) $i->net_minor,
-                    'groups' => $preview['totals']->groups ?? [], 'tax_minor' => $preview['totals']?->taxMinor, 'gross_minor' => $preview['totals']?->grossMinor(),
-                    'undecided' => $preview['totals'] !== null ? [] : array_map(fn (string $p): string => __("invoices:problem.{$p}"), array_values(array_filter($preview['problems'], fn (string $p): bool => $p === 'customer_tax' || str_starts_with($p, 'tax_')))),
+                    'groups' => $totals->groups ?? [], 'tax_minor' => $totals?->taxMinor, 'gross_minor' => $totals?->grossMinor(),
+                    'undecided' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), array_values($why)),
                 ];
             });
         } finally {

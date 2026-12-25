@@ -1735,7 +1735,7 @@
                     "absences"
                 ],
                 "summary": "Set the public holidays of the company. \"region_from\" is needed once hours or absences exist, and lies after the last hours handed in and the last locked month.",
-                "x-scope": "absences:write",
+                "x-scope": "core:admin",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -1923,7 +1923,7 @@
                     "absences"
                 ],
                 "summary": "Set the usual week from a day on, for everybody without a working time of their own, in minutes from Monday to Sunday.",
-                "x-scope": "absences:write",
+                "x-scope": "core:admin",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -2093,7 +2093,7 @@
                     "absences"
                 ],
                 "summary": "Remove a usual week that no hours were handed in for yet.",
-                "x-scope": "absences:write",
+                "x-scope": "core:admin",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -10942,9 +10942,11 @@
                                             "type": "string",
                                             "enum": [
                                                 "valid",
+                                                "differs",
                                                 "invalid",
                                                 "unchecked"
-                                            ]
+                                            ],
+                                            "description": "\"differs\": valid, but the register knows it by another name."
                                         },
                                         "data": {
                                             "type": "array",
@@ -10983,7 +10985,7 @@
                                                     },
                                                     "told": {
                                                         "type": "object",
-                                                        "description": "\"matches\" by field (match, differs, not_asked, not_told), or the \"name\" and \"address\" the register has."
+                                                        "description": "\"matches\" by field (match, differs, not_asked, not_told), or the \"name\" and \"address\" the register has; \"valid_from\" and \"valid_to\" where it names days; \"special\" where the German office asks to be contacted."
                                                     },
                                                     "reference": {
                                                         "type": [
@@ -44710,7 +44712,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were renamed and the number of records by area.",
+                "summary": "Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were changed and the number of records by area.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -59037,7 +59039,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Change name, address or roles; what is left out stays. \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422). A new address must be confirmed by the person, and the old one hears of it.",
+                "summary": "Change name or roles; what is left out stays. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {

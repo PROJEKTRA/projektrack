@@ -4,7 +4,7 @@
 |---|---|
 | Module key | core (`App\Tenancy`) |
 | Edition | Community |
-| Version of this model | 2 |
+| Version of this model | 3 |
 | Last updated | 25.12.2026 |
 | Authors | backend-engineer, from the findings of the security review of S-1776 and S-1777 |
 | Independent reviewer | Open: the review was of the code, not of this text |
@@ -59,6 +59,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-01 | Elevation of privilege | Who signed up gets rights of the operator or commercial modules. | 2 | 3 | 6 | Such a workspace counts as one with a plan: no system check, no commercial modules, no AI server in the own network, no seat of the license. | "gives nobody who signed up the rights of the operator", "gives the free plan none of the commercial modules, whatever the installation has", "counts nobody of such a workspace as a user of the license, and offers it no server of the own network" | Mitigated |
 | E-02 | Elevation of privilege | An own address takes rules for browsers to other hosts of the domain. | 1 | 2 | 2 | `includeSubDomains` only at the address of the installation. | "tells browsers about other hosts of a domain only at the address of the installation" | Mitigated |
 | R-01 | Repudiation | Nobody knows who entered, proved or removed an address. | 1 | 2 | 2 | Each is in the audit log. | Review | Mitigated |
+| D-03 | Denial of service | A stranger with a free workspace sends small crafted spreadsheets, invites thousands or uses up the public VAT registers for everybody. | 3 | 3 | 9 | Spreadsheets: see D-01 in `core-administration.md`. Ten lists of people in an hour and 50 mails a day for a free workspace. The registers: 200 questions a day for a company, 60 a minute for the installation. | `TableFileTest.php`, `PeopleListTest.php` "takes ten lists in an hour, by the page and the API together", `VatRegisterTest.php` "asks no more than a day allows for one company" | Mitigated |
 
 ## 4. Residual risks
 
@@ -78,3 +79,4 @@ No open risk is medium or high.
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code and the review of `next-1-0` | Open |
 | 2 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |
+| 3 | 25.12.2026 | What a stranger reaches with a free workspace: file reader, lists of people, VAT registers (S-1795, S-1799, S-1801) | Findings of the security review of 25.12.2026 repaired, retest open |

@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `einvoice_inbound` |
 | Edition | Business |
-| Version of this model | 2 |
-| Last updated | 24.12.2026 |
+| Version of this model | 3 |
+| Last updated | 25.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (11.12.2026, by reading and by measuring single classes) |
 | Status | Version 1 reviewed; version 2 answers the findings of 24.12.2026, retest open |
@@ -67,6 +67,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | I-05 | Information disclosure | The VAT ID of a company in the customer list is read by typing in its name. | 1 | 2 | 2 | Shown on a typed invoice only with `crm.view`, for a token also `crm:read`. | "tells the VAT ID from the customer list only to who may see customers" | Mitigated |
 | E-02 | Elevation of privilege | The bank routes write in this module past its license, rights or scopes, as they carry `module:bank` only. | 2 | 2 | 4 | `PaidInvoices` asks for the module, a license of the edition, both rights and the scopes itself; without them nothing is offered. | "writes nothing about payments without a license and offers no action", "proposes and marks nothing without the module, the right or the scope, or for another company" | Mitigated |
 | E-01 | Elevation of privilege | Somebody books costs or sees invoices without permission. | 1 | 3 | 3 | Own permissions and scopes, tenant scope, composite foreign keys. | `IncomingInvoiceTest.php` | Mitigated |
+| T-07 | Tampering | Another VAT status from a day in the past changes the costs of invoices that came in before (S-1787). | 2 | 2 | 4 | The tax counts as a cost by the status of the day of the service; the change needs a fresh password and is in the audit log. The files and what they say never change. | `modules/Invoices/tests/VatStatusTest.php` | Mitigated |
 
 ## 4. Residual risks
 
@@ -81,5 +82,6 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
+| 3 | 25.12.2026 | Costs by the VAT status of the day (S-1787) | Open |
 | 2 | 24.12.2026 | Invoices typed in, paid state from the bank and by hand, findings of the reviews of 24.12.2026 | Open |
 | 1 | 11.12.2026 | Initial model, with the repairs of SEC-66 to SEC-68 and SEC-72 to SEC-74 | security-engineer |

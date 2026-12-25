@@ -9,6 +9,7 @@ namespace Modules\Invoices\Domain;
 
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxContext;
 use App\Domain\Tax\TaxDecision;
 use App\Domain\Tax\TaxEngine;
@@ -45,7 +46,10 @@ final class ClientTaxCase implements ClientTax
             return ['case' => null, 'reason' => $e->reason, 'text' => __('invoices:client_tax.open', ['reason' => __("invoices:problem.tax_{$e->reason}")])];
         }
 
-        return ['case' => $d->case->value, 'reason' => null, 'text' => self::sentence($d, $tax)];
+        // No tax either way, but the document cannot name who owes it, and an e-invoice is refused.
+        $missing = $d->case === TaxCase::BaNotRegistered && ($tax['vat_id'] ?? '') === '' && $tax['tax_status'] !== 'private' && TaxEngine::inEu($tax['country_code']);
+
+        return ['case' => $d->case->value, 'reason' => null, 'text' => self::sentence($d, $tax).($missing ? ' '.__('invoices:client_tax.vat_id_missing') : '')];
     }
 
     public function ownVatId(): string

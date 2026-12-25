@@ -62,6 +62,21 @@ export const USERS = {
         secret: 'ACCESSIBLEPAGESA',
         locale: 'bs',
     },
+    setup: {
+        email: 'e2e-setup@example.test',
+        secret: 'SETUPBASICSPAGES',
+        locale: 'bs',
+    },
+    newcomer: {
+        email: 'e2e-newcomer@example.test',
+        secret: 'FIRSTPAGEOFSOMEA',
+        locale: 'bs',
+    },
+    taxcase: {
+        email: 'e2e-taxcase@example.test',
+        secret: 'TAXCASEOFCLIENTA',
+        locale: 'bs',
+    },
     people: {
         email: 'e2e-people@example.test',
         secret: 'PERSONWHOLEAVESA',
@@ -403,8 +418,12 @@ export function totp(secret: string, now = Date.now()): string {
     return code.toString().padStart(6, '0');
 }
 
-/** Sign in with password and authenticator code; ends on the dashboard. */
-export async function signIn(page: Page, who: TestUser): Promise<void> {
+/** Sign in with password and authenticator code; ends on the dashboard, or on the page a new person sees first. */
+export async function signIn(
+    page: Page,
+    who: TestUser,
+    first = '**/dashboard',
+): Promise<void> {
     const user = USERS[who];
 
     await page.goto('/login');
@@ -416,7 +435,7 @@ export async function signIn(page: Page, who: TestUser): Promise<void> {
     await page.locator('#otp').pressSequentially(totp(user.secret));
     await page.locator('form button[type="submit"]').first().click();
 
-    await page.waitForURL('**/dashboard');
+    await page.waitForURL(first);
     // The string bundle of the user's language follows the first page.
     await page.waitForLoadState('networkidle');
     await expect(page.locator('html')).toHaveAttribute('lang', user.locale);

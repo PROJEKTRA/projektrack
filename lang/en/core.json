@@ -1588,7 +1588,7 @@
     "table.too_large": "The spreadsheet is too large. Leave only the sheet with the list in it.",
     "table.cells": "This row has more cells than there are columns.",
     "users.list": "Invite from a list",
-    "users.list_help": "A CSV file or a spreadsheet with the headings {name}, {email} and {role}. Several roles are separated by a comma. First you see what will happen; nothing is sent before you confirm.",
+    "users.list_help": "A CSV file or a spreadsheet (XLSX) with the headings {name}, {email} and {role}, at most 200 rows and 2 MB. Several roles are separated by a comma. First you see what will happen; nothing is sent before you confirm.",
     "users.list_file": "List of people",
     "users.list_check": "Check the file",
     "users.list_send": "{count, plural, one {Invite # person} other {Invite # people}}",
@@ -1617,9 +1617,11 @@
     "samples.made": "The sample data is there.",
     "samples.present": "These clients and projects are samples, with everything in them:",
     "samples.remove": "Remove sample data",
-    "samples.confirm": "Remove all samples with everything in them? This cannot be undone.",
+    "samples.confirm": "Remove all samples with everything in them, also what you added there, such as checklists? This cannot be undone.",
     "samples.removed": "The samples are gone.",
     "samples.in_use": "Nothing was removed: records of your company hang on the samples. Move or delete these first.",
-    "samples.renamed": "{name} has a new name, so it counts as your own.",
-    "samples.not_empty": "Sample data goes only into a company without clients and projects."
+    "samples.renamed": "{name} was changed, so it counts as your own. Delete it, or change it back.",
+    "samples.not_empty": "Sample data goes only into a company without clients and projects.",
+    "basics.counts_from_empty": "Leave the day empty if the answer counts from the beginning.",
+    "users.email_page": "The address of a person who has signed in is changed on the page of the users, not over the API."
 }

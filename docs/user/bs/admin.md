@@ -25,6 +25,14 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
 
+Više osoba odjednom? Izaberite **Pozovi s liste**.
+
+1. Pripremite CSV datoteku ili tabelu (XLSX) s naslovima **Ime**, **E-mail** i **Uloge** u prvom redu, najviše 200 redova i 2 MB. Više uloga u jednoj ćeliji odvojite zarezom.
+2. Izaberite datoteku, zatim **Provjeri datoteku**. Svaki red pokazuje **Biće pozvan/a**, **Već postoji** ili **Pogrešno**, uz razlog. Još se ništa ne šalje.
+3. Izaberite dugme s brojem, na primjer **Pozovi 12 osoba**. Potvrdite svojim kodom i ponovo izaberite dugme. E-mailovi se šalju jedan za drugim.
+
+Pogrešni redovi i osobe koje već postoje se izostavljaju. Ispravite ih i pošaljite istu datoteku ponovo: niko ne dobija drugi e-mail. Red s ulogom koja ima više prava od vaših je pogrešan. Ako vaš plan nema dovoljno mjesta, niko se ne poziva, a stranica kaže koliko mjesta nedostaje. Datoteka ne sadrži projekte: osobe dodajte u tim na samom projektu.
+
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava
 
@@ -75,6 +83,7 @@ Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-peop
 2. Pod **Opće** postavite **Jezik organizacije**, **Regionalni format** i **Vremensku zonu**.
 3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
 4. Pod **Klijenti** postavite **Rok plaćanja novih klijenata (dana)**. Upisuje se pri dodavanju klijenta; postojeći klijenti zadržavaju svoj rok.
+5. Pod **Klijenti** uključujete i **Provjera PDV brojeva u javnom registru**. Na početku je isključena i tada se nijedan registar ne kontaktira. Kada je uključena i neko kod klijenta izabere **Provjeri sada**, PDV broj klijenta šalje se registru Evropske komisije (VIES), zajedno s vašim ako je iz zemlje EU. Ako je vaš PDV broj njemački, umjesto toga pita se njemački Savezni centralni porezni ured, a tamo se šalju i naziv i adresa klijenta. Bez tog klika ništa se ne šalje.
 
 <!-- help: admin/Settings -->
 ## Potvrda identiteta
@@ -317,6 +326,8 @@ Otvorite **Projekti** > **Vlastita polja**. Potrebno vam je pravo za izmjenu pos
 
 Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati projekat. Polje koje uklonite nestaje iz svih projekata zajedno sa vrijednostima. Svaka izmjena polja i njihovih vrijednosti upisuje se u revizijski zapisnik, s nazivom polja, nikad s vrijednošću.
 
+Ograničena polja ostaju zatvorena za osobe koje ne smiju vidjeti budžet. Ako smijete mijenjati postavke, ali ne i vidjeti budžet, ova stranica samo kaže da postoje i druga polja; kada sačuvate, ona ostaju kakva jesu. **Historija** projekta izostavlja svako vlastito polje koje čitalac ne smije vidjeti, bez naznake da nešto nedostaje, i nakon što je polje preimenovano ili uklonjeno. Revizijski zapisnik i dalje navodi nazive polja.
+
 <!-- help: admin/Setup admin/Basics -->
 ## Vođeno podešavanje
 
@@ -324,7 +335,15 @@ U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nad
 
 Prvi korak su **Osnovni podaci firme**: država, valuta, jezik, vremenska zona i PDV status na jednoj stranici. Kad promijenite državu, valuta i vremenska zona se same usklade; ništa se ne čuva prije **Sačuvaj**. Valuta ostaje ista čim u programu ima iznosa, a država čim je izdat neki dokument s porezom. Stranica tada kaže zašto.
 
-Kad se PDV status promijeni, a dokumenti već postoje, upišite prvi dan novog statusa. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jedan račun do tog dana i jedan od tog dana; za jedan završen posao kao period unesite dan završetka. Račun unaprijed čeka dok novi status ne počne važiti. Ako su računi za vrijeme od tog dana već izdati, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
+Kad se PDV status promijeni, upišite prvi dan novog statusa. Dok nema dokumenata, dan može ostati prazan; status tada važi od početka. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jedan račun do tog dana i jedan od tog dana; za jedan završen posao kao period unesite dan završetka. Račun unaprijed čeka dok novi status ne počne važiti. Ako su računi za vrijeme od tog dana već izdati, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
+
+Želite prvo razgledati program, prije vlastitih podataka? Dok firma nema nijednog klijenta ni projekta, stranica podešavanja nudi okvir **Primjeri podataka**.
+
+1. Izaberite **Dodaj primjere**. Dobijate tri izmišljena klijenta, dva projekta s radnim paketima i petnaest zadataka. Nazivi klijenata i projekata završavaju sa "(primjer)". Ne nastaju osobe, sati, iznosi ni dokumenti i ne šalje se nijedan e-mail.
+2. Isprobajte program s njima.
+3. Izaberite **Ukloni primjere** i potvrdite. To se ne može poništiti; vaši podaci ostaju.
+
+Ne pretvarajte primjere u stvarne podatke i ne knjižite stvarne sate na njih: ako nešto vaše zavisi od primjera ili su klijent, kontakt, projekat, paket ili zadatak izmijenjeni, ništa se ne uklanja, a stranica navodi šta smeta. Obrišite to ili vratite kako je bilo. Kontrolne liste i drugi dodaci na primjeru uklanjaju se s njim. Ako do tada nemate vlastitog klijenta ili projekta, njihovi brojevi ponovo kreću od 1. Revizijski zapisnik čuva ko je dodao i uklonio primjere.
 
 <!-- help: admin/DataReset -->
 ## Brisanje podataka (pregled)

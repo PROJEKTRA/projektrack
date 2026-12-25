@@ -23,6 +23,9 @@ interface SampleSource
 
     public function place(): int;
 
+    /** Who makes such a record otherwise: samples give nobody more than that. */
+    public function right(): string;
+
     /** @return list<string> tables whose rows are samples; the first one has the names people see */
     public function tables(): array;
 
@@ -31,13 +34,13 @@ interface SampleSource
 
     /**
      * @param  array<string, list<string>>  $ids  what the sources before made, by table
-     * @return array<string, array<string, string|null>> by table and id, with the name for the first table
+     * @return array<string, array<string, string|null>> by table and id, with a name where another one makes it the company's own
      */
     public function make(array $ids, User $actor, string $locale): array;
 
     /**
-     * @param  list<string>  $ids  of the first table
-     * @return array<string, string> the names they have now
+     * @param  array<string, list<string>>  $ids  by table
+     * @return array<string, string> the names they have now, of every record that was given one
      */
     public function names(array $ids): array;
 

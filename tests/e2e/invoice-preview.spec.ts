@@ -171,9 +171,9 @@ test.describe('on a tablet', () => {
         await drop();
         await expect(editor).toHaveCount(0);
         expect(sent.length).toBeGreaterThan(0);
-        expect(sent.filter((s) => !/^POST .*\/draft-preview$/.test(s))).toEqual(
-            [],
-        );
+        expect(
+            sent.filter((s) => !/^POST .*\/draft-(preview|totals)$/.test(s)),
+        ).toEqual([]);
         await page.reload();
         await expect(lines).toContainText(LINE);
         await expect(lines).not.toContainText(CHANGED);
@@ -209,9 +209,9 @@ test.describe('on a tablet', () => {
         await expect(description).toHaveValue(CHANGED);
         await drop();
         await expect(editor).toHaveCount(0);
-        expect(sent.filter((s) => !/^POST .*\/draft-preview$/.test(s))).toEqual(
-            [],
-        );
+        expect(
+            sent.filter((s) => !/^POST .*\/draft-(preview|totals)$/.test(s)),
+        ).toEqual([]);
         await page.reload();
         await expect(lines).toContainText(LINE);
         await expect(lines).not.toContainText(CHANGED);

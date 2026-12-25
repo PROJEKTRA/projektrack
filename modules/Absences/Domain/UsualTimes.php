@@ -104,6 +104,20 @@ final class UsualTimes
         }, 3);
     }
 
+    /** The company moves to another country: a planned change of its holidays is taken back, and those of the old country end today. */
+    public function leaveRegion(string $country, User $actor): void
+    {
+        $today = $this->calendar->today();
+        $planned = RegionChange::query()->whereNull('user_id')->whereDate('valid_from', '>', $today)->orderByDesc('valid_from')->get();
+        foreach ($planned as $change) {
+            $this->setRegion(null, $change->region_before ?? 'none', $change->valid_from->toDateString(), $actor);
+        }
+        $region = $this->calendar->region();
+        if ($region !== 'none' && explode('_', $region)[0] !== strtolower($country)) {
+            $this->setRegion(null, 'none', $this->regionNeedsDay() ? max($today, $this->earliestRegion() ?? $today) : null, $actor);
+        }
+    }
+
     /**
      * The usual week from a day on; on the same day it replaces what was set.
      *

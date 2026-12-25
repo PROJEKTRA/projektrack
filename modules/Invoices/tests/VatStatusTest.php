@@ -243,6 +243,33 @@ it('refuses a day more than a year ahead, and another day for the status that co
     expect(app(VatStatus::class)->latest()['from'] ?? null)->toBe('2026-07-01');
 });
 
+it('says that a day does not fit a status that counts from the beginning', function () {
+    vatSeller('DE', 'small_business');
+    $this->put('/setup/basics', ['vat_status' => 'small_business', 'vat_status_from' => '2026-07-01'])->assertSessionHasErrors(['vat_status_from' => __('invoices:errors.vat_status_beginning')]);
+});
+
+it('does not say that a company in the VAT system is not in it', function () {
+    $company = vatSeller('BA', 'not_registered');
+    $june = vatDraft($company, '2026-06-01', '2026-06-30');
+    $notices = fn (): array => app(Invoices::class)->preview($june->refresh())['notices'];
+    expect($notices())->toBe(['invoices:legal_notice.ba_not_registered']);
+    app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-01-01', '2026-01-31'), $this->admin);
+    vatChange('registered', '2026-07-01');
+
+    expect($notices())->toBe(['invoices:legal_notice.ba_not_registered_then']);
+});
+
+it('shows no tax while typing where the status changes within the period, and says why', function () {
+    $company = vatSeller('DE', 'small_business');
+    app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-01-01', '2026-01-31'), $this->admin);
+    vatChange('registered', '2026-07-01');
+    $draft = vatDraft($company, '2026-06-15', '2026-07-03');
+    $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '1000', 'rate_class' => 'standard'];
+
+    $this->postJson("/invoices/{$draft->id}/draft-totals", ['service_from' => '2026-06-15', 'service_to' => '2026-07-03', 'lines' => [$line]])->assertOk()
+        ->assertJsonPath('net_minor', 100000)->assertJsonPath('tax_minor', null)->assertJsonPath('gross_minor', null)->assertJsonPath('undecided', [__('invoices:problem.vat_status_split')]);
+});
+
 it('forgets the statuses of the old country with a move', function () {
     $company = vatSeller('DE', 'small_business');
     vatChange('registered', '2026-07-01');

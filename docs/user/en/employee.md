@@ -9,6 +9,17 @@ Book your week and submit it. You need an account and a place in the team of a p
 3. Choose **Log in** with your email address and password.
 4. Link expired? Choose **Forgot your password?** on the sign-in page and request a new one.
 
+<!-- help: auth/Start -->
+## Check your name, language and time zone
+
+If you were invited, the page **Welcome** opens once, right after your password and before any other page.
+
+1. Check **Name**, **Language** and **Time zone**. They are filled in; language and time zone come from your browser when your company offers them.
+2. Choose **Save and continue**. The language counts at once, for the mails to you as well.
+3. No time? Choose **Not now**. Then the language and time zone of your company count, and the page does not come back.
+
+You change all three later under **Settings** > **Profile**.
+
 <!-- help: settings/Security -->
 ## Turn on two-factor sign-in
 
@@ -22,6 +33,8 @@ Book your week and submit it. You need an account and a place in the team of a p
 New phone? Open **Settings** > **Security**, enter a code of the old app or a recovery code under **New phone**, choose **Set up new app** and scan the QR code with the new phone. The old app works until you confirm the new one. Then save the new recovery codes; the old ones no longer work.
 
 Each recovery code works once. Signing in, opening **Security** and starting the change take one each, so keep at least three.
+
+A new password made of one or two common words is refused, also with digits and signs around them, such as "Sunshine2026!": take a longer phrase of several unrelated words.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Book your week
@@ -177,7 +190,7 @@ After your first sign-in a small card shows four to six places you may use. The 
 
 ## Search and jump
 
-Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers, projects and tasks are found too, only those you may open. The arrow keys and **Enter** choose, **Esc** closes.
+Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers and their contacts, projects, tasks, quotes and invoices are found too, only those you may open. A contact is found by name or email address and opens the customer. The arrow keys and **Enter** choose, **Esc** closes.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Command window

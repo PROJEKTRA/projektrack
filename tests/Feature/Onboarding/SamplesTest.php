@@ -8,6 +8,7 @@
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Automation\Happened;
+use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Documents\NumberSequence;
 use App\I18n\TenantLanguages;
@@ -27,6 +28,7 @@ use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\RateRule;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\Issues;
@@ -102,6 +104,15 @@ it('makes three clients, two projects with packages and fifteen tasks, marked, a
     $this->get("/tasks/projects/{$project->id}/board")->assertOk();
 });
 
+it('leaves the steps of the first client and project open', function () {
+    $done = fn (): array => array_column(app(Dashboard::class)->steps(), 'done', 'label');
+    $before = $done();
+    $this->post('/setup/samples')->assertSessionHasNoErrors();
+    expect($done())->toBe($before);
+    sampleOwnClient();
+    expect($done()['crm:dashboard.step'])->toBeTrue();
+});
+
 it('starts no rule with a sample', function () {
     Event::fake([Happened::class]);
     $this->post('/setup/samples')->assertSessionHasNoErrors();
@@ -111,9 +122,10 @@ it('starts no rule with a sample', function () {
 it('removes every sample and nothing else, and numbers start again', function () {
     $before = sampleRows();
     $this->post('/setup/samples');
-    // Tried out: a task moved, one put into the bin, one changed.
+    // Tried out: a task changed, one rewritten and put into the bin.
     $tasks = Issue::query()->orderBy('no')->get();
-    app(Issues::class)->change($tasks[4]->id, ['title' => 'Another title'], ['tried'], null, $this->admin);
+    app(Issues::class)->change($tasks[4]->id, ['priority' => 'low'], ['tried'], null, $this->admin);
+    app(Issues::class)->change($tasks[5]->id, ['title' => 'Another title'], null, null, $this->admin);
     app(Issues::class)->delete($tasks[5]->id, $this->admin);
 
     $this->delete('/setup/samples')->assertRedirect('/setup')->assertSessionHasNoErrors();
@@ -161,6 +173,11 @@ it('removes nothing while something of the company hangs on a sample, and says w
     'an own task' => [fn () => app(Issues::class)->create(Project::query()->firstOrFail()->id, ['title' => 'Real', 'issue_type_id' => Issue::query()->firstOrFail()->issue_type_id], [], test()->admin), ['projects' => 1], 0],
     'an own contact' => [fn () => Company::query()->firstOrFail()->contacts()->create(['last_name' => 'Real', 'email_normalized' => 'real@example.test', 'invoice_recipient' => false]), ['customers' => 1], 0],
     'an own project of a sample client' => [fn () => Project::query()->create(['number' => 'P-00009', 'name' => 'Real', 'company_id' => Company::query()->firstOrFail()->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']), ['projects' => 1], 0],
+    'a real person in place of the invented contact' => [fn () => Company::query()->firstOrFail()->contacts()->firstOrFail()->update(['first_name' => 'Real', 'last_name' => 'Person', 'email_normalized' => 'real@example.test']), [], 1],
+    'an own rate of a sample client' => [fn () => RateRule::query()->create(['kind' => 'sales', 'scope' => 'company', 'scope_id' => Company::query()->firstOrFail()->id, 'rate' => '90', 'currency' => 'EUR', 'valid_from' => '2026-01-01']), ['rates' => 1], 0],
+    'a rewritten task' => [fn () => app(Issues::class)->change(Issue::query()->firstOrFail()->id, ['title' => 'Our own task'], null, null, test()->admin), [], 1],
+    'a task with a description' => [fn () => app(Issues::class)->change(Issue::query()->firstOrFail()->id, ['description' => 'What we agreed'], null, null, test()->admin), [], 1],
+    'a renamed package' => [fn () => WorkPackage::query()->firstOrFail()->update(['name' => 'Our own package']), [], 1],
     'a sample made one\'s own' => [fn () => Company::query()->firstOrFail()->update(['name' => 'Real Client']), [], 1],
 ]);
 
@@ -177,4 +194,23 @@ it('is for who sets the company up, and works over the API', function () {
     $this->deleteJson('/api/v1/samples')->assertConflict()->assertJsonPath('renamed', ['Real']);
     Project::query()->where('name', 'Real')->update(['name' => DB::table('sample_records')->where('kind', 'projects')->orderBy('id')->value('name')]);
     $this->deleteJson('/api/v1/samples')->assertOk()->assertExactJson(['offered' => false, 'names' => []]);
+});
+
+it('gives nobody more in the sample projects than they may do otherwise (security review)', function () {
+    $role = Role::query()->create(['key' => 'setup_only', 'name' => 'Setup only'])->refresh();
+    app(RoleManager::class)->grant($role, ['core.settings.manage'], $this->admin);
+    $person = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($person, $role);
+    auth()->logout();
+    $this->flushSession()->actingAs($person->fresh())->get('/setup')->assertInertia(fn (AssertableInertia $p) => $p->where('samples.offered', false));
+    $this->post('/setup/samples')->assertSessionHasErrors('samples');
+    expect(Project::query()->count())->toBe(0);
+});
+
+it('locks the samples before it looks what hangs on them', function () {
+    $this->post('/setup/samples');
+    DB::enableQueryLog();
+    $this->delete('/setup/samples')->assertSessionHasNoErrors();
+    $at = fn (string $pattern): int => (int) array_find_key(DB::getQueryLog(), fn (array $q): bool => preg_match($pattern, $q['query']) === 1);
+    expect($at('/^select ["`]id["`] from ["`]issues["`] where ["`]tenant_id["`]/'))->toBeGreaterThan(0)->toBeLessThan($at('/count.* from ["`]issue_comments["`]/'));
 });

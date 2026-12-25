@@ -767,5 +767,8 @@
     "live.discount": "Descuento",
     "live.not_saved": "Aún sin guardar. El impuesto se decide al emitir la factura.",
     "warning.vat_id_invalid": "Según el registro público, el número de IVA del cliente no es válido. Pregunte al cliente antes de emitir sin impuesto.",
-    "warning.vat_id_unchecked": "El número de IVA del cliente no se ha comprobado en el registro público en los últimos 30 días."
+    "warning.vat_id_unchecked": "El número de IVA del cliente no se ha comprobado en el registro público en los últimos 30 días.",
+    "errors.vat_status_beginning": "Este estado de IVA cuenta desde el principio. Si empieza más tarde, guarde primero el estado anterior y después este con su primer día.",
+    "client_tax.vat_id_missing": "Falta el número de IVA: sin él no se puede enviar una factura electrónica a este cliente.",
+    "warning.vat_id_differs": "El número de IVA del cliente es válido, pero el registro público lo tiene con otro nombre. Compare el nombre y la dirección antes de emitir sin impuesto."
 }
