@@ -95,7 +95,8 @@ find "${out}" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a . "${out}/"
 cd "${out}"
 [[ -d .git ]] || git init -q -b main
-git add -A
+# With -f: what is in Git there stays in it here, also where .gitignore names its folder.
+git add -Af
 # As the person who makes the release, also in a repository that is new.
 name="$(git -C "${root}" config user.name || true)"
 email="$(git -C "${root}" config user.email || true)"
