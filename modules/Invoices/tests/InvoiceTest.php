@@ -19,7 +19,9 @@ use App\Domain\Tax\TaxCase;
 use App\Files\FileStore;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
+use App\I18n\StringCatalog;
 use App\I18n\StringEditor;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -208,6 +210,16 @@ it('issues for a seller in Bosnia and Herzegovina', function () {
     sellerData(['vat_id' => null]);
     expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['seller_vat_id_ba', 'fiscal_number_missing']);
 });
+
+it('writes no document in a language nobody has read, also when the organization switched it on (S-1773)', function (string $locale) {
+    app(TenantLanguages::class)->setActive($locale, true, $this->controller);
+    $invoice = draft([freeLine('1', '1')]);
+    Company::query()->whereKey($invoice->company_id)->update(['document_locale' => $locale]);
+    expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('language')
+        ->and(app(Pdf::class)->speaks(['quotes:document.'], $locale))->toBeFalse()
+        // Not even as a text that is there: the words the tax law asks for are never a draft.
+        ->and(array_filter(array_keys(app(StringCatalog::class)->messages($locale)), StringEditor::isProtected(...)))->toBe([]);
+})->with(['fr', 'es', 'ar', 'fa']);
 
 it('refuses to issue while something is missing and takes no number', function (Closure $make, string $problem) {
     $invoice = $make();
