@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { signIn } from './support';
+import { fingerOn, signIn } from './support';
 
 const place = async (page: Page, key: string) =>
     (await page.locator(`[data-test="box-${key}"] rect`).boundingBox())!;
@@ -80,16 +80,7 @@ test('a workflow is drawn by hand, published, and its first version comes back',
         });
         const tablet = await context.newPage();
         await tablet.goto(url);
-        const session = await context.newCDPSession(tablet);
-        const finger = (
-            type: 'touchStart' | 'touchMove' | 'touchEnd',
-            x = 0,
-            y = 0,
-        ) =>
-            session.send('Input.dispatchTouchEvent', {
-                type,
-                touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
-            });
+        const finger = await fingerOn(context, tablet);
         const box = await place(tablet, 'todo');
         await finger('touchStart', box.x + 30, box.y + 20);
         await finger('touchMove', box.x + 40, box.y + 60);

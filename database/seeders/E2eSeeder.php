@@ -119,6 +119,8 @@ class E2eSeeder extends Seeder
         'delivery' => ['email' => 'e2e-delivery@example.test', 'secret' => 'DELIVERYNOTESAAA', 'locale' => 'bs'],
         // Drawing a workflow and bringing back an older version (tests/e2e/workflow.spec.ts, S-1763, S-1764).
         'workflow' => ['email' => 'e2e-workflow@example.test', 'secret' => 'WORKFLOWDRAWINGA', 'locale' => 'bs'],
+        // The timeline of tasks with a finger (tests/e2e/work.spec.ts).
+        'gantt' => ['email' => 'e2e-gantt@example.test', 'secret' => 'GANTTWITHAFINGER', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */

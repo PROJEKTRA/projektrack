@@ -208,6 +208,13 @@ function grab(e: PointerEvent, bar: Bar, how: 'move' | 'start' | 'end'): void {
     };
 }
 
+/** The finger moves the bar and not the page. "touch-action" on a shape is not kept by the browsers. */
+function hold(e: TouchEvent, bar: Bar): void {
+    if (bar.row.item.editable && !bar.row.item.summary && e.cancelable) {
+        e.preventDefault();
+    }
+}
+
 function shifted(
     item: PlanItem,
     how: 'move' | 'start' | 'end',
@@ -405,7 +412,7 @@ const DATE =
                             v-for="f in ['start', 'end']"
                             :key="f"
                             scope="col"
-                            class="hidden border-b px-2 text-start font-medium lg:table-cell"
+                            class="hidden border-b px-2 text-start font-medium xl:table-cell"
                         >
                             {{ $t(`core:gantt.${f}`) }}
                         </th>
@@ -502,7 +509,7 @@ const DATE =
                         <td
                             v-for="f in ['start', 'end'] as const"
                             :key="f"
-                            class="hidden px-1 lg:table-cell"
+                            class="hidden px-1 xl:table-cell"
                         >
                             <input
                                 v-if="
@@ -632,6 +639,7 @@ const DATE =
                         :aria-label="`${b.row.item.name}, ${days(b.row.item, b.from, b.to)}`"
                         :data-test="`bar-${b.row.item.key}`"
                         @keydown="nudge($event, b)"
+                        @touchstart="hold($event, b)"
                     >
                         <title>
                             {{
@@ -708,7 +716,7 @@ const DATE =
                                 "
                                 :cy="b.y"
                                 r="5"
-                                class="cursor-crosshair touch-none fill-background stroke-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                class="cursor-crosshair touch-none fill-background stroke-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
                                 :data-test="`dot-${side}-${b.row.item.key}`"
                                 @pointerdown.stop="draw($event, b, side)"
                                 @pointerup.stop="connect"
