@@ -583,9 +583,20 @@ Scenario: The number changes
 
 Scenario: What goes out
   Then only the number of the client and, if there is one, the own number are sent, and the call is logged without them
+
+Scenario: A German company
+  Given a company with a German VAT number and a client in another EU country
+  Then the German Federal Central Tax Office is asked, name and address of the client are sent as well, and the page says so before
+  And the proof says for name, street, postal code and city whether they match
+
+Scenario: Before an invoice
+  Given the last answer for the number, name and address of today says "not valid", or the check is on and there is no answer of the last 30 days
+  Then the draft shows a hint, and neither its tax nor the way to issue it changes
 ```
 
 Finance review is needed (which proof is enough, and that the check never changes the tax case by itself) and security review (external call through `PublicAddress`, fixed address, short time limit, limit of calls, update of `docs/security/threat-models/crm.md`). Tests use an answer of their own and never the register.
+
+Decided: a VAT number of another EU country counts as checked only while number, name and address stay the same. An answer that is not clear is never kept as "not valid". A company in Bosnia and Herzegovina gets an answer without a reference, because its own number is not known to the register.
 
 Not in this story: checks for many clients at once or repeated by time (excluded by the rule "only on a click"), registers outside the EU (to be added to the backlog).
 

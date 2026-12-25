@@ -33,7 +33,7 @@ final class ClientTaxCase implements ClientTax
 
     public function of(array $tax, ?array $address, string $companyId): ?array
     {
-        if (! $this->modules->isEnabled('invoices') && ! $this->modules->isEnabled('quotes')) {
+        if (! $this->writesDocuments()) {
             return null;
         }
         $date = now($this->tenant->current()->timezone)->toDateString();
@@ -46,6 +46,16 @@ final class ClientTaxCase implements ClientTax
         }
 
         return ['case' => $d->case->value, 'reason' => null, 'text' => self::sentence($d, $tax)];
+    }
+
+    public function ownVatId(): string
+    {
+        return $this->writesDocuments() ? $this->seller->data(now($this->tenant->current()->timezone)->toDateString())['vat_id'] : '';
+    }
+
+    private function writesDocuments(): bool
+    {
+        return $this->modules->isEnabled('invoices') || $this->modules->isEnabled('quotes');
     }
 
     /** @param array{tax_status: string, country_code: string, vat_id: string|null} $tax */

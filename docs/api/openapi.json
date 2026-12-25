@@ -10922,6 +10922,155 @@
                 ]
             }
         },
+        "/api/v1/crm/companies/{company}/vat-checks": {
+            "get": {
+                "operationId": "api.v1.crm.companies.vat_checks",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "The kept answers of the public registers about the VAT number of a client, the last one first; \"state\" says what counts for the number, name and address of today. A check itself is started only by a person on the page of the client.",
+                "x-scope": "crm:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "valid",
+                                                "invalid",
+                                                "unchecked"
+                                            ]
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "vat_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "own_vat_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "register": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "vies",
+                                                            "bzst"
+                                                        ]
+                                                    },
+                                                    "qualified": {
+                                                        "type": "boolean",
+                                                        "description": "Name and address were asked as well."
+                                                    },
+                                                    "valid": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "about": {
+                                                        "type": "object",
+                                                        "description": "Name and address of the client at that moment."
+                                                    },
+                                                    "told": {
+                                                        "type": "object",
+                                                        "description": "\"matches\" by field (match, differs, not_asked, not_told), or the \"name\" and \"address\" the register has."
+                                                    },
+                                                    "reference": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "checked_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "checked_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "answer": {
+                                                        "type": "string",
+                                                        "description": "As it came."
+                                                    },
+                                                    "answer_hash": {
+                                                        "type": "string",
+                                                        "description": "SHA-256 of the answer."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.view",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/dunning": {
             "get": {
                 "operationId": "api.v1.dunning.index",

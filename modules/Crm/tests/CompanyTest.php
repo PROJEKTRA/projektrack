@@ -442,7 +442,7 @@ it('prefills only new customers with the default term of payment of the company 
     $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $page) => $page->where('form.defaults.payment_days', 14));
 
     // The page saves all settings of a module in one form.
-    app(Settings::class)->save('crm', ['prospect_retention_months' => 12, 'payment_days' => 21], crmUser('admin'));
+    app(Settings::class)->save('crm', ['prospect_retention_months' => 12, 'payment_days' => 21, 'vat_check' => false], crmUser('admin'));
     app()->forgetScopedInstances();
 
     $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $page) => $page->where('form.defaults.payment_days', 21));

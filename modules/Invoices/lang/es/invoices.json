@@ -765,5 +765,7 @@
     "case.us_not_collecting": "Su empresa no cobra impuesto sobre las ventas",
     "case.us_outside": "El cliente está fuera de los Estados Unidos",
     "live.discount": "Descuento",
-    "live.not_saved": "Aún sin guardar. El impuesto se decide al emitir la factura."
+    "live.not_saved": "Aún sin guardar. El impuesto se decide al emitir la factura.",
+    "warning.vat_id_invalid": "Según el registro público, el número de IVA del cliente no es válido. Pregunte al cliente antes de emitir sin impuesto.",
+    "warning.vat_id_unchecked": "El número de IVA del cliente no se ha comprobado en el registro público en los últimos 30 días."
 }

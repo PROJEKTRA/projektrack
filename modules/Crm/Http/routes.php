@@ -15,6 +15,7 @@ use Modules\Crm\Http\CompanyController;
 use Modules\Crm\Http\CompanyImportController;
 use Modules\Crm\Http\CompanyLogoController;
 use Modules\Crm\Http\ProspectController;
+use Modules\Crm\Http\VatCheckController;
 
 // Customers (S-0939). Served only where the module is switched on.
 Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view'])
@@ -35,6 +36,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
             Route::post('keep', 'keep')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('keep');
             Route::delete('/', 'destroy')->middleware(['permission:crm.manage', 'sensitive:prospect_erasure', 'throttle:30,1'])->name('destroy');
         });
+        // S-1799: one question to a public register for one click.
+        Route::post('{company}/vat-check', [VatCheckController::class, 'store'])->whereUlid('company')->middleware(['permission:crm.tax_profile.manage', 'throttle:20,1,vat-check'])->name('vat_check');
         // The logo of a customer.
         Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
             Route::get('/', 'show')->middleware('throttle:120,1')->name('show');
@@ -60,6 +63,7 @@ Route::prefix('api/v1/crm/companies')
         Route::post('import', [CompanyImportController::class, 'apiStore'])->middleware(['scope:crm:write', 'permission:crm.manage', 'permission:crm.tax_profile.manage', 'throttle:20,1'])->name('import');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('update');
         Route::post('tax-case', [CompanyController::class, 'apiTaxCase'])->middleware(['scope:crm:read', 'permission:crm.tax_profile.manage', 'throttle:120,1,client-tax-case'])->name('tax_case');
+        Route::get('{company}/vat-checks', [VatCheckController::class, 'apiIndex'])->whereUlid('company')->middleware('scope:crm:read')->name('vat_checks');
         Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
             Route::post('keep', 'apiKeep')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('keep');
             Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('destroy');

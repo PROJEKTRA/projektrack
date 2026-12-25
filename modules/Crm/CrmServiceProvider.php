@@ -53,7 +53,7 @@ class CrmServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates']);
+        $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates', 'vat_id_validations']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Artisan::command('projektrack:crm:prospects', function (): int {

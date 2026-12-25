@@ -741,11 +741,19 @@ erDiagram
     }
     vat_id_validations {
         ulid id PK
-        ulid company_tax_profile_id FK
+        ulid company_id FK
         string vat_id
-        string result
-        string consultation_ref
+        string own_vat_id
+        string register
+        boolean qualified
+        boolean valid
+        json about
+        json told
+        string reference
+        ulid checked_by FK
         datetime checked_at
+        text answer
+        string answer_hash
     }
     tax_exemption_certificates {
         ulid id PK
@@ -838,7 +846,7 @@ erDiagram
     }
 
     companies ||--o{ company_tax_profiles : "taxed as"
-    company_tax_profiles ||--o{ vat_id_validations : "validated by"
+    companies ||--o{ vat_id_validations : "checked by"
     companies ||--o{ tax_exemption_certificates : holds
     companies ||--o{ company_sites : operates
     companies ||--o{ contacts : employs
@@ -856,7 +864,7 @@ erDiagram
 |---|---|---|
 | companies | Unique `(tenant_id, number)`; index `(tenant_id, name)`. `kind` = customer, supplier, partner, prospect. `leitweg_id` is the routing ID for public-sector e-invoices (ADR-0008), overridable on the contract and copied to the invoice as buyer reference (BT-10). `einvoice_format` = pdf, zugferd, xrechnung_ubl, xrechnung_cii. | 0.9 |
 | company_tax_profiles | Validity ranges, no overlap per company (domain check). `tax_status` = domestic, eu_business, non_eu_business, private, exempt, public_sector (ADR-0004). Invoices snapshot the profile, so later changes never alter issued documents. | 0.9 |
-| vat_id_validations | Evidence for reverse charge (VIES result and consultation reference). | 0.9 (optional VIES) |
+| vat_id_validations | Unchangeable answers of public registers about the VAT number of a client (S-1799). | 0.25 |
 | tax_exemption_certificates | US sales tax exemption. | 1.0 |
 | addresses | Index `(tenant_id, owner_type, owner_id, kind)`. Address format per country rendered by locale data. | 0.9 |
 | contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. `portal_user_id` soft link to `users` with `user_type` portal. | 0.9 |

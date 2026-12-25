@@ -98,7 +98,7 @@ it('shows new, double and faulty rows with the reason and saves nothing', functi
 });
 
 it('creates only the valid new clients, as by hand, and the audit log says how many', function () {
-    app(Settings::class)->save('crm', ['payment_days' => 21, 'prospect_retention_months' => 12], $this->controller);
+    app(Settings::class)->save('crm', ['payment_days' => 21, 'prospect_retention_months' => 12, 'vat_check' => false], $this->controller);
     app()->forgetScopedInstances();
     $file = fn () => ciFile(
         CI_HEAD.';email;last_name',

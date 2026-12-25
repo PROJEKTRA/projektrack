@@ -31,6 +31,7 @@ use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Domain\TaxStatus;
 use Modules\Crm\Domain\VatId;
+use Modules\Crm\Domain\VatRegister;
 
 /**
  * Customers (S-0939): list, details and the one dialog that saves everything.
@@ -74,7 +75,7 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $company, Companies $companies, Locales $locales, TenantContext $tenant, Prospects $prospects): Response
+    public function show(Request $request, string $company, Companies $companies, Locales $locales, TenantContext $tenant, Prospects $prospects, VatRegister $register): Response
     {
         $model = Company::query()->findOrFail($company);
 
@@ -88,6 +89,7 @@ class CompanyController extends Controller
             // Only where sales tax exists.
             'certificates' => $tenant->current()->country_code === 'US' ? CertificateController::of($company) : null,
             'states' => $tenant->current()->country_code === 'US' ? UsStates::NAMES : [],
+            'vatCheck' => VatCheckController::of($model, $register),
             'form' => $this->form($this->currentUser($request), $locales, $tenant),
         ]);
     }

@@ -208,6 +208,7 @@ final class Prospects
                 $files[] = $certificate->file_id;
                 $certificate->delete();
             }
+            VatIdValidation::query()->where('company_id', $company->id)->delete();
             $sites = $company->sites()->pluck('id')->all();
             Address::query()->where('owner_type', 'company')->where('owner_id', $company->id)->delete();
             Address::query()->where('owner_type', 'site')->whereIn('owner_id', $sites)->delete();

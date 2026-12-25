@@ -860,6 +860,11 @@ final class Invoices
         if ($tax !== null && $address !== null && $tax['country_code'] !== $address['country_code']) {
             $warnings[] = 'tax_country_differs';
         }
+        // Says it, and never stops the invoice: the tax case does not hang on the register (S-1799).
+        $vatId = $this->companies->vatIdHint($invoice->company_id);
+        if ($vatId !== null) {
+            $warnings[] = "vat_id_{$vatId}";
+        }
         $seller = $this->seller->data($invoice->service_to->toDateString());
         if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered' && $this->vat->on() === 'not_registered') {
             [$turnover, $complete] = $this->turnoverInBam();

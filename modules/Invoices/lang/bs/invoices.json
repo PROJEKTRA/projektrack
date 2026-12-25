@@ -773,5 +773,7 @@
     "case.us_not_collecting": "Vaša firma ne naplaćuje porez na promet",
     "case.us_outside": "Klijent je izvan Sjedinjenih Američkih Država",
     "live.discount": "Popust",
-    "live.not_saved": "Još nije sačuvano. O porezu se odlučuje pri izdavanju računa."
+    "live.not_saved": "Još nije sačuvano. O porezu se odlučuje pri izdavanju računa.",
+    "warning.vat_id_invalid": "Javni registar kaže da PDV broj klijenta nije važeći. Pitajte klijenta prije izdavanja bez poreza.",
+    "warning.vat_id_unchecked": "PDV broj klijenta nije provjeren u javnom registru u posljednjih 30 dana."
 }

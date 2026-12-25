@@ -765,5 +765,7 @@
     "case.us_not_collecting": "Votre entreprise ne perçoit pas de taxe de vente",
     "case.us_outside": "Le client est hors des États-Unis",
     "live.discount": "Remise",
-    "live.not_saved": "Pas encore enregistré. La taxe est déterminée à l’émission de la facture."
+    "live.not_saved": "Pas encore enregistré. La taxe est déterminée à l’émission de la facture.",
+    "warning.vat_id_invalid": "D’après le registre public, le numéro de TVA du client n’est pas valide. Demandez au client avant d’émettre sans taxe.",
+    "warning.vat_id_unchecked": "Le numéro de TVA du client n’a pas été vérifié dans le registre public au cours des 30 derniers jours."
 }

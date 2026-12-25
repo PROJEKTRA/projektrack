@@ -81,4 +81,7 @@ interface CompanyDirectory
      * @return list<string>
      */
     public function search(string $text): array;
+
+    /** What the public register said about the VAT number the company has now: "invalid", "unchecked" where the company checks numbers, or null (S-1799). */
+    public function vatIdHint(string $id): ?string;
 }

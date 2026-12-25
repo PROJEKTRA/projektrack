@@ -20,4 +20,7 @@ interface ClientTax
      * @return array{case: string|null, reason: string|null, text: string}|null the case, or the reason why none is decided; null where no such document is written
      */
     public function of(array $tax, ?array $address, string $companyId): ?array;
+
+    /** The VAT number of the company itself, empty when it has none; a public register asks who wants to know (S-1799). */
+    public function ownVatId(): string;
 }

@@ -15,4 +15,9 @@ final class NoClientTax implements ClientTax
     {
         return null;
     }
+
+    public function ownVatId(): string
+    {
+        return '';
+    }
 }

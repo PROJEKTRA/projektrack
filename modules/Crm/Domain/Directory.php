@@ -133,4 +133,11 @@ final class Directory implements CompanyDirectory
 
         return array_values($query->get(['id'])->map(fn (Company $c): string => $c->id)->all());
     }
+
+    public function vatIdHint(string $id): ?string
+    {
+        $company = Company::query()->find($id);
+
+        return $company === null ? null : app(VatRegister::class)->hint($company);
+    }
 }
