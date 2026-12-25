@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, it } from 'vitest';
-import { freeKey, layout, waysOut } from './workflow';
+import { boxAt, freeKey, layout, waysOut } from './workflow';
 import type { Transition } from './workflow';
 
 const way = (key: string, changes: Partial<Transition>): Transition => ({
@@ -62,4 +62,59 @@ it('draws ways between neighbours and leaves out broken ones', () => {
         ['b-done', false],
     ]);
     expect(drawn.boxes.map((x) => x.everywhere)).toEqual([false, true]);
+});
+
+it('puts a status where it was placed, and a new one beside the others (S-1764)', () => {
+    const at = (key: string, place: { x?: number; y?: number }) => ({
+        key,
+        name: key,
+        category: 'todo',
+        ...place,
+    });
+    const ways = [
+        way('a', { from: ['one'], to: 'two' }),
+        way('b', { from: ['two'], to: 'one' }),
+        way('c', { from: ['two'], to: 'two' }),
+    ];
+    const drawn = layout(
+        [
+            at('one', { x: 0, y: 200 }),
+            at('two', { x: 300, y: 0 }),
+            at('new', {}),
+        ],
+        ways,
+    );
+    expect(drawn.boxes.map((b) => [b.x, b.y])).toEqual([
+        [0, 200],
+        [300, 0],
+        [510, 0],
+    ]);
+    // There and back are two lines, not one over the other.
+    expect(drawn.arcs).toHaveLength(2);
+    expect(drawn.arcs[0]?.path).not.toBe(drawn.arcs[1]?.path);
+    // Each begins at the edge of its box and ends just before the other one, so that the arrow is seen.
+    const ends = drawn.arcs.map((a) =>
+        (a.path.match(/-?\d+/g) ?? []).map(Number),
+    );
+    const off = (x: number, y: number, box?: { x: number; y: number }) =>
+        Math.max(
+            Math.abs(x - (box?.x ?? 0) - 75) - 75,
+            Math.abs(y - (box?.y ?? 0) - 22) - 22,
+        );
+
+    for (const [i, [from, to]] of [
+        [0, 1],
+        [1, 0],
+    ].entries()) {
+        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = ends[i] ?? [];
+        expect(
+            Math.abs(off(x1, y1, drawn.boxes[from ?? 0])),
+        ).toBeLessThanOrEqual(1);
+        expect(off(x2, y2, drawn.boxes[to ?? 0])).toBeGreaterThanOrEqual(1);
+        expect(off(x2, y2, drawn.boxes[to ?? 0])).toBeLessThanOrEqual(6);
+    }
+    expect(drawn.right).toBe(660);
+    expect(drawn.bottom).toBe(244);
+    expect(boxAt(drawn.boxes, 310, 20)?.key).toBe('two');
+    expect(boxAt(drawn.boxes, 200, 20)).toBeUndefined();
 });

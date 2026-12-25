@@ -212,3 +212,20 @@ it('gives an older version by API to who may read workflows, never of another co
     $this->getJson("/api/v1/workflows/{$id}/versions/1")->assertForbidden();
     app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Definitions::class)->version($id, 1))->toBeNull());
 });
+
+it('keeps where a status stands in the drawing, and only a place that is one (S-1764)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    expect($props['statuses'][0])->not->toHaveKey('x');
+    $put = fn (array $place, int $version = 1) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => array_map(fn (array $s): array => [...$s, ...$place], $props['statuses']), 'transitions' => $props['transitions']]);
+    foreach ([['x' => -10, 'y' => 0], ['x' => 10, 'y' => 99999], ['x' => 'left', 'y' => 0], ['x' => 10]] as $wrong) {
+        $put($wrong)->assertSessionHasErrors();
+    }
+    $put(['x' => 120, 'y' => 40])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->statuses[1])->toMatchArray(['key' => 'doing', 'x' => 120, 'y' => 40]);
+    // A program that knows no places leaves them where they are.
+    $put([], 2)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->statuses[1])->toMatchArray(['x' => 120, 'y' => 40]);
+});

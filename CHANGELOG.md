@@ -13,6 +13,7 @@ Release notes for users: `resources/release-notes/`.
 - Automation: the step that changes a task can set start and due date, estimate, points, active sprint, work package, reporter, labels and the company's own fields, and can empty them. A field that the project does not use is left out and named in the log. The history of a task names the rule (S-1761).
 - Workflows: a step can be kept for the reporter, for people with a role or for somebody other than the person who took the step before. It can ask for a description, a start date, a sprint, a label, booked time or an own field, and can tell people. Workflows from before work as they did (S-1762). Screen and API.
 - Workflows: an older version can be opened and brought back as a proposal that is published as a new version (S-1763). Screen and API.
+- Workflows: statuses are moved in the drawing with the mouse, a finger or the arrow keys, and a transition is drawn from one status to another. The lists stay (S-1764).
 
 ### Fixed
 

@@ -30,6 +30,9 @@ class WorkflowController extends Controller
 {
     private const string KEY = 'regex:/^[a-z0-9_]{1,40}\z/';
 
+    /** How far a status may stand from the corner of the drawing. */
+    private const int DRAWING = 5000;
+
     public function index(Request $request, Definitions $definitions, WorkflowItems $items): Response
     {
         return Inertia::render('Workflow::Workflows', [
@@ -91,12 +94,17 @@ class WorkflowController extends Controller
         $definition = WorkflowDefinition::query()->findOrFail($id);
         $current = WorkflowVersion::query()->findOrFail($definition->current_version_id)->content;
         // What a program does not send, because it does not know it, stays as it is.
-        $known = array_column($current['transitions'], null, 'key');
-        $request->merge(['transitions' => is_array($given = $request->input('transitions')) ? array_map(fn (mixed $t): mixed => is_array($t) && is_string($t['key'] ?? null) ? $t + array_intersect_key($known[$t['key']] ?? [], array_flip(['roles', 'other', 'tell'])) : $t, $given) : $given]);
+        foreach (['statuses' => ['x', 'y'], 'transitions' => ['roles', 'other', 'tell']] as $list => $parts) {
+            $known = array_column($current[$list], null, 'key');
+            if (is_array($given = $request->input($list))) {
+                $request->merge([$list => array_map(fn (mixed $row): mixed => is_array($row) && is_string($row['key'] ?? null) && array_intersect_key($row, array_flip($parts)) === [] ? $row + array_intersect_key($known[$row['key']] ?? [], array_flip($parts)) : $row, $given)]);
+            }
+        }
         $roles = Lists::strings(ProjectRole::query()->pluck('id'));
         $request->validate([
             'name' => ['required', 'string', 'max:120'], 'version' => ['required', 'integer', 'min:1'],
             'statuses' => ['required', 'list', 'max:30'], 'statuses.*.key' => ['required', 'string', self::KEY], 'statuses.*.name' => ['required', 'string', 'max:60'], 'statuses.*.category' => ['required', Rule::in(Workflow::CATEGORIES)],
+            'statuses.*.x' => ['required_with:statuses.*.y', 'integer', 'between:0,'.self::DRAWING], 'statuses.*.y' => ['required_with:statuses.*.x', 'integer', 'between:0,'.self::DRAWING],
             'transitions' => ['present', 'list', 'max:100'], 'transitions.*.key' => ['required', 'string', self::KEY], 'transitions.*.name' => ['required', 'string', 'max:60'], 'transitions.*.from' => ['present', 'list', 'max:30'], 'transitions.*.from.*' => ['string', self::KEY],
             'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in([...Workflow::REQUIRE, ...array_keys(app(WorkflowItems::class)->needs())])], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
             'transitions.*.roles' => ['required_if:transitions.*.who,role', 'list', 'max:30'], 'transitions.*.roles.*' => [Rule::in($roles)], 'transitions.*.other' => ['sometimes', 'boolean'],
@@ -117,7 +125,7 @@ class WorkflowController extends Controller
         $content = ['statuses' => [], 'transitions' => []];
         foreach ($request->array('statuses') as $s) {
             $s = is_array($s) ? $s : [];
-            $content['statuses'][] = ['key' => $text($s['key'] ?? null), 'name' => $name($s['name'] ?? null), 'category' => $text($s['category'] ?? null)];
+            $content['statuses'][] = ['key' => $text($s['key'] ?? null), 'name' => $name($s['name'] ?? null), 'category' => $text($s['category'] ?? null), ...(isset($s['x'], $s['y']) && is_numeric($s['x']) && is_numeric($s['y']) ? ['x' => (int) $s['x'], 'y' => (int) $s['y']] : [])];
         }
         foreach ($request->array('transitions') as $t) {
             $t = is_array($t) ? $t : [];

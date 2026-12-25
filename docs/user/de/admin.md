@@ -139,6 +139,8 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
    - **Benachrichtigen**: wer eine Nachricht über den Schritt bekommt. Jede Person bekommt eine, und nur wer den Vorgang sehen darf.
 
    Unter **Versionen** öffnen Sie eine frühere Version. **Wiederherstellen** übernimmt sie als Vorschlag ins Formular; erst mit **Veröffentlichen** wird sie zur neuen Version. Frühere Versionen bleiben.
+
+   Im **Diagramm** verschieben Sie einen Status mit der Maus, dem Finger oder den Pfeiltasten. Ziehen Sie vom Kreis am Rand eines Status zu einem anderen, um einen Übergang anzulegen; den Namen geben Sie in der Liste ein. Die Anordnung wird beim Veröffentlichen gespeichert.
 3. Öffnen Sie **Vorgänge** > **Vorgangstypen** und wählen Sie den Workflow jedes Typs. Mit einem anderen Workflow wechseln alle Vorgänge des Typs dorthin: in den Status gleichen Namens, sonst in den ersten derselben Gruppe.
 
 Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.

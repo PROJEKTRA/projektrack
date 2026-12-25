@@ -21,7 +21,7 @@ class WorkflowApiController extends Controller
 
     private const array KEYS = ['type' => 'array', 'items' => ['type' => 'string']];
 
-    private const array STATUSES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'category'], 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => Workflow::CATEGORIES]]]];
+    private const array STATUSES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'category'], 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => Workflow::CATEGORIES], 'x' => ['type' => 'integer', 'description' => 'Place in the drawing, when it was given one by hand.'], 'y' => ['type' => 'integer']]]];
 
     private const array TRANSITIONS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'from', 'to', 'who', 'require', 'assign'], 'properties' => [
         'key' => self::TEXT, 'name' => self::TEXT, 'from' => self::KEYS, 'to' => self::TEXT, 'who' => ['type' => 'string', 'enum' => Workflow::WHO],

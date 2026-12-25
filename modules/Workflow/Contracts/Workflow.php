@@ -14,7 +14,9 @@ use InvalidArgumentException;
  * starts, and the transitions between them. Names are already in the language
  * of the reader.
  *
- * @phpstan-type Status array{key: string, name: string, category: string}
+ * A status that was placed in the drawing by hand has "x" and "y".
+ *
+ * @phpstan-type Status array{key: string, name: string, category: string, x?: int, y?: int}
  * @phpstan-type Transition array{key: string, name: string, from: list<string>, to: string, who: string, roles: list<string>, other: bool, require: list<string>, assign: string, tell: list<string>}
  * @phpstan-type Person array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
  */

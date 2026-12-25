@@ -121,5 +121,6 @@
     "to_current": "To the current version",
     "restore": "Restore",
     "open_version": "Open version {version}",
-    "current": "Current version"
+    "current": "Current version",
+    "drawing_help": "Move a status by dragging it, or with the arrow keys. Drag from the circle at its edge to another status to add a transition. Transitions can also be edited in the lists below."
 }

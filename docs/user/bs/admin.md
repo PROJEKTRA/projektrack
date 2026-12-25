@@ -137,6 +137,8 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
    - **Obavijesti**: ko dobija obavijest o koraku. Svako dobija jednu, i samo ko smije vidjeti zadatak.
 
    Pod **Verzije** otvarate raniju verziju. **Vrati** je stavlja u obrazac kao prijedlog; tek kada izaberete **Objavi**, postaje nova verzija. Ranije verzije ostaju.
+
+   U **Dijagramu** status pomjerate mišem, prstom ili tipkama sa strelicama. Povucite od kružića na rubu jednog statusa do drugog da dodate prelaz; naziv mu dajete u listi. Raspored se čuva kada objavite.
 3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
 
 Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.

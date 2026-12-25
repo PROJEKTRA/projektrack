@@ -4,7 +4,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
 import type { Status, Transition } from '../workflow';
 import Workflow from './Workflow.vue';
 
@@ -21,16 +21,7 @@ vi.mock('@inertiajs/vue3', () => ({
             ...data,
             errors: {},
             processing: false,
-            get isDirty(): boolean {
-                const now = form as unknown as Record<string, unknown>;
-
-                return (
-                    first !==
-                    JSON.stringify(
-                        Object.fromEntries(names.map((n) => [n, now[n]])),
-                    )
-                );
-            },
+            isDirty: false,
             defaults(to: Record<string, unknown>) {
                 first = JSON.stringify({ ...data, ...to });
             },
@@ -50,6 +41,20 @@ vi.mock('@inertiajs/vue3', () => ({
                 );
             },
         });
+        // As the real one: it looks only when something in the form is set anew.
+        watch(
+            form,
+            () => {
+                form.isDirty =
+                    first !==
+                    JSON.stringify(
+                        Object.fromEntries(
+                            names.map((n) => [n, (form as never)[n]]),
+                        ),
+                    );
+            },
+            { deep: true },
+        );
 
         return form;
     },

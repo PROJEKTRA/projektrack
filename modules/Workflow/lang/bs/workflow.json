@@ -121,5 +121,6 @@
     "to_current": "Na trenutnu verziju",
     "restore": "Vrati",
     "open_version": "Otvori verziju {version}",
-    "current": "Trenutna verzija"
+    "current": "Trenutna verzija",
+    "drawing_help": "Status pomjerate povlačenjem ili tipkama sa strelicama. Povucite od kružića na rubu do drugog statusa da dodate prelaz. Prelaze možete uređivati i u listama ispod."
 }

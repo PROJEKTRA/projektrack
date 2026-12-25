@@ -137,6 +137,8 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
    - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task.
 
    Under **Versions** you open an earlier version. **Restore** puts it into the form as a proposal; only when you choose **Publish** does it become a new version. Earlier versions stay.
+
+   In the **Diagram** you move a status with the mouse, a finger or the arrow keys. Drag from the circle at the edge of one status to another one to add a transition; you give its name in the list. The arrangement is kept when you publish.
 3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
 
 A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.

@@ -342,7 +342,7 @@ Scenario: Names that ship
 
 ## S-1764 Draw a workflow by hand
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to move statuses in the drawing and draw a step from one to the other, so that I see the way of working while I change it.
 

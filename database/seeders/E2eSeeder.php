@@ -117,6 +117,8 @@ class E2eSeeder extends Seeder
         'menu' => ['email' => 'e2e-menu@example.test', 'secret' => 'MENUSEARCHFIELDA', 'locale' => 'bs'],
         'paymentin' => ['email' => 'e2e-paymentin@example.test', 'secret' => 'PAYMENTSRECEIVED', 'locale' => 'bs'],
         'delivery' => ['email' => 'e2e-delivery@example.test', 'secret' => 'DELIVERYNOTESAAA', 'locale' => 'bs'],
+        // Drawing a workflow and bringing back an older version (tests/e2e/workflow.spec.ts, S-1763, S-1764).
+        'workflow' => ['email' => 'e2e-workflow@example.test', 'secret' => 'WORKFLOWDRAWINGA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */

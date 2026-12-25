@@ -55458,6 +55458,13 @@
                                                             "in_progress",
                                                             "done"
                                                         ]
+                                                    },
+                                                    "x": {
+                                                        "type": "integer",
+                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                    },
+                                                    "y": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }
@@ -55662,6 +55669,13 @@
                                                             "in_progress",
                                                             "done"
                                                         ]
+                                                    },
+                                                    "x": {
+                                                        "type": "integer",
+                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                    },
+                                                    "y": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }
@@ -55863,6 +55877,13 @@
                                                         "in_progress",
                                                         "done"
                                                     ]
+                                                },
+                                                "x": {
+                                                    "type": "integer",
+                                                    "description": "Place in the drawing, when it was given one by hand."
+                                                },
+                                                "y": {
+                                                    "type": "integer"
                                                 }
                                             }
                                         }
@@ -56083,6 +56104,13 @@
                                                             "in_progress",
                                                             "done"
                                                         ]
+                                                    },
+                                                    "x": {
+                                                        "type": "integer",
+                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                    },
+                                                    "y": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }

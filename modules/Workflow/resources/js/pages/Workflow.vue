@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref, useId } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -13,7 +13,8 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { freeKey, layout, waysOut } from '../workflow';
+import WorkflowDrawing from '../components/WorkflowDrawing.vue';
+import { freeKey, waysOut } from '../workflow';
 import type { Status, Transition } from '../workflow';
 
 const props = defineProps<{
@@ -85,6 +86,11 @@ const editable = computed(() => props.canDesign && !looking.value);
 function restore(): void {
     looking.value = false;
     form.defaults(copy(props.workflow));
+
+    // The form compares only when something in it changes.
+    if (props.older) {
+        Object.assign(form, copy(props.older));
+    }
 }
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -145,15 +151,18 @@ function moveStatus(i: number, by: number): void {
     }
 }
 
-function addTransition(): void {
+function addTransition(
+    from = form.statuses[0]?.key,
+    to = form.statuses.at(-1)?.key ?? '',
+): void {
     form.transitions.push({
         key: freeKey(
             'transition',
             form.transitions.map((x) => x.key),
         ),
         name: '',
-        from: form.statuses[0] ? [form.statuses[0].key] : [],
-        to: form.statuses.at(-1)?.key ?? '',
+        from: from === undefined ? [] : [from],
+        to,
         who: 'anyone',
         roles: [],
         other: false,
@@ -161,6 +170,29 @@ function addTransition(): void {
         assign: 'keep',
         tell: [],
     });
+}
+
+function place(places: Record<string, { x: number; y: number }>): void {
+    for (const s of form.statuses) {
+        Object.assign(s, places[s.key]);
+    }
+}
+
+/** A step that was drawn: it stands in the list, where its name is given. */
+async function connect(from: string, to: string): Promise<void> {
+    let at = form.transitions.findIndex(
+        (x) => x.to === to && x.from.includes(from),
+    );
+
+    if (at === -1) {
+        addTransition(from, to);
+        at = form.transitions.length - 1;
+    }
+
+    await nextTick();
+    document
+        .querySelector<HTMLElement>(`[name="transitions.${at}.name"]`)
+        ?.focus();
 }
 
 function toggle(list: string[], value: string): void {
@@ -183,9 +215,6 @@ function publish(): void {
         },
     });
 }
-
-const drawing = computed(() => layout(form.statuses, form.transitions));
-const arrow = useId();
 
 const role = ref('anyone');
 const at = ref<string | null>(null);
@@ -262,67 +291,13 @@ const removal = useForm({});
 
         <section class="space-y-2">
             <h2 class="font-medium">{{ $t('workflow:diagram') }}</h2>
-            <div class="overflow-x-auto rounded-lg border p-4">
-                <svg
-                    :viewBox="`-4 ${-drawing.top - 8} ${drawing.width + 8} ${drawing.boxHeight + 2 * drawing.top + 16}`"
-                    :width="drawing.width + 8"
-                    :height="drawing.boxHeight + 2 * drawing.top + 16"
-                    aria-hidden="true"
-                >
-                    <defs>
-                        <marker
-                            :id="arrow"
-                            viewBox="0 0 8 8"
-                            refX="6"
-                            refY="4"
-                            markerWidth="7"
-                            markerHeight="7"
-                            orient="auto"
-                        >
-                            <path
-                                d="M0 0 L8 4 L0 8 z"
-                                class="fill-muted-foreground"
-                            />
-                        </marker>
-                    </defs>
-                    <path
-                        v-for="a in drawing.arcs"
-                        :key="a.key"
-                        :d="a.path"
-                        class="fill-none stroke-muted-foreground"
-                        :marker-end="`url(#${arrow})`"
-                    />
-                    <g v-for="b in drawing.boxes" :key="b.key">
-                        <rect
-                            :x="b.x"
-                            y="0"
-                            :width="drawing.boxWidth"
-                            :height="drawing.boxHeight"
-                            rx="8"
-                            :class="
-                                b.category === 'done'
-                                    ? 'fill-primary/20 stroke-primary'
-                                    : b.category === 'in_progress'
-                                      ? 'fill-accent stroke-border'
-                                      : 'fill-muted stroke-border'
-                            "
-                            :stroke-dasharray="b.everywhere ? '4 3' : undefined"
-                        />
-                        <text
-                            :x="b.x + drawing.boxWidth / 2"
-                            :y="drawing.boxHeight / 2 + 5"
-                            text-anchor="middle"
-                            class="fill-foreground text-sm"
-                        >
-                            {{
-                                b.name.length > 19
-                                    ? `${b.name.slice(0, 18)}…`
-                                    : b.name
-                            }}
-                        </text>
-                    </g>
-                </svg>
-            </div>
+            <WorkflowDrawing
+                :statuses="form.statuses"
+                :transitions="form.transitions"
+                :editable="editable"
+                @place="place"
+                @connect="connect"
+            />
         </section>
 
         <section class="space-y-2">
@@ -546,7 +521,7 @@ const removal = useForm({});
                     v-if="editable"
                     type="button"
                     variant="secondary"
-                    @click="addTransition"
+                    @click="addTransition()"
                     >{{ $t('workflow:add_transition') }}</Button
                 >
             </fieldset>

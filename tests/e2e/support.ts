@@ -229,6 +229,11 @@ export const USERS = {
         secret: 'PAYMENTSRECEIVED',
         locale: 'bs',
     },
+    workflow: {
+        email: 'e2e-workflow@example.test',
+        secret: 'WORKFLOWDRAWINGA',
+        locale: 'bs',
+    },
     delivery: {
         email: 'e2e-delivery@example.test',
         secret: 'DELIVERYNOTESAAA',
