@@ -45,11 +45,11 @@ Arbeitsrollen: In **Arbeitspaket bearbeiten** können Sie **Arbeitsrollen** ankr
 Personen brauchen zuerst ein Konto. Die Administration lädt sie ein.
 
 <!-- help: Timesheets::Approvals -->
-## Zeit genehmigen
+## Zeiten freigeben
 
-1. Öffnen Sie **Zeit genehmigen**. Hier steht eingereichte Zeit Ihrer Projekte, nie die eigene.
+1. Öffnen Sie **Zeiten freigeben**. Hier steht eingereichte Zeit Ihrer Projekte, nie die eigene.
 2. Wählen Sie Einträge oder nutzen Sie das Kästchen im Tabellenkopf (**Alle auswählen**).
-3. Alles in Ordnung? Wählen Sie **Genehmigen**.
+3. Alles in Ordnung? Wählen Sie **Freigeben**.
 4. Etwas stimmt nicht? Wählen Sie die Einträge, geben Sie einen **Grund** ein und wählen Sie **Zurückgeben**. Die Person wird benachrichtigt.
 
 Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
@@ -57,7 +57,7 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 <!-- help: ServiceReports::Reports -->
 ## Leistungsnachweis erstellen
 
-1. Öffnen Sie **Leistungsnachweise** und wählen Sie **Neuer Nachweis**.
+1. Öffnen Sie **Leistungsnachweise** und wählen Sie **Neuer Leistungsnachweis**.
 2. Wählen Sie **Projekt** und Zeitraum mit **Von** und **Bis**. Der letzte Monat ist vorgeschlagen.
 3. Wählen Sie **Erstellen**. Der Nachweis enthält nur genehmigte Zeit. Während Sie wählen, zeigt das Fenster den Nachweis, wie er gedruckt würde, mit dem Vermerk **Entwurf** (auf schmalen Bildschirmen unter **Vorschau**); gespeichert wird erst mit **Erstellen**.
 4. Eine Meldung nennt nicht genehmigte Einträge des Zeitraums. Genehmigen Sie sie und erstellen Sie einen neuen Nachweis.

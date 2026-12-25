@@ -187,3 +187,5 @@ Rules:
 | BL-173 | The gallery of project templates reads the whole content of all own templates (up to 200 of 1 MB) to show their numbers; many large files could use up the memory of the page (security review of 0.19, not measured, already so before). Keep the numbers beside the template. | Security review 0.19 |
 | BL-174 | Threat models for tasks, workflows, automation and AI are missing in `docs/security/threat-models/`. Write them before 1.0, from the findings of the security review of 0.20. | Security review 0.20 |
 | BL-175 | A rule that sets a start after the due date can be saved; it fails when it runs and says so in its log (low). | QA review 0.20 |
+| BL-176 | Contacts of clients are people with the same rights as employees: their data as one file and their name removed (S-1765 and S-1766 cover users only). | Finance review 0.21 |
+| BL-177 | The overtime balance of somebody who left keeps falling after the last day, because the plan of hours goes on (low, already so before). | Finance review 0.21 |

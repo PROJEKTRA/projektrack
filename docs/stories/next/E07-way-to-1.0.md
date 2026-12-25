@@ -403,7 +403,9 @@ User story: As an administrator, I want to remove who a former employee was, so 
 
 What exists: a person can be deactivated, and deleted only while nothing is tied to them.
 
-What stays, and why, is shown before: time, invoices, service reports and the audit log belong to the accounts of the company and stay, with "Former person" and a number in place of the name. Issued documents are never changed: a name printed on them stays there.
+What stays, and why, is shown before: time, invoices, service reports and the audit log belong to the accounts of the company and stay, with "Former person" and a number in place of the name. Issued documents are never changed: a name printed on them stays there. Texts the software wrote with the name (what a rule did, a question for approval, who asked a client for a signature) get the new name.
+
+Added after the finance and security reviews of 25.12.2026: the years a name is kept are a setting (10 by default, 0 switches it off), records of wages and expenses need a name for that long. The API has a scope of its own, `core:privacy`, for 30 days at most and never for apps.
 
 ```gherkin
 Scenario: What happens is said first
@@ -419,8 +421,17 @@ Scenario: Afterwards
   And nobody can sign in or be found under the old address
 
 Scenario: Not while something is open
-  Given Amra has time that is not approved, or an expense that is not paid back
+  Given Amra has handed in time that is not approved, or an expense that is not paid back
   Then it is refused, and the page says what is open
+
+Scenario: What only the person could have finished
+  Given Amra left with drafts of time or expenses that nobody else can hand in
+  Then the page lists them, and it goes on with a reason
+
+Scenario: The name still has to be kept
+  Given the company keeps names for 10 years after somebody left, and Amra left last month
+  Then the page says until when, and it goes on only with a reason
+  And the audit log keeps the day and the reason, and a reason that holds the name is refused
 
 Scenario: Not for somebody who still works here
   Given Emir is active

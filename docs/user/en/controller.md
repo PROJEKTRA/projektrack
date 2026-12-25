@@ -166,7 +166,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. An issued invoice is never changed. Choose **Correct** and confirm with a code from your authenticator app: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
 2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
-3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
+3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** > **Exchange rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Rates of a role and of one entry

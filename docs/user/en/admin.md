@@ -23,6 +23,18 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 
 Approval and service reports come with the project role, not with the role here.
 
+<!-- help: admin/PersonData -->
+## Data of a person, and a person who left
+
+Open **Users** and choose **Data** beside the person. This takes the right "data protection requests" (`core.data_requests.manage`), your password and your code.
+
+1. Somebody asks what you store about them? Choose **Download the file**. The ZIP holds one readable file for each area: account, time, absences, expenses, tasks and more. It also holds notes of absences and the bank account, so give it to that person only. Data of modules that are switched off is in it too.
+2. Somebody has left and you want to keep only what the law asks for? Deactivate the person first. Then the page lists what is deleted, what stays without the name and what stays as issued.
+3. Something is still open, such as time that is not approved or an expense that is not paid back? The page names it. Finish it first.
+4. Type the name of the person and choose **Remove the name for good**. Lists then show "Former person" and a number. Hours still count in projects, reports and invoices.
+
+This cannot be undone. Issued invoices, approved service reports and signatures stay as they are, with a name printed on them. The name can also stand in texts others wrote, and in backups until newer ones replace them. Names are kept for 10 years, to the end of the calendar year after the person left; change the number of years in **Settings**. Removing one earlier takes a reason, which stays in the audit log. Ask your accountant how long your country wants the name on working time and expenses.
+
 <!-- help: admin/Settings -->
 ## Settings
 
@@ -49,7 +61,7 @@ Protected pages ask for a code of your authenticator app or a recovery code (wit
 3. Enter **Bank**, **IBAN** and **BIC**.
 4. For e-invoices fill in **Contact person (e-invoices)**, **Phone (e-invoices)** and **Email (e-invoices)**.
 5. Have an accountant check the legal notices. Only then turn on **Legal notices confirmed by an accountant**. Without it no invoice with a notice, for example reverse charge, can be issued.
-6. Choose **Save**. Invoice numbers are given without gaps per year; there is nothing to set up.
+6. Choose **Save**. Invoice numbers are given without gaps per year. Prefix, first number and format can be set here.
 
 <!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Languages and brand
@@ -91,7 +103,7 @@ To let one person decide for another, choose **Who approves** in **Absences > Va
 
 Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so. Who manages vacation sees how much everybody has left, so together with the team calendar they can tell vacation from other absences.
 
-Under **Absences > Working time** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time.
+Under **Absences > Working hours (plan)** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time.
 
 ## Quotes
 

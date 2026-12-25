@@ -94,7 +94,7 @@ Only you and authorized people see the type. Others see "Absent" in the team cal
 
 **Team** shows the team calendar, one month at a time. Choose **Three months** to see a quarter at once and **One month** to go back.
 
-**Working time** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
+**Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
 <!-- help: Expenses::Expenses -->
 ## Enter expenses

@@ -168,7 +168,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit einem Code aus Ihrer Authenticator-App: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
 2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
-3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
+3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze** > **Wechselkurse**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Sätze einer Rolle und einer Buchung

@@ -95,7 +95,7 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 
 **Team** zeigt den Teamkalender, jeweils einen Monat. Wählen Sie **Drei Monate**, um ein Quartal auf einmal zu sehen, und **Ein Monat**, um zurückzugehen.
 
-**Arbeitszeit** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
+**Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
 <!-- help: Expenses::Expenses -->
 ## Auslagen eingeben
