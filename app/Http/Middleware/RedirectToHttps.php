@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RedirectToHttps
 {
-    /** The health check runs inside the server over plain HTTP. */
-    private const array PLAIN_PATHS = ['health'];
+    /** Asked inside the server over plain HTTP. */
+    private const array PLAIN_PATHS = ['health', 'certificate'];
 
     public function handle(Request $request, Closure $next): Response
     {

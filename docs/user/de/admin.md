@@ -228,6 +228,20 @@ Freigabelinks und E-Mails mit Dokumenten, etwa Angebote, Rechnungen, Mahnungen, 
 
 Solange die Regel gilt, fragt das Kopieren eines Angebots- oder Unterschriftslinks nach der Adresse, für die er gedacht ist; eine Adresse außerhalb der erlaubten Domains wird abgelehnt, und die Adresse wird beim Link gespeichert. Wohin Sie ihn danach schicken, kann das Programm nicht prüfen. Früher kopierte Links haben keine Adresse und werden nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
 
+<!-- help: admin/Addresses -->
+## Adresse des Arbeitsbereichs
+
+Ihre Mitarbeitenden und Kunden können den Arbeitsbereich unter einer Adresse Ihrer eigenen Domain öffnen, zum Beispiel `projekte.ihre-firma.example`. Sie brauchen Zugang zu den Einstellungen der Domain bei dem Anbieter, bei dem sie registriert ist.
+
+1. Öffnen Sie **Adresse**, geben Sie die Adresse unter **Adresse hinzufügen** ein und wählen Sie **Hinzufügen**. Sie öffnet noch nichts.
+2. Legen Sie bei Ihrem Domainanbieter die zwei Einträge an, die die Seite zeigt: einen TXT-Eintrag als Nachweis, dass die Domain Ihnen gehört, und einen CNAME-Eintrag, der hierher führt. **Kopieren** übernimmt den jeweiligen Wert.
+3. Wählen Sie **Jetzt prüfen**. Neue Einträge können bis zu einer Stunde brauchen, bis sie sichtbar sind; prüfen Sie dann erneut. Ab dann öffnet die Adresse Ihren Arbeitsbereich.
+4. Wählen Sie **Als Hauptadresse festlegen**, wenn Links in E-Mails sie verwenden sollen. Früher versendete Links funktionieren weiter, solange ihre Adresse in der Liste steht.
+
+Die Adresse braucht auch ein Zertifikat. Ob es von selbst kommt, hängt vom Server ab; fragen Sie, wer ihn betreibt. Öffnen Sie die neue Adresse einmal, bevor Sie sie zur Hauptadresse machen. An einer neuen Adresse melden sich alle neu an. Wenn Sie sich über einen Identitätsanbieter anmelden oder Dienste wie einen Kalender verbinden, tragen Sie dort auch die Weiterleitungsadresse ein, die das Programm an der neuen Adresse anzeigt, denn sie enthält die Adresse des Arbeitsbereichs.
+
+**Entfernen** beendet eine Adresse sofort. Die Hauptadresse und die gerade verwendete lassen sich nicht entfernen. Danach können Sie auch die Einträge beim Domainanbieter löschen.
+
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign
 

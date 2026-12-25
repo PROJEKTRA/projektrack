@@ -20,8 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveTenant
 {
-    /** Paths that work without a tenant (load balancer health check). */
-    private const array TENANTLESS_PATHS = ['health'];
+    /** Paths that work without a tenant (load balancer health check, the web server asking about an address). */
+    private const array TENANTLESS_PATHS = ['health', 'certificate'];
 
     public function __construct(private readonly TenantResolver $resolver, private readonly TenantContext $context) {}
 

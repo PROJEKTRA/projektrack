@@ -226,6 +226,20 @@ Linkove za dijeljenje i e-mailove s dokumentima, na primjer ponude, fakture, opo
 
 Dok je pravilo postavljeno, kopiranje linka ponude ili zahtjeva za potpis traži adresu kojoj je link namijenjen; adresa izvan dozvoljenih domena se odbija, a adresa se čuva uz link. Program ne može provjeriti kuda ga zatim pošaljete. Ranije kopirani linkovi nemaju adresu i ne provjeravaju se. Pravilo ne vrijedi za pozivnice vlastitih zaposlenih.
 
+<!-- help: admin/Addresses -->
+## Adresa radnog prostora
+
+Vaši ljudi i kupci mogu otvarati radni prostor na adresi vaše domene, na primjer `projekti.vasa-firma.example`. Treba vam pristup postavkama domene kod provajdera gdje ste je registrovali.
+
+1. Otvorite **Adresa**, unesite adresu pod **Dodaj adresu** i odaberite **Dodaj**. Još ništa ne otvara.
+2. Kod provajdera domene napravite dva unosa koja stranica pokazuje: TXT unos, koji dokazuje da je domena vaša, i CNAME unos, koji vodi ovamo. **Kopiraj** preuzima svaku vrijednost.
+3. Odaberite **Provjeri sada**. Može proći do sat vremena dok novi unosi postanu vidljivi; tada provjerite ponovo. Od tog trenutka adresa otvara vaš radni prostor.
+4. Odaberite **Postavi kao glavnu** ako je linkovi u e-porukama trebaju koristiti. Ranije poslani linkovi rade dok god je njihova adresa na listi.
+
+Adresa treba i certifikat. Da li dolazi sam, zavisi od servera; pitajte onoga ko ga vodi. Otvorite novu adresu jednom prije nego što je postavite kao glavnu. Na novoj adresi ljudi se ponovo prijavljuju. Ako se prijavljujete preko davaoca identiteta ili povezujete usluge kao što je kalendar, dodajte im i adresu za preusmjeravanje koju program tamo pokazuje, jer sadrži adresu radnog prostora.
+
+**Ukloni** odmah gasi adresu. Glavna adresa i ona koju upravo koristite ne mogu se ukloniti. Nakon uklanjanja možete obrisati i njene unose kod provajdera domene.
+
 <!-- help: Invoices::Design -->
 ## Dizajn fakture
 

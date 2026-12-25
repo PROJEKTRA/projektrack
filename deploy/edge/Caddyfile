@@ -17,6 +17,11 @@
 		# A Host header that differs from the TLS server name is refused.
 		strict_sni_host on
 	}
+	# Used by sites/own-addresses.caddy only: the application says which
+	# addresses may get a certificate (CERTIFICATE_ASK in .env).
+	on_demand_tls {
+		ask {$CERTIFICATE_ASK}
+	}
 }
 
 # The snippet (projektrack_headers) of deploy/docker/headers.caddy.
@@ -25,8 +30,11 @@ import headers.caddy
 # One file per application, see the examples in sites/.
 import sites/*.caddy
 
-# Any other host name: a plain 404, with the headers.
+# Any other host name: to HTTPS when own addresses are set up, else a plain
+# 404, with the headers.
 http:// {
 	import projektrack_headers
+	@own expression `"{$CERTIFICATE_ASK}" != "http://localhost/"`
+	redir @own https://{host}{uri} 308
 	respond 404
 }

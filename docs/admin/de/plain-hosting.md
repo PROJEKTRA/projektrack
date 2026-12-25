@@ -135,6 +135,12 @@ Wo das Modul Bank genutzt wird, prüft `php artisan projektrack:cash:check` jede
 
 Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte.
 
+## Eigene Adressen von Organisationen
+
+Administratoren können den Arbeitsbereich unter einer Adresse der eigenen Domain öffnen, unter Verwaltung > Adresse: Sie tragen sie ein, legen beim Domainanbieter zwei Einträge an (TXT als Nachweis, CNAME auf diesen Server) und wählen Jetzt prüfen. Erst dann öffnet die Adresse den Arbeitsbereich.
+
+Auf einfachem Webspace fügen Sie die Domain in der Verwaltung Ihres Anbieters als weitere Domain desselben Ordners hinzu, mit Zertifikat, vor oder nach der Prüfung. In `.env` ist nichts zu setzen. Mit einem eigenen Webserver, der Zertifikate bei Bedarf holt, setzen Sie `CERTIFICATE_KEY` auf ein Geheimnis und lassen ihn `/certificate?key=<Geheimnis>&domain=<Adresse>` fragen: 200 heißt Ja, 404 heißt Nein.
+
 ## Virenprüfung von Uploads (optional)
 
 Uploads werden nicht geprüft, bis Sie einen ClamAV-Daemon nennen. Einfaches Hosting erlaubt selten einen Daemon auf derselben Maschine; nutzen Sie einen Daemon, den Sie selbst betreiben, auf diesem Host oder auf einem anderen, dem Sie vertrauen.

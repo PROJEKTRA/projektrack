@@ -92,6 +92,19 @@ Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker c
 
 Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata. U Docker stacku zatim ponovo pokrenite `docker compose up -d`.
 
+## Vlastite adrese organizacija
+
+Administrator može otvarati radni prostor na adresi vlastite domene organizacije, pod Administracija > Adresa: unese je, napravi dva unosa kod provajdera domene (TXT kao dokaz, CNAME prema ovom serveru) i odabere Provjeri sada. Tek tada adresa otvara radni prostor.
+
+Da takva adresa sama dobije certifikat, neka web server prvo pita aplikaciju:
+
+1. Napravite tajnu, na primjer s `openssl rand -hex 32`, i upišite je kao `CERTIFICATE_KEY` u `.env`.
+2. Pokrenite `docker compose up -d`.
+
+Odgovor je potvrdan samo za dokazanu adresu aktivnog radnog prostora; bez tajne niko ne dobija odgovor. Bez ove postavke sve ostaje kako jeste: poslužuje se samo glavna adresa stacka.
+
+Iza zajedničkog edge proxyja uradite oba koraka za instancu, a zatim slijedite upute na vrhu datoteke `deploy/edge/sites/own-addresses.caddy.example`. Vlastite adrese može imati jedna instanca po edge proxyju.
+
 ## Provjera stanja
 
 `GET /health` odgovara s `OK` samo adresama iz `HEALTH_ALLOWED_IPS` (zadano: sam kontejner). Dodajte adresu svog hosta za nadzor, odvojenu zarezom, i ponovo pokrenite `docker compose up -d`. Kontejner `app` sam prijavljuje svoje stanje Dockeru.

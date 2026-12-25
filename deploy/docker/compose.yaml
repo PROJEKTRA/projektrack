@@ -63,6 +63,7 @@ x-app-env: &app-env
   TRUSTED_PROXIES: ${PROXY_IP:?PROXY_IP is not set}
   HEALTH_ALLOWED_IPS: ${HEALTH_ALLOWED_IPS:-127.0.0.1}
   SECURITY_CONTACT: ${SECURITY_CONTACT:-}
+  CERTIFICATE_KEY: ${CERTIFICATE_KEY:-}
   DOCTOR_OPERATOR_TENANT: ${DOCTOR_OPERATOR_TENANT:-}
   MAIL_MAILER: ${MAIL_MAILER:-smtp}
   MAIL_SCHEME: ${MAIL_SCHEME:-smtps}
@@ -88,6 +89,7 @@ services:
       PROJEKTRACK_DOMAIN: ${PROJEKTRACK_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is not set}
       CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+      CERTIFICATE_KEY: ${CERTIFICATE_KEY:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./headers.caddy:/etc/caddy/headers.caddy:ro

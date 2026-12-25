@@ -135,6 +135,12 @@ Where the module Bank is used, `php artisan projektrack:cash:check` checks the c
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one.
 
+## Own addresses of organizations
+
+An administrator can open the workspace at an address of the organization's own domain, under Admin > Address: they enter it, make two entries at the domain provider (TXT as the proof, CNAME to this server) and choose Check now. Only then does the address open the workspace.
+
+On plain hosting add the domain in the panel of your provider as a further domain of the same folder, with its certificate, before or after the check. Nothing has to be set in `.env`. With a web server of your own that gets certificates on demand, set `CERTIFICATE_KEY` to a secret and let it ask `/certificate?key=<secret>&domain=<address>`: 200 means yes, 404 means no.
+
 ## Virus scan of uploads (optional)
 
 Uploads are not scanned until you name a ClamAV daemon. Plain hosting rarely allows one on the same machine; use a daemon you run yourself, on this host or on another one you trust.

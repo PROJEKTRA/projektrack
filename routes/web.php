@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\Admin\AddressController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DataResetController;
@@ -156,6 +157,15 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
         Route::post('revoke', 'revokeAll')->middleware('throttle:10,1')->name('revoke_all');
         Route::post('{link}/revoke', 'revoke')->whereUlid('link')->middleware('throttle:30,1')->name('revoke');
     });
+
+// Admin > Address (S-1777): links in mails lead to the main address, so it asks for a fresh password.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/addresses')->name('admin.addresses.')->controller(AddressController::class)->whereUlid('address')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::post('{address}/check', 'check')->middleware('throttle:20,1')->name('check');
+    Route::post('{address}/primary', 'primary')->middleware('throttle:20,1')->name('primary');
+    Route::delete('{address}', 'destroy')->middleware('throttle:20,1')->name('destroy');
+});
 
 // The data of a person: as a file, and the name removed after they left (S-1765, S-1766).
 Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/users/{user}')->whereUlid('user')->name('admin.users.')->controller(PersonDataController::class)->group(function () {

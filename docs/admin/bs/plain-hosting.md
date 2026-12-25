@@ -135,6 +135,12 @@ Gdje se koristi modul Banka, `php artisan projektrack:cash:check` svake noći pr
 
 Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata.
 
+## Vlastite adrese organizacija
+
+Administrator može otvarati radni prostor na adresi vlastite domene organizacije, pod Administracija > Adresa: unese je, napravi dva unosa kod provajdera domene (TXT kao dokaz, CNAME prema ovom serveru) i odabere Provjeri sada. Tek tada adresa otvara radni prostor.
+
+Na običnom hostingu dodajte domenu u panelu svog provajdera kao dodatnu domenu istog foldera, s certifikatom, prije ili poslije provjere. U `.env` ne treba ništa postaviti. Ako imate vlastiti web server koji certifikate pribavlja po potrebi, postavite `CERTIFICATE_KEY` na tajnu i neka pita `/certificate?key=<tajna>&domain=<adresa>`: 200 znači da, 404 znači ne.
+
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 
 Otpremanja se ne skeniraju dok ne navedete ClamAV daemon. Običan hosting rijetko dopušta daemon na istoj mašini; koristite daemon koji sami vodite, na ovom hostu ili na drugom kojem vjerujete.

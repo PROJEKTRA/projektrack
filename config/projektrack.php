@@ -21,4 +21,10 @@ return [
      */
     'security_contact' => env('SECURITY_CONTACT', ''),
 
+    /*
+     * S-1777: secret of the operator's web server, which asks /certificate?key=...&domain=... before it gets
+     * a certificate for an own address of an organization. Empty: that address is not found.
+     */
+    'certificate_key' => env('CERTIFICATE_KEY', ''),
+
 ];

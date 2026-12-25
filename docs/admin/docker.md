@@ -92,6 +92,19 @@ An existing instance moves to edge mode like this: free the ports with `docker c
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one. In the Docker stack run `docker compose up -d` again afterwards.
 
+## Own addresses of organizations
+
+An administrator can open the workspace at an address of the organization's own domain, under Admin > Address: they enter it, make two entries at the domain provider (TXT as the proof, CNAME to this server) and choose Check now. Only then does the address open the workspace.
+
+So that such an address gets a certificate by itself, let the web server ask the application first:
+
+1. Create a secret, for example with `openssl rand -hex 32`, and set it as `CERTIFICATE_KEY` in `.env`.
+2. Run `docker compose up -d`.
+
+The answer is yes only for a proved address of an active workspace; without the secret nobody gets an answer. Without the setting everything stays as it is: only the main address of the stack is served.
+
+Behind a shared edge proxy do both steps for the instance, then follow the steps at the top of `deploy/edge/sites/own-addresses.caddy.example`. One instance per edge proxy can have own addresses.
+
 ## Health check
 
 `GET /health` answers `OK` only to the addresses in `HEALTH_ALLOWED_IPS` (default: the container itself). Add the address of your monitoring host, comma-separated, and run `docker compose up -d` again. The `app` container reports its own health to Docker.

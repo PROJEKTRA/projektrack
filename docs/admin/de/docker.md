@@ -92,6 +92,19 @@ Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `
 
 Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte. Führen Sie im Docker-Stack danach erneut `docker compose up -d` aus.
 
+## Eigene Adressen von Organisationen
+
+Administratoren können den Arbeitsbereich unter einer Adresse der eigenen Domain öffnen, unter Verwaltung > Adresse: Sie tragen sie ein, legen beim Domainanbieter zwei Einträge an (TXT als Nachweis, CNAME auf diesen Server) und wählen Jetzt prüfen. Erst dann öffnet die Adresse den Arbeitsbereich.
+
+Damit eine solche Adresse von selbst ein Zertifikat bekommt, fragt der Webserver zuerst die Anwendung:
+
+1. Erzeugen Sie ein Geheimnis, zum Beispiel mit `openssl rand -hex 32`, und setzen Sie es als `CERTIFICATE_KEY` in `.env`.
+2. Führen Sie `docker compose up -d` aus.
+
+Die Antwort ist nur für eine nachgewiesene Adresse eines aktiven Arbeitsbereichs Ja; ohne das Geheimnis bekommt niemand eine Antwort. Ohne die Einstellung bleibt alles, wie es ist: Nur die Hauptadresse des Stacks wird bedient.
+
+Hinter einem gemeinsamen Edge-Proxy führen Sie beide Schritte für die Instanz aus und folgen dann den Zeilen am Anfang von `deploy/edge/sites/own-addresses.caddy.example`. Pro Edge-Proxy kann eine Instanz eigene Adressen haben.
+
 ## Zustandsprüfung
 
 `GET /health` antwortet nur den Adressen in `HEALTH_ALLOWED_IPS` mit `OK` (Vorgabe: der Container selbst). Ergänzen Sie die Adresse Ihres Überwachungshosts, durch Komma getrennt, und führen Sie `docker compose up -d` erneut aus. Der Container `app` meldet seinen Zustand selbst an Docker.

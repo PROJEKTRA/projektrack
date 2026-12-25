@@ -689,7 +689,7 @@ Needs the owner: the domain and its wildcard certificate, the server, terms and 
 
 ## S-1777 An own address for the workspace
 
-Status 25.12.2026: planned (NFR-WL-02).
+Status 25.12.2026: built (NFR-WL-02). The certificate itself needs the web server of the operator: the bundled one asks the application (`CERTIFICATE_KEY`), on plain hosting it comes from the panel of the provider.
 
 Persona: an administrator who wants the program at `projects.my-company.example`.
 
@@ -715,7 +715,7 @@ Scenario: An address of somebody else
 Scenario: Removing
   When I remove an address that is not the main one
   Then it answers like an unknown one at once
-  And the last address of a workspace cannot be removed
+  And the main address, and the one I am using now, cannot be removed
 
 Scenario: Certificates
   Given the web server asks whether it may get a certificate for an address

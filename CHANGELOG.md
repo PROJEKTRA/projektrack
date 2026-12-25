@@ -6,6 +6,11 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Own address: an administrator opens the workspace at an address of the organization's own domain. An entry at the domain provider proves that the domain is theirs; until then the address opens nothing. Links in mails use the main address (S-1777). Screen and API.
+- For operators: the bundled web server gets certificates for own addresses by itself when `CERTIFICATE_KEY` is set. It asks the application first, which says yes only to a proved address of an active workspace (S-1777).
+
 ## [0.22.0] „Lala“ - 2026-12-25
 
 ### Added

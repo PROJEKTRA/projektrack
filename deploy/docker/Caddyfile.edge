@@ -24,7 +24,8 @@
 # The snippet (projektrack_headers), shared with Caddyfile.
 import headers.caddy
 
-http://{$PROJEKTRACK_DOMAIN} {
+# The application, at its main address and at own addresses.
+(projektrack_app) {
 	import projektrack_headers
 
 	# Only static files are compressed: compressed pages with secrets in them
@@ -46,8 +47,14 @@ http://{$PROJEKTRACK_DOMAIN} {
 	}
 }
 
-# Any other host name: the same plain 404 as an unknown path.
+http://{$PROJEKTRACK_DOMAIN} {
+	import projektrack_app
+}
+
+# Any other host name: when own addresses are set up (S-1777), the application
+# decides, which answers 404 for an unknown one; else the same plain 404 here.
 http:// {
-	import projektrack_headers
-	respond 404
+	@off expression `"{$CERTIFICATE_KEY}" == ""`
+	respond @off 404
+	import projektrack_app
 }

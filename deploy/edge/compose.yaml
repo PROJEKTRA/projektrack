@@ -22,6 +22,8 @@ services:
       - '443:443/udp'
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is not set}
+      # See sites/own-addresses.caddy.example; without it nothing gets a certificate that way.
+      CERTIFICATE_ASK: ${CERTIFICATE_ASK:-http://localhost/}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro

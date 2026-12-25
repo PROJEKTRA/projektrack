@@ -152,6 +152,20 @@ check 'health from outside: 404' test "$(curl_https -o /dev/null -w '%{http_code
 check 'health inside the container: OK' test "$(compose exec -T app wget -q -O - http://127.0.0.1:8080/health)" = OK
 check 'forged X-Forwarded-For is ignored' test "$(curl_https -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 127.0.0.1' "https://${DOMAIN}/health")" = 404
 
+say 'Own addresses of an organization'
+own() { curl -sk -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1/login"; }
+compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->sole(), fn () => App\Models\TenantDomain::query()->create(['host' => 'own.example.test', 'kind' => 'custom', 'is_primary' => false, 'verified_at' => now()]));"
+check 'without a key an own address gets no certificate' test "$(own own.example.test)" = 000
+echo 'CERTIFICATE_KEY=0123456789abcdef' >> .env
+compose up -d
+wait_healthy compose app
+for _ in $(seq 1 30); do [[ "$(own own.example.test)" == 200 ]] && break; sleep 2; done
+check 'a proved address gets a certificate and opens the workspace' test "$(own own.example.test)" = 200
+check 'an unknown address gets no certificate' test "$(own unknown.example.test)" = 000
+check 'the main address still answers' test "$(own "${DOMAIN}")" = 200
+check 'own address: HTTP redirects to HTTPS' bash -c 'curl -s -o /dev/null -D - -H "Host: own.example.test" http://127.0.0.1/login | grep -qi "^location: https://own.example.test/login"'
+check 'nobody learns from outside which addresses exist' test "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/certificate?domain=own.example.test")" = 404
+
 say 'Isolation and database rights'
 check 'the proxy cannot reach the database' bash -c '! docker compose exec -T proxy nc -z -w 3 db 3306 2>/dev/null'
 runtime_sql() { compose exec -T -e MYSQL_PWD="${DB_PASSWORD}" db mariadb -uprojektrack projektrack -e "$1"; }
