@@ -40,8 +40,9 @@ test('makes a role and changes what it may do', async ({ page }) => {
     await page.getByTestId('confirm-again-submit').click();
     await expect(page.getByTestId('confirm-again')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Kopiraj' }).click();
+    // The window that closes names the role as well.
     await expect(
-        page.getByRole('heading', { name: 'E2E Praktikant' }),
+        page.getByRole('heading', { name: 'E2E Praktikant', exact: true }),
     ).toBeVisible();
 
     // A right brings the one it does nothing without, and the bar in sight says what changes.

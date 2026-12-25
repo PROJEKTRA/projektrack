@@ -73,19 +73,29 @@ it('invites a person with projects, and the mail names them', function () {
     Notification::assertSentTo($person, InvitationLink::class, fn (InvitationLink $mail): bool => str_contains(implode(' ', $mail->toMail($person)->introLines), 'Project 1, Project 2'));
 });
 
+/** What the window of the invitation asks for when it opens; the list itself comes without it. */
+function inviteChoices(): array
+{
+    $page = test()->get('/admin/users')->assertOk()->inertiaPage();
+    expect($page['props'])->not->toHaveKey('choices');
+
+    return test()->get('/admin/users', ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Partial-Component' => 'admin/Users', 'X-Inertia-Partial-Data' => 'choices'])->assertOk()->json('props.choices');
+}
+
 it('offers open projects with the roles the person may give there', function () {
-    $offer = $this->get('/admin/users')->assertOk()->inertiaProps('choices')['projects'];
+    $offer = inviteChoices()['projects'];
     expect(array_column($offer['items'], 'value'))->toBe([$this->one->id, $this->two->id])
         ->and(array_column($offer['items'][0]['options'], 'value'))->toContain($this->lead->id, $this->member->id);
 
     $lead = inviteLead($this->two);
     auth()->logout();
-    $offer = $this->flushSession()->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($lead)->get('/admin/users')->assertOk()->inertiaProps('choices')['projects'];
+    $this->flushSession()->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($lead);
+    $offer = inviteChoices()['projects'];
     expect(array_column($offer['items'], 'value'))->toBe([$this->two->id]);
 
     app(TenantModules::class)->disable('projects');
     app()->forgetScopedInstances();
-    expect($this->get('/admin/users')->inertiaProps('choices'))->toBe([]);
+    expect(inviteChoices())->toBe([]);
 });
 
 it('invites nobody when one project is refused', function (Closure $projects) {
