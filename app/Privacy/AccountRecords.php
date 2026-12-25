@@ -8,6 +8,7 @@
 namespace App\Privacy;
 
 use App\Auth\Oidc\UserIdentity;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\Sessions;
 use App\Authorization\RoleManager;
 use App\Models\ApiToken;
@@ -44,6 +45,7 @@ final readonly class AccountRecords implements PersonalRecords
             'api_tokens' => array_values(ApiToken::query()->where('tokenable_id', $person->id)->get()
                 ->map(fn (ApiToken $t): array => ['name' => $t->name, 'may' => $t->abilities, 'created' => $t->created_at?->toIso8601ZuluString(), 'last_used' => $t->last_used_at?->toIso8601ZuluString(), 'expires' => $t->expires_at->toIso8601ZuluString()])->all()),
             'other_sign_ins' => array_values(UserIdentity::query()->where('user_id', $person->id)->get()->map(fn (UserIdentity $i): array => ['last_used' => $i->used_at?->toIso8601ZuluString()])->all()),
+            'passkeys' => array_values(UserPasskey::query()->where('user_id', $person->id)->get()->map(fn (UserPasskey $p): array => ['name' => $p->name, 'address' => $p->address, 'created' => $p->created_at?->toIso8601ZuluString(), 'last_used' => $p->last_used_at?->toIso8601ZuluString()])->all()),
             'shared_links' => array_values(SharedLink::query()->where('created_by', $person->id)->get()->map(fn (SharedLink $l): array => ['created' => $l->created_at?->toIso8601ZuluString(), 'expires' => $l->expires_at->toIso8601ZuluString()])->all()),
             'files' => array_values(StoredFile::query()->where('uploaded_by', $person->id)->orderBy('id')->get()->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes, 'uploaded' => $f->created_at?->toIso8601ZuluString()])->all()),
             'notices' => array_values(AppNotification::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (AppNotification $n): array => ['kind' => $n->type, 'sent' => $n->created_at?->toIso8601ZuluString(), 'read' => $n->read_at?->toIso8601ZuluString()])->all()),
@@ -69,6 +71,7 @@ final readonly class AccountRecords implements PersonalRecords
         DB::table('oauth_grants')->where('user_id', $person->id)->delete();
         ApiToken::query()->where('tokenable_id', $person->id)->delete();
         UserIdentity::query()->where('user_id', $person->id)->delete();
+        UserPasskey::query()->where('user_id', $person->id)->delete();
         NotificationPreference::query()->where('user_id', $person->id)->delete();
         AppNotification::query()->where('user_id', $person->id)->delete();
         // What others were told about the person holds the name as text.

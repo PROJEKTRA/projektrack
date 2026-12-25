@@ -209,5 +209,9 @@
     "vat_check.days": "Válido del {from} al {to}",
     "vat_check.outcome.differs": "El número de IVA es válido, pero el registro lo tiene con otro nombre. Compare el nombre y la dirección con el cliente antes de la próxima factura sin impuesto.",
     "vat_check.outcome.limited": "El número de IVA no es válido hoy. La respuesta indica los días en que lo es: compárelos con el día del servicio.",
-    "vat_check.outcome.special": "El número de IVA es válido, pero hay un caso especial para el nombre y la dirección. La Oficina Central Federal de Impuestos de Alemania pide que se le consulte."
+    "vat_check.outcome.special": "El número de IVA es válido, pero hay un caso especial para el nombre y la dirección. La Oficina Central Federal de Impuestos de Alemania pide que se le consulte.",
+    "field.delivery_channel": "Cómo llegan las facturas",
+    "channel.email": "Por correo electrónico",
+    "channel.portal": "En un portal del cliente",
+    "channel.paper": "En papel"
 }

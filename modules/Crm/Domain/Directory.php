@@ -52,6 +52,13 @@ final class Directory implements CompanyDirectory
         return $certificate === null ? null : ['number' => $certificate->number, 'state' => $certificate->state];
     }
 
+    public function invoiceChannel(string $id): string
+    {
+        $channel = Company::query()->whereKey($id)->value('delivery_channel');
+
+        return is_string($channel) ? $channel : 'email';
+    }
+
     public function invoiceRecipients(string $id): array
     {
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));

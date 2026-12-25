@@ -209,5 +209,9 @@
     "vat_check.days": "Valid from {from} to {to}",
     "vat_check.outcome.differs": "The VAT number is valid, but the register knows it by another name. Compare name and address with the client before the next invoice without tax.",
     "vat_check.outcome.limited": "The VAT number is not valid today. The days on which it is valid stand in the answer: compare them with the day of the service.",
-    "vat_check.outcome.special": "The VAT number is valid, but a special case applies to name and address. The German Federal Central Tax Office asks to be contacted about it."
+    "vat_check.outcome.special": "The VAT number is valid, but a special case applies to name and address. The German Federal Central Tax Office asks to be contacted about it.",
+    "field.delivery_channel": "How invoices get there",
+    "channel.email": "By email",
+    "channel.portal": "In a portal of the client",
+    "channel.paper": "On paper"
 }

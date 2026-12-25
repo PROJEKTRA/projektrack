@@ -8,6 +8,7 @@
 namespace App\Auth;
 
 use App\Api\ApiTokens;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\TwoFactor\TwoFactorReset;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -96,6 +97,10 @@ final class AuthenticationSubscriber
             : $event->user;
 
         if ($user instanceof User) {
+            // The lost phone may hold a passkey as well (S-1802).
+            if ($event instanceof TwoFactorReset) {
+                UserPasskey::query()->where('user_id', $user->id)->delete();
+            }
             // Resolved here, not in the constructor: subscribers are built at boot,
             // where the audit log (and its key) may not be available yet.
             app(ApiTokens::class)->revokeAll($user, 'two_factor_removed');

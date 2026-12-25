@@ -9,6 +9,7 @@ use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\AppController;
 use App\Http\Controllers\Settings\NewAuthenticatorAppController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\PasskeyController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SessionController;
@@ -63,6 +64,14 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         Route::post('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'store'])->name('two-factor.new-app.store');
         Route::get('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'show'])->name('two-factor.new-app.show');
         Route::put('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'update'])->name('two-factor.new-app.update');
+    });
+
+    // Own passkeys (S-1802): making one asks each time, since it opens the account from then on.
+    Route::middleware([RequirePassword::class, 'throttle:30,1'])->prefix('settings/passkeys')->name('passkeys.')->controller(PasskeyController::class)->group(function () {
+        Route::post('start', 'start')->middleware('sensitive:passkeys')->name('start');
+        Route::post('/', 'store')->name('store');
+        Route::put('{passkey}', 'update')->whereUlid('passkey')->name('update');
+        Route::delete('{passkey}', 'destroy')->whereUlid('passkey')->name('destroy');
     });
 
     // Personal access tokens for the REST API (S-0913).

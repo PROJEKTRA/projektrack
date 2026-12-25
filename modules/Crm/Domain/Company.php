@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $currency
  * @property int $payment_days
  * @property string $einvoice_format
+ * @property string $delivery_channel
  * @property string|null $leitweg_id
  * @property string|null $logo_file_id
  * @property CarbonInterface|null $prospect_activity_on
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $prospect_notified_on
  * @property CarbonInterface|null $prospect_erased_on
  */
-#[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id'])]
+#[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel'])]
 class Company extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -45,6 +46,9 @@ class Company extends Model
     public const array STATUSES = ['active', 'archived'];
 
     public const array EINVOICE_FORMATS = ['pdf', 'zugferd', 'xrechnung_cii', 'xrechnung_ubl'];
+
+    /** How invoices get to the client: by mail, in a portal of the client, on paper (S-1803). */
+    public const array CHANNELS = ['email', 'portal', 'paper'];
 
     /** @return HasMany<CompanyTaxProfile, $this> */
     public function taxProfiles(): HasMany

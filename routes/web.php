@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
@@ -317,6 +318,17 @@ Route::middleware(['auth', 'verified', 'access:self'])
 Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.')->controller(SsoController::class)->group(function () {
     Route::get('{provider}/callback', 'callback')->whereUlid('provider')->name('callback');
     Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
+});
+// Sign-in and confirmation with a passkey (S-1802).
+Route::controller(PasskeyController::class)->name('passkey.')->group(function () {
+    Route::middleware(['access:public', 'guest', 'throttle:login'])->group(function () {
+        Route::post('passkey/options', 'options')->middleware(KeepFlash::class)->name('options');
+        Route::post('passkey', 'store')->name('store');
+    });
+    Route::middleware(['auth', 'access:self', 'throttle:20,1'])->group(function () {
+        Route::post('user/confirm-passkey/options', 'confirmOptions')->middleware(KeepFlash::class)->name('confirm.options');
+        Route::post('user/confirm-passkey', 'confirm')->name('confirm');
+    });
 });
 Route::middleware(['auth', 'verified', 'access:self'])->name('sso.')->controller(SsoController::class)->group(function () {
     // Linking another way to sign in asks each time (S-1712); it is a link, so "once".

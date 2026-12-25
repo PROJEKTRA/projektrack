@@ -248,7 +248,8 @@ class InvoiceController extends Controller
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
-            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(), 'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference])->all(),
+            'channel' => $i->isDraft() ? 'email' : $companies->invoiceChannel($i->company_id),
             'confirmed' => self::confirmed($request, $i->id),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
@@ -690,6 +691,31 @@ class InvoiceController extends Controller
             $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
             SendInvoice::dispatch($i->tenant_id, $failed->id);
             $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true, 'delivery' => $failed->id], $user);
+        });
+    }
+
+    public function handOver(Request $request, string $invoice, AuditLog $audit, TenantContext $tenant): RedirectResponse
+    {
+        self::recordHandover($request, Invoice::query()->findOrFail($invoice), $audit, $tenant, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:handover.saved')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** A person put the document into the portal of the client or posted it (S-1803); shared by the web route and the API. */
+    public static function recordHandover(Request $request, Invoice $i, AuditLog $audit, TenantContext $tenant, User $user): void
+    {
+        abort_if($i->isDraft(), 422);
+        /** @var array{channel: string, delivered_on: string, reference?: string|null} $valid */
+        $valid = $request->validate([
+            'channel' => ['required', Rule::in(InvoiceDelivery::BY_HAND)],
+            // Not before it was issued, and nothing that is still to come.
+            'delivered_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$i->issue_date?->toDateString(), 'before_or_equal:'.now($tenant->current()->timezone)->toDateString()],
+            'reference' => ['nullable', 'string', 'max:120'],
+        ]);
+        DB::transaction(function () use ($i, $valid, $audit, $user): void {
+            $delivery = InvoiceDelivery::query()->create(['invoice_id' => $i->id, 'recipient' => '', 'kind' => $valid['channel'], 'status' => 'delivered', 'sent_by' => $user->id, 'delivered_on' => $valid['delivered_on'], 'reference' => $valid['reference'] ?? null]);
+            $audit->record('invoices.handed_over', $i, ['number' => $i->number, 'channel' => $delivery->kind, 'delivered_on' => $valid['delivered_on'], 'reference' => $delivery->reference], $user);
         });
     }
 

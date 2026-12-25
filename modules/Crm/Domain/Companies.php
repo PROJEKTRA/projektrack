@@ -199,7 +199,7 @@ final class Companies
         $addresses = Address::query()->where('owner_type', 'site')->whereIn('owner_id', $sites->pluck('id'))->get()->keyBy('owner_id');
 
         return [
-            ...$company->only(['id', 'number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id']),
+            ...$company->only(['id', 'number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel']),
             'tax' => $tax?->only(['tax_status', 'country_code', 'vat_id', 'tax_number']),
             'address' => $billing?->only(Address::FIELDS),
             'contacts' => $company->contacts()->get()->map(fn (Contact $contact): array => [

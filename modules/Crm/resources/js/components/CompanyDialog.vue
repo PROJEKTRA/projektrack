@@ -73,6 +73,7 @@ function values() {
         currency: c?.currency ?? props.meta.defaults.currency,
         payment_days: c?.payment_days ?? props.meta.defaults.payment_days,
         einvoice_format: c?.einvoice_format ?? 'pdf',
+        delivery_channel: c?.delivery_channel ?? 'email',
         leitweg_id: c?.leitweg_id ?? null,
         tax: {
             ...(c?.tax ?? {
@@ -305,6 +306,13 @@ function submit(): void {
                                 name="leitweg_id"
                                 :label="$t('crm:field.leitweg_id')"
                                 :errors="errors"
+                            />
+                            <SelectField
+                                v-model="form.delivery_channel"
+                                name="delivery_channel"
+                                :label="$t('crm:field.delivery_channel')"
+                                :errors="errors"
+                                :options="options('channel', meta.channels)"
                             />
                         </div>
                     </fieldset>

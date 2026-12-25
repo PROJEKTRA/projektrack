@@ -779,5 +779,17 @@
     "errors.vat_status_beginning": "Dieser Umsatzsteuerstatus zählt von Anfang an. Beginnt er später, speichern Sie zuerst den Status von vorher und dann diesen mit seinem ersten Tag.",
     "client_tax.vat_id_missing": "Die USt-IdNr. fehlt: Ohne sie kann keine E-Rechnung an diesen Kunden gehen.",
     "warning.vat_id_differs": "Die USt-IdNr. des Kunden ist gültig, das öffentliche Register führt sie aber unter einem anderen Namen. Vergleichen Sie Name und Anschrift, bevor Sie ohne Steuer ausstellen.",
-    "legal_notice.ba_not_registered_then": "Am Tag der Leistung war der Aussteller in Bosnien und Herzegowina nicht für die Mehrwertsteuer registriert: Es wird keine Mehrwertsteuer berechnet."
+    "legal_notice.ba_not_registered_then": "Am Tag der Leistung war der Aussteller in Bosnien und Herzegowina nicht für die Mehrwertsteuer registriert: Es wird keine Mehrwertsteuer berechnet.",
+    "handover.portal": "Als im Portal übergeben vermerken",
+    "handover.paper": "Als auf Papier versandt vermerken",
+    "handover.help_portal": "Dieser Kunde erhält Rechnungen in seinem eigenen Portal. Laden Sie die Datei herunter, stellen Sie sie dort ein und vermerken Sie hier den Tag. Es wird nichts versandt.",
+    "handover.help_paper": "Dieser Kunde erhält Rechnungen auf Papier. Drucken Sie das PDF, schicken Sie es ab und vermerken Sie hier den Tag.",
+    "handover.save": "Vermerken",
+    "handover.day": "Tag",
+    "handover.reference_portal": "Nummer oder Beleg aus dem Portal",
+    "handover.reference_paper": "Nummer des Einschreibens",
+    "handover.history": "Übergeben",
+    "handover.done_portal": "Im Portal des Kunden am {date}",
+    "handover.done_paper": "Auf Papier am {date}",
+    "handover.saved": "Die Übergabe ist vermerkt."
 }

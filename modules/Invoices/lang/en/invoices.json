@@ -779,5 +779,17 @@
     "errors.vat_status_beginning": "This VAT status counts from the beginning. If it starts later, first save the status from before, then this one with its first day.",
     "client_tax.vat_id_missing": "The VAT ID is missing: without it no e-invoice can go to this client.",
     "warning.vat_id_differs": "The VAT number of the client is valid, but the public register knows it by another name. Compare name and address before you issue without tax.",
-    "legal_notice.ba_not_registered_then": "On the day of the service the issuer was not registered for VAT in Bosnia and Herzegovina: no VAT is charged."
+    "legal_notice.ba_not_registered_then": "On the day of the service the issuer was not registered for VAT in Bosnia and Herzegovina: no VAT is charged.",
+    "handover.portal": "Mark as handed over in the portal",
+    "handover.paper": "Mark as sent on paper",
+    "handover.help_portal": "This client gets invoices in a portal of its own. Download the file, upload it there and note the day here. Nothing is sent.",
+    "handover.help_paper": "This client gets invoices on paper. Print the PDF, post it and note the day here.",
+    "handover.save": "Note it",
+    "handover.day": "Day",
+    "handover.reference_portal": "Number or receipt from the portal",
+    "handover.reference_paper": "Number of the registered letter",
+    "handover.history": "Handed over",
+    "handover.done_portal": "In the portal of the client on {date}",
+    "handover.done_paper": "On paper on {date}",
+    "handover.saved": "The handover is noted."
 }

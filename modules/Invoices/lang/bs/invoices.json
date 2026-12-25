@@ -779,5 +779,17 @@
     "errors.vat_status_beginning": "Ovaj PDV status važi od početka. Ako počinje kasnije, prvo sačuvajte status od prije, a zatim ovaj s njegovim prvim danom.",
     "client_tax.vat_id_missing": "Nedostaje PDV broj: bez njega ovom klijentu ne može ići e-faktura.",
     "warning.vat_id_differs": "PDV broj klijenta je važeći, ali ga javni registar vodi pod drugim nazivom. Uporedite naziv i adresu prije izdavanja bez poreza.",
-    "legal_notice.ba_not_registered_then": "Na dan pružanja usluge izdavalac nije bio registrovan u sistemu PDV-a u Bosni i Hercegovini: PDV nije obračunat."
+    "legal_notice.ba_not_registered_then": "Na dan pružanja usluge izdavalac nije bio registrovan u sistemu PDV-a u Bosni i Hercegovini: PDV nije obračunat.",
+    "handover.portal": "Označi kao predato u portalu",
+    "handover.paper": "Označi kao poslano na papiru",
+    "handover.help_portal": "Ovaj klijent prima fakture u vlastitom portalu. Preuzmite datoteku, učitajte je tamo i ovdje zabilježite dan. Ništa se ne šalje.",
+    "handover.help_paper": "Ovaj klijent prima fakture na papiru. Odštampajte PDF, pošaljite ga poštom i ovdje zabilježite dan.",
+    "handover.save": "Zabilježi",
+    "handover.day": "Dan",
+    "handover.reference_portal": "Broj ili potvrda iz portala",
+    "handover.reference_paper": "Broj preporučene pošiljke",
+    "handover.history": "Predato",
+    "handover.done_portal": "U portalu klijenta {date}",
+    "handover.done_paper": "Na papiru {date}",
+    "handover.saved": "Predaja je zabilježena."
 }

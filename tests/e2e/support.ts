@@ -72,6 +72,11 @@ export const USERS = {
         secret: 'FIRSTPAGEOFSOMEA',
         locale: 'bs',
     },
+    passkey: {
+        email: 'e2e-passkey@example.test',
+        secret: 'PASSKEYOFSOMEONE',
+        locale: 'bs',
+    },
     taxcase: {
         email: 'e2e-taxcase@example.test',
         secret: 'TAXCASEOFCLIENTA',

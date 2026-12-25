@@ -3,8 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
+import PasskeyController from '@/actions/App/Http/Controllers/Auth/PasskeyController';
 import InputError from '@/components/InputError.vue';
+import PasskeyButton from '@/components/PasskeyButton.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,12 @@ defineProps<{
 }>();
 
 const page = usePage();
+
+function withPasskey(credential: Record<string, unknown>): void {
+    router.post(PasskeyController.store.url(), {
+        credential: credential as never,
+    });
+}
 </script>
 
 <template>
@@ -116,6 +124,14 @@ const page = usePage();
             </Button>
         </div>
     </Form>
+
+    <PasskeyButton
+        class="mt-3"
+        :question="PasskeyController.options.url()"
+        :label="$t('core:passkeys.sign_in')"
+        :error="page.props.errors.credential"
+        @answer="withPasskey"
+    />
 
     <div v-if="providers.length" class="mt-6 grid gap-3" data-test="sso">
         <p class="text-center text-sm text-muted-foreground">

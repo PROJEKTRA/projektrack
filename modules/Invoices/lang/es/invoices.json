@@ -770,5 +770,17 @@
     "warning.vat_id_unchecked": "El número de IVA del cliente no se ha comprobado en el registro público en los últimos 30 días.",
     "errors.vat_status_beginning": "Este estado de IVA cuenta desde el principio. Si empieza más tarde, guarde primero el estado anterior y después este con su primer día.",
     "client_tax.vat_id_missing": "Falta el número de IVA: sin él no se puede enviar una factura electrónica a este cliente.",
-    "warning.vat_id_differs": "El número de IVA del cliente es válido, pero el registro público lo tiene con otro nombre. Compare el nombre y la dirección antes de emitir sin impuesto."
+    "warning.vat_id_differs": "El número de IVA del cliente es válido, pero el registro público lo tiene con otro nombre. Compare el nombre y la dirección antes de emitir sin impuesto.",
+    "handover.portal": "Marcar como entregada en el portal",
+    "handover.paper": "Marcar como enviada en papel",
+    "handover.help_portal": "Este cliente recibe las facturas en su propio portal. Descargue el archivo, súbalo allí y anote aquí el día. No se envía nada.",
+    "handover.help_paper": "Este cliente recibe las facturas en papel. Imprima el PDF, envíelo por correo postal y anote aquí el día.",
+    "handover.save": "Anotar",
+    "handover.day": "Día",
+    "handover.reference_portal": "Número o recibo del portal",
+    "handover.reference_paper": "Número de la carta certificada",
+    "handover.history": "Entregas",
+    "handover.done_portal": "En el portal del cliente el {date}",
+    "handover.done_paper": "En papel el {date}",
+    "handover.saved": "La entrega está anotada."
 }

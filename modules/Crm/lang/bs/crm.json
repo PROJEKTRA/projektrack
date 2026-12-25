@@ -209,5 +209,9 @@
     "vat_check.days": "Važi od {from} do {to}",
     "vat_check.outcome.differs": "PDV broj je važeći, ali ga registar vodi pod drugim nazivom. Uporedite naziv i adresu s klijentom prije sljedeće fakture bez poreza.",
     "vat_check.outcome.limited": "PDV broj danas nije važeći. U odgovoru stoji od kojeg do kojeg dana važi: uporedite to s danom usluge.",
-    "vat_check.outcome.special": "PDV broj je važeći, ali za naziv i adresu važi poseban slučaj. Njemački Savezni centralni porezni ured traži da ga o tome kontaktirate."
+    "vat_check.outcome.special": "PDV broj je važeći, ali za naziv i adresu važi poseban slučaj. Njemački Savezni centralni porezni ured traži da ga o tome kontaktirate.",
+    "field.delivery_channel": "Kako fakture stižu",
+    "channel.email": "E-mailom",
+    "channel.portal": "U portalu klijenta",
+    "channel.paper": "Na papiru"
 }

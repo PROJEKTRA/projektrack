@@ -165,7 +165,12 @@ const props = defineProps<{
         recipient: string;
         status: string;
         at: string | null;
+        /** Of a handover by a person: the day and a reference. */
+        on: string | null;
+        reference: string | null;
     }[];
+    /** How this client gets invoices: email, portal or paper (S-1803). */
+    channel: string;
     can: {
         create: boolean;
         finalize: boolean;
@@ -218,6 +223,7 @@ const dialog = ref<
     | 'pay'
     | 'fiscal'
     | 'send'
+    | 'handover'
     | 'override'
     | 'credit'
     | 'correct'
@@ -238,6 +244,7 @@ const [
     paying,
     fiscalOpen,
     sending,
+    handingOver,
     overriding,
     crediting,
     correcting,
@@ -253,6 +260,7 @@ const [
         'pay',
         'fiscal',
         'send',
+        'handover',
         'override',
         'credit',
         'correct',
@@ -396,6 +404,28 @@ function sendMail(): void {
         ...close,
         forceFormData: true,
     });
+}
+
+const byHand = ['portal', 'paper'];
+const mails = computed(() =>
+    props.deliveries.filter((d) => !byHand.includes(d.kind)),
+);
+const handovers = computed(() =>
+    props.deliveries.filter((d) => byHand.includes(d.kind)),
+);
+const handover = useForm({ channel: '', delivered_on: '', reference: '' });
+const handoverErrors = computed(
+    () => handover.errors as Record<string, string | undefined>,
+);
+
+function openHandover(): void {
+    Object.assign(handover, {
+        channel: props.channel,
+        delivered_on: props.today,
+        reference: '',
+    });
+    handover.clearErrors();
+    dialog.value = 'handover';
 }
 
 /** The first message of a list field or of one of its entries. */
@@ -873,8 +903,15 @@ function finishEdit(): void {
                         ></Button
                     >
                     <Button
-                        v-if="can.finalize"
+                        v-if="can.finalize && channel !== 'email'"
                         variant="secondary"
+                        data-test="hand-over"
+                        @click="openHandover"
+                        >{{ $t(`invoices:handover.${channel}`) }}</Button
+                    >
+                    <Button
+                        v-if="can.finalize"
+                        :variant="channel === 'email' ? 'secondary' : 'ghost'"
                         data-test="send"
                         @click="openSend"
                         >{{ $t('invoices:send.title') }}</Button
@@ -1159,10 +1196,28 @@ function finishEdit(): void {
         </div>
         <p v-for="n in invoice.notices" :key="n" class="text-sm">{{ n }}</p>
 
-        <section v-if="deliveries.length" class="space-y-2">
+        <section
+            v-if="handovers.length"
+            class="space-y-2"
+            data-test="handovers"
+        >
+            <h2 class="font-medium">{{ $t('invoices:handover.history') }}</h2>
+            <ul class="text-sm">
+                <li v-for="d in handovers" :key="d.id">
+                    {{
+                        $t(`invoices:handover.done_${d.kind}`, {
+                            date: d.on ? formatDay(d.on) : '',
+                        })
+                    }}
+                    <bdi v-if="d.reference">{{ d.reference }}</bdi>
+                </li>
+            </ul>
+        </section>
+
+        <section v-if="mails.length" class="space-y-2">
             <h2 class="font-medium">{{ $t('invoices:send.history') }}</h2>
             <ul class="text-sm">
-                <li v-for="d in deliveries" :key="d.id">
+                <li v-for="d in mails" :key="d.id">
                     <bdi
                         >{{
                             `${d.recipient} (${$t(`invoices:send.status_${d.status}`)})`
@@ -1659,6 +1714,36 @@ function finishEdit(): void {
             required
         />
     </FormDialog>
+    <FormDialog
+        v-model:open="handingOver"
+        :title="$t(`invoices:handover.${channel}`)"
+        :description="$t(`invoices:handover.help_${channel}`)"
+        :save="$t('invoices:handover.save')"
+        :processing="handover.processing"
+        @submit="
+            handover.post(
+                InvoiceController.handOver.url(props.invoice.id),
+                close,
+            )
+        "
+    >
+        <TextField
+            v-model="handover.delivered_on"
+            name="delivered_on"
+            :label="$t('invoices:handover.day')"
+            :errors="handoverErrors"
+            type="date"
+            required
+        />
+        <TextField
+            v-model="handover.reference"
+            name="reference"
+            :label="$t(`invoices:handover.reference_${channel}`)"
+            :errors="handoverErrors"
+            :maxlength="120"
+        />
+    </FormDialog>
+
     <FormDialog
         v-model:open="sending"
         :title="$t('invoices:send.title')"

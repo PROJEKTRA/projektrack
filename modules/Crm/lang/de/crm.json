@@ -209,5 +209,9 @@
     "vat_check.days": "Gültig vom {from} bis {to}",
     "vat_check.outcome.differs": "Die USt-IdNr. ist gültig, das Register führt sie aber unter einem anderen Namen. Klären Sie Name und Anschrift mit dem Kunden vor der nächsten Rechnung ohne Steuer.",
     "vat_check.outcome.limited": "Die USt-IdNr. ist heute nicht gültig. Die Antwort nennt die Tage, an denen sie gültig ist: Vergleichen Sie sie mit dem Tag der Leistung.",
-    "vat_check.outcome.special": "Die USt-IdNr. ist gültig, für Name und Anschrift gilt aber eine Besonderheit. Das Bundeszentralamt für Steuern bittet, sich dazu an das Amt zu wenden."
+    "vat_check.outcome.special": "Die USt-IdNr. ist gültig, für Name und Anschrift gilt aber eine Besonderheit. Das Bundeszentralamt für Steuern bittet, sich dazu an das Amt zu wenden.",
+    "field.delivery_channel": "Weg der Rechnungen",
+    "channel.email": "Per E-Mail",
+    "channel.portal": "Im Portal des Kunden",
+    "channel.paper": "Auf Papier"
 }

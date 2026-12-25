@@ -687,12 +687,17 @@ Scenario: Register
   Then they can sign in with it without password and code
 
 Scenario: Second factor
-  Given a role that asks for a second factor
-  Then a passkey that checks the person on the device fulfils it
+  Given a role that asks for a second factor and a person who has set it up
+  When they sign in or confirm who they are with a passkey that checks the person on the device
+  Then no code is asked for
 
 Scenario: Manage
-  Then a person can list, rename and remove their passkeys, each with the day it was last used
-  And the last way to sign in cannot be removed
+  Then a person can list, rename and remove their passkeys, each with its address and the day it was last used
+  And the password stays, so nobody removes their last way to sign in
+
+Scenario: A lost phone
+  When an administrator resets the second factor of a person
+  Then their passkeys are gone as well
 
 Scenario: Abuse
   When an answer is used twice, comes from another address of the program or belongs to another company
@@ -706,6 +711,10 @@ Scenario: Audit
 ```
 
 An independent security review is needed (sign-in, highest level).
+
+Decided: who needs a second factor still sets up the app with codes once. Its recovery codes are the way back when the device with the passkey is lost; without them everybody who knows the password could set up a new device.
+
+A passkey belongs to the address it was made at. A company that uses its program at another address registers new ones there.
 
 Not in this story: forcing passkeys for everybody (to be added to the backlog), sign-in by a company directory (0.28).
 

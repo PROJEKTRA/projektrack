@@ -770,5 +770,17 @@
     "warning.vat_id_unchecked": "Le numéro de TVA du client n’a pas été vérifié dans le registre public au cours des 30 derniers jours.",
     "errors.vat_status_beginning": "Ce statut de TVA compte depuis le début. S’il commence plus tard, enregistrez d’abord le statut d’avant, puis celui-ci avec son premier jour.",
     "client_tax.vat_id_missing": "Le numéro de TVA manque : sans lui, aucune facture électronique ne peut être envoyée à ce client.",
-    "warning.vat_id_differs": "Le numéro de TVA du client est valide, mais le registre public le connaît sous un autre nom. Comparez le nom et l’adresse avant d’émettre sans taxe."
+    "warning.vat_id_differs": "Le numéro de TVA du client est valide, mais le registre public le connaît sous un autre nom. Comparez le nom et l’adresse avant d’émettre sans taxe.",
+    "handover.portal": "Marquer comme déposée sur le portail",
+    "handover.paper": "Marquer comme envoyée sur papier",
+    "handover.help_portal": "Ce client reçoit ses factures dans son propre portail. Téléchargez le fichier, déposez-le là-bas et notez ici le jour. Rien n’est envoyé.",
+    "handover.help_paper": "Ce client reçoit ses factures sur papier. Imprimez le PDF, postez-le et notez ici le jour.",
+    "handover.save": "Noter",
+    "handover.day": "Jour",
+    "handover.reference_portal": "Numéro ou reçu du portail",
+    "handover.reference_paper": "Numéro de la lettre recommandée",
+    "handover.history": "Remise",
+    "handover.done_portal": "Sur le portail du client le {date}",
+    "handover.done_paper": "Sur papier le {date}",
+    "handover.saved": "La remise est notée."
 }

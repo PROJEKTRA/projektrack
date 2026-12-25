@@ -15,6 +15,7 @@ use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
 use App\Auth\FailedConfirmationResponse;
 use App\Auth\Oidc\IdentityProvider;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\SignedOutResponse;
 use App\Auth\StartTwoFactorChallenge;
 use App\Auth\TwoFactor\DisableTwoFactorAuthentication;
@@ -84,8 +85,9 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(PasswordConfirmedResponse::class, ConfirmedResponse::class);
         $this->app->bind(RequirePassword::class, RequireRecentConfirmation::class);
 
-        // Passkeys are not built yet: no route of the package, whatever Fortify does.
+        // Passkeys have routes and rules of their own (S-1802): none of the package.
         Passkeys::ignoreRoutes();
+        Passkeys::usePasskeyModel(UserPasskey::class);
     }
 
     /**
