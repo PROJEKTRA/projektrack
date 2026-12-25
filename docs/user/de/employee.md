@@ -124,7 +124,7 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 
 1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
 2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
-3. Schreiben Sie einen Kommentar. Tippen Sie **@** und wählen Sie einen Namen, um ein Projektmitglied zu benachrichtigen. Dateien hängen Sie unter **Dateien** an.
+3. Schreiben Sie einen Kommentar. Tippen Sie **@** und wählen Sie einen Namen, um ein Projektmitglied zu benachrichtigen. Dateien hängen Sie unter **Dateien** an. Hat eine Regel den Kommentar geschrieben, steht das neben Name und Zeit, zum Beispiel: durch die Regel „Nachfassen“.
 4. **Timer starten** misst Ihre Zeit an der Aufgabe, auf ihrer Seite oder im Bereich an der Seite. **Stoppen und buchen** trägt sie an der Aufgabe und in Ihrem Stundenzettel ein. Es läuft nur ein Timer: Starten Sie ihn an einer anderen Aufgabe, wird die bisherige Zeit zuerst gebucht. Vergessen zu stoppen? Geben Sie im **Stundenzettel** ein, wann Sie aufgehört haben.
 
 Ein Klick auf einen Vorgang in der Liste oder im Board öffnet ihn seitlich in einem Bereich, sodass die Liste im Blick bleibt. Der Bereich zeigt Status, Kommentare und **Ganze Aufgabe öffnen**. Unter **Status ändern zu:** stehen die nächsten Schritte; weitere Schritte stehen auf der Seite des Vorgangs. **Zuständig**, **Priorität** und **Fällig am** ändern Sie direkt dort. Wo jemand ausgewählt wird, sehen Sie, wer heute abwesend ist und bis wann, aber nie warum.
@@ -135,7 +135,7 @@ Ein Vorgang kann eine **Checkliste** haben: Punkt hinzufügen und abhaken, wenn 
 
 Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.
 
-Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
+Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist. Dann verschwindet auch der Name des Vorgangs aus dem Text im Stundenzettel, außer dort steht noch andere Zeit desselben Vorgangs. Was Sie selbst geschrieben haben, bleibt.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

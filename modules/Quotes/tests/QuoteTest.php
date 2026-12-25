@@ -22,6 +22,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -1514,8 +1516,9 @@ it('mails a quote to an allowed domain as before (BL-061)', function () {
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
 
+    // The link itself says whom it is for, so a link of a mail tried twice is judged as well (BL-156).
     expect(QuoteDelivery::query()->sole()->status)->toBe('sent')
-        ->and(SharedLink::query()->count())->toBe(1)
+        ->and(SharedLink::query()->sole()->recipient)->toBe(QuoteDelivery::query()->sole()->recipient)
         ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
 });
 
@@ -2485,4 +2488,127 @@ it('offers no language for documents that nobody has read, also where the operat
     $this->tenant->update(['default_locale' => 'fr-FR']);
     $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
     expect(prospectOf(Quote::query()->sole())->document_locale)->toBe('bs');
+});
+
+it('gives and removes the data of an outside person by address (S-1783, BL-176)', function () {
+    Notification::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'phone' => '+387 33 000 000', 'invoice_recipient' => false]);
+    $quotes = [];
+    foreach (['open', 'declined', 'accepted'] as $state) {
+        $quote = $quotes[$state] = quoteDraft(null, ['title' => $state]);
+        $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Nora@Customer.test'], 'message' => "About {$state}"])->assertSessionHasNoErrors();
+        app(TenantContext::class)->set($this->tenant);
+        if ($state !== 'open') {
+            $link = QuoteDelivery::query()->latest('id')->firstOrFail()->shared_link_id;
+            quoteDecision($quote, ['decision' => $state === 'declined' ? 'decline' : 'accept', 'name' => 'Nora Neu', 'note' => 'As agreed'])->assertSessionHasNoErrors();
+            DB::table('quote_versions')->where('quote_id', $quote->id)->update(['decided_link_id' => $link]);
+        }
+    }
+    $this->post("/quotes/{$quotes['open']->id}/link", ['recipient' => 'nora@customer.test'])->assertSessionHasNoErrors();
+    $other = QuoteDelivery::query()->create([...QuoteDelivery::query()->firstOrFail()->only(['quote_version_id', 'status', 'sent_by']), 'recipient' => 'other@customer.test', 'kind' => 'cc']);
+    $foreign = Tenant::factory()->create();
+    app(TenantContext::class)->run($foreign, fn () => expect(app(ContactData::class)->found('nora@customer.test'))->toBe([]));
+
+    $this->actingAs(quoteUser('controller'))->get('/admin/outside-people')->assertForbidden();
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $this->get('/admin/outside-people')->assertOk();
+    $this->postJson('/admin/outside-people/find', ['email' => 'nobody'])->assertUnprocessable();
+    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(10);
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'contact');
+    file_put_contents($path, (string) $this->post('/admin/outside-people/data', ['email' => 'nora@customer.test'])->assertOk()->getContent());
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $contacts = json_decode((string) $zip->getFromName('contacts.json'), true);
+    ['sent' => $sent, 'answers' => $answers] = json_decode((string) $zip->getFromName('quotes.json'), true);
+    $zip->close();
+    unlink($path);
+    expect($contacts['contacts'][0])->toMatchArray(['last_name' => 'Neu', 'phone' => '+387 33 000 000'])
+        ->and(array_column($sent, 'message'))->toBe(['About open', 'About declined', 'About accepted'])
+        ->and(array_column($answers, 'answer'))->toBe(['declined', 'accepted'])->and($answers[0])->toMatchArray(['name' => 'Nora Neu', 'note' => 'As agreed']);
+
+    $this->post('/admin/outside-people/remove', ['email' => 'nora@customer.test'])->assertSessionHasNoErrors()->assertRedirect('/admin/outside-people');
+    // Open and accepted quotes stay as proof with their links, everything else is gone; nobody else is touched.
+    expect(app(ContactData::class)->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 3], ['label' => 'Shared links', 'count' => 3]])
+        ->and(Contact::query()->where('last_name', 'Neu')->count())->toBe(0)->and(SharedLink::query()->whereNotNull('recipient')->count())->toBe(3)
+        ->and(SharedLink::query()->whereNull('recipient')->sole()->revoked_at)->not->toBeNull()
+        ->and($other->fresh())->not->toBeNull()
+        ->and($quotes['declined']->latest()->fresh()->decided_name)->toBeNull()->and($quotes['accepted']->latest()->fresh()->decided_name)->toBe('Nora Neu');
+    $audit = AuditEntry::query()->whereIn('action', ['privacy.contact_exported', 'privacy.contact_removed'])->get();
+    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 4, 'stays' => 6, 'areas' => ['contacts' => 1, 'quotes' => 2, 'links' => 1]])
+        ->and(AuditEntry::query()->where('action', 'crm.contacts.erased')->sole()->contextData())->toEqual(['companies' => [$this->company->number]]);
+});
+
+it('keeps a quote that led to something whole, and finds answers through a copied link (S-1783, review)', function () {
+    Notification::fake();
+    $quote = quoteDraft(null, ['title' => 'Two versions']);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['other@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => 'nora@customer.test'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $link = SharedLink::query()->where('recipient', 'nora@customer.test')->sole();
+    quoteDecision($quote, ['decision' => 'decline', 'name' => 'Nora Neu', 'note' => '10 % less and we sign'])->assertSessionHasNoErrors();
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['decided_link_id' => $link->id]);
+    $old = $quote->latest();
+    $new = QuoteVersion::query()->create([...$old->replicate()->only($old->getFillable()), 'version' => 2, 'status' => 'accepted', 'decided_link_id' => null]);
+    app()->setLocale('en');
+    $data = app(ContactData::class);
+    expect($data->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 1], ['label' => 'Shared links', 'count' => 1]]);
+    // A version that was declined on the way to a contract is part of its story.
+    $data->forget('nora@customer.test', $this->admin);
+    expect($old->fresh()->decision_note)->toBe('10 % less and we sign')->and($link->fresh()->recipient)->toBe('nora@customer.test')->and($link->fresh()->revoked_at)->toBeNull();
+    // Without the second version it led to nothing.
+    DB::table('quote_versions')->where('id', $new->id)->update(['status' => 'declined']);
+    $data->forget('nora@customer.test', $this->admin);
+    expect($old->fresh()->decision_note)->toBeNull()->and($old->fresh()->decided_name)->toBeNull()->and($link->fresh()->recipient)->toBeNull()->and($link->fresh()->revoked_at)->not->toBeNull()
+        ->and($data->found('nora@customer.test'))->toBe([]);
+});
+
+it('keeps an unanswered quote for some time after its last day, as an acceptance may still be entered (S-1783, review)', function () {
+    Notification::fake();
+    $quote = quoteDraft(null, ['title' => 'Late']);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['nora@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $data = app(ContactData::class);
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => now()->subDays(80)->toDateString()]);
+    $data->forget('nora@customer.test', $this->admin);
+    expect(QuoteDelivery::query()->count())->toBe(1);
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => now()->subDays(100)->toDateString()]);
+    $data->forget('nora@customer.test', $this->admin);
+    expect(QuoteDelivery::query()->count())->toBe(0);
+});
+
+it('takes only exactly the address, also where the database takes a letter with a mark for one without (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Anna', 'last_name' => 'Right', 'email_normalized' => 'anna@example.test', 'invoice_recipient' => false]);
+    $data = app(ContactData::class);
+    expect($data->found('anna@exämple.test'))->toBe([]);
+    $data->forget('anna@exämple.test', $this->admin);
+    expect(Contact::query()->where('last_name', 'Right')->count())->toBe(1)->and($data->found('ANNA@example.test'))->toHaveCount(1);
+});
+
+it('says before a removal who gets no invoices any more and who has an account (S-1783, review)', function () {
+    Contact::query()->where('company_id', $this->company->id)->delete();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => true]);
+    app()->setLocale('en');
+    $warnings = fn (): array => app(ContactData::class)->warnings('nora@customer.test');
+    expect($warnings())->toHaveCount(1)->and($warnings()[0])->toContain('Nobody else gets the invoices of: '.$this->company->name);
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Second', 'last_name' => 'Person', 'email_normalized' => 'second@customer.test', 'invoice_recipient' => true]);
+    expect($warnings())->toBe([]);
+    User::factory()->create(['email' => 'nora@customer.test']);
+    expect($warnings())->toHaveCount(1)->and($warnings()[0])->toContain('with an account uses this address');
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
+        ->postJson('/admin/outside-people/find', ['email' => 'nora@customer.test'])->assertOk()->assertJsonCount(1, 'warnings');
+});
+
+it('warns when the person is a client themselves, and does the same over the API (S-1783, review)', function () {
+    $private = Company::query()->create(['number' => 'C-00099', 'name' => 'Nora Neu', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    DB::table('company_tax_profiles')->where('company_id', $this->company->id)->update(['tax_status' => 'private']);
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    app()->setLocale('en');
+    expect(implode(' ', app(ContactData::class)->warnings('nora@customer.test')))->toContain('private');
+    Sanctum::actingAs($this->admin, ['crm:write']);
+    $this->postJson('/api/v1/outside-people/data', ['email' => 'nora@customer.test'])->assertForbidden();
+    Sanctum::actingAs($this->admin, ['core:privacy']);
+    $this->postJson('/api/v1/outside-people/data', ['email' => 'nora@customer.test'])->assertOk();
+    $this->postJson('/api/v1/outside-people/remove', ['email' => 'nora@customer.test'])->assertSuccessful();
+    expect(Contact::query()->where('email_normalized', 'nora@customer.test')->count())->toBe(0)->and($private->exists)->toBeTrue();
 });

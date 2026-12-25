@@ -1454,5 +1454,19 @@
     "doctor.sign_up_full.title": "Il reste de la place pour d’autres entreprises aujourd’hui",
     "doctor.sign_up_host.title": "Le domaine d’inscription n’est pas l’adresse d’un espace de travail",
     "doctor.sign_up_full.fix": "La limite d’inscriptions du jour est atteinte et les entreprises suivantes sont refusées jusqu’à demain. Si elles sont réelles, augmentez SIGNUP_PER_DAY dans .env.",
-    "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env."
+    "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env.",
+    "notifications.types.address_lost": "L’adresse de l’espace de travail mène ailleurs",
+    "addresses.lost_notice": "{host} ne pointe plus vers ce serveur. Les liens dans les e-mails peuvent mener chez quelqu’un d’autre. Si le domaine n’est plus à vous, supprimez l’adresse. Si un service de protection est placé devant, il n’y a rien à faire.",
+    "privacy.contact.title": "Données d’une personne externe",
+    "privacy.contact.text": "Pour les contacts de clients et les autres personnes sans compte qui demandent ce que vous conservez sur elles ou en veulent la suppression. L’adresse e-mail indique de qui il s’agit.",
+    "privacy.contact.email": "Adresse e-mail de la personne",
+    "privacy.contact.find": "Rechercher",
+    "privacy.contact.none": "Rien n’est conservé sous cette adresse.",
+    "privacy.contact.found": "Conservé sous cette adresse",
+    "privacy.contact.links": "Liens partagés",
+    "privacy.contact.goes": "Supprimé : le contact chez les clients, et l’adresse des liens, rapports d’avancement et devis restés sans suite.",
+    "privacy.contact.stays": "Conservé comme preuve : à qui sont allés les factures, les relances et les devis ouverts ou acceptés, avec leurs liens, à qui une validation a été demandée et ce qui a été signé. Le nom peut aussi figurer sur des documents, dans des textes et dans des sauvegardes.",
+    "privacy.contact.remove": "Supprimer définitivement",
+    "privacy.contact.done": "Tout ce qui ne doit pas rester a été supprimé.",
+    "privacy.contact.account": "Une personne ayant un compte utilise cette adresse. Le compte n’est pas touché ici : vous la trouverez sous Utilisateurs."
 }

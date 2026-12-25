@@ -8,6 +8,7 @@
 namespace Modules\Licensing\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $light_price
  * @property string $currency
  * @property int $net_minor
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['license_plan_id', 'license_order_id', 'secret_hash', 'full_seats', 'light_seats', 'instance_id', 'domain', 'customer_name', 'email', 'locale', 'full_price', 'light_price', 'currency', 'net_minor'])]
 class LicenseCheckout extends Model

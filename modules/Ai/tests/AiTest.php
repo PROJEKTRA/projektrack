@@ -12,8 +12,14 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use GuzzleHttp\Psr7\Response as PsrResponse;
+use GuzzleHttp\TransferStats;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,10 +27,12 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\AiSetting;
+use Modules\Ai\Domain\ModelClient;
 use Modules\Ai\Domain\ModelFailed;
 use Modules\Ai\Domain\Provider;
 use Modules\Ai\Domain\Redactor;
 use Modules\Ai\Domain\UseCaseSetting;
+use Modules\Crm\Domain\Company;
 
 /*
  * PRD-AI-01 to PRD-AI-06, PRD-AI-09, PRD-AI-15: nothing goes out before an
@@ -357,4 +365,46 @@ it('counts the most a call can cost while it runs, so that many at once do not p
     expect(AiRequest::query()->sole()->cost_micro)->toBeLessThan(5 * 1_000_000);
     $ask();
     expect(AiRequest::query()->count())->toBe(2);
+});
+
+it('keeps an answer of a provider up to a length, and ends the call beyond it (S-1779, AUT-7)', function () {
+    $body = ModelClient::body();
+    expect($body->write(str_repeat('a', 1048576)))->toBe(1048576)->and($body->write('b'))->toBe(0);
+    $body->rewind();
+    expect(strlen($body->getContents()))->toBe(1048576);
+});
+
+it('hides the names of customers in every use (S-1780, AIG-2)', function () {
+    aiOn();
+    app(TenantModules::class)->enable('crm');
+    app()->forgetScopedInstances();
+    Company::query()->create(['number' => 'C-00001', 'name' => 'Primjer Gradnja', 'kind' => 'customer', 'status' => 'inactive', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Call with [NAME_1].'))]);
+    $this->actingAs($this->worker)->postJson('/timesheets/improve', ['text' => 'call with primjer gradnja'])->assertOk()->assertJsonPath('text', 'Call with primjer gradnja.');
+    Http::assertSent(fn ($request): bool => ! str_contains(mb_strtolower($request->body()), 'primjer gradnja'));
+});
+
+it('counts the most a call can cost when the provider took it and never answered (S-1780, AIG-3)', function (int $sent, bool $counted) {
+    aiOn();
+    Http::fake(function ($request, array $options) use ($sent): never {
+        $options['on_stats'](new TransferStats($request->toPsrRequest(), null, 1.0, 28, ['size_upload' => $sent]));
+
+        throw new ConnectionException('x');
+    });
+    $this->actingAs($this->worker)->postJson('/timesheets/improve', ['text' => 'vpn'])->assertUnprocessable();
+    $logged = AiRequest::query()->sole();
+    expect($logged->status)->toBe('failed')->and($logged->cost_micro > ModelClient::MAX_TOKENS * 800)->toBe($counted)->and($logged->cost_micro === 0)->toBe(! $counted);
+})->with(['taken' => [400, true], 'never reached' => [0, false]]);
+
+it('asks for a fresh confirmation before settings and uses of AI change (S-1780, AIG-5)', function () {
+    foreach (['ai.update', 'ai.uses.update'] as $name) {
+        expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain('sensitive:ai');
+    }
+});
+
+it('ends a call as failed when an answer with an error breaks off (S-1780, review)', function () {
+    aiOn();
+    Http::fake(fn (): never => throw new RequestException(new Response(new PsrResponse(500, [], 'half of what was sent'))));
+    $this->actingAs($this->worker)->postJson('/timesheets/improve', ['text' => 'vpn'])->assertUnprocessable();
+    expect(AiRequest::query()->sole()->status)->toBe('failed')->and(DB::table('audit_log')->where('action', 'ai.asked')->count())->toBe(1);
 });

@@ -125,6 +125,11 @@ Na običnom hostingu još nema automatskog ažuriranja.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.
 
+### Prije ažuriranja na 0.24
+
+- **Izbrisani zadaci i komentari trajno se uklanjaju.** Od 0.24 uklanjaju se 90 dana nakon brisanja. Prvo pokretanje, u noći nakon ažuriranja, uklanja sve što je izbrisano prije više od 90 dana, ma koliko staro bilo. To se ne može poništiti. Treba li nekome još izbrisani zadatak ili komentar? Sačuvajte backup napravljen prije ažuriranja; samo tamo još postoji. Zadaci s knjiženim vremenom zadržavaju broj i naslov, ali gube opis, komentare i datoteke.
+- **Novo pravo određuje ko smije dopustiti pravilima da šalju prema van.** Zove se `automation_pro.send` i važi za korake "Pošalji e-poštu" i "Pošalji drugom sistemu" Napredne automatizacije. Ažuriranje ga jednom daje svakoj ulozi koja smije upravljati pravilima, da sve radi kao i do sada. Po zadanom su to administratori i voditelji projekata: provjerite da te uloge imaju samo osobe koje smiju pisati prema van u ime firme. Uloga kojoj se kasnije oduzme ne dobija ga ponovo.
+
 ## Noćna provjera faktura
 
 Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i knjižnih odobrenja, računajući od prvog broja svake serije i godine, te brojeve iznad posljednjeg izvučenog. Nalazi i izdane dokumente čiji sadržaj više ne odgovara hashu, čiji se broj ili iznosi razlikuju od zapečaćenog sadržaja, te dokumente koje revizijski zapis navodi, a nedostaju ili nose drugi hash. Rezultat se čuva u bazi (tabela `check_results`), pa ga čišćenje keša ne gubi, i prikazuje se u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog. Ako provjera nije radila više od jednog dana, doktor i to prikazuje kao kritično: provjerite radi li scheduler (cron).
@@ -143,6 +148,8 @@ Na običnom hostingu dodajte domenu u panelu svog provajdera kao dodatnu domenu 
 
 Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `php artisan projektrack:tenant:release-address projects.example.com`.
 
+Svakog ponedjeljka `php artisan projektrack:addresses:look` provjerava kuda vode vlastite adrese. Ako neka dva puta zaredom vodi drugdje, administratori te organizacije dobijaju obavijest, jednom. Ništa se ne uklanja samo. Zaštitna usluga ispred adrese izgleda isto i ne traži nikakvu radnju.
+
 ## Firme se registruju same (opcionalno)
 
 Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
@@ -160,6 +167,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
+Dok ima ograničen broj osoba, takav radni prostor ima mjesta za 1 GB datoteka. Za drugu veličinu postavite `UPLOAD_QUOTA_FREE_MB` u `.env`, u MB (zadano 1024). Svaki drugi radni prostor ima mjesta za 10 GB (`UPLOAD_QUOTA_TENANT_MB`, zadano 10240); više od toga ne dobija ni onaj manji.
 
 Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
 
@@ -186,3 +195,12 @@ Cron svake minute pokreće `schedule:run`, a scheduler ove dvije naredbe pokreć
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Prazni napomene poslanih izvještaja o stanju poslije 90 dana i zamjenjuje adrese na koje su poslani poslije 365 dana. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Pet dana prije nego što poslana ponuda istekne bez odluke obavještava osobu koja ju je kreirala i onu koja ju je poslala, jednom po verziji. Ponovno pokretanje ne šalje ništa dvaput. |
+
+## Planirane naredbe nove u 0.24
+
+Scheduler pokreće i ove dvije; svaka se može pokrenuti i ručno.
+
+| Naredba | Vrijeme | Šta radi |
+|---|---|---|
+| `php artisan projektrack:work:prune` | svaki dan, 04:20 | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana, s njihovim datotekama. Zadaci s knjiženim vremenom zadržavaju broj i naslov. Radi i gdje je modul Zadaci isključen. |
+| `php artisan projektrack:addresses:look` | ponedjeljkom, 05:10 | Provjerava vode li vlastite adrese još na ovaj server i obavještava administratore kada neka dva puta zaredom vodi drugdje. |

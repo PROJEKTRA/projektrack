@@ -107,6 +107,8 @@ Hinter einem gemeinsamen Edge-Proxy führen Sie beide Schritte für die Instanz 
 
 Hat die Domain einer Adresse den Besitzer gewechselt, kann der neue Besitzer sie nicht eintragen. Geben Sie sie mit `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com` frei.
 
+Jeden Montag prüft der `scheduler`, wohin die eigenen Adressen führen. Führt eine zweimal hintereinander woandershin, bekommen die Administratoren dieser Organisation einmal eine Nachricht. Von selbst wird nichts entfernt. Ein Schutzdienst vor der Adresse sieht genauso aus; dann ist nichts zu tun.
+
 ## Firmen registrieren sich selbst (optional)
 
 Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
@@ -123,7 +125,7 @@ Ein so geöffneter Arbeitsbereich hat Platz für drei aktive Personen (`SIGNUP_P
 docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
-`all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+`all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz. Solange ein solcher Arbeitsbereich eine Grenze für Personen hat, ist darin Platz für 1 GB Dateien; ohne Grenze sind es 10 GB.
 
 Er schreibt an höchstens 50 Adressen am Tag, im Namen Ihrer Installation, damit kein Fremder über Ihren Mailserver Spam versendet. Am Tag öffnen höchstens 20 Arbeitsbereiche (`SIGNUP_PER_DAY`); die Systemprüfung meldet, wenn die Grenze erreicht ist.
 
@@ -189,6 +191,11 @@ Scheitert ein Schritt, stellt der Befehl den Snapshot wieder her, startet die vo
 
 Ist die neue Version in Ordnung, aber ein Dienst startet danach nicht, gibt es kein Rollback mehr, weil Benutzer bereits Daten geschrieben haben können; der Befehl sagt das.
 
+### Bevor Sie auf 0.24 aktualisieren
+
+- **Gelöschte Vorgänge und Kommentare gehen endgültig.** Ab 0.24 werden sie 90 Tage nach dem Löschen entfernt. Der erste Lauf, in der Nacht nach der Aktualisierung, entfernt alles, was vor mehr als 90 Tagen gelöscht wurde, egal wie alt es ist. Das lässt sich nicht rückgängig machen. Braucht noch jemand einen gelöschten Vorgang oder Kommentar? Kopieren Sie eine Sicherung von vor der Aktualisierung vom Host, denn ältere Ordner werden nach 14 Tagen entfernt; nur dort gibt es ihn noch. Vorgänge mit gebuchter Zeit behalten Nummer und Titel, verlieren aber Beschreibung, Kommentare und Dateien.
+- **Ein neues Recht bestimmt, wer Regeln nach außen senden lassen darf.** Es heißt `automation_pro.send` und gilt für die Schritte "E-Mail senden" und "An ein anderes System senden" der Erweiterten Automatisierung. Die Aktualisierung gibt es einmal jeder Rolle, die Regeln verwalten darf, damit alles weiterläuft. Standardmäßig sind das Administratoren und Projektleitungen: Prüfen Sie, dass nur Personen diese Rollen haben, die für die Firma nach außen schreiben dürfen. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
 ### Wenn eine Aktualisierung unterbrochen wurde
 
 Exit-Code 2 bedeutet, dass auch das Rollback gescheitert ist: Der Proxy bleibt gestoppt, und der Snapshot bleibt erhalten. Ein Stromausfall hinterlässt die Datei `.update-state` mit dem vorherigen Image. Der Befehl lehnt weitere Aktualisierungen ab, bis das behoben ist:
@@ -237,3 +244,5 @@ Befehle der Anwendung laufen im Container `app`: `docker compose exec app php ar
 | `projektrack:files:orphans` | Listet hochgeladene Dateien auf, die kein Datensatz kennt; mit `--delete` entfernt er sie. Von Hand ausführen. |
 | `projektrack:status-reports:prune` | Leert Notizen und ersetzt Adressen versandter Statusberichte nach 90 und 365 Tagen. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:work:prune` | Entfernt Vorgänge und Kommentare endgültig, die vor mehr als 90 Tagen gelöscht wurden. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:addresses:look` | Benachrichtigt Administratoren, wenn eine eigene Adresse zweimal hintereinander woandershin führt. Der `scheduler` führt ihn montags aus. |

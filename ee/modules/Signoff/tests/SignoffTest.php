@@ -16,6 +16,7 @@ use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
@@ -33,6 +34,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Signoff\Domain\AnswerNotice;
+use Modules\Signoff\Domain\ContactSignoffs;
 use Modules\Signoff\Domain\PersonalSignoffs;
 use Modules\Signoff\Domain\RequestMail;
 use Modules\Signoff\Domain\SendRequest;
@@ -185,6 +187,18 @@ it('mails a link only to contacts of the customer', function () {
     Notification::assertSentOnDemand(RequestMail::class, fn (RequestMail $mail, array $channels, object $to): bool => preg_match('~/s/shl_[A-Za-z0-9_-]{43}$~', (string) $mail->toMail($to)->actionUrl) === 1);
     expect(SignoffDelivery::query()->sole()->status)->toBe('sent')
         ->and(AuditEntry::query()->get()->toJson())->not->toContain('bea@customer.test');
+    // What was said through the link belongs to the data of that person (S-1783).
+    $url = null;
+    Notification::assertSentOnDemand(RequestMail::class, function (RequestMail $mail, array $channels, object $to) use (&$url): bool {
+        $url = (string) parse_url((string) $mail->toMail($to)->actionUrl, PHP_URL_PATH);
+
+        return true;
+    });
+    auth()->logout();
+    $this->post("{$url}/approve", ['name' => 'Bea Buyer'])->assertSessionHasNoErrors();
+    $data = app(ContactSignoffs::class)->export('bea@customer.test');
+    expect($data['requests'])->toHaveCount(1)->and($data['answers'][0])->toMatchArray(['what' => 'approved', 'name' => 'Bea Buyer'])
+        ->and(json_encode(app(PersonalSignoffs::class)->export($this->controller)))->not->toContain('Bea Buyer');
 });
 
 it('ends every link when the request is withdrawn, and can ask again', function () {
@@ -343,4 +357,34 @@ it('copies no sign-off link without a named address of an allowed domain while t
     $this->post("/signoffs/{$this->report->id}/link", ['recipient' => 'bea@customer.test'])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     expect(SharedLink::query()->sole()->recipient)->toBe('bea@customer.test');
+});
+
+it('keeps who was asked and signed, and forgets a request that was withdrawn unanswered (S-1783, review)', function () {
+    Notification::fake();
+    $data = app(ContactData::class);
+    $send = function (): void {
+        $this->actingAs($this->controller)->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
+        app(TenantContext::class)->set($this->tenant);
+    };
+    $send();
+    // The mail and its link name the same address; a job that runs again sends nothing (S-1784).
+    $delivery = SignoffDelivery::query()->sole();
+    $link = SharedLink::query()->sole();
+    expect($link->recipient)->toBe('bea@customer.test')->and($delivery->shared_link_id)->toBe($link->id);
+    (new SendRequest($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    expect(SharedLink::query()->count())->toBe(1);
+    Notification::assertCount(1);
+    // Open: the customer can still answer through the link.
+    $data->forget('bea@customer.test', $this->controller);
+    expect(SignoffDelivery::query()->count())->toBe(1)->and($link->fresh()->recipient)->toBe('bea@customer.test')->and($link->fresh()->revoked_at)->toBeNull();
+    // Answered through it: proof, also what was said.
+    $event = SignoffEvent::query()->create([...SignoffEvent::query()->firstOrFail()->replicate()->only((new SignoffEvent)->getFillable()), 'kind' => 'commented', 'user_id' => null, 'shared_link_id' => $link->id, 'name' => 'Bea Buyer', 'comment' => 'Please split it', 'occurred_at' => now()]);
+    $this->actingAs($this->controller)->delete("/signoffs/{$this->report->id}")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $data->forget('bea@customer.test', $this->controller);
+    expect(SignoffDelivery::query()->count())->toBe(1)->and($link->fresh()->recipient)->toBe('bea@customer.test');
+    // Withdrawn before anybody answered: nothing is left of it.
+    DB::table('signoff_events')->where('id', $event->id)->delete();
+    $data->forget('bea@customer.test', $this->controller);
+    expect(SignoffDelivery::query()->count())->toBe(0)->and($link->fresh()->recipient)->toBeNull();
 });

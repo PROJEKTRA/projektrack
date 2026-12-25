@@ -8,6 +8,7 @@ import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
+import ContactDataController from '@/actions/App/Http/Controllers/Admin/ContactDataController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -227,9 +228,20 @@ function submit(): void {
                 :title="$t('core:users.title')"
                 :description="$t('core:users.description')"
             />
-            <Button data-test="invite" @click="show(null)"
-                ><Plus class="size-4" />{{ $t('core:users.invite') }}</Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button v-if="mayData" variant="outline" as-child>
+                    <Link
+                        :href="ContactDataController.show()"
+                        data-test="outside-person"
+                        >{{ $t('core:privacy.contact.title') }}</Link
+                    >
+                </Button>
+                <Button data-test="invite" @click="show(null)"
+                    ><Plus class="size-4" />{{
+                        $t('core:users.invite')
+                    }}</Button
+                >
+            </div>
         </div>
         <div class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

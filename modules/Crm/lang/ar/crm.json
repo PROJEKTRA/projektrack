@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "رقم ضريبة القيمة المضافة",
     "validation.attributes.first_name": "الاسم الأول",
     "validation.attributes.phone": "الهاتف",
-    "validation.attributes.position": "المنصب"
+    "validation.attributes.position": "المنصب",
+    "contacts.only_recipient": "لا أحد غيره يستلم فواتير: {companies}. عيّن شخصًا هناك أولًا، وإلا فلن يمكن إرسال الفواتير والتذكيرات.",
+    "contacts.private_client": "شخص عادي هو نفسه عميل: {companies}. يبقى اسمه وعنوانه البريدي هناك؛ ويمكن محو العميل المحتمل من صفحته."
 }

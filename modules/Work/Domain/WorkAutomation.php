@@ -7,6 +7,7 @@
 
 namespace Modules\Work\Domain;
 
+use App\Authorization\Permissions;
 use App\Automation\AutomationSource;
 use App\Automation\Done;
 use App\Automation\Happened;
@@ -45,6 +46,7 @@ final class WorkAutomation extends AutomationSource
         private readonly IssueReader $reader,
         private readonly IssueTypes $types,
         private readonly Access $access,
+        private readonly Permissions $permissions,
         private readonly PqlSearch $search,
         private readonly Workflows $workflows,
         private readonly ProjectDirectory $projects,
@@ -151,13 +153,15 @@ final class WorkAutomation extends AutomationSource
     public function people(string $itemId, string $role): array
     {
         $issue = Issue::query()->findOrFail($itemId);
-
-        return match ($role) {
+        $people = match ($role) {
             'work.assignee' => $issue->assignee_id === null ? [] : [$issue->assignee_id],
             'work.reporter' => [$issue->reporter_id],
             'work.watchers' => Lists::strings(IssueWatcher::query()->where('issue_id', $itemId)->where('watching', true)->pluck('user_id')),
             default => [],
         };
+
+        // Whoever has left the project since hears nothing of its tasks (AUT-9).
+        return $this->permissions->holders('work.view', $issue->project_id, $people);
     }
 
     public function find(string $query, User $as, ?string $projectId, ?string $itemId, int $limit): array
@@ -187,6 +191,13 @@ final class WorkAutomation extends AutomationSource
     public function link(string $itemId): string
     {
         return "/tasks/{$itemId}";
+    }
+
+    public function wrong(string $action, array $settings): ?array
+    {
+        $day = fn (string $key): ?int => is_string($settings[$key] ?? null) && $settings[$key] !== '' ? (int) $settings[$key] : null;
+
+        return $action === 'work.edit' && $day('start_in') !== null && $day('due_in') !== null && $day('due_in') < $day('start_in') ? ['due_in', (string) __('work:errors.due_before_start')] : null;
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done

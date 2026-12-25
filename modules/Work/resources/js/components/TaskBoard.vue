@@ -8,7 +8,7 @@ import { computed, ref, useId } from 'vue';
 import { toast } from 'vue-sonner';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import MoveMenu from '@/components/MoveMenu.vue';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { useTouchDrag } from '@/lib/touch';
 import { late } from '../board';
@@ -134,8 +134,11 @@ const touch = useTouchDrag({
                         <span
                             class="font-normal text-muted-foreground tabular-nums"
                             >{{
-                                lane.rows.filter((r) => r.category === column)
-                                    .length
+                                formatPlain(
+                                    lane.rows.filter(
+                                        (r) => r.category === column,
+                                    ).length,
+                                )
                             }}</span
                         >
                     </component>

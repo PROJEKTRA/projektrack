@@ -160,5 +160,7 @@
     "privacy.open": "{count, plural, one {# run of a rule that names the person still waits} other {# runs of rules that name the person still wait}}",
     "errors.no_words": "This text is an instruction. Words such as the title of a task cannot be filled in here.",
     "run.company_limit": "Stopped: the rules of the company took more than {limit} runs in a day. The rule stays on.",
-    "notice.company_limit": "The rules of the company ran more than {limit} times in a day. They stand still until there are fewer."
+    "notice.company_limit": "The rules of the company ran more than {limit} times in a day. They stand still until there are fewer.",
+    "run.manage": "Paused: the owner of the rule may no longer manage rules here. Switch it on to take it over.",
+    "run.died": "The server stopped in the middle of a step. It is not known whether that step was done: check before you repeat it."
 }

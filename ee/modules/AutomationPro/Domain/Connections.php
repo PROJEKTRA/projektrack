@@ -9,6 +9,7 @@ namespace Modules\AutomationPro\Domain;
 
 use App\Audit\AuditLog;
 use App\Automation\Happened;
+use App\Integrations\Chat;
 use App\Models\User;
 use App\Support\PublicAddress;
 use Illuminate\Support\Facades\Cache;
@@ -78,7 +79,7 @@ final class Connections
         $refuse = fn (string $why): ValidationException => ValidationException::withMessages(['target' => __("automation_pro:errors.{$why}", ['name' => $connection->name])]);
         $client = $this->addresses->client($url) ?? throw $refuse('address');
         try {
-            $response = $client->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$body}", (string) $connection->secret)])->withBody($body, 'application/json')->post($url);
+            $response = $client->withOptions(['sink' => Chat::body(Chat::LONG_ANSWER)])->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$body}", (string) $connection->secret)])->withBody($body, 'application/json')->post($url);
         } catch (Throwable) {
             // The message of the client can hold the address.
             throw $refuse('unreachable');
@@ -100,7 +101,12 @@ final class Connections
     {
         $connection = Connection::query()->where('direction', 'in')->where('token', hash('sha256', $token))->first();
         // A call without its signature looks like one to nowhere.
-        if ($connection === null || ($connection->secret !== null && ! $this->signed($connection, $body, $signature))) {
+        if ($connection === null) {
+            return false;
+        }
+        if ($connection->secret !== null && ! $this->signed($connection, $body, $signature)) {
+            $this->note($connection, 'refused');
+
             return false;
         }
         abort_unless(RateLimiter::attempt("automation-hook:{$connection->id}", self::CALLS_PER_MINUTE, fn (): bool => true) === true, 429);
@@ -115,9 +121,18 @@ final class Connections
             $values["hook.{$field}"] = trim(mb_substr((string) preg_replace('/[^\P{C}\n\t]/u', '', $text), 0, $limit));
         }
         $connection->update(['used_at' => now()]);
+        $this->note($connection, 'called');
         event(new Happened('automation_pro.webhook', null, null, null, ['hook' => $connection->id], $values));
 
         return true;
+    }
+
+    /** One audit entry for each hour, not for each call: enough to see since when somebody has the address. */
+    private function note(Connection $connection, string $what): void
+    {
+        if (Cache::add("automation-hook-{$what}:{$connection->id}", true, 3600)) {
+            $this->audit->record("automation_pro.hook_{$what}", $connection, ['connection' => $connection->name, 'signed' => $connection->secret !== null]);
+        }
     }
 
     /** The same signature as for what we send. */

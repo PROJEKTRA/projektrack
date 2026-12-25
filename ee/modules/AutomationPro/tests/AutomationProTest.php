@@ -9,11 +9,13 @@ use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Authorization\RoleManager;
 use App\I18n\TenantLanguages;
+use App\Integrations\Webhook;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\AuditEntry;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
@@ -22,6 +24,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
@@ -31,8 +34,10 @@ use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\ApprovalNotice;
+use Modules\AutomationPro\Domain\Approvals;
 use Modules\AutomationPro\Domain\Clock;
 use Modules\AutomationPro\Domain\Connection;
+use Modules\AutomationPro\Domain\Connections;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -41,6 +46,7 @@ use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueLabel;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /*
  * PRD-AUTO-01 to PRD-AUTO-05: schedules, branches, waits, approvals, mails and webhooks.
@@ -601,4 +607,214 @@ it('counts a yes only for the item it was asked about (BL-174, review)', functio
     proWork();
     expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
     Notification::assertSentOnDemandTimes(StepMail::class, 0);
+});
+
+/** An AI that always answers the same. */
+function proAi(string $says): void
+{
+    app()->instance(Gateway::class, new class($says) implements Gateway
+    {
+        public function __construct(private string $says) {}
+
+        public function available(User $user, string $useCase): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
+        {
+            return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', $this->says);
+        }
+
+        public function decided(string $request, bool $accepted, ?string $userId): void {}
+    });
+    app(TenantModules::class)->enable('ai');
+    app()->forgetScopedInstances();
+}
+
+it('sends no answer of AI that somebody refused, and leaves the owner out where others are asked (S-1779, AUT-17, WFL-3)', function () {
+    proAi('Dear customer');
+    Notification::fake();
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']];
+    $ask = fn (array $who, string $subject): array => ['do' => 'automation_pro.approve', 'settings' => ['who' => $who, 'mode' => 'one', 'subject' => $subject, 'days' => '', 'then' => [], 'else' => []]];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{ai.answer}}']];
+    $rule = proRule('work.created', [$ai, $ask(['owner', $this->boss->id], 'One'), $ask([$this->other->id], 'Two'), $mail]);
+    proIssue('A question');
+    proWork();
+    expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->boss->id]);
+    foreach ([[$this->boss, 'One', false], [$this->other, 'Two', true]] as [$who, $subject, $yes]) {
+        auth()->logout();
+        $this->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'comment' => 'x'])->assertSessionHasNoErrors();
+        proWork();
+    }
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
+    $this->flushSession()->actingAs($this->admin)->put("/automation/{$rule->id}/switch", ['enabled' => false]);
+    // Alone the owner can still say yes: a company may have one person.
+    proRule('work.created', [$ai, $ask(['owner'], 'Alone'), $mail]);
+    proIssue('Another');
+    proWork();
+    expect(Approval::query()->where('subject', 'Alone')->sole()->votes()->pluck('user_id')->all())->toBe([$this->admin->id]);
+    // Somebody who left is nobody else to ask.
+    proRule('work.created', [$ai, $ask(['owner', $this->boss->id], 'Left'), $mail]);
+    $this->boss->forceFill(['deactivated_at' => now()])->save();
+    proIssue('Third');
+    proWork();
+    expect(Approval::query()->where('subject', 'Left')->sole()->votes()->pluck('user_id')->all())->toBe([$this->admin->id]);
+});
+
+it('lets rules send only for who holds the right to (S-1779, AUT-12)', function () {
+    Notification::fake();
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => 'x']];
+    $rule = proRule('work.created', [$mail]);
+    $role = Role::query()->where('key', 'admin')->firstOrFail();
+    app(RoleManager::class)->revokePermissions($role, ['automation_pro.send']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin)->post('/automation', ['name' => 'No', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [$mail]])->assertSessionHasErrors('steps.0.do');
+    proIssue('Third');
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
+});
+
+it('keeps addresses and what waits unreadable in the database, and shows the host only (S-1779, AUT-8, AUT-11)', function () {
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->post('/automation/connections', ['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/hook/very-secret'])->assertSessionHasNoErrors();
+    expect(DB::table('automation_connections')->value('url'))->not->toContain('tools.example.com')->and(Connection::query()->sole()->url)->toBe('https://tools.example.com/hook/very-secret');
+    $this->get('/automation/connections')->assertDontSee('very-secret')->assertInertia(fn (AssertableInertia $page) => $page->where('connections.0.url', 'tools.example.com')->etc());
+    proRule('work.created', [['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '1']], ['do' => 'work.comment', 'settings' => ['text' => 'Hidden words']]]);
+    proIssue('Waits');
+    proWork();
+    expect(DB::table('automation_runs')->where('status', 'waiting')->sole()->state)->not->toContain('Hidden words');
+    $this->travel(2)->days();
+    proWork(true);
+    proWork();
+    expect(IssueComment::query()->sole()->body)->toContain('Hidden words');
+});
+
+it('writes down once an hour that a connection was called, and that calls had no right signature (S-1779, AUT-15)', function () {
+    $made = app(Connections::class)->create('Shop', 'in', null, $this->admin, true);
+    $body = '{"title":"x"}';
+    $call = function (string $key) use ($made, $body) {
+        $time = now()->getTimestamp();
+
+        return $this->call('POST', $made['secret'], [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_SIGNATURE' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$body}", $key)], $body);
+    };
+    foreach ([1, 2] as $_) {
+        $call($made['key'])->assertNoContent();
+        $call('wrong')->assertNotFound();
+        $this->travel(1)->seconds();
+    }
+    $kinds = fn (string $event): int => AuditEntry::query()->where('action', $event)->count();
+    expect($kinds('automation_pro.hook_called'))->toBe(1)->and($kinds('automation_pro.hook_refused'))->toBe(1);
+    $this->travel(61)->minutes();
+    $call($made['key'])->assertNoContent();
+    expect($kinds('automation_pro.hook_called'))->toBe(2);
+});
+
+it('knows nothing of the connections and approvals of another company (S-1779, AUT-14)', function () {
+    $connection = app(Connections::class)->create('Tools', 'in', null, $this->admin)['connection'];
+    $approval = app(Approvals::class)->ask('Send?', null, [$this->boss->id], false, CarbonImmutable::now()->addDay(), $this->admin);
+    $foreign = Tenant::factory()->create();
+    app(TenantContext::class)->run($foreign, function (): void {
+        expect(Connection::query()->count())->toBe(0)->and(Approval::query()->count())->toBe(0);
+    });
+    DB::table('automation_connections')->where('id', $connection->id)->update(['tenant_id' => $foreign->id]);
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->delete("/automation/connections/{$connection->id}")->assertNotFound();
+    // The same person id asked from inside the other company finds nothing to decide.
+    app(TenantContext::class)->run($foreign, function () use ($approval): void {
+        expect(fn () => app(Approvals::class)->decide($approval->id, true, null, $this->boss))->toThrow(NotFoundHttpException::class);
+    });
+    expect(DB::table('automation_connections')->count())->toBe(1)->and($approval->refresh()->status)->toBe('open');
+});
+
+it('encrypts what is there already when it is updated (S-1779, AUT-8, AUT-11)', function () {
+    $webhook = Webhook::query()->create(['name' => 'Hook', 'url' => 'https://tools.example.com/a/secret', 'secret' => 'x', 'events' => ['work.created'], 'active' => true, 'failures' => 0]);
+    $connection = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/b/secret', 'secret' => 'x']);
+    $rule = proRule('work.created', [['do' => 'automation_pro.note', 'settings' => ['text' => 'x']]]);
+    $run = Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'waiting', 'log' => [], 'state' => ['owner' => 'Somebody']]);
+    $raw = fn (): array => [DB::table('webhooks')->value('url'), DB::table('automation_connections')->value('url'), DB::table('automation_runs')->value('state')];
+    foreach ([['down', true], ['up', false], ['up', false]] as [$way, $plain]) {
+        foreach (['database/migrations/2026_12_31_090100_encrypt_webhook_addresses', 'ee/modules/AutomationPro/Database/Migrations/2026_12_31_090200_encrypt_connection_addresses', 'modules/Automation/Database/Migrations/2026_12_31_090000_encrypt_state_of_runs'] as $file) {
+            (require base_path("{$file}.php"))->{$way}();
+        }
+        foreach (['/a/secret', '/b/secret', 'Somebody'] as $i => $word) {
+            expect(str_contains((string) $raw()[$i], $word))->toBe($plain);
+        }
+    }
+    expect($webhook->refresh()->url)->toBe('https://tools.example.com/a/secret')->and($connection->refresh()->url)->toBe('https://tools.example.com/b/secret')->and($run->refresh()->state)->toBe(['owner' => 'Somebody']);
+});
+
+it('gives the right to send once to whoever manages rules when it is updated (S-1779, AUT-12)', function () {
+    $migration = require base_path('ee/modules/AutomationPro/Database/Migrations/2026_12_31_090300_grant_automation_send.php');
+    $has = fn (string $table): int => DB::table($table)->where('permission_key', 'automation_pro.send')->count();
+    $before = [$has('role_permissions'), $has('project_role_permissions')];
+    expect($before)->toBe([1, 1]);
+    foreach (['role_permissions', 'project_role_permissions'] as $table) {
+        DB::table($table)->where('permission_key', 'automation_pro.send')->delete();
+    }
+    DB::table('tenant_upgrades')->where('step', 'automation_pro.send')->delete();
+    $migration->up();
+    expect([$has('role_permissions'), $has('project_role_permissions')])->toBe($before);
+    // Taken away afterwards it stays away.
+    DB::table('role_permissions')->where('permission_key', 'automation_pro.send')->delete();
+    $migration->up();
+    expect($has('role_permissions'))->toBe(0);
+});
+
+it('sends the title a person approved, not one written while an earlier step ran (S-1779, AUT-16)', function () {
+    Notification::fake();
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return ['93.184.215.14'];
+        }
+    });
+    $out = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in', 'secret' => 's']);
+    proRule('work.created', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [
+        ['do' => 'automation_pro.webhook', 'settings' => ['target' => $out->id, 'text' => 'First']],
+        ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => 'About {{task.title}}']],
+    ], 'else' => []]]]);
+    $issue = proIssue('Harmless');
+    proWork();
+    // The receiver is slow, and somebody writes a new title meanwhile.
+    Http::fake(function () use ($issue) {
+        app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
+
+        return Http::response('', 204);
+    });
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    expect($issue->refresh()->title)->toBe('Something else');
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'About Harmless');
+});
+
+it('takes no step of a waiting run for who may not manage rules any more (S-1779, AUT-13)', function () {
+    proRule('work.created', [['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '1']], say('Later')]);
+    proIssue('One');
+    proWork();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['automation.manage']);
+    $this->travelTo('2026-12-02 09:01:00');
+    proWork(true);
+    expect(IssueComment::query()->count())->toBe(0)->and(Run::query()->sole()->status)->toBe('stopped');
+});
+
+it('ends the call of a connection at an endless answer (S-1779, AUT-7)', function () {
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return ['93.184.215.14'];
+        }
+    });
+    $out = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in', 'secret' => 's']);
+    $took = [];
+    Http::fake(function ($request, array $options) use (&$took) {
+        $took = [$options['sink']->write(str_repeat('a', 20480)), $options['sink']->write(str_repeat('a', 1048576))];
+
+        return Http::response('', 204);
+    });
+    app(Connections::class)->send($out, ['x' => 1]);
+    expect($took)->toBe([20480, 0]);
 });

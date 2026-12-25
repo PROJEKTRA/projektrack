@@ -123,7 +123,7 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 
 1. Open a task. **Take it** makes an unassigned task yours.
 2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
-3. Write a comment. Type **@** and choose a name to tell a member of the project. Attach files under **Files**.
+3. Write a comment. Type **@** and choose a name to tell a member of the project. Attach files under **Files**. A comment written by a rule says so beside the name and the time, for example: by the rule "Follow up".
 4. **Start timer** measures your time on the task, on its page or in the panel. **Stop and book** puts it on the task and in your timesheet. Only one timer runs: when you start it on another task, the time so far is booked first. Did you forget to stop it? Open **Timesheet** and enter when you stopped.
 
 A click on a task in the list or on the board opens it in a panel at the side, so the list stays in view. The panel shows the status, the comments and **Open the full task**. Under **Change status to:** you find the next steps; further steps are on the page of the task. **Assignee**, **Priority** and **Due date** are changed right in the panel. Where somebody is chosen, a colleague who is away today shows until when, never why.
@@ -134,7 +134,7 @@ A task can have a **Checklist**: add a point, tick it off when it is done. The c
 
 You hear of changes to tasks you work on, created or commented. **Stop watching** ends that for one task; under **Settings** > **Notifications** you choose how you are told.
 
-If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
+If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted. The name of the task then leaves the text in your timesheet too, unless other time of the same task still stands there. What you wrote yourself stays.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

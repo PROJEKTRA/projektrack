@@ -53,6 +53,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Domain\ContactStatusReports;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -1942,6 +1943,11 @@ it('mails an approved report with its PDF to the chosen contacts, as a queued ma
     app(TenantContext::class)->set($this->tenant);
     expect(StatusReportDelivery::query()->orderBy('recipient')->pluck('status', 'recipient')->all())->toBe(['anna@customer.test' => 'sent', 'bruno@customer.test' => 'sent'])
         ->and(StatusReportDelivery::query()->where('report_id', $report->id)->where('sent_by', $admin->id)->count())->toBe(2);
+    // The data of one of them, and its removal (S-1783).
+    $contact = app(ContactStatusReports::class);
+    expect($contact->export('anna@customer.test')['sent'][0])->toMatchArray(['status' => 'sent'])->and($contact->export('anna@customer.test')['sent'][0]['project'])->not->toBeNull();
+    $contact->forget('anna@customer.test');
+    expect($contact->export('anna@customer.test')['sent'])->toBe([])->and($contact->export('bruno@customer.test')['sent'])->toHaveCount(1);
 });
 
 it('mails over the API with a token that may write', function () {

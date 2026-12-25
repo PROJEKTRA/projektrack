@@ -278,7 +278,7 @@
     "fields.everywhere": "everywhere",
     "fields.empty_hint": "Add one, for example the number of an order.",
     "fields.empty": "No own fields",
-    "fields.description": "What your company wants to know of a task beyond the usual fields.",
+    "fields.description": "What your company wants to know of a task beyond the usual fields. Everybody who sees a task sees them too.",
     "fields.active": "Ask for it",
     "file_size": "{kb} KB",
     "files": "Files",
@@ -584,5 +584,9 @@
     "need.sprint": "a sprint",
     "need.label": "a label",
     "need.time": "booked time",
-    "errors.workflow_checked": "Tasks would get around the check by a second person this way. Only an administrator can choose this."
+    "errors.workflow_checked": "Tasks would get around the check by a second person this way. Only an administrator can choose this.",
+    "hidden_task": "a task you may not see",
+    "errors.own_reporter": "Only who leads the project can put themselves in as the reporter.",
+    "history_empty": "Remove the old text",
+    "history_empty_confirm": "Remove this text from the history for good? It cannot be brought back."
 }

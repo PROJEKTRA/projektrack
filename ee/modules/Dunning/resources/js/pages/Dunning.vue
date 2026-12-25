@@ -15,7 +15,7 @@ import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatMoney } from '@/i18n/formats';
+import { formatDay, formatMoney, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
 type Row = {
@@ -330,7 +330,9 @@ const errorsOf = (f: { errors: unknown }) =>
                             <td class="px-3 py-2">
                                 <bdi>{{ n.company }}</bdi>
                             </td>
-                            <td class="px-3 py-2">{{ n.level_no }}</td>
+                            <td class="px-3 py-2">
+                                {{ formatPlain(n.level_no) }}
+                            </td>
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"
                             >

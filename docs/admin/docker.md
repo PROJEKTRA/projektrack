@@ -107,6 +107,8 @@ Behind a shared edge proxy do both steps for the instance, then follow the steps
 
 When the domain of an address changed hands, its new owner cannot enter it. Free it with `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
 
+Every Monday the `scheduler` checks where the own addresses lead. When one leads elsewhere at two looks in a row, the administrators of that organization get a notice, once. Nothing is removed by itself. A protection service in front of the address looks the same and needs no action.
+
 ## Companies sign up by themselves (optional)
 
 Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
@@ -123,7 +125,7 @@ A workspace opened this way holds three active people (`SIGNUP_PEOPLE` for new o
 docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
-`all` instead of a number removes the limit and gives the workspace the modules of your license.
+`all` instead of a number removes the limit and gives the workspace the modules of your license. As long as it has a limit of people, such a workspace has room for 1 GB of files; without one it is 10 GB.
 
 It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
@@ -189,6 +191,11 @@ If a step fails, it restores the snapshot, starts the previous version, checks i
 
 If the new version is healthy but a service does not start afterwards, there is no rollback any more, because users may already have written data; the command says so.
 
+### Before you update to 0.24
+
+- **Deleted tasks and comments go for good.** From 0.24 on they are removed 90 days after they were deleted. The first run, in the night after the update, removes everything that was deleted more than 90 days ago, however old it is. That cannot be undone. Does somebody still need a deleted task or comment? Copy a backup from before the update off the host, because older folders are removed after 14 days; only there it still exists. Tasks with booked time keep their number and title, but lose description, comments and files.
+- **A new right decides who may let rules send to the outside.** It is called `automation_pro.send` and covers the steps "Send an e-mail" and "Send to another system" of Advanced automation. The update gives it once to every role that may manage rules, so nothing stops working. By default these are administrators and project leads: check that only people who may write to the outside for the company hold these roles. A role it is taken from later does not get it back.
+
 ### When an update was interrupted
 
 Exit code 2 means the rollback failed too: the proxy stays stopped and the snapshot is kept. A power loss leaves the file `.update-state` with the previous image. The command refuses further updates until this is resolved:
@@ -237,3 +244,5 @@ Commands of the application run in the `app` container: `docker compose exec app
 | `projektrack:files:orphans` | Lists uploaded files that no record knows of; with `--delete` removes them. Run by hand. |
 | `projektrack:status-reports:prune` | Empties notes and replaces addresses of mailed status reports after 90 and 365 days. The `scheduler` runs it daily. |
 | `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |
+| `projektrack:work:prune` | Removes tasks and comments for good that were deleted more than 90 days ago. The `scheduler` runs it daily. |
+| `projektrack:addresses:look` | Tells administrators when an own address leads elsewhere at two looks in a row. The `scheduler` runs it on Mondays. |

@@ -271,5 +271,6 @@
     "validation.attributes.rule": "overtime rule",
     "validation.attributes.second_step": "confirmation of approvals",
     "validation.attributes.vacation_days": "vacation days per year",
-    "privacy.open": "{count, plural, one {# absence waits for an answer} other {# absences wait for an answer}}"
+    "privacy.open": "{count, plural, one {# absence waits for an answer} other {# absences wait for an answer}}",
+    "time.until": "Hours to work are counted until {date}, the day the account was closed. If the last working day was another one, change the overtime by hand."
 }

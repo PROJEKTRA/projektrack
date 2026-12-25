@@ -9,8 +9,13 @@ namespace Modules\Ai\Domain;
 
 use App\Support\PublicAddress;
 use App\Tenancy\PlanLimit;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -22,6 +27,9 @@ use Illuminate\Support\Facades\Http;
 class ModelClient
 {
     private const int SECONDS = 60;
+
+    /** Bytes of an answer that are read; more ends the call. */
+    private const int MAX_ANSWER = 1048576;
 
     /** Enough for a quote with many lines, and for models that think before they answer. */
     /** The longest answer asked for. */
@@ -46,6 +54,10 @@ class ModelClient
         if (! $client instanceof PendingRequest) {
             throw new ModelFailed('address');
         }
+        $sent = 0;
+        $client = $client->withOptions(['sink' => self::body(), 'on_stats' => function (TransferStats $stats) use (&$sent): void {
+            $sent = $stats->getHandlerStat('size_upload') ?? 0;
+        }]);
         $base = rtrim($provider->url, '/');
         $key = $provider->api_key;
         try {
@@ -54,8 +66,8 @@ class ModelClient
                     ->post("{$base}/messages", ['model' => $provider->model, 'max_tokens' => self::MAX_TOKENS, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $input]]])
                 : ($key === null ? $client : $client->withToken($key))
                     ->post("{$base}/chat/completions", ['model' => $provider->model, 'max_completion_tokens' => self::MAX_TOKENS, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $input]]]);
-        } catch (ConnectionException) {
-            throw new ModelFailed('unreachable');
+        } catch (ConnectionException|RequestException|TransferException) {
+            throw new ModelFailed('unreachable', charged: $sent > 0);
         }
         if (! $response->successful()) {
             // What the provider says can repeat what was sent, so it goes neither to the screen nor to a log.
@@ -68,6 +80,19 @@ class ModelClient
         }
 
         return $provider->kind === 'messages' ? self::messages($response) : self::chat($response);
+    }
+
+    /** Keeps the answer up to a length: a longer one ends the call, so it cannot fill the memory (AUT-7). */
+    public static function body(): FnStream
+    {
+        $kept = Utils::streamFor('');
+        $got = 0;
+
+        return FnStream::decorate($kept, ['write' => static function (string $chunk) use ($kept, &$got): int {
+            $got += strlen($chunk);
+
+            return $got > self::MAX_ANSWER ? 0 : $kept->write($chunk);
+        }]);
     }
 
     /** @return array{text: string, in: int, out: int} */

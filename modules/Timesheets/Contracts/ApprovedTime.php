@@ -36,6 +36,13 @@ interface ApprovedTime
     /** How many entries in the period are not approved yet. */
     public function openCount(string $projectId, string $from, string $to): int;
 
+    /**
+     * Approved billable time of a person, whatever the project: by entry the one it belongs to (itself, or the one it corrects) and its minutes.
+     *
+     * @return array<string, array{of: string, minutes: int}>
+     */
+    public function billableOf(string $userId): array;
+
     /** Whether the user has approved time in the project. */
     public function worked(string $projectId, string $userId): bool;
 

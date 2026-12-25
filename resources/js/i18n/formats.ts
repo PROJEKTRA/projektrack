@@ -188,6 +188,16 @@ export function formatNumber(
     }).format(value);
 }
 
+/** A plain count or measure in the digits of the person: 1.234 or 3,5 (bs). */
+export function formatPlain(
+    value: number,
+    meta: FormatsMeta = current.value,
+): string {
+    return new Intl.NumberFormat(numberLocale(meta.locale), {
+        maximumFractionDigits: 2,
+    }).format(value);
+}
+
 /**
  * Minor unit digits of a currency (EUR 2, JPY 0, KWD 3), as the server sends
  * them; the browser's own only for a currency the server did not send.

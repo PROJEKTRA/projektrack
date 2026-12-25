@@ -278,7 +278,7 @@
     "fields.everywhere": "überall",
     "fields.empty_hint": "Legen Sie eines an, zum Beispiel die Nummer einer Bestellung.",
     "fields.empty": "Keine eigenen Felder",
-    "fields.description": "Was Ihre Firma über die üblichen Felder hinaus von einem Vorgang wissen will.",
+    "fields.description": "Was Ihre Firma über die üblichen Felder hinaus von einem Vorgang wissen will. Wer einen Vorgang sieht, sieht auch sie.",
     "fields.active": "Wird abgefragt",
     "file_size": "{kb} KB",
     "files": "Dateien",
@@ -584,5 +584,9 @@
     "need.sprint": "ein Sprint",
     "need.label": "ein Label",
     "need.time": "gebuchte Zeit",
-    "errors.workflow_checked": "Vorgänge würden so die Prüfung durch eine zweite Person umgehen. Das kann nur die Administration wählen."
+    "errors.workflow_checked": "Vorgänge würden so die Prüfung durch eine zweite Person umgehen. Das kann nur die Administration wählen.",
+    "hidden_task": "ein Vorgang, den Sie nicht sehen dürfen",
+    "errors.own_reporter": "Nur wer das Projekt leitet, kann sich selbst als meldende Person eintragen.",
+    "history_empty": "Alten Text entfernen",
+    "history_empty_confirm": "Diesen Text endgültig aus dem Verlauf entfernen? Er lässt sich nicht wiederherstellen."
 }

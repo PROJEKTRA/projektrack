@@ -883,12 +883,8 @@ function importCsv(): void {
                         ></td>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr
-                        v-for="tx in transactions"
-                        :key="tx.id"
-                        class="border-t"
-                    >
+                <tbody v-for="tx in transactions" :key="tx.id">
+                    <tr class="border-t">
                         <td class="px-3 py-2">
                             <bdi>{{ formatDay(tx.booked_on) }}</bdi>
                         </td>
@@ -949,6 +945,110 @@ function importCsv(): void {
                             v-if="can.match || can.payout || can.supplier"
                             class="px-3 py-2 text-end"
                         >
+                            <Button
+                                v-if="splittable(tx)"
+                                variant="outline"
+                                size="sm"
+                                class="pointer-coarse:min-h-10"
+                                data-test="split-open"
+                                @click="splitting = tx.id"
+                                >{{ $t('bank:matching.split') }}</Button
+                            >
+                            <Button
+                                v-if="can.payout && tx.payout"
+                                variant="ghost"
+                                size="sm"
+                                class="pointer-coarse:min-h-10"
+                                :disabled="payingOut.processing"
+                                data-test="undo-payout"
+                                @click="undoPayout(tx.id)"
+                                >{{ $t('bank:matching.undo') }}
+                                <bdi>{{
+                                    formatMoney(
+                                        tx.payout.amount_minor,
+                                        account.currency,
+                                    )
+                                }}</bdi></Button
+                            >
+                            <Button
+                                v-if="can.supplier && tx.supplier"
+                                variant="ghost"
+                                size="sm"
+                                class="pointer-coarse:min-h-10"
+                                :disabled="payingBill.processing"
+                                data-test="undo-bill"
+                                @click="undoBill(tx.id)"
+                                >{{ $t('bank:matching.undo') }}
+                                <bdi>{{
+                                    formatMoney(
+                                        tx.supplier.amount_minor,
+                                        account.currency,
+                                    )
+                                }}</bdi></Button
+                            >
+                            <p
+                                v-if="tx.returned"
+                                class="text-xs font-medium text-destructive"
+                                data-test="returned"
+                            >
+                                {{
+                                    tx.supplier
+                                        ? $t('bank:supplier.returned_warning')
+                                        : tx.negative
+                                          ? $t('bank:payout.returned_warning')
+                                          : $t('bank:matching.returned_warning')
+                                }}
+                            </p>
+                            <Button
+                                v-if="
+                                    can.match &&
+                                    tx.status === 'open' &&
+                                    !tx.negative
+                                "
+                                variant="ghost"
+                                size="sm"
+                                :disabled="acting.processing"
+                                data-test="ignore-transaction"
+                                @click="ignore(tx.id)"
+                                >{{ $t('bank:matching.ignore') }}</Button
+                            >
+                            <Button
+                                v-if="can.match && tx.remembered"
+                                variant="ghost"
+                                size="sm"
+                                class="pointer-coarse:min-h-10"
+                                :disabled="acting.processing"
+                                data-test="forget-payer"
+                                @click="forget(tx.id)"
+                                >{{ $t('bank:matching.forget') }}</Button
+                            >
+                            <Button
+                                v-for="m in tx.matches"
+                                :key="m.id"
+                                variant="ghost"
+                                size="sm"
+                                :disabled="acting.processing"
+                                data-test="undo-match"
+                                @click="undo(m.id)"
+                                >{{ $t('bank:matching.undo') }}
+                                <bdi>{{
+                                    formatMoney(
+                                        m.amount_minor,
+                                        account.currency,
+                                    )
+                                }}</bdi></Button
+                            >
+                        </td>
+                    </tr>
+                    <!-- Below its payment, so a tablet held upright does not cut it off (BL-170). -->
+                    <tr
+                        v-if="
+                            proposalOf(tx.id) ||
+                            payoutOf(tx.id) ||
+                            billsOf(tx.id).length
+                        "
+                    >
+                        <td colspan="7" class="px-3 pb-3">
                             <div
                                 v-if="proposalOf(tx.id)"
                                 class="flex flex-wrap items-center justify-end gap-2"
@@ -1144,99 +1244,6 @@ function importCsv(): void {
                                     >{{ $t('bank:supplier.confirm') }}</Button
                                 >
                             </div>
-                            <Button
-                                v-if="splittable(tx)"
-                                variant="outline"
-                                size="sm"
-                                class="pointer-coarse:min-h-10"
-                                data-test="split-open"
-                                @click="splitting = tx.id"
-                                >{{ $t('bank:matching.split') }}</Button
-                            >
-                            <Button
-                                v-if="can.payout && tx.payout"
-                                variant="ghost"
-                                size="sm"
-                                class="pointer-coarse:min-h-10"
-                                :disabled="payingOut.processing"
-                                data-test="undo-payout"
-                                @click="undoPayout(tx.id)"
-                                >{{ $t('bank:matching.undo') }}
-                                <bdi>{{
-                                    formatMoney(
-                                        tx.payout.amount_minor,
-                                        account.currency,
-                                    )
-                                }}</bdi></Button
-                            >
-                            <Button
-                                v-if="can.supplier && tx.supplier"
-                                variant="ghost"
-                                size="sm"
-                                class="pointer-coarse:min-h-10"
-                                :disabled="payingBill.processing"
-                                data-test="undo-bill"
-                                @click="undoBill(tx.id)"
-                                >{{ $t('bank:matching.undo') }}
-                                <bdi>{{
-                                    formatMoney(
-                                        tx.supplier.amount_minor,
-                                        account.currency,
-                                    )
-                                }}</bdi></Button
-                            >
-                            <p
-                                v-if="tx.returned"
-                                class="text-xs font-medium text-destructive"
-                                data-test="returned"
-                            >
-                                {{
-                                    tx.supplier
-                                        ? $t('bank:supplier.returned_warning')
-                                        : tx.negative
-                                          ? $t('bank:payout.returned_warning')
-                                          : $t('bank:matching.returned_warning')
-                                }}
-                            </p>
-                            <Button
-                                v-if="
-                                    can.match &&
-                                    tx.status === 'open' &&
-                                    !tx.negative
-                                "
-                                variant="ghost"
-                                size="sm"
-                                :disabled="acting.processing"
-                                data-test="ignore-transaction"
-                                @click="ignore(tx.id)"
-                                >{{ $t('bank:matching.ignore') }}</Button
-                            >
-                            <Button
-                                v-if="can.match && tx.remembered"
-                                variant="ghost"
-                                size="sm"
-                                class="pointer-coarse:min-h-10"
-                                :disabled="acting.processing"
-                                data-test="forget-payer"
-                                @click="forget(tx.id)"
-                                >{{ $t('bank:matching.forget') }}</Button
-                            >
-                            <Button
-                                v-for="m in tx.matches"
-                                :key="m.id"
-                                variant="ghost"
-                                size="sm"
-                                :disabled="acting.processing"
-                                data-test="undo-match"
-                                @click="undo(m.id)"
-                                >{{ $t('bank:matching.undo') }}
-                                <bdi>{{
-                                    formatMoney(
-                                        m.amount_minor,
-                                        account.currency,
-                                    )
-                                }}</bdi></Button
-                            >
                         </td>
                     </tr>
                 </tbody>

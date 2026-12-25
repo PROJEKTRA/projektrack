@@ -23,6 +23,9 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
 vi.mock('@/i18n/formats', () => ({
+    // As in Arabic: a number that is not formatted stays in Western digits.
+    formatPlain: (n: number) =>
+        String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]),
     formatDay: (date: string) => date,
     formatMonth: (month: string) => month,
 }));
@@ -95,6 +98,16 @@ describe('team calendar', () => {
 
         expect(holidays.text()).toContain('2026-12-03');
         expect(holidays.text()).toContain('Statehood Day');
+    });
+
+    it('writes the days in the digits of the person (S-1784)', () => {
+        const days = mountTeam()
+            .findAll('thead span[aria-hidden]')
+            .map((d) => d.text())
+            .join(' ');
+
+        expect(days).toContain('٢');
+        expect(days).not.toMatch(/\d/);
     });
 
     it('keeps the name column narrow and marks today for the scroll', () => {

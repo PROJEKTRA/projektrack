@@ -13,10 +13,13 @@ use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Models\TenantDomainClaim;
 use App\Models\User;
+use App\Notifications\AddressLost;
 use App\Tenancy\DnsText;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantUrls;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 
@@ -33,6 +36,14 @@ beforeEach(function () {
         public function at(string $name): array
         {
             return $this->entries[$name] ?? [];
+        }
+
+        /** @var array<string, list<string>> */
+        public array $servers = [];
+
+        public function servers(string $name): array
+        {
+            return $this->servers[$name] ?? [];
         }
     };
     app()->instance(DnsText::class, $this->dns);
@@ -231,3 +242,28 @@ it('lets the operator free an address whose domain changed hands', function () {
     // The last one stays: the workspace would be lost.
     $this->artisan('projektrack:tenant:release-address', ['host' => 'localhost'])->assertFailed();
 });
+
+it('tells the administrators once when an own address leads to another server (S-1780, SGN-4)', function (bool $asText) {
+    foreach (['good.my-company.example', 'lost.my-company.example'] as $host) {
+        $this->post('http://localhost/admin/addresses/'.addressClaim($host)->id.'/check')->assertSessionHasNoErrors();
+    }
+    $count = TenantDomain::query()->count();
+    Notification::fake();
+    // Without its own name in the DNS the server cannot tell.
+    Artisan::call('projektrack:addresses:look');
+    Notification::assertNothingSent();
+    $this->dns->servers = ['localhost' => ['93.184.215.14'], 'good.my-company.example' => ['93.184.215.14', '2606:2800::1'], 'lost.my-company.example' => ['93.184.215.99']];
+    Artisan::call('projektrack:addresses:look');
+    // One look can be a name server that did not answer.
+    Notification::assertNothingSent();
+    if ($asText) {
+        // A cache on another server gives a number back as text.
+        $key = 'address-lost:'.TenantDomain::query()->where('host', 'lost.my-company.example')->sole()->id;
+        Cache::put($key, (string) Cache::get($key), 3600);
+    }
+    Artisan::call('projektrack:addresses:look');
+    Artisan::call('projektrack:addresses:look');
+    Notification::assertSentToTimes($this->admin, AddressLost::class, 1);
+    Notification::assertSentTo($this->admin, AddressLost::class, fn (AddressLost $n): bool => $n->arguments() === ['host' => 'lost.my-company.example']);
+    expect(TenantDomain::query()->count())->toBe($count)->and(AuditEntry::query()->where('action', 'tenant.address_lost')->count())->toBe(1);
+})->with([false, true]);

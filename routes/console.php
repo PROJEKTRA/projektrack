@@ -42,6 +42,7 @@ use App\Modules\TenantModules;
 use App\Notifications\Digests;
 use App\Release\ReleaseVerifier;
 use App\SharedLinks\SharedLinks;
+use App\Tenancy\Addresses;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
 use App\Tenancy\TenantScope;
@@ -395,6 +396,22 @@ Artisan::command('projektrack:sign-ups:prune', function () {
 })->purpose('Delete requests for a workspace nobody confirmed');
 
 Schedule::command('projektrack:sign-ups:prune')->hourly()->withoutOverlapping(30);
+
+// S-1780: own addresses whose domain leads elsewhere now.
+Artisan::command('projektrack:addresses:look', function (TenantContext $tenants, Addresses $addresses) {
+    foreach (Tenant::query()->whereIn('id', TenantDomain::query()->withoutGlobalScope(TenantScope::class)->where('kind', 'custom')->select('tenant_id'))->orderBy('id')->get() as $tenant) {
+        try {
+            $tenants->run($tenant, fn () => $addresses->look());
+        } catch (Throwable $e) {
+            // One company does not hold up the others.
+            report($e);
+        }
+    }
+
+    return 0;
+})->purpose('Tell administrators when an own address no longer leads to this server');
+
+Schedule::command('projektrack:addresses:look')->weekly()->mondays()->at('05:10')->withoutOverlapping(60);
 
 // S-1776: the free plan of a workspace a company opened itself.
 Artisan::command('projektrack:tenant:people {host : An address of the workspace} {count : How many people it holds, or "all" for no limit and with it the modules of the license}', function (TenantResolver $tenants) {

@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -274,4 +275,22 @@ it('brings a version without places back without them (S-1763, review)', functio
     expect($older['statuses'][0])->toMatchArray(['x' => null, 'y' => null]);
     $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => 2, 'statuses' => $older['statuses'], 'transitions' => $older['transitions']])->assertSessionHasNoErrors();
     expect(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 3)->sole()->content)->toEqual(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 1)->sole()->content);
+});
+
+it('says in the audit log which status lost the check by a second person, and tells the numbers only to who designs (S-1780, WFL-6)', function () {
+    wfItems(['todo' => 4]);
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $put = function (int $version, bool $other) use ($id): void {
+        $now = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+        $steps = array_map(fn (array $t): array => [...$t, 'other' => $other && $t['to'] === 'done'], $now['transitions']);
+        $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => $now['statuses'], 'transitions' => $steps])->assertSessionHasNoErrors();
+    };
+    $put(1, true);
+    $put(2, false);
+    $entries = AuditEntry::query()->where('action', 'workflow.published')->orderBy('id')->get();
+    expect($entries[0]->contextData())->not->toHaveKey('check_removed')->and($entries[1]->contextData()['check_removed'])->toBe(['Done'])
+        ->and((array) $this->get("/workflows/{$id}")->inertiaProps('workflow.items'))->toBe(['todo' => 4]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['workflow.view']);
+    app()->forgetScopedInstances();
+    expect((array) $this->actingAs(wfUser('employee'))->get("/workflows/{$id}")->inertiaProps('workflow.items'))->toBe([]);
 });

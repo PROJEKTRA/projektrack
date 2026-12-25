@@ -7,7 +7,7 @@ import { Link } from '@inertiajs/vue3';
 import { ChevronDown, ChevronRight, Diamond, Folder } from '@lucide/vue';
 import { useDirection } from 'reka-ui';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { formatDay, formatMonth } from '@/i18n/formats';
+import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type {
     LinkKind,
@@ -168,7 +168,7 @@ function title(tick: Tick): string {
 
     switch (tick.unit) {
         case 'day':
-            return String(Number(day.slice(8)));
+            return formatPlain(Number(day.slice(8)));
         case 'week':
             return formatDay(day);
         case 'month':

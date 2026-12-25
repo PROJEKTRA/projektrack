@@ -261,7 +261,7 @@ Logins (success, failure, lockout, 2FA changes), sessions revoked, permission an
 
 ## 10. Privacy: GDPR and CCPA/CPRA tooling
 
-- **Data subject requests**: built in 0.21 for users: Admin > Users > Data exports everything as JSON files in a ZIP (attachments by name) and removes the name of a person who left (S-1765, S-1766); a list of requests with deadlines, and contacts of clients (BL-176), are open. CCPA/CPRA "know", "delete" and "correct" requests use the same tools.
+- **Data subject requests**: built in 0.21 for users: Admin > Users > Data exports everything as JSON files in a ZIP (attachments by name) and removes the name of a person who left (S-1765, S-1766); since 0.24 the same for contacts and others without an account, by e-mail address (S-1783). A list of requests with deadlines is open. CCPA/CPRA "know", "delete" and "correct" requests use the same tools.
 - **Erasure respecting retention**: personal data is anonymized where legal retention applies (invoices, accounting records, approved times for GoBD: 10 years in Germany; country packs define retention), deleted elsewhere. The tool shows which records are retained and why, until when the name has to be kept (setting, 10 years by default), and asks for a reason before that.
 - **Retention policies** per data category and tenant, executed by a scheduled job with an audit trail.
 - **Records of processing** template and data processing agreement template for operators (`docs/admin/privacy.md`, open item for 0.9 hardening).

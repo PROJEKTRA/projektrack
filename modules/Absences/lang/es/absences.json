@@ -271,5 +271,6 @@
     "validation.attributes.rule": "regla de horas extra",
     "validation.attributes.second_step": "confirmación de aprobaciones",
     "validation.attributes.vacation_days": "días de vacaciones por año",
-    "privacy.open": "{count, plural, one {# ausencia espera una respuesta} many {# ausencias esperan una respuesta} other {# ausencias esperan una respuesta}}"
+    "privacy.open": "{count, plural, one {# ausencia espera una respuesta} many {# ausencias esperan una respuesta} other {# ausencias esperan una respuesta}}",
+    "time.until": "Las horas previstas se cuentan hasta el {date}, día en que se cerró la cuenta. Si el último día de trabajo fue otro, cambie las horas extra a mano."
 }

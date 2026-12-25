@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $name
  * @property 'in'|'out' $direction
- * @property string|null $url where rules send to
+ * @property string|null $url where rules send to; encrypted, many receivers put a key into it
  * @property string|null $secret signs what we send, or what a caller has to sign; encrypted
  * @property string|null $token SHA-256 of what a caller has in the address
  * @property CarbonInterface|null $used_at
@@ -34,8 +34,13 @@ class Connection extends Model
 
     protected $table = 'automation_connections';
 
+    public function host(): ?string
+    {
+        return $this->url === null ? null : (parse_url($this->url, PHP_URL_HOST) ?: null);
+    }
+
     protected function casts(): array
     {
-        return ['secret' => 'encrypted', 'used_at' => 'datetime'];
+        return ['secret' => 'encrypted', 'url' => 'encrypted', 'used_at' => 'datetime'];
     }
 }

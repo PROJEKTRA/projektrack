@@ -15,7 +15,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatNumber } from '@/i18n/formats';
+import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ProjectTabs from '../components/ProjectTabs.vue';
@@ -25,11 +25,26 @@ import TextArea from '../components/TextArea.vue';
 import { useShortcuts, walkTasks } from '../shortcuts';
 import type { Options, Project, Row, Sprint } from '../types';
 
+/** What the server sends of a task here (IssueReader::lines). */
+type Line = Pick<
+    Row,
+    | 'id'
+    | 'key'
+    | 'title'
+    | 'type'
+    | 'status_name'
+    | 'category'
+    | 'assignee'
+    | 'sprint_id'
+    | 'points'
+    | 'estimate_minutes'
+>;
+
 const props = defineProps<{
     project: Project;
     backlog: {
         sprints: Sprint[];
-        issues: Row[];
+        issues: Line[];
         may: { plan: boolean; sprints: boolean; create: boolean };
     };
     options: Options;
@@ -69,7 +84,7 @@ const lists = computed(() =>
         return {
             sprint,
             issues,
-            points: formatNumber(points, Number.isInteger(points) ? 0 : 1),
+            points: formatPlain(points),
             estimate: issues.reduce(
                 (sum, i) => sum + (i.estimate_minutes ?? 0),
                 0,
@@ -88,16 +103,16 @@ const stay = {
         toast.error(Object.values(errors)[0] ?? '');
     },
 };
-const dragged = ref<Row | null>(null);
+const dragged = ref<Line | null>(null);
 
 function place(
-    issue: Row,
+    issue: Line,
     to: { before?: string; after?: string; sprint_id?: string | null },
 ): void {
     router.post(IssueController.rank.url(issue.id), to, stay);
 }
 
-function drop(sprint: string | null, before: Row | null): void {
+function drop(sprint: string | null, before: Line | null): void {
     const issue = dragged.value;
     dragged.value = null;
 
@@ -321,7 +336,7 @@ function removeSprint(s: Sprint): void {
                     >
                     <bdi v-if="i.assignee">{{ i.assignee.name }}</bdi>
                     <Badge v-if="i.points" variant="secondary"
-                        >{{ i.points
+                        >{{ formatPlain(Number(i.points))
                         }}<span class="sr-only"
                             >&nbsp;{{ $t('work:field.points') }}</span
                         ></Badge

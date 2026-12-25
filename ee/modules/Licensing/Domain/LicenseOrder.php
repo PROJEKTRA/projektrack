@@ -49,6 +49,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property int $net_minor
  * @property CarbonInterface $price_locked_until
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['number', 'license_plan_id', 'company_id', 'invoice_id', 'license_id', 'serial', 'status', 'full_seats', 'light_seats', 'instance_id', 'domain', 'starts_on', 'ends_on', 'pending_until', 'reminded_at', 'token', 'issued_serial', 'customer_name', 'full_price', 'light_price', 'onboarding_price', 'currency', 'net_minor', 'price_locked_until', 'channel', 'renews', 'buyer_email', 'buyer_locale', 'provider_subscription', 'renewal_notice', 'accepted'])]
 class LicenseOrder extends Model

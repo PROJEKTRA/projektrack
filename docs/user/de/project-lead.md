@@ -122,6 +122,10 @@ Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
 
 Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
 
+Hat jemand versehentlich ein Passwort in einen Vorgang geschrieben? Nehmen Sie es zuerst aus dem Vorgang heraus. Öffnen Sie dann auf der Seite des Vorgangs **Verlauf** und wählen Sie neben dem Eintrag **Alten Text entfernen**. Das geht für Titel, Beschreibung und eigene Felder, Eintrag für Eintrag. Der Eintrag bleibt, mit Person und Zeit; der Text ist endgültig weg, auch wo andere Einträge desselben Feldes ihn wiederholen. Das kann, wer im Projekt Vorgänge löschen darf. Das Prüfprotokoll hält fest, dass es geschehen ist. Ändern Sie das Passwort trotzdem: Andere können es gesehen haben.
+
+Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel.
+
 <!-- help: Projects::Plan -->
 ## Über die Zeit planen
 
@@ -155,7 +159,7 @@ Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automati
 
 1. Wählen Sie, was die Regel auslöst, zum Beispiel "Ein Vorgang wechselt den Status", und für welches Projekt. Regeln für die ganze Firma legen Administratoren an.
 2. Unter **Nur wenn** steht eine Bedingung in der Sprache der Vorgangssuche, zum Beispiel `priorität = hoch`. Leer heißt für alle. Bei Rechnungen, Abwesenheiten und Zeiten wählen Sie die Bedingungen aus einer Liste, zum Beispiel „Betrag (brutto) ist mindestens 5000 BAM“. Alle müssen zutreffen. Beträge werden nur in derselben Währung verglichen, legen Sie also je Währung eine Regel an. Stunden sind alle eingereichten Stunden der Woche, auch wenn sie in Teilen eingereicht wird.
-3. Fügen Sie Schritte hinzu: zuweisen, Status ändern, kommentieren, Vorgang anlegen, jemanden benachrichtigen. Wörter wie `{{task.key}}` füllen sich selbst. Felder setzen oder leeren Sie mit dem Schritt „Felder des Vorgangs ändern“, auch die eigenen der Firma. Ein Feld, das ein Projekt nicht verwendet, wird ausgelassen und im Protokoll genannt.
+3. Fügen Sie Schritte hinzu: zuweisen, Status ändern, kommentieren, Vorgang anlegen, jemanden benachrichtigen. Wörter wie `{{task.key}}` füllen sich selbst. Felder setzen oder leeren Sie mit dem Schritt „Felder des Vorgangs ändern“, auch die eigenen der Firma. Ein Feld, das ein Projekt nicht verwendet, wird ausgelassen und im Protokoll genannt. Ein Schritt kann die Fälligkeit nicht vor den Beginn setzen; die Regel wird erst gespeichert, wenn beides zusammenpasst. Ein Kommentar einer Regel nennt die Regel.
 4. **Ausprobieren** zeigt, was die Regel mit einem Vorgang tun würde, ohne es zu tun.
 5. Speichern und einschalten.
 
@@ -163,6 +167,6 @@ Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, 
 
 Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
 
-**Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt.
+**Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt. Die Schritte **E-Mail senden** und **An ein anderes System senden** brauchen ein eigenes Recht. Werden sie Ihnen nicht angeboten, fragen Sie Ihre Administration.
 
-Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden. Keine Antwort zählt als Nein.
+Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden, bei einer Antwort der KI aber nicht, wenn noch jemand gefragt wird. Keine Antwort zählt als Nein.

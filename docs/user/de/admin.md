@@ -35,7 +35,24 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 3. Etwas ist noch offen, etwa nicht freigegebene Zeit oder eine nicht erstattete Auslage? Die Seite nennt es. Schließen Sie es zuerst ab.
 4. Geben Sie den Namen der Person ein und wählen Sie **Namen endgültig entfernen**. Listen zeigen dann "Ehemalige Person" und eine Nummer. Die Stunden zählen weiter in Projekten, Berichten und Rechnungen.
 
-Das lässt sich nicht rückgängig machen. Ausgestellte Rechnungen, genehmigte Leistungsnachweise und Unterschriften bleiben, wie sie sind, mit dem darauf gedruckten Namen. Der Name kann auch in Texten anderer stehen und in Sicherungen, bis neuere sie ersetzen. Namen werden 10 Jahre aufbewahrt, bis zum Ende des Kalenderjahres nach dem Austritt; die Zahl der Jahre ändern Sie in **Einstellungen**. Früher entfernen Sie einen Namen nur mit einer Begründung, die im Audit-Log bleibt. Fragen Sie Ihre Buchhaltung, wie lange Ihr Land den Namen an Arbeitszeiten und Auslagen verlangt.
+Das lässt sich nicht rückgängig machen. Ausgestellte Rechnungen, genehmigte Leistungsnachweise und Unterschriften bleiben, wie sie sind, mit dem darauf gedruckten Namen. Der Name kann auch in Texten anderer stehen und in Sicherungen, bis neuere sie ersetzen. Namen werden 10 Jahre aufbewahrt, bis zum Ende des Kalenderjahres nach dem Austritt; die Zahl der Jahre ändern Sie in **Einstellungen**. Früher entfernen Sie einen Namen nur mit einer Begründung, die im Audit-Log bleibt. Das gilt auch, wenn genehmigte abrechenbare Zeit in keinem genehmigten Leistungsnachweis steht; die Seite nennt die Zahl der Einträge. Fragen Sie Ihre Buchhaltung, wie lange Ihr Land den Namen an Arbeitszeiten und Auslagen verlangt.
+
+<!-- help: admin/ContactData -->
+## Daten einer externen Person
+
+Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfernt werden? Diese Person hat kein Konto, deshalb suchen Sie nach der E-Mail-Adresse. Öffnen Sie **Benutzer** und wählen Sie **Daten einer externen Person**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`) und eine Bestätigung Ihrer Identität.
+
+1. Geben Sie die **E-Mail-Adresse der Person** ein und wählen Sie **Suchen**. Die Seite zeigt je Bereich, was unter dieser Adresse gespeichert ist.
+2. Wählen Sie **Datei herunterladen** für ein ZIP mit einer lesbaren Datei je Bereich. Geben Sie es nur dieser Person.
+3. Wählen Sie **Endgültig entfernen** und bestätigen Sie. Hier wird jedes Mal nach Ihrem Code gefragt.
+
+- Was geht: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde. Aus einem Angebot wurde nichts, wenn keine Version angenommen wurde und alle abgelehnt oder seit mehr als 90 Tagen abgelaufen sind. Offene Links für die Adresse enden.
+- Was als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde.
+- Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn ein Konto die Adresse nutzt. Das Konto bleibt unberührt.
+
+Das Entfernen lässt sich nicht rückgängig machen. Der Name kann weiter auf Dokumenten, in Texten und in Sicherungen stehen. Nutzt die Person mehrere Adressen, suchen Sie nach jeder. Die Adresse steht weder in der Adresse einer Seite noch im Prüfprotokoll; das Protokoll hält fest, wer es wann getan hat, wie viele Einträge es in welchem Bereich waren und die Nummern der Kunden.
+
+Programme verwenden `POST /api/v1/outside-people/data` und `POST /api/v1/outside-people/remove` mit einem Token für den Bereich `core:privacy`.
 
 <!-- help: admin/Settings -->
 ## Einstellungen
@@ -52,7 +69,7 @@ Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wie
 
 - Eine Bestätigung öffnet alle geschützten Seiten für 15 Minuten. Jede geschützte Aktion startet die Zeit neu, jedoch nie länger als 60 Minuten nach der Bestätigung; dann wird erneut gefragt.
 - Die Dauer ändern Sie unter **Einstellungen**, im Bereich **Allgemein** mit **Bestätigung gilt (Minuten)** (5 bis 60), dann **Speichern**. Für eine längere Dauer ist zuerst eine Bestätigung nötig.
-- Sensible Aktionen fragen jedes Mal nach, egal wie kurz die letzte Bestätigung zurückliegt: Rechnungen ausstellen, stornieren, gutschreiben und berichtigen sowie die Fiskalbelegnummer nach dem Ausstellen ändern; jede Änderung an Benutzern, ihren Rollen und ihrer Zwei-Faktor-Anmeldung; neue API-Token; Verbindungen, Anmeldeanbieter, Apps, Webhooks, Chat-Adresse, KI-Anbieter, das Postfach für E-Rechnungen und Automatisierungsverbindungen; ein neues Geheimnis in den Einstellungen; Ihr Konto für die Erstattung von Auslagen; das Löschen eines Interessenten; die Seiten zum Zurücksetzen der Daten. Eine Bestätigung gilt für eine solche Aktion. Öffnet sich die Frage über Ihrem Formular, bestätigen Sie und drücken Sie die Schaltfläche erneut.
+- Sensible Aktionen fragen jedes Mal nach, egal wie kurz die letzte Bestätigung zurückliegt: Rechnungen ausstellen, stornieren, gutschreiben und berichtigen sowie die Fiskalbelegnummer nach dem Ausstellen ändern; jede Änderung an Benutzern, ihren Rollen und ihrer Zwei-Faktor-Anmeldung; das Entfernen der Daten einer externen Person; neue API-Token; Verbindungen, Anmeldeanbieter, Apps, Webhooks, Chat-Adresse, die Einstellungen, Modelle und Verwendungen der KI, das Postfach für E-Rechnungen und Automatisierungsverbindungen; ein neues Geheimnis in den Einstellungen; Ihr Konto für die Erstattung von Auslagen; das Löschen eines Interessenten; die Seiten zum Zurücksetzen der Daten. Eine Bestätigung gilt für eine solche Aktion. Öffnet sich die Frage über Ihrem Formular, bestätigen Sie und drücken Sie die Schaltfläche erneut.
 - Jede Bestätigung und jede damit geöffnete Dauer steht im Prüfprotokoll.
 
 <!-- help: admin/Settings -->
@@ -113,7 +130,7 @@ Soll eine Person für eine andere entscheiden, wählen Sie unter **Abwesenheiten
 
 Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
 
-Unter **Abwesenheiten > Arbeitszeit (Plan)** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest.
+Unter **Abwesenheiten > Arbeitszeit (Plan)** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest. Ist jemand gegangen, endet der Saldo mit dem letzten Tag, also dem Tag, an dem Sie die Person deaktiviert haben. Freizeitausgleich nach diesem Tag verbraucht die Überstunden weiter, und Stunden, die Sie später auszahlen, zählen noch. War der letzte Arbeitstag ein anderer, berichtigen Sie das mit **Überstunden ändern**; die Person bleibt in der Liste. Aktivieren Sie jemanden wieder, zählt die Zeit dazwischen keine Sollstunden.
 
 ## Angebote
 
@@ -167,6 +184,8 @@ Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürze
 
 Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem Vorgang wissen will: einen Text, eine Zahl, ein Datum, eine Person oder eine Auswahl aus einer Liste. Wählen Sie die Typen und Projekte, für die es abgefragt wird; ohne Auswahl gilt es für alle. Ein Pflichtfeld muss in jedem neuen Vorgang ausgefüllt sein. Die Art eines Feldes bleibt; eine entfernte Auswahl wird nicht mehr angeboten, bleibt aber in den Vorgängen, die sie haben.
 
+Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel, damit die Zeit weiter zeigt, wofür sie war.
+
 <!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden
 
@@ -177,6 +196,10 @@ Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 
 Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die Regel an die Adresse aus `from`? Dann verlangen Sie die Signatur oder legen die Liste der erlaubten Domains für das Teilen fest: Sonst bestimmt der Aufrufer, wer eine E-Mail von Ihnen bekommt. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
 
+Die Adresse einer ausgehenden Verbindung wird verschlüsselt gespeichert; die Seite zeigt nur ihren Host. Der Empfänger darf mit bis zu 1 MB antworten. Eine längere Antwort beendet den Aufruf, und der Schritt gilt als fehlgeschlagen.
+
+Wer Regeln nach außen senden lassen darf, hat das Recht `automation_pro.send`. Es gilt für die Schritte **E-Mail senden** und **An ein anderes System senden**. Ohne dieses Recht kann eine Person weiter Regeln anlegen, aber nicht mit diesen zwei Schritten. In neuen Firmen haben es Administratoren und Projektleitungen. Mit der Aktualisierung auf 0.24 bekam es jede Rolle, die Regeln verwalten durfte, einmal. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
 <!-- help: Ai::Ai -->
 ## KI
 
@@ -184,14 +207,16 @@ Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktionier
 
 1. Schalten Sie unter **Verwaltung** > **Module** **KI** ein und öffnen Sie **KI**. Bestätigen Sie Ihr Passwort.
 2. Wählen Sie **Modell hinzufügen**. Geben Sie Adresse, Modellname, Ihren Schlüssel und die Preise Ihres Anbieters ein. Der Schlüssel wird nie wieder angezeigt. Ein Modell im eigenen Netz gibt zuerst der Betreiber des Servers frei: `AI_INTERNAL_ORIGINS` in `.env`.
-3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind, für die Firma und für jede Person. Jede Verwendung kann eigene Grenzen haben. Geben Sie die Preise des Anbieters ein: Ohne sie sind die Kosten 0, und Grenzen für die Kosten wirken nicht. Was eine Regel fragt, zählt für die Firma und die Verwendung, nicht für eine Person.
+3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind, für die Firma und für jede Person. Jede Verwendung kann eigene Grenzen haben. Geben Sie die Preise des Anbieters ein: Ohne sie sind die Kosten 0, und Grenzen für die Kosten wirken nicht. Was eine Regel fragt, zählt für die Firma und die Verwendung, nicht für eine Person. Vor einem Aufruf wird der höchste mögliche Preis reserviert. Bricht der Aufruf nach dem Senden ab und kommt keine Antwort, zählt dieser Betrag weiter: Der Anbieter kann ihn trotzdem berechnen.
 4. Schalten Sie unter **Wofür sie verwendet wird** ein, was Sie brauchen, mit Modell und den Daten, die gesendet werden dürfen. **Ausprobieren** fragt das Modell nach einem Wort.
 
-**Persönliche Daten vor dem Senden verbergen** ersetzt Namen von Benutzern, E-Mail-Adressen, Telefonnummern und IBANs. Ein Name, den Projektrack nicht kennt, bleibt im Text. Erlauben Sie deshalb nur Daten, die Sie weitergeben dürfen, und prüfen Sie, ob Sie einen Vertrag zur Auftragsverarbeitung brauchen.
+Jede Änderung an Einstellungen, Modellen und Verwendungen verlangt jedes Mal eine Bestätigung Ihrer Identität. **Ausprobieren** verlangt keine.
+
+**Persönliche Daten vor dem Senden verbergen** ersetzt Namen von Benutzern und Kunden, E-Mail-Adressen, Telefonnummern und IBANs. Auch inaktive Kunden gehören dazu; dafür muss das Modul **Kunden** eingeschaltet sein. Ein Name, den Projektrack nicht kennt, bleibt im Text. Erlauben Sie deshalb nur Daten, die Sie weitergeben dürfen, und prüfen Sie, ob Sie einen Vertrag zur Auftragsverarbeitung brauchen.
 
 Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden nicht gespeichert. Die Anweisungen an das Modell sind die Texte, die auf `_prompt` enden, unter **Verwaltung** > **Sprachen**.
 
-Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Freigabe einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
+Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Genehmigung einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
 
 Für das **Befehlsfenster** (Edition Business) schalten Sie das Modul **Befehlsfenster** ein und dann unter **Wofür sie verwendet wird** die gleichnamige Verwendung mit den Daten **Befehle aus dem Befehlsfenster**.
 
@@ -207,7 +232,7 @@ Für das **Befehlsfenster** (Edition Business) schalten Sie das Modul **Befehlsf
 
 1. **Anmeldung mit anderen Konten**: Geben Sie Adresse, Client-ID und Geheimnis Ihres OpenID-Connect-Anbieters ein und tragen Sie dort die hier gezeigte Adresse ein. Niemand bekommt so ein Konto: Sie laden weiterhin ein, und jede Person verbindet ihr Konto einmal unter **Einstellungen** > **Verbundene Konten**.
 2. **Apps (OAuth 2.0)**: Registrieren Sie ein Programm, das Personen um Zugriff bittet. Es arbeitet mit den Rechten der Person, in dem Rahmen, den Sie hier erlauben, und tut nie, was ein frisches Passwort verlangt, etwa Rechnungen ausstellen.
-3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis.
+3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt. Antworten Sie mit höchstens 1 MB; bei einer längeren Antwort gilt der Aufruf als nicht zugestellt.
 4. **Chat**: die Adresse des eingehenden Webhooks eines Raums Ihres Chat-Werkzeugs. Dann können Regeln den Schritt **In den Chat senden** nutzen. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt; **Testnachricht senden** zeigt, ob sie ankommt. Ohne Adresse wird nichts gesendet. Den Schritt können nur Personen nutzen, die Einstellungen verwalten dürfen, und in zehn Minuten gehen höchstens 30 Nachrichten hinaus; weitere werden zurückgehalten. Es funktionieren nur öffentliche https-Adressen, und der Text geht als einfacher Text: Auszeichnungen, Links und Erwähnungen werden unschädlich gemacht.
 
 Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.json`.
@@ -241,6 +266,8 @@ Ihre Mitarbeitenden und Kunden können den Arbeitsbereich unter einer Adresse Ih
 Die Adresse braucht auch ein Zertifikat. Ob es von selbst kommt, hängt vom Server ab; fragen Sie, wer ihn betreibt. Öffnen Sie die neue Adresse einmal, bevor Sie sie zur Hauptadresse machen. An einer neuen Adresse melden sich alle neu an. Wenn Sie sich über einen Identitätsanbieter anmelden oder Dienste wie einen Kalender verbinden, tragen Sie dort auch die Weiterleitungsadresse ein, die das Programm an der neuen Adresse anzeigt, denn sie enthält die Adresse des Arbeitsbereichs.
 
 **Entfernen** beendet eine Adresse sofort. Die Hauptadresse und die gerade verwendete lassen sich nicht entfernen. Danach können Sie auch die Einträge beim Domainanbieter löschen.
+
+Einmal in der Woche sieht das Programm nach, wohin Ihre Adressen führen. Führt eine zweimal hintereinander woandershin, bekommen Administratoren eine Nachricht. Prüfen Sie die Einträge beim Domainanbieter, oder entfernen Sie die Adresse, wenn Sie sie nicht mehr nutzen. Von selbst wird nichts entfernt. Ein Schutzdienst vor der Adresse sieht genauso aus; dann ist nichts zu tun.
 
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign

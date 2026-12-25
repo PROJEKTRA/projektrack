@@ -1454,5 +1454,19 @@
     "doctor.sign_up_full.title": "There is room for more companies today",
     "doctor.sign_up_host.title": "The sign-up domain is no address of a workspace",
     "doctor.sign_up_full.fix": "Today’s limit for sign-ups is reached, and further companies are turned away until tomorrow. If they are real, raise SIGNUP_PER_DAY in .env.",
-    "doctor.sign_up_host.fix": "At this domain the sign-up answers instead of the workspace, and people signed in there get errors. Choose a domain of its own for SIGNUP_DOMAIN in .env."
+    "doctor.sign_up_host.fix": "At this domain the sign-up answers instead of the workspace, and people signed in there get errors. Choose a domain of its own for SIGNUP_DOMAIN in .env.",
+    "notifications.types.address_lost": "Address of the workspace leads elsewhere",
+    "addresses.lost_notice": "{host} no longer points to this server. Links in e-mails may lead to somebody else. If the domain is no longer yours, remove the address. If a protection service stands in front of it, nothing needs to be done.",
+    "privacy.contact.title": "Data of an outside person",
+    "privacy.contact.text": "For contacts of clients and others without an account who ask what you store about them, or who want it removed. The e-mail address says who is meant.",
+    "privacy.contact.email": "E-mail address of the person",
+    "privacy.contact.find": "Search",
+    "privacy.contact.none": "Nothing is stored under this address.",
+    "privacy.contact.found": "Stored under this address",
+    "privacy.contact.links": "Shared links",
+    "privacy.contact.goes": "Removed: the contact at clients, and the address on links, status reports and quotes that led to nothing.",
+    "privacy.contact.stays": "Stays as proof: to whom invoices, reminders, and open or accepted quotes went, with their links, who was asked for an approval, and what was signed. The name can also stand on documents, in texts and in backups.",
+    "privacy.contact.remove": "Remove for good",
+    "privacy.contact.done": "Everything that does not have to stay was removed.",
+    "privacy.contact.account": "Somebody with an account uses this address. The account is not touched here: find the person under Users."
 }

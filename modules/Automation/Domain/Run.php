@@ -42,6 +42,6 @@ class Run extends Model
 
     protected function casts(): array
     {
-        return ['version_no' => 'integer', 'log' => 'array', 'state' => 'array', 'resume_at' => 'datetime', 'finished_at' => 'datetime'];
+        return ['version_no' => 'integer', 'log' => 'array', 'state' => 'encrypted:array', 'resume_at' => 'datetime', 'finished_at' => 'datetime'];
     }
 }

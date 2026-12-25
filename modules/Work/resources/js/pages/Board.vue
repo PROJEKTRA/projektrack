@@ -24,7 +24,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import {
@@ -425,7 +425,7 @@ function save(): void {
                         <span
                             v-if="folded(row(lane.id))"
                             class="text-muted-foreground tabular-nums"
-                            >{{ lane.cards.length }}</span
+                            >{{ formatPlain(lane.cards.length) }}</span
                         >
                     </button>
                 </h2>
@@ -487,7 +487,10 @@ function save(): void {
                                 "
                                 >{{
                                     column.limit === null
-                                        ? inColumn(lane.cards, column).length
+                                        ? formatPlain(
+                                              inColumn(lane.cards, column)
+                                                  .length,
+                                          )
                                         : $t(
                                               inColumn(board.cards, column)
                                                   .length > column.limit
@@ -597,7 +600,7 @@ function save(): void {
                                     <Badge
                                         v-if="shows('points') && c.points"
                                         variant="secondary"
-                                        >{{ c.points
+                                        >{{ formatPlain(Number(c.points))
                                         }}<span class="sr-only"
                                             >&nbsp;{{
                                                 $t('work:field.points')

@@ -20,7 +20,8 @@ final class PersonalSignoffs implements PersonalRecords
 
     public function export(User $person): array
     {
-        return ['approvals' => array_values(SignoffEvent::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (SignoffEvent $e): array => ['at' => $e->occurred_at->toIso8601ZuluString(), 'what' => $e->kind, 'name' => $e->name, 'text' => $e->comment])->all())];
+        // What came back through a link of the person was said by the client, with the name of the client.
+        return ['approvals' => array_values(SignoffEvent::query()->where('user_id', $person->id)->whereIn('kind', ['requested', 'withdrawn'])->orderBy('id')->get()->map(fn (SignoffEvent $e): array => ['at' => $e->occurred_at->toIso8601ZuluString(), 'what' => $e->kind, 'name' => $e->name, 'text' => $e->comment])->all())];
     }
 
     public function open(User $person): array

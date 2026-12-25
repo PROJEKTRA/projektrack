@@ -66,7 +66,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
             }
             $content = $version->content();
             // Only a recipient can accept; a copy is the document alone.
-            $made = $delivery->kind === 'to' ? self::link($version, User::query()->findOrFail($delivery->sent_by)) : null;
+            $made = $delivery->kind === 'to' ? self::link($version, User::query()->findOrFail($delivery->sent_by), $delivery->recipient) : null;
             if ($made !== null) {
                 $delivery->update(['shared_link_id' => $made['link']->id]);
             }

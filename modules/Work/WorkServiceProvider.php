@@ -11,10 +11,14 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
+use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\PlanSources;
@@ -31,6 +35,7 @@ use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueGuard;
+use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueSearchSource;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
@@ -83,5 +88,19 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->tasks('work', fn (User $user): ?array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
             ? $this->app->make(OwnDay::class)->ahead($user)
             : null);
+        // Also where tasks are switched off: what was deleted ends all the same.
+        Artisan::command('projektrack:work:prune', function (): void {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, fn () => app(Issues::class)->prune());
+                } catch (\Throwable $e) {
+                    // One company does not hold up the others.
+                    report($e);
+                }
+            }
+        })->purpose('Remove tasks and comments for good that were deleted long ago');
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('projektrack:work:prune')->dailyAt('04:20')->withoutOverlapping(60);
+        });
     }
 }

@@ -271,5 +271,6 @@
     "validation.attributes.rule": "قاعده اضافه‌کاری",
     "validation.attributes.second_step": "تصدیق تأییدها",
     "validation.attributes.vacation_days": "روزهای مرخصی در سال",
-    "privacy.open": "{count, plural, one {# غیبت در انتظار پاسخ است} other {# غیبت در انتظار پاسخ است}}"
+    "privacy.open": "{count, plural, one {# غیبت در انتظار پاسخ است} other {# غیبت در انتظار پاسخ است}}",
+    "time.until": "ساعت‌های موظفی تا {date}، روز بسته شدن حساب، شمرده می‌شود. اگر آخرین روز کاری روز دیگری بود، اضافه‌کاری را دستی تغییر دهید."
 }

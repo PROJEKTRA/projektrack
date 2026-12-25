@@ -88,6 +88,8 @@ export type Details = Row & {
         body: string;
         at: string;
         edited: boolean;
+        /** Name of the rule that wrote it, on behalf of the author. */
+        rule: string | null;
         own: boolean;
     }[];
     files: {
@@ -99,6 +101,7 @@ export type Details = Row & {
         own: boolean;
     }[];
     history: {
+        id: string;
         at: string;
         by: string;
         /** Name of the rule that made the change, on behalf of the person. */

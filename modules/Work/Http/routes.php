@@ -59,10 +59,10 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         Route::put('filters/{filter}/tile', 'tile')->whereUlid('filter')->name('filters.tile');
     });
     Route::controller(IssueController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
+        Route::get('/', 'index')->middleware('throttle:work-query')->name('index');
         Route::get('projects/{project}/options', 'options')->whereUlid('project')->name('options');
         Route::post('projects/{project}', 'store')->whereUlid('project')->name('store');
-        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check'])->group(function () {
+        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check', 'event'])->group(function () {
             Route::get('/', 'show')->name('show');
             Route::patch('/', 'update')->name('update');
             Route::delete('/', 'destroy')->name('destroy');
@@ -73,6 +73,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::post('comments', 'comment')->middleware('throttle:60,1')->name('comments.store');
             Route::put('comments/{comment}', 'editComment')->name('comments.update');
             Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+            Route::delete('history/{event}', 'emptyEvent')->name('history.destroy');
             Route::post('checks', 'addCheck')->middleware('throttle:60,1')->name('checks.store');
             Route::patch('checks/{check}', 'updateCheck')->name('checks.update');
             Route::delete('checks/{check}', 'removeCheck')->name('checks.destroy');
@@ -95,7 +96,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
     ->group(function () {
         Route::middleware('scope:work:read')->group(function () {
             Route::middleware('permission:work.view,anywhere')->group(function () {
-                Route::get('/', 'index')->name('index');
+                Route::get('/', 'index')->middleware('throttle:work-query')->name('index');
                 Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
                 Route::get('filters', 'filters')->name('filters.index');
             });
@@ -134,7 +135,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::post('start', 'startSprint')->name('start');
                 Route::post('close', 'closeSprint')->name('close');
             });
-            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check'])->group(function () {
+            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check', 'event'])->group(function () {
                 Route::patch('/', 'update')->name('update');
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('move', 'move')->name('move');
@@ -142,6 +143,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::post('drop', 'drop')->name('drop');
                 Route::post('comments', 'comment')->name('comments.store');
                 Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+                Route::delete('history/{event}', 'emptyEvent')->name('history.destroy');
                 Route::post('checks', 'addCheck')->name('checks.store');
                 Route::patch('checks/{check}', 'updateCheck')->name('checks.update');
                 Route::delete('checks/{check}', 'removeCheck')->name('checks.destroy');

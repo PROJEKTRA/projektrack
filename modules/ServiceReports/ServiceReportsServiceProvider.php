@@ -10,6 +10,7 @@ namespace Modules\ServiceReports;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
+use App\Privacy\PersonalRecords;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\PackageReferences;
@@ -20,6 +21,7 @@ use Modules\ServiceReports\Domain\ApprovedDocuments;
 use Modules\ServiceReports\Domain\InvoiceSource;
 use Modules\ServiceReports\Domain\NoInvoices;
 use Modules\ServiceReports\Domain\PackageReports;
+use Modules\ServiceReports\Domain\PersonalReports;
 use Modules\ServiceReports\Domain\ReportAutomation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -39,6 +41,7 @@ class ServiceReportsServiceProvider extends ServiceProvider
         $this->app->bindIf(ReportInvoices::class, NoInvoices::class);
         // A paste of work packages is not taken back while a report is made for one of them (BL-102).
         $this->app->tag([PackageReports::class], PackageReferences::TAG);
+        $this->app->tag([PersonalReports::class], PersonalRecords::TAG);
     }
 
     public function boot(): void

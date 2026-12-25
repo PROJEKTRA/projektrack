@@ -7,7 +7,7 @@
 
 namespace App\Tenancy;
 
-/** TXT entries of a domain, as the name server of this computer knows them (S-1777). */
+/** What a domain says, as the name server of this computer knows them (S-1777). */
 class DnsText
 {
     /** @return list<string> */
@@ -17,5 +17,13 @@ class DnsText
         $entries = @dns_get_record("{$name}.", DNS_TXT);
 
         return array_values(array_filter(array_column($entries ?: [], 'txt'), is_string(...)));
+    }
+
+    /** @return list<string> the servers a name leads to */
+    public function servers(string $name): array
+    {
+        $six = @dns_get_record("{$name}.", DNS_AAAA);
+
+        return [...(gethostbynamel("{$name}.") ?: []), ...array_values(array_filter(array_column($six ?: [], 'ipv6'), is_string(...)))];
     }
 }

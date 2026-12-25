@@ -22,6 +22,8 @@ use App\Licensing\Trial;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Privacy\AccountRecords;
+use App\Privacy\ContactLinks;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Settings\Settings;
 use App\SharedLinks\SharedLinks;
@@ -66,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
         });
         // The account of a person; modules tag what they hold (S-1765, S-1766).
         $this->app->tag([AccountRecords::class], PersonalRecords::TAG);
+        $this->app->tag([ContactLinks::class], ContactRecords::TAG);
         // License of this installation (S-0974).
         $this->app->bind(LicenseKeys::class, fn (): LicenseKeys => new LicenseKeys(config()->array('license-keys.keys')));
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));
@@ -129,6 +132,13 @@ class AppServiceProvider extends ServiceProvider
 
         // Strangers at the sign-up (S-1776), each page on its own.
         RateLimiter::for('sign-up', fn (Request $request): Limit => Limit::perHour(10)->by('sign-up:'.$request->route()?->getName().':'.SharedLinks::limitKey($request->ip())));
+
+        // A search with a query of its own costs the database more than a list (WRK-6).
+        RateLimiter::for('work-query', function (Request $request): Limit {
+            $user = $request->user();
+
+            return ! in_array($request->query('pql'), [null, ''], true) && $user instanceof User ? Limit::perMinute(120)->by('work-query:'.$user->tenant_id.'|'.$user->id) : Limit::none();
+        });
 
         // Audit log export and chain check (SEC-33): per tenant and user, web and API alike.
         foreach (['audit-export' => 10, 'audit-verify' => 6] as $name => $perMinute) {

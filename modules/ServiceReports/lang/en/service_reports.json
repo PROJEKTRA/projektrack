@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "quarter",
     "validation.attributes.week": "week",
     "validation.attributes.part": "part",
-    "validation.attributes.with_amounts": "with amounts"
+    "validation.attributes.with_amounts": "with amounts",
+    "privacy.unreported": "{count, plural, one {# approved billable time entry is in no approved service report; a report made later shows \"Former person\"} other {# approved billable time entries are in no approved service report; a report made later shows \"Former person\"}}"
 }

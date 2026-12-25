@@ -9,6 +9,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AddressController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\ContactDataController;
 use App\Http\Controllers\Admin\DataResetController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\ExternalSharingController;
@@ -175,6 +176,14 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
     Route::post('{address}/check', 'check')->middleware('throttle:5,1')->name('check');
     Route::post('{address}/primary', 'primary')->middleware(['sensitive:addresses', 'throttle:20,1'])->name('primary');
     Route::delete('{address}', 'destroy')->middleware('throttle:20,1')->name('destroy');
+});
+
+// The data of somebody outside the company, by address (S-1783). Posts only: an address does not belong into a page address.
+Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/outside-people')->name('admin.outside_people.')->controller(ContactDataController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('find', 'find')->middleware('throttle:30,1')->name('find');
+    Route::post('data', 'export')->middleware(['throttle:10,1', KeepFlash::class])->name('data');
+    Route::post('remove', 'forget')->middleware(['sensitive:users', 'throttle:10,1'])->name('remove');
 });
 
 // The data of a person: as a file, and the name removed after they left (S-1765, S-1766).

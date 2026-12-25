@@ -74,6 +74,6 @@ class ConnectionController extends Controller
     /** @return list<array{id: string, name: string, direction: string, url: string|null, signed: bool, used_at: string|null}> */
     private static function rows(): array
     {
-        return array_values(Connection::query()->orderBy('name')->get()->map(fn (Connection $c): array => ['id' => $c->id, 'name' => $c->name, 'direction' => $c->direction, 'url' => $c->url, 'signed' => $c->direction === 'in' && $c->secret !== null, 'used_at' => $c->used_at?->toIso8601String()])->all());
+        return array_values(Connection::query()->orderBy('name')->get()->map(fn (Connection $c): array => ['id' => $c->id, 'name' => $c->name, 'direction' => $c->direction, 'url' => $c->host(), 'signed' => $c->direction === 'in' && $c->secret !== null, 'used_at' => $c->used_at?->toIso8601String()])->all());
     }
 }

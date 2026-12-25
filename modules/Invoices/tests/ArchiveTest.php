@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\ContactInvoices;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceMail;
@@ -135,6 +136,7 @@ it('mails the stored original', function () {
     Notification::fake();
     $invoice = archiveIssue();
     $delivery = InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => 'buyer@example.test', 'status' => 'queued', 'sent_by' => $this->controller->id]);
+    expect(app(ContactInvoices::class)->export('buyer@example.test')['sent'])->toHaveCount(1)->and(app(ContactInvoices::class)->export('buyer@example.test')['sent'][0]['invoice'])->toBe($invoice->number);
     (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
 
     $stored = Storage::disk('local')->get(archiveOriginal($invoice)->path);

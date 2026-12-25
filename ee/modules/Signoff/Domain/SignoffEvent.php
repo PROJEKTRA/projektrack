@@ -21,7 +21,7 @@ use LogicException;
  * @property string $signoff_request_id
  * @property string $kind requested, withdrawn, commented or approved
  * @property string $name
- * @property string|null $user_id null for the customer
+ * @property string|null $user_id who asked or withdrew; for an answer of the customer whoever made the link
  * @property string|null $comment
  * @property string|null $ip_address of the customer
  * @property string|null $browser

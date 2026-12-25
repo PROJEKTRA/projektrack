@@ -60,6 +60,9 @@ final class Engine
 
     private const int KEEP_SKIPPED_DAYS = 7;
 
+    /** A job takes two minutes at most: who still runs after this has lost its worker. */
+    private const int DEAD_AFTER_MINUTES = 60;
+
     public function __construct(
         private readonly Automations $automations,
         private readonly Definition $definition,
@@ -110,6 +113,10 @@ final class Engine
         $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
         if ($owner === null) {
             return $this->pause($rule, $run, 'owner');
+        }
+        if (! $this->permissions->allows($owner, 'automation.manage', $rule->project_id)) {
+            // Whoever lost the right to make rules does not act through an old one (AUT-13).
+            return $this->pause($rule, $run, 'manage');
         }
 
         // What a rule writes can leave the organization: no text nobody has read, no calendar of a person (S-1773).
@@ -163,7 +170,7 @@ final class Engine
         // The steps are those of who owned the rule when it began: nobody lends them their rights by taking the rule over.
         $owner = User::query()->whereNull('deactivated_at')->find(is_string($state['owner'] ?? null) ? $state['owner'] : $rule->owner_id);
         $happened = isset($state['happened']) && is_string($state['happened']) ? unserialize($state['happened'], ['allowed_classes' => [Happened::class]]) : null;
-        if (! $rule->enabled || $rule->paused !== null || $owner === null || ! $happened instanceof Happened) {
+        if (! $rule->enabled || $rule->paused !== null || $owner === null || ! $happened instanceof Happened || ! $this->permissions->allows($owner, 'automation.manage', $rule->project_id)) {
             $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __('automation:run.off'), false)]);
 
             return;
@@ -209,6 +216,11 @@ final class Engine
     /** Runs whose wait is over, and rules that follow the clock. */
     public function due(): void
     {
+        foreach (Run::query()->where('status', 'running')->where('updated_at', '<', now()->subMinutes(self::DEAD_AFTER_MINUTES))->limit(100)->get() as $run) {
+            $rule = Rule::query()->findOrFail($run->automation_rule_id);
+            $locale = User::query()->find($rule->owner_id)?->preferredLocale() ?? app()->getLocale();
+            $this->withLocale(app(TenantLanguages::class)->official($locale), fn (): Run => $this->failed($rule, $run, [...$run->log, self::entry('', (string) __('automation:run.died'), false)]));
+        }
         foreach (Run::query()->where('status', 'waiting')->where('resume_at', '<=', now())->orderBy('resume_at')->limit(500)->pluck('id') as $id) {
             if (is_string($id)) {
                 RunRule::dispatch($this->tenant->id(), $id, null, []);
@@ -274,6 +286,8 @@ final class Engine
     private function go(Rule $rule, Run $run, array $steps, Happened $happened, array $chain, User $owner): Run
     {
         $trigger = $this->definition->trigger($rule->trigger) ?? throw new \LogicException('A running rule has a trigger.');
+        // There before its first step: when the worker dies, somebody hears of it (AUT-10).
+        $run->fill(['status' => 'running', 'finished_at' => null])->save();
         $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false);
         if ($result['resume_at'] !== null) {
             $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'wake' => $result['wake'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain, 'owner' => $owner->id]])->save();
@@ -343,8 +357,9 @@ final class Engine
                             $leaves[$keep.$word] = $value;
                         }
                     }
-                } elseif (! $outward && $steps !== [] && $asked !== []) {
-                    // What the rule itself has changed since then counts as it is now.
+                } elseif (explode('.', $step['do'])[0] === $trigger['items'] && $steps !== [] && $asked !== []) {
+                    // What the rule itself has changed since then counts as it is now. Steps that cannot change the item are
+                    // left out: what is new after a slow one was written by somebody else (AUT-16).
                     foreach ([...array_diff_assoc($this->values($rule, $trigger, $at, $owner), $values), ...$done->values] as $word => $value) {
                         if (isset($asked[$word])) {
                             $leaves[$keep.$word] = $value;

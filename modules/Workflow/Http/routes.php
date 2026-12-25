@@ -15,7 +15,7 @@ use Modules\Workflow\Http\WorkflowController;
 Route::middleware(['web', 'auth', 'verified', 'module:workflow', 'permission:workflow.view'])->prefix('workflows')->name('workflow.')->controller(WorkflowController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('{workflow}', 'show')->whereUlid('workflow')->name('show');
-    Route::middleware('permission:workflow.design')->group(function () {
+    Route::middleware(['permission:workflow.design', 'throttle:30,1'])->group(function () {
         Route::post('/', 'store')->name('store');
         Route::put('{workflow}', 'publish')->whereUlid('workflow')->name('publish');
         Route::delete('{workflow}', 'destroy')->whereUlid('workflow')->name('destroy');
@@ -31,7 +31,7 @@ Route::prefix('api/v1/workflows')->name('api.v1.workflow.')
             Route::get('{workflow}', 'show')->whereUlid('workflow')->name('show');
             Route::get('{workflow}/versions/{version}', 'version')->whereUlid('workflow')->whereNumber('version')->name('version');
         });
-        Route::middleware(['scope:workflow:write', 'permission:workflow.design'])->group(function () {
+        Route::middleware(['scope:workflow:write', 'permission:workflow.design', 'throttle:30,1'])->group(function () {
             Route::post('/', 'store')->name('store');
             Route::put('{workflow}', 'publish')->whereUlid('workflow')->name('publish');
             Route::delete('{workflow}', 'destroy')->whereUlid('workflow')->name('destroy');

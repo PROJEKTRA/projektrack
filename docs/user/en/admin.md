@@ -33,7 +33,24 @@ Open **Users** and choose **Data** beside the person. This takes the right "data
 3. Something is still open, such as time that is not approved or an expense that is not paid back? The page names it. Finish it first.
 4. Type the name of the person and choose **Remove the name for good**. Lists then show "Former person" and a number. Hours still count in projects, reports and invoices.
 
-This cannot be undone. Issued invoices, approved service reports and signatures stay as they are, with a name printed on them. The name can also stand in texts others wrote, and in backups until newer ones replace them. Names are kept for 10 years, to the end of the calendar year after the person left; change the number of years in **Settings**. Removing one earlier takes a reason, which stays in the audit log. Ask your accountant how long your country wants the name on working time and expenses.
+This cannot be undone. Issued invoices, approved service reports and signatures stay as they are, with a name printed on them. The name can also stand in texts others wrote, and in backups until newer ones replace them. Names are kept for 10 years, to the end of the calendar year after the person left; change the number of years in **Settings**. Removing one earlier takes a reason, which stays in the audit log. So does a person with approved billable time that is in no approved service report; the page says how many entries that are. Ask your accountant how long your country wants the name on working time and expenses.
+
+<!-- help: admin/ContactData -->
+## Data of an outside person
+
+A contact of a client asks what you store about them, or wants to be removed? Such a person has no account, so you search by e-mail address. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
+
+1. Enter the **E-mail address of the person** and choose **Search**. The page shows what is stored under this address, by area.
+2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
+3. Choose **Remove for good** and confirm. This asks for your code every time.
+
+- What goes: the contact at clients, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
+- What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
+- Before you remove, the page warns you when a client would be left without anybody who gets the invoices, when a private person is a client themselves, and when an account uses the address. The account is not touched.
+
+Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the clients.
+
+Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people/remove`, with a token of the scope `core:privacy`.
 
 <!-- help: admin/Settings -->
 ## Settings
@@ -50,7 +67,7 @@ Protected pages ask for a code of your authenticator app or a recovery code (wit
 
 - One confirmation opens all protected pages for 15 minutes. Each protected action starts the time again, but never more than 60 minutes after the confirmation; then you are asked again.
 - To change the period, open **Settings**, under **General** set **Stay confirmed (minutes)** (5 to 60) and **Save**. A longer period asks you to confirm first.
-- Sensitive actions ask every time, however recently you confirmed: issuing, cancelling, crediting and correcting an invoice and changing its fiscal receipt number after issue; every change of users, their roles and their two-factor sign-in; new API tokens; connections, sign-in providers, apps, webhooks, the chat address, AI providers, the mailbox for e-invoices and automation connections; a new secret in the settings; your account for paying back expenses; erasing a prospect; the data reset pages. One confirmation serves one such action. If the question opens over your form, confirm and press the button again.
+- Sensitive actions ask every time, however recently you confirmed: issuing, cancelling, crediting and correcting an invoice and changing its fiscal receipt number after issue; every change of users, their roles and their two-factor sign-in; removing the data of an outside person; new API tokens; connections, sign-in providers, apps, webhooks, the chat address, the settings, models and uses of AI, the mailbox for e-invoices and automation connections; a new secret in the settings; your account for paying back expenses; erasing a prospect; the data reset pages. One confirmation serves one such action. If the question opens over your form, confirm and press the button again.
 - Every confirmation and every period it opens is in the audit log.
 
 <!-- help: admin/Settings -->
@@ -111,7 +128,7 @@ To let one person decide for another, choose **Who approves** in **Absences > Va
 
 Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so. Who manages vacation sees how much everybody has left, so together with the team calendar they can tell vacation from other absences.
 
-Under **Absences > Working hours (plan)** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time.
+Under **Absences > Working hours (plan)** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time. When somebody has left, the balance ends on their last day, the day you deactivated the person. Days off for overtime after that day still use the overtime up, and hours you pay out later still count. If the last working day was another one, correct it with **Change overtime**; the person stays in the list. If you activate somebody again, the time between counts no hours to work.
 
 ## Quotes
 
@@ -165,6 +182,8 @@ A project can use other types and workflows, and has its own short name in the t
 
 Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.
 
+Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
+
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems
 
@@ -175,6 +194,10 @@ With the module Advanced automation, open **Connections**.
 
 Without a signature, whoever has the address can start the rule. Does the rule write to the address in `from`? Then ask for the signature, or set the list of allowed domains for sharing: otherwise the caller chooses who gets a mail from you. If it leaks, delete the connection and make a new one.
 
+The address of an outgoing connection is kept encrypted; the page shows only its host. The receiver may answer with up to 1 MB. A longer answer ends the call, and the step counts as failed.
+
+Who may let rules send to the outside holds the right `automation_pro.send`. It covers the steps **Send an e-mail** and **Send to another system**. Without it a person can still make rules, but not with these two steps. New companies give it to administrators and project leads. With the update to 0.24, every role that could manage rules got it once. A role it is taken from later does not get it back.
+
 <!-- help: Ai::Ai -->
 ## AI
 
@@ -182,10 +205,12 @@ Nothing goes to an AI provider until you want it to. Everything works without AI
 
 1. Switch **AI** on in **Admin** > **Modules** and open **AI**. Confirm your password.
 2. Choose **Add a model**. Enter the address, the name of the model, your key and the prices of your provider. The key is never shown again. A model in your own network is allowed by the operator of the server first: `AI_INTERNAL_ORIGINS` in `.env`.
-3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed, for the company and for each person. Each use can have limits of its own. Enter the prices of the provider: without them the cost is 0 and limits of cost do not work. What a rule asks counts for the company and the use, not for a person.
+3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed, for the company and for each person. Each use can have limits of its own. Enter the prices of the provider: without them the cost is 0 and limits of cost do not work. What a rule asks counts for the company and the use, not for a person. Before a call the most it can cost is reserved. If the call breaks off after it was sent and no answer comes, that amount stays counted: the provider may still charge it.
 4. Under **What it is used for** switch on what you need, with its model and the data that may be sent. **Try it** asks the model for one word.
 
-**Hide personal data before sending** replaces names of users, e-mail addresses, phone numbers and IBANs. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.
+Every change of the settings, models and uses asks you to confirm who you are, each time. **Try it** does not.
+
+**Hide personal data before sending** replaces names of users and customers, e-mail addresses, phone numbers and IBANs. Inactive customers are included; the module **Customers** has to be on for this. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.
 
 You see who used AI, for what and at what cost. The texts are not kept. The instructions to the model are texts ending with `_prompt` under **Admin** > **Languages**.
 
@@ -205,7 +230,7 @@ Open **Connections**.
 
 1. **Sign-in with other accounts**: enter the address, client ID and secret of your OpenID Connect provider, and enter the address shown here at the provider. Nobody gets an account this way: you still invite people, and each person connects the account once under **Settings** > **Connected accounts**.
 2. **Apps (OAuth 2.0)**: register a program that asks people for access. It works with the rights of the person, within what you allow here, and never does what asks for a fresh password, such as issuing invoices.
-3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret.
+3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret. The address is kept encrypted and only its host is shown again. Answer with at most 1 MB; with a longer answer the call counts as not delivered.
 4. **Chat**: the incoming webhook address of a room of your chat tool. Then rules can use the step **Post to the chat**. The address is kept encrypted and only its host is shown again; **Send test message** says whether it arrives. Without an address nothing is sent. Only people who may manage settings can use the step, and at most 30 messages go out in ten minutes; more are held back. Only public https addresses work, and the text goes as plain text: markup, links and mentions are made harmless.
 
 Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
@@ -239,6 +264,8 @@ Your people and your customers can open the workspace at an address of your own 
 The address also needs a certificate. Whether it comes by itself depends on the server; ask whoever runs it. Open the new address once before you make it the main one. People sign in again at a new address. If you sign in with an identity provider, or connect services such as a calendar, add the redirect address the program shows there to them as well, because it contains the address of the workspace.
 
 **Remove** ends an address at once. The main address, and the one you are using now, cannot be removed. After a removal you can also delete its entries at the domain provider.
+
+Once a week the program looks where your addresses lead. If one leads elsewhere at two looks in a row, administrators get a notice. Check the entries at your domain provider, or remove the address if you no longer use it. Nothing is removed by itself. A protection service in front of the address looks the same; then there is nothing to do.
 
 <!-- help: Invoices::Design -->
 ## Invoice design

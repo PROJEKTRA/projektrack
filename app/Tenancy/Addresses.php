@@ -8,11 +8,14 @@
 namespace App\Tenancy;
 
 use App\Audit\AuditLog;
+use App\DataReset\DataAreas;
 use App\Models\TenantDomain;
 use App\Models\TenantDomainClaim;
 use App\Models\User;
+use App\Notifications\AddressLost;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -134,6 +137,34 @@ final class Addresses
             $address->delete();
             $this->audit->record('tenant.address_removed', null, ['host' => $address->host], $actor);
         });
+    }
+
+    /**
+     * Own addresses whose domain leads elsewhere now, perhaps to a new owner: the administrators hear of each once (SGN-4).
+     * Nothing is removed, as a protection service in front of an address looks the same from here.
+     */
+    public function look(): void
+    {
+        $here = $this->dns->servers((string) parse_url(config()->string('app.url'), PHP_URL_HOST));
+        if ($here === []) {
+            // Without its own name in the DNS this server cannot tell.
+            return;
+        }
+        foreach (TenantDomain::query()->where('kind', 'custom')->get() as $domain) {
+            if (array_intersect($this->dns->servers($domain->host), $here) !== []) {
+                Cache::forget("address-lost:{$domain->id}");
+
+                continue;
+            }
+            // Only the second look in a row counts: the first can be a name server that did not answer.
+            $looks = Cache::get("address-lost:{$domain->id}", 0);
+            // A cache on another server gives a number back as text.
+            if (in_array($looks, [1, '1'], true)) {
+                Notification::send(User::query()->whereNull('deactivated_at')->whereIn('id', DataAreas::administrators())->get(), new AddressLost($domain->host));
+                $this->audit->record('tenant.address_lost', $domain, ['host' => $domain->host]);
+            }
+            Cache::put("address-lost:{$domain->id}", in_array($looks, [0, '0'], true) ? 1 : 2, now()->addYear());
+        }
     }
 
     /** By anybody on this instance: whether it is, everybody can see by opening it. */

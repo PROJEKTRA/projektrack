@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "VAT ID",
     "validation.attributes.first_name": "first name",
     "validation.attributes.phone": "phone",
-    "validation.attributes.position": "position"
+    "validation.attributes.position": "position",
+    "contacts.only_recipient": "Nobody else gets the invoices of: {companies}. Name somebody there first, otherwise invoices and reminders cannot be sent.",
+    "contacts.private_client": "A private person is a client themselves: {companies}. Name and postal address there stay; a prospect can be erased on its own page."
 }

@@ -273,6 +273,15 @@ class WorkApiController extends Controller
         return response()->json(['done' => true]);
     }
 
+    #[ApiOperation(summary: 'Take a former title, description or own text out of the history of a task for good.', scope: 'work:write', permission: 'work.delete', response: self::DONE, tag: 'work')]
+    public function emptyEvent(Request $request, string $issue, string $event, Access $access, Issues $issues): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->emptyEvent($access->issue($issue, $user, 'work.delete'), $event, $user);
+
+        return response()->json(['done' => true]);
+    }
+
     #[ApiOperation(summary: 'Link a task with another one, named by its number (PRO-12).', scope: 'work:write', permission: 'work.edit', response: self::DONE, request: ['type' => 'object', 'required' => ['kind', 'other'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['blocks', 'blocked_by', 'duplicates', 'duplicated_by', 'relates']], 'other' => self::TEXT]], tag: 'work')]
     public function link(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
     {

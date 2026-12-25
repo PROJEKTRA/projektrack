@@ -304,7 +304,7 @@ class IntegrationController extends Controller
             'providers' => array_values(IdentityProvider::query()->orderBy('name')->get()->map(fn (IdentityProvider $p): array => ['id' => $p->id, 'name' => $p->name, 'issuer' => $p->issuer, 'client_id' => $p->client_id])->all()),
             'apps' => array_values(OauthApp::query()->orderBy('name')->get()->map(fn (OauthApp $a): array => ['id' => $a->id, 'name' => $a->name, 'confidential' => $a->secret !== null, 'redirects' => $a->redirects, 'scopes' => $a->scopes, 'per_minute' => $a->per_minute])->all()),
             'webhooks' => array_values(Webhook::query()->orderBy('name')->get()->map(fn (Webhook $w): array => [
-                'id' => $w->id, 'name' => $w->name, 'url' => $w->url, 'events' => $w->events, 'active' => $w->active,
+                'id' => $w->id, 'name' => $w->name, 'url' => (string) parse_url($w->url, PHP_URL_HOST), 'events' => $w->events, 'active' => $w->active,
                 'calls' => array_values(WebhookCall::query()->where('webhook_id', $w->id)->orderByDesc('id')->limit(5)->get()->map(fn (WebhookCall $c): array => ['id' => $c->id, 'event' => $c->event, 'status' => $c->status, 'attempts' => $c->attempts, 'answer' => $c->answer, 'at' => $c->created_at->toIso8601String()])->all()),
             ])->all()),
             'chat' => ['host' => $this->chat->host()],

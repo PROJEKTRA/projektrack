@@ -12,6 +12,8 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Users\PersonReturned;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
@@ -20,6 +22,7 @@ use Modules\Absences\Domain\OutOfOffice;
 use Modules\Absences\Domain\PersonalAbsences;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
+use Modules\Absences\Domain\WorkingTimes;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TeamHours;
@@ -42,9 +45,10 @@ class AbsencesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_time_adjustments', 'absence_approvers', 'absence_pay_statuses']);
+        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_time_adjustments', 'absence_away_periods', 'absence_approvers', 'absence_pay_statuses']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(WorkingTimes::class)->returned($event));
         $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
         $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
             $cards = [];

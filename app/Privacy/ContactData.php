@@ -1,0 +1,103 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Privacy;
+
+use App\Audit\AuditLog;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/** The data of somebody outside the company, by e-mail address: as a file, and removed (S-1783). */
+final readonly class ContactData
+{
+    public function __construct(private AuditLog $audit) {}
+
+    /** @return list<array{label: string, count: int}> areas that know the address */
+    public function found(string $email): array
+    {
+        return array_values(array_map(fn (array $area): array => ['label' => $area['label'], 'count' => $area['count']], $this->counts(self::exact($email))));
+    }
+
+    /** @return list<string> what stops working when the person is removed */
+    public function warnings(string $email): array
+    {
+        // An account is not touched here; its data and its name have a page of their own.
+        $warnings = OneAddress::rows(User::query()->whereNull('anonymized_at'), 'email', self::exact($email))->isEmpty() ? [] : [__('core:privacy.contact.account')];
+        foreach ($this->areas() as $records) {
+            $warnings = $records instanceof WarnsOfRemoval ? [...$warnings, ...$records->warnings(self::exact($email))] : $warnings;
+        }
+
+        return $warnings;
+    }
+
+    /** A ZIP with one JSON file for each area. */
+    public function export(string $email, User $by): string
+    {
+        $files = [];
+        foreach ($this->areas() as $records) {
+            $files[$records->area()] = $records->export(self::exact($email));
+        }
+        $bytes = PeopleData::zip($files);
+        // Without the address: the audit log cannot forget it.
+        $this->audit->record('privacy.contact_exported', null, ['records' => array_sum(array_map(fn (array $kinds): int => array_sum(array_map(count(...), $kinds)), $files))], $by);
+
+        return $bytes;
+    }
+
+    /** @return list<array{label: string, count: int}> what stays */
+    public function forget(string $email, User $by): array
+    {
+        $email = self::exact($email);
+        // The entry is written with the removal or not at all.
+        $left = DB::transaction(function () use ($email, $by): array {
+            $before = $this->counts($email);
+            foreach ($this->areas() as $records) {
+                $records->forget($email);
+            }
+            $left = $this->counts($email);
+            $areas = [];
+            foreach ($before as $area => $was) {
+                $areas[$area] = $was['count'] - ($left[$area]['count'] ?? 0);
+            }
+            $this->audit->record('privacy.contact_removed', null, ['removed' => array_sum($areas), 'stays' => array_sum(array_column($left, 'count')), 'areas' => array_filter($areas)], $by);
+
+            return $left;
+        });
+
+        return array_values(array_map(fn (array $area): array => ['label' => $area['label'], 'count' => $area['count']], $left));
+    }
+
+    private static function exact(string $email): string
+    {
+        return mb_strtolower(trim($email));
+    }
+
+    /** @return array<string, array{label: string, count: int}> by area, only those that know the address */
+    private function counts(string $email): array
+    {
+        $found = [];
+        foreach ($this->areas() as $records) {
+            $count = array_sum(array_map(count(...), $records->export($email)));
+            if ($count > 0) {
+                $found[$records->area()] = ['label' => $records->label(), 'count' => $count];
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<ContactRecords> links last: the others find answers by them */
+    private function areas(): array
+    {
+        /** @var iterable<ContactRecords> $tagged */
+        $tagged = app()->tagged(ContactRecords::TAG);
+        $areas = [...$tagged];
+        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => $a instanceof ContactLinks <=> $b instanceof ContactLinks);
+
+        return $areas;
+    }
+}

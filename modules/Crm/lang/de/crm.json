@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "Umsatzsteuer-ID",
     "validation.attributes.first_name": "Vorname",
     "validation.attributes.phone": "Telefon",
-    "validation.attributes.position": "Position"
+    "validation.attributes.position": "Position",
+    "contacts.only_recipient": "Niemand sonst erhält die Rechnungen von: {companies}. Benennen Sie dort zuerst jemanden, sonst können Rechnungen und Mahnungen nicht gesendet werden.",
+    "contacts.private_client": "Eine Privatperson ist selbst Kunde: {companies}. Name und Anschrift dort bleiben; einen Interessenten können Sie auf seiner Seite löschen."
 }

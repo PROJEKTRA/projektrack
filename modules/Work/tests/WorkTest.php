@@ -8,8 +8,10 @@
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Automation\Causation;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -18,6 +20,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -315,7 +319,9 @@ it('runs a sprint from plan to burndown', function () {
     // What happens afterwards does not change the report.
     $this->post("/tasks/{$a->id}/move", ['status' => 'todo']);
     $this->get("{$project}/reports")->assertInertia(fn (AssertableInertia $p) => $days($p)->has('velocity', 1));
-    $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2));
+    $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2)
+        // Two thousand rows: nothing the page does not show (BL-181).
+        ->where('backlog.issues.0', fn ($row): bool => $row->keys()->all() === ['id', 'key', 'title', 'type', 'status_name', 'category', 'assignee', 'sprint_id', 'points', 'estimate_minutes']));
 });
 
 it('counts a task of a sprint on the days it was in it, with its points of that day (S-1768, review)', function () {
@@ -1771,4 +1777,153 @@ it('asks the database no more often for a board with more cards (0.20, review)',
         workIssue("Many {$i}");
     }
     expect($count())->toBe($few);
+});
+
+/*
+ * S-1780: what the threat model of tasks left open.
+ */
+
+it('mentions a task in the history without its number to who may not see it (S-1780, WRK-1)', function () {
+    $here = workIssue('Here');
+    $there = app(Issues::class)->create(workProject('P-00009', 'Hidden')->id, ['title' => 'There', 'issue_type_id' => workType('task')], [], workUser('admin', 'Boss'));
+    app(Issues::class)->note($here, 'link', null, $there->id, $this->lead);
+    $this->actingAs($this->member)->get("/tasks/{$here->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.history.0.field', 'link')->where('issue.history.0.new', 'a task you may not see'));
+    $this->actingAs(workUser('admin', 'Seer'))->get("/tasks/{$here->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.history.0.new', app(IssueReader::class)->key($there)));
+});
+
+it('writes an edited comment into the audit log and names the rule that wrote one (S-1780, WRK-2, WRK-3)', function () {
+    $task = workIssue('One');
+    $comment = app(Issues::class)->comment($task, 'First words', $this->member);
+    $this->actingAs($this->member)->put("/tasks/{$task->id}/comments/{$comment->id}", ['body' => 'Other words'])->assertSessionHasNoErrors();
+    $entry = AuditEntry::query()->where('action', 'work.comment_edited')->sole();
+    expect(json_encode($entry->contextData()))->not->toContain('words');
+    app(Causation::class)->within(['r1'], fn () => app(Issues::class)->comment($task, 'By itself', $this->lead), 'Nightly', null);
+    $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.comments.0.rule', null)->where('issue.comments.1.rule', 'Nightly'));
+});
+
+it('empties a text of the history wherever it stood, for who may delete tasks (S-1780, WRK-4)', function () {
+    $task = workIssue('One', ['description' => 'Start']);
+    foreach (['Password: hunter', 'Clean'] as $text) {
+        app(Issues::class)->change($task->id, ['description' => $text], null, null, $this->lead);
+    }
+    app(Issues::class)->change($task->id, ['priority' => 'high'], null, null, $this->lead);
+    $event = IssueEvent::query()->where('field', 'description')->where('new_value', 'Password: hunter')->sole();
+    $other = IssueEvent::query()->where('field', 'priority')->sole();
+    $this->actingAs($this->member)->delete("/tasks/{$task->id}/history/{$event->id}")->assertForbidden();
+    $boss = workUser('admin', 'Boss');
+    $this->actingAs($boss)->delete("/tasks/{$task->id}/history/{$other->id}")->assertNotFound();
+    $this->delete('/tasks/'.workIssue('Two')->id."/history/{$event->id}")->assertNotFound();
+    $this->delete("/tasks/{$task->id}/history/{$event->id}")->assertRedirect()->assertSessionHasNoErrors();
+    expect(fn () => $other->update(['new_value' => 'low']))->toThrow(LogicException::class);
+    expect(IssueEvent::query()->where('field', 'description')->where(fn ($q) => $q->where('old_value', 'like', '%hunter%')->orWhere('new_value', 'like', '%hunter%'))->count())->toBe(0)
+        ->and(IssueEvent::query()->where('field', 'description')->where('new_value', 'Clean')->count())->toBe(1)
+        ->and(AuditEntry::query()->where('action', 'work.history_emptied')->count())->toBe(1);
+});
+
+it('removes for good what was deleted long ago, and keeps what hours were booked on (S-1780, WRK-8)', function () {
+    [$old, $booked, $young] = [workIssue('Old'), workIssue('Booked'), workIssue('Young')];
+    $part = workIssue('Part', ['parent_id' => $old->id], 'subtask');
+    $boss = workUser('admin', 'Boss');
+    $this->actingAs($this->lead)->post("/tasks/{$old->id}/files", ['file' => UploadedFile::fake()->createWithContent('note.txt', 'hello')])->assertSessionHasNoErrors();
+    $stored = StoredFile::query()->sole();
+    app(Issues::class)->comment($old, 'Words', $this->lead);
+    app(Issues::class)->change($booked->id, ['description' => 'Secret'], null, null, $this->lead);
+    app(Issues::class)->change($booked->id, ['description' => null], null, null, $this->lead);
+    app(Issues::class)->comment($booked, 'Left', $this->lead);
+    IssueTime::query()->create(['issue_id' => $booked->id, 'user_id' => $this->member->id, 'work_date' => '2026-12-01', 'minutes' => 60, 'time_entry_id' => (string) Str::ulid()]);
+    $kept = app(Issues::class)->comment($young, 'Stays', $this->lead);
+    $gone = app(Issues::class)->comment($young, 'Goes', $this->lead);
+    foreach ([$part, $old, $booked] as $issue) {
+        app(Issues::class)->delete($issue->id, $boss);
+    }
+    app(Issues::class)->removeComment($gone, true, $boss);
+    $this->travel(89)->days();
+    Artisan::call('projektrack:work:prune');
+    expect(Issue::query()->withTrashed()->count())->toBe(4);
+    app(Issues::class)->delete($young->id, $boss);
+    $this->travel(2)->days();
+    Artisan::call('projektrack:work:prune');
+    expect(Issue::query()->withTrashed()->orderBy('title')->pluck('title')->all())->toBe(['Booked', 'Young'])
+        ->and(IssueComment::query()->withTrashed()->where('issue_id', $booked->id)->count())->toBe(0)->and(Issue::query()->withTrashed()->find($booked->id)->description)->toBeNull()->and(IssueEvent::query()->where('issue_id', $booked->id)->where('field', 'description')->count())->toBe(0)
+        ->and(IssueTime::query()->count())->toBe(1)->and(IssueComment::query()->withTrashed()->pluck('id')->all())->toBe([$kept->id])
+        ->and(StoredFile::query()->count())->toBe(0);
+    Storage::disk($stored->disk)->assertMissing($stored->storage_key);
+});
+
+it('lets only who leads the project become the reporter by their own hand (S-1780, WFL-4)', function () {
+    $task = workIssue('One');
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail();
+    app(RoleManager::class)->grantInProject($role, ['work.edit']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->member->fresh())->patch("/tasks/{$task->id}", ['reporter_id' => $this->member->id])->assertRedirect()->assertSessionHasErrors('reporter_id');
+    $other = workIssue('Two', ['reporter_id' => $this->member->id]);
+    $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['reporter_id' => $this->lead->id])->assertSessionHasNoErrors();
+});
+
+it('limits searches with a query, and no plain list (S-1780, WRK-6)', function () {
+    workIssue('One');
+    $this->actingAs($this->member);
+    RateLimiter::increment(md5('work-query'.'work-query:'.$this->member->tenant_id.'|'.$this->member->id), 60, 120);
+    $this->get('/tasks?pql='.urlencode('title ~ "One"'))->assertTooManyRequests();
+    $this->get('/tasks')->assertOk();
+    // A body that says something else does not get around it.
+    $this->json('GET', '/tasks?pql='.urlencode('title ~ "One"'), ['pql' => ''])->assertTooManyRequests();
+});
+
+it('takes the name of the task out of the timesheet with its time (S-1781, BL-172)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two; part 2', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member);
+    $book = function (Issue $task, int $minutes, ?string $note): IssueTime {
+        $this->post("/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => $minutes, 'note' => $note])->assertSessionHasNoErrors();
+
+        return IssueTime::query()->orderByDesc('id')->firstOrFail();
+    };
+    $text = fn (): ?string => TimeEntry::query()->sole()->description;
+    app(Timesheets::class)->book($this->member, $this->package->id, '2026-12-01', 60, 'Own words');
+    $first = $book($one, 10, null);
+    $login = $book($two, 20, 'Login');
+    $again = $book($two, 5, 'Login');
+    $plain = $book($two, 5, null);
+    expect($text())->toBe('Own words; CARO-1: One; CARO-2: Login; CARO-2: Two; part 2');
+    $drop = fn (IssueTime $time, Issue $task) => $this->delete("/tasks/{$task->id}/time/{$time->id}")->assertSessionHasNoErrors();
+    $drop($first, $one);
+    expect($text())->toBe('Own words; CARO-2: Login; CARO-2: Two; part 2');
+    // Other time of the task still says the same.
+    $drop($again, $two);
+    expect($text())->toBe('Own words; CARO-2: Login; CARO-2: Two; part 2');
+    $drop($login, $two);
+    expect($text())->toBe('Own words; CARO-2: Two; part 2');
+    $drop($plain, $two);
+    expect($text())->toBe('Own words')->and(TimeEntry::query()->sole()->duration_minutes)->toBe(60);
+    // The timer writes the title too, and the title was another one then (review).
+    $timed = $book($one, 10, 'Fixed login');
+    $other = $book($one, 5, null);
+    TimeEntry::query()->sole()->update(['description' => 'Own words; CARO-1: One; Fixed login']);
+    $drop($timed, $one);
+    expect($text())->toBe('Own words; CARO-1: One');
+    $this->actingAs($this->lead)->patch("/tasks/{$one->id}", ['title' => 'Renamed', 'version' => $one->fresh()->version])->assertSessionHasNoErrors();
+    expect($one->fresh()->title)->toBe('Renamed');
+    $this->actingAs($this->member);
+    $drop($other, $one);
+    expect($text())->toBe('Own words');
+});
+
+it('removes for good only what belongs to the company it runs for (S-1780, review)', function () {
+    app(Issues::class)->removeComment(app(Issues::class)->comment(workIssue('One'), 'Goes', $this->lead), true, $this->lead);
+    $this->travel(91)->days();
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    app(TenantContext::class)->run($other, fn () => app(Issues::class)->prune());
+    expect(IssueComment::query()->withTrashed()->count())->toBe(1);
+    app(Issues::class)->prune();
+    expect(IssueComment::query()->withTrashed()->count())->toBe(0);
+});
+
+it('removes everything deleted long ago in one run, however much it is (S-1780, review)', function () {
+    foreach (range(1, 7) as $n) {
+        app(Issues::class)->delete(workIssue("Old {$n}")->id, $this->lead);
+    }
+    $this->travel(91)->days();
+    app(Issues::class)->prune(2);
+    expect(Issue::query()->withTrashed()->count())->toBe(0);
 });

@@ -41,6 +41,9 @@ final class Chat
     /** Bytes of an answer that are read; more ends the call. */
     private const int MAX_ANSWER = 16384;
 
+    /** Of a system a webhook or a rule sends to: some answer with a whole page. */
+    public const int LONG_ANSWER = 1048576;
+
     public function __construct(private readonly PublicAddress $addresses, private readonly AuditLog $audit, private readonly TenantContext $tenant) {}
 
     public function enabled(): bool
@@ -137,14 +140,14 @@ final class Chat
      * Takes the answer of the chat tool and drops it: the body is never looked at.
      * A longer one than is read ends the call (curl fails writing), so a hostile answer cannot fill the memory.
      */
-    public static function body(): FnStream
+    public static function body(int $most = self::MAX_ANSWER): FnStream
     {
         $got = 0;
 
-        return FnStream::decorate(Utils::streamFor(''), ['write' => static function (string $chunk) use (&$got): int {
+        return FnStream::decorate(Utils::streamFor(''), ['write' => static function (string $chunk) use (&$got, $most): int {
             $got += strlen($chunk);
 
-            return $got > self::MAX_ANSWER ? 0 : strlen($chunk);
+            return $got > $most ? 0 : strlen($chunk);
         }]);
     }
 

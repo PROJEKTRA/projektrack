@@ -217,6 +217,14 @@ class IssueController extends Controller
         return back();
     }
 
+    public function emptyEvent(Request $request, string $issue, string $event, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->emptyEvent($access->issue($issue, $user, 'work.delete'), $event, $user);
+
+        return back();
+    }
+
     public function link(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
         self::connect($request, $issue, $access, $issues, $this->currentUser($request));

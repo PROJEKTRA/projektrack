@@ -968,6 +968,11 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->openCount($projectId, $from, $to);
     }
 
+    public function billableOf(string $userId): array
+    {
+        return $this->inner->billableOf($userId);
+    }
+
     public function worked(string $projectId, string $userId): bool
     {
         return $this->inner->worked($projectId, $userId);

@@ -37,6 +37,9 @@ final class Issues
 {
     private const int MAX_LABELS = 20;
 
+    /** How long a deleted task or comment can still be brought back by the operator. */
+    private const int KEEP_DELETED_DAYS = 90;
+
     private const int MAX_FILES = 50;
 
     public function __construct(
@@ -344,7 +347,7 @@ final class Issues
             // Somebody was here: "updated" in a query counts comments too.
             Issue::query()->whereKey($issue->id)->update(['updated_at' => now()]);
 
-            return IssueComment::query()->create(['issue_id' => $issue->id, 'author_id' => $actor->id, 'body' => $body]);
+            return IssueComment::query()->create(['issue_id' => $issue->id, 'author_id' => $actor->id, 'body' => $body, 'rule' => app(Causation::class)->rule()]);
         });
         $mentioned = $this->mentioned($body, '', $issue->project_id);
         $this->tell($mentioned, 'work.mentioned', $issue, $actor);
@@ -360,8 +363,50 @@ final class Issues
         abort_unless($comment->author_id === $actor->id, 403);
         $before = $comment->body;
         $comment->update(['body' => $body, 'edited_at' => now()]);
+        $this->audit->record('work.comment_edited', $comment, ['issue' => $comment->issue_id], $actor);
         $issue = Issue::query()->findOrFail($comment->issue_id);
         $this->tell($this->mentioned($body, $before, $issue->project_id), 'work.mentioned', $issue, $actor);
+    }
+
+    /** Take a text out of the history for good, wherever the task kept it: a password that was written by mistake (WRK-4). */
+    public function emptyEvent(Issue $issue, string $eventId, User $actor): void
+    {
+        DB::transaction(function () use ($issue, $eventId, $actor): void {
+            $event = IssueEvent::query()->where('issue_id', $issue->id)->where(fn ($q) => $q->whereIn('field', ['title', 'description'])->orWhere('field', 'like', 'field:%'))->findOrFail($eventId);
+            $gone = array_filter([$event->old_value, $event->new_value], fn (?string $v): bool => $v !== null);
+            foreach (IssueEvent::query()->where('issue_id', $issue->id)->where('field', $event->field)->get() as $e) {
+                $kept = array_map(fn (?string $v): ?string => in_array($v, $gone, true) ? null : $v, ['old_value' => $e->old_value, 'new_value' => $e->new_value]);
+                $e->update($kept);
+            }
+            $this->audit->record('work.history_emptied', $issue, ['no' => $issue->no, 'field' => str_starts_with($event->field, 'field:') ? 'own' : $event->field], $actor);
+        });
+    }
+
+    /** What was deleted long ago goes for good; the hours booked on a task keep its number and title (WRK-8). */
+    public function prune(int $page = 200): void
+    {
+        $long = now()->subDays(self::KEEP_DELETED_DAYS);
+        // Not forceDelete(): on a query it forgets the scope of the company.
+        IssueComment::query()->onlyTrashed()->where('deleted_at', '<', $long)->toBase()->delete();
+        // Parts before what they are part of: the next run takes what still has some.
+        foreach (Issue::query()->onlyTrashed()->where('deleted_at', '<', $long)->lazyByIdDesc($page) as $issue) {
+            DB::transaction(function () use ($issue): void {
+                foreach (IssueFile::query()->where('issue_id', $issue->id)->get() as $file) {
+                    $stored = StoredFile::query()->find($file->file_id);
+                    $file->delete();
+                    if ($stored !== null) {
+                        $this->files->delete($stored, null);
+                    }
+                }
+                if (IssueTime::query()->where('issue_id', $issue->id)->doesntExist() && Issue::query()->withTrashed()->where('parent_id', $issue->id)->doesntExist()) {
+                    $issue->forceDelete();
+                } else {
+                    IssueComment::query()->withTrashed()->where('issue_id', $issue->id)->toBase()->delete();
+                    IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'description')->delete();
+                    $issue->update(['description' => null]);
+                }
+            });
+        }
     }
 
     /** The own words, or who may delete tasks. */
@@ -550,6 +595,10 @@ final class Issues
                     }
                 }
             }
+        }
+        // A step can be meant for the reporter: nobody makes themselves one (WFL-4).
+        if ($issue->exists && in_array('reporter_id', $changed, true) && $issue->reporter_id === $actor->id && ! $this->access->leads($actor, $issue->project_id)) {
+            $refuse('reporter_id', 'own_reporter');
         }
         $people = null;
         foreach (['assignee_id', 'reporter_id'] as $field) {

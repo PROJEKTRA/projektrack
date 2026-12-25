@@ -17,6 +17,9 @@ interface CompanyDirectory
     /** @return list<array{id: string, number: string, name: string}> active customers by name */
     public function choices(): array;
 
+    /** @return list<string> the names of all companies, also of those one no longer works with */
+    public function allNames(): array;
+
     /**
      * Everything a document needs, as it is on the day.
      *

@@ -8,6 +8,7 @@
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
+use App\Http\Controllers\Api\V1\ContactDataController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
@@ -93,6 +94,12 @@ Route::prefix('v1')
         Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {
             Route::get('data', [PersonDataController::class, 'export'])->name('data');
             Route::post('anonymize', [PersonDataController::class, 'anonymize'])->name('anonymize');
+        });
+
+        // S-1783: the same for somebody without an account, by address.
+        Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('outside-people')->name('outside_people.')->controller(ContactDataController::class)->group(function () {
+            Route::post('data', 'export')->name('data');
+            Route::post('remove', 'forget')->name('remove');
         });
 
         // BL-071: the modules of the tenant, as Admin > Modules.

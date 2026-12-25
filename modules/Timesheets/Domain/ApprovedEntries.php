@@ -48,6 +48,12 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         ])->all());
     }
 
+    public function billableOf(string $userId): array
+    {
+        return TimeEntry::query()->where('user_id', $userId)->where('status', 'approved')->where('billable_minutes', '!=', 0)->get(['id', 'tenant_id', 'corrects_id', 'billable_minutes'])
+            ->mapWithKeys(fn (TimeEntry $e): array => [$e->id => ['of' => $e->corrects_id ?? $e->id, 'minutes' => $e->billable_minutes]])->all();
+    }
+
     public function sums(string $from, string $to): array
     {
         $result = [];

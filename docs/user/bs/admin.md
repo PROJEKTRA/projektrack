@@ -35,6 +35,23 @@ Otvorite **Korisnici** i pored osobe izaberite **Podaci**. Za to trebate pravo z
 
 To se ne može poništiti. Izdate fakture, odobreni servisni izvještaji i potpisi ostaju kakvi jesu, s imenom koje je na njima odštampano. Ime može stajati i u tekstovima koje su napisali drugi, i u sigurnosnim kopijama dok ih ne zamijene novije. Imena se čuvaju 10 godina, do kraja kalendarske godine nakon odlaska; broj godina mijenjate u **Postavke**. Ranije uklanjanje traži razlog koji ostaje u reviziji. Pitajte svog računovođu koliko dugo vaša država traži ime uz radno vrijeme i troškove.
 
+<!-- help: admin/ContactData -->
+## Podaci vanjske osobe
+
+Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba nema račun, zato je tražite po adresi e-pošte. Otvorite **Korisnici** i izaberite **Podaci vanjske osobe**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`) i potvrdu identiteta.
+
+1. Popunite polje **Adresa e-pošte osobe** i izaberite **Traži**. Stranica po područjima pokazuje šta je sačuvano pod tom adresom.
+2. Izaberite **Preuzmi datoteku** za ZIP s po jednom čitljivom datotekom za svako područje. Dajte ga samo toj osobi.
+3. Izaberite **Ukloni trajno** i potvrdite. Ovdje se kod traži svaki put.
+
+- Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
+- Šta ostaje kao dokaz: kome su poslani računi, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
+- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima račune, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
+
+Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
+
+Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-people/remove`, s tokenom za područje `core:privacy`.
+
 <!-- help: admin/Settings -->
 ## Postavke
 
@@ -50,7 +67,7 @@ Zaštićene stranice traže kod iz aplikacije za autentifikaciju ili rezervni ko
 
 - Jedna potvrda otvara sve zaštićene stranice na 15 minuta. Svaka zaštićena radnja pokreće vrijeme iznova, ali nikad duže od 60 minuta od potvrde; tada se potvrda traži ponovo.
 - Trajanje mijenjate u **Postavke**, pod **Opće** polje **Potvrda vrijedi (minuta)** (od 5 do 60), pa **Sačuvaj**. Za duže trajanje prvo se traži potvrda.
-- Osjetljive radnje traže potvrdu svaki put, ma koliko nedavno ste potvrdili: izdavanje, storniranje, knjižno odobrenje i ispravka fakture te promjena broja fiskalnog računa nakon izdavanja; svaka izmjena korisnika, njihovih uloga i dvostruke prijave; novi API tokeni; konekcije, pružaoci prijave, aplikacije, webhookovi, adresa za chat, AI pružaoci, sanduče za e-fakture i konekcije automatizacije; nova tajna u postavkama; vaš račun za povrat troškova; brisanje potencijalnog klijenta; stranice za brisanje podataka. Jedna potvrda vrijedi za jednu takvu radnju. Ako se pitanje otvori preko obrasca, potvrdite i ponovo pritisnite dugme.
+- Osjetljive radnje traže potvrdu svaki put, ma koliko nedavno ste potvrdili: izdavanje, storniranje, knjižno odobrenje i ispravka fakture te promjena broja fiskalnog računa nakon izdavanja; svaka izmjena korisnika, njihovih uloga i dvostruke prijave; uklanjanje podataka vanjske osobe; novi API tokeni; konekcije, pružaoci prijave, aplikacije, webhookovi, adresa za chat, postavke, modeli i namjene AI, sanduče za e-fakture i konekcije automatizacije; nova tajna u postavkama; vaš račun za povrat troškova; brisanje potencijalnog klijenta; stranice za brisanje podataka. Jedna potvrda vrijedi za jednu takvu radnju. Ako se pitanje otvori preko obrasca, potvrdite i ponovo pritisnite dugme.
 - Svaka potvrda i svako trajanje koje ona otvori upisani su u revizijski zapisnik.
 
 <!-- help: admin/Settings -->
@@ -111,7 +128,7 @@ Da jedna osoba odlučuje za drugu, pod **Odsustva > Dani odmora i praznici** > *
 
 Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
 
-Pod **Odsustva > Radni sati (plan)** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.
+Pod **Odsustva > Radni sati (plan)** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi. Kad je neko otišao, saldo se završava njegovim posljednjim danom, a to je dan kad ste osobu deaktivirali. Slobodni dani za prekovremene sate nakon tog dana i dalje ih troše, a sati koje isplatite kasnije i dalje se računaju. Ako je posljednji radni dan bio drugi, ispravite to s **Promijeni prekovremene sate**; osoba ostaje u listi. Ako nekoga ponovo aktivirate, za vrijeme između nema sati za rad.
 
 ## Ponude
 
@@ -165,6 +182,8 @@ Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u
 
 Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.
 
+Izbrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
+
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
 
@@ -175,6 +194,10 @@ Uz modul Napredna automatizacija otvorite **Veze**.
 
 Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adresu iz polja `from`? Onda tražite potpis ili postavite listu dozvoljenih domena za dijeljenje: inače pozivalac bira ko dobija e-poštu od vas. Ako adresa procuri, izbrišite vezu i napravite novu.
 
+Adresa odlazne veze čuva se šifrirana; stranica pokazuje samo njen host. Primalac može odgovoriti s najviše 1 MB. Duži odgovor prekida poziv i korak se računa kao neuspješan.
+
+Ko smije dopustiti pravilima da šalju prema van, ima pravo `automation_pro.send`. Ono važi za korake **Pošalji e-poštu** i **Pošalji drugom sistemu**. Bez tog prava osoba i dalje može praviti pravila, ali ne s ova dva koraka. U novim firmama imaju ga administratori i voditelji projekata. Ažuriranjem na 0.24 jednom ga je dobila svaka uloga koja je smjela upravljati pravilima. Uloga kojoj se kasnije oduzme ne dobija ga ponovo.
+
 <!-- help: Ai::Ai -->
 ## AI
 
@@ -182,14 +205,16 @@ Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
 
 1. Pod **Administracija** > **Moduli** uključite **AI** i otvorite **AI**. Potvrdite lozinku.
 2. Izaberite **Dodaj model**. Unesite adresu, naziv modela, svoj ključ i cijene svog pružaoca. Ključ se više ne prikazuje. Model u vlastitoj mreži prvo dopušta onaj ko održava server: `AI_INTERNAL_ORIGINS` u `.env`.
-3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten, za firmu i za svaku osobu. Svaka namjena može imati svoja ograničenja. Unesite cijene pružaoca: bez njih je trošak 0 i ograničenja troška ne djeluju. Ono što pita pravilo računa se firmi i namjeni, a ne osobi.
+3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten, za firmu i za svaku osobu. Svaka namjena može imati svoja ograničenja. Unesite cijene pružaoca: bez njih je trošak 0 i ograničenja troška ne djeluju. Ono što pita pravilo računa se firmi i namjeni, a ne osobi. Prije poziva rezerviše se najviši mogući trošak. Ako se poziv prekine nakon slanja i odgovor ne stigne, taj iznos ostaje uračunat: pružalac ga ipak može naplatiti.
 4. Pod **Za šta se koristi** uključite ono što trebate, s modelom i podacima koji se smiju slati. **Isprobaj** traži od modela jednu riječ.
 
-**Sakrij lične podatke prije slanja** zamjenjuje imena korisnika, e-mail adrese, telefone i IBAN. Ime koje Projektrack ne poznaje ostaje u tekstu, zato dopustite samo podatke koje smijete prenijeti i provjerite treba li vam ugovor o obradi podataka.
+Svaka izmjena postavki, modela i namjena svaki put traži potvrdu identiteta. **Isprobaj** je ne traži.
+
+**Sakrij lične podatke prije slanja** zamjenjuje imena korisnika i klijenata, e-mail adrese, telefone i IBAN. To važi i za neaktivne klijente; modul **Klijenti** pritom mora biti uključen. Ime koje Projektrack ne poznaje ostaje u tekstu, zato dopustite samo podatke koje smijete prenijeti i provjerite treba li vam ugovor o obradi podataka.
 
 Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Uputstva modelu su tekstovi s nastavkom `_prompt` pod **Administracija** > **Jezici**.
 
-Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Traži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
+Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Zatraži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
 
 Za **Komandni prozor** (izdanje Business) uključite modul **Komandni prozor**, a zatim pod **Za šta se koristi** istoimenu namjenu s podacima **Naredbe upisane u komandni prozor**.
 
@@ -205,7 +230,7 @@ Otvorite **Povezivanje**.
 
 1. **Prijava drugim nalozima**: upišite adresu, Client ID i tajnu svog OpenID Connect servisa, a kod njega upišite adresu koja je ovdje prikazana. Tako niko ne dobija novi račun: ljude i dalje pozivate, a svako svoj nalog povezuje jednom u **Postavke** > **Povezani računi**.
 2. **Aplikacije (OAuth 2.0)**: registrujte program koji ljude pita za pristup. Radi s pravima te osobe, u okviru onoga što ovdje dozvolite, i nikad ne radi ono za šta treba svježa lozinka, na primjer izdavanje faktura.
-3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, nikad šta je unutra. Zaglavlje `X-Signature` provjerite tajnom.
+3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, nikad šta je unutra. Zaglavlje `X-Signature` provjerite tajnom. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host. Odgovorite s najviše 1 MB; uz duži odgovor poziv se računa kao neisporučen.
 4. **Chat**: adresa dolaznog webhooka jedne sobe vašeg chat alata. Tada pravila mogu koristiti korak **Pošalji u chat**. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host; **Pošalji probnu poruku** pokazuje stiže li. Bez adrese se ništa ne šalje. Korak mogu koristiti samo osobe koje smiju upravljati postavkama, a u deset minuta ode najviše 30 poruka; ostale se zadržavaju. Rade samo javne https adrese, a tekst ide kao običan tekst: oznake, veze i spominjanja se onemogućavaju.
 
 Tajne se prikazuju jednom. REST API je opisan u `docs/api/openapi.json`.
@@ -239,6 +264,8 @@ Vaši ljudi i kupci mogu otvarati radni prostor na adresi vaše domene, na primj
 Adresa treba i certifikat. Da li dolazi sam, zavisi od servera; pitajte onoga ko ga vodi. Otvorite novu adresu jednom prije nego što je postavite kao glavnu. Na novoj adresi ljudi se ponovo prijavljuju. Ako se prijavljujete preko davaoca identiteta ili povezujete usluge kao što je kalendar, dodajte im i adresu za preusmjeravanje koju program tamo pokazuje, jer sadrži adresu radnog prostora.
 
 **Ukloni** odmah gasi adresu. Glavna adresa i ona koju upravo koristite ne mogu se ukloniti. Nakon uklanjanja možete obrisati i njene unose kod provajdera domene.
+
+Jednom sedmično program provjerava kuda vode vaše adrese. Ako neka dva puta zaredom vodi drugdje, administratori dobijaju obavijest. Provjerite unose kod provajdera domene ili uklonite adresu ako je više ne koristite. Ništa se ne uklanja samo. Zaštitna usluga ispred adrese izgleda isto; tada ne morate ništa uraditi.
 
 <!-- help: Invoices::Design -->
 ## Dizajn fakture

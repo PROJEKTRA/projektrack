@@ -123,7 +123,7 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 
 1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
 2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
-3. Napišite komentar. Upišite **@** i izaberite ime da obavijestite člana projekta. Datoteke dodajte pod **Datoteke**.
+3. Napišite komentar. Upišite **@** i izaberite ime da obavijestite člana projekta. Datoteke dodajte pod **Datoteke**. Ako je komentar napisalo pravilo, to piše pored imena i vremena, na primjer: po pravilu „Podsjetnik“.
 4. **Pokreni štopericu** mjeri vaše vrijeme na zadatku, na njegovoj stranici ili u panelu. **Zaustavi i knjiži** upisuje ga na zadatak i u vaše radno vrijeme. Radi samo jedna štoperica: kad je pokrenete na drugom zadatku, dosadašnje vrijeme se prvo knjiži. Zaboravili ste je zaustaviti? Otvorite **Radno vrijeme** i unesite kada ste prestali.
 
 Klik na zadatak u listi ili na ploči otvara ga u panelu sa strane, pa lista ostaje pred očima. Panel pokazuje status, komentare i **Otvori cijeli zadatak**. Pod **Promijeni status u:** nalaze se sljedeći koraci; ostali koraci su na stranici zadatka. **Izvršilac**, **Prioritet** i **Rok** mijenjaju se direktno u panelu. Gdje se bira osoba, kolega koji je danas odsutan vidi se s datumom do kada, nikad zašto.
@@ -134,7 +134,7 @@ Zadatak može imati **Listu za kvačice**: dodajte stavku i označite je kad je 
 
 Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentarisali. **Prestani pratiti** to prekida za jedan zadatak; pod **Postavke** > **Obavijesti** birate kako vas obavještavamo.
 
-Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.
+Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato. Tada i naziv zadatka nestaje iz teksta u vašoj evidenciji, osim ako tamo još stoji drugo vrijeme istog zadatka. Ono što ste sami napisali ostaje.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke

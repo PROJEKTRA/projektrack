@@ -6,6 +6,42 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.24.0] „Jorgovan“ - 2026-12-25
+
+### Added
+
+- Data protection: what is stored about a person outside the company as a ZIP, and its removal, by e-mail address (S-1783). Contacts, and the address on links, status reports and quotes that led to nothing go; the page warns when a client would be left without anybody who gets the invoices. To whom invoices, reminders and open or accepted quotes went, and what was signed, stays as proof, and the page says so. Screen and API with the scope `core:privacy`.
+- Right `automation_pro.send`: who may let rules send mails or call other systems. On update every role that manages rules gets it once (S-1779).
+- A text of the history of a task can be emptied by who may delete tasks, in every entry of the same field with the same words (S-1780).
+- The audit log keeps when a comment was edited and which status of a workflow lost its check by a second person (S-1780), and once an hour that an incoming connection was called and once an hour that calls came without the right signature (S-1779).
+- Own addresses are looked up once a week; the administrators are told when one leads to another server twice in a row (S-1780).
+- For operators: `UPLOAD_QUOTA_FREE_MB` limits the files of a workspace nobody pays for (1,024 MB) (S-1780).
+
+### Changed
+
+- Deleted tasks and comments are removed for good after 90 days, with their files. Tasks with booked time keep their number and title (S-1780). The first run after the update removes everything deleted before that.
+- A rate set by hand ends when minutes are added to the entry; the usual rate counts again, who set it gets a notice, and the audit log keeps the old one (S-1781, BL-171).
+- Addresses of webhooks and connections, and the state of runs that wait, are encrypted in the database; the pages show the host only (S-1779).
+- Settings and uses of AI ask for a fresh confirmation; the names of customers are hidden in every use; a call that broke off counts with the most it can cost (S-1780).
+- Nobody makes themselves the reporter of a task without leading the project (S-1780). Searches with a query and changes of workflows by the API are limited per minute.
+- An approval of a text of AI asks the owner of the rule only where nobody else is asked (S-1779).
+- The page to remove the name of a person says how much approved billable time is in no service report, and asks for a reason then (S-1781).
+
+### Fixed
+
+- A rule whose owner may not manage rules any more went on running. It pauses and tells the owner (S-1779).
+- A run whose worker died stayed open for ever. It is closed after an hour, and the owner is told (S-1779).
+- Rules told followers about tasks they may not see any more; the history named the number of such tasks (S-1779, S-1780).
+- Time taken back from a task left the name of the task in the timesheet (S-1781).
+- The balance of hours of a person who left kept falling after the last day (S-1782). Who comes back owes no hours for the time between, and the settlement can be chosen from the list.
+- On a tablet held upright the proposal for a payment and its button were off the screen (S-1782).
+- On a page reached from another page the window that asks for a confirmation opened behind the form it was about, so the form could not be saved until the page was loaded again (since 0.17).
+- A rule could set a start after the due date and failed only when it ran; it is refused when it is saved (S-1782).
+- The gallery of templates read whole templates to show their numbers, and the backlog sent every field of every task (S-1782, S-1784).
+- With Arabic or Persian digits some counts, points and days were in Western ones (S-1784).
+- Apps with the scope for administration or data protection could, over the API, do what asks a person for a fresh confirmation on the page: take or remove the data of a person, switch modules, change connections and addresses. They may not any more.
+- The file with the data of an employee held the name and the words of a client who had answered a request for approval (S-1783).
+
 ## [0.23.0] „Karanfil“ - 2026-12-25
 
 ### Added

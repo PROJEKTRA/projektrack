@@ -416,11 +416,11 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.data_reset.preview', 'admin.data_reset.show',
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
-        'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update',
+        'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
         'admin.settings.update',
         'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
-        'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update',
+        'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
         'api-tokens.store',
         'crm.companies.prospect.destroy',
         'expenses.payee.forget', 'expenses.payee.save',
@@ -443,4 +443,20 @@ it('leaves what apps may do over the API as it was', function (string $name, boo
     ['api.v1.invoices.finalize', true],
     ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', false]] : []),
     ['api.v1.crm.companies.prospect.destroy', false],
+    // Pages of the administration (0.24): the data of people, modules, addresses and connections stay with a person.
+    ['api.v1.users.data', true], ['api.v1.users.anonymize', true], ['api.v1.outside_people.data', true], ['api.v1.outside_people.remove', true],
+    ['api.v1.modules.enable', true], ['api.v1.addresses.store', true], ['api.v1.connections.apps.store', true], ['api.v1.connections.webhooks.store', true], ['api.v1.connections.chat.set', true],
+    ['api.v1.audit.index', false], ['api.v1.external_sharing.revoke', false],
 ]);
+
+it('lets apps use only these routes of the administration and of data protection', function () {
+    // A new route lands here: decide whether an app may use it (0.24).
+    $open = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RouteDefinition $r): bool => array_intersect(['scope:core:admin', 'scope:core:privacy'], $r->gatherMiddleware()) !== [] && ! GuardApiRequest::needsPerson($r))
+        ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
+    expect($open)->toBe([
+        'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
+        'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
+        'api.v1.getting_started.skip', 'api.v1.getting_started.undo', 'api.v1.projects.fields.update', 'api.v1.settings.show',
+    ]);
+});

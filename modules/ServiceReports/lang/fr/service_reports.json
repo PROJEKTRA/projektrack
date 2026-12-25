@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "trimestre",
     "validation.attributes.week": "semaine",
     "validation.attributes.part": "partie",
-    "validation.attributes.with_amounts": "avec montants"
+    "validation.attributes.with_amounts": "avec montants",
+    "privacy.unreported": "{count, plural, one {# saisie de temps facturable approuvée ne figure dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} many {# de saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} other {# saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »}}"
 }

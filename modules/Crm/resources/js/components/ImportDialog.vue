@@ -9,6 +9,7 @@ import CompanyImportController from '@/actions/Modules/Crm/Http/CompanyImportCon
 import FileDrop from '@/components/FileDrop.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import SelectField from '@/components/SelectField.vue';
+import { formatPlain } from '@/i18n/formats';
 import { t, useStrings } from '@/i18n/strings';
 import { countryName } from '@/lib/countries';
 import type { CompanyFormMeta } from '../types';
@@ -259,7 +260,7 @@ function send(): void {
                     v-for="(count, status, i) in checked.tax_statuses"
                     :key="status"
                     >{{ i ? ' · ' : '' }}{{ $t(`crm:tax.${status}`) }}:
-                    {{ count }}</template
+                    {{ formatPlain(count) }}</template
                 >
             </p>
             <p v-if="checked.tax_assumed > 0">

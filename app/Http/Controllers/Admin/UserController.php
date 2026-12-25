@@ -27,6 +27,7 @@ use App\SharedLinks\SharedLinks;
 use App\Support\Lists;
 use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
+use App\Users\PersonReturned;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -388,7 +389,9 @@ class UserController extends Controller
                 return;
             }
             app(PlanLimit::class)->ensureRoom();
+            $left = $locked->deactivated_at;
             $locked->forceFill(['deactivated_at' => null])->save();
+            event(new PersonReturned($locked, $left, $actor));
             $audit->record('users.reactivated', $locked, [], $actor);
         });
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.reactivated')]);
