@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# S-1778: the source of the Community edition holds nothing of the commercial
+# ones, and is refused when it would. With INSTALL=1 it is also installed,
+# built and tested on its own. Runs on a clone: the checkout is not touched.
+set -Eeuo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.test
+git clone -q --no-hardlinks "${root}" "${work}/clone"
+cd "${work}/clone"
+fail() { echo "FAILED: $*" >&2; exit 1; }
+make() { deploy/release/community-source.sh "$1" "${work}/source" > "${work}/log" 2>&1; }
+
+git tag v9.9.8
+make v9.9.8 || { cat "${work}/log" >&2; fail 'no source was made'; }
+[[ "$(git -C "${work}/source" log --format=%s)" == 'Projektrack 9.9.8' ]] || fail 'not one commit with the version'
+for path in ee docs/stories docs/qa docs/product docs/security .github CLAUDE.md DEPLOY.md deploy/community; do
+    [[ ! -e "${work}/source/${path}" ]] || fail "${path} slipped out"
+done
+for path in README.md CONTRIBUTING.md LICENSE SECURITY.md CHANGELOG.md modules/Invoices/module.json deploy/docker/compose.yaml; do
+    [[ -e "${work}/source/${path}" ]] || fail "${path} is missing"
+done
+echo 'ok: complete, and nothing of the commercial editions'
+
+# Each of these must stop it, and leave the source of before as it is.
+stops() {
+    git add -A && git commit -qm "$1" && git tag -f v9.9.9 > /dev/null
+    ! make v9.9.9 || fail "$1: a source was made"
+    grep -q 'No source made' "${work}/log" || { cat "${work}/log" >&2; fail "$1: stopped for another reason"; }
+    [[ "$(git -C "${work}/source" log --format=%s)" == 'Projektrack 9.9.8' && -z "$(git -C "${work}/source" status --porcelain)" ]] || fail "$1: the source was changed"
+    git reset -q --hard v9.9.8
+    echo "ok: refused, $1"
+}
+printf '<?php\n\nuse Modules\\Signoff\\Domain\\SignoffRequest;\n' > app/Slip.php
+stops 'a class of a commercial edition'
+cp ee/modules/Signoff/Domain/SignoffRequest.php app/Slip.php && sed -i '/^namespace/d' app/Slip.php
+stops 'a commercial license'
+printf 'https://%s.projektra.net\n' app > docs/admin/slip.md
+stops 'a server of the company'
+
+# The next release is the next commit, and files that went are gone.
+git rm -q docs/cards/en/admin.md && git commit -qm next && git tag -f v9.9.9 > /dev/null
+make v9.9.9 || { cat "${work}/log" >&2; fail 'no second source'; }
+[[ "$(git -C "${work}/source" rev-list --count HEAD)" == 2 && ! -e "${work}/source/docs/cards/en/admin.md" ]] || fail 'the second release is wrong'
+echo 'ok: one commit for each release'
+# Not over somebody's own work.
+echo x > "${work}/source/own.txt"
+! make v9.9.9 || fail 'written over a folder with changes'
+rm "${work}/source/own.txt"
+echo 'ok: a folder with changes is left alone'
+
+if [[ "${INSTALL:-}" == 1 ]]; then
+    cd "${work}/source"
+    composer install --prefer-dist --no-interaction --no-progress
+    npm ci --no-audit --no-fund
+    cp .env.example .env
+    php artisan key:generate --no-interaction
+    npm run build
+    npm run lint
+    npm run format:check
+    npm run typecheck
+    npm test
+    php vendor/bin/pint --test
+    php vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+    php vendor/bin/pest --parallel
+    git diff --exit-code
+    echo 'ok: it installs, builds and passes its own tests'
+fi

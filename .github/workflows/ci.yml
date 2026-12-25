@@ -387,6 +387,33 @@ jobs:
           bash tests/release/dry-run.sh
           bash tests/release/approve.sh
 
+  # S-1778: made from this commit without the commercial editions, installed, built and tested alone.
+  community-source:
+    if: github.event_name != 'pull_request'
+    name: Source of the Community edition (stands on its own)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          extensions: intl, bcmath, sodium, gd, fileinfo, zip, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Make, refuse, install, build, test
+        run: INSTALL=1 tests/release/community-source.sh
+
   # S-0925: the ZIP on Apache, PHP and MariaDB only. The ZIP is kept for trying it out.
   plain-hosting-install:
     if: github.event_name != 'pull_request'
@@ -640,6 +667,7 @@ jobs:
         plain-hosting,
         e2e,
         release-dry-run,
+        community-source,
         plain-hosting-install,
         docker,
         docker-update,
