@@ -76,6 +76,11 @@ function fakeMemberships(array $map): void
             return $this->map[$user->id][$projectId] ?? [];
         }
 
+        public function rolesByProject(User $user): array
+        {
+            return $this->map[$user->id] ?? [];
+        }
+
         public function allProjectRoleIds(User $user): array
         {
             return array_values(array_unique(array_merge([], ...array_values($this->map[$user->id] ?? []))));

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Automation\Causation;
 use App\Models\ProjectRole;
@@ -1616,6 +1617,30 @@ it('asks the database no more often for tasks of more projects, the ones changed
         app(Issues::class)->create($project->id, ['title' => "Of {$i}", 'issue_type_id' => $first->issue_type_id], [], $admin);
     }
     expect($look(7))->toBe($few);
+});
+
+it('asks the database no more often for the board over all projects with more of them (S-1768)', function () {
+    $admin = workUser('admin', 'Adm In');
+    $first = workIssue('Project one');
+    $look = function (User $user, int $projects): int {
+        app()->forgetScopedInstances();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->actingAs($user)->get('/tasks?view=board')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('issues', $projects)->has('moves', $projects));
+
+        return count(DB::getQueryLog());
+    };
+    $look($admin, 1);
+    $few = $look($admin, 1);
+    $look($this->member, 1);
+    $fewOfMember = $look($this->member, 1);
+    foreach (range(1, 6) as $i) {
+        $project = workProject("P-1000{$i}", "Extra {$i}");
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $this->member->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->sole()->id]);
+        app(Permissions::class)->flush();
+        app(Issues::class)->create($project->id, ['title' => "Of {$i}", 'issue_type_id' => $first->issue_type_id], [], $admin);
+    }
+    expect($look($admin, 7))->toBe($few)->and($look($this->member, 7))->toBe($fewOfMember);
 });
 
 it('offers a new label of a project at once, although the list is kept (S-1768)', function () {

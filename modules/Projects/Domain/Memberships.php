@@ -25,6 +25,16 @@ final class Memberships implements ProjectMemberships
         return $this->ids($user, $projectId);
     }
 
+    public function rolesByProject(User $user): array
+    {
+        $roles = [];
+        foreach ($this->current($user)->distinct()->get(['project_id', 'project_role_id']) as $member) {
+            $roles[$member->project_id][] = $member->project_role_id;
+        }
+
+        return $roles;
+    }
+
     public function allProjectRoleIds(User $user): array
     {
         return $this->ids($user, null);

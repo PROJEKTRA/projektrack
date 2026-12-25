@@ -23,6 +23,11 @@ interface ProjectMemberships
     public function projectRoleIds(User $user, string $projectId): array;
 
     /**
+     * @return array<string, list<string>> project role ids of $user by project: one answer for a page over many projects
+     */
+    public function rolesByProject(User $user): array;
+
+    /**
      * @return list<string> project role ids of $user across all projects
      */
     public function allProjectRoleIds(User $user): array;

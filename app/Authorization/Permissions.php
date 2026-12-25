@@ -32,8 +32,11 @@ final class Permissions
     /** @var array<string, list<string>> */
     private array $global = [];
 
-    /** @var array<string, list<string>> */
+    /** @var array<string, list<string>> by the roles a user has in a project; most projects share them */
     private array $project = [];
+
+    /** @var array<string, array<string, list<string>>> */
+    private array $projectRoles = [];
 
     public function __construct(
         private readonly PermissionCatalog $catalog,
@@ -52,6 +55,16 @@ final class Permissions
             ->where('user_id', $user->id)
             ->orderBy('role_id')
             ->pluck('role_id'));
+    }
+
+    /**
+     * Read for all projects at once: a board over all of them asks for each.
+     *
+     * @return list<string> ids of the user's roles in a project
+     */
+    public function projectRoleIdsOf(User $user, string $projectId): array
+    {
+        return ($this->projectRoles[$this->cacheKey($user)] ??= $this->memberships->rolesByProject($user))[$projectId] ?? [];
     }
 
     /**
@@ -86,13 +99,11 @@ final class Permissions
      */
     public function inProject(User $user, string $projectId): array
     {
-        return $this->project[$this->cacheKey($user)."|{$projectId}"] ??= array_values(array_unique([
+        $roleIds = $this->projectRoleIdsOf($user, $projectId);
+
+        return $this->project[$this->cacheKey($user).'|'.implode(',', $roleIds)] ??= array_values(array_unique([
             ...$this->of($user),
-            ...$this->effective($user, $this->grantedTo(
-                $this->memberships->projectRoleIds($user, $projectId),
-                'project_role_permissions',
-                'project_role_id',
-            )),
+            ...$this->effective($user, $this->grantedTo($roleIds, 'project_role_permissions', 'project_role_id')),
         ]));
     }
 
@@ -162,6 +173,7 @@ final class Permissions
         $this->roleIds = [];
         $this->global = [];
         $this->project = [];
+        $this->projectRoles = [];
     }
 
     private function cacheKey(User $user): string
