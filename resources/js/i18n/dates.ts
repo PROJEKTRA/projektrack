@@ -100,7 +100,8 @@ export function parseDay(
     const parts = typed.match(/\d+/g) ?? [];
     const given = order(meta);
 
-    if (parts.length !== 3) {
+    // Dots mean the day first nearly everywhere: with the month first the two are not guessed.
+    if (parts.length !== 3 || (given[0] === 'm' && typed.includes('.'))) {
         return null;
     }
 

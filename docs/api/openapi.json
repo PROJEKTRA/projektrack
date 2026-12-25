@@ -11200,7 +11200,7 @@
                                                     },
                                                     "undelivered": {
                                                         "type": "boolean",
-                                                        "description": "The client gets no invoices by mail and no handover is noted."
+                                                        "description": "Nothing shows that the client got the invoice: no handover is noted, or every mail failed."
                                                     },
                                                     "hold": {
                                                         "type": [
@@ -32839,6 +32839,8 @@
                                         "email",
                                         "locale",
                                         "format",
+                                        "skills",
+                                        "languages",
                                         "permissions",
                                         "scopes"
                                     ],
@@ -32868,6 +32870,18 @@
                                                 "timeZone": {
                                                     "type": "string"
                                                 }
+                                            }
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
                                             }
                                         },
                                         "permissions": {
@@ -33896,7 +33910,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "The own fields of the company on its projects (BL-052), in their order. \"hidden\" says that there are restricted fields the token user may not see.",
+                "summary": "The own fields of the company on its projects (BL-052), in their order; those of work packages with \"?object=work_package\", those of contracts with \"?object=contract\". \"hidden\" says that there are restricted fields the token user may not see.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -34005,7 +34019,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values, except those the token user may not see: they stay. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
+                "summary": "Replace the own fields on projects, up to 20 (of work packages with \"object=work_package\", of contracts with \"object=contract\"): the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values, except those the token user may not see: they stay. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -35317,6 +35331,12 @@
                                                                 "type": "integer"
                                                             }
                                                         }
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
                                                     }
                                                 }
                                             }
@@ -35336,6 +35356,12 @@
                                                     },
                                                     "number": {
                                                         "type": "string"
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
                                                     },
                                                     "totals": {
                                                         "type": "object",
@@ -35462,6 +35488,137 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/projects/{project}/contracts/{contract}/fields": {
+            "put": {
+                "operationId": "api.v1.projects.contracts.fields",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Fill in the own fields of a contract (S-1812): a value by field id, null clears it; a field that is not sent stays as it is. A restricted field needs projects.budget.view on the project; for everybody else it does not exist. Invoices already issued stay as they are.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "fields"
+                                    ],
+                                    "properties": {
+                                        "fields": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 255
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "fields"
+                                ],
+                                "properties": {
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 255
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/projects/{project}/copy": {
@@ -39555,6 +39712,137 @@
                                 "properties": {
                                     "paste_id": {
                                         "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/work-packages/{package}/fields": {
+            "put": {
+                "operationId": "api.v1.projects.work_packages.fields",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Fill in the own fields of a work package (S-1811): a value by field id, null clears it; a field that is not sent stays as it is. A restricted field needs projects.budget.view on the project; for everybody else it does not exist.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "fields"
+                                    ],
+                                    "properties": {
+                                        "fields": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 255
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.wbs.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "package",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "fields"
+                                ],
+                                "properties": {
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 255
+                                        }
                                     }
                                 }
                             }
@@ -59610,7 +59898,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "The people of the company in the order of their names, 100 on a page (\"page\"), those who left included.",
+                "summary": "The people of the company in the order of their names, 100 on a page (\"page\"), those who left included. \"q\" finds them by a part of the name, the address, a skill or a language.",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {
@@ -59638,7 +59926,9 @@
                                                     "active",
                                                     "invitation_open",
                                                     "two_factor",
-                                                    "roles"
+                                                    "roles",
+                                                    "skills",
+                                                    "languages"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -59672,6 +59962,22 @@
                                                             "type": "string"
                                                         },
                                                         "description": "Role ids, as /api/v1/roles gives them."
+                                                    },
+                                                    "skills": {
+                                                        "type": "array",
+                                                        "maxItems": 30,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "maxLength": 60
+                                                        }
+                                                    },
+                                                    "languages": {
+                                                        "type": "array",
+                                                        "maxItems": 30,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "maxLength": 60
+                                                        }
                                                     }
                                                 }
                                             }
@@ -60025,7 +60331,9 @@
                                         "active",
                                         "invitation_open",
                                         "two_factor",
-                                        "roles"
+                                        "roles",
+                                        "skills",
+                                        "languages"
                                     ],
                                     "properties": {
                                         "id": {
@@ -60059,6 +60367,22 @@
                                                 "type": "string"
                                             },
                                             "description": "Role ids, as /api/v1/roles gives them."
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
                                         }
                                     }
                                 }
@@ -60123,7 +60447,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Change name or roles; what is left out stays. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
+                "summary": "Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {
@@ -60140,7 +60464,9 @@
                                         "active",
                                         "invitation_open",
                                         "two_factor",
-                                        "roles"
+                                        "roles",
+                                        "skills",
+                                        "languages"
                                     ],
                                     "properties": {
                                         "id": {
@@ -60174,6 +60500,22 @@
                                                 "type": "string"
                                             },
                                             "description": "Role ids, as /api/v1/roles gives them."
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
                                         }
                                     }
                                 }
@@ -60264,6 +60606,22 @@
                                             "type": "string"
                                         },
                                         "maxItems": 10
+                                    },
+                                    "skills": {
+                                        "type": "array",
+                                        "maxItems": 30,
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        }
+                                    },
+                                    "languages": {
+                                        "type": "array",
+                                        "maxItems": 30,
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        }
                                     }
                                 }
                             }
@@ -60490,7 +60848,9 @@
                                         "active",
                                         "invitation_open",
                                         "two_factor",
-                                        "roles"
+                                        "roles",
+                                        "skills",
+                                        "languages"
                                     ],
                                     "properties": {
                                         "id": {
@@ -60524,6 +60884,22 @@
                                                 "type": "string"
                                             },
                                             "description": "Role ids, as /api/v1/roles gives them."
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
                                         }
                                     }
                                 }
@@ -60688,7 +61064,9 @@
                                         "active",
                                         "invitation_open",
                                         "two_factor",
-                                        "roles"
+                                        "roles",
+                                        "skills",
+                                        "languages"
                                     ],
                                     "properties": {
                                         "id": {
@@ -60722,6 +61100,22 @@
                                                 "type": "string"
                                             },
                                             "description": "Role ids, as /api/v1/roles gives them."
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
+                                        },
+                                        "languages": {
+                                            "type": "array",
+                                            "maxItems": 30,
+                                            "items": {
+                                                "type": "string",
+                                                "maxLength": 60
+                                            }
                                         }
                                     }
                                 }

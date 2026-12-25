@@ -33,6 +33,7 @@ use Modules\Dunning\Domain\NoticePdf;
 use Modules\Dunning\Domain\SendNotice;
 use Modules\Dunning\Http\DunningController;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\Invoices;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -442,13 +443,24 @@ it('says when nothing shows that the client got the invoice (G2)', function () {
     $invoice = dunInvoice();
     dunAt('2026-10-25 09:00:00');
     expect(dunRow()['undelivered'])->toBeTrue()->and(dunRow()['ready'])->toBeTrue();
+    // The copy of a mail to the own archive says nothing about the client (L2).
+    InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => 'archive@example.test', 'kind' => 'bcc', 'status' => 'sent', 'sent_by' => $this->controller->id]);
+    expect(dunRow()['undelivered'])->toBeTrue();
     test()->post("/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2026-10-02'])->assertSessionHasNoErrors()->assertRedirect();
     expect(dunRow()['undelivered'])->toBeFalse();
 });
 
-it('says nothing of the kind for a client who gets mails', function () {
+it('says nothing of the kind for a client who gets mails, unless each of them failed (L3)', function () {
     dunLevels();
-    dunInvoice();
+    $invoice = dunInvoice();
     dunAt('2026-10-25 09:00:00');
+    expect(dunRow()['undelivered'])->toBeFalse();
+    $mail = fn (string $kind, string $status) => InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => 'office@example.test', 'kind' => $kind, 'status' => $status, 'sent_by' => $this->controller->id]);
+    $mail('to', 'failed');
+    expect(dunRow()['undelivered'])->toBeTrue();
+    // A copy for somebody else is no delivery to the client.
+    $mail('bcc', 'sent');
+    expect(dunRow()['undelivered'])->toBeTrue();
+    $mail('to', 'queued');
     expect(dunRow()['undelivered'])->toBeFalse();
 });

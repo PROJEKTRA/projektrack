@@ -20,8 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LookAsPreview
 {
-    /** Ending it, signing out, and the password that opens the administration. */
-    private const array MAY_CHANGE = ['preview.destroy', 'logout', 'password.confirm.store'];
+    /** Ending it, signing out, and the password or passkey that opens the administration. */
+    private const array MAY_CHANGE = ['preview.destroy', 'logout', 'password.confirm.store', 'passkey.confirm.options', 'passkey.confirm'];
 
     /** Links that act: they join an account, let an app in, or make a file for the bank. */
     private const array ACTING_LINKS = ['sso.connect', 'sso.callback', 'oauth.authorize', 'verification.verify', 'bank.accounts.transfer'];

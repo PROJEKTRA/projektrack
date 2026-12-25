@@ -12,13 +12,14 @@ use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * Tells a person that a passkey was added to or removed from their account (S-1802):
+ * Tells a person that a passkey was added to or removed from their account, or that there may be a copy of one (S-1802):
  * it opens the account for good, so one they did not make is noticed at once. A
  * security notice: always e-mailed (S-0912).
  */
 class PasskeyChanged extends AppNotice
 {
-    public function __construct(private readonly bool $added, private readonly string $name, private readonly string $address) {}
+    /** @param  'added'|'removed'|'all_removed'|'copied'  $what */
+    public function __construct(private readonly string $what, private readonly string $name = '', private readonly string $address = '', private readonly int $count = 1) {}
 
     public function type(): string
     {
@@ -27,13 +28,13 @@ class PasskeyChanged extends AppNotice
 
     public function message(): string
     {
-        return $this->added ? 'core:passkeys.added_notice' : 'core:passkeys.removed_notice';
+        return "core:passkeys.{$this->what}_notice";
     }
 
     /** @return array<string, scalar> */
     public function arguments(): array
     {
-        return ['name' => $this->name];
+        return ['name' => $this->name, 'count' => $this->count];
     }
 
     public function url(): ?string
@@ -50,12 +51,11 @@ class PasskeyChanged extends AppNotice
     {
         $strings = app(Strings::class);
         $locale = $notifiable->preferredLocale();
-        $what = $this->added ? 'added' : 'removed';
 
         return (new MailMessage)
-            ->subject($strings->get("core:passkeys.mail.{$what}_subject", [], $locale))
+            ->subject($strings->get("core:passkeys.mail.{$this->what}_subject", [], $locale))
             ->greeting($strings->get('core:two_factor.reset_mail.greeting', ['name' => $notifiable->name], $locale))
-            ->line($strings->get("core:passkeys.mail.{$what}", self::escapeMarkdown(['name' => $this->name, 'address' => $this->address]), $locale))
+            ->line($strings->get("core:passkeys.mail.{$this->what}", ['count' => $this->count, ...self::escapeMarkdown(['name' => $this->name, 'address' => $this->address])], $locale))
             ->line($strings->get('core:passkeys.mail.not_you', [], $locale))
             ->salutation($strings->get('core:two_factor.reset_mail.salutation', [], $locale));
     }

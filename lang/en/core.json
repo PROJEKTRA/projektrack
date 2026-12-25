@@ -1690,7 +1690,7 @@
     "passkeys.mail.added": "The passkey \"{name}\" now opens your account at {address}, without password and code.",
     "passkeys.mail.removed": "The passkey \"{name}\" no longer opens your account at {address}.",
     "passkeys.mail.not_you": "If this was not you, change your password, remove unknown passkeys in your security settings and contact your administrator right away.",
-    "passkeys.stay": "{count, plural, one {# passkey still opens} other {# passkeys still open}} your account. Remove those of a lost device.",
+    "passkeys.stay": "{count, plural, one {# passkey still opens} other {# passkeys still open}} your account. Remove those of a lost device or that you do not know.",
     "users.remove_passkeys": "Remove passkeys",
     "dashboard.events": "In my projects",
     "keys.title": "Keyboard shortcuts",
@@ -1717,5 +1717,12 @@
     "users.more": "More",
     "settings.profile.words": "Noted about you by your company, so that you are found for a project. Your administrator changes the entries.",
     "validation.attributes.skills": "skills",
-    "validation.attributes.languages": "languages"
+    "validation.attributes.languages": "languages",
+    "passkeys.copied": "Your password manager can copy it to your other devices. Protect that account well.",
+    "passkeys.all_removed_notice": "{count, plural, one {Your passkey was} other {All # passkeys were}} removed from your account.",
+    "passkeys.copied_notice": "The passkey \"{name}\" was refused: there may be a copy of it.",
+    "passkeys.mail.all_removed_subject": "Passkeys removed for {brand}",
+    "passkeys.mail.all_removed": "All passkeys of your account were removed ({count}), because the password was set anew or a second factor was set up. You can add new ones in your security settings.",
+    "passkeys.mail.copied_subject": "A passkey for {brand} may have been copied",
+    "passkeys.mail.copied": "The passkey \"{name}\" was used at {address} and refused, because it seems to have been used on another device in between. Remove it in your security settings and make a new one."
 }

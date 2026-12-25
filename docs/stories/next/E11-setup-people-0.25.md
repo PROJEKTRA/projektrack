@@ -688,8 +688,10 @@ Scenario: Register
 
 Scenario: Second factor
   Given a role that asks for a second factor and a person who has set it up
-  When they sign in or confirm who they are with a passkey that checks the person on the device
+  When they sign in or confirm who they are with a passkey that stays on its device
   Then no code is asked for
+  But when their password store can copy the passkey to other devices
+  Then the sign-in asks for the code as well
 
 Scenario: Manage
   Then a person can list, rename and remove their passkeys, each with its address and the day it was last used
@@ -701,7 +703,8 @@ Scenario: A lost phone
 
 Scenario: Abuse
   When an answer is used twice, comes from another address of the program or belongs to another company
-  Then the sign-in fails, says no more than with a wrong password and counts for the lock
+  Then the sign-in fails and says no more than with a wrong password
+  And it counts for the lock once it is known whose passkey it is
 
 Scenario: A browser that cannot do it
   Then nothing is offered and the sign-in works as before

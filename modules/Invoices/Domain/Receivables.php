@@ -7,7 +7,6 @@
 
 namespace Modules\Invoices\Domain;
 
-use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\OpenInvoices;
@@ -33,9 +32,17 @@ final class Receivables implements OpenInvoices
     public function undelivered(array $invoices): array
     {
         $byHand = array_flip($this->companies->byHand(array_values(array_unique(array_column($invoices, 'company_id')))));
-        $ids = array_column(array_filter($invoices, fn (array $i): bool => isset($byHand[$i['company_id']])), 'id');
+        // A copy for somebody else is no delivery to the client.
+        $states = InvoiceDelivery::query()->whereIn('invoice_id', array_column($invoices, 'id'))->whereNotIn('kind', ['cc', 'bcc'])->toBase()->get(['invoice_id', 'status'])->groupBy('invoice_id');
 
-        return array_values(array_diff($ids, Lists::strings(InvoiceDelivery::query()->whereIn('invoice_id', $ids)->whereIn('status', ['sent', 'delivered'])->pluck('invoice_id')->all())));
+        return array_column(array_filter($invoices, function (array $i) use ($byHand, $states): bool {
+            $of = $states->get($i['id'])?->pluck('status') ?? collect();
+
+            // With mail nothing is said before one was tried: the invoice may have gone out in another way.
+            return isset($byHand[$i['company_id']])
+                ? $of->intersect(['sent', 'delivered'])->isEmpty()
+                : $of->isNotEmpty() && $of->intersect(['sent', 'delivered', 'queued'])->isEmpty();
+        }), 'id');
     }
 
     public function pdf(string $id): string

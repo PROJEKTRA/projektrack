@@ -16,8 +16,9 @@ test('gives out the data of a person who left and removes the name', async ({
     await page
         .getByRole('row')
         .filter({ hasText: 'E2E Leaver' })
-        .getByTestId('person-data')
+        .getByTestId('more')
         .click();
+    await page.getByTestId('person-data').click();
     await page.waitForURL('**/data');
 
     const file = page.waitForEvent('download');
@@ -45,8 +46,9 @@ test('gives out the data of a person who left and removes the name', async ({
     await page
         .getByRole('row')
         .filter({ hasText: 'Bivša osoba 1' })
-        .getByTestId('person-data')
+        .getByTestId('more')
         .click();
+    await page.getByTestId('person-data').click();
     await expect(page.getByTestId('person-anonymous')).toContainText(
         'Asked in writing',
     );

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Notifications\PasskeyChanged;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -246,7 +247,7 @@ it('forgets the passkeys when the account is recovered or gets a second factor (
     'second factor set up' => [fn (User $u) => event(new TwoFactorAuthenticationConfirmed($u))],
 ]);
 
-it('tells the person about a new, a renamed and a removed passkey (R26-2, R26-10)', function () {
+it('tells the person about a new and a removed passkey, and writes down a new name (R26-2, R26-10)', function () {
     Notification::fake();
     $user = pkUser();
     pkRegister(new SoftPasskey);
@@ -369,3 +370,106 @@ it('keeps the question where an installation keeps the session, and what the pag
     expect($stored->get('passkey.question'))->toHaveKeys(['for', 'options'])->and($stored->get('status'))->toBe('still to be shown')
         ->and($stored->get('_flash.new'))->toBe([])->and($stored->get('_flash.old'))->toContain('status');
 })->with([['/passkey/options', false], ['/user/confirm-passkey/options', true]]);
+
+it('asks for the code as well when a passkey that can be copied opens an account whose role needs a second factor (PK-1)', function (bool $synced, string $role, bool $code) {
+    $user = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $device = new SoftPasskey;
+    $device->synced = $synced;
+    pkRegister($device)->assertSessionHasNoErrors();
+    $this->get('/settings/security')->assertInertia(fn (AssertableInertia $p) => $p->where('passkeys.0.copied', $synced));
+    pkOut();
+    $answer = $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasNoErrors();
+    if ($code) {
+        $answer->assertRedirect('/two-factor-challenge');
+        $this->assertGuest();
+        $this->post('/two-factor-challenge', ['recovery_code' => 'recovery-code-1'])->assertRedirect('/dashboard');
+    }
+    $this->assertAuthenticatedAs($user);
+})->with([
+    'an administrator with a store that copies' => [true, 'admin', true],
+    'an administrator with a key of its own' => [false, 'admin', false],
+    'an employee with a store that copies' => [true, 'employee', false],
+]);
+
+it('removes a passkey that was made at the moment of the second factor (R26-12)', function () {
+    $user = pkUser();
+    $here = Request::create('http://localhost/user/confirmed-two-factor-authentication', 'POST');
+    $here->setLaravelSession(session()->driver());
+    app()->instance('request', $here);
+    // Another session finishes its passkey while the passkeys are being removed: the version has moved on before that.
+    $versions = [];
+    UserPasskey::query()->create(['user_id' => $user->id, 'name' => 'X', 'address' => 'localhost', 'credential_id' => 'x', 'credential_hash' => 'x', 'credential' => []]);
+    $before = $user->session_version;
+    DB::listen(function ($query) use (&$versions, $user) {
+        if (str_starts_with($query->sql, 'delete from') && str_contains($query->sql, 'passkeys')) {
+            $versions[] = User::query()->whereKey($user->id)->toBase()->value('session_version');
+        }
+    });
+    event(new TwoFactorAuthenticationConfirmed($user));
+    expect($versions)->toBe([$before + 1])->and(UserPasskey::query()->count())->toBe(0);
+});
+
+it('says that passkeys stay when the other sessions are signed out (R26-13)', function () {
+    $user = User::factory()->create(['locale' => 'en']);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    pkRegister(new SoftPasskey);
+    $this->delete('/settings/sessions')->assertSessionHasNoErrors()->assertRedirect();
+    expect(session('inertia.flash_data')['toast']['message'])->toContain('passkey')->toContain('do not know');
+});
+
+it('writes down and tells that all passkeys are gone (R26-14)', function (Closure $end, bool $told) {
+    $user = pkUser();
+    pkRegister(new SoftPasskey);
+    pkRegister(new SoftPasskey, 'Phone');
+    Notification::fake();
+    $end($user);
+    expect(UserPasskey::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'auth.passkeys_ended')->sole()->contextData())->toEqual(['count' => 2]);
+    $gone = fn (PasskeyChanged $n): bool => $n->message() === 'core:passkeys.all_removed_notice' && $n->arguments()['count'] === 2 && $n->toMail($user)->render() !== '';
+    $told ? Notification::assertSentTo($user, PasskeyChanged::class, $gone) : Notification::assertNotSentTo($user, PasskeyChanged::class);
+})->with([
+    'a second factor is set up' => [fn (User $u) => event(new TwoFactorAuthenticationConfirmed($u)), true],
+    'a password by mail' => [fn (User $u) => event(new PasswordReset($u)), true],
+    // Its own mail says so.
+    'the second factor is reset' => [fn (User $u) => app(ResetTwoFactor::class)($u, null), false],
+    'somebody who left' => [function (User $u) {
+        $admin = User::factory()->withTwoFactor()->create();
+        app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
+        test()->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$u->id}/deactivate")->assertSessionHasNoErrors()->assertRedirect();
+    }, false],
+]);
+
+it('tells the person that there may be a copy of their passkey (R26-15)', function () {
+    $user = pkUser();
+    $device = new SoftPasskey;
+    pkRegister($device);
+    pkOut();
+    Notification::fake();
+    UserPasskey::query()->sole()->update(['credential' => ['counter' => 99] + UserPasskey::query()->sole()->credential]);
+    $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasErrors('credential');
+    Notification::assertSentTo($user, PasskeyChanged::class, fn (PasskeyChanged $n): bool => $n->message() === 'core:passkeys.copied_notice' && str_contains((string) $n->toMail($user)->render(), 'Work laptop'));
+});
+
+it('takes a passkey as the confirmation while somebody looks as a role, and before the second factor is set up (R26-16)', function () {
+    $admin = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $device = new SoftPasskey;
+    pkRegister($device)->assertSessionHasNoErrors();
+    $this->post('/admin/roles/'.Role::query()->where('key', 'employee')->sole()->id.'/preview')->assertSessionHasNoErrors()->assertRedirect();
+    $asked = $this->postJson('/user/confirm-passkey/options')->assertOk()->json();
+    $this->post('/user/confirm-passkey', ['credential' => $device->get($asked)])->assertSessionHasNoErrors()->assertRedirect();
+    $this->delete('/preview');
+
+    pkOut();
+    $user = pkUser();
+    $other = new SoftPasskey;
+    pkRegister($other);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', 'controller')->firstOrFail());
+    $this->actingAs($user->fresh());
+    $asked = $this->postJson('/user/confirm-passkey/options')->assertOk()->json();
+    $this->post('/user/confirm-passkey', ['credential' => $other->get($asked)])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertRedirect('/settings/security');
+});

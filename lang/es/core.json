@@ -1690,7 +1690,7 @@
     "passkeys.mail.added": "La clave de acceso «{name}» abre ahora su cuenta en {address}, sin contraseña ni código.",
     "passkeys.mail.removed": "La clave de acceso «{name}» ya no abre su cuenta en {address}.",
     "passkeys.mail.not_you": "Si no fue usted, cambie su contraseña, elimine las claves de acceso desconocidas en la configuración de seguridad y contacte de inmediato con su administrador.",
-    "passkeys.stay": "{count, plural, one {# clave de acceso sigue abriendo} many {# claves de acceso siguen abriendo} other {# claves de acceso siguen abriendo}} su cuenta. Elimine las de un dispositivo perdido.",
+    "passkeys.stay": "{count, plural, one {# clave de acceso sigue abriendo} many {# claves de acceso siguen abriendo} other {# claves de acceso siguen abriendo}} su cuenta. Elimine las de un dispositivo perdido o que no conozca.",
     "users.remove_passkeys": "Eliminar claves de acceso",
     "dashboard.events": "En mis proyectos",
     "keys.title": "Atajos de teclado",
@@ -1717,5 +1717,12 @@
     "users.more": "Más",
     "settings.profile.words": "Anotado sobre usted por su empresa, para encontrarle para un proyecto. Su administrador cambia los datos.",
     "validation.attributes.skills": "competencias",
-    "validation.attributes.languages": "idiomas"
+    "validation.attributes.languages": "idiomas",
+    "passkeys.copied": "Su gestor de contraseñas puede copiarla a sus otros dispositivos. Proteja bien esa cuenta.",
+    "passkeys.all_removed_notice": "{count, plural, one {Se eliminó su clave de acceso} many {Se eliminaron las # claves de acceso} other {Se eliminaron las # claves de acceso}} de su cuenta.",
+    "passkeys.copied_notice": "Se rechazó la clave de acceso «{name}»: puede que exista una copia.",
+    "passkeys.mail.all_removed_subject": "Claves de acceso eliminadas para {brand}",
+    "passkeys.mail.all_removed": "Se eliminaron todas las claves de acceso de su cuenta ({count}), porque se estableció una contraseña nueva o un segundo factor. Puede añadir otras en su configuración de seguridad.",
+    "passkeys.mail.copied_subject": "Puede que se haya copiado una clave de acceso para {brand}",
+    "passkeys.mail.copied": "La clave de acceso «{name}» se usó en {address} y se rechazó, porque parece que entretanto se usó en otro dispositivo. Elimínela en su configuración de seguridad y cree una nueva."
 }

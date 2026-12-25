@@ -49,10 +49,10 @@ function hoCompany(array $changes = []): Company
 }
 
 /** Issued on 10 January, two days ago. */
-function hoInvoice(Company $company, bool $issued = true): Invoice
+function hoInvoice(Company $company, bool $issued = true, string $price = '1000'): Invoice
 {
     $user = hoUser('controller');
-    $draft = app(Invoices::class)->draft($company->id, '2027-01-01', '2027-01-05', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], $user);
+    $draft = app(Invoices::class)->draft($company->id, '2027-01-01', '2027-01-05', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard']], $user);
     if (! $issued) {
         return $draft;
     }
@@ -134,6 +134,19 @@ it('warns, and never stops, when a German business client would get no e-invoice
     'structured in the portal' => [['delivery_channel' => 'portal', 'einvoice_format' => 'zugferd'], [], 'DE', false],
     'a private person' => [['delivery_channel' => 'paper'], ['tax_status' => 'private'], 'DE', false],
     'a seller elsewhere' => [['delivery_channel' => 'paper'], ['tax_status' => 'third_country'], 'BA', false],
+]);
+
+it('says nothing of an e-invoice for a small amount or from a small business (L1)', function (string $price, string $status, bool $warned) {
+    if ($status !== 'registered') {
+        app(Settings::class)->save('invoices', ['vat_status' => $status, 'vat_id' => null], hoUser('admin'), only: true);
+        app()->forgetScopedInstances();
+    }
+    $preview = app(Invoices::class)->preview(hoInvoice(hoCompany(), false, $price));
+    expect(in_array('einvoice_de', $preview['warnings'], true))->toBe($warned);
+})->with([
+    '250.00 EUR with tax' => ['210.08', 'registered', false],
+    '250.01 EUR with tax' => ['210.09', 'registered', true],
+    'a small business' => ['1000', 'small_business', false],
 ]);
 
 it('keeps the handover on the page beside many mails, with who noted it (G3)', function () {

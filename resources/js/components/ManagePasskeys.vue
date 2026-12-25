@@ -20,6 +20,8 @@ export type Passkey = {
     id: string;
     name: string;
     address: string;
+    /** A password store may copy it to other devices. */
+    copied: boolean;
     last_used_at: string | null;
 };
 
@@ -141,6 +143,13 @@ function remove(passkey: Passkey): void {
                                   })
                                 : $t('core:passkeys.never_used')
                         }}
+                    </p>
+                    <p
+                        v-if="passkey.copied"
+                        class="text-xs text-muted-foreground"
+                        data-test="passkey-copied"
+                    >
+                        {{ $t('core:passkeys.copied') }}
                     </p>
                 </div>
                 <Button

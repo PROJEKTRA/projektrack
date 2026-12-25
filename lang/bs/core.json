@@ -1690,7 +1690,7 @@
     "passkeys.mail.added": "Pristupni ključ „{name}“ sada otvara vaš račun na adresi {address}, bez lozinke i koda.",
     "passkeys.mail.removed": "Pristupni ključ „{name}“ više ne otvara vaš račun na adresi {address}.",
     "passkeys.mail.not_you": "Ako to niste bili vi, promijenite lozinku, uklonite nepoznate pristupne ključeve u sigurnosnim postavkama i odmah kontaktirajte svog administratora.",
-    "passkeys.stay": "{count, plural, one {# pristupni ključ i dalje otvara} few {# pristupna ključa i dalje otvaraju} other {# pristupnih ključeva i dalje otvara}} vaš račun. Uklonite one s izgubljenog uređaja.",
+    "passkeys.stay": "{count, plural, one {# pristupni ključ i dalje otvara} few {# pristupna ključa i dalje otvaraju} other {# pristupnih ključeva i dalje otvara}} vaš račun. Uklonite one s izgubljenog uređaja i one koje ne poznajete.",
     "users.remove_passkeys": "Ukloni pristupne ključeve",
     "dashboard.events": "U mojim projektima",
     "keys.title": "Prečice na tastaturi",
@@ -1717,5 +1717,12 @@
     "users.more": "Više",
     "settings.profile.words": "Ovo je o vama zabilježila vaša firma, da biste bili pronađeni za projekat. Unose mijenja vaš administrator.",
     "validation.attributes.skills": "vještine",
-    "validation.attributes.languages": "jezici"
+    "validation.attributes.languages": "jezici",
+    "passkeys.copied": "Vaš upravitelj lozinki ga može kopirati na vaše druge uređaje. Dobro zaštitite taj račun.",
+    "passkeys.all_removed_notice": "{count, plural, one {Vaš pristupni ključ je uklonjen} few {Sva # pristupna ključa su uklonjena} other {Svih # pristupnih ključeva je uklonjeno}} s vašeg računa.",
+    "passkeys.copied_notice": "Pristupni ključ „{name}“ je odbijen: možda postoji njegova kopija.",
+    "passkeys.mail.all_removed_subject": "Uklonjeni pristupni ključevi za {brand}",
+    "passkeys.mail.all_removed": "Svi pristupni ključevi vašeg računa su uklonjeni ({count}), jer je postavljena nova lozinka ili drugi faktor. Nove možete dodati u sigurnosnim postavkama.",
+    "passkeys.mail.copied_subject": "Pristupni ključ za {brand} je možda kopiran",
+    "passkeys.mail.copied": "Pristupni ključ „{name}“ je upotrijebljen na adresi {address} i odbijen, jer je izgleda u međuvremenu korišten na drugom uređaju. Uklonite ga u sigurnosnim postavkama i napravite novi."
 }

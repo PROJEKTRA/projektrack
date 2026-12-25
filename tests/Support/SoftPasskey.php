@@ -17,6 +17,9 @@ final class SoftPasskey
     /** Whether the device checked the person: finger, face or PIN. */
     public bool $checked = true;
 
+    /** Whether the store of the device copies the passkey to other devices. */
+    public bool $synced = false;
+
     public string $origin;
 
     private readonly \OpenSSLAsymmetricKey $key;
@@ -69,7 +72,7 @@ final class SoftPasskey
 
     private function data(string $address, int $flags): string
     {
-        return hash('sha256', $address, true).chr($flags | 0x01 | ($this->checked ? 0x04 : 0)).pack('N', $this->counter);
+        return hash('sha256', $address, true).chr($flags | 0x01 | ($this->checked ? 0x04 : 0) | ($this->synced ? 0x18 : 0)).pack('N', $this->counter);
     }
 
     /** @param  array<string, mixed>  $options */

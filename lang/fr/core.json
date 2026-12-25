@@ -1690,7 +1690,7 @@
     "passkeys.mail.added": "La clé d’accès « {name} » ouvre désormais votre compte à l’adresse {address}, sans mot de passe ni code.",
     "passkeys.mail.removed": "La clé d’accès « {name} » n’ouvre plus votre compte à l’adresse {address}.",
     "passkeys.mail.not_you": "Si vous n’êtes pas à l’origine de cette action, changez votre mot de passe, supprimez les clés d’accès inconnues dans vos paramètres de sécurité et contactez immédiatement votre administrateur.",
-    "passkeys.stay": "{count, plural, one {# clé d’accès ouvre} many {# clés d’accès ouvrent} other {# clés d’accès ouvrent}} toujours votre compte. Supprimez celles d’un appareil perdu.",
+    "passkeys.stay": "{count, plural, one {# clé d’accès ouvre} many {# clés d’accès ouvrent} other {# clés d’accès ouvrent}} toujours votre compte. Supprimez celles d’un appareil perdu ou que vous ne connaissez pas.",
     "users.remove_passkeys": "Supprimer les clés d’accès",
     "dashboard.events": "Dans mes projets",
     "keys.title": "Raccourcis clavier",
@@ -1717,5 +1717,12 @@
     "users.more": "Plus",
     "settings.profile.words": "Noté à votre sujet par votre entreprise, afin de vous trouver pour un projet. Votre administrateur modifie ces indications.",
     "validation.attributes.skills": "compétences",
-    "validation.attributes.languages": "langues"
+    "validation.attributes.languages": "langues",
+    "passkeys.copied": "Votre gestionnaire de mots de passe peut la copier sur vos autres appareils. Protégez bien ce compte.",
+    "passkeys.all_removed_notice": "{count, plural, one {Votre clé d’accès a été supprimée} many {Les # clés d’accès ont été supprimées} other {Les # clés d’accès ont été supprimées}} de votre compte.",
+    "passkeys.copied_notice": "La clé d’accès « {name} » a été refusée : il en existe peut-être une copie.",
+    "passkeys.mail.all_removed_subject": "Clés d’accès supprimées pour {brand}",
+    "passkeys.mail.all_removed": "Toutes les clés d’accès de votre compte ont été supprimées ({count}), car le mot de passe a été redéfini ou un second facteur configuré. Vous pouvez en ajouter de nouvelles dans vos paramètres de sécurité.",
+    "passkeys.mail.copied_subject": "Une clé d’accès pour {brand} a peut-être été copiée",
+    "passkeys.mail.copied": "La clé d’accès « {name} » a été utilisée à l’adresse {address} et refusée, car elle semble avoir servi entre-temps sur un autre appareil. Supprimez-la dans vos paramètres de sécurité et créez-en une nouvelle."
 }

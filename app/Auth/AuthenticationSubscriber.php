@@ -8,7 +8,6 @@
 namespace App\Auth;
 
 use App\Api\ApiTokens;
-use App\Auth\Passkeys\UserPasskey;
 use App\Auth\TwoFactor\TwoFactorReset;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -106,13 +105,13 @@ final class AuthenticationSubscriber
     /** Sessions from before the second factor end: they were confirmed with the password only (SEC-59). */
     public function twoFactorConfirmed(TwoFactorAuthenticationConfirmed $event): void
     {
-        // The same holds for a passkey made with the password only (S-1802).
-        UserPasskey::query()->where('user_id', $event->user->id)->delete();
         $request = request();
 
         if ($request->hasSession()) {
             $this->sessions->endOthers($event->user, $request->session());
         }
+        // The same holds for a passkey made with the password only (S-1802).
+        $this->sessions->endPasskeys($event->user);
     }
 
     private function count(string $email): void

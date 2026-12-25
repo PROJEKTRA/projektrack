@@ -133,6 +133,9 @@ it('offers the transfer file only with somebody ticked, and says why the server 
     await wrapper.get('input[type="checkbox"]').setValue(true);
     expect(wrapper.find('a[data-test="transfer-go"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('No past day');
+    // Nor without a day (L6).
+    await wrapper.get('[data-test="pay-day"]').setValue('');
+    expect(wrapper.find('a[data-test="transfer-go"]').exists()).toBe(false);
 });
 
 it('offers a proposed payout for confirmation and the way back once it is booked (S-1728)', () => {

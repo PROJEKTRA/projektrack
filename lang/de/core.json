@@ -1690,7 +1690,7 @@
     "passkeys.mail.added": "Der Passkey „{name}“ öffnet jetzt Ihr Konto unter {address}, ohne Passwort und Code.",
     "passkeys.mail.removed": "Der Passkey „{name}“ öffnet Ihr Konto unter {address} nicht mehr.",
     "passkeys.mail.not_you": "Wenn Sie das nicht waren, ändern Sie Ihr Passwort, entfernen Sie unbekannte Passkeys in den Sicherheitseinstellungen und wenden Sie sich umgehend an Ihren Administrator.",
-    "passkeys.stay": "{count, plural, one {# Passkey öffnet} other {# Passkeys öffnen}} Ihr Konto weiterhin. Entfernen Sie die eines verlorenen Geräts.",
+    "passkeys.stay": "{count, plural, one {# Passkey öffnet} other {# Passkeys öffnen}} Ihr Konto weiterhin. Entfernen Sie die eines verlorenen Geräts und die, die Sie nicht kennen.",
     "users.remove_passkeys": "Passkeys entfernen",
     "dashboard.events": "In meinen Projekten",
     "keys.title": "Tastenkürzel",
@@ -1717,5 +1717,12 @@
     "users.more": "Mehr",
     "settings.profile.words": "Von Ihrer Firma über Sie vermerkt, damit man Sie für ein Projekt findet. Ihre Administration ändert die Einträge.",
     "validation.attributes.skills": "Fähigkeiten",
-    "validation.attributes.languages": "Sprachen"
+    "validation.attributes.languages": "Sprachen",
+    "passkeys.copied": "Ihr Passwortmanager kann ihn auf Ihre anderen Geräte kopieren. Schützen Sie dieses Konto gut.",
+    "passkeys.all_removed_notice": "{count, plural, one {Ihr Passkey wurde} other {Alle # Passkeys wurden}} aus Ihrem Konto entfernt.",
+    "passkeys.copied_notice": "Der Passkey „{name}“ wurde abgelehnt: Vielleicht gibt es eine Kopie davon.",
+    "passkeys.mail.all_removed_subject": "Passkeys für {brand} entfernt",
+    "passkeys.mail.all_removed": "Alle Passkeys Ihres Kontos wurden entfernt ({count}), weil das Passwort neu gesetzt oder ein zweiter Faktor eingerichtet wurde. Neue können Sie in Ihren Sicherheitseinstellungen hinzufügen.",
+    "passkeys.mail.copied_subject": "Ein Passkey für {brand} wurde vielleicht kopiert",
+    "passkeys.mail.copied": "Der Passkey „{name}“ wurde unter {address} verwendet und abgelehnt, weil er offenbar zwischendurch auf einem anderen Gerät benutzt wurde. Entfernen Sie ihn in Ihren Sicherheitseinstellungen und legen Sie einen neuen an."
 }

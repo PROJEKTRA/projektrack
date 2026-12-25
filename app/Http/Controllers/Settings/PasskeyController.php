@@ -54,7 +54,7 @@ class PasskeyController extends Controller
         $own->delete();
         $user = $this->currentUser($request);
         $this->audit->record('auth.passkey_removed', $user, ['name' => $own->name, 'address' => $own->address], $user);
-        $this->passkeys->tell($user, $own, false);
+        $this->passkeys->tell($user, $own, 'removed');
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:passkeys.removed')]);
 
         return back();

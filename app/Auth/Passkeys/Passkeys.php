@@ -97,16 +97,20 @@ final class Passkeys
 
             return $passkey;
         });
-        $this->tell($user, $made, true);
+        $this->tell($user, $made, 'added');
 
         return $made;
     }
 
-    /** The person hears of every passkey that comes or goes; a mail server that fails changes nothing. */
-    public function tell(User $user, UserPasskey $passkey, bool $added): void
+    /**
+     * The person hears of every passkey that comes or goes; a mail server that fails changes nothing.
+     *
+     * @param  'added'|'removed'|'copied'  $what
+     */
+    public function tell(User $user, UserPasskey $passkey, string $what): void
     {
         try {
-            $user->notify(new PasskeyChanged($added, $passkey->name, $passkey->address));
+            $user->notify(new PasskeyChanged($what, $passkey->name, $passkey->address));
         } catch (Throwable $e) {
             report($e);
         }
@@ -143,11 +147,12 @@ final class Passkeys
     }
 
     /**
-     * Whose passkey answered. Every refusal says the same, as a wrong password does, and counts for the lock.
+     * The passkey that answered; owner() says whose it is. A refusal says the same as a wrong password does and counts for the
+     * lock of the account, once it is known which one.
      *
      * @param  'sign_in'|'confirm'  $for
      */
-    public function verify(Request $request, string $for, ?User $user = null): User
+    public function verify(Request $request, string $for, ?User $user = null): UserPasskey
     {
         [$options] = $this->question($request, $for, $user, PublicKeyCredentialRequestOptions::class);
         $answer = $this->answer($request);
@@ -164,13 +169,14 @@ final class Passkeys
             $this->refuse($owner, $for);
         }
 
-        return $owner;
+        return $passkey->setRelation('owner', $owner);
     }
 
     /** @param  'sign_in'|'confirm'  $for */
     private function holds(Request $request, UserPasskey $passkey, PublicKeyCredential $answer, PublicKeyCredentialRequestOptions $options, string $for): bool
     {
-        return DB::transaction(function () use ($request, $passkey, $answer, $options, $for): bool {
+        $copied = false;
+        $holds = DB::transaction(function () use ($request, $passkey, $answer, $options, $for, &$copied): bool {
             $locked = UserPasskey::query()->whereKey($passkey->id)->lockForUpdate()->first();
             if ($locked === null || $locked->address !== $request->getHost() || ! $answer->response instanceof AuthenticatorAssertionResponse) {
                 return false;
@@ -181,6 +187,7 @@ final class Passkeys
             } catch (CounterException) {
                 // The passkey was used elsewhere in between: perhaps there is a copy.
                 $this->audit->record('auth.passkey_refused', ['users', $locked->user_id], ['name' => $locked->name, 'reason' => 'counter'], null);
+                $copied = true;
 
                 return false;
             } catch (Throwable) {
@@ -190,6 +197,12 @@ final class Passkeys
 
             return true;
         });
+        if ($copied) {
+            // The device of the person may be the one that is refused from now on.
+            $this->tell($passkey->owner()->firstOrFail(), $passkey, 'copied');
+        }
+
+        return $holds;
     }
 
     /** @param  'sign_in'|'confirm'  $for */
@@ -236,7 +249,7 @@ final class Passkeys
             || now()->getTimestamp() - $kept['at'] > self::MINUTES * 60 || ! is_string($kept['options']) || ! is_string($kept['name'])) {
             throw ValidationException::withMessages(['credential' => __('core:passkeys.expired')]);
         }
-        // Answered before, with a copy of the session: counted and written down like a wrong password.
+        // Answered before, with a copy of the session: written down like a wrong password.
         if (! Cache::add('passkey.answered:'.hash('sha256', $kept['options']), true, self::MINUTES * 60)) {
             $for === 'register'
                 ? throw ValidationException::withMessages(['credential' => __('core:passkeys.expired')])

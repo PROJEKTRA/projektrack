@@ -36,7 +36,7 @@ final class ResetTwoFactor
         }
 
         // Whatever the session driver.
-        app(Sessions::class)->endAll($user);
+        app(Sessions::class)->endAll($user, told: true);
 
         event(new TwoFactorReset($user->tenant_id, $user->id, $admin?->id));
 

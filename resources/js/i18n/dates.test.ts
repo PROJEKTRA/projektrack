@@ -64,6 +64,8 @@ describe('days as people write them (S-1807)', () => {
         );
         expect(parseDay('05/02/2027', false, meta('en-GB'))).toBe('2027-02-05');
         expect(parseDay('05/02/2027', false, meta('en-US'))).toBe('2027-05-02');
+        // Dots mean the day first nearly everywhere: with the month first it is not guessed (L5).
+        expect(parseDay('05.02.2027', true, meta('en-US'))).toBeNull();
         expect(parseDay('۱۴۰۵/۱۱/۱۶', false, meta('fa-IR-u-ca-persian'))).toBe(
             '2027-02-05',
         );

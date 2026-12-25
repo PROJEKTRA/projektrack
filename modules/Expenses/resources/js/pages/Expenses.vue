@@ -86,7 +86,9 @@ const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
 const isRated = computed(() => props.rated.includes(form.type));
-const choices = computed(() => ratesOn(props.rates, form.type, form.spent_on));
+// The day once it is written to the end: on the way to it the field reads as other days, with other rates and projects.
+const day = ref(props.today);
+const choices = computed(() => ratesOn(props.rates, form.type, day.value));
 // A project that is closed by now stays in the list of its own expense.
 const projectChoices = computed(() => {
     const e = editing.value;
@@ -97,21 +99,17 @@ const projectChoices = computed(() => {
 });
 
 watch([choices, isRated], () => {
-    // While a day is being written there is none, and no rate is chosen for the person.
-    if (form.spent_on && !choices.value.some((r) => r.id === form.rate_id)) {
+    if (!choices.value.some((r) => r.id === form.rate_id)) {
         form.rate_id = choices.value[0]?.id ?? '';
     }
 });
 
 // Other projects on another day, for example one that ended last week.
-watch(
-    () => form.spent_on,
-    (on) => {
-        if (open.value && on && on <= props.today) {
-            router.reload({ data: { on }, only: ['projects'] });
-        }
-    },
-);
+watch(day, (on) => {
+    if (open.value && on <= props.today) {
+        router.reload({ data: { on }, only: ['projects'] });
+    }
+});
 watch(projectChoices, (list) => {
     if (!list.some((p) => p.value === form.project_id)) {
         form.project_id = list[0]?.value ?? '';
@@ -124,6 +122,7 @@ function start(expense: Expense | null): void {
     form.project_id = expense?.project_id ?? props.projects[0]?.value ?? '';
     form.type = expense?.type ?? 'mileage';
     form.spent_on = expense?.spent_on ?? props.today;
+    day.value = form.spent_on;
     form.description = expense?.description ?? '';
     form.quantity = expense?.quantity ?? '';
     form.rate_id = expense?.rate_id ?? choices.value[0]?.id ?? '';
@@ -329,6 +328,7 @@ function remove(): void {
                     :label="$t('expenses:field.spent_on')"
                     :errors="errors"
                     required
+                    @change="day = form.spent_on || day"
                 />
                 <SelectField
                     v-model="form.project_id"

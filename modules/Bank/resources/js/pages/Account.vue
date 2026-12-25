@@ -710,8 +710,8 @@ function importCsv(): void {
                         data-test="pay-day"
                     />
                 </label>
-                <!-- A link can not be disabled: with nobody ticked there is none. -->
-                <Button v-if="paying.length" as-child>
+                <!-- A link can not be disabled: with nobody ticked or no day there is none. -->
+                <Button v-if="paying.length && payDay" as-child>
                     <a
                         :href="transferUrl"
                         data-test="transfer-go"
