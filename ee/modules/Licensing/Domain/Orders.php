@@ -47,6 +47,7 @@ final class Orders
         private readonly CompanyDirectory $companies,
         private readonly Pdf $pdf,
         private readonly Strings $strings,
+        private readonly Signer $signer,
     ) {}
 
     /** @param array{full_seats: int, light_seats: int, instance_id: string, domain: string, starts_on: string, customer_name: string} $data */
@@ -86,7 +87,9 @@ final class Orders
     {
         DB::transaction(function () use ($order, $actor): void {
             $locked = $this->locked($order->id);
-            if (! in_array($locked->status, ['pending_payment', 'review'], true) || ($this->state($locked)['void'] ?? false) !== true) {
+            // After a change or another term the first invoice no longer says what was sold.
+            $changed = LicenseOrderChange::query()->where('license_order_id', $locked->id)->where('status', 'applied')->exists();
+            if ($changed || ! in_array($locked->status, ['pending_payment', 'review'], true) || ($this->state($locked)['void'] ?? false) !== true) {
                 throw ValidationException::withMessages(['order' => __('licensing:errors.state')]);
             }
             $locked->update([...$this->invoice($locked, LicensePlan::query()->findOrFail($locked->license_plan_id), $actor), 'status' => 'pending_payment', 'serial' => $locked->serial + 1, 'pending_until' => now()->addDays(self::PENDING_DAYS)->endOfDay(), 'reminded_at' => null]);
@@ -99,6 +102,9 @@ final class Orders
     {
         DB::transaction(function () use ($order, $actor): void {
             $locked = $this->locked($order->id);
+            if (LicenseOrderChange::query()->where('license_order_id', $locked->id)->where('status', 'open')->exists()) {
+                throw ValidationException::withMessages(['order' => __('licensing:errors.open_change')]);
+            }
             $invoice = $this->state($locked);
             $draft = ($invoice['status'] ?? '') === 'draft' ? $locked->invoice_id : null;
             if ($locked->status === 'cancelled' || ($invoice !== null && $draft === null && ! $invoice['void'])) {
@@ -138,7 +144,7 @@ final class Orders
     }
 
     /** The signed license comes back; it must be exactly the one of the order. */
-    public function enter(LicenseOrder $order, string $token, User $actor): void
+    public function enter(LicenseOrder $order, string $token, ?User $actor): void
     {
         try {
             $license = LicenseToken::decode($token, $this->keys);
@@ -157,7 +163,7 @@ final class Orders
         }
     }
 
-    private function accept(LicenseOrder $order, string $token, License $license, User $actor): void
+    private function accept(LicenseOrder $order, string $token, License $license, ?User $actor): void
     {
         DB::transaction(function () use ($order, $token, $license, $actor): void {
             $locked = $this->locked($order->id);
@@ -179,11 +185,14 @@ final class Orders
             }
             $locked->update(['token' => trim($token), 'issued_serial' => $locked->serial, 'status' => $locked->status === 'paid' ? 'active' : $locked->status]);
             $this->log($locked, $locked->status === 'active' ? 'activated' : 'issued', $actor);
+            if ($locked->status === 'active' && $locked->buyer_email !== null) {
+                SendLicense::dispatch($locked->tenant_id, $locked->id);
+            }
         }, 3);
     }
 
     /** Who tried to enter a license that was refused; never the license itself. */
-    private function refused(LicenseOrder $order, User $actor): void
+    private function refused(LicenseOrder $order, ?User $actor): void
     {
         $this->audit->record('licensing.order.refused', $order, ['number' => $order->number, 'serial' => $order->serial], $actor);
     }
@@ -209,10 +218,64 @@ final class Orders
 
                 return;
             }
-            $order->update(['status' => 'paid', 'serial' => $order->serial + 1]);
-            $this->log($order, 'paid', null);
-            DB::afterCommit(fn () => $this->tell('licensing:notice.paid', $order));
+            $this->due($order, 'paid');
         }, 3);
+    }
+
+    /** A new issue with the next serial: signed here when that is switched on, otherwise by a person. */
+    public function due(LicenseOrder $order, string $event): void
+    {
+        $order->update(['status' => 'paid', 'serial' => $order->serial + 1]);
+        $this->log($order, $event, null);
+        if ($this->signer->configured()) {
+            IssueLicense::dispatch($order->tenant_id, $order->id);
+        } else {
+            DB::afterCommit(fn () => $this->tell('licensing:notice.paid', $order));
+        }
+    }
+
+    public function renews(LicenseOrder $order, User $actor): void
+    {
+        DB::transaction(function () use ($order, $actor): void {
+            $locked = $this->locked($order->id);
+            if ($locked->channel !== 'direct') {
+                throw ValidationException::withMessages(['order' => __('licensing:errors.not_active')]);
+            }
+            $locked->update(['renews' => ! $locked->renews]);
+            $this->log($locked, $locked->renews ? 'renewal_on' : 'renewal_off', $actor);
+        }, 3);
+    }
+
+    /** Only orders bought online: those with an invoice are right when the invoice is. */
+    public function checked(LicenseOrder $order, User $actor): void
+    {
+        DB::transaction(function () use ($order, $actor): void {
+            $locked = $this->locked($order->id);
+            if ($locked->channel === 'direct' || $locked->status !== 'review') {
+                throw ValidationException::withMessages(['order' => __('licensing:errors.not_active')]);
+            }
+            $this->log($locked, 'checked', $actor);
+            $this->due($locked, 'paid');
+        }, 3);
+    }
+
+    /** Only a paid order, and only once per serial: the job may run twice. */
+    public function issue(string $orderId): void
+    {
+        $order = LicenseOrder::query()->find($orderId);
+        if ($order === null || $order->status !== 'paid' || ! $this->signer->configured()) {
+            return;
+        }
+        $this->enter($order, $this->signer->sign($this->payload($order)), null);
+    }
+
+    /** The license could not be signed here: a person does it. */
+    public function notSigned(string $orderId): void
+    {
+        $order = LicenseOrder::query()->find($orderId);
+        if ($order !== null && $order->status === 'paid') {
+            $this->tell('licensing:notice.paid', $order);
+        }
     }
 
     /**
@@ -226,6 +289,10 @@ final class Orders
             // Everything is decided on the locked order.
             $told += DB::transaction(function () use ($row): int {
                 $order = $this->locked($row->id);
+                if ($order->channel !== 'direct') {
+                    // The merchant of record tells about payments, there is no invoice here.
+                    return 0;
+                }
                 $invoice = $this->state($order);
                 if (in_array($order->status, ['paid', 'active'], true)) {
                     // A term that ended is history.
@@ -256,15 +323,30 @@ final class Orders
         return $order->invoice_id === null ? null : $this->invoices->state($order->invoice_id);
     }
 
-    /** The agreed amount was invoiced and paid, and nothing given back. */
+    /** The agreed amounts were invoiced and paid, and nothing given back. */
     private function matches(LicenseOrder $order): bool
     {
-        $invoice = $this->state($order);
+        if ($order->channel !== 'direct') {
+            return true;
+        }
+        foreach (LicenseOrderChange::query()->where('license_order_id', $order->id)->where('status', 'applied')->get() as $change) {
+            if (! $this->settles($change->invoice_id, $change->net_minor, $order->currency)) {
+                return false;
+            }
+        }
 
-        return $invoice !== null && $invoice['settled'] && $invoice['net_minor'] === $order->net_minor && $invoice['currency'] === $order->currency;
+        return $this->settles($order->invoice_id, $order->net_minor, $order->currency);
     }
 
-    private function review(LicenseOrder $order): int
+    public function settles(?string $invoiceId, int $net, string $currency): bool
+    {
+        $invoice = $invoiceId === null ? null : $this->invoices->state($invoiceId);
+
+        return $invoice !== null && $invoice['settled'] && $invoice['net_minor'] === $net && $invoice['currency'] === $currency;
+    }
+
+    /** Something is not as agreed: nothing is signed until a person looked. */
+    public function review(LicenseOrder $order): int
     {
         if ($order->status === 'review') {
             return 0;
@@ -279,8 +361,22 @@ final class Orders
     /** @return array{invoice_id: string, net_minor: int} */
     private function invoice(LicenseOrder $order, LicensePlan $plan, User $actor): array
     {
+        return $this->bill($order, $plan->name, [['full', $order->full_seats, $order->full_price], ['light', $order->light_seats, $order->light_price], ['onboarding', 1, $order->onboarding_price]], $order->starts_on->toDateString(), $order->ends_on->toDateString(), $actor);
+    }
+
+    /**
+     * An invoice draft for users and a period; a person checks and issues it.
+     *
+     * @param  list<array{string, int, string}>  $items  full, light or onboarding, the quantity and the price
+     * @return array{invoice_id: string, net_minor: int}
+     */
+    public function bill(LicenseOrder $order, string $plan, array $items, string $from, string $to, User $actor): array
+    {
         $today = $this->today();
-        $company = $this->companies->billing($order->company_id, $today) ?? abort(404);
+        $company = $order->company_id === null ? null : $this->companies->billing($order->company_id, $today);
+        if ($order->company_id === null || $company === null) {
+            throw ValidationException::withMessages(['order' => __('licensing:errors.state')]);
+        }
         if ($company['currency'] !== $order->currency) {
             throw ValidationException::withMessages(['company_id' => $text = __('licensing:errors.company_currency', ['currency' => $order->currency]), 'order' => $text]);
         }
@@ -289,12 +385,12 @@ final class Orders
             throw ValidationException::withMessages(['company_id' => $text = __('licensing:errors.language'), 'order' => $text]);
         }
         $format = $this->pdf->format($locale);
-        $args = ['from' => $format->day($order->starts_on->toDateString()), 'to' => $format->day($order->ends_on->toDateString())];
+        $args = ['from' => $format->day($from), 'to' => $format->day($to)];
         $lines = [];
-        foreach ([['full', $order->full_seats, $order->full_price], ['light', $order->light_seats, $order->light_price], ['onboarding', 1, $order->onboarding_price]] as [$key, $quantity, $price]) {
+        foreach ($items as [$key, $quantity, $price]) {
             if ($quantity > 0 && BigDecimal::of($price)->isPositive()) {
                 $text = $this->strings->get("licensing:line.{$key}", $args, $locale);
-                $lines[] = ['description' => "{$plan->name}: {$text}", 'quantity' => (string) $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard'];
+                $lines[] = ['description' => "{$plan}: {$text}", 'quantity' => (string) $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard'];
             }
         }
         // The license is delivered today: that is the day of supply on the invoice.
@@ -308,21 +404,20 @@ final class Orders
         return ['invoice_id' => $id, 'net_minor' => $this->invoices->state($id)['net_minor'] ?? 0];
     }
 
-    private function today(): string
+    public function today(): string
     {
         return now($this->tenant->current()->timezone)->toDateString();
     }
 
-    private function locked(string $id): LicenseOrder
+    public function locked(string $id): LicenseOrder
     {
         return LicenseOrder::query()->whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
     /** A mail server that is down never breaks a payment or the daily check. */
-    private function tell(string $message, LicenseOrder $order): void
+    public function tell(string $message, LicenseOrder $order): void
     {
-        $managers = User::query()->where('user_type', '!=', 'portal')->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'licensing.subscriptions.manage'));
-        foreach ($managers as $user) {
+        foreach ($this->managers() as $user) {
             try {
                 $user->notify(new OrderNotice($message, $order->number, $order->id));
             } catch (Throwable $e) {
@@ -331,7 +426,13 @@ final class Orders
         }
     }
 
-    private function log(LicenseOrder $order, string $event, ?User $actor): void
+    /** @return list<User> who may sell licenses, the longest here first */
+    public function managers(): array
+    {
+        return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('id')->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'licensing.subscriptions.manage'))->all());
+    }
+
+    public function log(LicenseOrder $order, string $event, ?User $actor): void
     {
         LicenseOrderEvent::query()->create(['license_order_id' => $order->id, 'event' => $event, 'actor_id' => $actor?->id]);
         $this->audit->record("licensing.order.{$event}", $order, ['number' => $order->number, 'serial' => $order->serial], $actor);

@@ -175,6 +175,8 @@ The licensing module entities: license customer (linked to the CRM client), subs
 - **Default: Paddle.** Alternatives behind the same interface: Polar, Lemon Squeezy, Freemius, FastSpring. Paddle lists Bosnia and Herzegovina as a buyer country ([Paddle supported countries](https://developer.paddle.com/concepts/sell/supported-countries-locales)); seller onboarding and payouts for a BiH company could not be confirmed from Paddle's public pages on 16.11.2026 (**verify with Paddle before 1.0 development starts**). Polar ([supported countries](https://polar.sh/docs/merchant-of-record/supported-countries)), Freemius ([supported countries](https://freemius.com/help/documentation/selling-with-freemius/supported-countries)) and Lemon Squeezy ([supported countries](https://docs.lemonsqueezy.com/help/getting-started/supported-countries)) publish seller country lists that must be checked for BiH at the same time.
 - With a merchant of record, the MoR is the seller to the end customer; PROJEKTRA invoices only the MoR (one B2B invoice per payout period). Tax handling of that invoice: see ADR-0004 and Open questions.
 
+**As built (11.12.2026):** the contract is `Modules\Licensing\Contracts\MerchantOfRecord` with `checkout` and `read` (verify and map a message). The adapter is Polar, not Paddle: Polar lists Bosnia and Herzegovina among its payout countries and has a hosted payment page, while Paddle needs its script in our page, which the rule against third-party requests forbids. Cancelling and cards are handled in the customer portal of the provider. More users for a license bought online are a purchase through channel 1 for now. Signing on the instance is optional and off; without it an order bought online waits for the offline signature.
+
 ### 9. Founding Customer plan
 
 - Edition: Business. Price locked for 24 months from contract start (`price_lock_until` on the subscription), included onboarding package, direct roadmap influence (quarterly roadmap call).
@@ -185,6 +187,8 @@ The licensing module entities: license customer (linked to the CRM client), subs
 ### 10. Trial
 
 The 30-day Business trial and self-service checkout are not in 0.9 (assumption A-11). The token format already supports `status = trial`.
+
+**As built (11.12.2026):** the installation starts its trial itself, once, and remembers the start next to the instance id. No token is signed and nothing is sent, so it also works without a connection. Who edits the database gets another trial; that is as possible as patching the AGPL code and is accepted for the same reason (Consequences).
 
 ## Alternatives considered
 

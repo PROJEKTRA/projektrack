@@ -83,6 +83,10 @@ Legal notes of invoices: under the texts of a language search for `legal_notice`
 1. Open **License**. Without a license the installation runs as **Community**, without a limit of users or time.
 2. To install one, send the **Instance ID** to the licensor.
 3. Choose the **License file** or paste the **License text**, then **Install license**. It is checked without an internet connection.
+4. To try Business first, choose **Start the 30 days**. This works once per installation; afterwards the Business functions are read-only and your data stays.
+5. For more users choose **Add users**: send the text to the licensor, then install the new license file.
+
+**License sale** (only on the installation of the licensor): **New order** drafts the invoice. On the order, **Add users** and **Renew now** draft the next one; the license changes once it is paid.
 
 <!-- help: admin/Doctor -->
 ## System check
