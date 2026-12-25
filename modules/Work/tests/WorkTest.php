@@ -1671,6 +1671,13 @@ it('lets only who manages types take a check by a second person out of a project
     expect($task->refresh()->workflow_id)->not->toBe($free);
     // A type without tasks yet has nothing to go around: a project is set up from a template that way.
     app(IssueTypes::class)->saveFor($this->project->id, workType('bug'), true, $free, $this->lead);
+    // Nor the way round: done without the check and then back to it, with a task that got the type later.
+    $own = workIssue('Way round', [], 'bug');
+    $this->actingAs($this->lead)->post("/tasks/{$own->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$own->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $this->put("/tasks/projects/{$this->project->id}/settings", ['key' => 'CARO', 'types' => [['id' => workType('bug'), 'enabled' => true, 'workflow_id' => null]]])->assertSessionHasErrors('types.0.workflow_id');
+    expect($own->refresh()->workflow_id)->toBe($free);
     // What stays as it is does not count, and a check may be added by the lead.
     $save($this->lead, null)->assertSessionHasNoErrors();
     $save($admin, $free)->assertSessionHasNoErrors();

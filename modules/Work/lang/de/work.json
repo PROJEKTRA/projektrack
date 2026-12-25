@@ -584,5 +584,5 @@
     "need.sprint": "ein Sprint",
     "need.label": "ein Label",
     "need.time": "gebuchte Zeit",
-    "errors.workflow_checked": "Dieser Ablauf hat eine Prüfung durch eine zweite Person. Nur die Administration kann ihn ersetzen."
+    "errors.workflow_checked": "Vorgänge würden so die Prüfung durch eine zweite Person umgehen. Das kann nur die Administration wählen."
 }

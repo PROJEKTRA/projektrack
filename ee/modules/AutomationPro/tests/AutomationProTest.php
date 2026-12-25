@@ -576,3 +576,23 @@ it('keeps the words of a task apart from those of its sub-tasks after a yes (BL-
     expect($child->refresh()->status)->toBe('done');
     Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Parent is To do');
 });
+
+it('counts a yes only for the item it was asked about (BL-174, review)', function () {
+    Notification::fake();
+    $each = fn (array $steps): array => ['do' => 'automation_pro.each', 'settings' => ['relation' => 'work.subtasks', 'steps' => $steps]];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.key}} {{task.title}}']];
+    $rule = proRule('work.commented', [$each([['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => '{{task.title}}?', 'days' => '', 'then' => [], 'else' => []]]]), $each([$mail])]);
+    $parent = proIssue('Parent');
+    foreach (['One', 'Two'] as $title) {
+        proIssue($title, ['parent_id' => $parent->id])->forceFill(['title_unread' => true])->save();
+    }
+    app(Issues::class)->comment($parent, 'Go', $this->admin);
+    foreach ([['One?', false], ['Two?', true]] as [$subject, $yes]) {
+        proWork();
+        auth()->logout();
+        $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'comment' => 'x'])->assertSessionHasNoErrors();
+    }
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
+});

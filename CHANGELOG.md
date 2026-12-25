@@ -25,7 +25,7 @@ Release notes for users: `resources/release-notes/`.
 - The title of a task that a rule wrote with words of AI is not sent out by any rule until a person has changed the title or approved the text (BL-174, BL-104).
 - The setting of the AI step that says what is wanted takes no words of a task or of a caller any more; they belong into the text (BL-174). A rule that has some there fails with that message until it is changed.
 - When the rules of a company run more than 10,000 times in a day, they stand still and go on by themselves. Before, each rule was paused until somebody switched it on (BL-174).
-- Once there are tasks of a type in a project, its lead cannot replace a workflow that has a check by a second person; who manages the types of tasks can (BL-174).
+- A project lead cannot choose a workflow where tasks of the project would get around the check by a second person; who manages the types of tasks can (BL-174).
 
 ### Fixed
 

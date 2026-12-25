@@ -310,9 +310,11 @@ final class Engine
                 $written = ($values['ai.checked'] ?? '') !== '1' && in_array('ai.answer', $words, true);
                 // What a person was shown about this item with the question, and said yes to.
                 $asked = self::asked($values, $step['item'] ?? '');
-                $approved = ($values['approved'] ?? '') === '1' && $asked !== [];
+                $of = $step['item'] ?? '';
+                $approved = ($values["approved:{$of}"] ?? '') === '1' && $asked !== [];
                 // The title of an item can be one of AI too, where a rule wrote it and nobody has read it.
-                $unread = ! $approved && ($values['ai.unread'] ?? '') === '1' && array_diff($words, Definition::WORDS) !== [];
+                $mark = $values['ai.unread'] ?? '';
+                $unread = ! $approved && in_array($mark, $words, true);
                 if ($outward && ($written || $unread)) {
                     throw ValidationException::withMessages(['do' => __('automation:errors.unchecked')]);
                 }
@@ -322,18 +324,22 @@ final class Engine
                 $settings = self::filled($step['settings'], $values);
                 $asks = in_array($step['do'], $source->asks(), true);
                 if ($asks) {
-                    $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === ($step['item'] ?? ''), ...$s], $steps)], $values, $at, $owner);
+                    $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);
                 }
                 // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
                 $title = is_string($step['settings']['title'] ?? null) ? Definition::used($step['settings']['title']) : null;
-                $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || (! $approved && ($values['ai.unread'] ?? '') === '1' && $title !== []);
+                $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || ($mark !== '' && ($title === null || in_array($mark, $title, true)));
                 $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread);
-                $leaves = $done->values;
-                $keep = 'asked:'.($step['item'] ?? '').':';
+                $leaves = array_diff_key($done->values, ['approved' => 1]);
+                $keep = "asked:{$of}:";
+                // An answer is about one item, until the item is asked about or taken up again.
+                foreach ([...($asks || isset($done->values['approved']) ? [$of] : []), ...array_diff(array_filter(array_column($done->next, 'item'), is_string(...)), [$of])] as $item) {
+                    $leaves["approved:{$item}"] = $item === $of ? $done->values['approved'] ?? '' : '';
+                }
                 if ($asks) {
                     // What is sent after a yes is what was shown with the question.
                     foreach ($values as $word => $value) {
-                        if (preg_match('/^(ai\.|asked:|approved\z)/', $word) !== 1) {
+                        if (preg_match('/^(ai\.|asked:|approved:)/', $word) !== 1) {
                             $leaves[$keep.$word] = $value;
                         }
                     }

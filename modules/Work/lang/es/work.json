@@ -584,5 +584,5 @@
     "need.sprint": "un sprint",
     "need.label": "una etiqueta",
     "need.time": "horas registradas",
-    "errors.workflow_checked": "Este flujo de trabajo incluye una comprobación por una segunda persona. Solo un administrador puede sustituirlo."
+    "errors.workflow_checked": "Así, algunas tareas evitarían la comprobación por una segunda persona. Solo un administrador puede elegirlo."
 }

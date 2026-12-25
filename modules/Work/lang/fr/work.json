@@ -584,5 +584,5 @@
     "need.sprint": "un sprint",
     "need.label": "une étiquette",
     "need.time": "du temps saisi",
-    "errors.workflow_checked": "Ce flux de travail comporte un contrôle par une deuxième personne. Seul un administrateur peut le remplacer."
+    "errors.workflow_checked": "Des tâches échapperaient ainsi au contrôle par une deuxième personne. Seul un administrateur peut faire ce choix."
 }

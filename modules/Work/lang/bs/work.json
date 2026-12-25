@@ -584,5 +584,5 @@
     "need.sprint": "sprint",
     "need.label": "oznaka",
     "need.time": "upisano vrijeme",
-    "errors.workflow_checked": "Ovaj tok rada ima provjeru druge osobe. Zamijeniti ga može samo administrator."
+    "errors.workflow_checked": "Zadaci bi tako zaobišli provjeru druge osobe. Ovo može izabrati samo administrator."
 }
