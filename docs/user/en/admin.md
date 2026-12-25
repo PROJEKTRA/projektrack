@@ -18,10 +18,26 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 | Controller | Customers, contracts, rates, month close, invoices |
 | Project lead | Creating projects, customers (view) and their contacts |
 | Employee | Booking own time |
+| Service agent | Tasks of all projects, own time, customers (view) |
+| Product owner | Planning tasks in all projects, own time |
 | External | Booking own time |
 | Tax adviser (read only) | An external tax adviser: invoices, their export and statements, the bank with its receipts and the cash book, and received e-invoices. Creates and changes nothing. Expense claims of staff are not included. The person counts as a full user |
 
 Approval and service reports come with the project role, not with the role here.
+
+<!-- help: admin/Roles admin/Role -->
+## Roles and rights
+
+Open **Roles and rights**. Every role says what it is for, how many people have it and whether it asks for a second factor. **All roles beside each other** shows the rights as a table.
+
+1. Open a role. Every right has an explanation, and a mark beside it says why it is sensitive, such as **Money** or **Leaves the company**. Rights that open rates, costs and amounts come first.
+2. Tick or untick rights. The bar at the bottom shows what you give and what you take. **Save changes** counts from the next click of everybody with this role.
+3. Need something else? Choose **Copy**, enter a name and change the rights. You can delete an own role once nobody has it. The roles that came with the program stay.
+4. **View as** shows the program the way this role sees it. The same button stands in **Users** beside every person; then the projects of that person count too. While you look, nothing can be changed. Hours, absences and messages stay your own: those of others are never shown. **End preview** brings your rights back.
+
+You can only give a right you hold yourself. An administrator can give any. The roles in projects are on the same page and count only in the project where somebody has them. The audit log keeps who changed what, and who looked as whom.
+
+Programs use `/api/v1/roles` and `/api/v1/project-roles`, with a token of the scope `core:people`. Such a token is valid for 30 days at most.
 
 <!-- help: admin/PersonData -->
 ## Data of a person, and a person who left

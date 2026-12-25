@@ -243,6 +243,8 @@ erDiagram
         ulid tenant_id FK
         string key
         string name_string
+        string name "own role: as the company wrote it"
+        string description
         string template_key
         bool is_system
         string licensed_user_type

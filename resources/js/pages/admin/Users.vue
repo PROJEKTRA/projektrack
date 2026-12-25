@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
+import PreviewController from '@/actions/App/Http/Controllers/Admin/PreviewController';
 import ContactDataController from '@/actions/App/Http/Controllers/Admin/ContactDataController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
@@ -43,7 +44,7 @@ type Person = {
 
 const props = defineProps<{
     users: { data: Person[] };
-    roles: { value: string; text: string; allowed: boolean }[];
+    roles: { value: string; text: string; own: boolean; allowed: boolean }[];
 }>();
 
 defineOptions({
@@ -58,6 +59,9 @@ defineOptions({
 const page = usePage();
 const mayAudit = computed(() =>
     (page.props.auth.permissions ?? []).includes('core.audit.view'),
+);
+const mayLook = computed(() =>
+    usePage().props.auth.permissions.includes('core.roles.manage'),
 );
 const mayData = computed(() =>
     (page.props.auth.permissions ?? []).includes('core.data_requests.manage'),
@@ -429,6 +433,22 @@ function submit(): void {
                                 >{{ $t('core:users.reset_two_factor') }}</Button
                             >
                             <Button
+                                v-if="
+                                    mayLook &&
+                                    u.active &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                                size="sm"
+                                variant="ghost"
+                                data-test="preview-person"
+                                @click="
+                                    router.post(
+                                        PreviewController.person.url(u.id),
+                                    )
+                                "
+                                >{{ $t('core:preview.start') }}</Button
+                            >
+                            <Button
                                 v-if="mayData"
                                 as-child
                                 size="sm"
@@ -520,6 +540,9 @@ function submit(): void {
                     :disabled="!role.allowed"
                 />
                 {{ role.text }}
+                <Badge v-if="role.own" variant="outline">{{
+                    $t('core:roles_page.own')
+                }}</Badge>
             </label>
             <InputError :message="errors.roles" />
         </fieldset>

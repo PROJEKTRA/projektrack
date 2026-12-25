@@ -68,7 +68,7 @@ class RoleController extends Controller
 
     public function __construct(private readonly RoleAdministration $roles) {}
 
-    #[ApiOperation(summary: 'All roles with their rights, the roles in projects, and what each right means.', scope: 'core:admin', permission: 'core.roles.manage', response: self::LIST)]
+    #[ApiOperation(summary: 'All roles with their rights, the roles in projects, and what each right means.', scope: 'core:people', permission: 'core.roles.manage', response: self::LIST)]
     public function index(Request $request): JsonResponse
     {
         $actor = $this->currentUser($request);
@@ -76,25 +76,25 @@ class RoleController extends Controller
         return response()->json(['roles' => $this->roles->roles($actor), 'project_roles' => $this->roles->projectRoles($actor), 'groups' => $this->roles->groups($actor)]);
     }
 
-    #[ApiOperation(summary: 'Copy a role ("from") under a new name. Refused (403) when it holds a right the token user does not have.', scope: 'core:admin', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'required' => ['from', 'name'], 'properties' => ['from' => ['type' => 'string'], 'name' => ['type' => 'string', 'maxLength' => 120], 'description' => ['type' => ['string', 'null'], 'maxLength' => 500]]], status: 201)]
+    #[ApiOperation(summary: 'Copy a role ("from") under a new name. Refused (403) when it holds a right the token user does not have.', scope: 'core:people', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'required' => ['from', 'name'], 'properties' => ['from' => ['type' => 'string'], 'name' => ['type' => 'string', 'maxLength' => 120], 'description' => ['type' => ['string', 'null'], 'maxLength' => 500]]], status: 201)]
     public function store(Request $request): JsonResponse
     {
         return response()->json(['id' => $this->roles->copy($this->currentUser($request), $request->string('from')->toString(), $request->only('name', 'description'))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Change a role: "give" and "take" name rights, everything else stays. Name and description only of an own role. Refused (403) for rights the token user does not have.', scope: 'core:admin', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120], 'description' => ['type' => ['string', 'null'], 'maxLength' => 500], 'two_factor' => ['type' => 'boolean'], 'give' => self::KEYS, 'take' => self::KEYS]], notFound: true)]
+    #[ApiOperation(summary: 'Change a role: "give" and "take" name rights, everything else stays. Name and description only of an own role. Refused (403) for rights the token user does not have.', scope: 'core:people', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120], 'description' => ['type' => ['string', 'null'], 'maxLength' => 500], 'two_factor' => ['type' => 'boolean'], 'give' => self::KEYS, 'take' => self::KEYS]], notFound: true)]
     public function update(Request $request, string $role): JsonResponse
     {
         return response()->json(['id' => $this->roles->change($this->currentUser($request), $role, $request->only('name', 'description', 'two_factor', 'give', 'take'))->id]);
     }
 
-    #[ApiOperation(summary: 'Change what a role in projects may do there: "give" and "take" name rights, everything else stays.', scope: 'core:admin', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'properties' => ['give' => self::KEYS, 'take' => self::KEYS]], notFound: true)]
+    #[ApiOperation(summary: 'Change what a role in projects may do there: "give" and "take" name rights, everything else stays.', scope: 'core:people', permission: 'core.roles.manage', response: self::ID, request: ['type' => 'object', 'properties' => ['give' => self::KEYS, 'take' => self::KEYS]], notFound: true)]
     public function updateProjectRole(Request $request, string $role): JsonResponse
     {
         return response()->json(['id' => $this->roles->changeInProjects($this->currentUser($request), $role, $request->only('give', 'take'))->id]);
     }
 
-    #[ApiOperation(summary: 'Delete an own role. Refused (422, field role) while somebody has it.', scope: 'core:admin', permission: 'core.roles.manage', status: 204, notFound: true)]
+    #[ApiOperation(summary: 'Delete an own role. Refused (422, field role) while somebody has it.', scope: 'core:people', permission: 'core.roles.manage', status: 204, notFound: true)]
     public function destroy(Request $request, string $role): Response
     {
         $this->roles->delete($this->currentUser($request), $role);

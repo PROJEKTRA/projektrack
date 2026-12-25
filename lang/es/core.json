@@ -1558,5 +1558,13 @@
     "roles_page.not_in_projects": "Uno de estos permisos vale para toda la empresa y no puede concederse en un proyecto.",
     "roles_page.created": "El rol está creado. Elija ahora sus permisos.",
     "roles_page.saved": "Guardado. Vale desde el próximo clic de quienes tienen este rol.",
-    "roles_page.deleted": "El rol se ha eliminado."
+    "roles_page.deleted": "El rol se ha eliminado.",
+    "api_tokens.scopes.core_people": "Gestionar personas, sus roles y los permisos de cada rol",
+    "preview.start": "Ver como",
+    "preview.role": "Ve el programa como el rol {name}.",
+    "preview.role_hint": "No se puede cambiar nada. Un rol por sí solo no está en ningún proyecto: para eso, elija una persona.",
+    "preview.person": "Ve el programa como {name}.",
+    "preview.person_hint": "No se puede cambiar nada. Las horas, ausencias y mensajes siguen siendo los suyos: los de la persona nunca se muestran.",
+    "preview.end": "Terminar la vista previa",
+    "preview.refused": "No se ha cambiado nada: solo está mirando. Termine primero la vista previa."
 }

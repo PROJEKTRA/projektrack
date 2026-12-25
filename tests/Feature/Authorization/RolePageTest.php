@@ -12,6 +12,7 @@ use App\Authorization\RoleAdministration;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\I18n\StringCatalog;
+use App\Integrations\OauthApps;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -217,7 +218,7 @@ it('brings service agents and product owners, without a right that opens money',
 });
 
 it('does the same over the API', function () {
-    $secret = app(ApiTokens::class)->create($this->admin, 'Roles', ['core:admin'])['secret'];
+    $secret = app(ApiTokens::class)->create($this->admin, 'Roles', ['core:people'])['secret'];
     $this->withToken($secret);
     $this->getJson('/api/v1/roles')->assertOk()->assertJsonCount(9, 'roles')->assertJsonPath('groups.0.key', 'money')->assertJsonPath('groups.0.rights.0.key', 'projects.budget.view');
     $id = $this->postJson('/api/v1/roles', ['from' => shipped('employee')->id, 'name' => 'Trainee'])->assertCreated()->json('id');
@@ -226,4 +227,42 @@ it('does the same over the API', function () {
     $this->patchJson('/api/v1/project-roles/'.roleInProjects('project_viewer')->id, ['give' => ['work.comment']])->assertOk();
     $this->deleteJson("/api/v1/roles/{$id}")->assertNoContent();
     $this->patchJson('/api/v1/roles/'.shipped('admin')->id, ['take' => ['core.roles.manage']])->assertUnprocessable();
+});
+
+it('lets only a short-lived token with a scope of its own change roles over the API (security review of S-1785)', function () {
+    $tokens = app(ApiTokens::class);
+    expect($tokens->create($this->admin, 'people', ['core:people'], 365)['token']->expires_at->diffInDays(now(), true))->toBeLessThanOrEqual(30)
+        ->and(app(OauthApps::class)->scopes())->not->toHaveKey('core:people');
+    $this->flushSession();
+    auth()->forgetGuards();
+    $role = shipped('employee')->id;
+    $this->withToken($tokens->create($this->admin, 'admin', ['core:admin'])['secret']);
+    $this->patchJson(route('api.v1.roles.update', $role), ['give' => ['core.users.manage']])->assertForbidden();
+    $this->postJson(route('api.v1.roles.store'), ['from' => $role, 'name' => 'Copy'])->assertForbidden();
+    $this->deleteJson(route('api.v1.roles.destroy', $role))->assertForbidden();
+    $this->patchJson(route('api.v1.project_roles.update', roleInProjects('project_member')->id), ['give' => ['work.edit']])->assertForbidden();
+});
+
+it('copies only rights the page shows (security review of S-1785)', function () {
+    app(TenantModules::class)->disable('timesheets');
+    $this->post(route('admin.roles.store'), ['from' => shipped('employee')->id, 'name' => 'Trainee'])->assertRedirect();
+    expect(shipped('employee')->permissionKeys())->toContain('timesheets.book')
+        ->and(Role::query()->where('name', 'Trainee')->sole()->permissionKeys())->not->toContain('timesheets.book')->not->toBeEmpty();
+});
+
+it('refuses names that look like a shipped role or hide something (security review of S-1785)', function (string $name) {
+    $this->post(route('admin.roles.store'), ['from' => shipped('employee')->id, 'name' => $name])->assertSessionHasErrors('name');
+    expect(Role::query()->whereNotNull('name')->exists())->toBeFalse();
+})->with(['Employee', ' administrator', 'Zaposlenik', "Train\u{200B}ee", "Trainee\u{202E}", "Two\nlines"]);
+
+it('leaves the administrator able to manage somebody with a right the administrator role lost (security review of S-1785)', function () {
+    app(TenantModules::class)->enable('expenses');
+    $person = User::factory()->create();
+    app(RoleManager::class)->assign($person, shipped('employee'));
+    $this->patch(route('admin.roles.update', shipped('admin')->id), ['take' => ['expenses.submit']])->assertSessionHasNoErrors()->assertRedirect();
+    app(TenantModules::class)->disable('expenses');
+    app(Permissions::class)->flush();
+
+    $this->post(route('admin.users.deactivate', $person->id))->assertSessionHasNoErrors()->assertRedirect();
+    expect($person->refresh()->deactivated_at)->not->toBeNull();
 });

@@ -29,13 +29,13 @@ final class ApiTokens
     public function __construct(private readonly AuditLog $audit) {}
 
     /**
-     * Issue documents, or hand out and remove the data of people (S-1765): what the pages ask a fresh code for.
+     * Issue documents, hand out and remove the data of people (S-1765), or change who may do what (S-1785): what the pages ask a fresh code for.
      *
      * @param  list<string>  $scopes
      */
     public static function mayIssue(array $scopes): bool
     {
-        return array_filter($scopes, fn (string $s): bool => $s === 'core:privacy' || str_ends_with($s, ':issue')) !== [];
+        return array_filter($scopes, fn (string $s): bool => in_array($s, ['core:privacy', 'core:people'], true) || str_ends_with($s, ':issue')) !== [];
     }
 
     /**

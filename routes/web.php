@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PersonDataController;
+use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
@@ -111,6 +112,14 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
         ->middleware([RequirePassword::class, 'sensitive:users'])
         ->name('users.two-factor.reset');
 });
+
+// Look at the program as a role or a person sees it (S-1786).
+Route::middleware(['auth', 'verified', 'permission:core.roles.manage', RequirePassword::class, 'throttle:30,1'])->controller(PreviewController::class)->group(function () {
+    Route::post('admin/roles/{role}/preview', 'role')->whereUlid('role')->name('preview.role');
+    Route::post('admin/users/{user}/preview', 'person')->whereUlid('user')->name('preview.person');
+});
+// Ending asks for no right: the preview has taken it.
+Route::delete('preview', [PreviewController::class, 'destroy'])->middleware(['auth', 'access:self'])->name('preview.destroy');
 
 // Roles and their rights (S-1785).
 Route::middleware(['auth', 'verified', 'permission:core.roles.manage', RequirePassword::class])->controller(RoleController::class)->group(function () {

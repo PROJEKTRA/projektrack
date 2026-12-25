@@ -1558,5 +1558,13 @@
     "roles_page.not_in_projects": "One of these rights counts for the whole company and cannot be given in a project.",
     "roles_page.created": "The role is there. Now choose its rights.",
     "roles_page.saved": "Saved. It counts from the next click of everybody with this role.",
-    "roles_page.deleted": "The role is deleted."
+    "roles_page.deleted": "The role is deleted.",
+    "api_tokens.scopes.core_people": "Manage people, their roles and what each role may do",
+    "preview.start": "View as",
+    "preview.role": "You see the program as the role {name}.",
+    "preview.role_hint": "Nothing can be changed. A role alone is in no project: for that, view as a person.",
+    "preview.person": "You see the program as {name}.",
+    "preview.person_hint": "Nothing can be changed. Your own hours, absences and messages stay yours: those of the person are never shown.",
+    "preview.end": "End preview",
+    "preview.refused": "Nothing was changed: you are only looking. End the preview first."
 }

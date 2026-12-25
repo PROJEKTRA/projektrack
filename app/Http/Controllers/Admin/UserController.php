@@ -87,7 +87,7 @@ class UserController extends Controller
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
-            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->label(), 'allowed' => in_array($r->id, $allowed, true)])->all(),
+            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->label(), 'own' => ! $r->is_system, 'allowed' => in_array($r->id, $allowed, true)])->all(),
         ]);
     }
 

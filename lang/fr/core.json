@@ -1558,5 +1558,13 @@
     "roles_page.not_in_projects": "L’un de ces droits vaut pour toute l’entreprise et ne peut pas être donné dans un projet.",
     "roles_page.created": "Le rôle est créé. Choisissez maintenant ses droits.",
     "roles_page.saved": "Enregistré. Valable dès le prochain clic des personnes ayant ce rôle.",
-    "roles_page.deleted": "Le rôle est supprimé."
+    "roles_page.deleted": "Le rôle est supprimé.",
+    "api_tokens.scopes.core_people": "Gérer les personnes, leurs rôles et les droits de chaque rôle",
+    "preview.start": "Voir comme",
+    "preview.role": "Vous voyez le programme comme le rôle {name}.",
+    "preview.role_hint": "Rien ne peut être modifié. Un rôle seul ne fait partie d’aucun projet : pour cela, choisissez une personne.",
+    "preview.person": "Vous voyez le programme comme {name}.",
+    "preview.person_hint": "Rien ne peut être modifié. Les heures, absences et messages restent les vôtres : ceux de la personne ne sont jamais affichés.",
+    "preview.end": "Terminer l’aperçu",
+    "preview.refused": "Rien n’a été modifié : vous ne faites que regarder. Terminez d’abord l’aperçu."
 }

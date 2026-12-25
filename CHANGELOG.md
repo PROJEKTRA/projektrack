@@ -6,6 +6,16 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Admin > Roles: what every role may do, each right with a name, an explanation and a hint why it is risky; all roles side by side; rights given and taken; own roles as a copy of another; the roles in projects (S-1785). REST: `/api/v1/roles`, `/api/v1/project-roles`, with the new scope `core:people` (tokens of 30 days at most).
+- The roles service agent and product owner, also in existing companies (S-1785).
+- View as a role or a person: menus, pages and projects as they see them, nothing can be changed, and own data stays own (S-1786).
+
+### Changed
+
+- Holders of the administrator role reach every person, also one with a right the administrator role has lost (S-1785).
+
 ## [0.24.0] „Jorgovan“ - 2026-12-25
 
 ### Added

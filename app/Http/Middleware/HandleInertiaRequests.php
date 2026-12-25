@@ -9,6 +9,7 @@ namespace App\Http\Middleware;
 
 use App\Ai\Gateway;
 use App\Authorization\Permissions;
+use App\Authorization\Preview;
 use App\Branding\Brand;
 use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
@@ -68,6 +69,8 @@ class HandleInertiaRequests extends Middleware
                 // Also what project roles give in at least one project (navigation).
                 'permissionsAnywhere' => $user instanceof User ? app(Permissions::class)->anywhere($user) : [],
             ],
+            // An administrator looks as a role or a person (S-1786).
+            'preview' => fn (): ?array => $user instanceof User && $request->hasSession() ? app(Preview::class)->shown($request->session()) : null,
             // Which string bundle the page needs (S-0916).
             'strings' => $this->strings($user instanceof User),
             // Regional format and time zone for dates and amounts (S-0919).

@@ -18,10 +18,26 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 | Kontroler | Klijenti, ugovori, cijene, zaključenje mjeseca, fakture |
 | Voditelj projekata | Kreiranje projekata, klijenti (pregled) i njihovi kontakti |
 | Zaposlenik | Knjiženje vlastitog vremena |
+| Serviser | Zadaci svih projekata, vlastito vrijeme, klijenti (pregled) |
+| Vlasnik proizvoda | Planiranje zadataka u svim projektima, vlastito vrijeme |
 | Vanjski saradnik | Knjiženje vlastitog vremena |
 | Porezni savjetnik (samo čitanje) | Vanjski porezni savjetnik: fakture, njihov izvoz i izvodi otvorenih stavki, banka s prilozima i blagajnom te primljene e-fakture. Ne pravi i ne mijenja ništa. Troškovi zaposlenika nisu uključeni. Osoba se broji kao puni korisnik |
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
+
+<!-- help: admin/Roles admin/Role -->
+## Uloge i prava
+
+Otvorite **Uloge i prava**. Svaka uloga pokazuje čemu služi, koliko ljudi je ima i traži li drugi faktor. **Sve uloge jedna pored druge** pokazuje prava kao tabelu.
+
+1. Otvorite ulogu. Svako pravo ima objašnjenje, a oznaka pored njega kaže zašto je osjetljivo, na primjer **Novac** ili **Izlazi iz firme**. Prava koja otvaraju cijene, troškove i iznose stoje prva.
+2. Označite ili uklonite prava. Traka na dnu pokazuje šta dajete, a šta oduzimate. **Sačuvaj izmjene** važi od sljedećeg klika svih s tom ulogom.
+3. Treba vam nešto drugo? Izaberite **Kopiraj**, upišite naziv i promijenite prava. Vlastitu ulogu brišete kada je niko više nema. Uloge koje su došle s programom ostaju.
+4. **Pogledaj kao** pokazuje program onako kako ga vidi ta uloga. Isto dugme stoji u **Korisnici** pored svake osobe i tada važe i njeni projekti. Dok gledate, ništa se ne može promijeniti. Sati, odsustva i poruke ostaju vaši: tuđi se nikad ne prikazuju. **Završi pregled** vraća vaša prava.
+
+Možete dati samo pravo koje imate i sami. Administrator može dati svako. Uloge u projektima su na istoj stranici i važe samo u projektu u kojem ih neko ima. Šta je ko promijenio i ko je gledao kao ko, stoji u revizijskom zapisniku.
+
+Programi koriste `/api/v1/roles` i `/api/v1/project-roles`, s tokenom za područje `core:people`. Takav token važi najviše 30 dana.
 
 <!-- help: admin/PersonData -->
 ## Podaci osobe i osoba koja je otišla

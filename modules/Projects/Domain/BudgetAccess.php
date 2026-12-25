@@ -8,7 +8,6 @@
 namespace Modules\Projects\Domain;
 
 use App\Authorization\Permissions;
-use App\Authorization\ProjectMemberships;
 use App\Models\User;
 
 /** Which of many projects a person may see the budget of (projects.budget.view, BL-124). */
@@ -18,7 +17,6 @@ final class BudgetAccess
 
     public function __construct(
         private readonly Permissions $permissions,
-        private readonly ProjectMemberships $memberships,
     ) {}
 
     /**
@@ -32,7 +30,7 @@ final class BudgetAccess
         if ($this->permissions->allows($user, self::PERMISSION)) {
             return array_fill_keys($ids, true);
         }
-        $member = array_flip($this->memberships->projectIds($user));
+        $member = array_flip($this->permissions->projectIds($user));
         $may = [];
         foreach ($ids as $id) {
             $may[$id] = isset($member[$id]) && $this->permissions->allows($user, self::PERMISSION, $id);

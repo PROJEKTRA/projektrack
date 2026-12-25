@@ -1558,5 +1558,13 @@
     "roles_page.not_in_projects": "Jedno od ovih prava važi za cijelu firmu i ne može se dati u projektu.",
     "roles_page.created": "Uloga je napravljena. Sada izaberite njena prava.",
     "roles_page.saved": "Sačuvano. Važi od sljedećeg klika svih s ovom ulogom.",
-    "roles_page.deleted": "Uloga je obrisana."
+    "roles_page.deleted": "Uloga je obrisana.",
+    "api_tokens.scopes.core_people": "Upravljanje ljudima, njihovim ulogama i pravima svake uloge",
+    "preview.start": "Pogledaj kao",
+    "preview.role": "Program vidite kao uloga {name}.",
+    "preview.role_hint": "Ništa se ne može mijenjati. Sama uloga nije ni u jednom projektu: za to pogledajte kao osoba.",
+    "preview.person": "Program vidite kao {name}.",
+    "preview.person_hint": "Ništa se ne može mijenjati. Sati, odsustva i poruke ostaju vaši: tuđi se nikad ne prikazuju.",
+    "preview.end": "Završi pregled",
+    "preview.refused": "Ništa nije promijenjeno: samo gledate. Prvo završite pregled."
 }

@@ -1558,5 +1558,13 @@
     "roles_page.not_in_projects": "Eines dieser Rechte gilt für die ganze Firma und kann nicht in einem Projekt vergeben werden.",
     "roles_page.created": "Die Rolle ist angelegt. Wählen Sie jetzt ihre Rechte.",
     "roles_page.saved": "Gespeichert. Es gilt ab dem nächsten Klick aller mit dieser Rolle.",
-    "roles_page.deleted": "Die Rolle ist gelöscht."
+    "roles_page.deleted": "Die Rolle ist gelöscht.",
+    "api_tokens.scopes.core_people": "Personen, ihre Rollen und deren Rechte verwalten",
+    "preview.start": "Ansehen als",
+    "preview.role": "Sie sehen das Programm wie die Rolle {name}.",
+    "preview.role_hint": "Es lässt sich nichts ändern. Eine Rolle allein ist in keinem Projekt: Sehen Sie dafür das Programm wie eine Person an.",
+    "preview.person": "Sie sehen das Programm wie {name}.",
+    "preview.person_hint": "Es lässt sich nichts ändern. Stunden, Abwesenheiten und Nachrichten bleiben Ihre eigenen: Die der Person werden nie gezeigt.",
+    "preview.end": "Vorschau beenden",
+    "preview.refused": "Es wurde nichts geändert: Sie sehen nur zu. Beenden Sie zuerst die Vorschau."
 }

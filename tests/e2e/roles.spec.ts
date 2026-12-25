@@ -61,4 +61,17 @@ test('makes a role and changes what it may do', async ({ page }) => {
     await expect(
         page.getByLabel('Slanje ponuda', { exact: true }),
     ).toBeChecked();
+
+    // Look at the program as this role: a bar says so, the administration is gone, and one click ends it.
+    await page.getByTestId('preview-role').click();
+    const preview = page.getByTestId('preview-bar');
+    await expect(preview).toContainText('E2E Praktikant');
+    await expect(page.locator('a[href$="/admin/roles"]')).toHaveCount(0);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/roles-preview.png' });
+    await page.getByTestId('preview-end').click();
+    await expect(preview).toHaveCount(0);
+    await expect(
+        page.getByRole('heading', { name: 'E2E Praktikant' }),
+    ).toBeVisible();
 });

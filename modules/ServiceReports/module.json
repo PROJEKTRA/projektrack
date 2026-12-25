@@ -41,8 +41,7 @@
     },
     "role_defaults": {
         "service_agent": [
-            "service_reports.view",
-            "service_reports.generate"
+            "service_reports.view"
         ],
         "admin": [
             "service_reports.view",

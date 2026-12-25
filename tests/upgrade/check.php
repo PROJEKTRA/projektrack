@@ -124,11 +124,13 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     check('project role project_member got none of them', $holds(ProjectRole::query()->where('key', 'project_member')->firstOrFail()) === []);
     check('the three rights are in the permission catalog', DB::table('permissions')->whereIn('key', $rights)->count() === 3);
     // The steps this update brings; a start version that has a step already ran it before the company was there.
-    $steps = ['bank.cash.write', 'role.tax_adviser', ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
+    $steps = ['bank.cash.write', 'role.tax_adviser', 'role.service_agent', 'role.product_owner', ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
     check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', $steps)->count() === count($steps));
     $adviser = Role::query()->where('key', 'tax_adviser')->get();
     check('the tax adviser role came once, only with rights to view, and nobody holds it', $adviser->count() === 1 && array_filter($adviser[0]->permissionKeys(), fn (string $right): bool => ! str_ends_with($right, '.view')) === []
         && ! DB::table('user_roles')->where('role_id', $adviser[0]->id)->exists());
+    $new = Role::query()->whereIn('key', ['service_agent', 'product_owner'])->get();
+    check('the roles service agent and product owner came once, and nobody holds them', $new->count() === 2 && ! DB::table('user_roles')->whereIn('role_id', $new->pluck('id'))->exists());
     // The setup guide opens by itself for new companies only (S-1713), and a new module waits for its switch (S-1727).
     if ($since('0.17.0')) {
         skip('setup guide and module Bank (the start version has both)');

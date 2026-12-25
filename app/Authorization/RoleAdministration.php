@@ -8,6 +8,7 @@
 namespace App\Authorization;
 
 use App\Audit\AuditLog;
+use App\I18n\Locales;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Modules\ModuleManifest;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -31,6 +33,9 @@ final readonly class RoleAdministration
     /** Declared, but nothing asks for it yet (BL-081): giving it would promise something. */
     private const array WITHOUT_EFFECT = ['core.shared_links.manage'];
 
+    /** Characters nobody sees; the joiner inside Arabic and Persian words and line breaks (of a description) are none. */
+    private const string HIDDEN = '/(?!\r?\n|(?<=\p{Arabic})\x{200C}(?=\p{Arabic}))\p{C}/u';
+
     public function __construct(
         private PermissionCatalog $catalog,
         private Permissions $permissions,
@@ -39,6 +44,7 @@ final readonly class RoleAdministration
         private TenantModules $modules,
         private TenantContext $tenant,
         private AuditLog $audit,
+        private Locales $locales,
     ) {}
 
     /**
@@ -150,10 +156,11 @@ final readonly class RoleAdministration
         return DB::transaction(function () use ($actor, $from, $data): Role {
             $source = Role::query()->lockForUpdate()->findOrFail($from);
             $this->mayChange($actor, $source);
-            // No template: what a new module suggests goes to the shipped role only.
+            // No template: what a new module suggests goes to the shipped role only, and what the
+            // page does not show (a module that is off) is not copied unseen.
             $role = Role::query()->create(['key' => 'own_'.Str::lower((string) Str::ulid()), ...$data, 'is_system' => false, 'is_portal' => false, 'requires_two_factor' => $source->requires_two_factor]);
             $this->audit->record('roles.created', $role, ['name' => $role->name, 'copy_of' => $source->id], $actor);
-            $this->manager->grant($role, array_values(array_filter($source->permissionKeys(), $this->catalog->has(...))), $actor);
+            $this->manager->grant($role, array_values(array_intersect($source->permissionKeys(), $this->offered())), $actor);
 
             return $role;
         });
@@ -241,9 +248,7 @@ final readonly class RoleAdministration
      */
     private function limits(User $actor): ?array
     {
-        $admin = Role::query()->where('key', Role::ADMIN)->where('is_system', true)->whereIn('id', $this->permissions->roleIdsOf($actor))->exists();
-
-        return $admin ? null : $this->permissions->ofRoles($actor);
+        return $this->permissions->isAdministrator($actor) ? null : $this->permissions->ofRoles($actor);
     }
 
     private function mayChange(User $actor, Role $role): void
@@ -296,11 +301,26 @@ final readonly class RoleAdministration
     {
         /** @var array{name: string, description?: string|null} $data */
         $data = Validator::make($input, [
-            'name' => ['required', 'string', 'max:120', Rule::unique('roles', 'name')->where('tenant_id', $this->tenant->id())->ignore($role?->id)],
-            'description' => ['nullable', 'string', 'max:500'],
+            'name' => ['required', 'string', 'max:120', 'not_regex:/\R/u', 'not_regex:'.self::HIDDEN, $this->notShipped(...), Rule::unique('roles', 'name')->where('tenant_id', $this->tenant->id())->ignore($role?->id)],
+            'description' => ['nullable', 'string', 'max:500', 'not_regex:'.self::HIDDEN],
         ])->validate();
 
         return ['name' => $data['name'], 'description' => $data['description'] ?? null];
+    }
+
+    /** A name of the company never looks like a shipped role, in any language. */
+    private function notShipped(string $attribute, mixed $name, Closure $fail): void
+    {
+        $name = Str::lower(trim(is_string($name) ? $name : ''));
+        foreach (Role::query()->whereNotNull('name_string')->pluck('name_string') as $label) {
+            foreach ($this->locales->known() as $locale) {
+                if (is_string($label) && Str::lower(__($label, [], $locale)) === $name) {
+                    $fail(__('validation.unique', ['attribute' => __('core:roles_page.name')]));
+
+                    return;
+                }
+            }
+        }
     }
 
     /**

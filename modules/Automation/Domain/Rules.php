@@ -9,7 +9,6 @@ namespace Modules\Automation\Domain;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
-use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -32,13 +31,13 @@ final class Rules
     /** Rules of a project, and of the company for all its projects. */
     private const int MAX = 200;
 
-    public function __construct(private readonly Definition $definition, private readonly Automations $automations, private readonly Permissions $permissions, private readonly ProjectMemberships $memberships, private readonly AuditLog $audit) {}
+    public function __construct(private readonly Definition $definition, private readonly Automations $automations, private readonly Permissions $permissions, private readonly AuditLog $audit) {}
 
     /** @return list<string>|null projects where the person has a right; null for everywhere */
     public function projects(User $user, string $permission): ?array
     {
         return $this->permissions->allows($user, $permission) ? null
-            : array_values(array_filter($this->memberships->projectIds($user), fn (string $id): bool => $this->permissions->allows($user, $permission, $id)));
+            : array_values(array_filter($this->permissions->projectIds($user), fn (string $id): bool => $this->permissions->allows($user, $permission, $id)));
     }
 
     /** @return Builder<Rule> */

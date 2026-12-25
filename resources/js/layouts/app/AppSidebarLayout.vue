@@ -8,6 +8,7 @@ import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import ConfirmAgain from '@/components/ConfirmAgain.vue';
+import PreviewBar from '@/components/PreviewBar.vue';
 import ProductTour from '@/components/ProductTour.vue';
 import TourStep from '@/components/TourStep.vue';
 import { Toaster } from '@/components/ui/sonner';
@@ -27,6 +28,7 @@ withDefaults(defineProps<Props>(), {
     <AppShell variant="sidebar">
         <AppSidebar />
         <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
+            <PreviewBar />
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <!-- After the header, so the Tab key reaches it early. -->
             <ProductTour />

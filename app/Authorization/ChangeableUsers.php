@@ -13,8 +13,8 @@ use App\Support\Lists;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who an administrator may act on (S-0931, SEC-31): never the own account and
- * nobody holding a role with a permission the actor does not hold. Shared by
+ * Who somebody may act on (S-0931, SEC-31): never the own account and nobody holding a role with a
+ * permission the actor does not hold. Shared by
  * Admin > Users and the API, so both refuse the same people.
  */
 final readonly class ChangeableUsers
@@ -27,6 +27,10 @@ final readonly class ChangeableUsers
         $person = User::query()->findOrFail($id);
         // Nobody comes back from being anonymous (S-1766).
         abort_if($person->id === $actor->id || $person->anonymized_at !== null, 403);
+        // The administrator role reaches everybody: it can lack a right of a module that is gone (S-1785).
+        if ($this->permissions->isAdministrator($actor)) {
+            return $person;
+        }
         $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
         abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
         abort_if(! $this->covers($actor, $person), 403);

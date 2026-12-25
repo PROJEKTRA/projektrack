@@ -453,7 +453,7 @@ it('leaves what apps may do over the API as it was', function (string $name, boo
 it('lets apps use only these routes of the administration and of data protection', function () {
     // A new route lands here: decide whether an app may use it (0.24).
     $open = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (RouteDefinition $r): bool => array_intersect(['scope:core:admin', 'scope:core:privacy'], $r->gatherMiddleware()) !== [] && ! GuardApiRequest::needsPerson($r))
+        ->filter(fn (RouteDefinition $r): bool => array_intersect(['scope:core:admin', 'scope:core:privacy', 'scope:core:people'], $r->gatherMiddleware()) !== [] && ! GuardApiRequest::needsPerson($r))
         ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
     expect($open)->toBe([
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',

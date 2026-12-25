@@ -3,9 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import PreviewController from '@/actions/App/Http/Controllers/Admin/PreviewController';
 import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -52,6 +53,8 @@ const shown = computed(() =>
         .filter((g) => g.rights.length > 0),
 );
 const rights = computed(() => shown.value.flatMap((g) => g.rights));
+
+const look = () => router.post(PreviewController.role.url(props.role.id));
 
 const chosen = ref<string[]>([]);
 const twoFactor = ref(false);
@@ -174,6 +177,13 @@ const deletion = useForm({});
                 v-if="!role.project && !role.portal && role.change"
                 class="flex flex-wrap gap-2"
             >
+                <Button
+                    v-if="!role.project"
+                    variant="outline"
+                    data-test="preview-role"
+                    @click="look"
+                    >{{ $t('core:preview.start') }}</Button
+                >
                 <Button
                     variant="outline"
                     data-test="copy-role"

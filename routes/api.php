@@ -104,7 +104,7 @@ Route::prefix('v1')
         });
 
         // S-1785: the roles of the company and what they may do, as Admin > Roles.
-        Route::middleware(['scope:core:admin', 'permission:core.roles.manage'])->controller(RoleController::class)->group(function () {
+        Route::middleware(['scope:core:people', 'permission:core.roles.manage'])->controller(RoleController::class)->group(function () {
             Route::get('roles', 'index')->name('roles.index');
             Route::post('roles', 'store')->middleware('throttle:30,1')->name('roles.store');
             Route::patch('roles/{role}', 'update')->whereUlid('role')->middleware('throttle:30,1')->name('roles.update');

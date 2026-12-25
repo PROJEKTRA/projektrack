@@ -7,10 +7,12 @@
 
 namespace App\Authorization;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,6 +40,13 @@ final class Permissions
     /** @var array<string, array<string, list<string>>> */
     private array $projectRoles = [];
 
+    /** Who looks at the program as somebody else in this request (S-1786), and as whom. */
+    private ?User $viewer = null;
+
+    private ?User $seenAs = null;
+
+    private ?string $seenRole = null;
+
     public function __construct(
         private readonly PermissionCatalog $catalog,
         private readonly TenantModules $modules,
@@ -46,15 +55,46 @@ final class Permissions
     ) {}
 
     /**
+     * From now on the rights and projects of $viewer are those of the role or person, as far as the viewer
+     * holds them too; null ends it. Who the viewer is, and what asks for a second factor, stays.
+     */
+    public function lookAs(User $viewer, Role|User|null $subject): void
+    {
+        $this->flush();
+        $this->viewer = $subject === null ? null : $viewer;
+        $this->seenRole = $subject instanceof Role ? $subject->id : null;
+        // A role alone: somebody who has it and is in no project.
+        $this->seenAs = $subject instanceof Role
+            ? (new User)->forceFill(['id' => 'preview', 'tenant_id' => $viewer->tenant_id, 'user_type' => $subject->licensed_user_type])
+            : $subject;
+    }
+
+    /** @return list<string> projects the user is a member of today; in a preview, those of the person looked as */
+    public function projectIds(User $user): array
+    {
+        return $this->memberships->projectIds($this->seenBy($user) ?? $user);
+    }
+
+    /**
      * @return list<string> ids of the user's global roles
      */
     public function roleIdsOf(User $user): array
     {
+        if ($this->seenRole !== null && $user === $this->seenAs) {
+            return [$this->seenRole];
+        }
+
         return $this->roleIds[$this->cacheKey($user)] ??= Lists::strings(DB::table('user_roles')
             ->where('tenant_id', $this->tenant->id())
             ->where('user_id', $user->id)
             ->orderBy('role_id')
             ->pluck('role_id'));
+    }
+
+    /** Holds the administrator role: may give any right, so nothing taken by mistake is lost. */
+    public function isAdministrator(User $user): bool
+    {
+        return Role::query()->where('key', Role::ADMIN)->where('is_system', true)->whereIn('id', $this->roleIdsOf($user))->exists();
     }
 
     /**
@@ -63,6 +103,14 @@ final class Permissions
      * @return list<string> ids of the user's roles in a project
      */
     public function projectRoleIdsOf(User $user, string $projectId): array
+    {
+        $user = $this->seenBy($user) ?? $user;
+
+        return $this->rolesIn($user, $projectId);
+    }
+
+    /** @return list<string> */
+    private function rolesIn(User $user, string $projectId): array
     {
         return ($this->projectRoles[$this->cacheKey($user)] ??= $this->memberships->rolesByProject($user))[strtolower($projectId)] ?? [];
     }
@@ -73,6 +121,12 @@ final class Permissions
      * @return list<string>
      */
     public function of(User $user): array
+    {
+        return $this->seen($user, $this->everywhere(...));
+    }
+
+    /** @return list<string> */
+    private function everywhere(User $user): array
     {
         return $this->global[$this->cacheKey($user)] ??= $this->effective($user, $this->grantedTo($this->roleIdsOf($user), 'role_permissions', 'role_id'));
     }
@@ -99,10 +153,16 @@ final class Permissions
      */
     public function inProject(User $user, string $projectId): array
     {
-        $roleIds = $this->projectRoleIdsOf($user, $projectId);
+        return $this->seen($user, fn (User $who): array => $this->within($who, $projectId));
+    }
+
+    /** @return list<string> */
+    private function within(User $user, string $projectId): array
+    {
+        $roleIds = $this->rolesIn($user, $projectId);
 
         return $this->project[$this->cacheKey($user).'|'.implode(',', $roleIds)] ??= array_values(array_unique([
-            ...$this->of($user),
+            ...$this->everywhere($user),
             ...$this->effective($user, $this->grantedTo($roleIds, 'project_role_permissions', 'project_role_id')),
         ]));
     }
@@ -114,10 +174,10 @@ final class Permissions
      */
     public function anywhere(User $user): array
     {
-        return array_values(array_unique([
-            ...$this->of($user),
-            ...$this->effective($user, $this->grantedTo($this->memberships->allProjectRoleIds($user), 'project_role_permissions', 'project_role_id')),
-        ]));
+        return $this->seen($user, fn (User $who): array => array_values(array_unique([
+            ...$this->everywhere($who),
+            ...$this->effective($who, $this->grantedTo($this->memberships->allProjectRoleIds($who), 'project_role_permissions', 'project_role_id')),
+        ])));
     }
 
     public function allows(User $user, string $permission, ?string $projectId = null): bool
@@ -174,6 +234,25 @@ final class Permissions
         $this->global = [];
         $this->project = [];
         $this->projectRoles = [];
+    }
+
+    /** Whom the user looks as; null when nobody, which is nearly always. */
+    private function seenBy(User $user): ?User
+    {
+        return $this->viewer !== null && $user->id === $this->viewer->id ? $this->seenAs : null;
+    }
+
+    /**
+     * What the user holds; in a preview only what the one looked as holds too.
+     *
+     * @param  Closure(User): list<string>  $rights
+     * @return list<string>
+     */
+    private function seen(User $user, Closure $rights): array
+    {
+        $as = $this->seenBy($user);
+
+        return $as === null ? $rights($user) : array_values(array_intersect($rights($as), $rights($user)));
     }
 
     private function cacheKey(User $user): string

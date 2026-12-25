@@ -33,11 +33,8 @@ final class Projects
         if ($this->permissions->allows($user, 'projects.view')) {
             return $query;
         }
-        $ids = ProjectMember::query()->where('user_id', $user->id)->distinct()->get(['project_id'])
-            ->map(fn (ProjectMember $m): string => $m->project_id)
-            ->filter(fn (string $id): bool => $this->permissions->allows($user, 'projects.view', $id));
 
-        return $query->whereIn('id', $ids->values());
+        return $query->whereIn('id', array_filter($this->permissions->projectIds($user), fn (string $id): bool => $this->permissions->allows($user, 'projects.view', $id)));
     }
 
     /**

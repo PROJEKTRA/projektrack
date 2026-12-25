@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** An administrator looks as a role or a person (S-1786). */
+            preview: { kind: 'role' | 'person'; name: string } | null;
             /** Set when the audit log failed its integrity check (core.audit.view only). */
             auditWarning: string | null;
             licenseWarning: string | null;

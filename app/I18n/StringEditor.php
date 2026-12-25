@@ -183,7 +183,8 @@ final class StringEditor
 
     public static function isProtected(string $identifier): bool
     {
-        return str_contains(explode(':', $identifier, 2)[1] ?? '', 'legal_notice');
+        // The words themselves, not the name of the right to change them.
+        return preg_match('/[:.]legal_notice\./', $identifier) === 1;
     }
 
     /**

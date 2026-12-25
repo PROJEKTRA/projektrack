@@ -31895,7 +31895,7 @@
                     "core"
                 ],
                 "summary": "Change what a role in projects may do there: \"give\" and \"take\" name rights, everything else stays.",
-                "x-scope": "core:admin",
+                "x-scope": "core:people",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -42363,7 +42363,7 @@
                     "core"
                 ],
                 "summary": "All roles with their rights, the roles in projects, and what each right means.",
-                "x-scope": "core:admin",
+                "x-scope": "core:people",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -42641,7 +42641,7 @@
                     "core"
                 ],
                 "summary": "Copy a role (\"from\") under a new name. Refused (403) when it holds a right the token user does not have.",
-                "x-scope": "core:admin",
+                "x-scope": "core:people",
                 "responses": {
                     "201": {
                         "description": "Success",
@@ -42742,7 +42742,7 @@
                     "core"
                 ],
                 "summary": "Change a role: \"give\" and \"take\" name rights, everything else stays. Name and description only of an own role. Refused (403) for rights the token user does not have.",
-                "x-scope": "core:admin",
+                "x-scope": "core:people",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -42869,7 +42869,7 @@
                     "core"
                 ],
                 "summary": "Delete an own role. Refused (422, field role) while somebody has it.",
-                "x-scope": "core:admin",
+                "x-scope": "core:people",
                 "responses": {
                     "204": {
                         "description": "Success",

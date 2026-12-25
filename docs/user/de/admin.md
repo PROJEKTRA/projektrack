@@ -20,10 +20,26 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 | Controller | Kunden, Verträge, Sätze, Monatsabschluss, Rechnungen |
 | Projektleiter | Projekte anlegen, Kunden (Ansicht) und deren Kontakte |
 | Mitarbeiter | Eigene Zeit buchen |
+| Servicemitarbeiter | Aufgaben aller Projekte, eigene Zeit, Kunden (Ansicht) |
+| Product Owner | Aufgaben in allen Projekten planen, eigene Zeit |
 | Extern | Eigene Zeit buchen |
 | Steuerberater (nur lesen) | Ein externer Steuerberater: Rechnungen, ihr Export und Kontoauszüge der Kunden, die Bank mit Belegen und Kassenbuch sowie empfangene E-Rechnungen. Legt nichts an und ändert nichts. Auslagen der Mitarbeiter sind nicht enthalten. Die Person zählt als Vollbenutzer |
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
+
+<!-- help: admin/Roles admin/Role -->
+## Rollen und Rechte
+
+Öffnen Sie **Rollen und Rechte**. Jede Rolle sagt, wofür sie da ist, wie viele Personen sie haben und ob sie einen zweiten Faktor verlangt. **Alle Rollen nebeneinander** zeigt die Rechte als Tabelle.
+
+1. Öffnen Sie eine Rolle. Jedes Recht hat eine Erklärung, und ein Hinweis daneben sagt, warum es heikel ist, etwa **Geld** oder **Verlässt die Firma**. Rechte, die Sätze, Kosten und Beträge öffnen, stehen zuerst.
+2. Setzen oder entfernen Sie Rechte. Die Leiste unten zeigt, was Sie geben und was Sie nehmen. **Änderungen speichern** gilt ab dem nächsten Klick aller mit dieser Rolle.
+3. Sie brauchen etwas anderes? Wählen Sie **Kopieren**, geben Sie einen Namen ein und ändern Sie die Rechte. Eine eigene Rolle löschen Sie, sobald niemand sie mehr hat. Die mitgelieferten Rollen bleiben.
+4. **Ansehen als** zeigt das Programm so, wie diese Rolle es sieht. Dieselbe Schaltfläche steht unter **Benutzer** neben jeder Person; dann zählen auch deren Projekte. Solange Sie ansehen, lässt sich nichts ändern. Stunden, Abwesenheiten und Nachrichten bleiben Ihre eigenen: Die anderer werden nie gezeigt. **Vorschau beenden** bringt Ihre Rechte zurück.
+
+Sie können nur ein Recht geben, das Sie selbst haben. Ein Administrator kann jedes geben. Die Rollen in Projekten stehen auf derselben Seite und gelten nur in dem Projekt, in dem jemand sie hat. Das Audit-Log behält, wer was geändert und wer wie wer angesehen hat.
+
+Programme verwenden `/api/v1/roles` und `/api/v1/project-roles` mit einem Token für den Bereich `core:people`. Ein solches Token gilt höchstens 30 Tage.
 
 <!-- help: admin/PersonData -->
 ## Daten einer Person, und eine Person, die gegangen ist
