@@ -70,7 +70,7 @@ final class Dunning
      * Every overdue invoice with its last reminder, the next level and whether
      * that one is due today.
      *
-     * @return list<array{invoice: OpenInvoice, overdue_days: int, last: array{level_no: int, issued_on: string}|null, next: int|null, ready: bool, next_on: string|null, hold: array{reason: string, until: string|null}|null}>
+     * @return list<array{invoice: OpenInvoice, overdue_days: int, last: array{level_no: int, issued_on: string}|null, next: int|null, ready: bool, next_on: string|null, hold: array{reason: string, until: string|null}|null, undelivered: bool}>
      */
     public function overview(): array
     {
@@ -80,8 +80,9 @@ final class Dunning
         $levels = $this->levels();
         $last = DunningNotice::query()->whereIn('invoice_id', $ids)->orderBy('level_no')->get(['id', 'tenant_id', 'invoice_id', 'level_no', 'days_after_due', 'issued_on'])->keyBy('invoice_id');
         $holds = $this->holds($ids, $today);
+        $undelivered = $this->invoices->undelivered($open);
 
-        return array_map(function (array $invoice) use ($levels, $last, $holds, $today): array {
+        return array_map(function (array $invoice) use ($levels, $last, $holds, $undelivered, $today): array {
             $before = $last->get($invoice['id']);
             [$next, $on] = $this->next($invoice, $levels, $before);
             $hold = $holds->get($invoice['id']);
@@ -91,6 +92,7 @@ final class Dunning
                 'last' => $before === null ? null : ['level_no' => $before->level_no, 'issued_on' => $before->issued_on->toDateString()],
                 'next' => $next?->level_no, 'next_on' => $on, 'ready' => $next !== null && $on !== null && $on <= $today && $hold === null,
                 'hold' => $hold === null ? null : ['reason' => $hold->reason, 'until' => $hold->until?->toDateString()],
+                'undelivered' => in_array($invoice['id'], $undelivered, true),
             ];
         }, $open);
     }

@@ -111,6 +111,18 @@ describe('days as people write them (S-1807)', () => {
         );
     });
 
+    it('takes no year of another calendar and no letters (F4 to F6)', () => {
+        const persian = meta('fa-IR-u-ca-persian');
+        expect(parseDay('2027/02/05', true, persian)).toBeNull();
+        expect(parseDay('1405/11/16', true, meta('fa-IR'))).toBeNull();
+        expect(parseDay('2648-01-01', true, meta('de-DE'))).toBeNull();
+        expect(parseDay('1899-12-31', true, meta('de-DE'))).toBeNull();
+        expect(parseDay('5.2.2027abc', true, meta('de-DE'))).toBeNull();
+        // The nearer century, not always this one.
+        expect(parseDay('31.12.99', true, meta('de-DE'))).toBe('1999-12-31');
+        expect(parseDay('31.12.45', true, meta('de-DE'))).toBe('2045-12-31');
+    });
+
     it('writes the format in letters', () => {
         const letters = { d: 'dd', m: 'mm', y: 'yyyy' };
         expect(dayPattern(letters, meta('bs-BA'))).toBe('dd.mm.yyyy');

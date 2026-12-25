@@ -97,7 +97,8 @@ const projectChoices = computed(() => {
 });
 
 watch([choices, isRated], () => {
-    if (!choices.value.some((r) => r.id === form.rate_id)) {
+    // While a day is being written there is none, and no rate is chosen for the person.
+    if (form.spent_on && !choices.value.some((r) => r.id === form.rate_id)) {
         form.rate_id = choices.value[0]?.id ?? '';
     }
 });

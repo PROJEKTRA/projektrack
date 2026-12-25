@@ -168,6 +168,8 @@ const props = defineProps<{
         /** Of a handover by a person: the day and a reference. */
         on: string | null;
         reference: string | null;
+        /** Who noted it. */
+        by: string | null;
     }[];
     /** How this client gets invoices: email, portal or paper (S-1803). */
     channel: string;
@@ -383,9 +385,18 @@ function openSend(): void {
     dialog.value = 'send';
 }
 
-// The list asked for the mail dialog (S-1742); the address is cleaned so a reload does not open it again.
-if (props.sendDialog) {
-    openSend();
+// The list asked to send it (S-1742), in the way of the client; the address is cleaned so a reload does not open it again.
+function openAsked(): void {
+    if (!props.sendDialog) {
+        return;
+    }
+
+    if (byHand.includes(props.channel)) {
+        openHandover();
+    } else {
+        openSend();
+    }
+
     router.replace({
         url: InvoiceController.show.url(props.invoice.id),
         props: (current) => ({ ...current, sendDialog: false }),
@@ -427,6 +438,7 @@ function openHandover(): void {
     handover.clearErrors();
     dialog.value = 'handover';
 }
+openAsked();
 
 /** The first message of a list field or of one of its entries. */
 const listError = (name: string): string | undefined =>
@@ -1210,6 +1222,9 @@ function finishEdit(): void {
                         })
                     }}
                     <bdi v-if="d.reference">{{ d.reference }}</bdi>
+                    <bdi v-if="d.by" class="text-muted-foreground">{{
+                        d.by
+                    }}</bdi>
                 </li>
             </ul>
         </section>
@@ -1717,7 +1732,10 @@ function finishEdit(): void {
     <FormDialog
         v-model:open="handingOver"
         :title="$t(`invoices:handover.${channel}`)"
-        :description="$t(`invoices:handover.help_${channel}`)"
+        :description="
+            $t(`invoices:handover.help_${channel}`) +
+            (hasXml ? ` ${$t('invoices:handover.help_xml')}` : '')
+        "
         :save="$t('invoices:handover.save')"
         :processing="handover.processing"
         @submit="

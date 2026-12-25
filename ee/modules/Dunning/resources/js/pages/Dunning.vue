@@ -30,6 +30,8 @@ type Row = {
     next: number | null;
     next_on: string | null;
     ready: boolean;
+    /** Nothing shows that the client got the invoice. */
+    undelivered: boolean;
     hold: { reason: string; until: string | null } | null;
 };
 
@@ -192,6 +194,13 @@ const errorsOf = (f: { errors: unknown }) =>
                                         count: r.overdue_days,
                                     })
                                 }}</span>
+                                <Badge
+                                    v-if="r.undelivered"
+                                    variant="secondary"
+                                    class="mt-1 whitespace-normal"
+                                    data-test="undelivered"
+                                    >{{ $t('dunning:undelivered') }}</Badge
+                                >
                             </td>
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"

@@ -5,6 +5,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import TextField from '@/components/TextField.vue';
 import { Input } from '@/components/ui/input';
 import { setFormats } from '@/i18n/formats';
 
@@ -131,10 +132,13 @@ describe('the field of a day (S-1807)', () => {
             onChange: heard,
         });
         await wrapper.get('[data-test=open-calendar]').trigger('click');
-        await vi.waitFor(() =>
-            expect(
-                document.querySelector('[data-reka-calendar-cell-trigger]'),
-            ).not.toBeNull(),
+        await vi.waitFor(
+            () =>
+                expect(
+                    document.querySelector('[data-reka-calendar-cell-trigger]'),
+                ).not.toBeNull(),
+            // The calendar is loaded when it is asked for.
+            { timeout: 5000 },
         );
         const chosen = document.querySelector<HTMLElement>(
             '[data-reka-calendar-cell-trigger][data-selected]',
@@ -154,6 +158,54 @@ describe('the field of a day (S-1807)', () => {
         await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
         expect(node.value).toBe('06.02.2027');
         expect(document.activeElement).toBe(node);
+    });
+
+    it('leaves what somebody is writing alone when the page puts a usual day instead (F1)', async () => {
+        format('de-DE');
+        const wrapper = mount(Input, {
+            attachTo: document.body,
+            props: {
+                modelValue: '2027-02-01',
+                'onUpdate:modelValue': (value: string | number) =>
+                    void wrapper.setProps({
+                        modelValue: value || '2027-01-26',
+                    }),
+            },
+            attrs: { type: 'date', name: 'day' },
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        const { element: node } = wrapper.get('input');
+        node.focus();
+        node.value = '0';
+        await wrapper.get('input').trigger('input');
+        await nextTick();
+        expect(node.value).toBe('0');
+        expect(node.validity.valid).toBe(false);
+        await wrapper.get('input').trigger('blur');
+        expect(node.value).toBe('0');
+        expect(wrapper.get('[role=alert]').text()).toBe('core:date.invalid');
+
+        // Emptied on purpose: the usual day counts and is shown when the person leaves.
+        node.value = '';
+        await wrapper.get('input').trigger('input');
+        await nextTick();
+        expect(node.value).toBe('');
+        await wrapper.get('input').trigger('blur');
+        expect(node.value).toBe('26.01.2027');
+        expect(node.validity.valid).toBe(true);
+    });
+
+    it('is marked as wrong for a screen reader, also inside a labelled field (F7)', async () => {
+        format('de-DE');
+        const wrapper = mount(TextField, {
+            attachTo: document.body,
+            props: { modelValue: '', name: 'day', label: 'Day', errors: {} },
+            attrs: { type: 'date' },
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        await wrapper.get('input').setValue('31.02.2027');
+        await wrapper.get('input').trigger('blur');
+        expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
     });
 
     it('is the only field of a day: no page uses that of the browser', () => {

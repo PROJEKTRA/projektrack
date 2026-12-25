@@ -435,3 +435,20 @@ it('does not mail a reminder that waited in the queue when the policy changed me
         ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toMatchArray(['context' => 'dunning_mail', 'domains' => ['evil.example']]);
     Notification::assertNothingSent();
 });
+
+it('says when nothing shows that the client got the invoice (G2)', function () {
+    dunLevels();
+    app(Companies::class)->update($this->company, ['company' => ['delivery_channel' => 'portal']], dunUser('admin'));
+    $invoice = dunInvoice();
+    dunAt('2026-10-25 09:00:00');
+    expect(dunRow()['undelivered'])->toBeTrue()->and(dunRow()['ready'])->toBeTrue();
+    test()->post("/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2026-10-02'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(dunRow()['undelivered'])->toBeFalse();
+});
+
+it('says nothing of the kind for a client who gets mails', function () {
+    dunLevels();
+    dunInvoice();
+    dunAt('2026-10-25 09:00:00');
+    expect(dunRow()['undelivered'])->toBeFalse();
+});

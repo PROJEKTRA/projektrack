@@ -791,5 +791,7 @@
     "handover.history": "Predato",
     "handover.done_portal": "U portalu klijenta {date}",
     "handover.done_paper": "Na papiru {date}",
-    "handover.saved": "Predaja je zabilježena."
+    "handover.saved": "Predaja je zabilježena.",
+    "handover.help_xml": "Strukturirana datoteka (XML) pripada fakturi: predajte i nju, jer je kod e-fakture PDF samo njena slika.",
+    "warning.einvoice_de": "Između firmi u Njemačkoj pravilo je e-faktura (XRechnung ili ZUGFeRD). Papir i običan PDF dozvoljeni su samo u izuzecima i u prelaznom periodu. Pitajte poreznog savjetnika ili promijenite format i način dostave kod klijenta."
 }

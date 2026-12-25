@@ -58,6 +58,9 @@ final class Companies
             $locked = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
             $locked->fill($data['company']);
             $fields = array_keys($locked->getDirty());
+            $way = $locked->isDirty('delivery_channel') ? ['delivery_channel' => ['from' => $locked->getOriginal('delivery_channel'), 'to' => $locked->delivery_channel]] : [];
+            // How invoices leave belongs to the tax data (S-1803).
+            abort_if($way !== [] && ! $actor->can('crm.tax_profile.manage'), 403);
             if ($locked->isDirty('kind')) {
                 // Another kind ends the retention clock of a prospect (GS-02).
                 $locked->forceFill(['prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null]);
@@ -66,7 +69,7 @@ final class Companies
             $parts = $this->saveParts($locked, $data);
             if ($fields !== [] || $parts !== []) {
                 // Names of fields only: the audit log holds no personal data of contacts.
-                $this->audit->record('crm.company.updated', $locked, ['fields' => $fields, 'parts' => $parts], $actor);
+                $this->audit->record('crm.company.updated', $locked, ['fields' => $fields, 'parts' => $parts, ...$way], $actor);
             }
 
             return $locked;

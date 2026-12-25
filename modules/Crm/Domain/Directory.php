@@ -59,6 +59,11 @@ final class Directory implements CompanyDirectory
         return is_string($channel) ? $channel : 'email';
     }
 
+    public function byHand(array $ids): array
+    {
+        return Lists::strings(Company::query()->whereIn('id', $ids)->where('delivery_channel', '!=', 'email')->pluck('id'));
+    }
+
     public function invoiceRecipients(string $id): array
     {
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));

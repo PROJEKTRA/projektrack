@@ -782,5 +782,7 @@
     "handover.history": "Entregas",
     "handover.done_portal": "En el portal del cliente el {date}",
     "handover.done_paper": "En papel el {date}",
-    "handover.saved": "La entrega está anotada."
+    "handover.saved": "La entrega está anotada.",
+    "handover.help_xml": "El archivo estructurado (XML) forma parte de la factura: entréguelo también, porque en una factura electrónica el PDF es solo su imagen.",
+    "warning.einvoice_de": "Entre empresas en Alemania, la factura electrónica (XRechnung o ZUGFeRD) es la regla. El papel y un PDF simple solo se admiten en excepciones y durante un período transitorio. Pregunte a su asesor fiscal o cambie el formato y la vía de entrega del cliente."
 }

@@ -85,7 +85,7 @@ class ExpenseRateController extends Controller
         $request->merge(['currency' => mb_strtoupper($request->string('currency')->toString())]);
         $request->validate([
             'type' => ['required', Rule::in(Expense::RATED)], 'name' => ['required', 'string', 'max:120'], 'rate' => ['required', 'string', 'regex:/^\d{1,6}([.,]\d{1,4})?\z/', 'regex:/[1-9]/'],
-            'currency' => ['required', 'string', 'size:3', fn (string $a, mixed $v, Closure $fail) => Amount::isCurrency(is_string($v) ? $v : '') || $fail(__('expenses:errors.currency'))], 'valid_from' => ['required', 'date_format:Y-m-d'],
+            'currency' => ['required', 'string', 'size:3', fn (string $a, mixed $v, Closure $fail) => Amount::isCurrency(is_string($v) ? $v : '') || $fail(__('expenses:errors.currency'))], 'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01'],
         ]);
         $rate = ExpenseRate::query()->create(['type' => $request->string('type')->toString(), 'name' => $request->string('name')->toString(), 'currency' => $request->string('currency')->toString(), 'valid_from' => $request->string('valid_from')->toString(), 'rate' => str_replace(',', '.', $request->string('rate')->toString())]);
         $audit->record('expenses.rate.created', $rate, ['type' => $rate->type, 'name' => $rate->name, 'rate' => $rate->rate, 'currency' => $rate->currency], $user);

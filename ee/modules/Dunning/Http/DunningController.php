@@ -137,7 +137,7 @@ class DunningController extends Controller
 
         return array_map(fn (array $r): array => [
             'invoice_id' => $r['invoice']['id'], 'number' => $r['invoice']['number'], 'company' => $names[$r['invoice']['company_id']] ?? '', 'due_date' => $r['invoice']['due_date'], 'overdue_days' => $r['overdue_days'],
-            'open_minor' => $r['invoice']['open_minor'], 'currency' => $r['invoice']['currency'], 'last' => $r['last'], 'next' => $r['next'], 'next_on' => $r['next_on'], 'ready' => $r['ready'], 'hold' => $r['hold'],
+            'open_minor' => $r['invoice']['open_minor'], 'currency' => $r['invoice']['currency'], 'last' => $r['last'], 'next' => $r['next'], 'next_on' => $r['next_on'], 'ready' => $r['ready'], 'hold' => $r['hold'], 'undelivered' => $r['undelivered'],
         ], $rows);
     }
 

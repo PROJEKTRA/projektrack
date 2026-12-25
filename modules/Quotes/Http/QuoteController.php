@@ -398,7 +398,7 @@ class QuoteController extends Controller
         $percent = ['nullable', 'string', 'regex:/^(100([.,]0{1,2})?|\d{1,2}([.,]\d{1,2})?)\z/'];
         /** @var array{title: string, valid_until: string, discount?: string|null, intro?: string|null, closing?: string|null, lines?: list<array{id?: string|null, kind: string, job_role_id?: string|null, catalog_item_id?: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost?: string|null, discount?: string|null, rate_class: string, choice: string}>} $data */
         $data = Validator::make($request->all(), [
-            'title' => ['required', 'string', 'max:191'], 'valid_until' => ['required', 'date_format:Y-m-d'], 'discount' => $percent,
+            'title' => ['required', 'string', 'max:191'], 'valid_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01'], 'discount' => $percent,
             'intro' => ['nullable', 'string', 'max:5000'], 'closing' => ['nullable', 'string', 'max:5000'],
             'lines' => ['present', 'list', 'max:200'], 'lines.*' => ['array:id,kind,job_role_id,catalog_item_id,description,quantity,unit,unit_price,unit_cost,discount,rate_class,choice'],
             'lines.*.id' => ['nullable', 'ulid'], 'lines.*.kind' => ['required', Rule::in(QuoteLine::KINDS)], 'lines.*.job_role_id' => ['nullable', 'ulid'], 'lines.*.catalog_item_id' => ['nullable', 'ulid'],

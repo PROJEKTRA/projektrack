@@ -716,6 +716,10 @@ Decided: who needs a second factor still sets up the app with codes once. Its re
 
 A passkey belongs to the address it was made at. A company that uses its program at another address registers new ones there.
 
+Setting up a second factor removes the passkeys made before it: whoever knew only the password could have made one. A new password or a new app keeps them, as neither says that a passkey is lost, and the message names how many still open the account.
+
+Exception from "every action has an address in the API": a passkey is made and used by a browser and a device together, so there is none for it.
+
 Not in this story: forcing passkeys for everybody (to be added to the backlog), sign-in by a company directory (0.28).
 
 ## S-1803 Say how a client gets invoices

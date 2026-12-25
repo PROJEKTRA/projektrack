@@ -791,5 +791,7 @@
     "handover.history": "Handed over",
     "handover.done_portal": "In the portal of the client on {date}",
     "handover.done_paper": "On paper on {date}",
-    "handover.saved": "The handover is noted."
+    "handover.saved": "The handover is noted.",
+    "handover.help_xml": "The structured file (XML) belongs to the invoice: hand it over too, because for an e-invoice the PDF is only its picture.",
+    "warning.einvoice_de": "Between companies in Germany an e-invoice (XRechnung or ZUGFeRD) is the rule. Paper and a plain PDF are only allowed in exceptions and for a transition period. Ask your tax adviser, or change format and way at the client."
 }

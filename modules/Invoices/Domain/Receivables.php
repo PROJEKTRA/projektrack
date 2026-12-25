@@ -7,14 +7,16 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\OpenInvoices;
 
 final class Receivables implements OpenInvoices
 {
     private const int LIMIT = 500;
 
-    public function __construct(private readonly Originals $originals) {}
+    public function __construct(private readonly Originals $originals, private readonly CompanyDirectory $companies) {}
 
     public function overdue(string $day, ?string $id = null): array
     {
@@ -26,6 +28,14 @@ final class Receivables implements OpenInvoices
         $invoice = $this->query($day)->whereKey($id)->lockForUpdate()->first();
 
         return $invoice === null ? null : $this->row($invoice);
+    }
+
+    public function undelivered(array $invoices): array
+    {
+        $byHand = array_flip($this->companies->byHand(array_values(array_unique(array_column($invoices, 'company_id')))));
+        $ids = array_column(array_filter($invoices, fn (array $i): bool => isset($byHand[$i['company_id']])), 'id');
+
+        return array_values(array_diff($ids, Lists::strings(InvoiceDelivery::query()->whereIn('invoice_id', $ids)->whereIn('status', ['sent', 'delivered'])->pluck('invoice_id')->all())));
     }
 
     public function pdf(string $id): string

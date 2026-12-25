@@ -782,5 +782,7 @@
     "handover.history": "Remise",
     "handover.done_portal": "Sur le portail du client le {date}",
     "handover.done_paper": "Sur papier le {date}",
-    "handover.saved": "La remise est notée."
+    "handover.saved": "La remise est notée.",
+    "handover.help_xml": "Le fichier structuré (XML) fait partie de la facture : remettez-le aussi, car pour une facture électronique le PDF n’en est que l’image.",
+    "warning.einvoice_de": "Entre entreprises en Allemagne, la facture électronique (XRechnung ou ZUGFeRD) est la règle. Le papier et un simple PDF ne sont admis que par exception et pendant une période transitoire. Demandez à votre conseiller fiscal ou changez le format et le mode de remise chez le client."
 }

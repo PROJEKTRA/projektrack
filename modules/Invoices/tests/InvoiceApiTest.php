@@ -104,6 +104,8 @@ function iaAudits(string $action): int
 }
 
 it('lists, shows and previews invoices and gives the issued PDF with a read token', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     $draft = iaDraft([iaLine('2', '100')]);
     $issued = iaIssue(iaDraft([iaLine('1', '50')]));
     $read = iaToken($this->controller, ['invoices:read']);

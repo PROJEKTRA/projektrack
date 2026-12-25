@@ -11198,6 +11198,10 @@
                                                     "ready": {
                                                         "type": "boolean"
                                                     },
+                                                    "undelivered": {
+                                                        "type": "boolean",
+                                                        "description": "The client gets no invoices by mail and no handover is noted."
+                                                    },
                                                     "hold": {
                                                         "type": [
                                                             "object",

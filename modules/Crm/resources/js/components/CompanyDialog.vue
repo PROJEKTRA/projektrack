@@ -308,6 +308,7 @@ function submit(): void {
                                 :errors="errors"
                             />
                             <SelectField
+                                v-if="meta.can.tax"
                                 v-model="form.delivery_channel"
                                 name="delivery_channel"
                                 :label="$t('crm:field.delivery_channel')"

@@ -47,6 +47,8 @@ const from = ref(props.from);
 const to = ref(props.to);
 const company = ref(props.companies[0]?.value ?? '');
 const period = computed(() => ({ from: from.value, to: to.value }));
+// Links are no form: without both days they lead nowhere.
+const whole = computed(() => from.value !== '' && to.value !== '');
 
 function show(): void {
     router.get(AccountingController.index.url(), period.value, {
@@ -109,10 +111,14 @@ function show(): void {
                     class="rounded-none"
                     ><a
                         :href="
-                            AccountingController.export.url({
-                                query: { ...period, format },
-                            })
+                            whole
+                                ? AccountingController.export.url({
+                                      query: { ...period, format },
+                                  })
+                                : undefined
                         "
+                        :aria-disabled="!whole"
+                        :class="!whole && 'opacity-50'"
                         :data-test="`export-${format}`"
                         ><bdi>{{ format.toUpperCase() }}</bdi></a
                     ></Button
@@ -136,10 +142,14 @@ function show(): void {
                 <Button as-child variant="secondary"
                     ><a
                         :href="
-                            AccountingController.statement.url({
-                                query: { ...period, company_id: company },
-                            })
+                            whole
+                                ? AccountingController.statement.url({
+                                      query: { ...period, company_id: company },
+                                  })
+                                : undefined
                         "
+                        :aria-disabled="!whole"
+                        :class="!whole && 'opacity-50'"
                         data-test="statement"
                         >{{ $t('invoices:pdf') }}</a
                     ></Button

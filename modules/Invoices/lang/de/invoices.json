@@ -791,5 +791,7 @@
     "handover.history": "Übergeben",
     "handover.done_portal": "Im Portal des Kunden am {date}",
     "handover.done_paper": "Auf Papier am {date}",
-    "handover.saved": "Die Übergabe ist vermerkt."
+    "handover.saved": "Die Übergabe ist vermerkt.",
+    "handover.help_xml": "Die strukturierte Datei (XML) gehört zur Rechnung: Übergeben Sie sie mit, denn bei einer E-Rechnung ist das PDF nur ihr Abbild.",
+    "warning.einvoice_de": "Zwischen Unternehmen in Deutschland ist die E-Rechnung (XRechnung oder ZUGFeRD) die Regel. Papier und ein einfaches PDF sind nur in Ausnahmen und für eine Übergangszeit erlaubt. Fragen Sie Ihre Steuerberatung, oder ändern Sie Format und Weg beim Kunden."
 }

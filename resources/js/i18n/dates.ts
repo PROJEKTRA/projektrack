@@ -86,8 +86,15 @@ export function parseDay(
 ): string | null {
     const typed = plainDigits(text).trim();
 
-    if (/^(1[7-9]|2\d)\d{2}-\d{2}-\d{2}$/.test(typed)) {
-        return existing(typed);
+    if (/^(19|2\d)\d{2}-\d{2}-\d{2}$/.test(typed)) {
+        return usual(existing(typed));
+    }
+
+    // Letters belong to no day, except the name of the era some formats write.
+    const era: string[] = formatDay('2001-02-03', meta).match(/\p{L}+/gu) ?? [];
+
+    if ((typed.match(/\p{L}+/gu) ?? []).some((word) => !era.includes(word))) {
+        return null;
     }
 
     const parts = typed.match(/\d+/g) ?? [];
@@ -120,6 +127,11 @@ export function parseDay(
             calendar,
         ).year;
         y += Math.floor(now / 100) * 100;
+
+        // 99 is the year that just passed, not one far ahead.
+        if (y > now + 50) {
+            y -= 100;
+        }
     }
 
     const day = new CalendarDate(calendar, y, m, d);
@@ -129,7 +141,14 @@ export function parseDay(
         return null;
     }
 
-    return toCalendar(day, new GregorianCalendar()).toString();
+    return usual(toCalendar(day, new GregorianCalendar()).toString());
+}
+
+/** A year of another calendar is a slip: 2027 in the Persian one would be 2648 here. The server draws the same line. */
+function usual(day: string | null): string | null {
+    return day !== null && day >= '1900-01-01' && day < '2100-01-01'
+        ? day
+        : null;
 }
 
 function existing(day: string): string | null {

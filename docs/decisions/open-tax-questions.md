@@ -116,3 +116,12 @@ VAT number at the public registers and the tax case of a client (S-1791, S-1799,
 - Does a number that was valid at the time of the service and not valid at the time of the invoice, or the other way round, change the tax case?
 - Bosnia and Herzegovina: may an invoice without tax go to a business in the EU that has no VAT number, for example a small business, and with which other proof? Today it is refused, also when a person chooses the case.
 - Bosnia and Herzegovina: a service before the registration, invoiced after it. Is the sentence "On the day of the service the issuer was not registered" right, and does the VAT number stand on this document?
+
+How a client gets invoices, and what counts as delivered (S-1803, 25.12.2026). Built: a client has a way of delivery (e-mail, a portal of the client, paper); with a portal or on paper a person records the day and the kind of the handover. The program warns, and stops nothing. For the accountant and a German adviser:
+
+- When does an invoice count as received by a portal or by post (extends question 8)? Must fee, interest and the first reminder wait until a handover is recorded? Today the list of reminders shows that none is recorded, and a person decides.
+- Germany: a business client in the country with an invoice on paper or as a plain PDF. Is a warning enough, or must the program stop it from 2027 or from 2028? Should it ask for the turnover of the year before (limit of 800,000 EUR, § 27 Abs. 38 UStG)?
+- Germany: may a service of 2026 that is invoiced in January 2027 still go out on paper?
+- Germany: when may an invoice to a public client still be on paper?
+- May the handover of a cancelled invoice still be recorded, and how is a wrong entry corrected? Today both can be recorded, and an entry stays.
+- Bosnia and Herzegovina: which proof of delivery is asked for, and from when do the planned rules for electronic invoices apply?

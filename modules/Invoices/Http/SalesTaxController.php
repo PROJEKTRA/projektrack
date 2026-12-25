@@ -85,7 +85,7 @@ class SalesTaxController extends Controller
             'state' => ['required', 'string', Rule::in(array_keys(UsStates::NAMES))], 'level' => ['required', Rule::in(SalesTaxRate::LEVELS)], 'name' => ['required', 'string', 'max:120'],
             // At most five digits each, and only where the jurisdiction is smaller than the state.
             'postal_codes' => [Rule::requiredIf(fn (): bool => $request->input('level') !== 'state'), 'nullable', 'string', 'max:20000', 'regex:/^\d{3,5}([\s,;]+\d{3,5})*[\s,;]*\z/'],
-            'rate' => ['required', 'string', 'regex:/^\d{1,2}([.,]\d{1,4})?\z/'], 'taxes_services' => ['boolean'], 'valid_from' => ['required', 'date_format:Y-m-d'],
+            'rate' => ['required', 'string', 'regex:/^\d{1,2}([.,]\d{1,4})?\z/'], 'taxes_services' => ['boolean'], 'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01'],
         ]);
         [$whole, $part] = [...preg_split('/[.,]/', $request->string('rate')->toString()) ?: [], '0'];
         $codes = preg_split('/[\s,;]+/', $request->string('postal_codes')->trim(" \t\r\n,;")->toString()) ?: [];

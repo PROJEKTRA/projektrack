@@ -20,7 +20,7 @@ import {
     useId,
     watch,
 } from 'vue';
-import type { HTMLAttributes } from 'vue';
+import type { HTMLAttributes, InputHTMLAttributes } from 'vue';
 import { t } from '@/i18n/strings';
 import { dayPattern, parseDay } from '@/i18n/dates';
 import { formatDay } from '@/i18n/formats';
@@ -48,7 +48,10 @@ const emit = defineEmits<{
 const day = defineModel<string>({ default: '' });
 
 const attrs = useAttrs();
-const others = computed(() => ({ ...attrs, type: 'text' }));
+const others = computed((): InputHTMLAttributes => ({
+    ...attrs,
+    type: 'text',
+}));
 const hint = useId();
 const input = ref<HTMLInputElement | null>(null);
 const open = ref(false);
@@ -70,11 +73,23 @@ const pattern = computed(() =>
 let passed = day.value;
 
 watch(day, (value) => {
-    if (value !== passed) {
-        passed = value;
-        text.value = written(value);
-        tell('');
+    if (value === passed) {
+        return;
     }
+
+    passed = value;
+
+    // The page put a usual day in place of the unfinished one: what is being written stays, and the form stays blocked.
+    if (
+        input.value &&
+        document.activeElement === input.value &&
+        (text.value.trim() === '' || !input.value.validity.valid)
+    ) {
+        return;
+    }
+
+    text.value = written(value);
+    tell('');
 });
 
 function tell(message: string): void {
@@ -124,7 +139,6 @@ function settle(): void {
     }
 
     if (text.value.trim() === '') {
-        text.value = '';
         tell('');
 
         return;
@@ -153,6 +167,11 @@ function changed(event: Event): void {
 
 function left(event: FocusEvent): void {
     settle();
+
+    // Emptied: a page with a usual day has put it in by now, and shows it.
+    if (text.value.trim() === '') {
+        text.value = written(day.value);
+    }
 
     if (!open.value) {
         emit('blur', event);
@@ -204,9 +223,11 @@ defineExpose({
                         autocomplete="off"
                         :placeholder="pattern"
                         :disabled="disabled"
-                        :aria-invalid="problem ? true : undefined"
-                        :aria-describedby="problem ? hint : undefined"
                         v-bind="others"
+                        :aria-invalid="problem ? true : others['aria-invalid']"
+                        :aria-describedby="
+                            problem ? hint : others['aria-describedby']
+                        "
                         @input="typed"
                         @change="changed"
                         @keydown.enter.capture="settle"

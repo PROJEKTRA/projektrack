@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -115,4 +116,75 @@ it('does the same for an app', function () {
     $this->withToken($secret)->postJson("/api/v1/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2027-01-12'])->assertCreated()->assertExactJson(['delivered_on' => '2027-01-12']);
     $this->withToken($secret)->postJson("/api/v1/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2027-02-01'])->assertUnprocessable();
     expect(InvoiceDelivery::query()->sole()->sent_by)->toBe($user->id);
+});
+
+it('warns, and never stops, when a German business client would get no e-invoice (G1)', function (array $company, array $tax, string $seller, bool $warned) {
+    $client = hoCompany($company);
+    app(Companies::class)->update($client, ['company' => [], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null, 'tax_number' => null, ...$tax]], hoUser('admin'));
+    $this->tenant->update(['country_code' => $seller]);
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant->fresh());
+    $draft = hoInvoice($client, false);
+    $preview = app(Invoices::class)->preview($draft);
+    expect(in_array('einvoice_de', $preview['warnings'], true))->toBe($warned)->and($preview['problems'])->not->toContain('einvoice_de');
+})->with([
+    'structured, but on paper' => [['delivery_channel' => 'paper', 'einvoice_format' => 'zugferd'], [], 'DE', true],
+    'a plain PDF by mail' => [[], [], 'DE', true],
+    'structured by mail' => [['einvoice_format' => 'zugferd'], [], 'DE', false],
+    'structured in the portal' => [['delivery_channel' => 'portal', 'einvoice_format' => 'zugferd'], [], 'DE', false],
+    'a private person' => [['delivery_channel' => 'paper'], ['tax_status' => 'private'], 'DE', false],
+    'a seller elsewhere' => [['delivery_channel' => 'paper'], ['tax_status' => 'third_country'], 'BA', false],
+]);
+
+it('keeps the handover on the page beside many mails, with who noted it (G3)', function () {
+    $invoice = hoInvoice(hoCompany(['delivery_channel' => 'portal']));
+    $this->actingAs($user = hoUser('controller'));
+    $this->post("/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2027-01-11'])->assertSessionHasNoErrors();
+    $this->travel(5)->minutes();
+    foreach (range(1, 20) as $n) {
+        InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => "p{$n}@example.test", 'kind' => 'to', 'status' => 'sent', 'sent_by' => $user->id]);
+    }
+    $this->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('deliveries', fn ($all): bool => collect($all)->where('kind', 'portal')->pluck('by')->all() === [$user->name]));
+});
+
+it('lets only somebody who may change the tax data choose the way, and writes both down (G5)', function () {
+    $company = hoCompany();
+    $role = Role::query()->create(['key' => 'own_editor', 'name_string' => 'Editor'])->refresh();
+    app(RoleManager::class)->grant($role, ['crm.view', 'crm.manage'], hoUser('admin'));
+    $editor = User::factory()->create();
+    app(RoleManager::class)->assign($editor, $role);
+    $input = ['name' => 'Other Name', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'];
+    $this->actingAs($editor->fresh())->put("/crm/companies/{$company->id}", [...$input, 'delivery_channel' => 'paper'])->assertForbidden();
+    // The form sends what is there already.
+    $this->put("/crm/companies/{$company->id}", [...$input, 'delivery_channel' => 'email'])->assertSessionHasNoErrors()->assertRedirect();
+    expect($company->fresh()->only(['name', 'delivery_channel']))->toBe(['name' => 'Other Name', 'delivery_channel' => 'email']);
+    $this->actingAs(hoUser('admin'))->put("/crm/companies/{$company->id}", [...$input, 'delivery_channel' => 'paper'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(AuditEntry::query()->where('action', 'crm.company.updated')->latest('seq')->first()->contextData()['delivery_channel'])->toEqual(['from' => 'email', 'to' => 'paper']);
+});
+
+it('asks no sharing rule for a handover that cannot be sent again (G7)', function () {
+    $invoice = hoInvoice(hoCompany(['delivery_channel' => 'portal']));
+    $this->actingAs(hoUser('controller'))->post("/invoices/{$invoice->id}/handover", ['channel' => 'portal', 'delivered_on' => '2027-01-11'])->assertSessionHasNoErrors();
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => 'customer.test'], hoUser('admin'));
+    app()->forgetScopedInstances();
+    $before = AuditEntry::query()->count();
+    $this->post("/invoices/{$invoice->id}/deliveries/".InvoiceDelivery::query()->sole()->id.'/retry')->assertStatus(422);
+    expect(AuditEntry::query()->count())->toBe($before);
+});
+
+it('refuses a year that nobody can mean (F4)', function () {
+    $invoice = hoInvoice(hoCompany());
+    $this->actingAs(hoUser('controller'));
+    foreach (['1405-11-16', '2648-04-26'] as $day) {
+        $this->post("/invoices/{$invoice->id}/payments", ['amount' => '10', 'paid_on' => $day])->assertSessionHasErrors('paid_on');
+    }
+});
+
+it('makes no file of a period with an empty day (F3)', function () {
+    $this->actingAs(hoUser('controller'));
+    $this->get('/invoices/accounting/export?format=csv&from=&to=2027-01-31')->assertSessionHasErrors('from');
+    $this->get('/invoices/accounting/export?format=csv&from=2027-01-01&to=')->assertSessionHasErrors('to');
+    // Not named at all: the fiscal year to date, as before.
+    $this->get('/invoices/accounting/export?format=csv')->assertOk();
 });

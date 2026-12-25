@@ -152,6 +152,8 @@ it('copies an issued invoice of time as a new draft with plain lines, never with
 });
 
 it('warns on a copy of an invoice that still stands, and not after it is cancelled (QA-67 review)', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     $issued = cpIssue(cpDraft([cpLine('1', '100')]));
     $copy = app(Invoices::class)->copy($issued, $this->controller);
     expect($copy->copied_from_id)->toBe($issued->id)
@@ -165,6 +167,8 @@ it('warns on a copy of an invoice that still stands, and not after it is cancell
 });
 
 it('warns when the hours of a copied time line round to another amount', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     $project = cpBilledProject();
     // 20 minutes at 100.00 = 33.33; 0.3333 hours x 100.00 = 33.33 too, so the three entries are booked as one line of 60.
     $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);

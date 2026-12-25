@@ -250,7 +250,7 @@ class InvoiceController extends Controller
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
-            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(), 'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference])->all(),
+            'deliveries' => self::deliveries($i),
             'channel' => $i->isDraft() ? 'email' : $companies->invoiceChannel($i->company_id),
             'confirmed' => self::confirmed($request, $i->id),
             'today' => now($tenant->current()->timezone)->toDateString(),
@@ -258,6 +258,19 @@ class InvoiceController extends Controller
             'country' => $tenant->current()->country_code,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
+    }
+
+    /** @return list<array<string, string|null>> the last 20 mails and every handover, which is a proof */
+    private static function deliveries(Invoice $i): array
+    {
+        $of = fn (): Builder => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at');
+        $handovers = $of()->whereIn('kind', InvoiceDelivery::BY_HAND)->get();
+        $names = User::query()->whereIn('id', $handovers->pluck('sent_by'))->pluck('name', 'id');
+
+        return array_values($of()->whereNotIn('kind', InvoiceDelivery::BY_HAND)->limit(20)->get()->concat($handovers)->map(fn (InvoiceDelivery $d): array => [
+            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(),
+            'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference, 'by' => is_string($name = $names->get($d->sent_by)) ? $name : null,
+        ])->all());
     }
 
     public function store(Request $request, Invoices $invoices, CompanyDirectory $companies): RedirectResponse
@@ -657,7 +670,7 @@ class InvoiceController extends Controller
     /** @return array{0: Invoice, 1: string, 2: int, 3: string|null} the invoice, the day paid, minor units, a note */
     public static function paymentInput(Request $request, string $invoice): array
     {
-        $request->validate(['amount' => ['required', 'string', 'regex:/^-?\d{1,12}([.,]\d{1,3})?\z/'], 'paid_on' => ['required', 'date_format:Y-m-d'], 'note' => ['nullable', 'string', 'max:191']]);
+        $request->validate(['amount' => ['required', 'string', 'regex:/^-?\d{1,12}([.,]\d{1,3})?\z/'], 'paid_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01'], 'note' => ['nullable', 'string', 'max:191']]);
         $model = Invoice::query()->findOrFail($invoice);
         $note = $request->input('note');
 
@@ -684,8 +697,10 @@ class InvoiceController extends Controller
     /** Sends a failed mail again as it was; shared by the web route and the API. */
     public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
     {
+        $asked = InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery);
+        abort_if($asked->status !== 'failed', 422);
         // Before the transaction, so the refusal stays in the audit log (BL-101).
-        app(ExternalSharing::class)->ensure([InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery)->recipient], 'invoice', $user);
+        app(ExternalSharing::class)->ensure([$asked->recipient], 'invoice', $user);
         DB::transaction(function () use ($i, $delivery, $audit, $user): void {
             $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
             abort_if($failed->status !== 'failed', 422);
@@ -1018,7 +1033,7 @@ class InvoiceController extends Controller
     {
         /** @var array{service_from: string, service_to: string} $data */
         $data = Validator::make($request->all(), [
-            'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
+            'service_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from', 'before:2100-01-01'],
         ])->validate();
 
         return [$data['service_from'], $data['service_to'], self::lines($request, true)];

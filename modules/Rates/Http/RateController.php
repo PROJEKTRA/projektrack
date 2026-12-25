@@ -282,7 +282,7 @@ class RateController extends Controller
     /** From a day on somebody works as; the role before ends the day before. */
     public function assign(Request $request, AuditLog $audit): RedirectResponse
     {
-        $request->validate(['user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid'], 'valid_from' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid'], 'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01']]);
         $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         self::mustBeActive($role);
