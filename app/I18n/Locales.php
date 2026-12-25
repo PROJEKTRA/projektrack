@@ -134,7 +134,7 @@ final class Locales
      */
     public function reviewed(): array
     {
-        return array_values(array_diff($this->available, $this->preview));
+        return array_values(array_filter($this->available, fn (string $locale): bool => ! $this->isDraft($locale)));
     }
 
     /** Whether nobody has read the texts: a draft, or a copy made from one. */

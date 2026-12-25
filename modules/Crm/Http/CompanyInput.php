@@ -39,9 +39,10 @@ final class CompanyInput
     /**
      * @param  array<array-key, mixed>  $input
      * @param  string|null  $storedCurrency  currency of the company being edited, valid even when no longer offered
+     * @param  string|null  $storedLocale  its document language, likewise
      * @return CompanyData
      */
-    public function validate(array $input, User $user, bool $creating, ?string $storedCurrency = null): array
+    public function validate(array $input, User $user, bool $creating, ?string $storedCurrency = null, ?string $storedLocale = null): array
     {
         abort_if(array_key_exists('contacts', $input) && ! $user->can('crm.contacts.manage'), 403);
         abort_if(($creating || array_key_exists('tax', $input)) && ! $user->can('crm.tax_profile.manage'), 403);
@@ -73,7 +74,7 @@ final class CompanyInput
             'legal_name' => $text(191),
             'kind' => ['required', Rule::in(Company::KINDS)],
             'status' => ['sometimes', Rule::in(Company::STATUSES)],
-            'document_locale' => ['required', 'string', Rule::in($this->locales->reviewed())],
+            'document_locale' => ['required', 'string', Rule::in(array_filter([...$this->locales->reviewed(), $storedLocale]))],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute])),
                 Rule::in(Currencies::allowed($this->tenant->current()->base_currency, $storedCurrency))],
             'payment_days' => ['required', 'integer', 'between:0,365'],

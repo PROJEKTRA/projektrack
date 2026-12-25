@@ -137,7 +137,7 @@ final class SignoffLink implements SharedLinkRecipients, SharedLinkTarget
 
         return [
             ...$this->reports->page($request->report_id),
-            'locale' => $locale, 'dir' => $this->strings->direction($locale), 'here' => $here, 'words' => $words,
+            'locale' => $locale, 'dir' => $this->strings->direction($report['locale']), 'here' => $here, 'words' => $words,
             'open' => $request->status === 'open' && $report['current'],
             'state' => match (true) {
                 $approval !== null => $t('approved', ['date' => $format->dateTime($approval->occurred_at), 'name' => $approval->name]),

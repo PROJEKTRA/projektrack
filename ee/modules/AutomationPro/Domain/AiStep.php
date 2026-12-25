@@ -52,7 +52,8 @@ final class AiStep
         if (! $this->offered($as)) {
             throw ValidationException::withMessages(['ai' => __('core:ai.off')]);
         }
-        $locale = $language === '' ? null : $language;
+        // The language of the run, which is none that nobody has read (S-1773).
+        $locale = $language === '' ? app()->getLocale() : $language;
         $answer = $this->gateway->ask($as, self::USE, ['rules' => $text], (string) __("automation_pro:ai.task.{$way}", ['about' => $about], $locale), $locale, [], $ruleId);
         $said = $way === 'classify'
             ? array_find($choices, fn (string $c): bool => mb_strtolower($c) === mb_strtolower(trim($answer->text, " \n.\"'"))) ?? throw ValidationException::withMessages(['ai' => __('automation_pro:ai.no_choice')])

@@ -8,6 +8,7 @@
 namespace Modules\Crm\Http;
 
 use App\Audit\AuditLog;
+use App\I18n\TenantLanguages;
 use App\Models\ApiToken;
 use App\Models\Tenant;
 use App\Models\User;
@@ -232,7 +233,7 @@ final class CompanyImport
             default => 'non_eu_business',
         };
         $row['kind'] ??= 'customer';
-        $row['document_locale'] ??= $home->default_locale;
+        $row['document_locale'] ??= app(TenantLanguages::class)->official();
         $row['currency'] ??= $home->base_currency;
         $row['payment_days'] ??= $this->settings->get('crm.payment_days');
         $row['einvoice_format'] ??= 'pdf';

@@ -384,11 +384,16 @@ it('writes neither the calendar of its owner nor a language nobody has read (S-1
     app(TenantLanguages::class)->setActive('fa', true, $this->admin);
     autoRule($this->lead, 'work.created', [['do' => 'work.comment', 'settings' => ['text' => '{{today}} {{task.due}} {{task.priority}}']]], ['project_id' => $this->project->id]);
     $this->lead->update(['locale' => 'fa', 'format_locale' => 'fa-IR-u-ca-persian']);
-    autoIssue('Hot', ['priority' => 'high', 'due_date' => '2026-12-04']);
+    app()->forgetScopedInstances();
+    $issue = autoIssue('Hot', ['priority' => 'high', 'due_date' => '2026-12-04']);
     autoWork();
 
     $format = app(Formats::class)->for(null);
     $language = app(TenantLanguages::class)->official();
     expect($language)->not->toBe('fa')->and(IssueComment::query()->sole()->body)
         ->toBe($format->day(now($this->tenant->timezone)->toDateString()).' '.$format->day('2026-12-04').' '.__('work:priority.high', [], $language));
+
+    // The trial shows what the run writes.
+    $this->actingAs($this->lead)->postJson('/automation/try', ['name' => 'X', 'project_id' => $this->project->id, 'trigger' => 'work.manual', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => '{{task.priority}}']]], 'item' => $issue->id])
+        ->assertOk()->assertJsonPath('log.0.what', fn (string $what): bool => str_ends_with($what, __('work:priority.high', [], $language)));
 });

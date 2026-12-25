@@ -183,7 +183,8 @@ final class Engine
             return ['item' => $this->label($trigger, $happened, $user), 'holds' => false, 'log' => []];
         }
 
-        return ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']];
+        // In the language of a run, so that it shows what the run would write.
+        return $this->withLocale(app(TenantLanguages::class)->official(app()->getLocale()), fn (): array => ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']]);
     }
 
     /** Start a rule by hand, now. */

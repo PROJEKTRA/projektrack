@@ -76,9 +76,15 @@ describe('a language as a preview (S-1773)', function () {
         languages()->setActive('fr', true, languageAdmin());
         languages()->copy('fr', 'fr-FR', 'Français lu', 'ltr', languageAdmin());
         expect(languages()->locales()->available())->toContain('fr', 'fr-FR')
-            ->and(languages()->locales()->reviewed())->toContain('bs', 'fr-FR')->not->toContain('fr');
+            ->and(languages()->locales()->reviewed())->toContain('bs')->not->toContain('fr', 'fr-FR');
 
-        expect(app(Settings::class)->allowed(app(Settings::class)->definition('core.default_locale')))->toContain('bs')->not->toContain('fr');
+        $allowed = fn (): array => (array) app(Settings::class)->allowed(app(Settings::class)->definition('core.default_locale'));
+        expect($allowed())->toContain('bs')->not->toContain('fr', 'fr-FR');
+
+        // An organization that already has one can still save its other settings.
+        $this->tenant->update(['default_locale' => 'fr']);
+        app()->forgetScopedInstances();
+        expect($allowed())->toContain('bs', 'fr')->not->toContain('fr-FR');
     });
 
     it('stays a preview where the operator offers it already', function () {

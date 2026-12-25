@@ -74,6 +74,19 @@ final class TenantLanguages
         return $locales->default;
     }
 
+    /**
+     * What an organization can choose for itself. The one it has stays, also when it would not be offered today.
+     *
+     * @return list<string>
+     */
+    public function forOrganization(): array
+    {
+        $locales = $this->locales();
+        $stored = $this->tenants->has() ? Locales::normalize($this->tenants->current()->default_locale) : $locales->default;
+
+        return array_values(array_unique([...$locales->reviewed(), ...($locales->isAvailable($stored) ? [$stored] : [])]));
+    }
+
     /** The shipped text; none for a language the organization made itself, also when one with its code is shipped. */
     public function shipped(string $locale, string $identifier): ?string
     {

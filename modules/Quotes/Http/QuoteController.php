@@ -13,6 +13,7 @@ use App\Documents\Numbers;
 use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
+use App\I18n\TenantLanguages;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -77,7 +78,7 @@ class QuoteController extends Controller
             'filters' => (object) $filters,
             // Who may write down somebody who is no customer yet (GS-01).
             'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
-                'country' => $tenant->current()->country_code, 'locale' => $tenant->current()->default_locale,
+                'country' => $tenant->current()->country_code, 'locale' => app(TenantLanguages::class)->official(),
                 'locales' => array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $locales->reviewed()),
             ] : null,
         ]);
