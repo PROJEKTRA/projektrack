@@ -36,8 +36,8 @@ final class TableFile
     /** Everything but pictures: its elements take many times this in memory. */
     private const int XML_BYTES = 8_000_000;
 
-    /** Cells looked at, also empty ones: each takes time and memory. */
-    private const int MAX_CELLS = 60_000;
+    /** Cells looked at, also empty ones: each takes time and memory. The longest list, 500 rows of 60 cells, needs 30,000. */
+    private const int MAX_CELLS = 40_000;
 
     /**
      * The rows by their number as a spreadsheet shows it (the heading is row 1). A row with more cells
