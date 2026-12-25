@@ -4,7 +4,7 @@
 |---|---|
 | Module key | core (`App\Tenancy`) |
 | Edition | Community |
-| Version of this model | 1 |
+| Version of this model | 2 |
 | Last updated | 25.12.2026 |
 | Authors | backend-engineer, from the findings of the security review of S-1776 and S-1777 |
 | Independent reviewer | Open: the review was of the code, not of this text |
@@ -68,8 +68,8 @@ No open risk is medium or high.
 |---|---|---|---|
 | SGN-1 (low). A free workspace can still write 50 mails a day with a text of its own to strangers. | The sender names the installation, the operator can close the workspace. | Open: product-owner | 31.01.2027 |
 | SGN-2 (low). A stranger can use up the 3 mails a day of an address that is not theirs, so its owner cannot sign up that day. | Tomorrow it works again; more mails would be the greater harm. | Open: product-owner | 31.01.2027 |
-| SGN-3 (low). Each free workspace may keep 10 GB of files, 20 new ones a day. | The operator is told when the day is full and sees the room. A smaller quota for the free plan is an option of the operator. | Open: product-owner | 31.01.2027 |
-| SGN-4 (low). A domain that lapses and gets another owner still opens the workspace, and its links in mails lead there, until somebody removes it. | The new owner sees the page to sign in only. The operator frees it with `projektrack:tenant:release-address`. Repair: look for the entry again from time to time. | Open: product-owner | 31.01.2027 |
+| SGN-3 (low). Each free workspace may keep 10 GB of files, 20 new ones a day. | The operator is told when the day is full and sees the room. A smaller quota for the free plan is an option of the operator. | Repaired in 0.24: 1 GB for a workspace nobody pays for (`UPLOAD_QUOTA_FREE_MB`); "gives a workspace nobody pays for less room for files" | 25.12.2026 |
+| SGN-4 (low). A domain that lapses and gets another owner still opens the workspace, and its links in mails lead there, until somebody removes it. | The new owner sees the page to sign in only. The operator frees it with `projektrack:tenant:release-address`. Repair: look for the entry again from time to time. | Repaired in 0.24: administrators are told once when an own address leads elsewhere; nothing is removed by itself; "tells the administrators once when an own address leads to another server" | 25.12.2026 |
 | SGN-5 (low). The authority for certificates limits how many a domain gets in a week. | 20 new workspaces a day can be more than that, and then new ones get no certificate until the next week. The guide says to use a wildcard certificate where many are expected; on plain hosting it is needed anyway. | Open: product-owner | 31.01.2027 |
 
 ## 5. Change log
@@ -77,3 +77,4 @@ No open risk is medium or high.
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code and the review of `next-1-0` | Open |
+| 2 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |

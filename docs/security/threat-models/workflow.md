@@ -4,7 +4,7 @@
 |---|---|
 | Module key | `workflow`; approvals are part of `automation_pro` |
 | Edition | Community; approvals Business |
-| Version of this model | 1 |
+| Version of this model | 3 |
 | Last updated | 25.12.2026 |
 | Authors | security-engineer |
 | Independent reviewer | Open for the whole text; security-engineer read the repairs of 25.12.2026 |
@@ -80,10 +80,10 @@ No open risk is high or medium.
 
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
-| WFL-3 (low). The owner of a rule can be the one who approves it, also for a text of AI (`ProSteps.php:100,219-220`), and a program with a token of the person can give the answer (`ee/modules/AutomationPro/Http/routes.php:42`). | It is still a person, and named. The guides should say that an approval is not a check by a second person. Repair: leave out the owner when a text of AI waits. | Open: product-owner | 31.01.2027 |
-| WFL-4 (low). Who has `work.edit` can make themselves the reporter and take a step meant for the reporter (`modules/Work/Http/IssueController.php:594`, `modules/Work/Domain/Issues.php:551-560`). | By default only project leads have it, and they may take the step anyway. The history shows it. | Open: product-owner | 31.01.2027 |
-| WFL-5 (low). Publishing moves all tasks of a workflow inside one request (`modules/Workflow/Domain/Definitions.php:116-138`), reads every older version (`WorkflowController.php:124`) and has no limit by the minute (`modules/Workflow/Http/routes.php:18-22`). | Only administrators publish. Repair: a limit for these routes; move tasks in a job for large companies, as ADR-0007 planned. | Open: product-owner | 31.01.2027 |
-| WFL-6 (low). The audit entry of publishing does not say that a check by a second person was taken away (`Definitions.php:137`), and `workflow.view` shows how many tasks of all projects stand in each status (`WorkflowController.php:186`). | The versions can be compared. Repair: name the statuses that lost the check in the entry; show the counts only with `workflow.design`. | Open: product-owner | 31.01.2027 |
+| WFL-3 (low). The owner of a rule can be the one who approves it, also for a text of AI (`ProSteps.php:100,219-220`), and a program with a token of the person can give the answer (`ee/modules/AutomationPro/Http/routes.php:42`). | It is still a person, and named. The guides should say that an approval is not a check by a second person. Repair: leave out the owner when a text of AI waits. | Repaired in 0.24: the owner of the rule is left out where others are asked about a text of AI; alone they still decide | 25.12.2026 |
+| WFL-4 (low). Who has `work.edit` can make themselves the reporter and take a step meant for the reporter (`modules/Work/Http/IssueController.php:594`, `modules/Work/Domain/Issues.php:551-560`). | By default only project leads have it, and they may take the step anyway. The history shows it. | Repaired in 0.24: only who leads the project makes themselves the reporter; "lets only who leads the project become the reporter by their own hand" | 25.12.2026 |
+| WFL-5 (low). Publishing moves all tasks of a workflow inside one request (`modules/Workflow/Domain/Definitions.php:116-138`), reads every older version (`WorkflowController.php:124`) and has no limit by the minute (`modules/Workflow/Http/routes.php:18-22`). | Only administrators publish. Repair: a limit for these routes; move tasks in a job for large companies, as ADR-0007 planned. | Repaired in 0.24: 30 changes a minute; tasks still move inside the request | 25.12.2026 |
+| WFL-6 (low). The audit entry of publishing does not say that a check by a second person was taken away (`Definitions.php:137`), and `workflow.view` shows how many tasks of all projects stand in each status (`WorkflowController.php:186`). | The versions can be compared. Repair: name the statuses that lost the check in the entry; show the counts only with `workflow.design`. | Repaired in 0.24: the entry names the statuses, numbers need `workflow.design`; "says in the audit log which status lost the check by a second person, and tells the numbers only to who designs" | 25.12.2026 |
 
 ## 6. Change log
 
@@ -91,3 +91,4 @@ No open risk is high or medium.
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code of `next-1-0` | Open |
 | 2 | 25.12.2026 | Medium findings repaired | security-engineer, the repairs only |
+| 3 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |
