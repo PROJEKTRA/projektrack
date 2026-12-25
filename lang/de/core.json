@@ -1325,7 +1325,7 @@
     "privacy.goes": "Gelöscht wird",
     "privacy.goes_text": "Name, E-Mail-Adresse, Anmeldung, Rollen, Bankkonto, Notizen zu Abwesenheiten, eigene Filter, Mitteilungen und wiederkehrende Buchungen.",
     "privacy.stays": "Bleibt ohne den Namen",
-    "privacy.stays_text": "Stunden, Abwesenheiten nach Tagen, Auslagen, Aufgaben, Kommentare und das Protokoll: Sie gehören zu den Büchern und Projekten der Firma. Statt des Namens steht „Ehemalige Person“ und eine Nummer.",
+    "privacy.stays_text": "Stunden, Änderungen der Überstunden mit Grund, Abwesenheiten nach Tagen, Auslagen, Aufgaben, Kommentare und das Protokoll: Sie gehören zu den Büchern und Projekten der Firma. Statt des Namens steht „Ehemalige Person“ und eine Nummer.",
     "privacy.issued": "Bleibt wie ausgestellt",
     "privacy.issued_text": "Rechnungen, freigegebene Leistungsnachweise, Unterschriften von Kunden, Kontoauszüge, Belege und Dateinamen ändern sich nicht, auch nicht ein Name darauf. Der Name kann auch in Texten anderer stehen und in Sicherungen, bis neuere sie ersetzen.",
     "privacy.active": "Die Person arbeitet noch hier. Deaktivieren Sie sie zuerst unter Benutzer.",

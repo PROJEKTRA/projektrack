@@ -1325,7 +1325,7 @@
     "privacy.goes": "Deleted",
     "privacy.goes_text": "Name, e-mail address, sign-in, roles, bank account, notes of absences, own filters, notices and recurring bookings.",
     "privacy.stays": "Stays without the name",
-    "privacy.stays_text": "Hours, absences by day, expenses, tasks, comments and the audit log: they belong to the accounts and projects of the company. \"Former person\" and a number stand in place of the name.",
+    "privacy.stays_text": "Hours, changes of overtime with their reason, absences by day, expenses, tasks, comments and the audit log: they belong to the accounts and projects of the company. \"Former person\" and a number stand in place of the name.",
     "privacy.issued": "Stays as issued",
     "privacy.issued_text": "Invoices, approved service reports, signatures of clients, bank statements, receipts and names of files do not change, nor does a name printed on them. The name can also stand in texts written by others, and in backups until newer ones replace them.",
     "privacy.active": "The person still works here. Deactivate them under Users first.",

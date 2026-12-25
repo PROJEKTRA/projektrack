@@ -59,9 +59,7 @@ final class IssueTypes
      */
     public function ofLevels(Builder $issues, int ...$levels): Builder
     {
-        $ids = array_column(array_filter($this->all(), fn (IssueType $t): bool => in_array($t->level, $levels, true)), 'id');
-
-        return $ids === [] ? $issues->whereIn('issue_type_id', []) : $issues->whereRaw('case when issue_type_id in ('.implode(', ', array_fill(0, count($ids), '?')).') then 1 else 0 end = 1', $ids);
+        return $issues->whereIn(DB::raw("coalesce(issue_type_id, '')"), array_column(array_filter($this->all(), fn (IssueType $t): bool => in_array($t->level, $levels, true)), 'id'));
     }
 
     /** @return list<IssueType> types a new task of the project can have */

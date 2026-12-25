@@ -147,7 +147,7 @@ it('gives everything about a person as one file, without secrets and without oth
 it('has also the smaller records of a person in the file, and forgets what tells about them (S-1765, S-1766)', function () {
     $id = $this->amra->id;
     foreach ([Allowance::class => ['year' => 2026, 'halves' => 41, 'carried_halves' => 3], WorkingTime::class => ['valid_from' => '2026-01-01', 'minutes' => [480, 480, 480, 480, 480, 0, 0]],
-        TimeAdjustment::class => ['day' => '2026-03-01', 'minutes' => 60, 'reason' => 'Care of a parent', 'created_by' => $this->admin->id], UserRegion::class => ['region' => 'BA-BIH'], PayStatus::class => ['valid_from' => '2026-01-01', 'status' => 'exempt', 'rule' => 'x'],
+        TimeAdjustment::class => ['day' => '2026-03-01', 'minutes' => 60, 'reason' => 'Paid out to Amra Hodžić in March', 'created_by' => $this->admin->id], UserRegion::class => ['region' => 'BA-BIH'], PayStatus::class => ['valid_from' => '2026-01-01', 'status' => 'exempt', 'rule' => 'x'],
         Timer::class => ['work_package_id' => $this->entry->work_package_id, 'description' => 'Runs', 'started_at' => now()], IssueTime::class => ['issue_id' => $this->issue->id, 'work_date' => '2026-12-03', 'minutes' => 20, 'note' => 'Contrast', 'time_entry_id' => $this->entry->id],
         IssueWatcher::class => ['issue_id' => $this->issue->id, 'watching' => true], UserJobRole::class => ['job_role_id' => JobRole::query()->create(['name' => 'Designer'])->id, 'valid_from' => '2026-01-01'],
         AiRequest::class => ['use_case' => 'x', 'provider' => 'p', 'model' => 'm', 'categories' => ['texts'], 'status' => 'done', 'input_hash' => str_repeat('a', 64), 'tokens_in' => 1, 'tokens_out' => 1, 'cost_micro' => 0]] as $model => $row) {
@@ -163,7 +163,7 @@ it('has also the smaller records of a person in the file, and forgets what tells
     peopleAdmin();
     $files = personFile((string) $this->post("/admin/users/{$id}/data")->assertOk()->getContent());
     expect($files['absences.json']['vacation_per_year'][0])->toEqual(['year' => 2026, 'days' => 20.5, 'days_from_the_year_before' => 1.5])
-        ->and($files['absences.json']['changes_of_overtime'][0]['reason'])->toBe('Care of a parent')
+        ->and($files['absences.json']['changes_of_overtime'][0]['reason'])->toBe('Paid out to Amra Hodžić in March')
         ->and($files['absences.json']['region_of_holidays'][0]['region'])->toBe('BA-BIH')
         ->and($files['absences.json']['pay_status'][0]['status'])->toBe('exempt')
         ->and($files['absences.json']['working_time'][0]['minutes_monday_to_sunday'])->toHaveCount(7)
@@ -184,7 +184,8 @@ it('has also the smaller records of a person in the file, and forgets what tells
     $this->amra->forceFill(['deactivated_at' => now()])->save();
     $this->post("/admin/users/{$id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'The person asked for it'])->assertSessionHasNoErrors();
     expect(Timer::query()->count() + IssueWatcher::query()->where('user_id', $id)->count())->toBe(0)
-        ->and(TimeAdjustment::query()->sole()->reason)->toBe('-')
+        // Hours paid out rest on the reason, only the name in it goes.
+        ->and(TimeAdjustment::query()->sole()->reason)->toBe('Paid out to Bivša osoba 1 in March')
         ->and(WorkFilter::query()->pluck('name')->all())->toBe(['Team'])
         // What the accounts rest on stays.
         ->and(Allowance::query()->count() + WorkingTime::query()->count() + RateRule::query()->where('scope', 'user')->count() + UserJobRole::query()->count() + PayStatus::query()->count() + UserRegion::query()->count())->toBe(6);

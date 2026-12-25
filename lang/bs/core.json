@@ -1325,7 +1325,7 @@
     "privacy.goes": "Briše se",
     "privacy.goes_text": "Ime, e-mail adresa, prijava, uloge, bankovni račun, napomene uz odsustva, vlastiti filteri, obavijesti i ponavljajuća knjiženja.",
     "privacy.stays": "Ostaje bez imena",
-    "privacy.stays_text": "Sati, odsustva po danima, troškovi, zadaci, komentari i zapisnik promjena: pripadaju poslovnim knjigama i projektima firme. Umjesto imena stoji „Bivša osoba“ i broj.",
+    "privacy.stays_text": "Sati, promjene prekovremenih s razlogom, odsustva po danima, troškovi, zadaci, komentari i zapisnik promjena: pripadaju poslovnim knjigama i projektima firme. Umjesto imena stoji „Bivša osoba“ i broj.",
     "privacy.issued": "Ostaje kako je izdano",
     "privacy.issued_text": "Fakture, odobreni servisni izvještaji, potpisi klijenata, bankovni izvodi, računi troškova i nazivi datoteka se ne mijenjaju, ni ime koje je na njima. Ime može stajati i u tekstovima koje su napisali drugi, te u sigurnosnim kopijama dok ih ne zamijene nove.",
     "privacy.active": "Osoba još radi ovdje. Prvo je deaktivirajte pod Korisnici.",

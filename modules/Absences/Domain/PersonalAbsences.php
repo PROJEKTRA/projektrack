@@ -8,6 +8,7 @@
 namespace Modules\Absences\Domain;
 
 use App\Models\User;
+use App\Privacy\Mentions;
 use App\Privacy\PersonalRecords;
 use Illuminate\Support\Facades\Crypt;
 
@@ -43,8 +44,12 @@ final class PersonalAbsences implements PersonalRecords
     public function forget(User $person, string $former): void
     {
         AbsenceRequest::query()->where('user_id', $person->id)->update(['note' => null, 'decision_note' => null]);
-        // Past the model, which refuses every change: day and minutes stay as they are, only the text about the person goes.
-        TimeAdjustment::query()->where('user_id', $person->id)->toBase()->update(['reason' => Crypt::encryptString('-')]);
+        // The reason stays: hours paid out rest on it. Past the model, which refuses every change, only the name in it goes.
+        foreach (TimeAdjustment::query()->where('user_id', $person->id)->get() as $change) {
+            if (Mentions::in($change->reason, $person)) {
+                TimeAdjustment::query()->whereKey($change->id)->toBase()->update(['reason' => Crypt::encryptString(Mentions::replace($change->reason, $person, $former))]);
+            }
+        }
         // Pay status and region of holidays stay: hours owed, surcharges and the hours for payroll are computed from them.
     }
 }
