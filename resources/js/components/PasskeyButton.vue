@@ -6,7 +6,7 @@
 import { onMounted, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { answerPasskey, hasPasskey, passkeysWork } from '@/lib/passkeys';
+import { answerPasskey, passkeysWork } from '@/lib/passkeys';
 
 /** Lets the device answer for the person. Shown only where that can work (S-1802). */
 const props = defineProps<{
@@ -16,8 +16,6 @@ const props = defineProps<{
     /** What the server said about the last answer. */
     error?: string;
     disabled?: boolean;
-    /** The person is known: only offered to somebody with a passkey. */
-    known?: boolean;
 }>();
 const emit = defineEmits<{ answer: [Record<string, unknown>] }>();
 
@@ -25,9 +23,9 @@ const offered = ref(false);
 const busy = ref(false);
 const silent = ref(false);
 
-onMounted(async () => {
-    offered.value =
-        passkeysWork() && (!props.known || (await hasPasskey(props.question)));
+// The server is asked only when the button is pressed.
+onMounted(() => {
+    offered.value = passkeysWork();
 });
 
 async function ask(): Promise<void> {

@@ -9,6 +9,7 @@ namespace Modules\Projects\Http;
 
 use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
+use App\SavedViews\SavedViews;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -59,13 +60,15 @@ class PortfolioController extends Controller
         ],
     ];
 
-    public function index(Request $request, PortfolioView $portfolio, ProjectFields $fields): Response
+    public function index(Request $request, PortfolioView $portfolio, ProjectFields $fields, PortfolioViews $views): Response
     {
         $user = $this->currentUser($request);
 
         return Inertia::render('Projects::Portfolio', [
             ...$portfolio->of($user, $request),
             'statuses' => Project::STATUSES,
+            // Who is in no project sees an empty portfolio, with nothing to save.
+            'saved' => $views->may($user, '') ? app(SavedViews::class)->bar('portfolio', $user, $request) : null,
             'fields' => ProjectFields::meta($fields->visible($user, null)),
             'canEdit' => $user->can('projects.create'),
         ]);

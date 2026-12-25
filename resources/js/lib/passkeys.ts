@@ -39,19 +39,13 @@ export async function createPasskey(
     }
 }
 
-const ask = (url: string) =>
-    requestJson<PublicKeyCredentialRequestOptionsJSON>('POST', url, {});
-
-/** Whether the person who is signed in has one: the question names theirs. */
-export async function hasPasskey(url: string): Promise<boolean> {
-    const question = await ask(url);
-
-    return question.ok && Boolean(question.data.allowCredentials?.length);
-}
-
 /** Gets the question from the server and lets the device answer it; null as above. */
 export async function answerPasskey(url: string): Promise<Answer | null> {
-    const question = await ask(url);
+    const question = await requestJson<PublicKeyCredentialRequestOptionsJSON>(
+        'POST',
+        url,
+        {},
+    );
 
     if (!question.ok) {
         return null;

@@ -17,6 +17,7 @@ use App\I18n\TenantLanguages;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\SavedViews\SavedViews;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\PlanLimit;
@@ -77,6 +78,7 @@ class QuoteController extends Controller
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'canCreate' => $this->currentUser($request)->can('quotes.create'),
             'filters' => (object) $filters,
+            'saved' => app(SavedViews::class)->bar('quotes', $this->currentUser($request), $request),
             // Who may write down somebody who is no customer yet (GS-01).
             'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
                 'country' => $tenant->current()->country_code, 'locale' => app(TenantLanguages::class)->official(),

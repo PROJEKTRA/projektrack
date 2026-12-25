@@ -38,6 +38,7 @@ use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SampleController;
+use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -275,6 +276,15 @@ Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'ac
 Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1', KeepFlash::class])->name('search');
 Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self', KeepFlash::class])->name('help');
 
+// Lists and boards under a name (S-1808, S-1809): each list asks for the rights of the person itself.
+Route::middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->prefix('views')->name('views.')->controller(SavedViewController::class)->group(function () {
+    Route::post('/', 'store')->name('store');
+    Route::get('{view}', 'open')->whereUlid('view')->name('open');
+    Route::put('{view}', 'update')->whereUlid('view')->name('update');
+    Route::put('{view}/tile', 'tile')->whereUlid('view')->name('tile');
+    Route::delete('{view}', 'destroy')->whereUlid('view')->name('destroy');
+});
+
 // Uploads and signed downloads (S-0909). A download link is signed, expires and
 // is bound to the user it was made for (FileController::download).
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -321,9 +331,9 @@ Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.
 });
 // Sign-in and confirmation with a passkey (S-1802). The questions are kept in the session, so none of these is KeepFlash.
 Route::controller(PasskeyController::class)->name('passkey.')->group(function () {
-    Route::middleware(['access:public', 'guest', 'throttle:login'])->group(function () {
-        Route::post('passkey/options', 'options')->name('options');
-        Route::post('passkey', 'store')->name('store');
+    Route::middleware(['access:public', 'guest'])->group(function () {
+        Route::post('passkey/options', 'options')->middleware('throttle:passkey-question')->name('options');
+        Route::post('passkey', 'store')->middleware('throttle:login')->name('store');
     });
     Route::middleware(['auth', 'access:self', 'throttle:20,1'])->group(function () {
         Route::post('user/confirm-passkey/options', 'confirmOptions')->name('confirm.options');

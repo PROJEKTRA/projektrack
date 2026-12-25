@@ -31,6 +31,8 @@ const open = ref(false);
 const secret = ref('');
 // What the server asked for: posted back, so an answer opens nothing else.
 const subject = ref<string>();
+// Offered only to somebody who has one at this address.
+const passkey = ref(false);
 const error = ref('');
 const busy = ref(false);
 
@@ -45,6 +47,7 @@ onUnmounted(
             secret.value = '';
             error.value = '';
             subject.value = event.detail.errors.confirmation_for;
+            passkey.value = Boolean(event.detail.errors.confirmation_passkey);
             open.value = true;
         }
     }),
@@ -125,7 +128,7 @@ async function send(url: string, proof: object): Promise<void> {
                 </Button>
             </form>
             <PasskeyButton
-                known
+                v-if="passkey"
                 :question="PasskeyController.confirmOptions.url()"
                 :label="$t('core:passkeys.confirm')"
                 :disabled="busy"

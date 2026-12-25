@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserLockController;
 use App\Http\Controllers\SampleController;
+use App\Http\Controllers\SavedViewController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,15 @@ Route::prefix('v1')
 
         // PRD-CORE-08: every group needs the read scope of its module as well.
         Route::get('search', [GlobalSearchController::class, 'index'])->middleware('scope:core:read')->name('search');
+
+        // S-1808, S-1809: each list needs the read scope of its module as well.
+        Route::prefix('views')->name('views.')->controller(SavedViewController::class)->group(function () {
+            Route::get('/', 'apiIndex')->middleware('scope:core:read')->name('index');
+            Route::post('/', 'apiStore')->middleware('scope:core:write')->name('store');
+            Route::put('{view}', 'apiUpdate')->middleware('scope:core:write')->whereUlid('view')->name('update');
+            Route::put('{view}/tile', 'apiTile')->middleware('scope:core:write')->whereUlid('view')->name('tile');
+            Route::delete('{view}', 'apiDestroy')->middleware('scope:core:write')->whereUlid('view')->name('destroy');
+        });
 
         Route::get('notifications', [NotificationController::class, 'index'])->middleware('scope:core:read')->name('notifications.index');
         Route::post('notifications/read', [NotificationController::class, 'readAll'])->middleware('scope:core:write')->name('notifications.read-all');

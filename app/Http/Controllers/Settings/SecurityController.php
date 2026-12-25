@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLog;
+use App\Auth\Passkeys\Passkeys;
 use App\Auth\Passkeys\UserPasskey;
 use App\Auth\Sessions;
 use App\Authorization\TwoFactorRequirement;
@@ -83,7 +84,7 @@ class SecurityController extends Controller
         // A new password ends every other session (S-0903).
         $this->sessions->endOthers($user, $request->session());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.password_updated')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => Passkeys::remind(__('core:flash.password_updated'), $user)]);
 
         return back();
     }

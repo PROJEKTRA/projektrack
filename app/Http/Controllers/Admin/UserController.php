@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\PasswordTokens;
 use App\Auth\Sessions;
 use App\Authorization\ChangeableUsers;
@@ -66,9 +67,11 @@ class UserController extends Controller
         // Invited, but never acted themselves: the invitation is unused even after its link ran out (QA-61).
         $unused = array_flip($this->people->unusedInvitations($ids));
 
+        $passkeys = UserPasskey::query()->whereIn('user_id', $ids)->get(['user_id'])->keyBy('user_id');
+
         return Inertia::render('admin/Users', [
             'users' => $page->through(fn (User $u): array => [
-                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
+                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'passkeys' => $passkeys->has($u->id), 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
                 'anonymous' => $u->anonymized_at !== null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.

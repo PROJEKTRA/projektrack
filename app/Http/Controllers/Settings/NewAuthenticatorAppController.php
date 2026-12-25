@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Auth\ConfirmedIdentity;
+use App\Auth\Passkeys\Passkeys;
 use App\Auth\TwoFactor\NewAuthenticatorApp;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -58,7 +59,7 @@ class NewAuthenticatorAppController extends Controller
                 ->errorBag('confirmTwoFactorAuthentication');
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:two_factor.replaced')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => Passkeys::remind(__('core:two_factor.replaced'), $user)]);
 
         return back();
     }

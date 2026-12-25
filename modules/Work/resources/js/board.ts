@@ -210,6 +210,39 @@ export function readView(raw: string | null): View {
     };
 }
 
+/** The look and the quick filter as parts of an address (S-1808), and back. */
+export function boardAddress(view: View, q: Quick): Record<string, string> {
+    return {
+        lanes: view.lanes,
+        colour: view.colour,
+        // No field at all is a choice as well.
+        fields: view.fields.join(',') || 'none',
+        compact: view.compact ? '1' : '0',
+        wide: view.wide ? '1' : '0',
+        ...Object.fromEntries(Object.entries(q).filter(([, v]) => v !== '')),
+    };
+}
+
+export function boardAsked(asked: Record<string, string>): {
+    view: string;
+    quick: Quick;
+} {
+    return {
+        view: JSON.stringify({
+            lanes: asked.lanes,
+            colour: asked.colour,
+            fields: asked.fields?.split(','),
+            compact: asked.compact === '1',
+            wide: asked.wide === '1',
+        }),
+        quick: {
+            text: asked.text ?? '',
+            assignee: asked.assignee ?? '',
+            priority: asked.priority ?? '',
+        },
+    };
+}
+
 /** The quick filter above the board. */
 export type Quick = { text: string; assignee: string; priority: string };
 

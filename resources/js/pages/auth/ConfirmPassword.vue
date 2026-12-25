@@ -17,7 +17,7 @@ import { dashboard } from '@/routes';
 import { store } from '@/routes/password/confirm';
 
 // Users with two-factor authentication confirm with a code, never with the password (SEC-57).
-const props = defineProps<{ acceptsCode?: boolean }>();
+const props = defineProps<{ acceptsCode?: boolean; passkey?: boolean }>();
 
 defineOptions({
     layout: () => ({
@@ -117,7 +117,7 @@ if (props.acceptsCode) {
                     }}
                 </Button>
                 <PasskeyButton
-                    known
+                    v-if="props.passkey"
                     :question="PasskeyController.confirmOptions.url()"
                     :label="$t('core:passkeys.confirm')"
                     :error="page.props.errors.credential"

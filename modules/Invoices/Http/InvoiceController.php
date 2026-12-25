@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\SavedViews\SavedViews;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\PlanLimit;
@@ -162,6 +163,7 @@ class InvoiceController extends Controller
             'open' => $open,
             'counts' => InvoiceFilter::counts($filters, $companies, now($tenant->current()->timezone)->toDateString()),
             'filters' => (object) $filters,
+            'saved' => app(SavedViews::class)->bar('invoices', $user, $request),
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             // Only the dialog of a new invoice uses them: who may not create gets no list of projects.
             'projects' => $user->can('invoices.create') ? array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()) : [],

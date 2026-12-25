@@ -38,7 +38,11 @@ class PasskeyController extends Controller
 
     public function update(Request $request, string $key): RedirectResponse
     {
-        $this->own($request, $key)->update(['name' => $this->name($request)]);
+        $own = $this->own($request, $key);
+        $before = $own->name;
+        $own->update(['name' => $this->name($request)]);
+        $user = $this->currentUser($request);
+        $this->audit->record('auth.passkey_renamed', $user, ['from' => $before, 'to' => $own->name], $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:passkeys.renamed')]);
 
         return back();
@@ -50,6 +54,7 @@ class PasskeyController extends Controller
         $own->delete();
         $user = $this->currentUser($request);
         $this->audit->record('auth.passkey_removed', $user, ['name' => $own->name, 'address' => $own->address], $user);
+        $this->passkeys->tell($user, $own, false);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:passkeys.removed')]);
 
         return back();

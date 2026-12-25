@@ -15,6 +15,7 @@ use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
 use App\Auth\FailedConfirmationResponse;
 use App\Auth\Oidc\IdentityProvider;
+use App\Auth\Passkeys\Passkeys as OwnPasskeys;
 use App\Auth\Passkeys\UserPasskey;
 use App\Auth\SignedOutResponse;
 use App\Auth\StartTwoFactorChallenge;
@@ -166,6 +167,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
             'acceptsCode' => $request->user() instanceof User && ConfirmIdentity::acceptsCode($request->user()),
+            'passkey' => $request->user() instanceof User && OwnPasskeys::count($request->user(), $request->getHost()) > 0,
         ]));
     }
 
@@ -182,5 +184,7 @@ class FortifyServiceProvider extends ServiceProvider
         // minute, against spraying many addresses (security baseline section 2).
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
 
+        // The question for a passkey tries nothing yet, so it uses up no sign-in of the same address.
+        RateLimiter::for('passkey-question', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
     }
 }

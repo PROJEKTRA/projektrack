@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Settings\CountryChanging;
@@ -47,6 +48,7 @@ use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\WaitingQuotes;
 use Modules\Quotes\Http\QuoteSearchSource;
+use Modules\Quotes\Http\QuoteViews;
 use Modules\Rates\Contracts\JobRoleUse;
 
 /**
@@ -61,6 +63,8 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
         $this->app->tag([QuoteSearchSource::class], SearchSource::TAG);
+        // The list under a name (S-1808, S-1809).
+        $this->app->tag([QuoteViews::class], ListSource::TAG);
         $this->app->tag([ContactQuotes::class], ContactRecords::TAG);
         $this->app->tag([ProspectQuotes::class], ProspectHold::TAG);
         // Quote lines keep a work role from being deleted (S-1746).

@@ -52,16 +52,11 @@ it.each(['192.168.1.20', '[::1]'])(
     },
 );
 
-it('offers a confirmation only to somebody with a passkey (S-1802)', async () => {
-    answers({ allowCredentials: [] });
-    const without = mountIt({ known: true });
+it('asks nothing before the button is pressed (S-1802)', async () => {
+    const page = mountIt();
     await flushPromises();
-    expect(without.find('button').exists()).toBe(false);
-
-    answers({ allowCredentials: [{ id: 'x' }] });
-    const having = mountIt({ known: true });
-    await flushPromises();
-    expect(having.find('button').exists()).toBe(true);
+    expect(page.find('button').exists()).toBe(true);
+    expect(requestJson).not.toHaveBeenCalled();
 });
 
 it('gives the answer of the device on, and says so when there is none (S-1802)', async () => {

@@ -20,14 +20,18 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import MoveMenu from '@/components/MoveMenu.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { SavedViewsBar } from '@/types/savedViews';
 import { formatHours } from '@/lib/hours';
 import {
+    boardAddress,
+    boardAsked,
     edge,
     idleDays,
     inColumn,
@@ -55,6 +59,9 @@ const props = defineProps<{
     /** The day where the company works (Y-m-d). */
     today: string;
     timeZone: string;
+    /** What the address asks for, as a saved view does (S-1808). */
+    asked: Record<string, string> | null;
+    saved: SavedViewsBar;
     board: {
         kind: 'kanban' | 'scrum';
         columns: Column[];
@@ -92,9 +99,11 @@ defineOptions({
     }),
 });
 
+const asked = props.asked ? boardAsked(props.asked) : null;
 const { view, follow, collapse, folded } = useBoardDisplay(
     `${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}.${props.project.id}`,
     () => JSON.stringify(props.board.view),
+    asked?.view,
 );
 
 function share(shared: boolean): void {
@@ -110,7 +119,7 @@ function share(shared: boolean): void {
 }
 
 const typeIds = computed(() => props.options.types.map((x) => x.id));
-const sought = ref({ ...NO_QUICK });
+const sought = ref({ ...(asked?.quick ?? NO_QUICK) });
 const shows = (field: string) =>
     (view.value.fields as string[]).includes(field);
 const rows = computed(() =>
@@ -375,6 +384,11 @@ function save(): void {
             >
         </EmptyState>
         <template v-else>
+            <SavedViews
+                class="print:hidden"
+                :saved="saved"
+                :address="boardAddress(view, sought)"
+            />
             <BoardToolbar
                 v-model:view="view"
                 v-model:quick="sought"

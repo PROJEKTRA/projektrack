@@ -22,6 +22,7 @@ use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Samples\Samples;
 use App\Samples\SampleSource;
+use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Tenancy\TenantContext;
@@ -75,6 +76,7 @@ use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Projects\Http\PortfolioViews;
 use Modules\Rates\Contracts\JobRoleUse;
 
 /**
@@ -97,6 +99,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Projects in the global search (PRD-CORE-08).
         $this->app->tag([ProjectSearchSource::class], SearchSource::TAG);
+        // The list under a name (S-1808, S-1809).
+        $this->app->tag([PortfolioViews::class], ListSource::TAG);
         // The seals of approved status reports (BL-118).
         $this->app->tag([StatusReportFindings::class], FindingSource::TAG);
         // Mails of status reports queued at a backup are not sent after a restore (BL-036).

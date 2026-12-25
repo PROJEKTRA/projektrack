@@ -30,6 +30,8 @@ type Person = {
     email: string;
     type: string;
     two_factor: boolean;
+    /** Opens the account without password and code. */
+    passkeys: boolean;
     portal: boolean;
     active: boolean;
     /** The name was removed after the person left (S-1766). */
@@ -456,14 +458,18 @@ function submit(): void {
                             >
                             <Button
                                 v-if="
-                                    u.two_factor &&
+                                    (u.two_factor || u.passkeys) &&
                                     u.id !== $page.props.auth.user.id
                                 "
                                 size="sm"
                                 variant="ghost"
                                 data-test="reset-two-factor"
                                 @click="askResetTwoFactor(u)"
-                                >{{ $t('core:users.reset_two_factor') }}</Button
+                                >{{
+                                    u.two_factor
+                                        ? $t('core:users.reset_two_factor')
+                                        : $t('core:users.remove_passkeys')
+                                }}</Button
                             >
                             <Button
                                 v-if="

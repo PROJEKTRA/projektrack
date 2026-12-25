@@ -19,6 +19,8 @@ use App\Models\Role;
 use App\Models\SharedLink;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\SavedViews\SavedView;
+use App\SavedViews\SavedViewTile;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +52,7 @@ final readonly class AccountRecords implements PersonalRecords
             'files' => array_values(StoredFile::query()->where('uploaded_by', $person->id)->orderBy('id')->get()->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes, 'uploaded' => $f->created_at?->toIso8601ZuluString()])->all()),
             'notices' => array_values(AppNotification::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (AppNotification $n): array => ['kind' => $n->type, 'sent' => $n->created_at?->toIso8601ZuluString(), 'read' => $n->read_at?->toIso8601ZuluString()])->all()),
             'choice_of_notices' => array_values(NotificationPreference::query()->where('user_id', $person->id)->get()->map(fn (NotificationPreference $n): array => ['kind' => $n->type, 'by' => $n->channel, 'how_often' => $n->frequency])->all()),
+            'saved_views' => array_values(SavedView::query()->where('owner_id', $person->id)->orderBy('id')->get()->map(fn (SavedView $v): array => ['list' => $v->list, 'name' => $v->name, 'shared' => $v->shared])->all()),
             // What the person did, and what was done to the account. The address of the network only for the own actions.
             'log' => array_values(AuditEntry::query()->where(fn ($q) => $q->where('actor_id', $person->id)->orWhere(fn ($q) => $q->where('subject_type', 'users')->where('subject_id', $person->id)))->orderBy('seq')->toBase()->get(['occurred_at', 'action', 'actor_id', 'ip_address'])
                 ->map(fn (object $e): array => ['at' => is_string($e->occurred_at ?? null) ? CarbonImmutable::parse($e->occurred_at, 'UTC')->toIso8601ZuluString() : null, 'what' => $e->action ?? null, 'address' => ($e->actor_id ?? null) === $person->id ? ($e->ip_address ?? null) : null])->all()),
@@ -72,6 +75,8 @@ final readonly class AccountRecords implements PersonalRecords
         ApiToken::query()->where('tokenable_id', $person->id)->delete();
         UserIdentity::query()->where('user_id', $person->id)->delete();
         UserPasskey::query()->where('user_id', $person->id)->delete();
+        SavedViewTile::query()->where('user_id', $person->id)->delete();
+        SavedView::query()->where('owner_id', $person->id)->where('shared', false)->delete();
         NotificationPreference::query()->where('user_id', $person->id)->delete();
         AppNotification::query()->where('user_id', $person->id)->delete();
         // What others were told about the person holds the name as text.

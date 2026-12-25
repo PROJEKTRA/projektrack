@@ -8,6 +8,7 @@
 namespace App\Auth;
 
 use App\Api\ApiTokens;
+use App\Auth\Passkeys\UserPasskey;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
@@ -87,10 +88,14 @@ final class Sessions
             ->delete();
     }
 
-    /** End every session of the user, also "remember me" on other devices. */
+    /**
+     * End every session of the user, also "remember me" on other devices. Whoever got into the account
+     * may have left a passkey, and a lost phone holds one: they go as well (S-1802).
+     */
     public function endAll(User $user): void
     {
         $this->moveOn($user);
+        UserPasskey::query()->where('user_id', $user->id)->delete();
         app(ApiTokens::class)->revokeAll($user, 'sessions_ended');
     }
 

@@ -97,10 +97,6 @@ final class AuthenticationSubscriber
             : $event->user;
 
         if ($user instanceof User) {
-            // The lost phone may hold a passkey as well (S-1802).
-            if ($event instanceof TwoFactorReset) {
-                UserPasskey::query()->where('user_id', $user->id)->delete();
-            }
             // Resolved here, not in the constructor: subscribers are built at boot,
             // where the audit log (and its key) may not be available yet.
             app(ApiTokens::class)->revokeAll($user, 'two_factor_removed');
@@ -110,6 +106,8 @@ final class AuthenticationSubscriber
     /** Sessions from before the second factor end: they were confirmed with the password only (SEC-59). */
     public function twoFactorConfirmed(TwoFactorAuthenticationConfirmed $event): void
     {
+        // The same holds for a passkey made with the password only (S-1802).
+        UserPasskey::query()->where('user_id', $event->user->id)->delete();
         $request = request();
 
         if ($request->hasSession()) {

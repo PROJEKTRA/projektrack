@@ -25,13 +25,22 @@ function names(raw: string | null): string[] {
  * team's. The folded columns are kept apart, so that folding one does not end
  * following the team.
  */
-export function useBoardDisplay(id: string, team: () => string) {
+export function useBoardDisplay(
+    id: string,
+    team: () => string,
+    /** What a saved view asks for; the person's own display is left as it is. */
+    asked: string | null = null,
+) {
     const VIEW = `board.view.${id}`;
     const FOLDED = `board.folded.${id}`;
-    const view = ref(readView(stored(VIEW) ?? team()));
+    const view = ref(readView(asked ?? stored(VIEW) ?? team()));
     const collapsed = ref(names(stored(FOLDED)));
 
-    watch(view, (now) => keep(VIEW, JSON.stringify(now)));
+    watch(view, (now) => {
+        if (asked === null) {
+            keep(VIEW, JSON.stringify(now));
+        }
+    });
 
     function collapse(name: string): void {
         collapsed.value = collapsed.value.includes(name)
@@ -43,6 +52,10 @@ export function useBoardDisplay(id: string, team: () => string) {
     async function follow(): Promise<void> {
         view.value = readView(team());
         await nextTick();
+
+        if (asked !== null) {
+            return;
+        }
 
         try {
             localStorage.removeItem(VIEW);

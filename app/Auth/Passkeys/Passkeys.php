@@ -10,9 +10,11 @@ namespace App\Auth\Passkeys;
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
 use App\Models\User;
+use App\Notifications\PasskeyChanged;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,7 @@ use Throwable;
 use Webauthn\AuthenticatorAssertionResponse;
 use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\CredentialRecord;
+use Webauthn\Exception\CounterException;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
@@ -41,6 +44,9 @@ final class Passkeys
 
     /** Passkeys of one person. */
     public const int LIMIT = 10;
+
+    /** The longest answer that is read: anybody may send one before the sign-in. */
+    private const int BYTES = 64 * 1024;
 
     private const string QUESTION = 'passkey.question';
 
@@ -75,11 +81,12 @@ final class Passkeys
         }
         $id = Base64UrlSafe::encodeUnpadded($record->publicKeyCredentialId);
 
-        return DB::transaction(function () use ($request, $user, $record, $id, $name): UserPasskey {
-            // One after the other for a person, so the limit holds.
-            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+        $made = DB::transaction(function () use ($request, $user, $record, $id, $name): UserPasskey {
+            // One after the other for a person, so the limit holds; a reset at the same moment wins (SEC-64).
+            $current = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $gone = $current->session_version !== $user->session_version || $current->deactivated_at !== null;
             $taken = UserPasskey::query()->where('credential_hash', hash('sha256', $id))->exists();
-            if ($taken || UserPasskey::query()->where('user_id', $user->id)->count() >= self::LIMIT) {
+            if ($gone || $taken || UserPasskey::query()->where('user_id', $user->id)->count() >= self::LIMIT) {
                 throw ValidationException::withMessages(['credential' => __('core:passkeys.not_registered')]);
             }
             $passkey = UserPasskey::query()->create([
@@ -90,6 +97,33 @@ final class Passkeys
 
             return $passkey;
         });
+        $this->tell($user, $made, true);
+
+        return $made;
+    }
+
+    /** The person hears of every passkey that comes or goes; a mail server that fails changes nothing. */
+    public function tell(User $user, UserPasskey $passkey, bool $added): void
+    {
+        try {
+            $user->notify(new PasskeyChanged($added, $passkey->name, $passkey->address));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** A new password or app changes nothing for the passkeys, so the message says that they are there. */
+    public static function remind(string $message, User $user): string
+    {
+        $count = self::count($user);
+
+        return $count === 0 ? $message : $message.' '.__('core:passkeys.stay', ['count' => $count]);
+    }
+
+    /** How many open the account; at this address only, when one is given. */
+    public static function count(User $user, ?string $address = null): int
+    {
+        return UserPasskey::query()->where('user_id', $user->id)->when($address, fn (Builder $q) => $q->where('address', $address))->count();
     }
 
     /**
@@ -126,23 +160,29 @@ final class Passkeys
         if ($seconds > 0) {
             throw ValidationException::withMessages(['credential' => __('core:auth.locked', ['minutes' => (int) ceil($seconds / 60)])]);
         }
-        if ($owner->deactivated_at !== null || ! $this->holds($request, $passkey, $answer, $options)) {
+        if ($owner->deactivated_at !== null || ! $this->holds($request, $passkey, $answer, $options, $for)) {
             $this->refuse($owner, $for);
         }
 
         return $owner;
     }
 
-    private function holds(Request $request, UserPasskey $passkey, PublicKeyCredential $answer, PublicKeyCredentialRequestOptions $options): bool
+    /** @param  'sign_in'|'confirm'  $for */
+    private function holds(Request $request, UserPasskey $passkey, PublicKeyCredential $answer, PublicKeyCredentialRequestOptions $options, string $for): bool
     {
-        return DB::transaction(function () use ($request, $passkey, $answer, $options): bool {
+        return DB::transaction(function () use ($request, $passkey, $answer, $options, $for): bool {
             $locked = UserPasskey::query()->whereKey($passkey->id)->lockForUpdate()->first();
             if ($locked === null || $locked->address !== $request->getHost() || ! $answer->response instanceof AuthenticatorAssertionResponse) {
                 return false;
             }
             try {
                 $before = WebAuthn::fromJson((string) json_encode($locked->credential), CredentialRecord::class);
-                $record = WebAuthn::assertionValidator()->check($before, $answer->response, $options, $request->getHost(), $before->userHandle);
+                $record = WebAuthn::assertionValidator()->check($before, $answer->response, $options, $request->getHost(), $for === 'sign_in' ? null : $before->userHandle);
+            } catch (CounterException) {
+                // The passkey was used elsewhere in between: perhaps there is a copy.
+                $this->audit->record('auth.passkey_refused', ['users', $locked->user_id], ['name' => $locked->name, 'reason' => 'counter'], null);
+
+                return false;
             } catch (Throwable) {
                 return false;
             }
@@ -168,7 +208,7 @@ final class Passkeys
     {
         $given = $request->input('credential');
         try {
-            return is_array($given) ? WebAuthn::fromJson((string) json_encode($given), PublicKeyCredential::class) : null;
+            return is_array($given) && strlen((string) json_encode($given)) <= self::BYTES ? WebAuthn::fromJson((string) json_encode($given), PublicKeyCredential::class) : null;
         } catch (Throwable) {
             return null;
         }
@@ -182,6 +222,8 @@ final class Passkeys
     /**
      * The question the answer belongs to; it is gone after that, also for a request at the same moment.
      *
+     * @param  'sign_in'|'confirm'|'register'  $for
+     *
      * @template T of PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions
      *
      * @param  class-string<T>  $type
@@ -191,9 +233,14 @@ final class Passkeys
     {
         $kept = $request->session()->pull(self::QUESTION);
         if (! is_array($kept) || $kept['for'] !== $for || $kept['user'] !== $user?->id || ! is_int($kept['at'])
-            || now()->getTimestamp() - $kept['at'] > self::MINUTES * 60 || ! is_string($kept['options']) || ! is_string($kept['name'])
-            || ! Cache::add('passkey.answered:'.hash('sha256', $kept['options']), true, self::MINUTES * 60)) {
+            || now()->getTimestamp() - $kept['at'] > self::MINUTES * 60 || ! is_string($kept['options']) || ! is_string($kept['name'])) {
             throw ValidationException::withMessages(['credential' => __('core:passkeys.expired')]);
+        }
+        // Answered before, with a copy of the session: counted and written down like a wrong password.
+        if (! Cache::add('passkey.answered:'.hash('sha256', $kept['options']), true, self::MINUTES * 60)) {
+            $for === 'register'
+                ? throw ValidationException::withMessages(['credential' => __('core:passkeys.expired')])
+                : $this->refuse($user, $for);
         }
         $this->at($request);
 

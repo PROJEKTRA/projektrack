@@ -11,7 +11,6 @@ test.use({ locale: 'en-US', viewport: { width: 768, height: 1024 } });
 test('days are entered in the format and calendar of the person', async ({
     page,
 }) => {
-    test.slow();
     await signIn(page, 'dates');
     await page.goto('/projects');
     await page.getByTestId('new-project').click();
@@ -67,7 +66,11 @@ test('days are entered in the format and calendar of the person', async ({
     // The same day in the Persian calendar.
     await page.goto('/settings/profile');
     await page.locator('#format_locale').selectOption('fa-IR-u-ca-persian');
+    const saved = page.waitForResponse(
+        (r) => r.request().method() !== 'GET' && r.url().includes('/settings/'),
+    );
     await page.getByTestId('update-profile-button').click();
+    await saved;
     await page.goto('/projects');
     await page.getByTestId('new-project').click();
     await start.fill('1405/11/16');

@@ -8,11 +8,19 @@
 use App\Auth\LoginThrottle;
 use App\Auth\Passkeys\Passkeys;
 use App\Auth\Passkeys\UserPasskey;
-use App\Auth\TwoFactor\TwoFactorReset;
+use App\Auth\TwoFactor\ResetTwoFactor;
+use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Notifications\PasskeyChanged;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Tests\Support\SoftPasskey;
 
 // S-1802: a passkey instead of password and code. The device is played by SoftPasskey.
@@ -215,8 +223,129 @@ it('lets a person rename and remove only their own, and holds the limit', functi
 it('forgets the passkeys when an administrator resets the second factor after a lost phone', function () {
     $user = pkUser();
     pkRegister(new SoftPasskey);
-    event(new TwoFactorReset($user->tenant_id, $user->id, null));
+    app(ResetTwoFactor::class)($user, null);
     expect(UserPasskey::query()->count())->toBe(0);
+});
+
+it('forgets the passkeys when the account is recovered or gets a second factor (R26-1, R26-3)', function (Closure $recover) {
+    $user = pkUser();
+    $device = new SoftPasskey;
+    pkRegister($device);
+    $recover($user);
+    pkOut();
+    $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasErrors('credential');
+    $this->assertGuest();
+    expect(UserPasskey::query()->count())->toBe(0);
+})->with([
+    'password reset by mail' => [fn (User $u) => event(new PasswordReset($u))],
+    'password set by an administrator' => [function (User $u) {
+        $admin = User::factory()->withTwoFactor()->create();
+        app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
+        test()->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$u->id}/password", ['password' => 'Synthetic-Horse-Battery-9', 'password_confirmation' => 'Synthetic-Horse-Battery-9'])->assertSessionHasNoErrors()->assertRedirect();
+    }],
+    'second factor set up' => [fn (User $u) => event(new TwoFactorAuthenticationConfirmed($u))],
+]);
+
+it('tells the person about a new, a renamed and a removed passkey (R26-2, R26-10)', function () {
+    Notification::fake();
+    $user = pkUser();
+    pkRegister(new SoftPasskey);
+    Notification::assertSentTo($user, PasskeyChanged::class, fn (PasskeyChanged $n): bool => $n->message() === 'core:passkeys.added_notice' && str_contains((string) $n->toMail($user)->render(), 'Work laptop'));
+    $key = UserPasskey::query()->sole();
+    $this->put("/settings/passkeys/{$key->id}", ['name' => 'Phone'])->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'auth.passkey_renamed')->sole()->contextData())->toEqual(['from' => 'Work laptop', 'to' => 'Phone']);
+    $this->delete("/settings/passkeys/{$key->id}");
+    Notification::assertSentTo($user, PasskeyChanged::class, fn (PasskeyChanged $n): bool => $n->message() === 'core:passkeys.removed_notice');
+});
+
+it('lets a reset at the same moment win (R26-6)', function () {
+    $user = pkUser();
+    $device = new SoftPasskey;
+    $this->post('/settings/passkeys/start', ['name' => 'X'])->assertSessionHasNoErrors();
+    $answer = $device->create(session('inertia.flash_data')['passkey']);
+    // The request has read the person already when the reset is written.
+    User::query()->whereKey($user->id)->toBase()->update(['session_version' => $user->session_version + 1]);
+    $request = Request::create('http://localhost/settings/passkeys', 'POST', ['credential' => $answer]);
+    $request->setLaravelSession(session()->driver());
+    expect(fn () => app(Passkeys::class)->register($request, $user))->toThrow(ValidationException::class);
+    expect(UserPasskey::query()->count())->toBe(0);
+});
+
+it('refuses an answer that is too long before it is read (R26-7)', function () {
+    $device = new SoftPasskey;
+    pkUser();
+    pkRegister($device);
+    pkOut();
+    $answer = $device->get(pkAsked());
+    $answer['clientExtensionResults'] = ['x' => str_repeat('A', 70_000)];
+    $this->post('/passkey', ['credential' => $answer])->assertSessionHasErrors(['credential' => __('core:passkeys.failed')]);
+    $this->assertGuest();
+});
+
+it('writes down an answer that is used twice (R26-9)', function () {
+    pkUser();
+    $device = new SoftPasskey;
+    pkRegister($device);
+    pkOut();
+    $answer = $device->get(pkAsked());
+    $question = session('passkey.question');
+    $this->post('/passkey', ['credential' => $answer])->assertRedirect('/dashboard');
+    pkOut();
+    $this->withSession(['passkey.question' => $question])->post('/passkey', ['credential' => $answer])->assertSessionHasErrors('credential');
+    $this->assertGuest();
+    expect(AuditEntry::query()->where('action', 'auth.login_failed')->count())->toBe(1);
+});
+
+it('names a copy of the passkey as the reason in the audit log', function () {
+    $user = pkUser();
+    $device = new SoftPasskey;
+    pkRegister($device);
+    pkOut();
+    UserPasskey::query()->sole()->update(['credential' => ['counter' => 99] + UserPasskey::query()->sole()->credential]);
+    $this->post('/passkey', ['credential' => $device->get(pkAsked())])->assertSessionHasErrors('credential');
+    $entry = AuditEntry::query()->where('action', 'auth.passkey_refused')->sole();
+    expect($entry->subject_id)->toBe($user->id)->and($entry->contextData())->toEqual(['name' => 'Work laptop', 'reason' => 'counter']);
+});
+
+it('makes no passkey when the device did not check the person', function () {
+    pkUser();
+    $device = new SoftPasskey;
+    $device->checked = false;
+    pkRegister($device)->assertSessionHasErrors('credential');
+    expect(UserPasskey::query()->count())->toBe(0);
+});
+
+it('says with the question whether there is a passkey, so that the page asks nothing by itself (R26-8)', function () {
+    $this->answersConfirmations = false;
+    $user = pkUser();
+    $this->from('/settings/security')->post('/settings/passkeys/start', ['name' => 'X'], ['X-Inertia' => 'true'])->assertSessionHasErrors('confirmation')->assertSessionDoesntHaveErrors('confirmation_passkey');
+    UserPasskey::query()->create(['user_id' => $user->id, 'name' => 'X', 'address' => 'localhost', 'credential_id' => 'x', 'credential_hash' => 'x', 'credential' => []]);
+    $this->from('/settings/security')->post('/settings/passkeys/start', ['name' => 'X'], ['X-Inertia' => 'true'])->assertSessionHasErrors('confirmation_passkey');
+    $this->get('/user/confirm-password')->assertInertia(fn (AssertableInertia $p) => $p->where('passkey', true));
+});
+
+it('does not use up the sign-ins with questions for passkeys (R26-11)', function () {
+    foreach (range(1, 25) as $ignored) {
+        pkAsked();
+    }
+    $this->post('/login', ['email' => 'nobody@example.test', 'password' => 'wrong'])->assertStatus(302);
+});
+
+it('offers the reset for a person who has a passkey but no app, and names those that stay (R26-4, R26-5)', function () {
+    $user = User::factory()->create(['locale' => 'en']);
+    UserPasskey::query()->create(['user_id' => $user->id, 'name' => 'X', 'address' => 'localhost', 'credential_id' => 'x', 'credential_hash' => 'x', 'credential' => []]);
+    $admin = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->get('/admin/users')
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('users.data', fn ($all) => collect($all)->firstWhere('id', $user->id)['passkeys'] === true && collect($all)->firstWhere('id', $admin->id)['passkeys'] === false));
+    $this->delete("/users/{$user->id}/two-factor")->assertSessionHasNoErrors()->assertRedirect();
+    expect(UserPasskey::query()->count())->toBe(0);
+
+    pkOut();
+    $other = User::factory()->create(['locale' => 'en', 'password' => 'Synthetic-Horse-Battery-9']);
+    UserPasskey::query()->create(['user_id' => $other->id, 'name' => 'X', 'address' => 'localhost', 'credential_id' => 'y', 'credential_hash' => 'y', 'credential' => []]);
+    $this->actingAs($other)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->put('/settings/password', ['current_password' => 'Synthetic-Horse-Battery-9', 'password' => 'Synthetic-Zebra-Battery-8', 'password_confirmation' => 'Synthetic-Zebra-Battery-8'])->assertSessionHasNoErrors();
+    expect(session('inertia.flash_data')['toast']['message'])->toContain('passkey');
 });
 
 it('keeps the question where an installation keeps the session, and what the page still has to say', function (string $url, bool $signedIn) {

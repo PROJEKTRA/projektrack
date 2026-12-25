@@ -14,6 +14,8 @@ import {
     NO_QUICK,
     ownRow,
     quick,
+    boardAddress,
+    boardAsked,
     readView,
     statusIn,
 } from './board';
@@ -146,6 +148,20 @@ describe('board display (BL-097, BL-090)', () => {
         expect(
             edge({ ...open, priority: 'highest' }, 'priority', today),
         ).toContain('border-s-destructive');
+    });
+
+    it('goes into an address and comes back as it was (S-1808)', () => {
+        const view = {
+            ...DEFAULT_VIEW,
+            fields: [],
+            wide: true,
+            lanes: 'priority' as const,
+        };
+        const quick = { text: 'pay', assignee: '', priority: 'high' };
+        const back = boardAsked(boardAddress(view, quick));
+        expect(readView(back.view)).toEqual(view);
+        expect(back.quick).toEqual(quick);
+        expect(boardAddress(view, quick)).not.toHaveProperty('assignee');
     });
 
     it('keeps what a person chose and survives what is not one', () => {

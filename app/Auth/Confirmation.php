@@ -7,8 +7,11 @@
 
 namespace App\Auth;
 
+use App\Auth\Passkeys\Passkeys;
+use App\Models\User;
 use App\Settings\Settings;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -119,6 +122,19 @@ final class Confirmation
         $this->grant($session, $for);
 
         return $for;
+    }
+
+    /**
+     * What the window on the page needs to ask; it offers a passkey only to somebody who has one here.
+     *
+     * @return array<string, string>
+     */
+    public static function question(Request $request, string $for): array
+    {
+        $user = $request->user();
+
+        return ['confirmation' => __('core:auth.confirm_again.needed'), 'confirmation_for' => $for]
+            + ($user instanceof User && Passkeys::count($user, $request->getHost()) > 0 ? ['confirmation_passkey' => '1'] : []);
     }
 
     public function grant(Session $session, string $for): void

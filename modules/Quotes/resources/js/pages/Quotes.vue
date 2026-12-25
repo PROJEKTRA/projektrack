@@ -13,16 +13,19 @@ import FormDialog from '@/components/FormDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import ListFilters from '@/components/ListFilters.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { SavedViewsBar } from '@/types/savedViews';
 
 const props = defineProps<{
     /** What the list is filtered by. */
     filters: Record<string, string>;
+    saved: SavedViewsBar;
     quotes: {
         data: {
             id: string;
@@ -111,6 +114,7 @@ const errors = computed(
                 >{{ $t('quotes:new') }}</Button
             >
         </div>
+        <SavedViews :saved="saved" :address="filters" />
         <ListFilters
             validity
             :empty="quotes.data.length === 0"

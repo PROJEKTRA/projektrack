@@ -49,7 +49,7 @@ final class RequireRecentConfirmation extends RequirePassword
             return $next($request);
         }
 
-        return back()->withErrors(['confirmation' => __('core:auth.confirm_again.needed'), 'confirmation_for' => $this->confirmation->asked($request->session()) ?? 'area']);
+        return back()->withErrors(Confirmation::question($request, $this->confirmation->asked($request->session()) ?? 'area'));
     }
 
     /**
