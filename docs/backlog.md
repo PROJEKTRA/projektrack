@@ -189,3 +189,5 @@ Rules:
 | BL-175 | A rule that sets a start after the due date can be saved; it fails when it runs and says so in its log (low). | QA review 0.20 |
 | BL-176 | Contacts of clients are people with the same rights as employees: their data as one file and their name removed (S-1765 and S-1766 cover users only). | Finance review 0.21 |
 | BL-177 | The overtime balance of somebody who left keeps falling after the last day, because the plan of hours goes on (low, already so before). | Finance review 0.21 |
+| BL-178 | A language an organization made itself (also a checked copy of a preview) cannot be chosen for documents to customers; only the languages of the installation can. Useful once a native speaker has read a preview. | S-1773 |
+| BL-179 | Fields for entering a date follow the calendar of the browser, not the one of the person. | S-1772 |
