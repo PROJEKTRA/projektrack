@@ -1,10 +1,10 @@
-# Napomene uz izdanje 1.0.0 „Bosanski ljiljan“
+# Napomene uz izdanje 0.23.0 „Karanfil“
 
-Stanje: kandidat za izdanje u pripremi, još nije objavljen.
+Stanje: završeno 25.12.2026, još nije objavljeno.
 
-1.0 dopunjava Projektrack onim što treba da ga firma pokrene sama: probni rok, vlastita adresa i registracija. Ime nosi po bosanskom ljiljanu, cvijetu koji raste samo u ovim planinama i koji je stoljećima znak Bosne.
+0.23 dopunjava Projektrack onim što treba da ga firma pokrene sama: probni rok, vlastita adresa i registracija. Ime nosi po karanfilu iz bosanskih bašči i pjesama.
 
-## Šta je novo u 1.0
+## Šta je novo u 0.23
 
 | Oblast             | Sadržaj                                                                                                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

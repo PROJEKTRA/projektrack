@@ -1,10 +1,10 @@
-# Versionshinweise 1.0.0 „Bosanski ljiljan“
+# Versionshinweise 0.23.0 „Karanfil“
 
-Stand: Release-Kandidat in Vorbereitung, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
 
-1.0 ergänzt, was eine Firma braucht, um selbst zu beginnen: Testzeitraum, eigene Adresse und Registrierung. Benannt nach der Bosnischen Lilie, einer Blume, die nur in diesen Bergen wächst und seit Jahrhunderten ein Zeichen Bosniens ist.
+0.23 ergänzt, was eine Firma braucht, um selbst zu beginnen: Testzeitraum, eigene Adresse und Registrierung. Benannt nach der Nelke aus den bosnischen Gärten und Liedern.
 
-## Neu in 1.0
+## Neu in 0.23
 
 | Bereich                  | Inhalt                                                                                                                                                                                                |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

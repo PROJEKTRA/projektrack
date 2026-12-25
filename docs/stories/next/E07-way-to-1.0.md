@@ -14,7 +14,9 @@ What a person feels every day comes first, then what an administrator sets up, t
 | 0.20    | Rules and workflows | Conditions for rules on invoices, absences and time; rules set more fields; conditions, checks and notices in a workflow; workflow drawn by hand; old versions of a workflow opened and restored; limit of AI costs per person and use |
 | 0.21    | Ready to be checked | Accessibility scan in the CI, 50,000 tasks in the performance test, export and anonymization of the data of a person, SECURITY.md and security.txt, more tours, quick reference cards, search on the documentation website             |
 | 0.22    | Languages           | French, Spanish, Arabic and Persian drafted and marked as preview until a native speaker has read them; calendars and digits per person                                                                                                |
-| 1.0 RC  | Sale and operation  | Checkout and trial (built on the branch `license-sale`, to be brought up to date), self-signup, own domains, Community edition as a repository of its own, repairs of the penetration test                                             |
+| 0.23    | Sale and operation  | Checkout and trial (built on the branch `license-sale`, to be brought up to date), self-signup, own domains, Community edition as a repository of its own, repairs of the penetration test                                             |
+
+Decided by the owner on 25.12.2026: what was to be the release candidate of 1.0 is 0.23. 1.0 is the complete version, with every change and repair; the releases 0.24, 0.25 and so on bring what is still missing, in order. When all of it is done, the next release is 1.0, also if that is earlier than planned.
 
 Each release is planned in detail, with user stories, when its turn comes.
 

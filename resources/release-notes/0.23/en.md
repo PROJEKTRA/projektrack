@@ -1,10 +1,10 @@
-# Release notes 1.0.0 „Bosanski ljiljan“
+# Release notes 0.23.0 „Karanfil“
 
-Status: release candidate in preparation, not yet published.
+Status: finished on 25.12.2026, not yet published.
 
-1.0 adds what a company needs to start by itself: a trial, an address of its own and sign-up. It is named after the Bosnian lily, a flower that grows only in these mountains and has been a sign of Bosnia for centuries.
+0.23 adds what a company needs to start by itself: a trial, an address of its own and sign-up. It is named after the carnation of the Bosnian gardens and songs.
 
-## What is new in 1.0
+## What is new in 0.23
 
 | Area                | Content                                                                                                                                                                                |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -6,7 +6,7 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-## [1.0.0] „Bosanski ljiljan“ - release candidate
+## [0.23.0] „Karanfil“ - 2026-12-25
 
 ### Added
 
