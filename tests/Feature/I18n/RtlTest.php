@@ -21,7 +21,7 @@ function arabicLanguage(): void
     $admin = User::factory()->withTwoFactor()->create();
     app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
     // Arabic arrives with the language packs; until then a tenant copy stands in.
-    app(TenantLanguages::class)->copy('en', 'ar', 'Arabic', 'rtl', $admin);
+    app(TenantLanguages::class)->setActive('ar', true, $admin);
     app()->forgetScopedInstances();
 }
 

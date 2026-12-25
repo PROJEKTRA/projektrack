@@ -73,9 +73,12 @@ final class TenantLanguages
 
         $custom = [];
         $disabled = [];
+        $activated = [];
 
         foreach ($this->rows() as $locale => $row) {
-            if (! $row->is_active) {
+            if ($row->is_active) {
+                $activated[] = $locale;
+            } else {
                 $disabled[] = $locale;
             }
 
@@ -84,7 +87,7 @@ final class TenantLanguages
             }
         }
 
-        return $this->views[$tenantId] = $this->base->forTenant($custom, $disabled);
+        return $this->views[$tenantId] = $this->base->forTenant($custom, $disabled, $activated);
     }
 
     /**
@@ -157,14 +160,16 @@ final class TenantLanguages
     /**
      * Languages users may choose, labeled in their own language.
      *
+     * @param  list<string>|null  $only
      * @return list<array{value: string, label: string}>
      */
-    public function options(): array
+    public function options(?array $only = null): array
     {
-        return array_map(
-            fn (string $locale): array => ['value' => $locale, 'label' => $this->label($locale)],
-            $this->locales()->available(),
-        );
+        $locales = $this->locales();
+
+        return array_map(fn (string $locale): array => ['value' => $locale, 'label' => in_array($locale, $locales->preview, true)
+            ? (string) __('core:languages.preview_option', ['name' => $this->label($locale)])
+            : $this->label($locale)], $only ?? $locales->available());
     }
 
     /**
@@ -200,6 +205,7 @@ final class TenantLanguages
             $kind = match (true) {
                 $row?->is_custom === true => 'custom',
                 Pseudo::isPseudo($locale) => 'pseudo',
+                in_array($locale, $locales->preview, true) => 'preview',
                 default => 'shipped',
             };
 

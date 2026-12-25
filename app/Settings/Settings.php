@@ -192,7 +192,7 @@ final class Settings
     public function allowed(SettingDefinition $definition): ?array
     {
         return match ($definition->options) {
-            'languages' => app(TenantLanguages::class)->locales()->available(),
+            'languages' => app(TenantLanguages::class)->locales()->reviewed(),
             'formats' => Formats::forOrganization(),
             'timezones' => DateTimeZone::listIdentifiers(),
             default => null,

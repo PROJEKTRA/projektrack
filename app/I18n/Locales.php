@@ -27,6 +27,9 @@ final class Locales
     /** @var list<string> */
     private readonly array $available;
 
+    /** @var list<string> drafts nobody has read yet: known, offered only where a tenant activates them (S-1773) */
+    public readonly array $preview;
+
     /** @var list<string> */
     private readonly array $rtl;
 
@@ -43,6 +46,8 @@ final class Locales
      * @param  bool  $pseudo  offer the pseudo-locales xx and xx-rtl (S-0917)
      * @param  list<string>  $disabled  known but not offered (deactivated by the tenant)
      * @param  array<string, string>  $parents  copied locale => locale it was copied from
+     * @param  list<string>  $preview  drafts; one that is in $available is none
+     * @param  list<string>  $activated  drafts the tenant offers
      */
     public function __construct(
         array $available,
@@ -53,15 +58,18 @@ final class Locales
         public readonly bool $pseudo = false,
         array $disabled = [],
         array $parents = [],
+        array $preview = [],
+        array $activated = [],
     ) {
         $this->refused = array_map(self::normalize(...), $refused);
         $this->rtl = array_values(array_unique(array_map(self::normalize(...), $rtl)));
+        $this->preview = array_values(array_diff(array_map(self::normalize(...), $preview), array_map(self::normalize(...), [...$available, $default, $source])));
         $this->known = array_values(array_unique(array_filter(
-            array_map(self::normalize(...), [...$available, $default, $source, ...($pseudo ? Pseudo::LOCALES : [])]),
+            array_map(self::normalize(...), [...$available, $default, $source, ...$this->preview, ...($pseudo ? Pseudo::LOCALES : [])]),
             fn (string $locale): bool => ! $this->isRefused($locale),
         )));
 
-        $disabled = array_map(self::normalize(...), $disabled);
+        $disabled = [...array_map(self::normalize(...), $disabled), ...array_diff($this->preview, array_map(self::normalize(...), $activated))];
         $this->available = array_values(array_filter($this->known, fn (string $locale): bool => ! in_array($locale, $disabled, true)));
 
         $normalized = [];
@@ -77,8 +85,9 @@ final class Locales
      *
      * @param  array<string, array{direction: string, based_on: string|null}>  $custom  active copied languages
      * @param  list<string>  $disabled
+     * @param  list<string>  $activated  drafts switched on by the tenant
      */
-    public function forTenant(array $custom, array $disabled): self
+    public function forTenant(array $custom, array $disabled, array $activated = []): self
     {
         $rtl = $this->rtl;
         $parents = [];
@@ -94,7 +103,7 @@ final class Locales
         }
 
         return new self(
-            [...$this->known, ...array_keys($custom)],
+            [...array_diff($this->known, $this->preview), ...array_keys($custom)],
             $this->default,
             $this->source,
             $rtl,
@@ -102,6 +111,8 @@ final class Locales
             false,
             $disabled,
             $parents,
+            $this->preview,
+            $activated,
         );
     }
 
@@ -113,6 +124,16 @@ final class Locales
     public function available(): array
     {
         return $this->available;
+    }
+
+    /**
+     * Offered locales somebody has read: what may write in the name of the organization.
+     *
+     * @return list<string>
+     */
+    public function reviewed(): array
+    {
+        return array_values(array_diff($this->available, $this->preview));
     }
 
     public function isAvailable(?string $locale): bool

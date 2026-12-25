@@ -17,6 +17,10 @@ return [
         explode(',', (string) env('I18N_LOCALES', 'bs,en,de')),
     ))),
 
+    // Shipped as drafts nobody has read yet (S-1773): a tenant sees them as "Preview" and
+    // switches them on itself. One that is named in `locales` is offered without that.
+    'preview' => ['fr', 'es', 'ar', 'fa'],
+
     // Default for a new installation and the first fallback after the user's
     // and the tenant's language.
     'default' => env('APP_LOCALE', 'bs'),

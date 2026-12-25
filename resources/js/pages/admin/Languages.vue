@@ -45,7 +45,7 @@ type Language = {
     locale: string;
     name: string;
     direction: 'ltr' | 'rtl';
-    kind: 'shipped' | 'custom' | 'pseudo';
+    kind: 'shipped' | 'custom' | 'pseudo' | 'preview';
     based_on: string | null;
     active: boolean;
     is_default: boolean;
@@ -79,6 +79,7 @@ const kindLabel: Record<Language['kind'], string> = {
     shipped: 'core:languages.kind_shipped',
     custom: 'core:languages.kind_custom',
     pseudo: 'core:languages.kind_pseudo',
+    preview: 'core:languages.kind_preview',
 };
 
 const copyOpen = ref(false);
@@ -206,6 +207,12 @@ const selectClass =
                                     }}</Badge
                                 >
                             </div>
+                            <p
+                                v-if="language.kind === 'preview'"
+                                class="mt-1 max-w-prose text-xs text-muted-foreground"
+                            >
+                                {{ $t('core:languages.preview_help') }}
+                            </p>
                             <p
                                 v-if="language.based_on"
                                 class="mt-1 text-xs text-muted-foreground"

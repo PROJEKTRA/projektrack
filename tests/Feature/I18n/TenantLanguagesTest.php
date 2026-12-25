@@ -7,6 +7,7 @@
 
 use App\Authorization\RoleManager;
 use App\I18n\LanguageChangeRefused;
+use App\I18n\Locales;
 use App\I18n\MessageArguments;
 use App\I18n\StringCatalog;
 use App\I18n\Strings;
@@ -17,6 +18,7 @@ use App\Models\StringOverride;
 use App\Models\Tenant;
 use App\Models\TenantLanguage;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia;
@@ -46,6 +48,57 @@ function sourceIds(): array
 {
     return array_keys(app(StringCatalog::class)->messages('en'));
 }
+
+describe('a language as a preview (S-1773)', function () {
+    it('is listed with how much is translated, but offered only once the organization activates it', function () {
+        $admin = languageAdmin();
+        expect(languages()->locales()->available())->not->toContain('fr');
+        $this->actingAs($admin)->get('/admin/languages')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('languages', function ($all) {
+                $preview = collect($all)->where('kind', 'preview');
+
+                return $preview->pluck('locale')->sort()->values()->all() === ['ar', 'es', 'fa', 'fr']
+                    && $preview->where('active', true)->isEmpty() && $preview->firstWhere('locale', 'fa')['direction'] === 'rtl';
+            }));
+
+        $this->patch('/admin/languages/fr', ['active' => true])->assertSessionHasNoErrors();
+        $ana = User::factory()->create(['locale' => 'en']);
+        $this->actingAs($ana)->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('locales', fn ($options) => collect($options)->firstWhere('value', 'fr')['label'] === 'Français (Preview)'));
+        $this->patch('/settings/profile', ['name' => $ana->name, 'email' => $ana->email, 'locale' => 'fr'])->assertSessionHasNoErrors();
+        $this->actingAs($ana->refresh())->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('strings.locale', 'fr'));
+    });
+
+    it('never writes a document to a customer and is not the language of the organization', function () {
+        languages()->setActive('fr', true, languageAdmin());
+        languages()->copy('fr', 'fr-FR', 'Français lu', 'ltr', languageAdmin());
+        expect(languages()->locales()->available())->toContain('fr', 'fr-FR')
+            ->and(languages()->locales()->reviewed())->toContain('bs', 'fr-FR')->not->toContain('fr');
+
+        expect(app(Settings::class)->allowed(app(Settings::class)->definition('core.default_locale')))->toContain('bs')->not->toContain('fr');
+    });
+
+    it('is no preview where the operator offers it already', function () {
+        $locales = new Locales(['bs', 'ar'], 'bs', 'en', ['ar'], preview: ['ar', 'fr']);
+        expect($locales->available())->toContain('ar')->not->toContain('fr')
+            ->and($locales->reviewed())->toContain('ar')->and($locales->preview)->toBe(['fr']);
+    });
+
+    it('leaves a language alone that the organization made itself before the update', function () {
+        TenantLanguage::query()->create(['locale' => 'ar', 'name' => 'Our Arabic', 'direction' => 'rtl', 'is_custom' => true, 'based_on' => 'en', 'is_active' => true]);
+        StringOverride::query()->create(['scope' => 'tenant', 'locale' => 'ar', 'identifier' => 'core:common.save', 'value' => 'Our word', 'needs_review' => false]);
+        TenantLanguage::query()->update(['revision' => 1]);
+
+        expect(collect(languages()->describe())->firstWhere('locale', 'ar'))->toMatchArray(['kind' => 'custom', 'active' => true])
+            ->and(languages()->locales()->reviewed())->toContain('ar')
+            ->and(app(Strings::class)->get('core:common.save', [], 'ar'))->toBe('Our word');
+    });
+
+    it('stays inside its tenant', function () {
+        languages()->setActive('fr', true, languageAdmin());
+        app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(languages()->locales()->available())->not->toContain('fr'));
+    });
+});
 
 describe('deactivating a language', function () {
     it('stops offering it, shows its users the organization language and keeps their choice', function () {

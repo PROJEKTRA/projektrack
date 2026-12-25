@@ -578,7 +578,7 @@ Scenario: Something is not translated
 Scenario: Documents to customers
   Given Arabic is active as a preview
   Then it is not offered as the language of the documents of a customer
-  And a copy of it that the organization has read and made its own is offered
+  And it cannot become the language of the organization
 
 Scenario: Update from an earlier version
   Given an operator has set the languages of the installation (`I18N_LOCALES`)
