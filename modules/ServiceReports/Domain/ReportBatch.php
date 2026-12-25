@@ -136,6 +136,8 @@ final class ReportBatch
             }
             $bytes = (string) file_get_contents($path);
         } finally {
+            // Let go of an archive an error left open: it would be written after the file is gone.
+            $zip = null;
             @unlink($path);
         }
         $this->audit->record('service_reports.batch_downloaded', null, ['from' => $from, 'to' => $to, 'as' => $format, 'numbers' => array_map(fn (ServiceReport $r): string => $r->label(), $reports)], $user);

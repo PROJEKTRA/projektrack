@@ -24,6 +24,7 @@ Release notes for users: `resources/release-notes/`.
 - Links are readable on every background, also in the dark view and with the brand colour of a company (S-1767).
 - The password of a shared link and the code of the second step have a name for screen readers, and the board leaves out no level of headings (S-1767).
 - Tasks: lists, boards, calendar, timeline and reports are several times faster with many tasks and projects. Tasks changed at the same moment now stand with the newest first (S-1768).
+- Service reports: when one report cannot be read, the ZIP that was begun does not stay in the temporary folder of the server.
 - Guides: names of menus and buttons are those on the screen.
 
 ## [0.20.0] „Zumbul“ - 2026-12-25
