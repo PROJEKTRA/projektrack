@@ -18,11 +18,18 @@
     "crm"
   ],
   "permissions": [
-    "automation_pro.connections.manage"
+    "automation_pro.connections.manage",
+    "automation_pro.send"
   ],
   "role_defaults": {
     "admin": [
-      "automation_pro.connections.manage"
+      "automation_pro.connections.manage",
+      "automation_pro.send"
+    ]
+  },
+  "project_role_defaults": {
+    "project_lead": [
+      "automation_pro.send"
     ]
   },
   "notifications": [

@@ -9,6 +9,7 @@ namespace Modules\AutomationPro\Domain;
 
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
+use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Causation;
@@ -64,6 +65,7 @@ final class ProSteps extends AutomationSource
         private readonly Gateway $gateway,
         private readonly Causation $causation,
         private readonly TenantLanguages $languages,
+        private readonly Permissions $permissions,
     ) {}
 
     public function answers(): array
@@ -128,8 +130,8 @@ final class ProSteps extends AutomationSource
                 // An instruction: words of others do not belong in it.
                 [...self::setting('about', 'text', false), 'words' => false], self::setting('language', 'choice', false, array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $this->languages->locales()->reviewed())),
             ])] : []),
-            self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)]),
-            ...($targets === [] ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
+            ...($this->sends($user, $projectId) ? [self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)])] : []),
+            ...($targets === [] || ! $this->sends($user, $projectId) ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
             ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'text', true)])]),
             self::action('note', null, [self::setting('text', 'text', true)]),
         ];
@@ -183,7 +185,7 @@ final class ProSteps extends AutomationSource
             'automation_pro.approve' => $this->approve($settings, $text('mode') === 'all', $text('subject'), (int) $text('days'), $happened, $as, $trial),
             'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened),
             'automation_pro.ai' => $this->ai->take($text('way'), $text('text'), $text('about'), $text('language'), $as, $this->rule(), $trial),
-            'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $as, $trial),
+            'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $happened, $as, $trial),
             'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $as, $trial),
             'automation_pro.invoice' => $this->invoice($text('customer'), $text('line'), $text('quantity'), str_replace(',', '.', $text('price')), $as, $trial),
             'automation_pro.note' => $this->note($text('text'), $happened, $as, $trial),
@@ -233,6 +235,11 @@ final class ProSteps extends AutomationSource
                 $ids[] = $who;
             }
         }
+        $ids = array_values(array_unique($ids));
+        if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
+            // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
+            $ids = array_values(array_diff($ids, [$as->id]));
+        }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
             return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
@@ -247,7 +254,7 @@ final class ProSteps extends AutomationSource
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => self::MAX_SHOWN])]);
         }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as, $detail);
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail);
 
         return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
     }
@@ -262,11 +269,21 @@ final class ProSteps extends AutomationSource
             $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->last()?->user_id);
         }
 
-        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: ['ai.checked' => $yes ? '1' : '', 'approved' => $yes ? '1' : '']);
+        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: [
+            // A no to an answer stays until there is a new one, whoever is asked next (AUT-17).
+            'ai.checked' => $yes && ($happened->values['ai.refused'] ?? '') === '' ? '1' : '', ...($yes ? [] : ['ai.refused' => '1']), 'approved' => $yes ? '1' : '',
+        ]);
     }
 
-    private function mail(string $to, string $subject, string $text, User $as, bool $trial): Done
+    /** Whether the rules of a person may send mails and call other systems (AUT-12). */
+    private function sends(User $user, ?string $projectId): bool
     {
+        return $this->permissions->allows($user, 'automation_pro.send', $projectId);
+    }
+
+    private function mail(string $to, string $subject, string $text, Happened $happened, User $as, bool $trial): Done
+    {
+        abort_unless($this->sends($as, $happened->projectId), 403);
         $addresses = array_values(array_unique(array_filter(array_map(trim(...), explode(',', $to)), fn (string $a): bool => $a !== '')));
         if ($addresses === [] || count($addresses) > self::MAX_MAILS || array_any($addresses, fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) === false)) {
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_to', ['limit' => self::MAX_MAILS])]);
@@ -301,6 +318,7 @@ final class ProSteps extends AutomationSource
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done
     {
+        abort_unless($this->sends($as, $happened->projectId), 403);
         $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
         if (! $trial) {
             $answered = false;

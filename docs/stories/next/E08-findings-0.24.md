@@ -33,10 +33,11 @@ Scenario: A no stays (AUT-17)
   When the first says no and the second says yes
   Then the answer is not sent
 
-Scenario: The owner of a rule does not approve texts of AI (WFL-3)
-  Given a rule that asks its owner about an answer of AI
+Scenario: The owner of a rule does not wave texts of AI through (WFL-3)
+  Given a rule that asks its owner and a colleague about an answer of AI
   When the rule runs
-  Then the owner is left out, and the step fails when nobody else is asked
+  Then only the colleague is asked
+  And an owner who is asked alone still decides, as a company may have one person
 
 Scenario: Sending is a right (AUT-12)
   Given a project lead without the right to let rules send

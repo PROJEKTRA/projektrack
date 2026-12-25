@@ -21,6 +21,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\AiSetting;
+use Modules\Ai\Domain\ModelClient;
 use Modules\Ai\Domain\ModelFailed;
 use Modules\Ai\Domain\Provider;
 use Modules\Ai\Domain\Redactor;
@@ -357,4 +358,11 @@ it('counts the most a call can cost while it runs, so that many at once do not p
     expect(AiRequest::query()->sole()->cost_micro)->toBeLessThan(5 * 1_000_000);
     $ask();
     expect(AiRequest::query()->count())->toBe(2);
+});
+
+it('keeps an answer of a provider up to a length, and ends the call beyond it (S-1779, AUT-7)', function () {
+    $body = ModelClient::body();
+    expect($body->write(str_repeat('a', 1048576)))->toBe(1048576)->and($body->write('b'))->toBe(0);
+    $body->rewind();
+    expect(strlen($body->getContents()))->toBe(1048576);
 });

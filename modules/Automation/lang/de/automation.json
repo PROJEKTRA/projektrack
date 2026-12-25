@@ -160,5 +160,7 @@
     "privacy.open": "{count, plural, one {# Lauf einer Regel, der die Person nennt, wartet noch} other {# Läufe von Regeln, die die Person nennen, warten noch}}",
     "errors.no_words": "Dieser Text ist eine Anweisung. Wörter wie der Titel einer Aufgabe können hier nicht eingesetzt werden.",
     "run.company_limit": "Angehalten: Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Die Regel bleibt eingeschaltet.",
-    "notice.company_limit": "Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Sie ruhen, bis es weniger sind."
+    "notice.company_limit": "Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Sie ruhen, bis es weniger sind.",
+    "run.manage": "Pausiert: Wem die Regel gehört, der darf hier keine Regeln mehr verwalten. Schalten Sie sie ein, um sie zu übernehmen.",
+    "run.died": "Der Server hat mitten in einem Schritt angehalten. Ob der Schritt ausgeführt wurde, ist nicht bekannt: Prüfen Sie es, bevor Sie ihn wiederholen."
 }

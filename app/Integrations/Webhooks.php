@@ -114,7 +114,7 @@ final class Webhooks
         try {
             $client = $this->addresses->client($webhook->url);
             if ($client !== null) {
-                $status = $client->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$call->body}", $webhook->secret), 'X-Event' => $call->event, 'X-Call' => $call->id])
+                $status = $client->withOptions(['sink' => Chat::body()])->withHeaders(['X-Signature' => "t={$time},v1=".hash_hmac('sha256', "{$time}.{$call->body}", $webhook->secret), 'X-Event' => $call->event, 'X-Call' => $call->id])
                     ->withBody($call->body, 'application/json')->post($webhook->url)->status();
             }
         } catch (Throwable) {

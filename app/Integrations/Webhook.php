@@ -33,6 +33,6 @@ class Webhook extends Model
 
     protected function casts(): array
     {
-        return ['secret' => 'encrypted', 'events' => 'array', 'active' => 'boolean', 'failures' => 'integer'];
+        return ['secret' => 'encrypted', 'url' => 'encrypted', 'events' => 'array', 'active' => 'boolean', 'failures' => 'integer'];
     }
 }

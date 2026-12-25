@@ -18,6 +18,7 @@ use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -184,7 +185,7 @@ it('does only what the owner of the rule may do', function () {
     $mine = autoIssue('One');
     ProjectMember::query()->where('user_id', $this->lead->id)->delete();
     autoWork();
-    expect(IssueComment::query()->count())->toBe(0)->and(Run::query()->sole()->only(['status', 'item']))->toBe(['status' => 'skipped', 'item' => null]);
+    expect(IssueComment::query()->count())->toBe(0)->and(Run::query()->sole()->only(['status', 'item']))->toBe(['status' => 'stopped', 'item' => null])->and($rule->refresh()->paused)->toBe('manage');
 
     // Nobody writes steps for another: whoever saves a rule owns it.
     $this->actingAs($this->admin)->put("/automation/{$rule->id}", ['name' => 'Taken', 'project_id' => $this->project->id, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'Hi']]], 'version' => 1])->assertSessionHasNoErrors();
@@ -425,4 +426,49 @@ it('stops only the run at the limit of the company, leaves the rules on and tell
     autoIssue('Three');
     autoWork();
     expect(IssueComment::query()->count())->toBe(1);
+});
+
+it('pauses a rule whose owner may not manage rules any more (S-1779, AUT-13)', function () {
+    $rule = autoRule($this->lead, 'work.created', [['do' => 'automation.notify', 'settings' => ['to' => [$this->admin->id], 'text' => '{{task.title}}']]], ['project_id' => $this->project->id]);
+    ProjectMember::query()->where('user_id', $this->lead->id)->update(['project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+    Notification::fake();
+    autoIssue('Secret plans');
+    autoWork();
+    expect($rule->refresh()->paused)->toBe('manage')->and(Run::query()->sole())->status->toBe('stopped');
+    Notification::assertNotSentTo($this->admin, RuleNotice::class);
+    Notification::assertSentTo($this->lead, RuleNotice::class);
+});
+
+it('closes a run whose worker died and tells the owner (S-1779, AUT-10)', function () {
+    $rule = autoRule($this->admin, 'work.created', [['do' => 'work.comment', 'settings' => ['text' => 'x']]]);
+    $dead = Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'running', 'log' => []]);
+    $this->travel(59)->minutes();
+    Artisan::call('projektrack:automation:due');
+    expect($dead->refresh()->status)->toBe('running');
+    Notification::fake();
+    $this->travel(2)->minutes();
+    Artisan::call('projektrack:automation:due');
+    expect($dead->refresh())->status->toBe('failed')->finished_at->not->toBeNull()->and($dead->log[0]['what'])->toContain('not known');
+    Notification::assertSentTo($this->admin, RuleNotice::class);
+    // A run is there from its first step on, or nobody would miss it.
+    $seen = null;
+    Event::listen('eloquent.created: '.IssueComment::class, function () use (&$seen): void {
+        $seen = Run::query()->latest('id')->value('status');
+    });
+    autoIssue('Alive');
+    autoWork();
+    expect($seen)->toBe('running')->and(Run::query()->latest('id')->value('status'))->toBe('done');
+});
+
+it('tells the people of a task only while they may see it (S-1779, AUT-9)', function () {
+    $issue = autoIssue('Watched', ['assignee_id' => $this->member->id]);
+    autoRule($this->admin, 'work.commented', [['do' => 'automation.notify', 'settings' => ['to' => ['work.watchers'], 'text' => '{{task.title}}']]]);
+    ProjectMember::query()->where('user_id', $this->member->id)->delete();
+    app()->forgetScopedInstances();
+    Notification::fake();
+    app(Issues::class)->comment($issue, 'New', $this->admin);
+    autoWork();
+    Notification::assertSentTo($this->admin, RuleNotice::class);
+    Notification::assertNotSentTo($this->member, RuleNotice::class);
 });

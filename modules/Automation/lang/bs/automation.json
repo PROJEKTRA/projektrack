@@ -160,5 +160,7 @@
     "privacy.open": "{count, plural, one {# pravilo koje spominje osobu još čeka} few {# pravila koja spominju osobu još čekaju} other {# pravila koja spominju osobu još čeka}}",
     "errors.no_words": "Ovaj tekst je uputstvo. Ovdje se ne mogu ubaciti riječi kao što je naslov zadatka.",
     "run.company_limit": "Zaustavljeno: pravila firme pokrenuta su više od {limit} puta u jednom danu. Pravilo ostaje uključeno.",
-    "notice.company_limit": "Pravila firme pokrenuta su više od {limit} puta u jednom danu. Miruju dok ih ne bude manje."
+    "notice.company_limit": "Pravila firme pokrenuta su više od {limit} puta u jednom danu. Miruju dok ih ne bude manje.",
+    "run.manage": "Pauzirano: vlasnik pravila ovdje više ne smije upravljati pravilima. Uključite ga da ga preuzmete.",
+    "run.died": "Server je stao usred koraka. Nije poznato da li je taj korak izvršen: provjerite prije nego što ga ponovite."
 }
