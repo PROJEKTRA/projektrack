@@ -260,7 +260,7 @@ class E2eSeeder extends Seeder
 
             $this->business();
 
-            app(TenantLanguages::class)->copy('en', 'ar', 'العربية', 'rtl', $users['bs']);
+            app(TenantLanguages::class)->setActive('ar', true, $users['bs']);
         });
     }
 

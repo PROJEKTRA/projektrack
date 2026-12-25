@@ -14,6 +14,7 @@ import {
     checkBrandNames,
     checkCatalogs,
     checkDirections,
+    checkDoubleKeys,
     checkIcons,
     checkRefusedLocales,
     checkUsage,
@@ -108,7 +109,14 @@ const problems: Problem[] = [
     // No product name in any string (S-0911).
     ...[...langFiles, ...moduleLangFiles]
         .filter((file) => file.endsWith('.json'))
-        .flatMap((file) => checkBrandNames(file, readFileSync(file, 'utf8'))),
+        .flatMap((file) => {
+            const text = readFileSync(file, 'utf8');
+
+            return [
+                ...checkBrandNames(file, text),
+                ...checkDoubleKeys(file, text),
+            ];
+        }),
     ...checkCatalogs(
         catalogs,
         (locale, identifier) =>

@@ -19,7 +19,9 @@ use App\Domain\Tax\TaxCase;
 use App\Files\FileStore;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
+use App\I18n\StringCatalog;
 use App\I18n\StringEditor;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -209,6 +211,17 @@ it('issues for a seller in Bosnia and Herzegovina', function () {
     expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['seller_vat_id_ba', 'fiscal_number_missing']);
 });
 
+it('writes a document in the language of the organization where nobody has read the one of the customer (S-1773)', function (string $locale) {
+    app(TenantLanguages::class)->setActive($locale, true, $this->controller);
+    $invoice = draft([freeLine('1', '1')]);
+    Company::query()->whereKey($invoice->company_id)->update(['document_locale' => $locale]);
+    expect(app(Invoices::class)->preview($invoice)['problems'])->toBe([])
+        ->and(issue($invoice)->locale)->toBe(app(TenantLanguages::class)->official())
+        ->and(app(Pdf::class)->speaks(['quotes:document.'], $locale))->toBeFalse()
+        // Not even as a text that is there: the words the tax law asks for are never a draft.
+        ->and(array_filter(array_keys(app(StringCatalog::class)->messages($locale)), StringEditor::isProtected(...)))->toBe([]);
+})->with(['fr', 'es', 'ar', 'fa']);
+
 it('refuses to issue while something is missing and takes no number', function (Closure $make, string $problem) {
     $invoice = $make();
     $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
@@ -219,7 +232,7 @@ it('refuses to issue while something is missing and takes no number', function (
     'no VAT ID' => [fn () => draft([freeLine('1', '1')], tap(invCompany('eu_business', 'AT', 'ATU12345678'), fn (Company $c) => $c->taxProfiles()->update(['vat_id' => null]))), 'tax_vat_id_missing'],
     'negative total' => [fn () => draft([freeLine('-1', '100')]), 'negative_total'],
     'service not over' => [fn () => tap(draft([freeLine('1', '1')]), fn (Invoice $i) => $i->update(['service_to' => '2026-12-31'])), 'future_service'],
-    'language without texts' => [fn () => tap(draft([freeLine('1', '1')], invCompany('domestic', 'DE', null)), fn (Invoice $i) => Company::query()->whereKey($i->company_id)->update(['document_locale' => 'fr'])), 'language'],
+    'language without texts' => [fn () => tap(draft([freeLine('1', '1')], invCompany('domestic', 'DE', null)), fn (Invoice $i) => Company::query()->whereKey($i->company_id)->update(['document_locale' => 'zz'])), 'language'],
     'private outside the EU' => [fn () => draft([freeLine('1', '1')], invCompany('private', 'CH', null)), 'tax_private_outside_eu'],
 ]);
 

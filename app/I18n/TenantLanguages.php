@@ -58,6 +58,46 @@ final class TenantLanguages
         private readonly Cache $cache,
     ) {}
 
+    /**
+     * The language for what leaves the organization or goes into its books: $locale, unless nobody has read
+     * its texts (S-1773); then the language of the organization.
+     */
+    public function official(?string $locale = null): string
+    {
+        $locales = $this->locales();
+        foreach ([$locale, $this->tenants->has() ? $this->tenants->current()->default_locale : null] as $candidate) {
+            if ($candidate !== null && ! $locales->isDraft($candidate)) {
+                return Locales::normalize($candidate);
+            }
+        }
+
+        return $locales->default;
+    }
+
+    /**
+     * What an organization can choose for itself. The one it has stays, also when it would not be offered today.
+     *
+     * @return list<string>
+     */
+    public function forOrganization(): array
+    {
+        $locales = $this->locales();
+        $stored = $this->tenants->has() ? Locales::normalize($this->tenants->current()->default_locale) : $locales->default;
+
+        return array_values(array_unique([...$locales->reviewed(), ...($locales->isAvailable($stored) ? [$stored] : [])]));
+    }
+
+    /** The shipped text; none for a language the organization made itself, also when one with its code is shipped. */
+    public function shipped(string $locale, string $identifier): ?string
+    {
+        return $this->isOwn($locale) ? null : $this->catalog->message($locale, $identifier);
+    }
+
+    private function isOwn(string $locale): bool
+    {
+        return $this->tenants->has() && ($this->rows()[$locale]->is_custom ?? false);
+    }
+
     /** The locales as the current tenant sees them; the instance view without a tenant. */
     public function locales(): Locales
     {
@@ -73,9 +113,12 @@ final class TenantLanguages
 
         $custom = [];
         $disabled = [];
+        $activated = [];
 
         foreach ($this->rows() as $locale => $row) {
-            if (! $row->is_active) {
+            if ($row->is_active) {
+                $activated[] = $locale;
+            } else {
                 $disabled[] = $locale;
             }
 
@@ -84,7 +127,7 @@ final class TenantLanguages
             }
         }
 
-        return $this->views[$tenantId] = $this->base->forTenant($custom, $disabled);
+        return $this->views[$tenantId] = $this->base->forTenant($custom, $disabled, $activated);
     }
 
     /**
@@ -157,14 +200,16 @@ final class TenantLanguages
     /**
      * Languages users may choose, labeled in their own language.
      *
+     * @param  list<string>|null  $only
      * @return list<array{value: string, label: string}>
      */
-    public function options(): array
+    public function options(?array $only = null): array
     {
-        return array_map(
-            fn (string $locale): array => ['value' => $locale, 'label' => $this->label($locale)],
-            $this->locales()->available(),
-        );
+        $locales = $this->locales();
+
+        return array_map(fn (string $locale): array => ['value' => $locale, 'label' => in_array($locale, $locales->preview, true)
+            ? (string) __('core:languages.preview_option', ['name' => $this->label($locale)])
+            : $this->label($locale)], $only ?? $locales->available());
     }
 
     /**
@@ -200,6 +245,7 @@ final class TenantLanguages
             $kind = match (true) {
                 $row?->is_custom === true => 'custom',
                 Pseudo::isPseudo($locale) => 'pseudo',
+                in_array($locale, $locales->preview, true) => 'preview',
                 default => 'shipped',
             };
 
@@ -276,14 +322,15 @@ final class TenantLanguages
 
         $locales = $this->locales();
         $source = $this->catalog->messages($locales->source);
-        $chain = $locales->chain($from);
+        // Also what is not offered yet can be copied.
+        $chain = array_values(array_unique([$from, ...$locales->chain($from)]));
         $now = now();
 
         $rows = [];
         foreach ($source as $identifier => $sourceMessage) {
             $message = null;
             foreach ($chain as $candidate) {
-                $message = $this->overrides($candidate)[$identifier] ?? $this->catalog->message($candidate, $identifier);
+                $message = $this->overrides($candidate)[$identifier] ?? $this->shipped($candidate, $identifier);
                 if ($message !== null) {
                     break;
                 }
@@ -459,7 +506,7 @@ final class TenantLanguages
         $locale = $this->knownLocale($locale);
         $locales = $this->locales();
         $source = $this->catalog->messages($locales->source);
-        $own = [...$this->catalog->messages($locale), ...$this->overrides($locale)];
+        $own = [...($this->isOwn($locale) ? [] : $this->catalog->messages($locale)), ...$this->overrides($locale)];
 
         return [
             'format' => self::FORMAT,
@@ -489,7 +536,8 @@ final class TenantLanguages
             'locale' => $locale,
             'direction' => $this->base->direction($locale),
             'is_custom' => false,
-            'is_active' => true,
+            // A new text does not offer a preview to people.
+            'is_active' => $this->locales()->isAvailable($locale),
             'revision' => 0,
         ]);
 

@@ -6,9 +6,13 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Documents\Pdf;
+use App\I18n\Formats;
 use App\I18n\LanguageChangeRefused;
+use App\I18n\Locales;
 use App\I18n\MessageArguments;
 use App\I18n\StringCatalog;
+use App\I18n\StringEditor;
 use App\I18n\Strings;
 use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
@@ -17,6 +21,7 @@ use App\Models\StringOverride;
 use App\Models\Tenant;
 use App\Models\TenantLanguage;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia;
@@ -46,6 +51,102 @@ function sourceIds(): array
 {
     return array_keys(app(StringCatalog::class)->messages('en'));
 }
+
+describe('a language as a preview (S-1773)', function () {
+    it('is listed with how much is translated, but offered only once the organization activates it', function () {
+        $admin = languageAdmin();
+        expect(languages()->locales()->available())->not->toContain('fr');
+        $this->actingAs($admin)->get('/admin/languages')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('languages', function ($all) {
+                $preview = collect($all)->where('kind', 'preview');
+
+                return $preview->pluck('locale')->sort()->values()->all() === ['ar', 'es', 'fa', 'fr']
+                    && $preview->where('active', true)->isEmpty() && $preview->firstWhere('locale', 'fa')['direction'] === 'rtl';
+            }));
+
+        $this->patch('/admin/languages/fr', ['active' => true])->assertSessionHasNoErrors();
+        $ana = User::factory()->create(['locale' => 'en']);
+        $this->actingAs($ana)->get('/settings/profile')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('locales', fn ($options) => collect($options)->firstWhere('value', 'fr')['label'] === 'Français (Preview)'));
+        $this->patch('/settings/profile', ['name' => $ana->name, 'email' => $ana->email, 'locale' => 'fr'])->assertSessionHasNoErrors();
+        $this->actingAs($ana->refresh())->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('strings.locale', 'fr'));
+    });
+
+    it('never writes a document to a customer and is not the language of the organization', function () {
+        languages()->setActive('fr', true, languageAdmin());
+        languages()->copy('fr', 'fr-FR', 'Français lu', 'ltr', languageAdmin());
+        expect(languages()->locales()->available())->toContain('fr', 'fr-FR')
+            ->and(languages()->locales()->reviewed())->toContain('bs')->not->toContain('fr', 'fr-FR');
+
+        $allowed = fn (): array => (array) app(Settings::class)->allowed(app(Settings::class)->definition('core.default_locale'));
+        expect($allowed())->toContain('bs')->not->toContain('fr', 'fr-FR');
+
+        // An organization that already has one can still save its other settings.
+        $this->tenant->update(['default_locale' => 'fr']);
+        app()->forgetScopedInstances();
+        expect($allowed())->toContain('bs', 'fr')->not->toContain('fr-FR');
+    });
+
+    it('stays a preview where the operator offers it already', function () {
+        $locales = new Locales(['bs', 'ar'], 'bs', 'en', ['ar'], preview: ['ar', 'fr']);
+        expect($locales->available())->toContain('ar')->not->toContain('fr')
+            ->and($locales->reviewed())->not->toContain('ar')->and($locales->forTenant([], [])->available())->toContain('ar');
+
+        config(['i18n.locales' => ['bs', 'en', 'ar']]);
+        app()->forgetInstance(Locales::class);
+        expect(languages()->locales()->available())->toContain('ar')->and(languages()->official('ar'))->toBe('bs');
+    });
+
+    it('leaves a language alone that the organization made itself before the update', function () {
+        TenantLanguage::query()->create(['locale' => 'ar', 'name' => 'Our Arabic', 'direction' => 'rtl', 'is_custom' => true, 'based_on' => 'en', 'is_active' => true]);
+        StringOverride::query()->create(['scope' => 'tenant', 'locale' => 'ar', 'identifier' => 'core:common.save', 'value' => 'Our word', 'needs_review' => false]);
+        TenantLanguage::query()->update(['revision' => 1]);
+
+        expect(collect(languages()->describe())->firstWhere('locale', 'ar'))->toMatchArray(['kind' => 'custom', 'active' => true])
+            ->and(languages()->locales()->reviewed())->toContain('ar')
+            ->and(app(Strings::class)->get('core:common.save', [], 'ar'))->toBe('Our word')
+            // A text added since comes from the language it was copied from, not from the preview of the same code.
+            ->and(app(Strings::class)->get('core:common.cancel', [], 'ar'))->toBe('Cancel')
+            ->and(languages()->export('ar')['messages'])->toBe(['core:common.save' => 'Our word'])
+            ->and(languages()->official('ar'))->toBe('ar');
+    });
+
+    it('is not offered to people because somebody changed a text of it', function () {
+        app(StringEditor::class)->save('fr', 'core:common.save', 'Garder', languageAdmin());
+        expect(languages()->locales()->available())->not->toContain('fr')
+            ->and(languages()->overrides('fr'))->toBe(['core:common.save' => 'Garder']);
+    });
+
+    it('is copied with its own texts, also before it is offered, and the copy writes no document', function () {
+        languages()->copy('fr', 'fr-FR', 'Français lu', 'ltr', languageAdmin());
+        expect(languages()->overrides('fr-FR')['core:common.cancel'])->toBe('Annuler')
+            ->and(languages()->locales()->isDraft('fr-FR'))->toBeTrue()
+            ->and(app(Pdf::class)->speaks(['quotes:document.'], 'fr-FR'))->toBeFalse()
+            ->and(app(Pdf::class)->speaks(['licensing:line.'], 'fr'))->toBeFalse()
+            ->and(languages()->official('fr-FR'))->toBe('bs');
+        // Nor when it is the language of the organization.
+        $this->tenant->update(['default_locale' => 'fr-FR']);
+        expect(languages()->official())->toBe('bs')->and(languages()->official('de'))->toBe('de');
+    });
+
+    it('lets a person download documents with their format, but not with another calendar or as a draft', function () {
+        $as = fn (?string $locale, ?string $format): string => app(Formats::class)->forDocuments(User::factory()->make(['locale' => $locale, 'format_locale' => $format]))->locale;
+        languages()->setActive('fa', true, languageAdmin());
+        expect([$as('en', 'de-DE'), $as('en', 'fa-IR-u-ca-persian'), $as('fa', null), $as('de', null)])->toBe(['de-DE', 'bs-BA', 'bs-BA', 'bs-BA'])
+            // Digits as in documents.
+            ->and($as('en', 'ar-SA'))->toBe('ar-SA-u-nu-latn')->and($as('en', 'fa-IR'))->toBe('fa-IR-u-nu-latn');
+
+        // Without a person, the usual format of a draft counts no more than its texts.
+        $this->tenant->update(['default_locale' => 'ar']);
+        app()->forgetScopedInstances();
+        expect(app(Formats::class)->for(null)->locale)->toBe('bs-BA');
+    });
+
+    it('stays inside its tenant', function () {
+        languages()->setActive('fr', true, languageAdmin());
+        app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(languages()->locales()->available())->not->toContain('fr'));
+    });
+});
 
 describe('deactivating a language', function () {
     it('stops offering it, shows its users the organization language and keeps their choice', function () {

@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\Models\AuditEntry;
 use App\Models\Role;
@@ -448,4 +449,18 @@ it('prefills only new customers with the default term of payment of the company 
     $prospect = app(Prospects::class)->start(['name' => 'Novi upit', 'email' => 'upit@example.test', 'country_code' => 'BA', 'business' => false, 'line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270'], $user);
     expect($prospect->payment_days)->toBe(21)
         ->and(Company::query()->where('kind', 'customer')->sole()->payment_days)->toBe(14);
+});
+
+it('takes no document language that nobody has read, but keeps the one a customer already has (S-1773, review)', function () {
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    app()->forgetInstance(Locales::class);
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput(['document_locale' => 'ar']))->assertSessionHasErrors('document_locale');
+    $this->post('/crm/companies', companyInput())->assertSessionHasNoErrors();
+    $company = Company::query()->sole();
+    $change = fn (string $locale) => $this->put("/crm/companies/{$company->id}", array_diff_key(companyInput(['name' => 'Renamed GmbH', 'document_locale' => $locale]), ['contacts' => 1, 'sites' => 1]));
+    $change('ar')->assertSessionHasErrors('document_locale');
+
+    $company->update(['document_locale' => 'ar']);
+    $change('ar')->assertSessionHasNoErrors();
+    expect($company->refresh()->only(['name', 'document_locale']))->toBe(['name' => 'Renamed GmbH', 'document_locale' => 'ar']);
 });

@@ -13,6 +13,7 @@ use App\Files\FileStore;
 use App\I18n\Countries;
 use App\I18n\Locales;
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\I18n\UsStates;
 use App\Models\StoredFile;
 use App\Models\Tenant;
@@ -82,7 +83,7 @@ final class Prospects
             }],
             'postal_code' => [Rule::requiredIf($us || TaxEngine::needsPostalCode($code)), 'nullable', 'string', 'max:20'],
             'city' => ['required', 'string', 'max:120'],
-            'document_locale' => ['nullable', 'string', Rule::in($this->locales->available())],
+            'document_locale' => ['nullable', 'string', Rule::in($this->locales->reviewed())],
         ])->validate();
 
         $home = $this->tenant->current();
@@ -109,7 +110,7 @@ final class Prospects
             $company = $this->companies->create([
                 'company' => [
                     'name' => $data['name'], 'kind' => 'prospect', 'currency' => $home->base_currency,
-                    'document_locale' => $data['document_locale'] ?? $home->default_locale, 'payment_days' => $this->settings->get('crm.payment_days'),
+                    'document_locale' => $data['document_locale'] ?? app(TenantLanguages::class)->official(), 'payment_days' => $this->settings->get('crm.payment_days'),
                     // German businesses get an e-invoice.
                     'einvoice_format' => $status === 'domestic' && $home->country_code === 'DE' ? 'zugferd' : 'pdf',
                 ],

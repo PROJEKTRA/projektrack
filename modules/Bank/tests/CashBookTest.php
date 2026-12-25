@@ -9,6 +9,7 @@ use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\DataReset\DataAreas;
 use App\Doctor\Finding;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -500,4 +501,17 @@ it('dates the right entry of a sealed one like its reversal, never earlier (S-17
 
     cashCorrect($entry, cashNew('2026-12-23', 100));
     expect(app(CashBook::class)->balance())->toBe(100);
+});
+
+it('writes the cash book and the export for the accountant in a language somebody has read (S-1773, review)', function () {
+    app(TenantLanguages::class)->setActive('fr', true, $this->admin);
+    $this->admin->update(['locale' => 'fr']);
+    cashEnter('2026-11-02', 2000);
+    app()->forgetScopedInstances();
+    $head = fn (string $id, string $locale): string => (string) __($id, [], $locale);
+    $own = app(TenantLanguages::class)->official();
+
+    expect($this->actingAs($this->admin)->get('/bank/cash/export?month=2026-11&format=csv')->assertOk()->getContent())->toContain($head('bank:cash.col.description', $own));
+    app(TenantModules::class)->enable('invoices');
+    expect($this->get('/invoices/accounting/export?format=csv')->assertOk()->getContent())->toContain($head('invoices:accounting.column.customer_number', $own))->not->toContain($head('invoices:accounting.column.customer_number', 'fr'));
 });

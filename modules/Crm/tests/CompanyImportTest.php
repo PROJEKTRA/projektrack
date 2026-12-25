@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\I18n\Locales;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
@@ -312,4 +313,13 @@ it('gives a token without the read scope no number of a client that exists', fun
 
     expect($message(['crm:write']))->toBe([__('crm:import.double.known')])
         ->and($message(['crm:read', 'crm:write']))->toBe([__('crm:import.double.name', ['number' => 'C-00001'])]);
+});
+
+it('imports clients also where the organization has a language nobody has read (S-1773, review)', function () {
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    app()->forgetInstance(Locales::class);
+    $this->tenant->update(['default_locale' => 'ar']);
+    app()->forgetScopedInstances();
+    ciSend(ciFile(CI_HEAD, 'First d.o.o.;Ulica 1;Travnik;BA;'))->assertSessionHasNoErrors();
+    expect(Company::query()->sole()->document_locale)->toBe('bs');
 });

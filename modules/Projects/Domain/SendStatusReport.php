@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
@@ -112,7 +113,7 @@ class SendStatusReport implements ShouldBeEncrypted, ShouldQueue
 
     private function message(StatusReportDelivery $delivery, StatusReport $report, Project $project, User $sender): MailMessage
     {
-        $locale = app(CompanyDirectory::class)->billing($project->company_id, now()->toDateString())['document_locale'] ?? 'bs';
+        $locale = app(TenantLanguages::class)->official(app(CompanyDirectory::class)->billing($project->company_id, now()->toDateString())['document_locale'] ?? 'bs');
         $strings = app(Strings::class);
         // The days as the PDF shows them, in the format of the document language.
         $formatLocale = Formats::defaultFor($locale);

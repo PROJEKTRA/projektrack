@@ -10,6 +10,7 @@ import {
     checkBrandNames,
     checkCatalogs,
     checkDirections,
+    checkDoubleKeys,
     checkIcons,
     checkRefusedLocales,
     checkUsage,
@@ -290,6 +291,46 @@ describe('directional icons', () => {
             "// i18n-icon-ok: aligns text, not a direction\nimport { AlignLeft } from '@lucide/vue';\n";
 
         expect(checkIcons('c.vue', file, registry)).toEqual([]);
+    });
+});
+
+/* S-1773: rtl.css mirrors the icon already, a second turn points it the wrong way again. */
+describe('icons turned twice', () => {
+    it('fails on a class that turns an icon again, with file and line', () => {
+        const turned = (name: string) =>
+            `import { ChevronLeft } from '@lucide/vue';\n<ChevronLeft class="size-4 ${name}" />\n`;
+        const registry = new Set(['chevron-left']);
+
+        for (const name of ['rtl:rotate-180', 'rtl:-scale-x-100']) {
+            expect(checkIcons('d.vue', turned(name), registry)).toEqual([
+                {
+                    file: 'd.vue',
+                    line: 2,
+                    message: expect.stringContaining(name),
+                },
+            ]);
+        }
+        expect(checkIcons('d.vue', turned('rotate-90'), registry)).toEqual([]);
+    });
+});
+
+describe('identifiers written twice', () => {
+    it('fails on the second one, with file and line', () => {
+        expect(
+            checkDoubleKeys(
+                'lang/en/core.json',
+                '{\n  "a": "One",\n  "b": "Two",\n  "a": "Three"\n}',
+            ),
+        ).toEqual([
+            {
+                file: 'lang/en/core.json',
+                line: 4,
+                message: expect.stringContaining('"a"'),
+            },
+        ]);
+        expect(
+            checkDoubleKeys('a.json', '{\n  "a": "One",\n  "b": "a"\n}'),
+        ).toEqual([]);
     });
 });
 

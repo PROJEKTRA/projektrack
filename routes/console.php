@@ -198,7 +198,7 @@ Artisan::command('projektrack:audit:verify {--tenant= : Verify only this tenant 
 })->purpose('Recompute the audit hash chains and report the first broken entry');
 
 Artisan::command('projektrack:strings:cache', function (StringCatalog $catalog, Locales $locales) {
-    foreach ($catalog->compile($locales->available()) as $locale => $count) {
+    foreach ($catalog->compile($locales->known()) as $locale => $count) {
         $this->line("{$locale}: {$count} strings compiled.");
     }
 })->purpose('Compile the shipped strings of every locale for fast loading');

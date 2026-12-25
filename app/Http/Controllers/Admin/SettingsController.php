@@ -95,10 +95,10 @@ class SettingsController extends Controller
     private function options(SettingDefinition $definition): ?array
     {
         return match ($definition->options) {
-            'languages' => app(TenantLanguages::class)->options(),
+            'languages' => app(TenantLanguages::class)->options(app(TenantLanguages::class)->forOrganization()),
             'formats' => array_map(
                 fn (array $format): array => ['value' => $format['value'], 'label' => __('core:settings.profile.format_option', ['name' => $format['label'], 'example' => $format['example']])],
-                app(Formats::class)->options(App::getLocale()),
+                app(Formats::class)->options(App::getLocale(), Formats::forOrganization()),
             ),
             'timezones' => app(Formats::class)->timezones(),
             default => $definition->enum === null ? null : array_map(

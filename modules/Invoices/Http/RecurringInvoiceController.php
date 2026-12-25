@@ -62,13 +62,16 @@ class RecurringInvoiceController extends Controller
         $names = $companies->names(array_values(array_unique(array_column($open, 'company_id'))));
 
         $today = now($tenant->current()->timezone)->toDateString();
-        $currency = [];
+        $billing = [];
         foreach (array_unique(array_column($open, 'company_id')) as $company) {
-            // The amounts of the plan are in the client's currency; the dialog says which.
-            $currency[$company] = $companies->billing($company, $today)['currency'] ?? null;
+            $billing[$company] = $companies->billing($company, $today);
         }
 
-        return array_values(array_map(fn (array $c): array => [...$c, 'company' => $names[$c['company_id']] ?? '', 'currency' => $currency[$c['company_id']] ?? null], $open));
+        return array_values(array_map(fn (array $c): array => [...$c, 'company' => $names[$c['company_id']] ?? '',
+            // The amounts of the plan are in the client's currency; the dialog says which.
+            'currency' => $billing[$c['company_id']]['currency'] ?? null,
+            // In the language of the client: it is printed on every invoice of the plan.
+            'line' => __('invoices:recurring.contract_line', ['number' => $c['number']], $billing[$c['company_id']]['document_locale'] ?? null)], $open));
     }
 
     public function store(Request $request, RecurringInvoices $recurring): RedirectResponse

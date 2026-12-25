@@ -71,6 +71,10 @@ Protected pages ask for a code of your authenticator app or a recovery code (wit
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
 4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo**, **Icon of the browser tab** and **Primary color**, then **Save**. The icon is a square image of its own, so a wide logo does not spoil it; without one the tab shows the logo.
 
+Français, Español, العربية and فارسی are marked **Preview**: translated by machine and not yet checked. Activate one and people can choose it in their profile. It cannot be the organization language, and documents to customers never use it. Texts you change under **Edit texts** are used at once. Exports for the accountant, the bank file and what rules send use the organization language then. For a version of your own for people, copy the preview as a regional language, for example `fr-FR`; for the organization and its documents such a copy counts as a preview too.
+
+Dates in another calendar or numbers in other digits are the choice of each person: **Settings** > **Profile** > **Regional format**. The organization can choose digits only.
+
 Legal notes of invoices: under the texts of a language search for `legal_notice` and change the sentence. Each tax case has its own sentence, and it needs the right to override legal notices. New invoices use it; issued ones keep their text. Have your accountant confirm every change.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->

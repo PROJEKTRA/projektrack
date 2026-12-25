@@ -12,6 +12,8 @@ use App\Branding\Brand;
 use App\Documents\NumberSequence;
 use App\Files\FileStore;
 use App\I18n\Formats;
+use App\I18n\Locales;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\SharedLink;
@@ -313,6 +315,25 @@ it('exports the costing with formulas that give the totals of the quote', functi
         ->and($minor('K8'))->toBe($version['net_minor'])
         ->and($minor('J8'))->toBe($version['cost_minor'])
         ->and($minor('L8'))->toBe($version['margin_minor']);
+});
+
+it('writes the list of quotes and the costing in a language somebody has read (S-1773, review)', function () {
+    $quote = quoteDraft([quoteLine()]);
+    app(TenantLanguages::class)->setActive('fr', true, $this->admin);
+    $own = app(TenantLanguages::class)->official();
+    $this->admin->update(['locale' => 'fr']);
+    app()->forgetScopedInstances();
+    expect($this->get('/quotes/export?format=csv')->assertOk()->getContent())->toContain(__('quotes:field.valid_until', [], $own))->not->toContain(__('quotes:field.valid_until', [], 'fr'));
+
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/costing")->assertOk()->getContent());
+    try {
+        $head = IOFactory::load($file)->getActiveSheet()->rangeToArray('A1:M1')[0];
+    } finally {
+        @unlink($file);
+    }
+    app()->setLocale($own);
+    expect($head)->toContain(__('quotes:field.quantity'))->not->toContain(__('quotes:field.quantity', [], 'fr'));
 });
 
 it('writes PDF and Word in the language of the customer and never shows a cost', function () {
@@ -804,7 +825,7 @@ it('quotes somebody new with name, address and email only, and finds them again 
     $quote = Quote::query()->sole();
     $company = prospectOf($quote);
 
-    expect($company->kind)->toBe('prospect')->and($quote->title)->toBe('Quote for Nordlicht Studio')
+    expect($company->kind)->toBe('prospect')->and($quote->title)->toBe('Ponuda za Nordlicht Studio')
         ->and($company->currency)->toBe('EUR')->and($company->prospect_activity_on?->toDateString())->toBe('2026-11-05')
         ->and($company->taxProfiles()->sole()->tax_status)->toBe('domestic')
         ->and($company->contacts()->sole()->email_normalized)->toBe('info@nordlicht.example');
@@ -2432,4 +2453,36 @@ it('keeps the prices of a draft and of a sent quote when the rate of the client 
     // Also when the draft is saved again.
     $this->put("/quotes/{$draft->id}", quoteData([quoteLine(['id' => $line['id'], 'unit_price' => '95', 'unit_cost' => '60'])]))->assertSessionHasNoErrors();
     expect(quoteProps($draft)['version']['lines'][0]['unit_price'])->toBe('95.0000')->and(quoteProps($draft)['version']['net_minor'])->toBe(380_000);
+});
+
+it('names a quote in the language of the customer, not of who writes it (S-1773, review)', function () {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput(['document_locale' => 'bs'])])->assertSessionHasNoErrors();
+    $quote = Quote::query()->sole();
+    expect($quote->title)->toBe(__('quotes:new_for', ['name' => 'Nordlicht Studio'], 'bs'))->not->toBe('Quote for Nordlicht Studio');
+
+    // A title made before in the language of the person still changes with the customer.
+    $quote->update(['title' => 'Quote for Nordlicht Studio']);
+    $other = app(Companies::class)->create(['company' => ['name' => 'Another', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+    $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    expect(Quote::query()->orderByDesc('number')->firstOrFail()->title)->toBe('Quote for Another');
+
+    // Also one made by somebody else in a third language.
+    config(['i18n.locales' => ['bs', 'en', 'de']]);
+    app()->forgetInstance(Locales::class);
+    app()->forgetScopedInstances();
+    expect(__('quotes:new_for', ['name' => 'X'], 'de'))->toBe('Angebot für X');
+    $quote->update(['title' => __('quotes:new_for', ['name' => 'Nordlicht Studio'], 'de')]);
+    $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    expect(Quote::query()->orderByDesc('number')->firstOrFail()->title)->toBe('Quote for Another');
+});
+
+it('offers no language for documents that nobody has read, also where the operator offers it to people (S-1773, review)', function () {
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    app()->forgetInstance(Locales::class);
+    app()->forgetScopedInstances();
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput(['document_locale' => 'ar'])])->assertSessionHasErrors('prospect.document_locale');
+    app(TenantLanguages::class)->copy('fr', 'fr-FR', 'Copy', 'ltr', $this->admin);
+    $this->tenant->update(['default_locale' => 'fr-FR']);
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
+    expect(prospectOf(Quote::query()->sole())->document_locale)->toBe('bs');
 });

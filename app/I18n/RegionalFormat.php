@@ -132,7 +132,7 @@ final readonly class RegionalFormat
     private function dateFormatter(string $timezone): IntlDateFormatter
     {
         if ($this->datePattern !== null) {
-            return new IntlDateFormatter($this->locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $timezone, IntlDateFormatter::GREGORIAN, $this->datePattern);
+            return new IntlDateFormatter($this->locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $timezone, $this->calendar(), $this->datePattern);
         }
 
         return $this->pattern('ddMMyyyy', $timezone);
@@ -142,6 +142,12 @@ final readonly class RegionalFormat
     {
         $pattern = IntlDatePatternGenerator::create($this->locale)?->getBestPattern($skeleton);
 
-        return new IntlDateFormatter($this->locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $timezone, IntlDateFormatter::GREGORIAN, $pattern ?: null);
+        return new IntlDateFormatter($this->locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $timezone, $this->calendar(), $pattern ?: null);
+    }
+
+    /** Gregorian, unless the format names a calendar: fa-IR alone would mean the Persian one (S-1772). */
+    private function calendar(): int
+    {
+        return str_contains($this->locale, '-ca-') ? IntlDateFormatter::TRADITIONAL : IntlDateFormatter::GREGORIAN;
     }
 }

@@ -40,6 +40,7 @@ class I18nServiceProvider extends ServiceProvider
                 Lists::strings($config->array('i18n.rtl')),
                 Lists::strings($config->array('i18n.refused')),
                 $config->boolean('i18n.pseudo'),
+                preview: Lists::strings($config->array('i18n.preview')),
             );
         });
 

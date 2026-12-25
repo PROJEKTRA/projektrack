@@ -127,7 +127,7 @@ final class Strings
 
         foreach ($chain as $locale) {
             $message = ($tenant ? ($this->languages->overrides($locale)[$identifier] ?? null) : null)
-                ?? $this->catalog->message($locale, $identifier);
+                ?? $this->languages->shipped($locale, $identifier);
 
             if ($message !== null) {
                 return [$message, $locale];

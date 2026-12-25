@@ -94,7 +94,7 @@ class CompanyApiController extends Controller
     {
         $user = $this->currentUser($request);
         $model = Company::query()->findOrFail($company);
-        $saved = $companies->update($model, $input->validate($request->all(), $user, false, $model->currency), $user);
+        $saved = $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale), $user);
 
         return response()->json($companies->describe($saved));
     }

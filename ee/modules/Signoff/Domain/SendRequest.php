@@ -8,6 +8,7 @@
 namespace Modules\Signoff\Domain;
 
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
@@ -62,13 +63,14 @@ class SendRequest implements ShouldBeEncrypted, ShouldQueue
             $made = app(Signoffs::class)->link($request, User::query()->findOrFail($delivery->sent_by));
             $delivery->update(['shared_link_id' => $made['link']->id]);
             $strings = app(Strings::class);
+            $locale = app(TenantLanguages::class)->official($report['locale']);
             $seller = $reports->page($report['id'])['seller'];
             $args = AppNotice::escapeMarkdown(['number' => $report['label'], 'seller' => $seller]);
             $mail = (new MailMessage)
-                ->subject($strings->get('signoff:mail.subject', ['number' => $report['label']], $report['locale']))
-                ->greeting($strings->get('signoff:mail.greeting', [], $report['locale']))
-                ->line($strings->get('signoff:mail.body', $args, $report['locale']))
-                ->action($strings->get('signoff:mail.open', [], $report['locale']), $made['url'])
+                ->subject($strings->get('signoff:mail.subject', ['number' => $report['label']], $locale))
+                ->greeting($strings->get('signoff:mail.greeting', [], $locale))
+                ->line($strings->get('signoff:mail.body', $args, $locale))
+                ->action($strings->get('signoff:mail.open', [], $locale), $made['url'])
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '');
             Notification::route('mail', $delivery->recipient)->notifyNow(new RequestMail($mail));
             $delivery->update(['status' => 'sent']);

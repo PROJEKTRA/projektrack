@@ -45,6 +45,7 @@ type Uncovered = {
     company_id: string;
     company: string;
     currency: string | null;
+    line: string;
     start_date: string | null;
     end_date: string | null;
 };
@@ -118,9 +119,7 @@ function fromContract(contract: Uncovered): void {
     form.ends_on = contract.end_date ?? '';
     form.lines = [
         {
-            description: t('invoices:recurring.contract_line', {
-                number: contract.number,
-            }),
+            description: contract.line,
             quantity: '1',
             unit: 'flat',
             unit_price: '',

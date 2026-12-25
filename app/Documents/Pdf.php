@@ -11,6 +11,7 @@ use App\I18n\Countries;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
@@ -72,12 +73,14 @@ final class Pdf
 
     /**
      * Whether the language has every text of the document, so no other language slips in.
+     * A preview or a copy of one has none: nobody has read the texts (S-1773).
      *
      * @param  list<string>  $prefixes
      */
     public function speaks(array $prefixes, string $locale): bool
     {
-        return count($this->labels($prefixes, $locale)) === count($this->labels($prefixes, 'en'));
+        return ! app(TenantLanguages::class)->locales()->isDraft($locale)
+            && count($this->labels($prefixes, $locale)) === count($this->labels($prefixes, 'en'));
     }
 
     /**

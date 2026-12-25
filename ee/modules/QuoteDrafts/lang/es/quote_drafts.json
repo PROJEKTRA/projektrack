@@ -1,0 +1,19 @@
+{
+    "ai.draft": "Borradores de presupuestos",
+    "ai.draft_hint": "Rellena el formulario de un presupuesto a partir de una solicitud o de un presupuesto similar. No se guarda ni se envía nada antes de que una persona lo haya revisado.",
+    "ai.draft_prompt": "Usted ayuda a una empresa que presta servicios informáticos y empresariales a redactar un presupuesto. Divida el trabajo en posiciones claras que el cliente entienda, desde la preparación hasta la entrega. Estime las horas de forma realista; si hay un presupuesto similar, aténgase a sus cantidades y a las horas realmente registradas. Lo que la solicitud no pida pero tenga sentido, márquelo como opcional. La introducción dice en dos a cuatro frases qué recibe el cliente; el cierre dice qué está incluido, qué no y qué supuestos se han hecho.",
+    "ask": "Proponer líneas y texto",
+    "busy": "La IA está redactando el borrador, puede tardar un minuto...",
+    "check": "El borrador está en el formulario. Revise cada línea, cantidad y precio; las líneas sin tarifa no tienen precio.",
+    "description": "Pegue la solicitud del cliente, elija un presupuesto similar o ambas cosas. El borrador solo rellena el formulario de abajo.",
+    "failed": "No se pudo crear el borrador. Inténtelo de nuevo.",
+    "module_description": "La IA propone líneas, horas y el texto de un presupuesto a partir de la solicitud de un cliente o de un presupuesto similar. Los precios proceden de sus tarifas, y una persona revisa y envía el presupuesto.",
+    "module_name": "Borradores de presupuestos",
+    "no_past": "Ningún presupuesto similar",
+    "past": "Un presupuesto similar",
+    "request": "Qué solicita el cliente",
+    "scopes.write": "Pedir a la IA borradores de presupuestos",
+    "title": "Borrador con IA",
+    "validation.attributes.past": "presupuesto similar",
+    "validation.attributes.request": "solicitud del cliente"
+}

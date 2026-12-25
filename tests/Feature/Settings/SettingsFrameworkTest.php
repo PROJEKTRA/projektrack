@@ -18,6 +18,7 @@ use App\Settings\SettingsSchema;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\FakeModules;
 
@@ -104,6 +105,18 @@ it('keeps the organization language and time zone on the tenant', function () {
         ->and($tenant->timezone)->toBe('Europe/Sarajevo')
         // Users without an own format now get the organization's.
         ->and(app(Formats::class)->for(User::factory()->create())->locale)->toBe('de-DE');
+});
+
+it('offers the organization other digits, but no other calendar, as it also writes about money (S-1772)', function () {
+    $save = fn (string $format): TestResponse => $this->actingAs(settingsAdmin())->put('/admin/settings/core', [
+        'default_locale' => 'bs', 'format_locale' => $format, 'timezone' => 'UTC',
+        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => '1',
+    ]);
+    $save('fa-IR-u-ca-persian')->assertSessionHasErrors('format_locale');
+    $save('fa-IR-u-nu-latn')->assertSessionHasNoErrors();
+    $this->get('/admin/settings')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('groups.0.fields', fn ($fields) => collect(collect($fields)->firstWhere('name', 'format_locale')['options'])->pluck('value')
+            ->filter(fn (string $value): bool => str_contains($value, '-ca-'))->isEmpty()));
 });
 
 it('keeps settings inside their tenant', function () {

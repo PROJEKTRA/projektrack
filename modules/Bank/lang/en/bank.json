@@ -110,7 +110,6 @@
     "transfer.reference": "Expenses paid back",
     "transfer.count": "{count, plural, one {# expense} other {# expenses}}",
     "transfer.changed": "Account changed in the last 7 days: check it",
-    "transfer.again": "Someone chosen is in an earlier transfer file already. Check the warning and download again.",
     "transfer.filed": "In a transfer file of {day}",
     "transfer.again": "An open expense of a chosen person is already in an earlier transfer file and is not marked as paid. Check at the bank that it was not paid, before you make another file.",
     "statements.file": "Original file",

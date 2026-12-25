@@ -14,6 +14,7 @@ use App\Automation\AutomationSource;
 use App\Automation\Causation;
 use App\Automation\Happened;
 use App\I18n\Formats;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -108,7 +109,8 @@ final class Engine
             return $this->pause($rule, $run, 'owner');
         }
 
-        return $this->withLocale($owner->preferredLocale(), function () use ($rule, $version, $trigger, $owner, $run, $happened, $chain): Run {
+        // What a rule writes can leave the organization: no text nobody has read, no calendar of a person (S-1773).
+        return $this->withLocale(app(TenantLanguages::class)->official($owner->preferredLocale()), function () use ($rule, $version, $trigger, $owner, $run, $happened, $chain): Run {
             if (count($chain) >= self::MAX_CHAIN) {
                 return $this->close($run, 'stopped', [self::entry('', (string) __('automation:run.chain', ['limit' => self::MAX_CHAIN]), false)]);
             }
@@ -163,7 +165,7 @@ final class Engine
         $steps = is_array($state['steps'] ?? null) ? $state['steps'] : [];
         /** @var list<string> $chain */
         $chain = is_array($state['chain'] ?? null) ? $state['chain'] : [];
-        $this->withLocale($owner->preferredLocale(), fn (): Run => $this->go($rule, $run, $steps, $happened, $chain, $owner));
+        $this->withLocale(app(TenantLanguages::class)->official($owner->preferredLocale()), fn (): Run => $this->go($rule, $run, $steps, $happened, $chain, $owner));
     }
 
     /**
@@ -181,7 +183,8 @@ final class Engine
             return ['item' => $this->label($trigger, $happened, $user), 'holds' => false, 'log' => []];
         }
 
-        return ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']];
+        // In the language of a run, so that it shows what the run would write.
+        return $this->withLocale(app(TenantLanguages::class)->official(app()->getLocale()), fn (): array => ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']]);
     }
 
     /** Start a rule by hand, now. */
@@ -325,7 +328,7 @@ final class Engine
     private function values(Rule $rule, array $trigger, Happened $happened, User $owner): array
     {
         return [
-            'rule' => $rule->name, 'person' => $happened->actorId === null ? '' : User::query()->find($happened->actorId)->name ?? '', 'today' => app(Formats::class)->for($owner)->day(CarbonImmutable::now($this->tenant->current()->timezone)->toDateString()),
+            'rule' => $rule->name, 'person' => $happened->actorId === null ? '' : User::query()->find($happened->actorId)->name ?? '', 'today' => app(Formats::class)->for(null)->day(CarbonImmutable::now($this->tenant->current()->timezone)->toDateString()),
             ...$happened->values, ...($trigger['items'] === null || $happened->itemId === null ? [] : $this->automations->source($trigger['items'])?->values($happened->itemId, $owner) ?? []),
         ];
     }

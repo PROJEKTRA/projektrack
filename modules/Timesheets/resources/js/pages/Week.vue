@@ -305,9 +305,7 @@ watch(selected, async (k, was) => {
                     "
                     :aria-label="$t('timesheets:previous')"
                     data-test="week-before"
-                    ><ChevronLeft
-                        class="rtl:rotate-180"
-                        aria-hidden="true" /></Link
+                    ><ChevronLeft aria-hidden="true" /></Link
             ></Button>
             <bdi
                 class="self-center text-center font-medium tabular-nums"
@@ -328,9 +326,7 @@ watch(selected, async (k, was) => {
                     "
                     :aria-label="$t('timesheets:next')"
                     data-test="week-after"
-                    ><ChevronRight
-                        class="rtl:rotate-180"
-                        aria-hidden="true" /></Link
+                    ><ChevronRight aria-hidden="true" /></Link
             ></Button>
             <Button as-child variant="secondary"
                 ><Link :href="TimesheetController.index()">{{

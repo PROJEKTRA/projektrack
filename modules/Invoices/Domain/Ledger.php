@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Domain\Money\Amount;
+use App\I18n\TenantLanguages;
 use App\I18n\UsStates;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -147,12 +148,13 @@ final class Ledger
     {
         $entries = $this->entries($from, $to);
         $companies = $this->customers($entries);
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
         $rows = [];
         foreach ($entries as $e) {
-            $rows[] = [$e['date'], (string) __('invoices:accounting.type.'.$e['type']), $e['number'], $companies[$e['company_id']]['number'], $companies[$e['company_id']]['name'], ...array_map(fn (int $minor): string => Amount::decimal($minor, $e['currency']), [$e['net_minor'], $e['tax_minor'], $e['gross_minor']]), $e['currency'], (string) $e['due_date']];
+            $rows[] = [$e['date'], (string) __('invoices:accounting.type.'.$e['type'], [], $locale), $e['number'], $companies[$e['company_id']]['number'], $companies[$e['company_id']]['name'], ...array_map(fn (int $minor): string => Amount::decimal($minor, $e['currency']), [$e['net_minor'], $e['tax_minor'], $e['gross_minor']]), $e['currency'], (string) $e['due_date']];
         }
 
-        return ['head' => array_map(fn (string $c): string => (string) __("invoices:accounting.column.{$c}"), ['date', 'type', 'number', 'customer_number', 'customer', 'net', 'tax', 'gross', 'currency', 'due_date']), 'rows' => $rows];
+        return ['head' => array_map(fn (string $c): string => (string) __("invoices:accounting.column.{$c}", [], $locale), ['date', 'type', 'number', 'customer_number', 'customer', 'net', 'tax', 'gross', 'currency', 'due_date']), 'rows' => $rows];
     }
 
     /**

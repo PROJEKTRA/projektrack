@@ -206,7 +206,7 @@ final class StringEditor
     {
         foreach ($chain as $candidate) {
             $message = ($candidate === $locale ? null : ($this->languages->overrides($candidate)[$identifier] ?? null))
-                ?? $this->catalog->message($candidate, $identifier);
+                ?? $this->languages->shipped($candidate, $identifier);
 
             if ($message !== null) {
                 return $message;

@@ -78,6 +78,20 @@ for (const locale of ['bs', 'ar'] as TestLocale[]) {
 
         await snapshot(page, `dashboard-${locale}`);
 
+        // An arrow is mirrored once, by rtl.css: no class turns it back (S-1773).
+        for (const path of ['/timesheets', '/absences']) {
+            await page.goto(path);
+            const arrow = page.locator('main .lucide-chevron-left').first();
+            await expect(arrow).toBeVisible();
+            expect(
+                await arrow.evaluate((icon) => {
+                    const style = getComputedStyle(icon);
+
+                    return [style.transform, style.rotate, style.scale];
+                }),
+            ).toEqual([dir === 'rtl' ? MIRRORED : 'none', 'none', 'none']);
+        }
+
         await page.goto('/settings/profile');
         await expect(page.locator('#email')).toHaveAttribute('dir', 'ltr');
         // BL-026: the gap of the settings sits between navigation and content.

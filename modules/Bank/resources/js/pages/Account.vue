@@ -1258,18 +1258,12 @@ function importCsv(): void {
                 >
                     <span
                         ><bdi>{{ formatDay(s.from_on) }}</bdi>
-                        <ArrowRight
-                            class="inline size-3 rtl:rotate-180"
-                            aria-hidden="true"
-                        />
+                        <ArrowRight class="inline size-3" aria-hidden="true" />
                         <bdi>{{ formatDay(s.to_on) }}</bdi></span
                     >
                     <span class="text-muted-foreground tabular-nums">
                         <bdi>{{ s.opening ?? '·' }}</bdi>
-                        <ArrowRight
-                            class="inline size-3 rtl:rotate-180"
-                            aria-hidden="true"
-                        />
+                        <ArrowRight class="inline size-3" aria-hidden="true" />
                         <bdi>{{ s.closing ?? '·' }}</bdi>
                     </span>
                     <a

@@ -7,6 +7,7 @@
 
 namespace App\I18n;
 
+use App\Documents\Pdf;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -39,7 +40,8 @@ final class Formats
     public function for(?User $user): RegionalFormat
     {
         $tenant = $this->tenants->has() ? $this->tenants->current() : null;
-        $language = $this->strings->chain($user->locale ?? $tenant?->default_locale)[0];
+        // Without a person it is written for others: no language nobody has read (S-1773).
+        $language = $this->strings->chain($user === null ? app(TenantLanguages::class)->official() : $user->locale ?? $tenant?->default_locale)[0];
         // The user's choice, else the organization's (Admin > Settings, S-0912),
         // else the usual format of the language.
         $chosen = $user->format_locale ?? ($tenant !== null ? app(Settings::class)->get('core.format_locale') : null);
@@ -49,6 +51,17 @@ final class Formats
         $timezone = self::isTimezone($timezone) ? $timezone : 'UTC';
 
         return new RegionalFormat($locale, $timezone, self::datePattern($locale));
+    }
+
+    /** What a person downloads and passes on: their format, but Gregorian and not of a language nobody has read (S-1773). */
+    public function forDocuments(User $user): RegionalFormat
+    {
+        $format = $this->for($user);
+        $draft = $user->format_locale === null && $user->locale !== null && app(TenantLanguages::class)->locales()->isDraft($user->locale);
+
+        $format = $draft || str_contains($format->locale, '-ca-') ? $this->for(null) : $format;
+
+        return new RegionalFormat(Pdf::documentDigits($format->locale), $format->timezone, $format->datePattern);
     }
 
     /** The usual regional format of a language. */
@@ -66,6 +79,17 @@ final class Formats
         return array_values(array_filter(config()->array('i18n.formats'), is_string(...)));
     }
 
+    /**
+     * What an organization can choose: its format also writes e-mails about money,
+     * so it stays Gregorian (S-1772).
+     *
+     * @return list<string>
+     */
+    public static function forOrganization(): array
+    {
+        return array_values(array_filter(self::offered(), fn (string $locale): bool => ! str_contains($locale, '-ca-')));
+    }
+
     public static function isOffered(string $locale): bool
     {
         return in_array($locale, self::offered(), true);
@@ -80,18 +104,20 @@ final class Formats
      * Regional formats with their own name in the user's language and an
      * example, for the profile: "Deutsch (Deutschland): 01.11.2026, 1.234,50".
      *
+     * @param  list<string>|null  $offered
      * @return list<array{value: string, label: string, example: string}>
      */
-    public function options(string $language): array
+    public function options(string $language, ?array $offered = null): array
     {
         $example = new DateTimeImmutable('2026-11-01 12:00:00', new DateTimeZone('UTC'));
         $options = [];
 
-        foreach (self::offered() as $locale) {
+        foreach ($offered ?? self::offered() as $locale) {
             $format = new RegionalFormat($locale, 'UTC', self::datePattern($locale));
             $options[] = [
                 'value' => $locale,
-                'label' => (string) Locale::getDisplayName($locale, $language),
+                // "Persian (Iran, Calendar=Persian Calendar)" without the names of the keys.
+                'label' => (string) preg_replace('/[^\s(=]+=/u', '', (string) Locale::getDisplayName($locale, $language)),
                 'example' => $format->date($example).', '.$format->number(1234.5, 2),
             ];
         }

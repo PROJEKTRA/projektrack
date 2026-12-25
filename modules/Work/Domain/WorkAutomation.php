@@ -137,7 +137,7 @@ final class WorkAutomation extends AutomationSource
         return [
             'task.key' => $this->reader->key($issue), 'task.title' => $issue->title, 'task.status' => $this->workflows->find($issue->workflow_id)?->status($issue->status)['name'] ?? '',
             'task.priority' => (string) __("work:priority.{$issue->priority}"), 'task.assignee' => $name($issue->assignee_id), 'task.reporter' => $name($issue->reporter_id),
-            'task.project' => $this->projects->projects([$issue->project_id])[$issue->project_id]['name'] ?? '', 'task.due' => $issue->due_date === null ? '' : $this->formats->for($as)->day($issue->due_date->toDateString()),
+            'task.project' => $this->projects->projects([$issue->project_id])[$issue->project_id]['name'] ?? '', 'task.due' => $issue->due_date === null ? '' : $this->formats->for(null)->day($issue->due_date->toDateString()),
         ];
     }
 

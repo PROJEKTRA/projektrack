@@ -17,6 +17,10 @@ return [
         explode(',', (string) env('I18N_LOCALES', 'bs,en,de')),
     ))),
 
+    // Shipped as drafts nobody has read yet (S-1773): a tenant sees them as "Preview" and
+    // switches them on itself. One that is named in `locales` is offered without that.
+    'preview' => ['fr', 'es', 'ar', 'fa'],
+
     // Default for a new installation and the first fallback after the user's
     // and the tenant's language.
     'default' => env('APP_LOCALE', 'bs'),
@@ -33,8 +37,11 @@ return [
     'pseudo' => (bool) env('I18N_PSEUDO', env('APP_ENV', 'production') !== 'production'),
 
     // Regional formats users can choose, separate from the language
-    // (S-0919, ADR-0005 section 3): dates, numbers, currency amounts.
-    'formats' => ['bs-BA', 'hr-HR', 'sr-Latn-BA', 'de-DE', 'de-AT', 'de-CH', 'en-GB', 'en-US', 'fr-FR', 'es-ES', 'ar-SA', 'fa-IR'],
+    // (S-0919, ADR-0005 section 3): dates, numbers, currency amounts. A format can name
+    // its digits (nu) and calendar (ca, S-1772); a calendar is offered to people only.
+    'formats' => ['bs-BA', 'hr-HR', 'sr-Latn-BA', 'de-DE', 'de-AT', 'de-CH', 'en-GB', 'en-US', 'fr-FR', 'es-ES', 'ar-SA', 'fa-IR',
+        'ar-SA-u-nu-latn', 'ar-SA-u-ca-islamic-umalqura', 'ar-SA-u-ca-islamic-umalqura-nu-latn',
+        'fa-IR-u-nu-latn', 'fa-IR-u-ca-persian', 'fa-IR-u-ca-persian-nu-latn'],
 
     // Regional format when the user chose none: the usual one of their language.
     'default_formats' => ['bs' => 'bs-BA', 'hr' => 'hr-HR', 'sr' => 'sr-Latn-BA', 'de' => 'de-DE', 'en' => 'en-GB', 'fr' => 'fr-FR', 'es' => 'es-ES', 'ar' => 'ar-SA', 'fa' => 'fa-IR', 'xx' => 'en-GB', 'xx-rtl' => 'en-GB'],

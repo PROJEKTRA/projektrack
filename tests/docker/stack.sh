@@ -33,6 +33,8 @@ cleanup() {
     status=$?
     if [[ ${status} -ne 0 || ${failures} -ne 0 ]]; then
         compose ps -a || true
+        # Port 443 was taken twice on a rented machine (25.12.2026): say by whom.
+        sudo -n ss -tulpn 2>/dev/null | grep -E ':(80|443) ' || true
         compose logs --no-color --tail=200 || true
         second logs --no-color --tail=100 || true
     fi

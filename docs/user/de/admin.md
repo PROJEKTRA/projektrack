@@ -73,6 +73,10 @@ Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wie
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
 4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo**, **Symbol des Browser-Tabs** und **Primärfarbe** fest, dann **Speichern**. Das Symbol ist ein eigenes quadratisches Bild, damit ein breites Logo es nicht verdirbt; ohne Symbol zeigt der Tab das Logo.
 
+Français, Español, العربية und فارسی tragen den Hinweis **Vorschau**: maschinell übersetzt und noch nicht geprüft. Aktivieren Sie eine, dann kann sie jede Person im Profil wählen. Sie kann nicht die Sprache der Organisation sein, und Dokumente an Kunden nutzen sie nie. Texte, die Sie unter **Texte bearbeiten** ändern, gelten sofort. Exporte für die Buchhaltung, die Bankdatei und was Regeln versenden, nutzen dann die Sprache der Organisation. Für eine eigene Fassung für Personen kopieren Sie die Vorschau als regionale Sprache, zum Beispiel `fr-FR`; für die Organisation und ihre Dokumente gilt auch eine solche Kopie als Vorschau.
+
+Daten in einem anderen Kalender oder Zahlen in anderen Ziffern wählt jede Person selbst: **Einstellungen** > **Profil** > **Regionales Format**. Die Organisation kann nur die Ziffern wählen.
+
 Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_notice` suchen und den Satz ändern. Jeder Steuerfall hat seinen eigenen Satz; dafür ist das Recht zum Ändern rechtlicher Hinweise nötig. Neue Rechnungen verwenden ihn, ausgestellte behalten ihren Text. Lassen Sie jede Änderung von Ihrer Buchhaltung bestätigen.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->

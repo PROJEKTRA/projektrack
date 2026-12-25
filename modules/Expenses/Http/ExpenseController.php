@@ -12,6 +12,7 @@ use App\Authorization\Permissions;
 use App\Domain\Money\Amount;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
@@ -203,7 +204,9 @@ class ExpenseController extends Controller
         // The open ones are listed whatever the month was spent in, so no month is named for them.
         $audit->record('expenses.exported', null, ['format' => $format, 'month' => $payment === 'open' ? null : $month, 'payment' => $payment ?? 'all', 'count' => $found->count()], $user);
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
-        $head = array_map(fn (string $c): string => __("expenses:field.{$c}"), ['id', 'spent_on', 'person', 'project', 'type', 'description', 'quantity', 'unit_rate', 'amount_minor', 'amount_decimal', 'tax_minor', 'tax_decimal', 'currency', 'receipt', 'approved_by', 'approved_at', 'status', 'paid_back_on', 'paid_by', 'reference']);
+        // Money goes to others: no language that nobody has read (S-1773).
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
+        $head = array_map(fn (string $c): string => __("expenses:field.{$c}", [], $locale), ['id', 'spent_on', 'person', 'project', 'type', 'description', 'quantity', 'unit_rate', 'amount_minor', 'amount_decimal', 'tax_minor', 'tax_decimal', 'currency', 'receipt', 'approved_by', 'approved_at', 'status', 'paid_back_on', 'paid_by', 'reference']);
         $found->loadMissing('payment');
         $approvedAt = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_at ?? $e->approved_at]);
         $approvers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_by]);
@@ -213,15 +216,15 @@ class ExpenseController extends Controller
         // The decimals are made from the minor units with the digits of the currency (brick/money), never by dividing.
         $decimal = fn (mixed $minor, mixed $currency): string => is_int($minor) && is_string($currency) ? Amount::decimal($minor, $currency) : '';
 
-        return TextTable::response($payment === 'open' ? 'expenses-open' : "expenses-{$month}", $format, $head, array_map(function (array $r) use ($text, $decimal, $approvedAt, $approvers, $payers, $names, $zone): array {
+        return TextTable::response($payment === 'open' ? 'expenses-open' : "expenses-{$month}", $format, $head, array_map(function (array $r) use ($text, $decimal, $approvedAt, $approvers, $payers, $names, $zone, $locale): array {
             $id = $text($r['id']);
             $approved = $approvedAt->get($id);
 
             return [
-                $text($r['id']), $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type'])), $text($r['description']), $text($r['quantity']), $text($r['unit_rate']),
-                $text($r['amount_minor']), $decimal($r['amount_minor'], $r['currency']), $text($r['tax_minor']), $decimal($r['tax_minor'], $r['currency']), $text($r['currency']), __($r['receipt'] === true ? 'expenses:export.yes' : 'expenses:export.no'),
+                $text($r['id']), $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type']), [], $locale), $text($r['description']), $text($r['quantity']), $text($r['unit_rate']),
+                $text($r['amount_minor']), $decimal($r['amount_minor'], $r['currency']), $text($r['tax_minor']), $decimal($r['tax_minor'], $r['currency']), $text($r['currency']), __($r['receipt'] === true ? 'expenses:export.yes' : 'expenses:export.no', [], $locale),
                 $text($names->get($approvers->get($id) ?? '')), $approved === null ? '' : $approved->clone()->setTimezone($zone)->format('Y-m-d H:i P'),
-                __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid'), $text($r['paid_back_on']), $text($names->get($payers->get($id) ?? '')), $text($r['paid_reference']),
+                __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid', [], $locale), $text($r['paid_back_on']), $text($names->get($payers->get($id) ?? '')), $text($r['paid_reference']),
             ];
         }, self::rows($found, $projects, true)));
     }

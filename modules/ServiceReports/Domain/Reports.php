@@ -13,6 +13,7 @@ use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
@@ -80,7 +81,7 @@ final class Reports
             $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
             // The job an entry was booked in, else the job role its person had on the day (BL-113).
             $jobs = app(BookingRoles::class)->names(array_column($rows, 'job_role_id'));
-            $locale = $company['document_locale'] ?? $this->tenant->current()->default_locale;
+            $locale = app(TenantLanguages::class)->official($company['document_locale'] ?? null);
             $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
             // Entries without a job role or service category form a group of their own.
             $none = fn (string $id): string => $labels[$id] ?? $this->strings->get($id, [], $locale);

@@ -189,3 +189,7 @@ Rules:
 | BL-175 | A rule that sets a start after the due date can be saved; it fails when it runs and says so in its log (low). | QA review 0.20 |
 | BL-176 | Contacts of clients are people with the same rights as employees: their data as one file and their name removed (S-1765 and S-1766 cover users only). | Finance review 0.21 |
 | BL-177 | The overtime balance of somebody who left keeps falling after the last day, because the plan of hours goes on (low, already so before). | Finance review 0.21 |
+| BL-178 | A language an organization made itself (also a checked copy of a preview) cannot be chosen for documents to customers; only the languages of the installation can. Useful once a native speaker has read a preview. | S-1773 |
+| BL-179 | Fields for entering a date follow the calendar of the browser, not the one of the person. | S-1772 |
+| BL-180 | With Arabic or Persian digits some plain counts stay in Western digits (days in calendars, counts on boards and tabs, percent), next to dates and amounts in the digits chosen. | S-1772 |
+| BL-181 | The backlog of a project with 10,000 tasks has little room to the limit of the performance budget: 269 to 277 ms in the middle, 288 and 296 ms at p95 of 300 on two ordinary machines of the CI, 385 ms on a slow one (low). Send fewer fields for each task or read the later sprints on demand. | Performance test 0.22 |

@@ -73,11 +73,11 @@ it('keeps legal texts out of language files without the permission', function ()
     $editor = User::factory()->withTwoFactor()->create();
     app(RoleManager::class)->assign($editor, $role);
     $languages = app(TenantLanguages::class);
-    $languages->copy('en', 'fr', 'Français', 'ltr', $this->admin);
+    $languages->copy('en', 'hr', 'Hrvatski', 'ltr', $this->admin);
     $id = 'invoices:legal_notice.reverse_charge';
-    expect(fn () => $languages->import('fr', [$id => 'Changed'], $editor))->toThrow(LanguageChangeRefused::class);
-    expect($languages->import('fr', [$id => app(StringCatalog::class)->message('en', $id)], $editor))->toBe(1);
-    expect($languages->import('fr', ['core:common.save' => 'Enregistrer'], $editor))->toBe(1);
+    expect(fn () => $languages->import('hr', [$id => 'Changed'], $editor))->toThrow(LanguageChangeRefused::class);
+    expect($languages->import('hr', [$id => app(StringCatalog::class)->message('en', $id)], $editor))->toBe(1);
+    expect($languages->import('hr', ['core:common.save' => 'Spremi'], $editor))->toBe(1);
 });
 
 it('changes roles, but not the own ones', function () {

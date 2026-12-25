@@ -9,6 +9,7 @@ namespace Modules\Bank\Domain;
 
 use App\Audit\AuditLog;
 use App\Domain\Money\Amount;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\User;
 use App\Support\Iban;
@@ -144,7 +145,7 @@ class Transfers
             $name = self::name($p['holder'] ?? $p['name']);
             $amount = Amount::decimal($p['amount_minor'], 'EUR');
             $out .= '<CdtTrfTxInf><PmtId><EndToEndId>'.$id.'-'.($i + 1)."</EndToEndId></PmtId><Amt><InstdAmt Ccy=\"EUR\">{$amount}</InstdAmt></Amt>"
-                ."<Cdtr><Nm>{$name}</Nm></Cdtr><CdtrAcct><Id><IBAN>{$p['iban']}</IBAN></Id></CdtrAcct><RmtInf><Ustrd>".self::name(__('bank:transfer.reference')).'</Ustrd></RmtInf></CdtTrfTxInf>';
+                ."<Cdtr><Nm>{$name}</Nm></Cdtr><CdtrAcct><Id><IBAN>{$p['iban']}</IBAN></Id></CdtrAcct><RmtInf><Ustrd>".self::name(__('bank:transfer.reference', [], app(TenantLanguages::class)->official())).'</Ustrd></RmtInf></CdtTrfTxInf>';
         }
 
         return $out.'</PmtInf></CstmrCdtTrfInitn></Document>'."\n";
@@ -158,7 +159,7 @@ class Transfers
         foreach ($rows as $p) {
             // A name that starts like a formula is not one in a spreadsheet.
             $name = ltrim($p['holder'] ?? $p['name']);
-            fputcsv($handle, [preg_match('/^[=+\-@\t\r]/', $name) === 1 ? "'".$name : $name, $p['iban'], Amount::decimal($p['amount_minor'], $currency), $currency, __('bank:transfer.reference')], ';', '"', '');
+            fputcsv($handle, [preg_match('/^[=+\-@\t\r]/', $name) === 1 ? "'".$name : $name, $p['iban'], Amount::decimal($p['amount_minor'], $currency), $currency, __('bank:transfer.reference', [], app(TenantLanguages::class)->official())], ';', '"', '');
         }
         rewind($handle);
 

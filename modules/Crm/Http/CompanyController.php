@@ -9,6 +9,7 @@ namespace Modules\Crm\Http;
 
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
+use App\I18n\TenantLanguages;
 use App\I18n\UsStates;
 use App\Models\User;
 use App\Settings\Settings;
@@ -79,7 +80,7 @@ class CompanyController extends Controller
     {
         $user = $this->currentUser($request);
         $model = Company::query()->findOrFail($company);
-        $companies->update($model, $input->validate($request->all(), $user, false, $model->currency), $user);
+        $companies->update($model, $input->validate($request->all(), $user, false, $model->currency, $model->document_locale), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('crm:saved')]);
 
         return to_route('crm.companies.show', $company);
@@ -94,8 +95,8 @@ class CompanyController extends Controller
             'kinds' => Company::KINDS,
             'taxStatuses' => CompanyTaxProfile::STATUSES,
             'einvoiceFormats' => Company::EINVOICE_FORMATS,
-            'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->available()),
-            'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => $home->default_locale, 'payment_days' => app(Settings::class)->get('crm.payment_days')],
+            'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->reviewed()),
+            'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => app(TenantLanguages::class)->official(), 'payment_days' => app(Settings::class)->get('crm.payment_days')],
             'can' => [
                 'manage' => $user->can('crm.manage'),
                 'create' => $user->can('crm.manage') && $user->can('crm.tax_profile.manage'),

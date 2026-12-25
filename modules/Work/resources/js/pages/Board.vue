@@ -418,7 +418,7 @@ function save(): void {
                                     ? ChevronRight
                                     : ChevronDown
                             "
-                            class="size-4 rtl:-scale-x-100"
+                            class="size-4"
                             aria-hidden="true"
                         />
                         <bdi>{{ lane.name ?? $t('work:none') }}</bdi>

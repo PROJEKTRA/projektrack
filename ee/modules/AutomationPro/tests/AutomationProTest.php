@@ -8,6 +8,7 @@
 use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Authorization\RoleManager;
+use App\I18n\TenantLanguages;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
@@ -285,6 +286,9 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
 
         public string $says = 'Bug';
 
+        /** @var list<string|null> */
+        public array $locales = [];
+
         public function available(User $user, string $useCase): bool
         {
             return true;
@@ -293,6 +297,7 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
         public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
         {
             $this->asked[] = [$useCase, $data, $rule];
+            $this->locales[] = $locale;
 
             return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', $this->says);
         }
@@ -318,7 +323,9 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     $issue = proIssue('Screen is black');
     proWork();
     expect(IssueLabel::query()->where('issue_id', $issue->id)->pluck('name')->all())->toBe(['bug'])
-        ->and($fake->asked)->toBe([['automation_pro.steps', ['rules' => 'Screen is black'], $sort->id]]);
+        ->and($fake->asked)->toBe([['automation_pro.steps', ['rules' => 'Screen is black'], $sort->id]])
+        // In the language of the run, never left to the language of the person (S-1773).
+        ->and($fake->locales)->toBe([app(TenantLanguages::class)->official($this->admin->preferredLocale())]);
     $fake->says = 'something else';
     proIssue('Other');
     proWork();

@@ -862,7 +862,7 @@ function value(field: string, text: string | null): string {
                                 "
                                 >&ensp;<bdi>{{ value(h.field, h.old) }}</bdi>
                                 <ArrowRight
-                                    class="inline size-3 rtl:rotate-180"
+                                    class="inline size-3"
                                     aria-hidden="true"
                                 />
                                 <bdi>{{ value(h.field, h.new) }}</bdi></template
