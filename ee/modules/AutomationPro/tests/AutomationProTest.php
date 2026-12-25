@@ -352,7 +352,20 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     proWork();
     expect(Issue::query()->where('title', 'Dear customer')->count())->toBe(1)->and(Run::query()->where('automation_rule_id', $pass->id)->where('status', '!=', 'skipped')->sole()->status)->toBe('failed');
     Notification::assertNotSentTo(new AnonymousNotifiable, StepMail::class);
-    foreach ([$write, $pass] as $r) {
+    // Nor later, by a rule on the clock, until a person has written the title.
+    $clock = proRule('automation_pro.tasks', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}}']]], ['on' => ['every' => 'day', 'time' => '12:00', 'weekday' => '', 'monthday' => ''], 'query' => 'title ~ customer']);
+    $this->travelTo('2026-12-01 11:01:00');
+    proWork(true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $clock->id)->sole()->status)->toBe('failed');
+    app(Issues::class)->change(Issue::query()->where('title', 'Dear customer')->sole()->id, ['title' => 'Good day, customer'], null, null, $this->admin);
+    $this->travelTo('2026-12-02 11:01:00');
+    proWork(true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $clock->id)->latest('id')->firstOrFail()->status)->toBe('done');
+    Notification::assertSentOnDemandTimes(StepMail::class, 1);
+    Notification::fake();
+    foreach ([$write, $pass, $clock] as $r) {
         $this->actingAs($this->admin)->put("/automation/{$r->id}/switch", ['enabled' => false]);
     }
 
@@ -463,7 +476,7 @@ it('leaves a lasting trace of what a rule sent and of its kinds of steps (BL-174
     proWork();
     $mail = AuditEntry::query()->where('action', 'automation_pro.mail_sent')->sole();
     expect($mail->contextData())->toEqual(['rule' => $rule->id, 'count' => 3, 'domains' => ['one.example', 'two.example']])->and($mail->actor_id)->toBe($this->admin->id);
-    expect(AuditEntry::query()->where('action', 'automation_pro.webhook_sent')->sole()->contextData())->toEqual(['rule' => $rule->id, 'connection' => 'Tools', 'host' => 'tools.example.com']);
+    expect(AuditEntry::query()->where('action', 'automation_pro.webhook_sent')->sole()->contextData())->toEqual(['rule' => $rule->id, 'connection' => 'Tools', 'host' => 'tools.example.com', 'answered' => true]);
     $steps = ['automation_pro.if', 'automation_pro.mail', 'automation_pro.webhook'];
     expect(AuditEntry::query()->where('action', 'automation.rule_saved')->sole()->contextData()['steps'])->toBe($steps);
     $this->actingAs($this->admin)->delete("/automation/{$rule->id}")->assertSessionHasNoErrors();
@@ -484,7 +497,8 @@ it('takes a call only with its signature where one is asked for, and each only o
     $this->postJson($made['text'], $body, $sign($body, $now - 301, $made['key']))->assertNotFound();
     $this->postJson($made['text'], ['title' => 'Other'], $sign($body, $now, $made['key']))->assertNotFound();
     $this->postJson($made['text'], $body, $sign($body, $now, $made['key']))->assertNoContent();
-    $this->postJson($made['text'], $body, $sign($body, $now, $made['key']))->assertNotFound();
+    // The same call again, by its sender or by somebody who read it: it arrived, and that is all.
+    $this->postJson($made['text'], $body, $sign($body, $now, $made['key']))->assertNoContent();
     proWork();
     expect(Issue::query()->sole()->title)->toBe('Signed');
     $this->actingAs($this->admin)->get('/automation/connections')->assertInertia(fn (AssertableInertia $p) => $p->where('connections.0.signed', true));
@@ -531,4 +545,34 @@ it('sends after an approval what was shown when it was asked for (BL-174, WFL-2)
     proWork();
     // What the rule itself changed after the yes counts as it is now.
     Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Harmless is Done');
+});
+
+it('shows who is asked everything a yes lets go, and refuses a question with too much text (BL-174, review)', function () {
+    Notification::fake();
+    $mail = fn (string $text): array => ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => $text]];
+    $ask = fn (array $then): array => ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => $then, 'else' => []]];
+    $rule = proRule('work.created', [$ask([]), $mail('After: {{task.title}}')]);
+    proIssue('Quiet');
+    proWork();
+    expect(Approval::query()->sole()->detail)->toContain('After: Quiet');
+    $this->actingAs($this->admin)->put("/automation/{$rule->id}/switch", ['enabled' => false]);
+    $long = proRule('work.created', [$ask([$mail(str_repeat('a', 5000)), $mail(str_repeat('b', 5000)), $mail(str_repeat('c', 5000))])]);
+    proIssue('Loud');
+    proWork();
+    expect(Approval::query()->count())->toBe(1)->and(Run::query()->where('automation_rule_id', $long->id)->sole()->status)->toBe('failed');
+});
+
+it('keeps the words of a task apart from those of its sub-tasks after a yes (BL-174, review)', function () {
+    Notification::fake();
+    $say = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}} is {{task.status}}']];
+    proRule('work.commented', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [['do' => 'automation_pro.each', 'settings' => ['relation' => 'work.subtasks', 'steps' => [['do' => 'work.move', 'settings' => ['status' => 'done']]]]], $say], 'else' => []]]]);
+    $parent = proIssue('Parent');
+    $child = proIssue('Child', ['parent_id' => $parent->id]);
+    app(Issues::class)->comment($parent, 'Go', $this->admin);
+    proWork();
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    expect($child->refresh()->status)->toBe('done');
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Parent is To do');
 });

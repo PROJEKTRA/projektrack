@@ -44,6 +44,10 @@ final class AiStep
         if ($way === 'translate' && $language === '') {
             throw ValidationException::withMessages(['language' => __('automation_pro:ai.language_missing')]);
         }
+        // A rule saved before words were refused here: they would stand in the instruction unfilled.
+        if (str_contains($about, '{{')) {
+            throw ValidationException::withMessages(['about' => __('automation:errors.no_words')]);
+        }
         $name = (string) __("automation_pro:ai.way.{$way}");
         if ($trial) {
             // A trial costs nothing and sends nothing.

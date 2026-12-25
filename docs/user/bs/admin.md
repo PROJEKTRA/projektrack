@@ -173,7 +173,7 @@ Uz modul Napredna automatizacija otvorite **Veze**.
 - **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
 - **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima. Uz **Pozivi moraju biti potpisani** jednom dobijate i ključ: svaki poziv tada treba zaglavlje `X-Signature`, napravljeno kao za odlazne pozive, staro najviše 5 minuta, i svako važi jednom.
 
-Bez potpisa pravilo može pokrenuti svako ko ima adresu. Ako adresa procuri, izbrišite vezu i napravite novu.
+Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adresu iz polja `from`? Onda tražite potpis ili postavite listu dozvoljenih domena za dijeljenje: inače pozivalac bira ko dobija e-poštu od vas. Ako adresa procuri, izbrišite vezu i napravite novu.
 
 <!-- help: Ai::Ai -->
 ## AI

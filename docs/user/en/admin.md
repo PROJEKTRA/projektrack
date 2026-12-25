@@ -173,7 +173,7 @@ With the module Advanced automation, open **Connections**.
 - **Outgoing**: enter an https address. Rules can send to it. The secret appears once; the receiver checks with it the header `X-Signature`: `t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`.
 - **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over. With **Calls must be signed** you also get a key once: every call then needs the header `X-Signature`, made as for outgoing calls, at most 5 minutes old, and each counts once.
 
-Without a signature, whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
+Without a signature, whoever has the address can start the rule. Does the rule write to the address in `from`? Then ask for the signature, or set the list of allowed domains for sharing: otherwise the caller chooses who gets a mail from you. If it leaks, delete the connection and make a new one.
 
 <!-- help: Ai::Ai -->
 ## AI

@@ -48,6 +48,9 @@ final class ProSteps extends AutomationSource
 
     private const int MAX_EACH = 10;
 
+    /** Characters an approval shows; what goes out after it has to fit in. */
+    private const int MAX_SHOWN = 15000;
+
     public function __construct(
         private readonly Automations $automations,
         private readonly Clock $clock,
@@ -232,15 +235,19 @@ final class ProSteps extends AutomationSource
         }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
-            return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1']);
+            return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
         }
         $due = $this->clock->after($days > 0 ? $days : 14, 'days');
         $detail = implode("\n\n", array_filter(is_array($settings['sends'] ?? null) ? $settings['sends'] : [], is_string(...)));
         $answer = $happened->values['ai.answer'] ?? '';
         if ($answer !== '') {
-            $detail = __('automation_pro:ai.written')."\n\n".(str_contains($detail, $answer) ? $detail : trim("{$answer}\n\n{$detail}"));
+            $detail = trim(__('automation_pro:ai.written')."\n\n{$answer}\n\n{$detail}");
         }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as, mb_substr($detail, 0, 15000));
+        if (mb_strlen($detail) > self::MAX_SHOWN) {
+            // Nobody says yes to what the page cannot show.
+            throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => self::MAX_SHOWN])]);
+        }
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as, $detail);
 
         return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
     }
@@ -255,7 +262,7 @@ final class ProSteps extends AutomationSource
             $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->last()?->user_id);
         }
 
-        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: ['ai.checked' => $yes ? '1' : '']);
+        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: ['ai.checked' => $yes ? '1' : '', 'approved' => $yes ? '1' : '']);
     }
 
     private function mail(string $to, string $subject, string $text, User $as, bool $trial): Done
@@ -296,8 +303,14 @@ final class ProSteps extends AutomationSource
     {
         $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
         if (! $trial) {
-            $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $happened->projectId, 'text' => $text]);
-            $this->audit->record('automation_pro.webhook_sent', $connection, ['rule' => $this->rule(), 'connection' => $connection->name, 'host' => parse_url((string) $connection->url, PHP_URL_HOST)], $as);
+            $answered = false;
+            try {
+                $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $happened->projectId, 'text' => $text]);
+                $answered = true;
+            } finally {
+                // Also without a good answer the text may have arrived.
+                $this->audit->record('automation_pro.webhook_sent', $connection, ['rule' => $this->rule(), 'connection' => $connection->name, 'host' => parse_url((string) $connection->url, PHP_URL_HOST), 'answered' => $answered], $as);
+            }
         }
 
         return new Done((string) __('automation_pro:did.webhook', ['name' => $connection->name]));

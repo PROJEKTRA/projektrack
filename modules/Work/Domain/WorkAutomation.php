@@ -138,6 +138,8 @@ final class WorkAutomation extends AutomationSource
             'task.key' => $this->reader->key($issue), 'task.title' => $issue->title, 'task.status' => $this->workflows->find($issue->workflow_id)?->status($issue->status)['name'] ?? '',
             'task.priority' => (string) __("work:priority.{$issue->priority}"), 'task.assignee' => $name($issue->assignee_id), 'task.reporter' => $name($issue->reporter_id),
             'task.project' => $this->projects->projects([$issue->project_id])[$issue->project_id]['name'] ?? '', 'task.due' => $issue->due_date === null ? '' : $this->formats->for(null)->day($issue->due_date->toDateString()),
+            // No word for texts: it closes the way out for a title of AI nobody has read.
+            ...($issue->title_unread ? ['ai.unread' => '1'] : []),
         ];
     }
 

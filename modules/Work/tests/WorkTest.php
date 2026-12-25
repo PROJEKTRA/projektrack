@@ -1669,6 +1669,8 @@ it('lets only who manages types take a check by a second person out of a project
     $save = fn (User $by, ?string $workflow) => $this->actingAs($by)->put("/tasks/projects/{$this->project->id}/settings", ['key' => 'CARO', 'types' => [['id' => workType('task'), 'enabled' => true, 'workflow_id' => $workflow]]]);
     $save($this->lead, $free)->assertSessionHasErrors('types.0.workflow_id');
     expect($task->refresh()->workflow_id)->not->toBe($free);
+    // A type without tasks yet has nothing to go around: a project is set up from a template that way.
+    app(IssueTypes::class)->saveFor($this->project->id, workType('bug'), true, $free, $this->lead);
     // What stays as it is does not count, and a check may be added by the lead.
     $save($this->lead, null)->assertSessionHasNoErrors();
     $save($admin, $free)->assertSessionHasNoErrors();

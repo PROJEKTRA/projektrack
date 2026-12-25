@@ -175,7 +175,7 @@ Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 - **Ausgehend**: Geben Sie eine https-Adresse ein. Regeln können dorthin senden. Das Geheimnis erscheint einmal; der Empfänger prüft damit die Kopfzeile `X-Signature`: `t=<Zeit>,v1=<HMAC-SHA256 von "<Zeit>.<Inhalt>">`.
 - **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt. Mit **Aufrufe müssen signiert sein** bekommen Sie einmal auch einen Schlüssel: Jeder Aufruf braucht dann die Kopfzeile `X-Signature`, gebildet wie bei ausgehenden Aufrufen, höchstens 5 Minuten alt, und jede zählt einmal.
 
-Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
+Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die Regel an die Adresse aus `from`? Dann verlangen Sie die Signatur oder legen die Liste der erlaubten Domains für das Teilen fest: Sonst bestimmt der Aufrufer, wer eine E-Mail von Ihnen bekommt. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
 
 <!-- help: Ai::Ai -->
 ## KI

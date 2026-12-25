@@ -158,10 +158,10 @@ Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo 
 4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
 5. Sačuvajte, pa uključite.
 
-Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest. Kad se pravila cijele firme pokrenu više od 10.000 puta u jednom danu, miruju dok ih ne bude manje; ostaju uključena, a administratori dobijaju obavijest. Pokretanje koje čeka nastavlja se s pravima onoga ko je bio vlasnik pravila kad je počelo.
+Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest. Kad se pravila cijele firme pokrenu više od 10.000 puta u jednom danu, miruju dok ih ne bude manje; ostaju uključena, a administratori dobijaju obavijest. Naslov koji je pravilo napisalo riječima AI ne šalje se nikome van firme dok naslov ne promijenite ili ga neko ne odobri. Pokretanje koje čeka nastavlja se s pravima onoga ko je bio vlasnik pravila kad je počelo.
 
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 
 **Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje.
 
-Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica pokazuje tekstove koji idu van nakon potvrde; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila. Bez odgovora na vrijeme važi kao ne.
+Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila. Bez odgovora na vrijeme važi kao ne.

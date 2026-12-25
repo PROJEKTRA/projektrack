@@ -587,7 +587,7 @@ Scenario: Update from an earlier version
 
 ## S-1774 Try Business for 30 days
 
-Status 25.12.2026: built, before the reviews (PRD-LIC-10).
+Status 25.12.2026: built and reviewed (PRD-LIC-10).
 
 Persona: an administrator who runs the Community edition and wonders whether Business is worth it.
 
@@ -615,7 +615,7 @@ Not in this story: a trial of the Enterprise edition, or a longer one.
 
 ## S-1775 Licenses are sold, renewed and bought online
 
-Status 25.12.2026: built, before the reviews (PRD-LIC-08, PRD-LIC-09, PRD-LIC-11). Selling online needs an account with a payment provider, final prices and terms, which only the owner can bring.
+Status 25.12.2026: built and reviewed (PRD-LIC-08, PRD-LIC-09, PRD-LIC-11). Selling online needs an account with a payment provider, final prices and terms, which only the owner can bring.
 
 Persona: the licensor, and a customer who needs two more users today.
 
@@ -729,7 +729,7 @@ Not in this story: mail in the name of the own domain (SPF, DKIM), an own addres
 
 ## S-1778 The Community edition as a repository of its own
 
-Status 25.12.2026: planned (C-02).
+Status 25.12.2026: built (C-02): `deploy/release/community-source.sh`. The public repository, the text of the agreement for contributors and publishing are the owner's.
 
 Persona: a developer who wants to read, run and improve the Community edition.
 

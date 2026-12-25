@@ -75,9 +75,6 @@ final class Engine
     public function happened(Happened $happened): void
     {
         $chain = $this->causation->rules();
-        if ($this->causation->unread()) {
-            $happened = self::with($happened, ['ai.unread' => '1']);
-        }
         $projects = self::touched($happened);
         $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
             ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', $projects))->orderBy('id')->get();
@@ -120,7 +117,7 @@ final class Engine
             if (count($chain) >= self::MAX_CHAIN) {
                 return $this->close($run, 'stopped', [self::entry('', (string) __('automation:run.chain', ['limit' => self::MAX_CHAIN]), false)]);
             }
-            if (Run::query()->where('status', '!=', 'skipped')->where('automation_rule_id', $rule->id)->where('created_at', '>=', now()->subHour())->count() >= self::RULE_PER_HOUR) {
+            if (Run::query()->whereNotIn('status', ['skipped', 'stopped'])->where('automation_rule_id', $rule->id)->where('created_at', '>=', now()->subHour())->count() >= self::RULE_PER_HOUR) {
                 return $this->pause($rule, $run, 'limit');
             }
             if (Run::query()->whereNotIn('status', ['skipped', 'stopped'])->where('created_at', '>=', now()->subDay())->count() >= self::TENANT_PER_DAY) {
@@ -311,32 +308,41 @@ final class Engine
                 $outward = in_array($step['do'], $source->outward(), true);
                 $words = array_merge(...array_values(array_map(fn (mixed $s): array => is_string($s) ? Definition::used($s) : [], $step['settings'])));
                 $written = ($values['ai.checked'] ?? '') !== '1' && in_array('ai.answer', $words, true);
-                // Words of an item can be those of AI too, where a rule wrote them there and nobody has read them.
-                $unread = ($values['ai.checked'] ?? '') !== '1' && (($values['ai.unread'] ?? '') === '1' || (isset($step['item']) && ($values['ai.used'] ?? '') === '1'));
-                if ($outward && ($written || ($unread && array_diff($words, Definition::WORDS) !== []))) {
+                // What a person was shown about this item with the question, and said yes to.
+                $asked = self::asked($values, $step['item'] ?? '');
+                $approved = ($values['approved'] ?? '') === '1' && $asked !== [];
+                // The title of an item can be one of AI too, where a rule wrote it and nobody has read it.
+                $unread = ! $approved && ($values['ai.unread'] ?? '') === '1' && array_diff($words, Definition::WORDS) !== [];
+                if ($outward && ($written || $unread)) {
                     throw ValidationException::withMessages(['do' => __('automation:errors.unchecked')]);
                 }
-                if ($outward && ($values['ai.checked'] ?? '') === '1') {
-                    $values = [...$values, ...self::asked($values, $step['item'] ?? '')];
+                if ($outward && $approved) {
+                    $values = [...$values, ...$asked];
                 }
                 $settings = self::filled($step['settings'], $values);
                 $asks = in_array($step['do'], $source->asks(), true);
                 if ($asks) {
-                    $settings['sends'] = $this->sends(is_array($settings['then'] ?? null) ? $settings['then'] : [], $values, $at, $owner);
+                    $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === ($step['item'] ?? ''), ...$s], $steps)], $values, $at, $owner);
                 }
-                $spread = $written && ($values['ai.free'] ?? '') === '1';
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread || $unread);
-                $leaves = [...($spread ? ['ai.used' => '1'] : []), ...$done->values];
-                if ($asks && $done->wake !== null) {
+                // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
+                $title = is_string($step['settings']['title'] ?? null) ? Definition::used($step['settings']['title']) : null;
+                $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || (! $approved && ($values['ai.unread'] ?? '') === '1' && $title !== []);
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread);
+                $leaves = $done->values;
+                $keep = 'asked:'.($step['item'] ?? '').':';
+                if ($asks) {
                     // What is sent after a yes is what was shown with the question.
-                    foreach (array_diff_key($values, array_filter($values, fn (string $w): bool => preg_match('/^(ai|asked)\./', $w) === 1, ARRAY_FILTER_USE_KEY)) as $word => $value) {
-                        $leaves["asked.{$word}"] = $value;
+                    foreach ($values as $word => $value) {
+                        if (preg_match('/^(ai\.|asked:|approved\z)/', $word) !== 1) {
+                            $leaves[$keep.$word] = $value;
+                        }
                     }
-                    $leaves['asked.of'] = $step['item'] ?? '';
-                } elseif (! $outward && $steps !== [] && isset($values['asked.of'])) {
+                } elseif (! $outward && $steps !== [] && $asked !== []) {
                     // What the rule itself has changed since then counts as it is now.
-                    foreach (array_diff_assoc($this->values($rule, $trigger, $at, $owner), $values) as $word => $value) {
-                        $leaves["asked.{$word}"] = $value;
+                    foreach ([...array_diff_assoc($this->values($rule, $trigger, $at, $owner), $values), ...$done->values] as $word => $value) {
+                        if (isset($asked[$word])) {
+                            $leaves[$keep.$word] = $value;
+                        }
                     }
                 }
             } catch (Throwable $e) {
@@ -372,7 +378,7 @@ final class Engine
     }
 
     /**
-     * What steps would send, for who is asked about it.
+     * What steps would send, for who is asked about it. "for" says no for steps about another item than the one asked about.
      *
      * @param  array<mixed>  $steps
      * @param  array<string, string>|null  $values  null inside a part for other items: their words are not known yet
@@ -386,8 +392,9 @@ final class Engine
             /** @var array<string, mixed> $settings */
             $settings = is_array($step) && is_array($step['settings'] ?? null) ? $step['settings'] : [];
             $source = $this->automations->source(explode('.', $do)[0]);
+            $known = is_array($step) && ($step['for'] ?? true) === false ? null : $values;
             if ($source !== null && in_array($do, $source->outward(), true)) {
-                $settings = $values === null ? $settings : self::filled($settings, $values);
+                $settings = $known === null ? $settings : self::filled($settings, $values);
                 try {
                     $what = $source->act($do, $settings, $at, $owner, true)->what;
                 } catch (Throwable) {
@@ -399,7 +406,7 @@ final class Engine
                 continue;
             }
             foreach (['then', 'else', 'steps'] as $part) {
-                array_push($texts, ...$this->sends(is_array($settings[$part] ?? null) ? $settings[$part] : [], $part === 'steps' ? null : $values, $at, $owner));
+                array_push($texts, ...$this->sends(is_array($settings[$part] ?? null) ? $settings[$part] : [], $part === 'steps' ? null : $known, $at, $owner));
             }
         }
 
@@ -413,11 +420,9 @@ final class Engine
     private static function asked(array $values, string $item): array
     {
         $words = [];
-        if (($values['asked.of'] ?? null) === $item) {
-            foreach ($values as $word => $value) {
-                if (str_starts_with($word, 'asked.')) {
-                    $words[substr($word, 6)] = $value;
-                }
+        foreach ($values as $word => $value) {
+            if (str_starts_with($word, "asked:{$item}:")) {
+                $words[substr($word, strlen("asked:{$item}:"))] = $value;
             }
         }
 

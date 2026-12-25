@@ -86,3 +86,12 @@ Language of the books (S-1773, review of 25.12.2026). For the accountant:
 
 - The cash book and the export for the accountant are written in the language of the person who downloads them, if somebody has read that language: today bs, en or de. The same sealed month can so exist in three languages. Must a company in the Federation of Bosnia and Herzegovina always write them in an official language (law on accounting and audit, article 39, wording to be confirmed)?
 - Is Bosnian or English good enough for a German seller (AO, section 146 (3): a living language, translations on demand; HGB, section 239 (1))?
+
+Licenses sold, extended and bought online (S-1775, finance review 25.12.2026). Until the accountant answers, every one of these invoices is a draft that a person issues.
+
+- Bosnia and Herzegovina: on which day does the tax arise when a next term is billed before it begins (articles 17 and 19 of the VAT Act)? Example: a term of one year for 2,882.50 BAM plus 490.03 BAM tax, drafted 45 days before it begins. Extends question 11.
+- Which date of supply does the first order of a license carry, one day or the period of the license? The same for users added in the middle of a term, and for customers in Germany.
+- E-invoice: is the day of delivery (BT-72) right for a next term, or only the period (BG-14)?
+- Is a renewal that is paid before its term begins an advance invoice (question 6)?
+- Sales through a merchant of record: does PROJEKTRA invoice the merchant the price before or after the fee, and which document is the basis?
+- A refund after the tax period of the invoice is closed: cancellation or credit note, and in which period?

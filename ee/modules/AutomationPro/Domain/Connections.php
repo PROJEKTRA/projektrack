@@ -104,6 +104,10 @@ final class Connections
             return false;
         }
         abort_unless(RateLimiter::attempt("automation-hook:{$connection->id}", self::CALLS_PER_MINUTE, fn (): bool => true) === true, 429);
+        // The same signed call counts once, after the limit: one that was turned away may come again.
+        if ($connection->secret !== null && ! Cache::add("automation-hook:{$connection->id}:".hash('sha256', $signature), true, 2 * self::SIGNED_FOR + 60)) {
+            return true;
+        }
         $values = [];
         foreach (self::FIELDS as $field => $limit) {
             $value = $data[$field] ?? '';
@@ -116,12 +120,11 @@ final class Connections
         return true;
     }
 
-    /** The same signature as for what we send; each is good once. */
+    /** The same signature as for what we send. */
     private function signed(Connection $connection, string $body, string $signature): bool
     {
         return preg_match('/^t=(\d{1,12}),v1=([a-f0-9]{64})\z/', $signature, $m) === 1
             && abs(now()->getTimestamp() - (int) $m[1]) <= self::SIGNED_FOR
-            && hash_equals(hash_hmac('sha256', "{$m[1]}.{$body}", (string) $connection->secret), $m[2])
-            && Cache::add("automation-hook:{$connection->id}:{$m[2]}", true, 2 * self::SIGNED_FOR + 60);
+            && hash_equals(hash_hmac('sha256', "{$m[1]}.{$body}", (string) $connection->secret), $m[2]);
     }
 }

@@ -415,6 +415,11 @@ it('stops only the run at the limit of the company, leaves the rules on and tell
         ->and(Run::query()->where('automation_rule_id', $rule->id)->pluck('status')->all())->toBe(['stopped', 'stopped']);
     Notification::assertSentToTimes($this->admin, RuleNotice::class, 1);
     Notification::assertNotSentTo($this->member, RuleNotice::class);
+    // Runs that did not start do not count for the rule either, or a bulk change would pause them all.
+    DB::table('automation_runs')->insert(array_map(fn (): array => ['id' => strtolower((string) Str::ulid()), ...$row, 'automation_rule_id' => $rule->id, 'status' => 'stopped', 'created_at' => now()], range(1, 500)));
+    autoIssue('Bulk');
+    autoWork();
+    expect($rule->refresh()->paused)->toBeNull();
     // The next day it goes on by itself.
     $this->travel(22)->hours();
     autoIssue('Three');

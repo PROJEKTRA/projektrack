@@ -136,8 +136,9 @@ final class IssueTypes
             $type = IssueType::query()->findOrFail($typeId);
             $workflowId = $workflowId === $type->workflow_id ? null : $workflowId;
             $now = $this->workflowOf($type, $projectId);
-            // Who leads a project is not the one to take the check by a second person out of it.
-            if ($now->id !== ($workflowId ?? $type->workflow_id) && array_any($now->transitions, fn (array $t): bool => $t['other']) && ! $actor->can('work.issue_types.manage')) {
+            // Who leads a project is not the one to take the check by a second person away from its tasks.
+            if ($now->id !== ($workflowId ?? $type->workflow_id) && array_any($now->transitions, fn (array $t): bool => $t['other']) && ! $actor->can('work.issue_types.manage')
+                && Issue::query()->withTrashed()->where('project_id', $projectId)->where('issue_type_id', $typeId)->exists()) {
                 throw ValidationException::withMessages(['workflow_id' => __('work:errors.workflow_checked')]);
             }
             if ($enabled && $workflowId === null) {

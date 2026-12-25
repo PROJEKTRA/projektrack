@@ -42,7 +42,7 @@ final class Causation
         return $this->starter;
     }
 
-    /** Whether the step writes words of AI that no person has read, or follows from such a step (AUT-3). */
+    /** Whether the step writes a title of AI that no person has read (AUT-3). */
     public function unread(): bool
     {
         return $this->unread;
