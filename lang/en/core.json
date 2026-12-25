@@ -1576,5 +1576,7 @@
     "basics.country_fixed": "Fixed: documents were already written with the taxes of this country.",
     "basics.currency_fixed": "Fixed: there are already amounts in the program. In another currency they would be wrong.",
     "basics.counts_from": "{field} counts from",
-    "basics.counts_from_help": "The first day of the new answer. Services before it keep the old one."
+    "basics.counts_from_help": "The first day of the new answer. Services before it keep the old one.",
+    "users.remove_choice": "Remove",
+    "basics.confirm": "I have read this and want to save the day"
 }

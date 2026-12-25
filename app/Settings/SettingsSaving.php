@@ -18,6 +18,7 @@ final readonly class SettingsSaving
     /**
      * @param  array<string, mixed>  $values  validated and cast, by setting name
      * @param  string|null  $from  the first day (Y-m-d) the values count from, where the person was asked for one
+     * @param  bool  $confirmed  the person was told what does not fit the new values and wants them
      */
-    public function __construct(public string $component, public array $values, public User $actor, public ?string $from = null) {}
+    public function __construct(public string $component, public array $values, public User $actor, public ?string $from = null, public bool $confirmed = false) {}
 }

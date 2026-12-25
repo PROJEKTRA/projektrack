@@ -758,6 +758,10 @@ final class Invoices
         if ($invoice->service_to->toDateString() > now($this->tenant->current()->timezone)->toDateString()) {
             if ($invoice->billed_in_advance) {
                 $warnings[] = 'billed_in_advance';
+                // Tax of a status that does not count yet is not shown before its day (S-1787).
+                if ($invoice->isDraft() && $this->vat->on() !== $this->vat->on($date)) {
+                    $problems[] = 'vat_status_early';
+                }
             } else {
                 $problems[] = 'future_service';
             }
@@ -857,7 +861,7 @@ final class Invoices
             $warnings[] = 'tax_country_differs';
         }
         $seller = $this->seller->data($invoice->service_to->toDateString());
-        if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered') {
+        if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered' && $this->vat->on() === 'not_registered') {
             [$turnover, $complete] = $this->turnoverInBam();
             // This draft on top of it, at the rate of today.
             $rate = $this->rateToBam($invoice->currency, now($this->tenant->current()->timezone)->toDateString());

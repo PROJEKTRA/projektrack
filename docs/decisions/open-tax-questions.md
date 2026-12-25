@@ -95,3 +95,15 @@ Licenses sold, extended and bought online (S-1775, finance review 25.12.2026). U
 - Is a renewal that is paid before its term begins an advance invoice (question 6)?
 - Sales through a merchant of record: does PROJEKTRA invoice the merchant the price before or after the fee, and which document is the basis?
 - A refund after the tax period of the invoice is closed: cancellation or credit note, and in which period?
+
+Change of the VAT status of the company (S-1787, 25.12.2026). Built: the status counts from a day, the last day of the service decides, a period with the change in it is not issued as one invoice, and an invoice in advance waits until the new status counts. For the accountant (Bosnia and Herzegovina) and a German adviser:
+
+- Bosnia and Herzegovina: which day decides the tax when the invoice or the payment comes before the registration and the service after it, and the other way round (articles 17 and 19 of the VAT Act)?
+- Bosnia and Herzegovina: is a period with the first day of the registration in it split, or taxed as a whole by its last day? Is the first day always the one in the decision of the tax authority?
+- Germany: when are hours or a maintenance contract agreed parts, so that two invoices are right?
+- Germany: the sale that crosses the yearly limit of a small business is taxed itself. Is a status by day enough when there are several sales on that day?
+- Germany: payments received in advance as a small business for a service after the change. How is the first invoice corrected or completed?
+- Input tax on services received before the change with an invoice after it, and its later correction: is a hint enough? Today the day of the service decides.
+- Bosnia and Herzegovina: may or must the VAT number stand on an invoice for a service before the registration? Today it is printed when filled in.
+- Is the price agreed with a private customer in a quote the total price after the change? Today the draft warns, and the invoice shows the tax of the day of the service. Also for a lawyer.
+- Issued invoices of the time after a first day in the past: cancel and issue again, or a correction document, and in which tax period? Today they are named, and a person corrects them.

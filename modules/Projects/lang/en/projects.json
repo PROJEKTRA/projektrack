@@ -452,5 +452,10 @@
     "rights.reports_send": "Send status reports",
     "rights.reports_send_help": "Send an approved status report by e-mail to contacts of the customer.",
     "rights.budget_view": "View project budgets",
-    "rights.budget_view_help": "See the budget of projects in money and hours, and the own fields restricted to it. Changing the budget also needs \"Change projects\"."
+    "rights.budget_view_help": "See the budget of projects in money and hours, and the own fields restricted to it. Changing the budget also needs \"Change projects\".",
+    "invitation.label": "Project",
+    "invitation.role": "Role in the project",
+    "invitation.add": "Add a project",
+    "invitation.mail": "Your projects: {projects}",
+    "errors.invitation_project": "You cannot invite anybody to one of these projects."
 }

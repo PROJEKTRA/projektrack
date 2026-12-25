@@ -19,6 +19,7 @@ use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\CompanyBasics;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -711,8 +712,33 @@ it('decides by the country of the supplier and the own tax status what an invoic
     $this->tenant->update(['country_code' => 'BA']);
     app()->forgetScopedInstances();
     expect($cost(['supplier' => 'Subunternehmer Test GmbH']))->toBe(11_900)->and($cost(['supplier' => 'Subunternehmer Test GmbH', 'country' => 'BA']))->toBe(10_000);
-    inSettings('small_business');
+    $this->tenant->update(['country_code' => 'DE']);
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant);
+    app(CompanyBasics::class)->change(['vat_status' => 'small_business', 'vat_status_from' => '2026-01-01'], inUser('admin'));
+    app()->forgetScopedInstances();
     expect($cost([]))->toBe(11_900);
+});
+
+it('takes the tax of a supplier by the day of the service, and follows another VAT status of the company (S-1787)', function () {
+    inSettings('small_business');
+    $basics = app(CompanyBasics::class);
+    // Service of October, invoice of November; registered from November on.
+    $october = inTake(inXml());
+    $november = inTake(inXml(changes: ['number' => 'RE-2026-78', 'service_from' => '2026-11-01', 'service_to' => '2026-11-02']));
+    expect([$october->cost_minor, $november->cost_minor])->toBe([142_800, 142_800]);
+    $this->put("/incoming-invoices/{$november->id}/allocations", ['allocations' => [['work_package_id' => $this->package->id, 'cost_category' => 'subcontractor', 'amount_minor' => 142_800]]])->assertSessionHasNoErrors();
+    expect($november->refresh()->status)->toBe('assigned');
+
+    $answer = ['vat_status' => 'registered', 'vat_status_from' => '2026-11-01'];
+    expect(fn () => $basics->change($answer, inUser('admin')))->toThrow(ValidationException::class, 'RE-2026-78');
+    app()->forgetScopedInstances();
+    $basics->change([...$answer, 'vat_status_confirmed' => true], inUser('admin'));
+    app()->forgetScopedInstances();
+
+    expect([$october->refresh()->cost_minor, $november->refresh()->cost_minor])->toBe([142_800, 120_000])
+        ->and(inTake(inXml(changes: ['number' => 'RE-2026-79']))->cost_minor)->toBe(142_800)
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.cost_changed')->count())->toBe(1);
 });
 
 it('refuses the entry by hand to who may only view, on the screen and by the API (S-1748)', function () {

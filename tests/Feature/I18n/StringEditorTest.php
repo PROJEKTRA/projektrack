@@ -134,7 +134,7 @@ describe('overriding a string', function () {
         $root = sys_get_temp_dir().'/ptk-legal-'.bin2hex(random_bytes(6));
         foreach (['en' => 'Reverse charge', 'bs' => 'Prijenos porezne obaveze'] as $locale => $text) {
             mkdir("{$root}/{$locale}", recursive: true);
-            file_put_contents("{$root}/{$locale}/core.json", (string) json_encode(['invoice.legal_notice_reverse_charge' => $text, 'common.save' => 'Save']));
+            file_put_contents("{$root}/{$locale}/core.json", (string) json_encode(['invoice.legal_notice.reverse_charge' => $text, 'common.save' => 'Save']));
         }
         app()->instance(StringCatalog::class, new StringCatalog($root, app(ModuleRegistry::class), "{$root}/cache", new NullLogger));
         app()->forgetScopedInstances();
@@ -143,8 +143,8 @@ describe('overriding a string', function () {
         $result = $editor->search('bs', 'reverse');
 
         // Module strings may also say "reverse": the legal notice is picked by its identifier.
-        expect(collect($result['rows'])->firstWhere('identifier', 'core:invoice.legal_notice_reverse_charge')['protected'])->toBeTrue()
-            ->and(fn () => $editor->save('bs', 'core:invoice.legal_notice_reverse_charge', 'Obrnuta obaveza', stringAdmin()))
+        expect(collect($result['rows'])->firstWhere('identifier', 'core:invoice.legal_notice.reverse_charge')['protected'])->toBeTrue()
+            ->and(fn () => $editor->save('bs', 'core:invoice.legal_notice.reverse_charge', 'Obrnuta obaveza', stringAdmin()))
             ->toThrow(LanguageChangeRefused::class);
     });
 });

@@ -2932,6 +2932,9 @@ Built in 0.13 (S-0998), smaller than the target model below. All days are counte
 | absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
 | absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
 | absence_regions | Public holidays of a person when they differ from the company. |
+| absence_usual_weeks | The minutes of each weekday that count from a day on for everybody without a working time of their own (S-1788), unique `(tenant_id, valid_from)`. |
+| absence_region_changes | Until which day other public holidays counted, for the company (without `user_id`) or one person (S-1788). |
+| vat_status_changes | The VAT status of the company until the day before `valid_from` (S-1787); the setting holds the newest one. Kept at a data reset. |
 | absence_company_days | Further days off of the whole company. |
 
 Public holidays of Baden-Württemberg and the Federation of Bosnia and Herzegovina are computed in `Holidays`, not stored. Types, policies and the ledger as tables follow when a customer needs rules of its own (backlog BL-078).

@@ -299,5 +299,6 @@
     "rights.send": "Angebote senden",
     "rights.send_help": "Ein Angebot per E-Mail oder Link an den Kunden senden, den Link beenden und die Antwort eintragen. Braucht auch „Angebote ansehen“.",
     "rights.convert": "Angebote in Aufträge umwandeln",
-    "rights.convert_help": "Aus einem angenommenen Angebot eine Auftragsbestätigung oder einen Lieferschein erstellen. Braucht auch „Angebote ansehen“, für ein Projekt „Projekte anlegen“ und für eine Rechnung „Rechnungsentwürfe erstellen“."
+    "rights.convert_help": "Aus einem angenommenen Angebot eine Auftragsbestätigung oder einen Lieferschein erstellen. Braucht auch „Angebote ansehen“, für ein Projekt „Projekte anlegen“ und für eine Rechnung „Rechnungsentwürfe erstellen“.",
+    "tax_changes": "Ab einem späteren Tag zählt ein anderer Umsatzsteuerstatus des Unternehmens. Eine Leistung danach bekommt eine andere Steuer, als dieses Angebot zeigt. Klären Sie mit einem Privatkunden, welcher Gesamtpreis gilt."
 }

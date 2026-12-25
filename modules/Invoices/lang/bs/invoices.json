@@ -761,5 +761,9 @@
     "errors.vat_status_order": "Dan je prije posljednje promjene PDV statusa. Izaberite taj dan ili kasniji.",
     "errors.vat_status_country": "Ovaj PDV status ne postoji u državi firme.",
     "errors.country_classes": "Ta država ne poznaje poresku klasu ovih stavki. Prvo ih promijenite: {names}",
-    "problem.vat_status_split": "PDV status firme se mijenja unutar perioda usluge. Napišite jedan račun do tog dana i jedan od njega."
+    "problem.vat_status_split": "PDV status firme mijenja se unutar perioda usluge. Sati ili dogovoreni dijelovi: napišite jednu fakturu do tog dana i jednu od tog dana. Jedan završen posao: kao period unesite dan završetka.",
+    "errors.vat_status_same": "Ovaj PDV status već važi od drugog dana. Da ispravite dan, prvo odaberite raniji status sa spremljenim danom, a zatim novi s tačnim danom.",
+    "errors.vat_status_confirm": "Ovi dokumenti pripadaju vremenu od tog dana, a napravljeni su s drugim PDV statusom: {documents}. Ostaju kakvi jesu. Ispravite ih nakon toga ili prvo pitajte računovođu.",
+    "errors.vat_status_draft": "nacrt s troškovima za {company}",
+    "problem.vat_status_early": "Na zadnji dan ovog perioda usluge važi drugi PDV status firme, ali danas još ne. Izdajte fakturu od tog dana ili pitajte računovođu."
 }

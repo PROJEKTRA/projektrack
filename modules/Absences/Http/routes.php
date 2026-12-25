@@ -12,6 +12,8 @@ use Modules\Absences\Http\AbsenceApiController;
 use Modules\Absences\Http\AbsenceController;
 use Modules\Absences\Http\AllowanceController;
 use Modules\Absences\Http\OvertimeController;
+use Modules\Absences\Http\UsualTimesApiController;
+use Modules\Absences\Http\UsualTimesController;
 use Modules\Absences\Http\WorkingTimeApiController;
 use Modules\Absences\Http\WorkingTimeController;
 
@@ -30,6 +32,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
         Route::get('/', 'index')->middleware('permission:absences.request')->name('index');
         Route::put('{person}', 'update')->whereUlid('person')->middleware('permission:absences.manage')->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware('permission:absences.manage')->name('adjust');
+    });
+    // What counts for everybody: a step of the setup (S-1788).
+    Route::middleware('permission:core.settings.manage')->controller(UsualTimesController::class)->prefix('usual')->name('usual.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::put('region', 'region')->name('region');
+        Route::put('week', 'week')->name('week');
+        Route::delete('weeks/{week}', 'destroy')->whereUlid('week')->name('weeks.destroy');
     });
     // Overtime of the law, for payroll (PRD-US-06).
     Route::middleware('permission:absences.manage')->controller(OvertimeController::class)->prefix('overtime')->name('overtime.')->group(function () {
@@ -72,6 +81,16 @@ Route::prefix('api/v1/absences/working-time')->name('api.v1.absences.working_tim
         Route::get('/', 'index')->middleware(['scope:absences:read', 'permission:absences.request'])->name('index');
         Route::put('{person}', 'update')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('adjust');
+    });
+
+Route::prefix('api/v1/absences/usual')->name('api.v1.absences.usual.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:absences', 'permission:core.settings.manage'])
+    ->controller(UsualTimesApiController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware('scope:absences:read')->name('index');
+        Route::put('region', 'region')->middleware('scope:absences:write')->name('region');
+        Route::put('week', 'week')->middleware('scope:absences:write')->name('week');
+        Route::delete('weeks/{week}', 'destroy')->whereUlid('week')->middleware('scope:absences:write')->name('weeks.destroy');
     });
 
 Route::prefix('api/v1/absences/overtime')->name('api.v1.absences.overtime.')

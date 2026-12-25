@@ -62,9 +62,9 @@ function vatDraft(Company $company, string $from, string $to): Invoice
 }
 
 /** Another status from a day on, as the page of the basics saves it. */
-function vatChange(string $status, ?string $from): void
+function vatChange(string $status, ?string $from, bool $confirmed = false): void
 {
-    app(CompanyBasics::class)->change(['vat_status' => $status, ...($from === null ? [] : ['vat_status_from' => $from])], test()->admin);
+    app(CompanyBasics::class)->change(['vat_status' => $status, 'vat_status_confirmed' => $confirmed, ...($from === null ? [] : ['vat_status_from' => $from])], test()->admin);
     app()->forgetScopedInstances();
 }
 
@@ -73,7 +73,7 @@ function vatOf(Invoice $draft): array
 {
     $preview = app(Invoices::class)->preview($draft->refresh());
 
-    return [$preview['totals']?->taxMinor, array_values(array_intersect($preview['problems'], ['vat_status_split', 'seller_status', 'tax_seller_status']))];
+    return [$preview['totals']?->taxMinor, array_values(array_intersect($preview['problems'], ['vat_status_split', 'vat_status_early', 'seller_status', 'tax_seller_status']))];
 }
 
 it('taxes a service by the status of its day', function (string $country, string $before, string $after, string $change, string $from, string $to, int $tax) {
@@ -177,4 +177,83 @@ it('refuses a country that does not know a tax class in use, and a status it doe
     $this->put('/setup/basics', ['country' => 'DE', 'currency' => 'EUR', 'vat_status' => 'not_registered'])->assertSessionHasErrors('vat_status');
     $this->put('/setup/basics', ['country' => 'DE', 'currency' => 'EUR'])->assertSessionHasNoErrors();
     expect($this->tenant->fresh()?->base_currency)->toBe('EUR')->and(CatalogItem::query()->sole()->currency)->toBe('USD');
+});
+
+it('names issued invoices of the time from the day on before it saves another status, and they can be corrected', function () {
+    $company = vatSeller('DE', 'small_business');
+    $june = app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-06-01', '2026-06-30'), $this->admin);
+    $july = app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-07-01', '2026-07-04'), $this->admin);
+    expect($july->tax_minor)->toBe(0);
+
+    $answer = ['vat_status' => 'registered', 'vat_status_from' => '2026-07-01'];
+    $this->put('/setup/basics', $answer)->assertSessionHasErrors('vat_status_confirm');
+    expect(session('errors')->first('vat_status_confirm'))->toContain((string) $july->number)->not->toContain((string) $june->number)
+        ->and(app(Settings::class)->get('invoices.vat_status'))->toBe('small_business');
+
+    $this->put('/setup/basics', [...$answer, 'vat_status_confirmed' => true])->assertSessionHasNoErrors()->assertRedirect();
+    app()->forgetScopedInstances();
+    expect($july->refresh()->only(['net_minor', 'tax_minor']))->toBe(['net_minor' => 100000, 'tax_minor' => 0]);
+    $draft = app(Invoices::class)->correct($july, $this->admin);
+    expect(vatOf($draft))->toBe([19000, []])
+        // The cancellation of the old one keeps its tax.
+        ->and(Invoice::query()->where('cancels_id', $july->id)->sole()->only(['net_minor', 'tax_minor']))->toBe(['net_minor' => -100000, 'tax_minor' => 0]);
+});
+
+it('cancels and credits an invoice with the tax it was issued with', function () {
+    $company = vatSeller('DE', 'registered');
+    $june = app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-06-01', '2026-06-30'), $this->admin);
+    vatChange('small_business', '2026-07-01');
+
+    app(Invoices::class)->cancel($june, $this->admin);
+    expect(Invoice::query()->where('cancels_id', $june->id)->sole()->only(['net_minor', 'tax_minor', 'gross_minor']))->toBe(['net_minor' => -100000, 'tax_minor' => -19000, 'gross_minor' => -119000]);
+});
+
+it('does not issue an invoice in advance with the tax of a status that does not count yet', function (string $before, string $after) {
+    $this->travelTo('2026-06-20 09:00:00');
+    $company = vatSeller('BA', $before);
+    app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-01-01', '2026-01-31'), $this->admin);
+    vatChange($after, '2026-07-01');
+    $draft = vatDraft($company, '2026-08-01', '2026-08-31');
+    $draft->update(['billed_in_advance' => true]);
+
+    expect(vatOf($draft)[1])->toBe(['vat_status_early'])
+        ->and(fn () => app(Invoices::class)->finalizeUnseen($draft->refresh(), $this->admin))->toThrow(ValidationException::class);
+    $this->travelTo('2026-07-01 09:00:00');
+    app()->forgetScopedInstances();
+    expect(vatOf($draft))->toBe([$after === 'registered' ? 17000 : 0, []]);
+})->with([['not_registered', 'registered'], ['registered', 'not_registered']]);
+
+it('counts the borders of a day right', function () {
+    $company = vatSeller('DE', 'small_business');
+    vatChange('registered', '2026-07-01');
+
+    expect(vatOf(vatDraft($company, '2026-06-30', '2026-06-30')))->toBe([0, []])->and(vatOf(vatDraft($company, '2026-07-01', '2026-07-01')))->toBe([19000, []]);
+    // Half past midnight of the first day in the time zone of the company.
+    $this->travelTo('2026-06-30 22:30:00');
+    app()->forgetScopedInstances();
+    expect(app(VatStatus::class)->on())->toBe('registered');
+});
+
+it('refuses a day more than a year ahead, and another day for the status that counts already', function () {
+    vatSeller('DE', 'small_business');
+    $this->put('/setup/basics', ['vat_status' => 'registered', 'vat_status_from' => '2062-07-01'])->assertSessionHasErrors('vat_status_from');
+    $this->put('/setup/basics', ['vat_status' => 'registered', 'vat_status_from' => '2026-07-01'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $this->put('/setup/basics', ['vat_status' => 'registered', 'vat_status_from' => '2026-08-01'])->assertSessionHasErrors('vat_status_from');
+    expect(app(VatStatus::class)->latest()['from'] ?? null)->toBe('2026-07-01');
+});
+
+it('forgets the statuses of the old country with a move', function () {
+    $company = vatSeller('DE', 'small_business');
+    vatChange('registered', '2026-07-01');
+    $this->put('/setup/basics', ['country' => 'BA', 'vat_status' => 'registered'])->assertSessionHasNoErrors()->assertRedirect();
+    app()->forgetScopedInstances();
+    expect(app(VatStatus::class)->latest())->toBeNull()->and(app(VatStatus::class)->on('2026-06-30'))->toBe('registered');
+
+    // Country, status and day in one step: the status before does not exist there.
+    $this->put('/setup/basics', ['country' => 'DE', 'vat_status' => 'small_business'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $this->put('/setup/basics', ['country' => 'BA', 'vat_status' => 'registered', 'vat_status_from' => '2026-07-01'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(VatStatus::class)->latest())->toBeNull();
 });

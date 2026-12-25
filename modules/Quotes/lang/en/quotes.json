@@ -299,5 +299,6 @@
     "rights.send": "Send quotes",
     "rights.send_help": "Send a quote to the customer by e-mail or link, end the link and record the answer. Also needs \"View quotes\".",
     "rights.convert": "Turn quotes into orders",
-    "rights.convert_help": "Make the order confirmation or a delivery note from an accepted quote. Also needs \"View quotes\", for a project \"Create projects\" and for an invoice \"Create invoice drafts\"."
+    "rights.convert_help": "Make the order confirmation or a delivery note from an accepted quote. Also needs \"View quotes\", for a project \"Create projects\" and for an invoice \"Create invoice drafts\".",
+    "tax_changes": "Another VAT status of the company counts from a later day. A service after that day gets another tax than this quote shows. Agree with a private client which total price counts."
 }

@@ -15,11 +15,13 @@ import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTw
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import InvitationChoice from '@/components/InvitationChoice.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { Chosen, Offer } from '@/types/invitation';
 
 type Person = {
     id: string;
@@ -45,6 +47,8 @@ type Person = {
 const props = defineProps<{
     users: { data: Person[] };
     roles: { value: string; text: string; own: boolean; allowed: boolean }[];
+    /** What modules add to an invitation, by field, such as the projects (S-1789). */
+    choices: Record<string, Offer>;
 }>();
 
 defineOptions({
@@ -77,12 +81,17 @@ const roleName = computed(
     () => new Map(props.roles.map((r) => [r.value, r.text])),
 );
 
+const chosen = ref<Record<string, Chosen[]>>({});
+
 function show(who: Person | null): void {
     person.value = who;
     form.clearErrors();
     form.name = who?.name ?? '';
     form.email = who?.email ?? '';
     form.roles = [...(who?.roles ?? [])];
+    chosen.value = Object.fromEntries(
+        Object.keys(props.choices).map((name) => [name, []]),
+    );
     open.value = true;
 }
 
@@ -216,7 +225,10 @@ function submit(): void {
             then,
         );
     } else {
-        form.transform((data) => data).post(UserController.store.url(), then);
+        form.transform((data) => ({ ...data, ...chosen.value })).post(
+            UserController.store.url(),
+            then,
+        );
     }
 }
 </script>
@@ -546,6 +558,16 @@ function submit(): void {
             </label>
             <InputError :message="errors.roles" />
         </fieldset>
+        <template v-if="!person">
+            <InvitationChoice
+                v-for="(offer, name) in choices"
+                :key="name"
+                v-model="chosen[name]"
+                :name="name"
+                :offer="offer"
+                :error="errors[name]"
+            />
+        </template>
     </FormDialog>
 
     <FormDialog

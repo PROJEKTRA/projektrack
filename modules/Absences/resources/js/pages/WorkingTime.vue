@@ -17,6 +17,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import YearSwitch from '../components/YearSwitch.vue';
+import { week } from '../week';
 
 const props = defineProps<{
     year: number;
@@ -36,6 +37,8 @@ const props = defineProps<{
         balance: number;
     }[];
     times: { valid_from: string; minutes: number[] }[];
+    /** The usual week of the company, as far as it counts for the person. */
+    usual: { valid_from: string; minutes: number[] }[];
     adjustments: {
         id: string;
         day: string;
@@ -73,13 +76,6 @@ const page = (query: { year?: number; person?: string }) =>
                 : undefined,
         },
     });
-const week = (minutes: number[]) =>
-    minutes
-        .map((m, i) =>
-            m > 0 ? `${t(`absences:time.day.${i + 1}`)} ${formatHours(m)}` : '',
-        )
-        .filter(Boolean)
-        .join(', ');
 
 const errorsOf = (f: { errors: unknown }) =>
     f.errors as Record<string, string | undefined>;
@@ -89,14 +85,15 @@ const form = useForm({ valid_from: '', days: [] as string[] });
 const local = ref('');
 
 function edit(): void {
-    const minutes = props.times.at(-1)?.minutes ?? [
+    const minutes = (props.times.at(-1) ?? props.usual.at(-1))?.minutes ?? [
         480, 480, 480, 480, 480, 0, 0,
     ];
     form.clearErrors();
     local.value = '';
-    form.valid_from = props.times.length
-        ? props.today
-        : `${props.today.slice(0, 7)}-01`;
+    form.valid_from =
+        props.times.length || props.usual.length
+            ? props.today
+            : `${props.today.slice(0, 7)}-01`;
     form.days = minutes.map(formatHours);
     open.value = true;
 }
@@ -201,10 +198,22 @@ function saveAdjustment(): void {
                     >{{ $t('absences:time.set') }}</Button
                 >
             </div>
-            <p v-if="times.length === 0" class="text-sm text-muted-foreground">
+            <ul v-if="usual.length > 0" class="text-sm" data-test="usual">
+                <li v-for="m in usual" :key="m.valid_from">
+                    {{ $t('absences:time.from') }}
+                    <bdi>{{ formatDay(m.valid_from) }}</bdi>:
+                    <bdi>{{ week(m.minutes) }}</bdi> ({{
+                        $t('absences:usual.week')
+                    }})
+                </li>
+            </ul>
+            <p
+                v-else-if="times.length === 0"
+                class="text-sm text-muted-foreground"
+            >
                 {{ $t('absences:time.empty') }}
             </p>
-            <ul v-else class="text-sm">
+            <ul v-if="times.length > 0" class="text-sm">
                 <li v-for="m in times" :key="m.valid_from">
                     {{ $t('absences:time.from') }}
                     <bdi>{{ formatDay(m.valid_from) }}</bdi>:

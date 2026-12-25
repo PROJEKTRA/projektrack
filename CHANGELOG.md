@@ -11,6 +11,9 @@ Release notes for users: `resources/release-notes/`.
 - Admin > Roles: what every role may do, each right with a name, an explanation and a hint why it is risky; all roles side by side; rights given and taken; own roles as a copy of another; the roles in projects (S-1785). REST: `/api/v1/roles`, `/api/v1/project-roles`, with the new scope `core:people` (tokens of 30 days at most).
 - The roles service agent and product owner, also in existing companies (S-1785).
 - Basics of the company: country, currency, language, time zone and VAT status on one page, the first step of the guided setup (S-1787). REST: `/api/v1/company`.
+- Holidays and the usual week of the company on one page, both from a day on, with the next holidays of a region; also a step of the setup (S-1788). REST: `/api/v1/absences/usual`.
+- An invitation can name the projects of the new person and the role in each (S-1789).
+- People by the API: list, invite, invite again, change, deactivate and reactivate, with the scope `core:people` and the limits of the page (S-1793). REST: `/api/v1/users`.
 - View as a role or a person: menus, pages and projects as they see them, nothing can be changed, and own data stays own (S-1786).
 
 ### Changed
@@ -19,7 +22,8 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
-- The VAT status of the company counts from a day. Until now a change in the middle of the year also changed the tax of services from before it, so an invoice written later could show a tax it must not show, or miss one (S-1787). Expenses and incoming invoices follow the same day.
+- The VAT status of the company counts from a day. Until now a change in the middle of the year also changed the tax of services from before it, so an invoice written later could show a tax it must not show, or miss one (S-1787). Expenses and incoming invoices follow the same day, an incoming invoice the day of its service. Issued invoices of the time from that day on are named before the change is saved, and an invoice in advance waits until the new status counts.
+- Other public holidays of the company or of a person changed the target hours of months already approved. They count from a day now, and what was handed in stays (S-1788).
 
 ## [0.24.0] „Jorgovan“ - 2026-12-25
 

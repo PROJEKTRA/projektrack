@@ -452,5 +452,10 @@
     "rights.reports_send": "Statusberichte senden",
     "rights.reports_send_help": "Einen freigegebenen Statusbericht per E-Mail an Ansprechpartner des Kunden senden.",
     "rights.budget_view": "Projektbudgets ansehen",
-    "rights.budget_view_help": "Das Budget von Projekten in Geld und Stunden sehen und die eigenen Felder, die darauf eingeschränkt sind. Zum Ändern des Budgets braucht es auch „Projekte ändern“."
+    "rights.budget_view_help": "Das Budget von Projekten in Geld und Stunden sehen und die eigenen Felder, die darauf eingeschränkt sind. Zum Ändern des Budgets braucht es auch „Projekte ändern“.",
+    "invitation.label": "Projekt",
+    "invitation.role": "Rolle im Projekt",
+    "invitation.add": "Projekt hinzufügen",
+    "invitation.mail": "Ihre Projekte: {projects}",
+    "errors.invitation_project": "In eines dieser Projekte können Sie niemanden einladen."
 }

@@ -1576,5 +1576,7 @@
     "basics.country_fixed": "Steht fest: Es wurden schon Dokumente mit den Steuern dieses Landes geschrieben.",
     "basics.currency_fixed": "Steht fest: Es gibt schon Beträge im Programm. In einer anderen Währung wären sie falsch.",
     "basics.counts_from": "{field} gilt ab",
-    "basics.counts_from_help": "Der erste Tag der neuen Antwort. Für Leistungen davor gilt die alte."
+    "basics.counts_from_help": "Der erste Tag der neuen Antwort. Für Leistungen davor gilt die alte.",
+    "users.remove_choice": "Entfernen",
+    "basics.confirm": "Gelesen, diesen Tag trotzdem speichern"
 }

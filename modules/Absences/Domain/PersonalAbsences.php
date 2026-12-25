@@ -31,6 +31,7 @@ final class PersonalAbsences implements PersonalRecords
             'time_away' => array_values(AwayPeriod::query()->where('user_id', $person->id)->orderBy('first_day')->get()->map(fn (AwayPeriod $p): array => ['from' => $p->first_day->toDateString(), 'to' => $p->last_day->toDateString()])->all()),
             'changes_of_overtime' => array_values(TimeAdjustment::query()->where('user_id', $person->id)->orderBy('day')->get()->map(fn (TimeAdjustment $t): array => ['day' => $t->day->toDateString(), 'minutes' => $t->minutes, 'reason' => $t->reason])->all()),
             'region_of_holidays' => array_values(UserRegion::query()->where('user_id', $person->id)->get()->map(fn (UserRegion $r): array => ['region' => $r->region])->all()),
+            'region_of_holidays_before' => array_values(RegionChange::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (RegionChange $c): array => ['until_the_day_before' => $c->valid_from->toDateString(), 'region' => $c->region_before])->all()),
             'pay_status' => array_values(PayStatus::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (PayStatus $p): array => ['from' => $p->valid_from->toDateString(), 'status' => $p->status, 'rule' => $p->rule])->all()),
         ];
     }

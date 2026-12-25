@@ -1576,5 +1576,7 @@
     "basics.country_fixed": "Fixé : des documents ont déjà été établis avec les taxes de ce pays.",
     "basics.currency_fixed": "Fixée : le programme contient déjà des montants. Ils seraient faux dans une autre devise.",
     "basics.counts_from": "{field} : valable à partir du",
-    "basics.counts_from_help": "Le premier jour de la nouvelle réponse. Les prestations antérieures gardent l’ancienne."
+    "basics.counts_from_help": "Le premier jour de la nouvelle réponse. Les prestations antérieures gardent l’ancienne.",
+    "users.remove_choice": "Retirer",
+    "basics.confirm": "J’ai lu et je veux enregistrer ce jour"
 }

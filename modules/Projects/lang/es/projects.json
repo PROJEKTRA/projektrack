@@ -452,5 +452,10 @@
     "rights.reports_send": "Enviar informes de estado",
     "rights.reports_send_help": "Enviar por correo electrónico un informe de estado aprobado a contactos del cliente.",
     "rights.budget_view": "Ver presupuestos internos de proyectos",
-    "rights.budget_view_help": "Ver el presupuesto interno de los proyectos en dinero y horas, y los campos propios restringidos a este permiso. Para cambiarlo también se requiere «Modificar proyectos»."
+    "rights.budget_view_help": "Ver el presupuesto interno de los proyectos en dinero y horas, y los campos propios restringidos a este permiso. Para cambiarlo también se requiere «Modificar proyectos».",
+    "invitation.label": "Proyecto",
+    "invitation.role": "Rol en el proyecto",
+    "invitation.add": "Añadir un proyecto",
+    "invitation.mail": "Sus proyectos: {projects}",
+    "errors.invitation_project": "No puede invitar a nadie a uno de estos proyectos."
 }

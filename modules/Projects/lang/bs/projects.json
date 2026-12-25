@@ -452,5 +452,10 @@
     "rights.reports_send": "Slanje izvještaja o stanju",
     "rights.reports_send_help": "Slanje odobrenog izvještaja o stanju e-mailom kontaktima klijenta.",
     "rights.budget_view": "Pregled budžeta projekata",
-    "rights.budget_view_help": "Prikazuje budžet projekata u novcu i satima, te vlastita polja ograničena na ovo pravo. Za izmjenu budžeta potrebno je i pravo „Izmjena projekata“."
+    "rights.budget_view_help": "Prikazuje budžet projekata u novcu i satima, te vlastita polja ograničena na ovo pravo. Za izmjenu budžeta potrebno je i pravo „Izmjena projekata“.",
+    "invitation.label": "Projekat",
+    "invitation.role": "Uloga u projektu",
+    "invitation.add": "Dodaj projekat",
+    "invitation.mail": "Vaši projekti: {projects}",
+    "errors.invitation_project": "U jedan od ovih projekata ne možete pozivati."
 }

@@ -1576,5 +1576,7 @@
     "basics.country_fixed": "Ne može se više mijenjati: dokumenti su već napisani s porezima ove države.",
     "basics.currency_fixed": "Ne može se više mijenjati: u programu već ima iznosa. U drugoj valuti bi bili pogrešni.",
     "basics.counts_from": "{field} važi od",
-    "basics.counts_from_help": "Prvi dan novog odgovora. Za usluge prije njega važi stari."
+    "basics.counts_from_help": "Prvi dan novog odgovora. Za usluge prije njega važi stari.",
+    "users.remove_choice": "Ukloni",
+    "basics.confirm": "Pročitano, svejedno sačuvaj taj dan"
 }

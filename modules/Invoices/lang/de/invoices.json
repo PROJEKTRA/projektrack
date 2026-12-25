@@ -761,5 +761,9 @@
     "errors.vat_status_order": "Der Tag liegt vor der letzten Änderung des Umsatzsteuer-Status. Wählen Sie diesen Tag oder einen späteren.",
     "errors.vat_status_country": "Diesen Umsatzsteuer-Status gibt es im Land der Firma nicht.",
     "errors.country_classes": "Dieses Land kennt die Steuerklasse dieser Posten nicht. Ändern Sie sie zuerst: {names}",
-    "problem.vat_status_split": "Der Umsatzsteuer-Status der Firma ändert sich im Leistungszeitraum. Schreiben Sie eine Rechnung bis zu diesem Tag und eine ab ihm."
+    "problem.vat_status_split": "Der Umsatzsteuerstatus des Unternehmens ändert sich im Leistungszeitraum. Stunden oder vereinbarte Teile: eine Rechnung bis zu diesem Tag und eine ab ihm schreiben. Ein abgeschlossenes Werk: den Tag der Fertigstellung als Zeitraum eintragen.",
+    "errors.vat_status_same": "Dieser Umsatzsteuerstatus zählt bereits ab einem anderen Tag. Zum Korrigieren zuerst den früheren Status mit dem gespeicherten Tag wählen, dann den neuen mit dem richtigen Tag.",
+    "errors.vat_status_confirm": "Diese Dokumente gehören zur Zeit ab diesem Tag, entstanden aber mit dem anderen Umsatzsteuerstatus: {documents}. Sie bleiben, wie sie sind. Korrigieren Sie sie danach oder fragen Sie zuerst Ihre Steuerberatung.",
+    "errors.vat_status_draft": "Entwurf mit Auslagen für {company}",
+    "problem.vat_status_early": "Am letzten Tag dieses Leistungszeitraums zählt ein anderer Umsatzsteuerstatus des Unternehmens, heute aber noch nicht. Stellen Sie die Rechnung ab diesem Tag aus oder fragen Sie Ihre Steuerberatung."
 }

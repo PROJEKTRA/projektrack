@@ -54,7 +54,10 @@ const form = useForm<Record<string, string>>({
     ...Object.fromEntries(
         props.questions
             .filter((question) => question.dated)
-            .map((question) => [`${question.name}_from`, '']),
+            .flatMap((question) => [
+                [`${question.name}_from`, ''],
+                [`${question.name}_confirmed`, ''],
+            ]),
     ),
 });
 const suggested = ref(false);
@@ -71,6 +74,24 @@ function suggest(country: string): void {
     suggested.value = true;
 }
 
+// The day only goes along with another answer; documents that no longer fit it are confirmed for that day.
+function save(): void {
+    form.transform((data) => {
+        const sent: Record<string, string | boolean> = { ...data };
+        for (const { name, dated } of props.questions) {
+            if (dated && data[name] === props.values[name]) {
+                delete sent[`${name}_from`];
+            }
+            if (dated) {
+                sent[`${name}_confirmed`] =
+                    data[`${name}_confirmed`] === data[`${name}_from`] &&
+                    data[`${name}_from`] !== '';
+            }
+        }
+        return sent;
+    }).put(CompanyBasicsController.update.url());
+}
+
 const choices = (list: { value: string; label: string }[]) =>
     list.map(({ value, label }) => ({ value, text: label }));
 </script>
@@ -81,7 +102,7 @@ const choices = (list: { value: string; label: string }[]) =>
     <form
         class="max-w-2xl space-y-6 px-4 py-6"
         data-test="basics"
-        @submit.prevent="form.put(CompanyBasicsController.update.url())"
+        @submit.prevent="save"
     >
         <Heading
             :title="$t('core:basics.title')"
@@ -179,6 +200,33 @@ const choices = (list: { value: string; label: string }[]) =>
                     <p class="text-sm text-muted-foreground">
                         {{ $t('core:basics.counts_from_help') }}
                     </p>
+                    <div
+                        v-if="form.errors[`${question.name}_confirm`]"
+                        role="alert"
+                        class="space-y-2 rounded-lg border border-warning/50 p-3 text-sm"
+                        data-test="basics-confirm"
+                    >
+                        <p>{{ form.errors[`${question.name}_confirm`] }}</p>
+                        <label class="flex min-h-11 items-center gap-2">
+                            <input
+                                type="checkbox"
+                                class="size-4"
+                                :checked="
+                                    form[`${question.name}_confirmed`] !== '' &&
+                                    form[`${question.name}_confirmed`] ===
+                                        form[`${question.name}_from`]
+                                "
+                                @change="
+                                    form[`${question.name}_confirmed`] = (
+                                        $event.target as HTMLInputElement
+                                    ).checked
+                                        ? form[`${question.name}_from`]
+                                        : ''
+                                "
+                            />
+                            {{ $t('core:basics.confirm') }}
+                        </label>
+                    </div>
                 </div>
             </template>
         </div>

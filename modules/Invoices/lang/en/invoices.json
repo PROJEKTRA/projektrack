@@ -761,5 +761,9 @@
     "errors.vat_status_order": "The day lies before the last change of the VAT status. Choose that day or a later one.",
     "errors.vat_status_country": "This VAT status does not exist in the country of the company.",
     "errors.country_classes": "That country does not know the tax class of these items. Change them first: {names}",
-    "problem.vat_status_split": "The VAT status of the company changes inside the service period. Write one invoice up to that day and one from it."
+    "problem.vat_status_split": "The VAT status of the company changes inside the service period. Hours or agreed parts: write one invoice up to that day and one from it. One completed work: enter the day of its completion as the period.",
+    "errors.vat_status_same": "This VAT status already counts from another day. To correct the day, first choose the former status with the saved day, then the new one with the right day.",
+    "errors.vat_status_confirm": "These documents belong to the time from that day on but were made with the other VAT status: {documents}. They stay as they are. Correct them afterwards, or ask your accountant first.",
+    "errors.vat_status_draft": "draft with expenses for {company}",
+    "problem.vat_status_early": "Another VAT status of the company counts on the last day of this service period, but not yet today. Issue the invoice from that day on, or ask your accountant."
 }

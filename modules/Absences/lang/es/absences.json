@@ -282,5 +282,21 @@
     "rights.view_reasons": "Ver el tipo de ausencia",
     "rights.view_reasons_help": "Muestra si alguien está de vacaciones, de baja por enfermedad o ausente por otra razón, en lugar de solo ausente. Se aplica a las ausencias que la persona ya puede ver.",
     "rights.manage": "Gestionar vacaciones y horarios de trabajo",
-    "rights.manage_help": "Fijar los días de vacaciones, los días libres de la empresa, el horario de trabajo y las horas extra de todos, y guardar en un archivo las horas extra para la nómina. Aprobar ausencias es un permiso aparte. También requiere «Solicitar ausencias propias»."
+    "rights.manage_help": "Fijar los días de vacaciones, los días libres de la empresa, el horario de trabajo y las horas extra de todos, y guardar en un archivo las horas extra para la nómina. Aprobar ausencias es un permiso aparte. También requiere «Solicitar ausencias propias».",
+    "dashboard.step": "Definir los festivos y la semana habitual",
+    "usual.title": "Festivos y semana habitual",
+    "usual.description": "Lo que vale para toda la empresa. Una persona puede tener otros festivos y otras horas.",
+    "usual.unknown": "El programa no conoce los festivos de su país. Deje «Sin festivos» e introdúzcalos como días libres de la empresa.",
+    "usual.next": "Próximos:",
+    "usual.before": "Antes del {date} valía: {region}",
+    "usual.week": "Semana habitual",
+    "usual.week_help": "Estas horas son el objetivo de todas las personas sin horario propio, desde el primer día. Un día sin horas no es laborable. Quien no tiene horas fijas recibe un horario propio con 0.",
+    "usual.region_from": "Los otros festivos valen desde",
+    "errors.region_from": "Ya hay horas o ausencias. Indique el día desde el que valen los otros festivos.",
+    "errors.region_order": "El último cambio vale desde un día posterior. Elija ese día u otro después.",
+    "errors.settled": "Las horas anteriores al {date} ya se entregaron o su mes está bloqueado. Elija este día u otro posterior.",
+    "errors.week_empty": "Introduzca horas para al menos un día.",
+    "errors.region_page": "Ya hay horas o ausencias, por eso otros festivos necesitan un primer día. Cámbielos en Ausencias, Vacaciones y festivos, Festivos y semana habitual.",
+    "notice.recounted": "Han cambiado los festivos o el horario ({name}). Su ausencia del {from} al {to} cuenta ahora otro número de días.",
+    "validation.attributes.region_from": "primer día de los festivos"
 }

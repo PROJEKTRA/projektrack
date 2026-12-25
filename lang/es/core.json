@@ -1576,5 +1576,7 @@
     "basics.country_fixed": "Fijo: ya se han emitido documentos con los impuestos de este país.",
     "basics.currency_fixed": "Fija: ya hay importes en el programa. En otra moneda serían incorrectos.",
     "basics.counts_from": "{field}: válido desde",
-    "basics.counts_from_help": "El primer día de la nueva respuesta. Los servicios anteriores conservan la antigua."
+    "basics.counts_from_help": "El primer día de la nueva respuesta. Los servicios anteriores conservan la antigua.",
+    "users.remove_choice": "Quitar",
+    "basics.confirm": "Lo he leído y quiero guardar ese día"
 }

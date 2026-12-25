@@ -26,6 +26,7 @@ use Modules\Absences\Domain\ChosenApprover;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\Holidays;
 use Modules\Absences\Domain\UserRegion;
+use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\WorkCalendar;
 
 /**
@@ -43,6 +44,7 @@ class AllowanceController extends Controller
             'regions' => Holidays::REGIONS,
             'companyRegion' => $settings->get('absences.region'),
             'companyDays' => self::days($year),
+            'canSetUp' => $this->currentUser($request)->can('core.settings.manage'),
             'accrues' => $settings->get('absences.accrual') === 'monthly',
             'carryCap' => $settings->get('absences.carry_cap'),
             'tabs' => AbsenceController::tabs($this->currentUser($request)),
@@ -141,6 +143,8 @@ class AllowanceController extends Controller
             'halves' => ['required', 'integer', 'min:0', 'max:732'],
             'carried_halves' => ['required', 'integer', 'min:0', 'max:732'],
             'region' => ['nullable', Rule::in(Holidays::REGIONS)],
+            // The day the holidays count from; needed once hours or absences exist (S-1788).
+            'region_from' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
             'approver_id' => ['nullable', 'ulid', function (string $attribute, mixed $value, callable $fail) use ($user): void {
                 $id = is_string($value) ? strtolower($value) : '';
                 if ($id === $user->id || User::query()->whereKey($id)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->doesntExist()) {
@@ -156,10 +160,8 @@ class AllowanceController extends Controller
             Allowance::query()->updateOrCreate(['user_id' => $user->id, 'year' => $year], $values);
             if (! $request->has('region')) {
                 $region = UserRegion::query()->where('user_id', $user->id)->first()?->region;
-            } elseif ($region === null) {
-                UserRegion::query()->where('user_id', $user->id)->delete();
             } else {
-                UserRegion::query()->updateOrCreate(['user_id' => $user->id], ['region' => $region]);
+                app(UsualTimes::class)->setRegion($user, $region, $request->filled('region_from') ? $request->string('region_from')->toString() : null, $actor);
             }
             $approver = [];
             if ($request->has('approver_id')) {

@@ -20,7 +20,8 @@ class CompanyBasicsController extends Controller
         'country' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2], 'currency' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3],
         'default_locale' => ['type' => 'string'], 'timezone' => ['type' => 'string'],
         'vat_status' => ['type' => 'string', 'enum' => ['registered', 'small_business', 'not_registered'], 'description' => 'Only while the module of invoices is switched on.'],
-        'vat_status_from' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day of another VAT status; needed once documents exist. Services before it keep the old one.'],
+        'vat_status_from' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day of another VAT status; needed once documents exist. Services before it keep the old one. At most a year ahead.'],
+        'vat_status_confirmed' => ['type' => 'boolean', 'description' => 'Send true after a 422 with "vat_status_confirm": it names documents of the time from that day on which were made with the old status.'],
     ];
 
     private const array RESPONSE = [

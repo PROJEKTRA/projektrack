@@ -17,20 +17,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Projects\Domain\Members;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 
 class MemberController extends Controller
 {
-    public function store(Request $request, string $project, AuditLog $audit, Permissions $permissions, RoleManager $roles): RedirectResponse
+    public function store(Request $request, string $project, Members $members): RedirectResponse
     {
         $actor = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
         $request->validate(['user_id' => ['required', 'ulid'], 'project_role_id' => ['required', 'ulid']]);
         $user = User::query()->findOrFail($request->string('user_id')->toString());
         $role = ProjectRole::query()->findOrFail($request->string('project_role_id')->toString());
-        $this->guard($actor, $model, $role, $permissions);
+        abort_unless($members->mayGive($actor, $model->id, $role), 403);
 
         // A leaver joins no project (BL-071).
         if ($user->deactivated_at !== null) {
@@ -39,23 +40,17 @@ class MemberController extends Controller
         if (ProjectMember::query()->where('project_id', $model->id)->where('user_id', $user->id)->where('project_role_id', $role->id)->exists()) {
             throw ValidationException::withMessages(['user_id' => __('projects:errors.member_exists')]);
         }
-        DB::transaction(function () use ($model, $user, $role, $audit, $actor, $permissions, $roles): void {
-            $member = ProjectMember::query()->create(['project_id' => $model->id, 'user_id' => $user->id, 'project_role_id' => $role->id]);
-            $audit->record('projects.member.added', $member, ['project' => $model->number, 'user' => $user->id, 'role' => $role->key], $actor);
-            $permissions->flush();
-            // Project roles count for the user type (ADR-0003): in the same transaction (BL-033).
-            $roles->refreshUserType($user);
-        });
+        $members->add($model, $user, $role, $actor);
 
         return to_route('projects.show', $project);
     }
 
-    public function destroy(Request $request, string $project, string $member, AuditLog $audit, Permissions $permissions, RoleManager $roles): RedirectResponse
+    public function destroy(Request $request, string $project, string $member, AuditLog $audit, Permissions $permissions, RoleManager $roles, Members $members): RedirectResponse
     {
         $actor = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
         $row = ProjectMember::query()->where('project_id', $model->id)->findOrFail($member);
-        $this->guard($actor, $model, ProjectRole::query()->findOrFail($row->project_role_id), $permissions);
+        abort_unless($members->mayGive($actor, $model->id, ProjectRole::query()->findOrFail($row->project_role_id)), 403);
         DB::transaction(function () use ($row, $model, $audit, $actor, $permissions, $roles): void {
             $audit->record('projects.member.removed', $row, ['project' => $model->number, 'user' => $row->user_id], $actor);
             $row->delete();
@@ -66,11 +61,5 @@ class MemberController extends Controller
         });
 
         return to_route('projects.show', $project);
-    }
-
-    /** Nobody hands out or takes away more than they hold themselves in this project. */
-    private function guard(User $actor, Project $project, ProjectRole $role, Permissions $permissions): void
-    {
-        abort_if(array_diff($role->permissionKeys(), $permissions->ofRoles($actor, $project->id)) !== [], 403);
     }
 }

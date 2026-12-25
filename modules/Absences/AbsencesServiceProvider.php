@@ -14,15 +14,19 @@ use App\Models\User;
 use App\Privacy\PersonalRecords;
 use App\Settings\CountryChanging;
 use App\Settings\Settings;
+use App\Settings\SettingsSaving;
 use App\Users\PersonReturned;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
 use Modules\Absences\Domain\PersonalAbsences;
 use Modules\Absences\Domain\TimesheetDaysOff;
+use Modules\Absences\Domain\UsualTimes;
+use Modules\Absences\Domain\UsualWeek;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Timesheets\Contracts\DaysOff;
@@ -47,7 +51,7 @@ class AbsencesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_time_adjustments', 'absence_away_periods', 'absence_approvers', 'absence_pay_statuses']);
+        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_usual_weeks', 'absence_region_changes', 'absence_time_adjustments', 'absence_away_periods', 'absence_approvers', 'absence_pay_statuses']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(WorkingTimes::class)->returned($event));
@@ -56,10 +60,19 @@ class AbsencesServiceProvider extends ServiceProvider
         Event::listen(CountryChanging::class, function (CountryChanging $changing): void {
             $settings = $this->app->make(Settings::class);
             $region = isset($settings->definitions()['absences']) ? $settings->get('absences.region') : null;
-            if (is_string($region) && ! str_starts_with($region, strtolower($changing->country).'_')) {
-                $settings->save('absences', ['region' => 'none'], $changing->actor, only: true);
+            if (is_string($region) && $region !== 'none' && explode('_', $region)[0] !== strtolower($changing->country)) {
+                $usual = $this->app->make(UsualTimes::class);
+                $today = $this->app->make(WorkCalendar::class)->today();
+                $usual->setRegion(null, 'none', $usual->regionNeedsDay() ? max($today, $usual->earliestRegion() ?? $today) : null, $changing->actor);
             }
         });
+        // S-1788: once something was counted by the holidays, others need a first day, which the page of all settings does not ask for.
+        Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
+            if ($saving->component === 'absences' && $saving->from === null && $saving->values['region'] !== $this->app->make(WorkCalendar::class)->region() && $this->app->make(UsualTimes::class)->regionNeedsDay()) {
+                throw ValidationException::withMessages(['region' => __('absences:errors.region_page')]);
+            }
+        });
+        $this->app->make(Dashboard::class)->step('absences', 'absences:dashboard.step', fn (): string => route('absences.usual.index', absolute: false), fn (): bool => UsualWeek::query()->exists() || $this->app->make(WorkCalendar::class)->region() !== 'none');
         $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
             $cards = [];
             if ($user->can('absences.request')) {

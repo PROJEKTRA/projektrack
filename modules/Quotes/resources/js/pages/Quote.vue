@@ -630,6 +630,13 @@ function errorsOf(form: { errors: unknown }) {
                 <li v-for="p in version.problems" :key="p">{{ p }}</li>
             </ul>
         </div>
+        <p
+            v-if="version.tax_changes"
+            class="rounded-lg border border-warning/50 p-4 text-sm"
+            data-test="tax-changes"
+        >
+            {{ $t('quotes:tax_changes') }}
+        </p>
         <p v-if="version.decided_on" class="text-sm">
             {{
                 $t(`quotes:${version.status}`, {

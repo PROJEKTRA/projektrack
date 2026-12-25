@@ -282,5 +282,21 @@
     "rights.view_reasons": "View the kind of absence",
     "rights.view_reasons_help": "Shows whether somebody is on vacation, on sick leave or away for another reason, instead of only absent. It covers the absences the person may already see.",
     "rights.manage": "Manage vacation and working hours",
-    "rights.manage_help": "Set vacation days, company days off, working hours and overtime for everybody, and save the overtime for payroll as a file. Approving absences is a right of its own. Also needs \"Request own absences\"."
+    "rights.manage_help": "Set vacation days, company days off, working hours and overtime for everybody, and save the overtime for payroll as a file. Approving absences is a right of its own. Also needs \"Request own absences\".",
+    "dashboard.step": "Set holidays and the usual week",
+    "usual.title": "Holidays and usual week",
+    "usual.description": "What counts for everybody in the company. A single person can have other holidays and other hours.",
+    "usual.unknown": "The program does not know the holidays of your country. Leave \"No public holidays\" and enter them as company days off.",
+    "usual.next": "Next:",
+    "usual.before": "Before {date} counted: {region}",
+    "usual.week": "Usual week",
+    "usual.week_help": "These hours are the target of everybody without a working time of their own, from the first day on. A day without hours is not a working day. Who has no fixed hours gets a working time of their own with 0.",
+    "usual.region_from": "Other holidays count from",
+    "errors.region_from": "Hours or absences already exist. Enter the day from which the other holidays count.",
+    "errors.region_order": "The last change counts from a later day. Choose that day or one after it.",
+    "errors.settled": "Hours before {date} were handed in or their month is locked. Choose this day or a later one.",
+    "errors.week_empty": "Enter hours for at least one day.",
+    "errors.region_page": "Hours or absences already exist, so other holidays need a first day. Change them under Absences, Vacation and holidays, Holidays and usual week.",
+    "notice.recounted": "Holidays or working hours changed ({name}). Your absence from {from} to {to} now takes another number of days.",
+    "validation.attributes.region_from": "first day of the holidays"
 }

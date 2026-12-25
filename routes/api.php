@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\PersonDataController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TourController;
+use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserLockController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
@@ -97,6 +98,19 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.users.manage', 'throttle:30,1'])
             ->whereUlid('user')
             ->name('users.unlock');
+
+        // S-1793: the people of the company, as Admin > Users.
+        Route::middleware(['scope:core:people', 'permission:core.users.manage'])->prefix('users')->name('users.')->controller(UserController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{user}', 'show')->whereUlid('user')->name('show');
+            Route::middleware('throttle:30,1')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::patch('{user}', 'update')->whereUlid('user')->name('update');
+                Route::post('{user}/invite', 'invite')->whereUlid('user')->name('invite');
+                Route::post('{user}/deactivate', 'deactivate')->whereUlid('user')->name('deactivate');
+                Route::post('{user}/reactivate', 'reactivate')->whereUlid('user')->name('reactivate');
+            });
+        });
 
         // S-1765, S-1766: the data of a person as a file, and the name removed after they left.
         Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {

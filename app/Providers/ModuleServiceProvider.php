@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
 use App\Settings\CompanyBasics;
+use App\Users\InvitationChoices;
 use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -49,6 +50,7 @@ class ModuleServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(UserLinks::class);
+        $this->app->singleton(InvitationChoices::class);
         $this->app->singleton(CompanyBasics::class);
         $this->app->singleton(Automations::class);
         $this->app->singleton(UseCases::class);

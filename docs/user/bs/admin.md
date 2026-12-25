@@ -6,7 +6,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 ## Korisnici i uloge
 
 1. Otvorite **Korisnici** i izaberite **Pozovi**.
-2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**, zatim **Pošalji pozivnicu**.
+2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**. Sa **Dodaj projekat** osoba je odmah član projekta, s ulogom koju izaberete; vidite projekte čije članove uređujete. Zatim **Pošalji pozivnicu**. Mail navodi uloge i projekte.
 3. Osoba dobija e-mail s linkom za postavljanje lozinke. Link važi 7 dana. Ako ga osoba nije iskoristila na vrijeme, izaberite **Pošalji pozivnicu ponovo**. Ako mail ne stigne, izaberite **Postavi lozinku**: račun je odmah aktivan, a lozinku osobi dajete lično ili telefonom, nikada mailom. Pri prvoj prijavi osoba mora odabrati vlastitu lozinku.
 4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator**, **Kontroler** i **Porezni savjetnik**. Ako osoba izgubi ili zamijeni telefon, izaberite **Resetuj dvofaktorsku**: osoba se odjavljuje svuda, dobija obavijest mailom i pri sljedećoj prijavi ponovo postavlja drugi faktor.
 5. Kasnije koristite **Uredi**: ime, e-mail i uloge. Stara adresa dobija obavijest o promjeni. Vlastite podatke mijenjate u Postavkama, a posljednji administrator zadržava ulogu.
@@ -129,14 +129,15 @@ Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
 
-<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Odsustva
 
-1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
+1. U **Admin > Moduli** uključite **Odsustva**. U vođenom podešavanju ili preko **Praznici i uobičajena sedmica** u **Odsustva > Dani odmora i praznici** izaberite praznike firme i sate uobičajene sedmice. Dane odmora u godini upišite u **Admin > Postavke**.
 2. U **Odsustva > Dani odmora i praznici** upišite dane pojedine osobe, dane iz prošle godine i druge praznike ako ih ima.
-3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
+3. Uobičajena sedmica je plan za sve koji nemaju vlastito radno vrijeme. Oboje važi od jednog dana: sati predati prije njega i zaključani mjeseci zadržavaju svoj plan. Odsustva poslije tog dana broje se iznova, a koga se tiče, dobija obavijest.
+4. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
 
-Regiju praznika izaberite pod **Praznici firme** u **Admin > Postavke**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja, Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
+Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja, Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
 
 Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
 
@@ -323,7 +324,7 @@ U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nad
 
 Prvi korak su **Osnovni podaci firme**: država, valuta, jezik, vremenska zona i PDV status na jednoj stranici. Kad promijenite državu, valuta i vremenska zona se same usklade; ništa se ne čuva prije **Sačuvaj**. Valuta ostaje ista čim u programu ima iznosa, a država čim je izdat neki dokument s porezom. Stranica tada kaže zašto.
 
-Kad se PDV status promijeni, a dokumenti već postoje, upišite prvi dan novog statusa. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, napišite dva računa. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
+Kad se PDV status promijeni, a dokumenti već postoje, upišite prvi dan novog statusa. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jedan račun do tog dana i jedan od tog dana; za jedan završen posao kao period unesite dan završetka. Račun unaprijed čeka dok novi status ne počne važiti. Ako su računi za vrijeme od tog dana već izdati, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
 
 <!-- help: admin/DataReset -->
 ## Brisanje podataka (pregled)

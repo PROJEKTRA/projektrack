@@ -299,5 +299,6 @@
     "rights.send": "Slanje ponuda",
     "rights.send_help": "Slanje ponude klijentu e-mailom ili linkom, ukidanje linka i unos odgovora klijenta. Potrebno je i pravo „Pregled ponuda“.",
     "rights.convert": "Pretvaranje ponuda u narudžbe",
-    "rights.convert_help": "Izrada potvrde narudžbe ili otpremnice iz prihvaćene ponude. Potrebno je i pravo „Pregled ponuda“, za projekat „Kreiranje projekata“, a za fakturu „Izrada nacrta faktura“."
+    "rights.convert_help": "Izrada potvrde narudžbe ili otpremnice iz prihvaćene ponude. Potrebno je i pravo „Pregled ponuda“, za projekat „Kreiranje projekata“, a za fakturu „Izrada nacrta faktura“.",
+    "tax_changes": "Od jednog kasnijeg dana važi drugi PDV status firme. Usluga nakon tog dana dobija drugi porez nego što ova ponuda pokazuje. S privatnim klijentom dogovorite koja ukupna cijena važi."
 }

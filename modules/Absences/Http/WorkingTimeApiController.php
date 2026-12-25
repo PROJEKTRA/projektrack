@@ -21,10 +21,11 @@ class WorkingTimeApiController extends Controller
 
     private const array MINUTES = ['type' => 'array', 'items' => ['type' => 'integer'], 'minItems' => 7, 'maxItems' => 7, 'description' => 'Monday to Sunday'];
 
-    private const array FIGURES = ['type' => 'object', 'required' => ['before', 'balance', 'months', 'times', 'adjustments'], 'properties' => [
+    private const array FIGURES = ['type' => 'object', 'required' => ['before', 'balance', 'months', 'times', 'usual', 'adjustments'], 'properties' => [
         'before' => ['type' => 'integer'], 'balance' => ['type' => 'integer'],
         'months' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['month' => ['type' => 'string'], 'target' => ['type' => 'integer'], 'worked' => ['type' => 'integer'], 'absent' => ['type' => 'integer'], 'adjusted' => ['type' => 'integer'], 'balance' => ['type' => 'integer']]]],
         'times' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]]],
+        'usual' => ['type' => 'array', 'description' => 'The usual week of the company, as far as it counts for the person', 'items' => ['type' => 'object', 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]]],
         'adjustments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'day' => self::DATE, 'minutes' => ['type' => 'integer'], 'reason' => ['type' => 'string']]]],
     ]];
 

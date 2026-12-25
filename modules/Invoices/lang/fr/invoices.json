@@ -753,5 +753,9 @@
     "errors.vat_status_order": "Ce jour précède le dernier changement du statut de TVA. Choisissez ce jour-là ou un jour ultérieur.",
     "errors.vat_status_country": "Ce statut de TVA n’existe pas dans le pays de l’entreprise.",
     "errors.country_classes": "Ce pays ne connaît pas la catégorie de taxe de ces articles. Modifiez-les d’abord : {names}",
-    "problem.vat_status_split": "Le statut de TVA de l’entreprise change pendant la période de prestation. Établissez une facture jusqu’à ce jour et une autre à partir de celui-ci."
+    "problem.vat_status_split": "Le statut de TVA de l’entreprise change pendant la période de prestation. Heures ou parties convenues : établissez une facture jusqu’à ce jour et une à partir de celui-ci. Un seul ouvrage achevé : indiquez le jour d’achèvement comme période.",
+    "errors.vat_status_same": "Ce statut de TVA compte déjà à partir d’un autre jour. Pour corriger le jour, choisissez d’abord l’ancien statut avec le jour enregistré, puis le nouveau avec le bon jour.",
+    "errors.vat_status_confirm": "Ces documents concernent la période à partir de ce jour, mais ont été établis avec l’autre statut de TVA : {documents}. Ils restent tels quels. Corrigez-les ensuite ou demandez d’abord à votre comptable.",
+    "errors.vat_status_draft": "brouillon avec frais pour {company}",
+    "problem.vat_status_early": "Le dernier jour de cette période de prestation, un autre statut de TVA de l’entreprise compte, mais pas encore aujourd’hui. Émettez la facture à partir de ce jour ou demandez à votre comptable."
 }

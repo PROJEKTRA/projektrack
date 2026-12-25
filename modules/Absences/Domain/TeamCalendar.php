@@ -31,11 +31,7 @@ final class TeamCalendar
         $more = $people->count() > self::PEOPLE;
         $people = $people->take(self::PEOPLE);
         $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
-        $regions = $this->calendar->regions($ids);
-        $off = [];
-        foreach (array_unique($regions) as $region) {
-            $off[$region] = $this->calendar->daysOff($region, $from, $to);
-        }
+        $off = $this->calendar->off($ids, $from, $to);
         $rows = [];
         $decidesOn = [];
         foreach (AbsenceDay::query()->with('request')->whereIn('user_id', $ids)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)->orderBy('day')->orderBy('id')->get() as $day) {
@@ -52,7 +48,7 @@ final class TeamCalendar
             // More people than the page shows.
             'more' => $more,
             'days' => array_map(fn (string $d): array => ['date' => $d, 'weekend' => WorkCalendar::isWeekend($d)], WorkCalendar::dates($from, $to)),
-            'people' => array_values($people->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'off' => $off[$regions[$u->id]], 'absences' => $rows[$u->id] ?? []])->all()),
+            'people' => array_values($people->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'off' => $off[$u->id], 'absences' => $rows[$u->id] ?? []])->all()),
         ];
     }
 }

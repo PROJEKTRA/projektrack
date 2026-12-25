@@ -113,7 +113,7 @@ final class CompanyBasics
         $context = app(TenantContext::class);
 
         DB::transaction(function () use ($context, $input, $actor): void {
-            // One change at a time, and none while the first amount is being entered elsewhere.
+            // One change at a time.
             $tenant = $context->current()->newQuery()->lockForUpdate()->findOrFail($context->id());
             $valid = Validator::make($input, [
                 'country' => ['sometimes', 'required', 'string', Rule::in([...Countries::CODES, $tenant->country_code])],
@@ -142,8 +142,10 @@ final class CompanyBasics
 
             $this->settings()->save('core', array_intersect_key($input, array_flip(self::CORE)), $actor, only: true);
             foreach ($this->questions() as $question) {
-                $from = Validator::make($input, ["{$question->name}_from" => ['nullable', 'string', 'date_format:Y-m-d']])->validate()["{$question->name}_from"] ?? null;
-                $this->settings()->save($question->component, array_intersect_key($input, [$question->name => true]), $actor, only: true, from: is_string($from) ? $from : null);
+                // A year ahead at most: a slip in the year would keep the old answer for good.
+                $dated = Validator::make($input, ["{$question->name}_from" => ['nullable', 'string', 'date_format:Y-m-d', 'before_or_equal:'.now($tenant->timezone)->addYear()->toDateString()], "{$question->name}_confirmed" => ['sometimes', 'boolean']])->validate();
+                $from = $dated["{$question->name}_from"] ?? null;
+                $this->settings()->save($question->component, array_intersect_key($input, [$question->name => true]), $actor, only: true, from: is_string($from) ? $from : null, confirmed: (bool) ($dated["{$question->name}_confirmed"] ?? false));
             }
             Setting::query()->firstOrCreate(['scope_type' => 'tenant', 'scope_id' => '', 'key' => self::CHECKED], ['value' => true, 'lock_version' => 1, 'updated_by' => $actor->id]);
         });

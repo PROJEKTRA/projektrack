@@ -111,13 +111,19 @@ Scenario: The currency is fixed once there are amounts
   Given a rate, a contract with an amount, a quote, an invoice or an expense
   Then the currency cannot be changed, and the page says why
 
-Scenario: The country is fixed once an invoice is issued
-  Given an issued invoice
+Scenario: The country is fixed once something was decided by its taxes
+  Given an issued invoice, a sent quote, an expense with tax or an incoming invoice
   Then the country cannot be changed, and the page says why
 
 Scenario: Without invoices
   Given the module of invoices is switched off
   Then the page does not ask for the VAT status
+
+Scenario: Another VAT status counts from a day
+  Given documents exist
+  When the VAT status changes from 1 July on
+  Then services until 30 June keep the old tax, also on an invoice written later
+  And issued invoices for a service from 1 July on are named before it is saved
 
 Scenario: By the API
   When a token with the scope core:admin changes one of these five answers

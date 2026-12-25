@@ -28,7 +28,7 @@ final class DataAreas
     public const array ALWAYS_KEPT = [
         'audit_log', 'audit_chain_heads', 'ai_requests', 'roles', 'role_translations', 'role_permissions', 'user_roles', 'field_permissions',
         'project_roles', 'project_role_translations', 'project_role_permissions', 'tenant_modules', 'tenant_domains', 'tenant_domain_claims', 'tenant_upgrades',
-        'number_sequences', 'check_results', 'skipped_steps', 'data_reset_grants',
+        'number_sequences', 'check_results', 'skipped_steps', 'data_reset_grants', 'vat_status_changes',
     ];
 
     /** @var array<string, array{tables: list<string>, needs: list<string>, legal: list<Closure(): int>}> */

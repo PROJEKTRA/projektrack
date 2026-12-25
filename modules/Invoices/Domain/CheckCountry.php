@@ -37,6 +37,8 @@ final class CheckCountry
         if (is_string($status) && ! VatStatus::fits($changing->country, $status)) {
             throw ValidationException::withMessages(['vat_status' => __('invoices:errors.vat_status_country')]);
         }
+        // Nothing was issued, so the former statuses belong to the old country only.
+        VatStatusChange::query()->delete();
         $this->settings->save('invoices', ['legal_texts_confirmed' => false], $changing->actor, only: true);
     }
 }

@@ -452,5 +452,10 @@
     "rights.reports_send": "Envoyer les rapports d’avancement",
     "rights.reports_send_help": "Envoyer par e-mail un rapport d’avancement validé à des contacts du client.",
     "rights.budget_view": "Voir les budgets des projets",
-    "rights.budget_view_help": "Voir le budget des projets en argent et en heures, ainsi que les champs personnalisés réservés à ce droit. Pour modifier le budget, il faut aussi « Modifier les projets »."
+    "rights.budget_view_help": "Voir le budget des projets en argent et en heures, ainsi que les champs personnalisés réservés à ce droit. Pour modifier le budget, il faut aussi « Modifier les projets ».",
+    "invitation.label": "Projet",
+    "invitation.role": "Rôle dans le projet",
+    "invitation.add": "Ajouter un projet",
+    "invitation.mail": "Vos projets : {projects}",
+    "errors.invitation_project": "Vous ne pouvez inviter personne dans l’un de ces projets."
 }
