@@ -189,5 +189,6 @@
     "submit_hint": "Enter hours to submit the week.",
     "timer.forgot_link": "Forgot to stop?",
     "recurring.no_packages": "A recurring booking needs a work package you can book time on.",
-    "periods.lock_hint": "This month has no time, so there is nothing to lock."
+    "periods.lock_hint": "This month has no time, so there is nothing to lock.",
+    "privacy.open": "{count, plural, one {# time entry is not approved} other {# time entries are not approved}}"
 }

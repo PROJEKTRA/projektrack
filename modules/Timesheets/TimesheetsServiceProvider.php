@@ -14,6 +14,7 @@ use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Privacy\PersonalRecords;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +40,7 @@ use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
 use Modules\Timesheets\Domain\PackageUsage;
+use Modules\Timesheets\Domain\PersonalTime;
 use Modules\Timesheets\Domain\RoleHistory;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
@@ -53,6 +55,7 @@ class TimesheetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalTime::class], PersonalRecords::TAG);
         $this->app->singleton(DayHints::class);
         $this->app->bind(BookedTime::class, EntryTotals::class);
         $this->app->bind(LateBookings::class, EntryTotals::class);

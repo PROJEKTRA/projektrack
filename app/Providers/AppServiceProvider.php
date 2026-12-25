@@ -20,6 +20,8 @@ use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseKeys;
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Privacy\AccountRecords;
+use App\Privacy\PersonalRecords;
 use App\Settings\Settings;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
@@ -61,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
 
             return $areas;
         });
+        // The account of a person; modules tag what they hold (S-1765, S-1766).
+        $this->app->tag([AccountRecords::class], PersonalRecords::TAG);
         // License of this installation (S-0974).
         $this->app->bind(LicenseKeys::class, fn (): LicenseKeys => new LicenseKeys(config()->array('license-keys.keys')));
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));

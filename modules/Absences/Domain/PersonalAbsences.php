@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Absences\Domain;
+
+use App\Models\User;
+use App\Privacy\PersonalRecords;
+use Illuminate\Support\Facades\Crypt;
+
+/** Absences of a person (S-1765, S-1766): the days stay for the accounts, what tells about the person goes. */
+final class PersonalAbsences implements PersonalRecords
+{
+    public function area(): string
+    {
+        return 'absences';
+    }
+
+    public function export(User $person): array
+    {
+        return [
+            'absences' => array_values(AbsenceRequest::query()->where('user_id', $person->id)->orderBy('start_date')->get()->map(fn (AbsenceRequest $a): array => [
+                'kind' => $a->type, 'from' => $a->start_date->toDateString(), 'to' => $a->end_date->toDateString(), 'days' => $a->halves / 2, 'state' => $a->status, 'note' => $a->note, 'answer' => $a->decision_note, 'answered' => $a->decided_at?->toIso8601ZuluString(),
+            ])->all()),
+            'vacation_per_year' => array_values(Allowance::query()->where('user_id', $person->id)->orderBy('year')->get()->map(fn (Allowance $a): array => ['year' => $a->year, 'days' => $a->halves / 2, 'days_from_the_year_before' => $a->carried_halves / 2])->all()),
+            'working_time' => array_values(WorkingTime::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (WorkingTime $w): array => ['from' => $w->valid_from->toDateString(), 'minutes_monday_to_sunday' => $w->minutes])->all()),
+            'changes_of_overtime' => array_values(TimeAdjustment::query()->where('user_id', $person->id)->orderBy('day')->get()->map(fn (TimeAdjustment $t): array => ['day' => $t->day->toDateString(), 'minutes' => $t->minutes, 'reason' => $t->reason])->all()),
+            'region_of_holidays' => array_values(UserRegion::query()->where('user_id', $person->id)->get()->map(fn (UserRegion $r): array => ['region' => $r->region])->all()),
+            'pay_status' => array_values(PayStatus::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (PayStatus $p): array => ['from' => $p->valid_from->toDateString(), 'status' => $p->status, 'rule' => $p->rule])->all()),
+        ];
+    }
+
+    public function open(User $person): array
+    {
+        $count = AbsenceRequest::query()->where('user_id', $person->id)->where('status', 'requested')->count();
+
+        return $count === 0 ? [] : [__('absences:privacy.open', ['count' => $count])];
+    }
+
+    public function forget(User $person): void
+    {
+        AbsenceRequest::query()->where('user_id', $person->id)->update(['note' => null, 'decision_note' => null]);
+        // Past the model, which refuses every change: day and minutes stay as they are, only the text about the person goes.
+        TimeAdjustment::query()->where('user_id', $person->id)->toBase()->update(['reason' => Crypt::encryptString('-')]);
+        PayStatus::query()->where('user_id', $person->id)->delete();
+        UserRegion::query()->where('user_id', $person->id)->delete();
+    }
+}

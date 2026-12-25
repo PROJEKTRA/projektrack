@@ -1,0 +1,32 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\AutomationPro\Domain;
+
+use App\Models\User;
+use App\Privacy\PersonalRecords;
+
+/** Answers of a person to approvals of rules (S-1765, S-1766). They stay without the name. */
+final class PersonalVotes implements PersonalRecords
+{
+    public function area(): string
+    {
+        return 'approvals';
+    }
+
+    public function export(User $person): array
+    {
+        return ['answers' => array_values(Vote::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (Vote $v): array => ['approved' => $v->approved, 'text' => $v->comment, 'at' => $v->decided_at?->toIso8601ZuluString()])->all())];
+    }
+
+    public function open(User $person): array
+    {
+        return [];
+    }
+
+    public function forget(User $person): void {}
+}

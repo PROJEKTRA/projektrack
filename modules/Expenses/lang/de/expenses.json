@@ -156,5 +156,6 @@
     "payee.saved": "Das Konto ist gespeichert.",
     "payee.removed": "Das Konto ist entfernt.",
     "payee.link": "Konto für die Erstattung",
-    "dashboard.upload": "Beleg hochladen"
+    "dashboard.upload": "Beleg hochladen",
+    "privacy.open": "{count, plural, one {# Auslage ist nicht genehmigt oder nicht erstattet} other {# Auslagen sind nicht genehmigt oder nicht erstattet}}"
 }

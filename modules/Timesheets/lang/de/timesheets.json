@@ -189,5 +189,6 @@
     "submit_hint": "Tragen Sie Stunden ein, um die Woche einzureichen.",
     "timer.forgot_link": "Vergessen zu stoppen?",
     "recurring.no_packages": "Eine wiederkehrende Buchung braucht ein Arbeitspaket, auf das Sie Zeit buchen können.",
-    "periods.lock_hint": "Dieser Monat hat keine Zeiten, es gibt nichts zu sperren."
+    "periods.lock_hint": "Dieser Monat hat keine Zeiten, es gibt nichts zu sperren.",
+    "privacy.open": "{count, plural, one {# Zeitbuchung ist nicht genehmigt} other {# Zeitbuchungen sind nicht genehmigt}}"
 }

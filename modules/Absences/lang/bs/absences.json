@@ -270,5 +270,6 @@
     "validation.attributes.carry_cap": "najviše prenesenih dana",
     "validation.attributes.rule": "pravilo za prekovremene",
     "validation.attributes.second_step": "potvrda odobrenja",
-    "validation.attributes.vacation_days": "dani odmora u godini"
+    "validation.attributes.vacation_days": "dani odmora u godini",
+    "privacy.open": "{count, plural, one {# zahtjev za odsustvo čeka odgovor} few {# zahtjeva za odsustvo čekaju odgovor} other {# zahtjeva za odsustvo čeka odgovor}}"
 }

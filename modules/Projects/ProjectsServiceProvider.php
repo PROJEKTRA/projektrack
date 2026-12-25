@@ -18,6 +18,7 @@ use App\Doctor\FindingSource;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -53,6 +54,7 @@ use Modules\Projects\Domain\NoJobRoleCatalog;
 use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\NothingPurchased;
+use Modules\Projects\Domain\PersonalProjects;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\ProjectSearchSource;
@@ -73,6 +75,7 @@ class ProjectsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalProjects::class], PersonalRecords::TAG);
         $this->app->singleton(ProjectMemberships::class, Memberships::class);
         $this->app->bind(ProjectDirectory::class, Directory::class);
         $this->app->singleton(PlanSources::class);
