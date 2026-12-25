@@ -37,7 +37,12 @@ class IssueEvent extends Model
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new LogicException('The history of a task does not change.'));
+        static::updating(function (self $event): void {
+            // Only a text may be emptied for good (WRK-4).
+            if (array_diff_key($event->getDirty(), ['old_value' => 1, 'new_value' => 1]) !== [] || array_filter($event->getDirty(), fn (mixed $v): bool => $v !== null) !== []) {
+                throw new LogicException('The history of a task does not change.');
+            }
+        });
     }
 
     protected function casts(): array

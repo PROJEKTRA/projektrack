@@ -130,6 +130,13 @@ class AppServiceProvider extends ServiceProvider
         // Strangers at the sign-up (S-1776), each page on its own.
         RateLimiter::for('sign-up', fn (Request $request): Limit => Limit::perHour(10)->by('sign-up:'.$request->route()?->getName().':'.SharedLinks::limitKey($request->ip())));
 
+        // A search with a query of its own costs the database more than a list (WRK-6).
+        RateLimiter::for('work-query', function (Request $request): Limit {
+            $user = $request->user();
+
+            return $request->filled('pql') && $user instanceof User ? Limit::perMinute(120)->by('work-query:'.$user->tenant_id.'|'.$user->id) : Limit::none();
+        });
+
         // Audit log export and chain check (SEC-33): per tenant and user, web and API alike.
         foreach (['audit-export' => 10, 'audit-verify' => 6] as $name => $perMinute) {
             RateLimiter::for($name, function (Request $request) use ($name, $perMinute): Limit {

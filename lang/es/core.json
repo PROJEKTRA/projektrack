@@ -1454,5 +1454,7 @@
     "doctor.sign_up_full.title": "Hoy queda sitio para más empresas",
     "doctor.sign_up_host.title": "El dominio de registro no es la dirección de un espacio de trabajo",
     "doctor.sign_up_full.fix": "Se ha alcanzado el límite de registros de hoy y se rechazan más empresas hasta mañana. Si son reales, aumente SIGNUP_PER_DAY en .env.",
-    "doctor.sign_up_host.fix": "En este dominio responde el registro en lugar del espacio de trabajo, y quienes han iniciado sesión allí reciben errores. Elija un dominio propio para SIGNUP_DOMAIN en .env."
+    "doctor.sign_up_host.fix": "En este dominio responde el registro en lugar del espacio de trabajo, y quienes han iniciado sesión allí reciben errores. Elija un dominio propio para SIGNUP_DOMAIN en .env.",
+    "notifications.types.address_lost": "La dirección del espacio de trabajo lleva a otro sitio",
+    "addresses.lost_notice": "{host} ya no apunta a este servidor. Los enlaces de los correos pueden llevar a otra persona. Si el dominio ya no es suyo, elimine la dirección. Si hay un servicio de protección delante, no hay que hacer nada."
 }

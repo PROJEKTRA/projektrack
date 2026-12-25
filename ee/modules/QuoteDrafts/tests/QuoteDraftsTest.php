@@ -14,9 +14,13 @@ use App\Licensing\LicenseToken;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Support\Facades\Route;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\QuoteDrafts\Domain\Drafter;
+use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Rates\Domain\JobRole;
 use Modules\Timesheets\Contracts\DayHints;
@@ -86,4 +90,31 @@ it('shows what a person did on a day and has not booked', function () {
         ->and($hints->of($this->admin, '2026-12-02'))->toBe([]);
     $other = User::factory()->withTwoFactor()->create();
     expect($hints->of($other, '2026-12-01'))->toBe([]);
+});
+
+it('uses the hours of a similar project only for who may see it, and asks a token for the quotes (S-1780, AIG-6)', function () {
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Portal', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $this->app->instance(BookedTime::class, Mockery::mock(BookedTime::class, fn ($m) => $m->shouldReceive('minutesByProject')->andReturn([$project->id => 6000])));
+    $quote = app(Quotes::class)->create($this->company->id, 'New portal', $this->admin);
+    $this->app->instance(QuoteMaterial::class, Mockery::mock(QuoteMaterial::class, fn ($m) => $m->shouldReceive('about')->andReturn(['title' => 'New portal', 'company' => 'Demo', 'locale' => 'en'])
+        ->shouldReceive('content')->andReturn(['title' => 'Old portal', 'company' => 'Demo', 'project_id' => $project->id, 'lines' => []])));
+    $sent = [];
+    $fake = Mockery::mock(Gateway::class);
+    $fake->shouldReceive('available')->andReturn(true);
+    $fake->shouldReceive('ask')->andReturnUsing(function ($user, $use, $data) use (&$sent): Answer {
+        $sent[] = $data['hours'];
+
+        return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', '', ['lines' => []]);
+    });
+    $this->app->instance(Gateway::class, $fake);
+    $seller = User::factory()->withTwoFactor()->create(['locale' => 'en', 'name' => 'Seller']);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['quotes.create', 'quotes.view']);
+    app(RoleManager::class)->assign($seller, Role::query()->where('key', 'employee')->firstOrFail());
+    app()->forgetScopedInstances();
+    foreach ([$this->admin, $seller] as $user) {
+        app(Drafter::class)->draft($quote->id, 'x', 'past', $user->fresh());
+    }
+    expect($sent[0])->toContain('Hours really booked on its project: 100')->and($sent[1])->not->toContain('100');
+
+    expect(Route::getRoutes()->getByName('api.v1.quote_drafts.draft')?->gatherMiddleware())->toContain('scope:quotes:read');
 });

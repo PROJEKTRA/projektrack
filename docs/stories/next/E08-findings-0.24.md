@@ -55,3 +55,69 @@ Scenario: An endless answer (AUT-7)
 ```
 
 Also: calls of a hook are in the audit log, summed for each hour (AUT-15); a title changed by a person in the seconds a step runs is not taken for a change of the rule (AUT-16); one test opens, decides and deletes connections, approvals, webhooks and quote drafts with ids of another company (AUT-14).
+
+## S-1780 The small gaps in tasks, workflows, AI and sign-up
+
+Persona: an administrator who answers for the data of the company.
+
+User story: As an administrator, I want what the threat models left open to be closed, so that nobody learns, keeps or spends more than they should.
+
+Threat models: WRK-1 to WRK-8, WFL-4 to WFL-6, AIG-2 to AIG-6, SGN-3, SGN-4.
+
+```gherkin
+Scenario: The history hides what the reader may not see (WRK-1)
+  Given a task that is linked with one of a project the reader is not in
+  Then the history says that there is a link, without the number of the other task
+
+Scenario: Comments say where they come from (WRK-2, WRK-3)
+  When somebody edits a comment
+  Then the audit log has an entry, without the words
+  When a rule writes a comment
+  Then it names the rule
+
+Scenario: A password in a description (WRK-4)
+  Given a description with a password that was taken out again
+  When somebody who may delete tasks empties this entry of the history
+  Then the old text is gone from every entry of the task that held it, and the audit log says who did it
+
+Scenario: Deleted tasks end (WRK-8)
+  Given a task that was deleted more than 90 days ago
+  When the daily clean-up runs
+  Then the task, its comments and its files are gone
+  And a task with booked hours keeps its number and title, without comments, files and description
+
+Scenario: Nobody makes themselves the reporter to take a step (WFL-4)
+  Given a person who may edit tasks and does not lead the project
+  When they put themselves in as the reporter
+  Then it is refused
+
+Scenario: A removed check is on record (WFL-6)
+  When a workflow is published without the check by a second person
+  Then the audit log names the status that lost it
+  And the number of tasks in a status is shown only to who may design workflows
+
+Scenario: Names of customers stay here (AIG-2)
+  When any text goes to an AI provider while hiding is on
+  Then the names of the customers are replaced as those of the people are
+
+Scenario: A call without an answer (AIG-3)
+  Given a provider that took a request and never answered
+  Then the call counts with the most it can cost
+
+Scenario: A limit of cost without prices (AIG-4)
+  Given a limit of cost and a provider without prices
+  Then the page says that calls of this provider do not count towards it
+
+Scenario: Hours of a project one may not see (AIG-6)
+  Given a similar quote with a project whose budget the person may not see
+  Then the draft does not use the hours booked there
+
+Scenario: An address that leads elsewhere (SGN-4)
+  Given an own address whose name no longer points to this server
+  When the weekly check runs
+  Then the administrators are told once
+```
+
+Also: settings and uses of AI ask for a fresh confirmation (AIG-5), a token needs `quotes:read` for a draft (AIG-6); searches with a query are limited to 120 a minute for a person (WRK-6), publishing workflows to 30 (WFL-5); the forms of own fields and of shared filters say who sees them (WRK-5, WRK-7); a workspace nobody pays for has 1 GB for files, which the operator can change (SGN-3).
+
+Kept as they are: SGN-1 and SGN-2 (fewer mails would keep honest companies out), SGN-5 (a limit of the authority; the guide names the wildcard certificate). The owner decides whether these are accepted.

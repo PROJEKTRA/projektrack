@@ -10,6 +10,7 @@ namespace App\Files;
 use App\Audit\AuditLog;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use finfo;
 use Illuminate\Http\UploadedFile;
@@ -228,7 +229,11 @@ final class FileStore
             ->where('created_at', '>=', now()->subDay())
             ->sum('size_bytes');
 
-        return $tenantBytes + $size <= config()->integer('uploads.quota_tenant_mb', 10_240) * $mb
+        // A workspace nobody pays for gets less, so that many of them do not fill the disk (SGN-3).
+        $quota = config()->integer('uploads.quota_tenant_mb', 10_240);
+        $quota = app(PlanLimit::class)->free() ? min($quota, config()->integer('uploads.quota_free_mb', 1_024)) : $quota;
+
+        return $tenantBytes + $size <= $quota * $mb
             && $todayBytes + $size <= config()->integer('uploads.quota_user_daily_mb', 500) * $mb;
     }
 

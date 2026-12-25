@@ -278,7 +278,7 @@
     "fields.everywhere": "partout",
     "fields.empty_hint": "Ajoutez-en un, par exemple le numéro d’une commande.",
     "fields.empty": "Aucun champ personnalisé",
-    "fields.description": "Ce que votre entreprise souhaite savoir d’une tâche en plus des champs habituels.",
+    "fields.description": "Ce que votre entreprise souhaite savoir d’une tâche en plus des champs habituels. Toute personne qui voit une tâche les voit aussi.",
     "fields.active": "Le demander",
     "file_size": "{kb} Ko",
     "files": "Fichiers",
@@ -584,5 +584,9 @@
     "need.sprint": "un sprint",
     "need.label": "une étiquette",
     "need.time": "du temps saisi",
-    "errors.workflow_checked": "Des tâches échapperaient ainsi au contrôle par une deuxième personne. Seul un administrateur peut faire ce choix."
+    "errors.workflow_checked": "Des tâches échapperaient ainsi au contrôle par une deuxième personne. Seul un administrateur peut faire ce choix.",
+    "hidden_task": "une tâche que vous ne pouvez pas voir",
+    "errors.own_reporter": "Seule la personne qui dirige le projet peut s’inscrire elle-même comme déclarant.",
+    "history_empty": "Supprimer l’ancien texte",
+    "history_empty_confirm": "Supprimer définitivement ce texte de l’historique ? Il ne pourra pas être restauré."
 }

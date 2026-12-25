@@ -9,6 +9,7 @@ use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
+use App\Files\FileStore;
 use App\Licensing\EditionGate;
 use App\Licensing\LicenseSeats;
 use App\Models\AuditEntry;
@@ -347,4 +348,14 @@ it('warns when the domain of the sign-up is the address of a workspace', functio
     expect($ok())->toBeTrue();
     config(['projektrack.sign_up.domain' => 'localhost']);
     expect($ok())->toBeFalse();
+});
+
+it('gives a workspace nobody pays for less room for files (S-1780, SGN-3)', function () {
+    config(['uploads.quota_free_mb' => 1, 'uploads.quota_tenant_mb' => 100, 'uploads.quota_user_daily_mb' => 100]);
+    $user = User::factory()->create();
+    $room = fn (): bool => app(FileStore::class)->hasRoom($user, 2 * 1024 * 1024);
+    expect($room())->toBeTrue();
+    $this->tenant->update(['max_users' => 3]);
+    app(TenantContext::class)->set($this->tenant->fresh());
+    expect($room())->toBeFalse();
 });

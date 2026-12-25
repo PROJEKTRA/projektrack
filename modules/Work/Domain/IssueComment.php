@@ -20,9 +20,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $author_id
  * @property string $body
  * @property CarbonInterface|null $edited_at
+ * @property string|null $rule name of the rule that wrote it
  * @property CarbonInterface $created_at
  */
-#[Fillable(['issue_id', 'author_id', 'body', 'edited_at'])]
+#[Fillable(['issue_id', 'author_id', 'body', 'edited_at', 'rule'])]
 class IssueComment extends Model
 {
     use BelongsToTenant, HasUlids, SoftDeletes;

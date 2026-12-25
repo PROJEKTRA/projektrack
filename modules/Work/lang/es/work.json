@@ -278,7 +278,7 @@
     "fields.everywhere": "en todas partes",
     "fields.empty_hint": "Añada uno, por ejemplo el número de un pedido.",
     "fields.empty": "No hay campos propios",
-    "fields.description": "Lo que su empresa quiere saber de una tarea además de los campos habituales.",
+    "fields.description": "Lo que su empresa quiere saber de una tarea además de los campos habituales. Quien ve una tarea también los ve.",
     "fields.active": "Pedirlo",
     "file_size": "{kb} KB",
     "files": "Archivos",
@@ -584,5 +584,9 @@
     "need.sprint": "un sprint",
     "need.label": "una etiqueta",
     "need.time": "horas registradas",
-    "errors.workflow_checked": "Así, algunas tareas evitarían la comprobación por una segunda persona. Solo un administrador puede elegirlo."
+    "errors.workflow_checked": "Así, algunas tareas evitarían la comprobación por una segunda persona. Solo un administrador puede elegirlo.",
+    "hidden_task": "una tarea que no puede ver",
+    "errors.own_reporter": "Solo quien dirige el proyecto puede ponerse a sí mismo como informador.",
+    "history_empty": "Eliminar el texto anterior",
+    "history_empty_confirm": "¿Eliminar este texto del historial para siempre? No se puede recuperar."
 }

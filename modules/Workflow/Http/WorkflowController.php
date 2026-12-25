@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -183,7 +184,7 @@ class WorkflowController extends Controller
 
         return [
             'id' => $workflow->id, 'name' => $workflow->name, 'statuses' => $workflow->statuses, 'transitions' => $workflow->transitions,
-            'version' => $versions->first()->version_no ?? 1, 'items' => (object) $items->countByStatus($id), 'in_use' => $items->uses($id), 'own' => WorkflowDefinition::query()->findOrFail($id)->standard === null,
+            'version' => $versions->first()->version_no ?? 1, 'items' => (object) (Gate::allows('workflow.design') ? $items->countByStatus($id) : []), 'in_use' => $items->uses($id), 'own' => WorkflowDefinition::query()->findOrFail($id)->standard === null,
             'versions' => array_values($versions->map(fn (WorkflowVersion $v): array => ['version' => $v->version_no, 'published_at' => $v->created_at->toIso8601String(), 'published_by' => $names[$v->published_by] ?? null])->all()),
         ];
     }

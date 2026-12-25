@@ -1454,5 +1454,7 @@
     "doctor.sign_up_full.title": "There is room for more companies today",
     "doctor.sign_up_host.title": "The sign-up domain is no address of a workspace",
     "doctor.sign_up_full.fix": "Today’s limit for sign-ups is reached, and further companies are turned away until tomorrow. If they are real, raise SIGNUP_PER_DAY in .env.",
-    "doctor.sign_up_host.fix": "At this domain the sign-up answers instead of the workspace, and people signed in there get errors. Choose a domain of its own for SIGNUP_DOMAIN in .env."
+    "doctor.sign_up_host.fix": "At this domain the sign-up answers instead of the workspace, and people signed in there get errors. Choose a domain of its own for SIGNUP_DOMAIN in .env.",
+    "notifications.types.address_lost": "Address of the workspace leads elsewhere",
+    "addresses.lost_notice": "{host} no longer points to this server. Links in e-mails may lead to somebody else. If the domain is no longer yours, remove the address. If a protection service stands in front of it, nothing needs to be done."
 }

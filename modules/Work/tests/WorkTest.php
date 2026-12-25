@@ -8,8 +8,10 @@
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Automation\Causation;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -18,6 +20,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -1771,4 +1775,91 @@ it('asks the database no more often for a board with more cards (0.20, review)',
         workIssue("Many {$i}");
     }
     expect($count())->toBe($few);
+});
+
+/*
+ * S-1780: what the threat model of tasks left open.
+ */
+
+it('mentions a task in the history without its number to who may not see it (S-1780, WRK-1)', function () {
+    $here = workIssue('Here');
+    $there = app(Issues::class)->create(workProject('P-00009', 'Hidden')->id, ['title' => 'There', 'issue_type_id' => workType('task')], [], workUser('admin', 'Boss'));
+    app(Issues::class)->note($here, 'link', null, $there->id, $this->lead);
+    $this->actingAs($this->member)->get("/tasks/{$here->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.history.0.field', 'link')->where('issue.history.0.new', 'a task you may not see'));
+    $this->actingAs(workUser('admin', 'Seer'))->get("/tasks/{$here->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.history.0.new', app(IssueReader::class)->key($there)));
+});
+
+it('writes an edited comment into the audit log and names the rule that wrote one (S-1780, WRK-2, WRK-3)', function () {
+    $task = workIssue('One');
+    $comment = app(Issues::class)->comment($task, 'First words', $this->member);
+    $this->actingAs($this->member)->put("/tasks/{$task->id}/comments/{$comment->id}", ['body' => 'Other words'])->assertSessionHasNoErrors();
+    $entry = AuditEntry::query()->where('action', 'work.comment_edited')->sole();
+    expect(json_encode($entry->contextData()))->not->toContain('words');
+    app(Causation::class)->within(['r1'], fn () => app(Issues::class)->comment($task, 'By itself', $this->lead), 'Nightly', null);
+    $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.comments.0.rule', null)->where('issue.comments.1.rule', 'Nightly'));
+});
+
+it('empties a text of the history wherever it stood, for who may delete tasks (S-1780, WRK-4)', function () {
+    $task = workIssue('One', ['description' => 'Start']);
+    foreach (['Password: hunter', 'Clean'] as $text) {
+        app(Issues::class)->change($task->id, ['description' => $text], null, null, $this->lead);
+    }
+    app(Issues::class)->change($task->id, ['priority' => 'high'], null, null, $this->lead);
+    $event = IssueEvent::query()->where('field', 'description')->where('new_value', 'Password: hunter')->sole();
+    $other = IssueEvent::query()->where('field', 'priority')->sole();
+    $this->actingAs($this->member)->delete("/tasks/{$task->id}/history/{$event->id}")->assertForbidden();
+    $boss = workUser('admin', 'Boss');
+    $this->actingAs($boss)->delete("/tasks/{$task->id}/history/{$other->id}")->assertNotFound();
+    $this->delete('/tasks/'.workIssue('Two')->id."/history/{$event->id}")->assertNotFound();
+    $this->delete("/tasks/{$task->id}/history/{$event->id}")->assertRedirect()->assertSessionHasNoErrors();
+    expect(fn () => $other->update(['new_value' => 'low']))->toThrow(LogicException::class);
+    expect(IssueEvent::query()->where('field', 'description')->where(fn ($q) => $q->where('old_value', 'like', '%hunter%')->orWhere('new_value', 'like', '%hunter%'))->count())->toBe(0)
+        ->and(IssueEvent::query()->where('field', 'description')->where('new_value', 'Clean')->count())->toBe(1)
+        ->and(AuditEntry::query()->where('action', 'work.history_emptied')->count())->toBe(1);
+});
+
+it('removes for good what was deleted long ago, and keeps what hours were booked on (S-1780, WRK-8)', function () {
+    [$old, $booked, $young] = [workIssue('Old'), workIssue('Booked'), workIssue('Young')];
+    $part = workIssue('Part', ['parent_id' => $old->id], 'subtask');
+    $boss = workUser('admin', 'Boss');
+    $this->actingAs($this->lead)->post("/tasks/{$old->id}/files", ['file' => UploadedFile::fake()->createWithContent('note.txt', 'hello')])->assertSessionHasNoErrors();
+    $stored = StoredFile::query()->sole();
+    app(Issues::class)->comment($old, 'Words', $this->lead);
+    app(Issues::class)->change($booked->id, ['description' => 'Secret'], null, null, $this->lead);
+    IssueTime::query()->create(['issue_id' => $booked->id, 'user_id' => $this->member->id, 'work_date' => '2026-12-01', 'minutes' => 60, 'time_entry_id' => (string) Str::ulid()]);
+    $kept = app(Issues::class)->comment($young, 'Stays', $this->lead);
+    $gone = app(Issues::class)->comment($young, 'Goes', $this->lead);
+    foreach ([$part, $old, $booked] as $issue) {
+        app(Issues::class)->delete($issue->id, $boss);
+    }
+    app(Issues::class)->removeComment($gone, true, $boss);
+    $this->travel(89)->days();
+    Artisan::call('projektrack:work:prune');
+    expect(Issue::query()->withTrashed()->count())->toBe(4);
+    app(Issues::class)->delete($young->id, $boss);
+    $this->travel(2)->days();
+    Artisan::call('projektrack:work:prune');
+    expect(Issue::query()->withTrashed()->orderBy('title')->pluck('title')->all())->toBe(['Booked', 'Young'])
+        ->and(Issue::query()->withTrashed()->find($booked->id)->description)->toBeNull()->and(IssueEvent::query()->where('issue_id', $booked->id)->where('field', 'description')->count())->toBe(0)
+        ->and(IssueTime::query()->count())->toBe(1)->and(IssueComment::query()->withTrashed()->pluck('id')->all())->toBe([$kept->id])
+        ->and(StoredFile::query()->count())->toBe(0);
+    Storage::disk($stored->disk)->assertMissing($stored->storage_key);
+});
+
+it('lets only who leads the project become the reporter by their own hand (S-1780, WFL-4)', function () {
+    $task = workIssue('One');
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail();
+    app(RoleManager::class)->grantInProject($role, ['work.edit']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->member->fresh())->patch("/tasks/{$task->id}", ['reporter_id' => $this->member->id])->assertRedirect()->assertSessionHasErrors('reporter_id');
+    $other = workIssue('Two', ['reporter_id' => $this->member->id]);
+    $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['reporter_id' => $this->lead->id])->assertSessionHasNoErrors();
+});
+
+it('limits searches with a query, and no plain list (S-1780, WRK-6)', function () {
+    workIssue('One');
+    $this->actingAs($this->member);
+    RateLimiter::increment(md5('work-query'.'work-query:'.$this->member->tenant_id.'|'.$this->member->id), 60, 120);
+    $this->get('/tasks?pql='.urlencode('title ~ "One"'))->assertTooManyRequests();
+    $this->get('/tasks')->assertOk();
 });

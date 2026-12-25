@@ -231,6 +231,15 @@ function remove(url: string): void {
     }
 }
 
+function emptyEvent(id: string): void {
+    if (window.confirm(t('work:history_empty_confirm'))) {
+        router.delete(
+            IssueController.emptyEvent.url([props.issue.id, id]),
+            stay,
+        );
+    }
+}
+
 const facts = computed(() => {
     const i = props.issue;
 
@@ -744,6 +753,9 @@ function value(field: string, text: string | null): string {
                                 c.author
                             }}</bdi>
                             <bdi>{{ formatDateTime(c.at) }}</bdi>
+                            <bdi v-if="c.rule">{{
+                                $t('work:by_rule', { rule: c.rule })
+                            }}</bdi>
                             <span v-if="c.edited">{{ $t('work:edited') }}</span>
                             <span class="ms-auto flex gap-1">
                                 <Button
@@ -866,6 +878,19 @@ function value(field: string, text: string | null): string {
                                     aria-hidden="true"
                                 />
                                 <bdi>{{ value(h.field, h.new) }}</bdi></template
+                            >
+                            <Button
+                                v-if="
+                                    issue.may.delete &&
+                                    (h.old || h.new) &&
+                                    ['title', 'description', 'own'].includes(
+                                        h.field,
+                                    )
+                                "
+                                size="sm"
+                                variant="ghost"
+                                @click="emptyEvent(h.id)"
+                                >{{ $t('work:history_empty') }}</Button
                             >
                         </li>
                     </ul>

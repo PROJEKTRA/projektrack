@@ -12,6 +12,7 @@ use App\Tenancy\PlanLimit;
 use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -52,7 +53,10 @@ class ModelClient
         if (! $client instanceof PendingRequest) {
             throw new ModelFailed('address');
         }
-        $client = $client->withOptions(['sink' => self::body()]);
+        $sent = 0;
+        $client = $client->withOptions(['sink' => self::body(), 'on_stats' => function (TransferStats $stats) use (&$sent): void {
+            $sent = $stats->getHandlerStat('size_upload') ?? 0;
+        }]);
         $base = rtrim($provider->url, '/');
         $key = $provider->api_key;
         try {
@@ -62,7 +66,7 @@ class ModelClient
                 : ($key === null ? $client : $client->withToken($key))
                     ->post("{$base}/chat/completions", ['model' => $provider->model, 'max_completion_tokens' => self::MAX_TOKENS, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $input]]]);
         } catch (ConnectionException|TransferException) {
-            throw new ModelFailed('unreachable');
+            throw new ModelFailed('unreachable', charged: $sent > 0);
         }
         if (! $response->successful()) {
             // What the provider says can repeat what was sent, so it goes neither to the screen nor to a log.

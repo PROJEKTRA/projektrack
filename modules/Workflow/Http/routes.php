@@ -15,7 +15,7 @@ use Modules\Workflow\Http\WorkflowController;
 Route::middleware(['web', 'auth', 'verified', 'module:workflow', 'permission:workflow.view'])->prefix('workflows')->name('workflow.')->controller(WorkflowController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('{workflow}', 'show')->whereUlid('workflow')->name('show');
-    Route::middleware('permission:workflow.design')->group(function () {
+    Route::middleware(['permission:workflow.design', 'throttle:30,1'])->group(function () {
         Route::post('/', 'store')->name('store');
         Route::put('{workflow}', 'publish')->whereUlid('workflow')->name('publish');
         Route::delete('{workflow}', 'destroy')->whereUlid('workflow')->name('destroy');

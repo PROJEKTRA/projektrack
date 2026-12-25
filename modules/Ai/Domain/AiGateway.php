@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\CompanyDirectory;
 
 /**
  * Every call to a model goes through here (PRD-AI-02 to PRD-AI-06): allowed at
@@ -54,7 +55,8 @@ final class AiGateway implements Gateway
             self::refuse('nothing');
         }
         $redact = AiSetting::current()->redact;
-        $redactor = new Redactor($redact ? [...Lists::strings(User::query()->pluck('name')), ...$hide] : []);
+        $customers = $redact && $this->modules->isEnabled('crm') ? array_column(app(CompanyDirectory::class)->choices(), 'name') : [];
+        $redactor = new Redactor($redact ? [...Lists::strings(User::query()->pluck('name')), ...$customers, ...$hide] : []);
         // Each text is hidden before it is wrapped: a name that equals a word of a tag must not rewrite the tag.
         $hidden = fn (string $text): string => $redact ? $redactor->hide($text) : $text;
         try {
@@ -78,7 +80,7 @@ final class AiGateway implements Gateway
             $answer = $this->client->complete($provider, self::system($case, $locale ?? $user->preferredLocale()), $input);
             $fields = $case->fields ? self::fields($answer['text'], $redactor, $answer['in'], $answer['out']) : [];
         } catch (ModelFailed $e) {
-            $this->close($request, $provider, 'failed', $e->in, $e->out, $started);
+            $this->close($request, $provider, 'failed', $e->in, $e->out, $started, charged: $e->charged);
             self::refuse($e->getMessage(), ['name' => $provider->name]);
         }
         $this->close($request, $provider, 'done', $answer['in'], $answer['out'], $started, hash('sha256', $answer['text']));
@@ -108,7 +110,7 @@ final class AiGateway implements Gateway
         try {
             $answer = $this->client->complete($provider, $input, $input);
         } catch (ModelFailed $e) {
-            $this->close($request, $provider, 'failed', $e->in, $e->out, $started);
+            $this->close($request, $provider, 'failed', $e->in, $e->out, $started, charged: $e->charged);
             self::refuse($e->getMessage(), ['name' => $provider->name]);
         }
         $this->close($request, $provider, 'done', $answer['in'], $answer['out'], $started, hash('sha256', $answer['text']));
@@ -162,9 +164,10 @@ final class AiGateway implements Gateway
         }, 3);
     }
 
-    private function close(AiRequest $request, Provider $provider, string $status, int $in, int $out, int $started, ?string $hash = null): void
+    private function close(AiRequest $request, Provider $provider, string $status, int $in, int $out, int $started, ?string $hash = null, bool $charged = false): void
     {
-        $request->update(['status' => $status, 'tokens_in' => $in, 'tokens_out' => $out, 'cost_micro' => $in * $provider->input_price + $out * $provider->output_price, 'duration_ms' => intdiv(hrtime(true) - $started, 1_000_000), 'output_hash' => $hash]);
+        // A call that was taken and never answered keeps the most it can cost (AIG-3).
+        $request->update(['status' => $status, 'tokens_in' => $in, 'tokens_out' => $out, ...($charged ? [] : ['cost_micro' => $in * $provider->input_price + $out * $provider->output_price]), 'duration_ms' => intdiv(hrtime(true) - $started, 1_000_000), 'output_hash' => $hash]);
         $this->audit->record('ai.asked', $request, ['use_case' => $request->use_case, 'provider' => $request->provider, 'model' => $request->model, 'data' => $request->categories, 'status' => $status, 'rule' => $request->rule_id], User::query()->find($request->user_id));
     }
 

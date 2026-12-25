@@ -369,6 +369,9 @@ function say(): void {
                         <bdi class="text-muted-foreground">{{
                             formatDateTime(c.at)
                         }}</bdi>
+                        <bdi v-if="c.rule" class="text-muted-foreground">{{
+                            $t('work:by_rule', { rule: c.rule })
+                        }}</bdi>
                     </header>
                     <p class="break-words whitespace-pre-wrap" dir="auto">
                         {{ c.body }}

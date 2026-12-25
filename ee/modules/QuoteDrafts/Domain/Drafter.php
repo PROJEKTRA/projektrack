@@ -8,6 +8,7 @@
 namespace Modules\QuoteDrafts\Domain;
 
 use App\Ai\Gateway;
+use App\Authorization\Permissions;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Modules\Projects\Contracts\BookedTime;
@@ -24,7 +25,7 @@ final class Drafter
 {
     private const int MAX_LINES = 60;
 
-    public function __construct(private readonly Gateway $gateway, private readonly QuoteMaterial $quotes, private readonly RoleRates $rates, private readonly BookedTime $time, private readonly TenantContext $tenant) {}
+    public function __construct(private readonly Gateway $gateway, private readonly QuoteMaterial $quotes, private readonly RoleRates $rates, private readonly BookedTime $time, private readonly TenantContext $tenant, private readonly Permissions $permissions) {}
 
     /** @return array{request: string, intro: string, closing: string, lines: list<Line>} */
     public function draft(string $quoteId, string $wanted, ?string $pastId, User $user): array
@@ -40,7 +41,7 @@ final class Drafter
                 $texts .= "- {$line['kind']}: {$line['description']}\n";
                 $hours .= "- {$line['description']}: {$line['quantity']} {$line['unit']}\n";
             }
-            $booked = $past['project_id'] === null ? 0 : ($this->time->minutesByProject([$past['project_id']])[$past['project_id']] ?? 0);
+            $booked = $past['project_id'] === null || ! $this->permissions->allows($user, 'projects.budget.view', $past['project_id']) ? 0 : ($this->time->minutesByProject([$past['project_id']])[$past['project_id']] ?? 0);
             $hours = "Quantities of the similar quote:\n{$hours}".($booked === 0 ? '' : 'Hours really booked on its project: '.intdiv($booked + 30, 60)."\n");
         }
         $answer = $this->gateway->ask($user, 'quote_drafts.draft', ['texts' => $texts, 'customers' => "Customer: {$about['company']}", 'hours' => $hours],

@@ -1454,5 +1454,7 @@
     "doctor.sign_up_full.title": "Heute ist noch Platz für weitere Firmen",
     "doctor.sign_up_host.title": "Die Domain der Registrierung ist keine Adresse eines Arbeitsbereichs",
     "doctor.sign_up_full.fix": "Die Tagesgrenze für Registrierungen ist erreicht, weitere Firmen werden bis morgen abgewiesen. Sind es echte Firmen, erhöhen Sie SIGNUP_PER_DAY in .env.",
-    "doctor.sign_up_host.fix": "Unter dieser Domain antwortet die Registrierung statt des Arbeitsbereichs, und dort angemeldete Personen erhalten Fehler. Wählen Sie für SIGNUP_DOMAIN in .env eine eigene Domain."
+    "doctor.sign_up_host.fix": "Unter dieser Domain antwortet die Registrierung statt des Arbeitsbereichs, und dort angemeldete Personen erhalten Fehler. Wählen Sie für SIGNUP_DOMAIN in .env eine eigene Domain.",
+    "notifications.types.address_lost": "Adresse des Arbeitsbereichs führt woandershin",
+    "addresses.lost_notice": "{host} zeigt nicht mehr auf diesen Server. Links in E-Mails führen womöglich zu jemand anderem. Gehört Ihnen die Domain nicht mehr, entfernen Sie die Adresse. Steht ein Schutzdienst davor, ist nichts zu tun."
 }

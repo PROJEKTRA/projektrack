@@ -1454,5 +1454,7 @@
     "doctor.sign_up_full.title": "Danas ima mjesta za još firmi",
     "doctor.sign_up_host.title": "Domena za registraciju nije adresa radnog prostora",
     "doctor.sign_up_full.fix": "Dnevno ograničenje registracija je dostignuto i nove firme se odbijaju do sutra. Ako su stvarne, povećajte SIGNUP_PER_DAY u .env.",
-    "doctor.sign_up_host.fix": "Na ovoj domeni odgovara registracija umjesto radnog prostora, a prijavljene osobe dobijaju greške. Za SIGNUP_DOMAIN u .env izaberite zasebnu domenu."
+    "doctor.sign_up_host.fix": "Na ovoj domeni odgovara registracija umjesto radnog prostora, a prijavljene osobe dobijaju greške. Za SIGNUP_DOMAIN u .env izaberite zasebnu domenu.",
+    "notifications.types.address_lost": "Adresa radnog prostora vodi drugdje",
+    "addresses.lost_notice": "{host} više ne vodi na ovaj server. Linkovi u e-mailovima mogu odvesti nekom drugom. Ako domena više nije vaša, uklonite adresu. Ako ispred nje stoji zaštitna usluga, ne treba ništa raditi."
 }

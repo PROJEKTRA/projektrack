@@ -1454,5 +1454,7 @@
     "doctor.sign_up_full.title": "Il reste de la place pour d’autres entreprises aujourd’hui",
     "doctor.sign_up_host.title": "Le domaine d’inscription n’est pas l’adresse d’un espace de travail",
     "doctor.sign_up_full.fix": "La limite d’inscriptions du jour est atteinte et les entreprises suivantes sont refusées jusqu’à demain. Si elles sont réelles, augmentez SIGNUP_PER_DAY dans .env.",
-    "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env."
+    "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env.",
+    "notifications.types.address_lost": "L’adresse de l’espace de travail mène ailleurs",
+    "addresses.lost_notice": "{host} ne pointe plus vers ce serveur. Les liens dans les e-mails peuvent mener chez quelqu’un d’autre. Si le domaine n’est plus à vous, supprimez l’adresse. Si un service de protection est placé devant, il n’y a rien à faire."
 }

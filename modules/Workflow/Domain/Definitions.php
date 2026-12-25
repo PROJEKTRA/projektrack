@@ -134,7 +134,10 @@ final class Definitions implements Workflows
             $version = WorkflowVersion::query()->create(['workflow_definition_id' => $definition->id, 'version_no' => $current->version_no + 1, 'content' => $content, 'published_by' => $actor->id]);
             $definition->update(['name' => $name, 'current_version_id' => $version->id]);
             $this->items->follow($definition->id, $map, $actor->id);
-            $this->audit->record('workflow.published', $definition, ['name' => $name, 'version' => $version->version_no, 'replaced' => array_filter($replace, fn (string $to, string $from): bool => ! isset($categories[$from]), ARRAY_FILTER_USE_BOTH)], $actor);
+            // The names of the statuses that nobody else has to look at any more (WFL-6).
+            [$old, $new] = [$this->readable($definition, $current), $this->readable($definition, $version)];
+            $lost = array_values(array_map(fn (array $s): string => $s['name'], array_filter($new->statuses, fn (array $s): bool => $old->status($s['key']) !== null && $old->checked($s['key']) && ! $new->checked($s['key']))));
+            $this->audit->record('workflow.published', $definition, ['name' => $name, 'version' => $version->version_no, ...($lost === [] ? [] : ['check_removed' => $lost]), 'replaced' => array_filter($replace, fn (string $to, string $from): bool => ! isset($categories[$from]), ARRAY_FILTER_USE_BOTH)], $actor);
         }, 3);
         $this->read = [];
     }
