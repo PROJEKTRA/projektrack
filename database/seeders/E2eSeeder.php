@@ -17,6 +17,7 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\SignUp;
 use App\Models\Tenant;
+use App\Models\TenantDomain;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
@@ -134,6 +135,7 @@ class E2eSeeder extends Seeder
         // Release 0.25: the setup pages, the first page of an invited person, and a client with its tax case (tests/e2e/setup-people.spec.ts).
         'setup' => ['email' => 'e2e-setup@example.test', 'secret' => 'SETUPBASICSPAGES', 'locale' => 'bs'],
         'newcomer' => ['email' => 'e2e-newcomer@example.test', 'secret' => 'FIRSTPAGEOFSOMEA', 'locale' => 'bs'],
+        'dates' => ['email' => 'e2e-dates@example.test', 'secret' => 'DATESOFSOMEBODYX', 'locale' => 'bs'],
         'passkey' => ['email' => 'e2e-passkey@example.test', 'secret' => 'PASSKEYOFSOMEONE', 'locale' => 'bs'],
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
@@ -170,6 +172,8 @@ class E2eSeeder extends Seeder
         SignUp::query()->forceCreate(['id' => '01kdaaaaaaaaaaaaaaaaaaaaaa', 'company' => 'Primjer d.o.o.', 'name' => 'Ana Primjer', 'email' => 'ana@example.test', 'country' => 'BA', 'locale' => 'bs', 'token' => hash('sha256', str_repeat('e2e', 20)), 'accepted' => []]);
 
         app(TenantContext::class)->run($tenant, function (): void {
+            // A second address with a name: devices make no passkey for 127.0.0.1 (S-1802).
+            TenantDomain::query()->create(['host' => 'company.localhost', 'verified_at' => now()]);
             $admin = Role::query()->where('key', Role::ADMIN)->firstOrFail();
             /** @var array<string, User> $users every key of self::USERS */
             $users = [];

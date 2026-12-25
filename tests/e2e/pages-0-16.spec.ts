@@ -357,7 +357,7 @@ test.describe('tablet upright', () => {
         const beside = turned.getByTestId('task-panel');
         await expect(beside.locator('[name="priority"]')).toHaveValue('high');
         await expect(beside.locator('[name="due_date"]')).toHaveValue(
-            '2027-03-15',
+            '15.03.2027',
         );
         await expect(beside).toBeInViewport();
         expect(await overflow(turned)).toBe(0);

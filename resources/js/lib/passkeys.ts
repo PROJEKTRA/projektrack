@@ -7,6 +7,8 @@ import { requestJson } from '@/lib/requestJson';
 /** Whether the browser can do it by itself; without that nothing is offered (S-1802). */
 export function passkeysWork(): boolean {
     return (
+        // A passkey belongs to a name: the device refuses it for an address of numbers.
+        !/^[\d.]+$|^\[/.test(window.location.hostname) &&
         typeof window.PublicKeyCredential === 'function' &&
         'parseCreationOptionsFromJSON' in window.PublicKeyCredential &&
         'parseRequestOptionsFromJSON' in window.PublicKeyCredential &&

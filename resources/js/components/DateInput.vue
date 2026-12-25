@@ -170,6 +170,15 @@ async function choose(value: string): Promise<void> {
     input.value?.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+/** The first time the calendar arrives later and does this itself; after that a window behind would keep the focus. */
+function focusDay(event: Event): void {
+    (event.target as HTMLElement)
+        .querySelector<HTMLElement>(
+            '[data-reka-calendar-cell-trigger][tabindex="0"]',
+        )
+        ?.focus();
+}
+
 defineExpose({
     focus: () => input.value?.focus(),
     understood: () => input.value?.validity.valid !== false,
@@ -232,6 +241,7 @@ defineExpose({
                 :aria-label="$t('core:date.choose')"
                 class="z-50 rounded-card border bg-popover p-3 text-popover-foreground shadow-md outline-hidden"
                 data-test="calendar"
+                @open-auto-focus.prevent="focusDay"
                 @close-auto-focus.prevent
                 @escape-key-down="input?.focus()"
             >

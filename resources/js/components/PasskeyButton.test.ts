@@ -41,6 +41,17 @@ it('offers nothing in a browser that cannot do it (S-1802)', async () => {
     expect(page.find('button').exists()).toBe(false);
 });
 
+it.each(['192.168.1.20', '[::1]'])(
+    'offers nothing at an address of numbers, where every device refuses (%s)',
+    async (hostname) => {
+        vi.stubGlobal('location', { hostname });
+        const page = mountIt();
+        await flushPromises();
+        expect(page.find('button').exists()).toBe(false);
+        vi.unstubAllGlobals();
+    },
+);
+
 it('offers a confirmation only to somebody with a passkey (S-1802)', async () => {
     answers({ allowCredentials: [] });
     const without = mountIt({ known: true });

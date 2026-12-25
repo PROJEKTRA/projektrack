@@ -3,9 +3,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, test } from '@playwright/test';
+import { BASE_URL } from '../../playwright.config';
 import { confirmWithCode, RECOVERY_CODES, sideways, signIn } from './support';
 
-test.use({ viewport: { width: 768, height: 1024 } });
+test.use({
+    // Devices make no passkey for an address of numbers.
+    baseURL: `http://company.localhost:${new URL(BASE_URL).port}`,
+    viewport: { width: 768, height: 1024 },
+});
 
 // A device of the browser itself, so key, address and question are real (S-1802).
 test('a passkey is made, signs in without password and code, and confirms', async ({
