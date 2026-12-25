@@ -279,8 +279,8 @@ final class Strings
             }
         }
 
-        // The attribute names of a module's fields are read by the validator only.
-        return str_contains($identifier, ':validation.');
+        // The attribute names of a module's fields are read by the validator only, the names of rights by the page of the roles.
+        return str_contains($identifier, ':validation.') || str_contains($identifier, ':rights.');
     }
 
     private function formatter(string $identifier, string $message, string $locale): ?MessageFormatter

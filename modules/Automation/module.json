@@ -18,6 +18,28 @@
     "automation.run_manual",
     "automation.logs.view"
   ],
+  "permission_info": {
+    "automation.view": {
+      "project": true
+    },
+    "automation.manage": {
+      "risk": "security",
+      "needs": [
+        "automation.view"
+      ],
+      "project": true
+    },
+    "automation.run_manual": {
+      "risk": "security",
+      "project": true
+    },
+    "automation.logs.view": {
+      "needs": [
+        "automation.view"
+      ],
+      "project": true
+    }
+  },
   "role_defaults": {
     "admin": [
       "automation.view",

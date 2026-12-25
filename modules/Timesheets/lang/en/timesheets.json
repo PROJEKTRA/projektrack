@@ -192,5 +192,15 @@
     "periods.lock_hint": "This month has no time, so there is nothing to lock.",
     "privacy.open": "{count, plural, one {# time entry waits for approval} other {# time entries wait for approval}}",
     "privacy.left": "{count, plural, one {# time entry was not handed in or was returned; it stays and counts in overtime and hours for payroll, but in no report or invoice} other {# time entries were not handed in or were returned; they stay and count in overtime and hours for payroll, but in no report or invoice}}",
-    "privacy.timer": "A timer still runs; its time is deleted"
+    "privacy.timer": "A timer still runs; its time is deleted",
+    "rights.view": "View own working time",
+    "rights.view_help": "Opens the own timesheet with the own entries. The time of others is not shown; that belongs to \"Approve time\".",
+    "rights.book": "Book own time",
+    "rights.book_help": "Enter own working time, by hand or with the timer, and submit it for approval. Nobody can book for others with it. Also needs \"View own working time\".",
+    "rights.approve": "Approve time",
+    "rights.approve_help": "See the working time of others and approve or return it, in the whole company or in the projects where the role is given. Only approved time gets into service reports and invoices.",
+    "rights.lock_period": "Close months",
+    "rights.lock_period_help": "See the time of everybody in the company, lock a month so that nothing in it changes, and reopen it.",
+    "rights.correct": "Correct approved time",
+    "rights.correct_help": "Correct approved time of others. The entry stays, and the difference is booked as a correction. Also needs \"Close months\"."
 }

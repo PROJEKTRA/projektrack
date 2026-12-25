@@ -61,11 +61,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
     Route::controller(IssueController::class)->group(function () {
         Route::get('/', 'index')->middleware('throttle:work-query')->name('index');
         Route::get('projects/{project}/options', 'options')->whereUlid('project')->name('options');
+        Route::get('projects/{project}/deleted', 'deleted')->whereUlid('project')->name('deleted');
         Route::post('projects/{project}', 'store')->whereUlid('project')->name('store');
         Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check', 'event'])->group(function () {
             Route::get('/', 'show')->name('show');
             Route::patch('/', 'update')->name('update');
             Route::delete('/', 'destroy')->name('destroy');
+            Route::post('restore', 'restore')->name('restore');
             Route::post('move', 'move')->name('move');
             Route::post('rank', 'rank')->name('rank');
             Route::post('drop', 'drop')->name('drop');
@@ -104,6 +106,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
             Route::get('fields', 'fields')->middleware('permission:work.custom_fields.manage')->name('fields.index');
             Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
                 Route::get('options', 'options')->name('options');
+                Route::get('deleted', 'deleted')->name('deleted');
                 Route::get('board', 'board')->name('board');
                 Route::get('backlog', 'backlog')->name('backlog');
                 Route::get('reports', 'reports')->name('reports');
@@ -138,6 +141,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
             Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check', 'event'])->group(function () {
                 Route::patch('/', 'update')->name('update');
                 Route::delete('/', 'destroy')->name('destroy');
+                Route::post('restore', 'restore')->name('restore');
                 Route::post('move', 'move')->name('move');
                 Route::post('rank', 'rank')->name('rank');
                 Route::post('drop', 'drop')->name('drop');

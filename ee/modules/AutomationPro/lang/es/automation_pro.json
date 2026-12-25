@@ -159,5 +159,9 @@
     "connections.signed_hint": "Entonces la dirección sola no basta. El otro sistema envía en cada llamada la cabecera X-Signature, creada con una clave que recibe ahora.",
     "connections.key": "Clave para la firma:",
     "connections.is_signed": "Firmado",
-    "errors.shown": "Lo que se envía tras un sí supera los {limit} caracteres que puede mostrar una aprobación. Acorte los textos o pregunte varias veces."
+    "errors.shown": "Lo que se envía tras un sí supera los {limit} caracteres que puede mostrar una aprobación. Acorte los textos o pregunte varias veces.",
+    "rights.connections_manage": "Gestionar conexiones de reglas",
+    "rights.connections_manage_help": "Configurar otros sistemas a los que las reglas pueden llamar o que pueden iniciar una regla, con sus claves secretas. No incluye escribir las reglas.",
+    "rights.send": "Enviar al exterior con reglas",
+    "rights.send_help": "Las reglas propias pueden enviar correos a direcciones ajenas a la empresa y pasar datos a otros sistemas. También requiere «Crear y modificar reglas»."
 }

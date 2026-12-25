@@ -32,6 +32,7 @@ use Modules\Absences\Domain\Overtime;
 use Modules\Absences\Domain\PayStatus;
 use Modules\Absences\Domain\TimeAdjustment;
 use Modules\Absences\Domain\UserRegion;
+use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\WorkingTime;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Ai\Domain\AiRequest;
@@ -272,7 +273,8 @@ it('cannot be taken back, and nobody can write to an anonymous person any more (
 });
 
 it('leaves the hours owed and the hours for payroll as they were (S-1766)', function () {
-    app(Settings::class)->save('absences', [...app(Settings::class)->values('absences'), 'region' => 'ba_fbih'], $this->admin);
+    $usual = app(UsualTimes::class);
+    $usual->setRegion(null, 'ba_fbih', $usual->earliestRegion() ?? '2026-01-01', $this->admin);
     UserRegion::query()->create(['user_id' => $this->amra->id, 'region' => 'de_by']);
     WorkingTime::query()->create(['user_id' => $this->amra->id, 'valid_from' => '2026-01-01', 'minutes' => [480, 480, 480, 480, 480, 0, 0]]);
     PayStatus::query()->create(['user_id' => $this->amra->id, 'valid_from' => '2026-01-01', 'status' => 'nonexempt', 'rule' => 'us']);
@@ -452,7 +454,7 @@ it('does both over the API with the scope and the right (S-1765, S-1766)', funct
  * or it only says who did something (the name goes with the account).
  */
 it('knows every table that names a person (S-1765)', function () {
-    $exported = ['absence_allowances', 'absence_away_periods', 'absence_pay_statuses', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
+    $exported = ['absence_allowances', 'absence_away_periods', 'absence_pay_statuses', 'absence_region_changes', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
         'ai_requests', 'audit_log', 'automation_rules', 'expense_payee_accounts', 'expenses', 'files', 'issue_comments', 'issue_times', 'issues', 'notification_preferences', 'notifications',
         'project_job_roles', 'project_members', 'recurring_bookings', 'sessions', 'shared_links', 'signoff_events', 'time_entries', 'timers', 'user_identities', 'user_job_roles', 'user_roles',
         'work_filters', 'work_package_assignees', 'automation_approval_votes'];

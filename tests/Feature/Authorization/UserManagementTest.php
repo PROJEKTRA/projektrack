@@ -155,6 +155,9 @@ it('makes the person choose an own password at the first sign-in (QA-62)', funct
     $this->put('/settings/password', ['current_password' => 'Temporary-Pass-2026!', 'password' => 'Own-Better-Pass-2026!', 'password_confirmation' => 'Own-Better-Pass-2026!'])
         ->assertSessionHasNoErrors();
     expect($person->refresh()->must_change_password)->toBeFalse();
+    // Then the own data, once (S-1790).
+    $this->get('/dashboard')->assertRedirect('/start');
+    $this->post('/start/skip');
     $this->get('/dashboard')->assertOk();
 });
 

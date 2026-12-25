@@ -60,5 +60,9 @@
     "toast.withdrawn": "Demande retirée",
     "via_user": "Avec un lien créé et transmis par {name}",
     "via_mail": "Avec le lien envoyé par e-mail à {recipient}",
-    "withdraw": "Retirer"
+    "withdraw": "Retirer",
+    "rights.request": "Demander la validation du client",
+    "rights.request_help": "Envoyer par e-mail un rapport d’intervention à des contacts du client pour validation et retirer la demande. Nécessite aussi « Voir les rapports d’intervention », et avec montants « Voir les montants des rapports d’intervention ».",
+    "rights.view_evidence": "Voir la preuve de validation",
+    "rights.view_evidence_help": "Voir depuis quelle adresse internet et quel navigateur le client a validé ou refusé. Nécessite aussi « Demander la validation du client »."
 }

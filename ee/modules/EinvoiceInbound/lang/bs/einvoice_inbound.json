@@ -160,5 +160,13 @@
     "validation.attributes.supplier_company_id": "dobavljač",
     "validation.attributes.tax_minor": "porez",
     "validation.attributes.username": "korisničko ime",
-    "validation.attributes.cost_category": "vrsta troška"
+    "validation.attributes.cost_category": "vrsta troška",
+    "rights.view": "Pregled ulaznih faktura",
+    "rights.view_help": "Prikazuje fakture dobavljača s iznosima i datotekama. Unos i potvrda nisu uključeni.",
+    "rights.receive": "Unos ulaznih faktura",
+    "rights.receive_help": "Učitavanje e-faktura dobavljača ili ručni unos ostalih. Kao trošak se vode tek kad ih neko potvrdi. Potrebno je i pravo „Pregled ulaznih faktura“.",
+    "rights.assign": "Potvrda troškova ulaznih faktura",
+    "rights.assign_help": "Knjiženje faktura dobavljača kao troška projekta, odbijanje, te označavanje kao plaćeno i poništavanje toga. U banci se time ništa ne plaća. Potrebno je i pravo „Pregled ulaznih faktura“.",
+    "rights.mailbox_manage": "Podešavanje sandučeta za e-fakture",
+    "rights.mailbox_manage_help": "Unos sandučeta i njegove lozinke, iz kojeg se čitaju e-fakture dobavljača. Do stranice se dolazi s pravom „Pregled ulaznih faktura“."
 }

@@ -10,16 +10,21 @@ namespace Modules\EinvoiceInbound;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Settings\CompanyBasics;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Bank\Contracts\SupplierInvoices;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\EinvoiceInbound\Console\FetchInvoices;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
+use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\EinvoiceInbound\Domain\ProjectPurchases;
 use Modules\EinvoiceInbound\Domain\ProspectPurchases;
 use Modules\EinvoiceInbound\Domain\SameBill;
+use Modules\Invoices\Contracts\VatStatusChanged;
+use Modules\Invoices\Contracts\VatStatusChanging;
 use Modules\Projects\Contracts\PurchasedCosts;
 
 /**
@@ -44,6 +49,17 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->commands([FetchInvoices::class]);
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(FetchInvoices::class)->everyFifteenMinutes()->withoutOverlapping(30));
+        // S-1787: amounts of the company, so its currency stays.
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => IncomingInvoice::query()->exists());
+        // The country decided which tax is part of the cost.
+        $this->app->make(CompanyBasics::class)->lock('country', fn (): bool => IncomingInvoice::query()->exists());
+        // Another VAT status: what is already booked on projects is named, then all costs follow the day of their service.
+        Event::listen(VatStatusChanging::class, function (VatStatusChanging $change): void {
+            array_push($change->affected, ...$this->app->make(IncomingInvoices::class)->recount($change->from, $change->status, null));
+        });
+        Event::listen(VatStatusChanged::class, function (VatStatusChanged $change): void {
+            $this->app->make(IncomingInvoices::class)->recount($change->from, $change->status, $change->actor);
+        });
         // Supplier invoices in the expenses of the result of the period (S-1742): all not rejected, by issue
         // date, at what they cost the company; a credit note is negative.
         $this->app->make(Dashboard::class)->figures('einvoice_inbound', 'expense', function (User $user, string $first, string $last, string $currency): ?array {

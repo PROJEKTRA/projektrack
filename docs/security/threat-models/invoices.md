@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `invoices` |
 | Edition | Community |
-| Version of this model | 1 |
-| Last updated | 08.12.2026 |
+| Version of this model | 2 |
+| Last updated | 25.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
 | Status | Draft |
@@ -123,6 +123,9 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | E-02 | Elevation of privilege | An API token drafts, changes, issues, cancels, credits, pays or sends invoices without the right scope or permission. | 1 | 3 | 3 | `GuardApiRequest`; three scopes, so a read or write token never issues and an issue token never reads or changes drafts; the permissions of the web routes on every API route; tokens bound to their tenant (baseline section 2 "API tokens"). | "drafts an invoice from a service report through the API"; `InvoiceApiTest.php` "keeps every scope to its own operations", "holds the permissions of the web routes behind every scope", "finds no invoice of another tenant and changes nothing there"; `CrossTenantHttpTest.php` "never accepts the token of one tenant at another" | backend-engineer | Mitigated |
 | E-04 | Elevation of privilege | A stolen token with `invoices:issue` issues, cancels or corrects invoices without the fresh password the screen asks (BL-075). | 1 | 3 | 3 | The scope is chosen on purpose when the token is made, behind a confirmed password and a current authenticator code, and the owner is mailed (BL-076); a token with an `:issue` scope lives 30 days at most and is revoked with a password change; finalize needs the `seen` hash of the current preview and refuses a stale one; every action is audited with the token user, the token id and the address. | `InvoiceApiTest.php` "names the token and the address ...", "keeps a token that may issue invoices for 30 days at most", "issues a draft only with the seen hash of its current preview", "never changes or deletes an issued invoice over the API"; independent security review at ASVS L3 | backend-engineer | Partly mitigated, open (section 8) |
 | E-03 | Elevation of privilege | Ids of another tenant inside the input (company, project, report). | 1 | 3 | 3 | Company, project and report are looked up through contracts under the tenant scope; unknown ones answer 404. | `CrossTenantHttpTest.php` "refuses ids of another tenant inside the input" | backend-engineer | Mitigated |
+| T-12 | Tampering | Another VAT status from a day in the past changes the tax of documents that were issued, or taxes an expense twice when one is corrected (S-1787). | 2 | 3 | 6 | Issued documents keep their sealed content; those of the time from the day on are named and confirmed first, after a fresh password. A period across the day must be split. A correction prices expenses again by the status of their day. | `modules/Invoices/tests/VatStatusTest.php`; `ExpenseTest.php` "prices an expense again when an invoice is corrected under another VAT status" | backend-engineer | Mitigated |
+| I-06 | Information disclosure | The search finds invoices for somebody who may not see them (S-1792). | 1 | 3 | 3 | Each source asks for its own right and the module, and starts from the tenant scope. | `tests/Feature/Search/GlobalSearchTest.php` | backend-engineer | Mitigated |
+| D-04 | Denial of service | The totals shown while typing keep the database busy (S-1800). | 2 | 1 | 2 | Same right as saving; one question at a time for a person, taken back before it is stored; a limit by the minute. | `InvoiceStoryTest.php` "shows the net and the reason while the tax can not be decided, and refuses what a save refuses" | backend-engineer | Mitigated |
 
 ## 6. Invisible by default checklist
 
@@ -162,6 +165,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: drafts, finalizing, numbering, cancellation, credit notes, payments, sending, e-invoice, originals and retention | security-engineer |
 | 2 | 10.12.2026 | REST API for the whole life cycle with the scopes `invoices:read`, `invoices:write`, `invoices:issue` (BL-075): actors, trust boundary 2, E-02, new E-04, residual risk | Open: security-engineer |
+| 2 | 25.12.2026 | VAT status from a day on (S-1787), search (S-1792), totals while typing (S-1800), hint on the VAT number of the client (S-1799, see `crm.md`) | Findings of the security review of 25.12.2026 repaired, retest open |
 
 ## Sending, export and notes added after 0.14 (GS-05, GS-07, GS-09)
 

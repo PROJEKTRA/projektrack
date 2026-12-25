@@ -192,5 +192,15 @@
     "periods.lock_hint": "U ovom mjesecu nema vremena, pa nema šta zaključati.",
     "privacy.open": "{count, plural, one {# unos vremena čeka odobrenje} few {# unosa vremena čekaju odobrenje} other {# unosa vremena čeka odobrenje}}",
     "privacy.left": "{count, plural, one {# unos vremena nije poslan ili je vraćen; ostaje i računa se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture} few {# unosa vremena nisu poslana ili su vraćena; ostaju i računaju se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture} other {# unosa vremena nije poslano ili je vraćeno; ostaju i računaju se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture}}",
-    "privacy.timer": "Štoperica još radi; njeno vrijeme se briše"
+    "privacy.timer": "Štoperica još radi; njeno vrijeme se briše",
+    "rights.view": "Pregled vlastitog radnog vremena",
+    "rights.view_help": "Otvara vlastito radno vrijeme s vlastitim unosima. Vrijeme drugih se ne vidi; to spada u „Odobravanje vremena“.",
+    "rights.book": "Unos vlastitog vremena",
+    "rights.book_help": "Unos vlastitog radnog vremena, ručno ili štopericom, i slanje na odobravanje. Za druge se time ne može unositi. Potrebno je i pravo „Pregled vlastitog radnog vremena“.",
+    "rights.approve": "Odobravanje vremena",
+    "rights.approve_help": "Prikazuje radno vrijeme drugih, te ga odobrava ili vraća, u cijeloj firmi ili u projektima gdje je uloga dodijeljena. Samo odobreno vrijeme ulazi u servisne izvještaje i fakture.",
+    "rights.lock_period": "Zaključenje mjeseca",
+    "rights.lock_period_help": "Prikazuje vrijeme svih u firmi, zaključava mjesec da se u njemu ništa ne mijenja i ponovo ga otključava.",
+    "rights.correct": "Ispravka odobrenog vremena",
+    "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“."
 }

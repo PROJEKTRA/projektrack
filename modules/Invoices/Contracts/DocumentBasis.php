@@ -24,8 +24,11 @@ interface DocumentBasis
 
     public const string REPORTS = 'reports';
 
-    /** @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
-    public function seller(): array;
+    /**
+     * @param  string|null  $on  the day (Y-m-d) whose VAT status counts; today without one
+     * @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string}
+     */
+    public function seller(?string $on = null): array;
 
     /** @return array{accent: string, text_accent: string, on_accent: string} colors of the document */
     public function colors(string $document = 'invoices'): array;

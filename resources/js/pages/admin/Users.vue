@@ -3,22 +3,26 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
+import PreviewController from '@/actions/App/Http/Controllers/Admin/PreviewController';
 import ContactDataController from '@/actions/App/Http/Controllers/Admin/ContactDataController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import InvitationChoice from '@/components/InvitationChoice.vue';
+import PeopleListDialog from '@/components/PeopleListDialog.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { Chosen, Offer } from '@/types/invitation';
 
 type Person = {
     id: string;
@@ -43,7 +47,9 @@ type Person = {
 
 const props = defineProps<{
     users: { data: Person[] };
-    roles: { value: string; text: string; allowed: boolean }[];
+    roles: { value: string; text: string; own: boolean; allowed: boolean }[];
+    /** What modules add to an invitation, by field, such as the projects (S-1789); asked for when its window opens. */
+    choices?: Record<string, Offer>;
 }>();
 
 defineOptions({
@@ -59,11 +65,16 @@ const page = usePage();
 const mayAudit = computed(() =>
     (page.props.auth.permissions ?? []).includes('core.audit.view'),
 );
+const mayLook = computed(() =>
+    usePage().props.auth.permissions.includes('core.roles.manage'),
+);
 const mayData = computed(() =>
     (page.props.auth.permissions ?? []).includes('core.data_requests.manage'),
 );
 
 const open = ref(false);
+/** Many people from a file (S-1801). */
+const listing = ref(false);
 const person = ref<Person | null>(null);
 const form = useForm({ name: '', email: '', roles: [] as string[] });
 const errors = computed(
@@ -73,13 +84,30 @@ const roleName = computed(
     () => new Map(props.roles.map((r) => [r.value, r.text])),
 );
 
+const chosen = ref<Record<string, Chosen[]>>({});
+// Kept here: the page that brings a refusal comes without them.
+const offers = ref<Record<string, Offer>>({});
+watch(
+    () => props.choices,
+    (given) => {
+        if (given) {
+            offers.value = given;
+        }
+    },
+);
+
 function show(who: Person | null): void {
     person.value = who;
     form.clearErrors();
     form.name = who?.name ?? '';
     form.email = who?.email ?? '';
     form.roles = [...(who?.roles ?? [])];
+    chosen.value = {};
     open.value = true;
+
+    if (who === null) {
+        router.reload({ only: ['choices'] });
+    }
 }
 
 // A leaver (BL-033): asked once, then signed out everywhere.
@@ -212,7 +240,10 @@ function submit(): void {
             then,
         );
     } else {
-        form.transform((data) => data).post(UserController.store.url(), then);
+        form.transform((data) => ({ ...data, ...chosen.value })).post(
+            UserController.store.url(),
+            then,
+        );
     }
 }
 </script>
@@ -236,6 +267,12 @@ function submit(): void {
                         >{{ $t('core:privacy.contact.title') }}</Link
                     >
                 </Button>
+                <Button
+                    variant="outline"
+                    data-test="invite-list"
+                    @click="listing = true"
+                    >{{ $t('core:users.list') }}</Button
+                >
                 <Button data-test="invite" @click="show(null)"
                     ><Plus class="size-4" />{{
                         $t('core:users.invite')
@@ -429,6 +466,22 @@ function submit(): void {
                                 >{{ $t('core:users.reset_two_factor') }}</Button
                             >
                             <Button
+                                v-if="
+                                    mayLook &&
+                                    u.active &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                                size="sm"
+                                variant="ghost"
+                                data-test="preview-person"
+                                @click="
+                                    router.post(
+                                        PreviewController.person.url(u.id),
+                                    )
+                                "
+                                >{{ $t('core:preview.start') }}</Button
+                            >
+                            <Button
                                 v-if="mayData"
                                 as-child
                                 size="sm"
@@ -477,6 +530,8 @@ function submit(): void {
         </div>
     </div>
 
+    <PeopleListDialog v-model:open="listing" />
+
     <FormDialog
         v-model:open="open"
         :title="$t(person ? 'core:users.edit_roles' : 'core:users.invite')"
@@ -520,9 +575,23 @@ function submit(): void {
                     :disabled="!role.allowed"
                 />
                 {{ role.text }}
+                <Badge v-if="role.own" variant="outline">{{
+                    $t('core:roles_page.own')
+                }}</Badge>
             </label>
             <InputError :message="errors.roles" />
         </fieldset>
+        <template v-if="!person">
+            <InvitationChoice
+                v-for="(offer, name) in offers"
+                :key="name"
+                :model-value="chosen[name] ?? []"
+                :name="name"
+                :offer="offer"
+                :error="errors[name]"
+                @update:model-value="chosen[name] = $event"
+            />
+        </template>
     </FormDialog>
 
     <FormDialog

@@ -160,5 +160,13 @@
     "validation.attributes.supplier_company_id": "fournisseur",
     "validation.attributes.tax_minor": "taxe",
     "validation.attributes.username": "nom d’utilisateur",
-    "validation.attributes.cost_category": "catégorie de coûts"
+    "validation.attributes.cost_category": "catégorie de coûts",
+    "rights.view": "Voir les factures fournisseurs",
+    "rights.view_help": "Voir les factures des fournisseurs avec leurs montants et leurs fichiers. La saisie et la confirmation ne sont pas comprises.",
+    "rights.receive": "Saisir les factures fournisseurs",
+    "rights.receive_help": "Importer les factures électroniques des fournisseurs ou saisir les autres à la main. Elles ne comptent comme coûts qu’une fois confirmées. Nécessite aussi « Voir les factures fournisseurs ».",
+    "rights.assign": "Confirmer les coûts des factures fournisseurs",
+    "rights.assign_help": "Imputer les factures des fournisseurs comme coûts de projets, les rejeter, les marquer comme payées et revenir en arrière. Rien n’est payé à la banque. Nécessite aussi « Voir les factures fournisseurs ».",
+    "rights.mailbox_manage": "Configurer la boîte des factures électroniques",
+    "rights.mailbox_manage_help": "Saisir la boîte aux lettres et son mot de passe, d’où sont lues les factures électroniques des fournisseurs. On accède à la page avec « Voir les factures fournisseurs »."
 }

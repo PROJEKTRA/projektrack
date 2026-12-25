@@ -860,3 +860,96 @@ it('previews without touching the audit chain, one preview of a person at a time
     $busy->release();
     $this->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertOk();
 });
+
+// S-1791 The tax case while a client is entered.
+
+it('tells in the client form the tax case a draft invoice then has (S-1791)', function (string $seller, string $vat, string $status, string $country, ?string $vatId, ?string $case, int $tax) {
+    $home = $seller === 'BA' ? ['country_code' => 'BA', 'base_currency' => 'BAM'] : ['country_code' => 'DE', 'base_currency' => 'EUR'];
+    $this->tenant->update($home);
+    storySeller($seller === 'BA' ? ['vat_id' => '123456789012', 'tax_number' => '4200000000000', 'vat_status' => $vat] : ['vat_status' => $vat]);
+    $answer = $this->actingAs($this->controller)->postJson('/crm/companies/tax-case', ['tax' => ['tax_status' => $status, 'country_code' => $country, 'vat_id' => $vatId]])->assertOk()->json('tax');
+    $draft = storyDraft([storyLine('1', '1000')], storyCompany($status, $country, $vatId, ['currency' => $home['base_currency']]));
+    $preview = app(Invoices::class)->preview($draft);
+
+    expect($answer['case'])->toBe($case);
+    if ($case === null) {
+        expect($preview['totals'])->toBeNull()->and($preview['problems'])->toContain('tax_'.$answer['reason'])
+            ->and($answer['text'])->toContain(__("invoices:problem.tax_{$answer['reason']}"));
+
+        return;
+    }
+    expect(array_values($preview['decisions'])[0]->case->value)->toBe($case)->and($preview['totals']->taxMinor)->toBe($tax)
+        ->and($answer['text'])->not->toContain('invoices:')->not->toContain('{')
+        ->and(str_contains($answer['text'], $tax === 0 ? 'no tax' : (string) intdiv($tax, 1000).' %'))->toBeTrue();
+})->with([
+    'DE to DE' => ['DE', 'registered', 'domestic', 'DE', null, 'DE_DOMESTIC_STANDARD', 19000],
+    'DE to an AT business' => ['DE', 'registered', 'eu_business', 'AT', 'ATU12345678', 'EU_B2B_REVERSE_CHARGE', 0],
+    'DE to an AT business without a number' => ['DE', 'registered', 'eu_business', 'AT', null, null, 0],
+    'DE to a private person in AT' => ['DE', 'registered', 'private', 'AT', null, 'EU_B2C_SELLER_COUNTRY', 19000],
+    'DE to a business in CH' => ['DE', 'registered', 'non_eu_business', 'CH', null, 'NON_EU_B2B_OUTSIDE_SCOPE', 0],
+    'DE to a private person in CH' => ['DE', 'registered', 'private', 'CH', null, null, 0],
+    'DE small business' => ['DE', 'small_business', 'domestic', 'DE', null, 'DE_SMALL_BUSINESS', 0],
+    'DE domestic status abroad' => ['DE', 'registered', 'domestic', 'AT', null, null, 0],
+    'BA to BA' => ['BA', 'registered', 'domestic', 'BA', '123456789012', 'BA_DOMESTIC_STANDARD', 17000],
+    'BA to a DE business' => ['BA', 'registered', 'eu_business', 'DE', 'DE123456789', 'BA_EXPORT_SERVICE_B2B', 0],
+    'BA to a DE business without a number' => ['BA', 'registered', 'eu_business', 'DE', null, null, 0],
+    'BA to a private person in DE' => ['BA', 'registered', 'private', 'DE', null, null, 0],
+    'BA outside the VAT system' => ['BA', 'not_registered', 'domestic', 'BA', '123456789012', 'BA_NOT_REGISTERED', 0],
+]);
+
+it('shows the tax case only where documents are written, and only to who keeps the tax data (S-1791)', function () {
+    $body = ['tax' => ['tax_status' => 'domestic', 'country_code' => 'DE']];
+    $this->actingAs(storyUser('project_lead'))->postJson('/crm/companies/tax-case', $body)->assertForbidden();
+    $this->actingAs($this->controller)->postJson('/crm/companies/tax-case', ['tax' => ['tax_status' => 'other', 'country_code' => 'XX']])->assertUnprocessable()->assertJsonValidationErrors(['tax.tax_status', 'tax.country_code']);
+
+    app(TenantModules::class)->disable('invoices');
+    app()->forgetScopedInstances();
+    $this->postJson('/crm/companies/tax-case', $body)->assertOk()->assertExactJson(['tax' => null, 'suggestion' => null]);
+});
+
+// S-1800: what the lines typed in the editor add up to is what a save brings, and nothing of it stays.
+it('shows the same total while typing as after saving, and stores nothing (S-1800)', function (string $country, array $lines, ?string $discount, int $off, int $net, array $taxes, int $gross) {
+    if ($country === 'BA') {
+        $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM', 'timezone' => 'Europe/Sarajevo']);
+        storySeller(['vat_id' => '123456789012', 'tax_number' => '4200000000000']);
+        $this->company = storyCompany('domestic', 'BA', '123456789012', ['currency' => 'BAM']);
+    }
+    $draft = storyDraft([storyLine('1', '1')]);
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => $lines, 'intro' => null, 'closing' => null, 'discount' => $discount];
+    $audits = AuditEntry::query()->count();
+    $live = $this->actingAs($this->controller)->postJson("/invoices/{$draft->id}/draft-totals", $body)->assertOk()->json();
+
+    expect([$live['discount_minor'], $live['net_minor'], array_column($live['groups'], 'tax_minor'), $live['gross_minor'], $live['undecided']])->toBe([$off, $net, $taxes, $gross, []])
+        ->and($live['tax_minor'])->toBe(array_sum($taxes))->and($live['line_nets'])->toHaveCount(count($lines))
+        ->and(array_sum($live['line_nets']))->toBe($net + $off)
+        ->and($draft->refresh()->net_minor)->toBe(100)->and($draft->lines()->count())->toBe(1)->and(AuditEntry::query()->count())->toBe($audits);
+
+    $this->put("/invoices/{$draft->id}", $body)->assertRedirect()->assertSessionHasNoErrors();
+    $saved = app(Invoices::class)->preview($draft->refresh());
+    expect([$saved['totals']->groups, $saved['totals']->netMinor, $saved['totals']->grossMinor()])->toEqual([$live['groups'], $net, $gross]);
+})->with([
+    'two rates' => ['DE', [storyLine('1', '1000'), storyLine('3', '33.33'), storyLine('1', '49.99', 'reduced')], null, 0, 114998, [20900, 350], 136248],
+    'with a discount' => ['DE', [storyLine('1', '1000'), storyLine('3', '33.33'), storyLine('1', '49.99', 'reduced')], '10', 11500, 103498, [18810, 315], 122623],
+    'tax rounded once' => ['DE', [storyLine('1', '1.50'), storyLine('1', '1.50'), storyLine('1', '1.50')], null, 0, 450, [86], 536],
+    'in Bosnia and Herzegovina' => ['BA', [storyLine('1', '1833.33')], null, 0, 183333, [31167], 214500],
+]);
+
+it('shows the net and the reason while the tax can not be decided, and refuses what a save refuses (S-1800)', function () {
+    $draft = storyDraft([storyLine('2', '50')], storyCompany('eu_business', 'AT', null));
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('3', '50')], 'discount' => '10'];
+    $url = "/invoices/{$draft->id}/draft-totals";
+    $this->actingAs($this->controller)->postJson($url, $body)->assertOk()->assertExactJson([
+        'line_nets' => [15000], 'discount_minor' => 1500, 'net_minor' => 13500, 'groups' => [], 'tax_minor' => null, 'gross_minor' => null, 'undecided' => [__('invoices:problem.tax_vat_id_missing')],
+    ]);
+
+    $this->postJson($url, array_replace($body, ['lines' => [storyLine('3', '')]]))->assertUnprocessable();
+    // A second question at the same time waits.
+    $lock = Cache::lock("invoice-totals:{$this->controller->id}", 30);
+    $lock->get();
+    $this->postJson($url, $body)->assertStatus(429)->assertHeader('Retry-After', '1');
+    $lock->release();
+
+    $this->actingAs(storyUser('employee'))->postJson($url, $body)->assertForbidden();
+    $issued = storyIssue(storyDraft([storyLine('1', '1')]));
+    $this->actingAs($this->controller)->postJson("/invoices/{$issued->id}/draft-totals", $body)->assertNotFound();
+});

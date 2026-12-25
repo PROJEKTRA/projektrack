@@ -120,5 +120,9 @@
     "restore": "Restore",
     "open_version": "Open version {version}",
     "current": "Current version",
-    "drawing_help": "Move a status by dragging it, or with the arrow keys. Drag from the circle at its edge to another status to add a transition. Transitions can also be edited in the lists below."
+    "drawing_help": "Move a status by dragging it, or with the arrow keys. Drag from the circle at its edge to another status to add a transition. Transitions can also be edited in the lists below.",
+    "rights.view": "View workflows",
+    "rights.view_help": "See which statuses tasks go through and in which order. Does not include changing them.",
+    "rights.design": "Create and change workflows",
+    "rights.design_help": "Set which statuses there are and who may move a task on. A change affects all projects that use the workflow. Also needs \"View workflows\"."
 }

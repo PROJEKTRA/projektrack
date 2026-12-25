@@ -3,8 +3,14 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
-import { ref, watch, watchEffect } from 'vue';
+import {
+    Head,
+    resetLayoutProps,
+    router,
+    setLayoutProps,
+    useForm,
+} from '@inertiajs/vue3';
+import { onBeforeUnmount, ref, watch, watchEffect } from 'vue';
 import SignUpController from '@/actions/App/Http/Controllers/Auth/SignUpController';
 import CountryField from '@/components/CountryField.vue';
 import InputError from '@/components/InputError.vue';
@@ -36,6 +42,8 @@ watchEffect(() =>
             : t('core:sign_up.description', { count: props.people }),
     }),
 );
+// New strings arrive with the next page and run this once more after the change: its title must not stay.
+onBeforeUnmount(resetLayoutProps);
 
 const form = useForm({
     company: '',

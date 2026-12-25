@@ -21,6 +21,18 @@
     "automation_pro.connections.manage",
     "automation_pro.send"
   ],
+  "permission_info": {
+    "automation_pro.connections.manage": {
+      "risk": "security"
+    },
+    "automation_pro.send": {
+      "risk": "outside",
+      "needs": [
+        "automation.manage"
+      ],
+      "project": true
+    }
+  },
   "role_defaults": {
     "admin": [
       "automation_pro.connections.manage",

@@ -61,7 +61,7 @@ class BoardController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => $reader->backlog($project, $user, true), 'options' => $reader->options($project)]);
+        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => $reader->backlog($project, $user, true), 'options' => $reader->options($project), 'mayDelete' => $access->may($user, 'work.delete', $project)]);
     }
 
     public function reports(Request $request, string $project, Access $access, Sprints $sprints): Response

@@ -79,6 +79,8 @@ class WorkingTimeController extends Controller
             ...$times->year($person->id, $year),
             'until' => $times->until($person),
             'times' => array_map(fn (WorkingTime $t): array => ['valid_from' => $t->valid_from->toDateString(), 'minutes' => $t->minutes], WorkingTime::of($person->id)),
+            // The usual week of the company counts until the first own working time (S-1788).
+            'usual' => array_map(fn (WorkingTime $t): array => ['valid_from' => $t->valid_from->toDateString(), 'minutes' => $t->minutes], array_values(array_filter(app(WorkCalendar::class)->times($person->id), fn (WorkingTime $t): bool => ! $t->exists))),
             'adjustments' => array_values(TimeAdjustment::query()->where('user_id', $person->id)->whereDate('day', '>=', "{$year}-01-01")->whereDate('day', '<=', "{$year}-12-31")->orderBy('day')->orderBy('id')->get()
                 ->map(fn (TimeAdjustment $a): array => ['id' => $a->id, 'day' => $a->day->toDateString(), 'minutes' => $a->minutes, 'reason' => $a->reason])->all()),
         ];

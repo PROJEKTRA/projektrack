@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Privacy\PersonalRecords;
+use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -42,6 +43,7 @@ use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\OwnDay;
 use Modules\Work\Domain\PersonalTasks;
+use Modules\Work\Domain\SampleTasks;
 use Modules\Work\Domain\Sprints;
 use Modules\Work\Domain\TaskFinder;
 use Modules\Work\Domain\TasksInPlan;
@@ -57,6 +59,7 @@ class WorkServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([PersonalTasks::class], PersonalRecords::TAG);
+        $this->app->tag([SampleTasks::class], SampleSource::TAG);
         $this->app->bindIf(Availability::class, EverybodyHere::class);
         $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
         $this->app->bind(TaskChoices::class, TaskFinder::class);

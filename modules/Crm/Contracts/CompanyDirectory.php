@@ -81,4 +81,10 @@ interface CompanyDirectory
      * @return list<string>
      */
     public function search(string $text): array;
+
+    /**
+     * What the last answer of a public register says about this number on an invoice without tax, for a service
+     * of that day (Y-m-d): "invalid", "differs", "unchecked" or null (S-1799).
+     */
+    public function vatIdHint(string $id, string $vatId, string $country, string $day): ?string;
 }

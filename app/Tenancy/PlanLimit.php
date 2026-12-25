@@ -55,12 +55,21 @@ final class PlanLimit
      *
      * @throws ValidationException
      */
-    public function ensureRoom(string $field = 'email'): void
+    public function ensureRoom(string $field = 'email', int $count = 1): void
     {
         $limit = Tenant::query()->whereKey($this->tenants->id())->lockForUpdate()->firstOrFail()->max_users;
-        // Clients who only see a shared project are not counted.
-        if ($limit !== null && User::query()->whereNull('deactivated_at')->where('user_type', '!=', UserType::Portal)->count() >= $limit) {
-            throw ValidationException::withMessages([$field => __('core:users.plan_full', ['count' => $limit])]);
+        $missing = $this->missing($count, $limit);
+        if ($missing > 0) {
+            throw ValidationException::withMessages([$field => $count === 1 ? __('core:users.plan_full', ['count' => $limit]) : __('core:users.plan_short', ['count' => $missing])]);
         }
+    }
+
+    /** How many places are missing for so many new people; 0 without a limit. */
+    public function missing(int $count, ?int $limit = null): int
+    {
+        $limit ??= $this->tenants->current()->max_users;
+
+        // Clients who only see a shared project are not counted.
+        return $limit === null ? 0 : max(0, $count + User::query()->whereNull('deactivated_at')->where('user_type', '!=', UserType::Portal)->count() - $limit);
     }
 }

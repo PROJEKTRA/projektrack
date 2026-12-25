@@ -16,6 +16,12 @@
             "maximum": 365,
             "x-label": "crm:settings.payment_days",
             "x-help": "crm:settings.payment_days_help"
+        },
+        "vat_check": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "crm:settings.vat_check",
+            "x-help": "crm:settings.vat_check_help"
         }
     }
 }

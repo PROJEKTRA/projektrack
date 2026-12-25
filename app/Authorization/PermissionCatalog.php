@@ -41,8 +41,26 @@ final class PermissionCatalog
         'core.data_requests.manage' => 'high',
     ];
 
+    /**
+     * What the page of the roles says about them (S-1785); modules say it in "permission_info".
+     *
+     * @var array<string, array{risk: string, needs?: list<string>}>
+     */
+    private const array CORE_INFO = [
+        'core.users.manage' => ['risk' => 'security'],
+        'core.roles.manage' => ['risk' => 'security'],
+        'core.settings.manage' => ['risk' => 'security'],
+        'core.audit.view' => ['risk' => 'people'],
+        'core.audit.export' => ['risk' => 'outside', 'needs' => ['core.audit.view']],
+        'core.api_tokens.manage' => ['risk' => 'security'],
+        'core.data_requests.manage' => ['risk' => 'final'],
+    ];
+
     /** @var array<string, string> permission key => module key */
     private array $modules = [];
+
+    /** @var array<string, PermissionInfo> */
+    private array $info = [];
 
     /** @var array<string, FieldDeclaration> "entity.field" => declaration */
     private array $fields = [];
@@ -57,6 +75,7 @@ final class PermissionCatalog
             foreach ($module->permissions as $key) {
                 $this->modules[$key] ??= $module->key;
             }
+            $this->info += $module->permissionInfo;
 
             foreach ($module->fieldPermissions as $declaration) {
                 $id = "{$declaration->entity}.{$declaration->field}";
@@ -83,6 +102,24 @@ final class PermissionCatalog
     public function moduleOf(string $permission): ?string
     {
         return $this->modules[$permission] ?? null;
+    }
+
+    public function info(string $permission): PermissionInfo
+    {
+        $core = self::CORE_INFO[$permission] ?? null;
+
+        return $core !== null
+            ? new PermissionInfo(risk: $core['risk'], needs: $core['needs'] ?? [])
+            : $this->info[$permission] ?? new PermissionInfo;
+    }
+
+    /** The identifier of the name of a right; the explanation is the same with "_help". */
+    public function nameOf(string $permission): string
+    {
+        $module = $this->moduleOf($permission) ?? ModuleManifest::CORE;
+        $own = str_starts_with($permission, "{$module}.") ? substr($permission, strlen($module) + 1) : $permission;
+
+        return "{$module}:rights.".str_replace('.', '_', $own);
     }
 
     /**

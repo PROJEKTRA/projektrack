@@ -159,5 +159,13 @@
     "roles.delete_ended_note": "Uloga koju je osoba imala prije ove, a koja je ovom dodjelom završena, ostaje završena.",
     "errors.role_in_use_hidden": "Uloga se koristi i ne može se obrisati. Umjesto toga je povucite.",
     "notice.entry_rate_ended": "Cijena koju ste ručno postavili za vrijeme osobe {person}, dan {date}, prestala je važiti jer su dodane minute. Ponovo važi uobičajena; postavite svoju ponovo ako je bila za sve minute.",
-    "notice.entry_rate_ended_label": "Ručno postavljena cijena prestala je važiti"
+    "notice.entry_rate_ended_label": "Ručno postavljena cijena prestala je važiti",
+    "rights.view_sales": "Pregled prodajnih cijena sata",
+    "rights.view_sales_help": "Prikazuje koliko klijenti plaćaju po satu i koliko vrijedi uneseni rad. Za stranicu Cijene sata potrebno je i pravo „Određivanje cijena sata“.",
+    "rights.view_cost": "Pregled troška rada i marže",
+    "rights.view_cost_help": "Prikazuje koliko sat neke osobe košta firmu, što mnogo govori o plati, i koliko ostaje od projekata i ponuda. Za stranicu Marža potrebno je i pravo „Pregled prodajnih cijena sata“.",
+    "rights.manage": "Određivanje cijena sata",
+    "rights.manage_help": "Određuje cijene sata, radne uloge, doplate i kursnu listu. Odobreno vrijeme zadržava svoju vrijednost. Potrebno je i pravo „Pregled prodajnih cijena sata“, a za trošak „Pregled troška rada i marže“.",
+    "rights.override_entry": "Izmjena cijene pojedinog unosa vremena",
+    "rights.override_entry_help": "Daje jednom unosu vremena vlastitu prodajnu cijenu dok nije odobren. Potrebna su i prava „Pregled prodajnih cijena sata“ i „Pregled troška rada i marže“."
 }

@@ -539,3 +539,54 @@ it('asks the required own fields when a project starts from a quote, through the
     expect(pfValues(Project::query()->findOrFail($made['id'])))->toBe(['Cost centre' => 'K-5', 'Internal rate' => '2'])
         ->and($starter->fields(pfUser('project_lead')))->toHaveCount(2)->and($starter->fields($admin))->toHaveCount(3);
 });
+
+/** Somebody who manages the settings and may not see the budget of projects. */
+function pfOffice(): User
+{
+    $role = Role::query()->create(['key' => 'office', 'name' => 'Office'])->refresh();
+    app(RoleManager::class)->grant($role, ['core.settings.manage', 'core.api_tokens.manage', 'projects.view'], pfUser('admin'));
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, $role);
+    app()->forgetScopedInstances();
+
+    return $user->fresh();
+}
+
+it('says only that there are further fields to who may not see them, and keeps them at every save (S-1797)', function () {
+    $ids = pfStandard();
+    $project = pfProject(pfUser('admin'), ['Internal rate' => '80', 'Region' => 'North']);
+    $office = pfOffice();
+    $this->actingAs($office)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $page = pfPage('/projects/fields')->assertOk();
+    expect($page->json('props.hidden'))->toBeTrue()->and($page->json('props.max'))->toBe(19)
+        ->and(array_column($page->json('props.fields'), 'name'))->toBe(['Cost centre', 'Hours cap', 'Kickoff', 'Region'])
+        ->and($page->getContent())->not->toContain('Internal rate')->not->toContain($ids['Internal rate']);
+
+    // Another field is changed, one is removed, one gets the name of the hidden one: nothing tells that it exists.
+    pfDefine([
+        ['id' => $ids['Region'], 'name' => 'Area', 'type' => 'select', 'options' => ['North', 'South']],
+        ['id' => $ids['Cost centre'], 'name' => 'Cost centre', 'type' => 'text'],
+        ['name' => 'Internal rate', 'type' => 'text'],
+    ], $office)->assertSessionHasNoErrors();
+    $hidden = ProjectField::query()->findOrFail($ids['Internal rate']);
+    expect($hidden->restricted)->toBeTrue()->and($hidden->sort_order)->toBe(4)
+        ->and(ProjectFieldValue::query()->where('project_field_id', $hidden->id)->sole()->value)->toBe('80')
+        ->and(ProjectField::query()->where('name', 'Internal rate')->count())->toBe(2)
+        ->and(ProjectField::query()->orderBy('sort_order')->pluck('name')->all())->toBe(['Area', 'Cost centre', 'Internal rate', 'Internal rate']);
+
+    // Its id is as unknown as any other, and it counts for the limit.
+    pfDefine([['id' => $hidden->id, 'name' => 'Mine', 'type' => 'number']], $office)->assertSessionHasErrors(['fields.0.id' => __('projects:errors.field_unknown')]);
+    pfDefine(array_map(fn (int $i): array => ['name' => "F{$i}", 'type' => 'text'], range(1, 20)), $office)->assertSessionHasErrors(['fields' => __('projects:errors.fields_max', ['max' => 19])]);
+    expect(ProjectField::query()->whereKey($hidden->id)->exists())->toBeTrue()->and($project->exists)->toBeTrue();
+});
+
+it('keeps the hidden fields over the API as well (S-1797)', function () {
+    $ids = pfStandard();
+    $office = pfOffice();
+    $secret = app(ApiTokens::class)->create($office, 't', ['projects:read', 'core:admin'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $answer = $this->withToken($secret)->getJson('/api/v1/projects/fields')->assertOk()->assertJsonPath('hidden', true)->assertJsonCount(4, 'fields');
+    expect($answer->getContent())->not->toContain('Internal rate');
+    $this->putJson('/api/v1/projects/fields', ['fields' => []])->assertOk()->assertExactJson(['fields' => [], 'hidden' => true]);
+    expect(ProjectField::query()->pluck('id')->all())->toBe([$ids['Internal rate']]);
+});

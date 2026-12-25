@@ -18,6 +18,8 @@ use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PersonDataController;
+use App\Http\Controllers\Admin\PreviewController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
@@ -27,12 +29,14 @@ use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
+use App\Http\Controllers\CompanyBasicsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -76,6 +80,14 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
 // S-1713: the guided first setup, for who may set the company up.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])->group(function () {
     Route::get('setup', SetupController::class)->name('setup');
+    // S-1798: sample data for an empty company.
+    Route::post('setup/samples', [SampleController::class, 'store'])->middleware('throttle:10,1')->name('setup.samples.store');
+    Route::delete('setup/samples', [SampleController::class, 'destroy'])->middleware('throttle:10,1')->name('setup.samples.destroy');
+    // S-1787: they decide the taxes on documents, so they ask for a fresh password like the settings.
+    Route::middleware(RequirePassword::class)->controller(CompanyBasicsController::class)->group(function () {
+        Route::get('setup/basics', 'edit')->name('setup.basics');
+        Route::put('setup/basics', 'update')->name('setup.basics.update');
+    });
 });
 
 // Skip a step of "Getting started" for the tenant, or undo that (S-0936): tenant admins only.
@@ -96,6 +108,9 @@ Route::middleware([DataResetEnabled::class, 'auth', 'verified', 'can:reset-compa
 Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(function () {
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
     Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.store');
+    // Many people from a file (S-1801): the check only looks, so it asks for nothing.
+    Route::post('admin/users/list/check', [UserController::class, 'checkList'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.list.check');
+    Route::post('admin/users/list', [UserController::class, 'storeList'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:10,1'])->name('admin.users.list');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users'])->name('admin.users.update');
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');
@@ -109,6 +124,24 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware([RequirePassword::class, 'sensitive:users'])
         ->name('users.two-factor.reset');
+});
+
+// Look at the program as a role or a person sees it (S-1786).
+Route::middleware(['auth', 'verified', 'permission:core.roles.manage', RequirePassword::class, 'throttle:30,1'])->controller(PreviewController::class)->group(function () {
+    Route::post('admin/roles/{role}/preview', 'role')->whereUlid('role')->name('preview.role');
+    Route::post('admin/users/{user}/preview', 'person')->whereUlid('user')->name('preview.person');
+});
+// Ending asks for no right: the preview has taken it.
+Route::delete('preview', [PreviewController::class, 'destroy'])->middleware(['auth', 'access:self'])->name('preview.destroy');
+
+// Roles and their rights (S-1785).
+Route::middleware(['auth', 'verified', 'permission:core.roles.manage', RequirePassword::class])->controller(RoleController::class)->group(function () {
+    Route::get('admin/roles', 'index')->name('admin.roles.index');
+    Route::get('admin/roles/{role}', 'show')->whereUlid('role')->name('admin.roles.show');
+    Route::post('admin/roles', 'store')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.store');
+    Route::patch('admin/roles/{role}', 'update')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.update');
+    Route::delete('admin/roles/{role}', 'destroy')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.destroy');
+    Route::patch('admin/project-roles/{role}', 'updateProjectRole')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.project_roles.update');
 });
 
 // Languages of the tenant (S-0921): offer or withdraw, copy into an own language, export and import.

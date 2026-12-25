@@ -20,7 +20,36 @@
     "absences.view_reasons",
     "absences.manage"
   ],
+  "permission_info": {
+    "absences.approve": {
+      "risk": "people",
+      "needs": [
+        "absences.request"
+      ]
+    },
+    "absences.view_team": {
+      "risk": "people",
+      "needs": [
+        "absences.request"
+      ]
+    },
+    "absences.view_reasons": {
+      "risk": "people"
+    },
+    "absences.manage": {
+      "risk": "people",
+      "needs": [
+        "absences.request"
+      ]
+    }
+  },
   "role_defaults": {
+    "service_agent": [
+      "absences.request"
+    ],
+    "product_owner": [
+      "absences.request"
+    ],
     "admin": [
       "absences.request",
       "absences.approve",

@@ -7,14 +7,15 @@
 
 namespace Modules\Absences\Domain;
 
+use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Which days a person works: the days of the own working time, else Monday to
- * Friday, without the public holidays of the person's region and company days.
+ * Which days a person works: the days of the own working time, else of the usual
+ * week of the company, else Monday to Friday, without the public holidays of the person's region and company days.
  */
 final class WorkCalendar
 {
@@ -24,19 +25,108 @@ final class WorkCalendar
     public function __construct(private readonly Settings $settings, private readonly TenantContext $tenant) {}
 
     /**
-     * Region of each person; the company's where none is set.
+     * Days off of each person, by the holidays that count for them on the day: their own, else those of the company.
      *
      * @param  list<string>  $userIds
-     * @return array<string, string>
+     * @return array<string, array<string, string>> person => date => name in the current language
      */
-    public function regions(array $userIds): array
+    public function off(array $userIds, string $from, string $to): array
     {
         $own = UserRegion::query()->whereIn('user_id', $userIds)->get()->mapWithKeys(fn (UserRegion $r): array => [$r->user_id => $r->region])->all();
+        $changes = $this->changes($userIds);
+        $company = self::spans($changes[''] ?? [], $this->region(), $from, $to);
+        $known = $off = [];
+        foreach ($userIds as $id) {
+            $off[$id] = [];
+            foreach (self::spans($changes[$id] ?? [], $own[$id] ?? null, $from, $to) as [$region, $first, $last]) {
+                foreach ($region === null ? $company : [[$region, $first, $last]] as [$counts, $start, $end]) {
+                    [$start, $end] = [max($start, $first), min($end, $last)];
+                    if ($start <= $end) {
+                        $off[$id] += $known["{$counts} {$start} {$end}"] ??= $this->daysOff($counts ?? 'none', $start, $end);
+                    }
+                }
+            }
+        }
 
-        return [...array_fill_keys($userIds, $this->region()), ...$own];
+        return $off;
     }
 
-    /** The region of the company. */
+    /** Whose public holidays count on a day, for a person or for the company. */
+    public function regionOn(?string $userId, string $date): string
+    {
+        $changes = $this->changes($userId === null ? [] : [$userId]);
+        $own = $userId === null ? null : self::spans($changes[$userId] ?? [], UserRegion::query()->where('user_id', $userId)->first()?->region, $date, $date)[0][0];
+
+        return $own ?? self::spans($changes[''] ?? [], $this->region(), $date, $date)[0][0] ?? 'none';
+    }
+
+    /**
+     * @param  list<string>  $userIds
+     * @return array<string, list<RegionChange>> by person, those of the company under an empty key; oldest first
+     */
+    private function changes(array $userIds): array
+    {
+        $changes = [];
+        foreach (RegionChange::query()->where(fn ($q) => $q->whereNull('user_id')->orWhereIn('user_id', $userIds))->orderBy('valid_from')->get() as $change) {
+            $changes[$change->user_id ?? ''][] = $change;
+        }
+
+        return $changes;
+    }
+
+    /**
+     * What counted when, inside a period.
+     *
+     * @param  list<RegionChange>  $changes  oldest first
+     * @return non-empty-list<array{0: string|null, 1: string, 2: string}> region, first and last day
+     */
+    private static function spans(array $changes, ?string $now, string $from, string $to): array
+    {
+        $spans = [];
+        foreach ($changes as $change) {
+            $day = $change->valid_from->toDateString();
+            if ($day > $from && $day <= $to) {
+                $spans[] = [$change->region_before, $from, CarbonImmutable::parse($day, 'UTC')->subDay()->toDateString()];
+                $from = $day;
+            } elseif ($day > $to) {
+                $now = $change->region_before;
+                break;
+            }
+        }
+        $spans[] = [$now, $from, $to];
+
+        return $spans;
+    }
+
+    /**
+     * The working times of a person, oldest first: the usual week of the company from the day the person
+     * is here, until the first own working time.
+     *
+     * @return list<WorkingTime>
+     */
+    public function times(string $userId): array
+    {
+        $own = WorkingTime::of($userId);
+        $first = $own === [] ? '9999-12-31' : $own[0]->valid_from->toDateString();
+        $weeks = UsualWeek::query()->whereDate('valid_from', '<', $first)->orderBy('valid_from')->get();
+        if ($weeks->isEmpty()) {
+            return $own;
+        }
+        $created = User::query()->find($userId)?->created_at;
+        $here = $created === null ? '' : $this->dayOf($created);
+        $times = [];
+        foreach ($weeks as $week) {
+            $from = max($here, $week->valid_from->toDateString());
+            if ($from < $first) {
+                // Of the weeks before the person came only the last one is left.
+                $times[$from] = new WorkingTime(['user_id' => $userId, 'valid_from' => $from, 'minutes' => $week->minutes]);
+            }
+        }
+
+        return [...array_values($times), ...$own];
+    }
+
+    /** The region of the company as it is set now. */
     public function region(): string
     {
         $company = $this->settings->get('absences.region');
@@ -67,8 +157,8 @@ final class WorkCalendar
     /** @return list<string> */
     public function workingDays(string $userId, string $from, string $to): array
     {
-        $off = $this->daysOff($this->regions([$userId])[$userId], $from, $to);
-        $times = WorkingTime::of($userId);
+        $off = $this->off([$userId], $from, $to)[$userId];
+        $times = $this->times($userId);
         $works = function (string $date) use ($times): bool {
             $minutes = WorkingTime::minutesOn($times, $date);
 

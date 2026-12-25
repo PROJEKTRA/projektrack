@@ -158,5 +158,13 @@
     "payee.link": "Account for paying back",
     "dashboard.upload": "Upload receipt",
     "privacy.open": "{count, plural, one {# expense waits for approval or payment} other {# expenses wait for approval or payment}}",
-    "privacy.left": "{count, plural, one {# expense was not handed in or was refused; it stays and is not paid} other {# expenses were not handed in or were refused; they stay and are not paid}}"
+    "privacy.left": "{count, plural, one {# expense was not handed in or was refused; it stays and is not paid} other {# expenses were not handed in or were refused; they stay and are not paid}}",
+    "rights.view": "View own expenses",
+    "rights.view_help": "Opens the area Expenses with the own expenses and their status. Expenses of others are not shown.",
+    "rights.submit": "Hand in own expenses",
+    "rights.submit_help": "Enter expenses with receipts, hand them in for approval and enter the own account for paying back. Also needs \"View own expenses\".",
+    "rights.approve": "Approve expenses",
+    "rights.approve_help": "See the expenses of others with their amounts and approve or return them. For the whole company it also includes marking them as paid back, saving them as a file and changing the bank accounts of others. Also needs \"View own expenses\".",
+    "rights.types_manage": "Set expense rates",
+    "rights.types_manage_help": "Set what a kilometer or a day away is worth. Expenses already entered keep their rate. To get to the page, \"View own expenses\" is needed as well."
 }

@@ -281,6 +281,12 @@ final class Quotes
         return array_values(array_unique(array_filter($notices)));
     }
 
+    /** Whether another VAT status of the company is already known for a later day. */
+    public function taxChanges(): bool
+    {
+        return $this->basis->seller()['vat_status'] !== $this->basis->seller('9999-12-31')['vat_status'];
+    }
+
     /**
      * The quote as it would be sent today, and what keeps it from being sent.
      *

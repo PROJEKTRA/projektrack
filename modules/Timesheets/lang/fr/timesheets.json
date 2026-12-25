@@ -192,5 +192,15 @@
     "periods.lock_hint": "Ce mois ne comporte aucun temps, il n’y a donc rien à verrouiller.",
     "privacy.open": "{count, plural, one {# saisie de temps attend une validation} many {# saisies de temps attendent une validation} other {# saisies de temps attendent une validation}}",
     "privacy.left": "{count, plural, one {# saisie de temps n’a pas été soumise ou a été renvoyée ; elle est conservée et compte dans les heures supplémentaires et les heures pour la paie, mais dans aucun rapport ni aucune facture} many {# saisies de temps n’ont pas été soumises ou ont été renvoyées ; elles sont conservées et comptent dans les heures supplémentaires et les heures pour la paie, mais dans aucun rapport ni aucune facture} other {# saisies de temps n’ont pas été soumises ou ont été renvoyées ; elles sont conservées et comptent dans les heures supplémentaires et les heures pour la paie, mais dans aucun rapport ni aucune facture}}",
-    "privacy.timer": "Un chronomètre est encore en cours ; son temps est supprimé"
+    "privacy.timer": "Un chronomètre est encore en cours ; son temps est supprimé",
+    "rights.view": "Voir son temps de travail",
+    "rights.view_help": "Ouvre sa propre feuille de temps avec ses propres saisies. Le temps des autres n’est pas visible, il relève de « Valider le temps ».",
+    "rights.book": "Saisir son temps",
+    "rights.book_help": "Saisir son propre temps de travail, à la main ou avec le chronomètre, et le soumettre à validation. Ne permet pas de saisir pour d’autres. Nécessite aussi « Voir son temps de travail ».",
+    "rights.approve": "Valider le temps",
+    "rights.approve_help": "Voir le temps de travail des autres et le valider ou le renvoyer, dans toute l’entreprise ou dans les projets où le rôle est attribué. Seul le temps validé entre dans les rapports d’intervention et les factures.",
+    "rights.lock_period": "Clôturer les mois",
+    "rights.lock_period_help": "Voir le temps de toute l’entreprise, verrouiller un mois pour que rien n’y change et le rouvrir.",
+    "rights.correct": "Corriger le temps validé",
+    "rights.correct_help": "Corriger le temps validé des autres. La saisie reste et la différence est enregistrée comme correction. Nécessite aussi « Clôturer les mois »."
 }

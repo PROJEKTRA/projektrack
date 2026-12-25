@@ -8,6 +8,7 @@
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
+use App\Http\Controllers\Api\V1\CompanyBasicsController;
 use App\Http\Controllers\Api\V1\ContactDataController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
@@ -17,9 +18,12 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PersonDataController;
+use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TourController;
+use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserLockController;
+use App\Http\Controllers\SampleController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +52,19 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->where('component', '[a-z][a-z0-9_]{1,40}')
             ->name('settings.show');
+
+        // S-1787: the first questions about the company.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('company')->name('company.')->controller(CompanyBasicsController::class)->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::patch('/', 'update')->name('update');
+        });
+
+        // S-1798: sample data for an empty company.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('samples')->name('samples.')->controller(SampleController::class)->group(function () {
+            Route::get('/', 'apiShow')->name('show');
+            Route::post('/', 'apiStore')->middleware('throttle:10,1')->name('store');
+            Route::delete('/', 'apiDestroy')->middleware('throttle:10,1')->name('destroy');
+        });
 
         // PRD-INT-02, PRD-INT-06: what connects the company with other systems.
         Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('connections')->name('connections.')->controller(IntegrationController::class)->group(function () {
@@ -90,6 +107,20 @@ Route::prefix('v1')
             ->whereUlid('user')
             ->name('users.unlock');
 
+        // S-1793: the people of the company, as Admin > Users.
+        Route::middleware(['scope:core:people', 'permission:core.users.manage'])->prefix('users')->name('users.')->controller(UserController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{user}', 'show')->whereUlid('user')->name('show');
+            Route::middleware('throttle:30,1')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::post('list', 'list')->name('list');
+                Route::patch('{user}', 'update')->whereUlid('user')->name('update');
+                Route::post('{user}/invite', 'invite')->whereUlid('user')->name('invite');
+                Route::post('{user}/deactivate', 'deactivate')->whereUlid('user')->name('deactivate');
+                Route::post('{user}/reactivate', 'reactivate')->whereUlid('user')->name('reactivate');
+            });
+        });
+
         // S-1765, S-1766: the data of a person as a file, and the name removed after they left.
         Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {
             Route::get('data', [PersonDataController::class, 'export'])->name('data');
@@ -100,6 +131,15 @@ Route::prefix('v1')
         Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('outside-people')->name('outside_people.')->controller(ContactDataController::class)->group(function () {
             Route::post('data', 'export')->name('data');
             Route::post('remove', 'forget')->name('remove');
+        });
+
+        // S-1785: the roles of the company and what they may do, as Admin > Roles.
+        Route::middleware(['scope:core:people', 'permission:core.roles.manage'])->controller(RoleController::class)->group(function () {
+            Route::get('roles', 'index')->name('roles.index');
+            Route::post('roles', 'store')->middleware('throttle:30,1')->name('roles.store');
+            Route::patch('roles/{role}', 'update')->whereUlid('role')->middleware('throttle:30,1')->name('roles.update');
+            Route::delete('roles/{role}', 'destroy')->whereUlid('role')->middleware('throttle:30,1')->name('roles.destroy');
+            Route::patch('project-roles/{role}', 'updateProjectRole')->whereUlid('role')->middleware('throttle:30,1')->name('project_roles.update');
         });
 
         // BL-071: the modules of the tenant, as Admin > Modules.

@@ -20,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\CurrencyRates;
 
@@ -45,6 +46,7 @@ final class IncomingInvoices
         private readonly Settings $settings,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
+        private readonly DocumentBasis $basis,
     ) {}
 
     /** @param string|null $sender who mailed it, as the mail claims; null for an upload */
@@ -70,7 +72,7 @@ final class IncomingInvoices
                     'supplier_company_id' => $this->companies->find($vat, $parsed['seller']['name']),
                     'issue_date' => $parsed['issue_date'], 'due_date' => $parsed['due_date'], 'currency' => $parsed['currency'],
                     'net_minor' => $parsed['net_minor'], 'tax_minor' => $parsed['tax_minor'], 'gross_minor' => $parsed['gross_minor'],
-                    'cost_minor' => $this->cost($parsed['seller']['country'], $parsed['net_minor'], $parsed['gross_minor']),
+                    'cost_minor' => $this->cost($parsed['service_to'] ?? $parsed['issue_date'], $parsed['seller']['country'], $parsed['net_minor'], $parsed['gross_minor']),
                     'content' => $content, 'content_hash' => hash('sha256', $content),
                     'problems' => [...InvoiceReader::problems($parsed), ...($own !== '' && $theirs !== '' && $own !== $theirs ? ['buyer'] : [])],
                     'status' => 'received', 'received_by' => $actor->id, 'sender' => $sender,
@@ -121,7 +123,7 @@ final class IncomingInvoices
         $invoice = new IncomingInvoice([
             'syntax' => 'manual', 'kind' => 'invoice', 'number' => $typed['number'], 'supplier_name' => $typed['supplier'], 'supplier_key' => $vat !== '' ? $vat : mb_strtolower($typed['supplier']), 'supplier_company_id' => $companyId,
             'issue_date' => $typed['issue_date'], 'due_date' => $typed['due_date'], 'currency' => $typed['currency'], 'net_minor' => $typed['net_minor'], 'tax_minor' => $typed['tax_minor'], 'gross_minor' => $typed['gross_minor'],
-            'cost_minor' => $this->cost($country, $typed['net_minor'], $typed['gross_minor']), 'content' => $content, 'content_hash' => hash('sha256', $content),
+            'cost_minor' => $this->cost($typed['issue_date'], $country, $typed['net_minor'], $typed['gross_minor']), 'content' => $content, 'content_hash' => hash('sha256', $content),
             'problems' => $typed['due_date'] === null ? ['due_date'] : [], 'status' => 'received', 'received_by' => $actor->id,
         ]);
         $twin = SameBill::copies($invoice)[0] ?? null;
@@ -214,6 +216,34 @@ final class IncomingInvoices
         }, 3);
     }
 
+    /**
+     * What another VAT status from a day on (S-1787) makes of the costs: tax that can be deducted is none.
+     *
+     * @return list<string> numbers of the invoices already booked on projects whose cost is another one then
+     */
+    public function recount(string $from, string $status, ?User $actor): array
+    {
+        $booked = [];
+        foreach (IncomingInvoice::query()->where('tax_minor', '!=', 0)->orderBy('id')->lazy() as $invoice) {
+            $content = json_decode($invoice->content, true);
+            $day = is_array($content) && is_string($content['service_to'] ?? null) ? $content['service_to'] : $invoice->issue_date->toDateString();
+            $country = is_array($content) && is_array($content['seller'] ?? null) && is_string($content['seller']['country'] ?? null) ? $content['seller']['country'] : '';
+            $cost = $this->cost($day, $country, $invoice->net_minor, $invoice->gross_minor, $status);
+            if ($day < $from || $cost === $invoice->cost_minor) {
+                continue;
+            }
+            if ($invoice->status === 'assigned') {
+                $booked[] = $invoice->number;
+            }
+            if ($actor !== null) {
+                $this->audit->record('einvoice_inbound.cost_changed', $invoice, ['number' => $invoice->number, 'from' => $invoice->cost_minor, 'to' => $cost], $actor);
+                $invoice->update(['cost_minor' => $cost]);
+            }
+        }
+
+        return $booked;
+    }
+
     /** Not an invoice for the company, or a wrong one. The file stays. */
     public function reject(IncomingInvoice $invoice, string $reason, User $actor): void
     {
@@ -253,10 +283,10 @@ final class IncomingInvoices
         return array_values(Amount::convertParts($minor, $from, $to, (string) $rate));
     }
 
-    /** Without input tax deduction the tax is a cost as well, and so are the tax of another country and the sales tax of the United States, which nobody gives back. */
-    private function cost(string $country, int $net, int $gross): int
+    /** Without input tax deduction the tax is a cost as well, and so are the tax of another country and the sales tax of the United States, which nobody gives back. The VAT status of the company on the day of the service counts, or of the invoice where it names none. */
+    private function cost(string $day, string $country, int $net, int $gross, ?string $status = null): int
     {
-        return $this->setting('vat_status') === 'registered' && $country === $this->tenant->current()->country_code && $country !== 'US' ? $net : $gross;
+        return ($status ?? $this->basis->seller($day)['vat_status']) === 'registered' && $country === $this->tenant->current()->country_code && $country !== 'US' ? $net : $gross;
     }
 
     private function setting(string $name): string

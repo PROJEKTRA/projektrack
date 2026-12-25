@@ -70,6 +70,8 @@ export type Version = {
     /** The link the customer used: in a mail to whom, or made by whom. */
     online: { recipient: string | null; name: string } | null;
     problems: string[];
+    /** Another VAT status of the company counts from a later day. */
+    tax_changes: boolean;
     lines: QuoteLine[];
     cost_minor?: number;
     cost_missing?: boolean;

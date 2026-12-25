@@ -15,6 +15,18 @@ export function initializeFlashToast(): void {
             return;
         }
 
-        toast[data.type](data.message);
+        const action = data.action;
+        // What can be taken back stays long enough to be read and reached.
+        toast[data.type](
+            data.message,
+            action && {
+                duration: 10_000,
+                action: {
+                    label: action.label,
+                    onClick: () =>
+                        router.post(action.url, {}, { preserveScroll: true }),
+                },
+            },
+        );
     });
 }

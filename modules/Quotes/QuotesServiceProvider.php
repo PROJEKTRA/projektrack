@@ -14,6 +14,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\Search\SearchSource;
+use App\Settings\CompanyBasics;
+use App\Settings\CountryChanging;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
@@ -27,6 +30,7 @@ use Modules\Crm\Contracts\ProspectHold;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\CheckCountry;
 use Modules\Quotes\Domain\CheckNumbering;
 use Modules\Quotes\Domain\ContactQuotes;
 use Modules\Quotes\Domain\DeliveryNote;
@@ -35,12 +39,14 @@ use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
+use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
 use Modules\Quotes\Domain\QuoteRoleHistory;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\WaitingQuotes;
+use Modules\Quotes\Http\QuoteSearchSource;
 use Modules\Rates\Contracts\JobRoleUse;
 
 /**
@@ -54,6 +60,7 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->bind(QuoteMaterial::class, PastQuotes::class);
         $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
+        $this->app->tag([QuoteSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactQuotes::class], ContactRecords::TAG);
         $this->app->tag([ProspectQuotes::class], ProspectHold::TAG);
         // Quote lines keep a work role from being deleted (S-1746).
@@ -66,6 +73,7 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('sales', ['quotes', 'quote_versions', 'quote_lines', 'quote_deliveries', 'order_confirmations', 'delivery_notes'], ['customers', 'projects'], fn (): int => OrderConfirmation::query()->count() + DeliveryNote::query()->count());
         Event::listen(ProspectErased::class, EraseProspectQuotes::class);
         Event::listen(SettingsSaving::class, CheckNumbering::class);
+        Event::listen(CountryChanging::class, CheckCountry::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');
@@ -88,6 +96,10 @@ class QuotesServiceProvider extends ServiceProvider
         })->purpose('Tell about quotes that run out soon');
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:quotes:reminders')->dailyAt('04:40')->withoutOverlapping(30));
         $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(QuoteLink::class)));
+        // S-1787: amounts of the company, so its currency stays.
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Quote::query()->exists());
+        // A quote that left the draft shows the taxes of the country.
+        $this->app->make(CompanyBasics::class)->lock('country', fn (): bool => QuoteVersion::query()->where('status', '!=', 'draft')->exists());
         $this->app->make(Dashboard::class)->add('quotes', fn (User $user): array => $user->can('quotes.view') ? [[
             'label' => 'quotes:dashboard.open',
             'value' => (string) QuoteVersion::query()->where('status', 'sent')->whereDate('valid_until', '>=', $this->app->make(Quotes::class)->today())

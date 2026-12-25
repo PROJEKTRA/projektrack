@@ -503,6 +503,11 @@ it('previews unsaved changes over the API with the write scope, storing nothing'
         ->and(AuditEntry::query()->count())->toBe($audits)
         ->and($draft->refresh()->net_minor)->toBe(10000);
 
+    // S-1800: its total the same way.
+    $this->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertOk()->assertJsonPath('line_nets', [20000])->assertJsonPath('net_minor', 20000)->assertJsonPath('gross_minor', 23800);
+    iaApi(iaToken($this->controller, ['invoices:read']))->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertForbidden();
+    iaApi($write);
+
     iaIssue($draft);
     $this->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
 });

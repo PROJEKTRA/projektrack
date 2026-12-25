@@ -16,6 +16,7 @@ use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\CompanyBasics;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -349,6 +350,25 @@ it('keeps the expense on the corrected draft', function () {
     $this->delete("/invoices/{$copy->id}/expenses/{$expense->id}")->assertSessionHasNoErrors();
     expect($copy->refresh()->net_minor)->toBe(10000);
 });
+
+it('prices an expense again when an invoice is corrected under another VAT status', function (string $before, array $billed, string $after, array $corrected) {
+    app(Settings::class)->save('invoices', ['vat_status' => $before], expUser('admin'), only: true);
+    app()->forgetScopedInstances();
+    $expense = approvedExpense(enterReceipt('119.00', ['tax' => '19.00']));
+    $invoice = app(Invoices::class)->draft($this->company->id, '2026-11-01', '2026-11-04', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '0', 'rate_class' => 'standard']], $this->controller);
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $issued = app(Invoices::class)->finalizeUnseen($invoice->refresh(), $this->controller);
+    expect([$issued->net_minor, $issued->tax_minor])->toBe($billed);
+
+    app(CompanyBasics::class)->change(['vat_status' => $after, 'vat_status_from' => '2026-11-01', 'vat_status_confirmed' => true], expUser('admin'));
+    app()->forgetScopedInstances();
+    $copy = app(Invoices::class)->correct($issued->refresh(), $this->controller);
+    $totals = app(Invoices::class)->preview($copy->refresh())['totals'];
+    expect([$copy->net_minor, $totals?->taxMinor])->toBe($corrected);
+})->with([
+    'in the VAT system since' => ['small_business', [11900, 0], 'registered', [10000, 1900]],
+    'no longer in it' => ['registered', [10000, 1900], 'small_business', [11900, 0]],
+]);
 
 it('does not hold an expense on a plain copy', function () {
     $expense = approvedExpense(enterExpense());

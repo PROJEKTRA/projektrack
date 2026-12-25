@@ -24,6 +24,7 @@ final class ApiScopes
         'core:write' => 'core:api_tokens.scopes.core_write',
         'core:admin' => 'core:api_tokens.scopes.core_admin',
         'core:privacy' => 'core:api_tokens.scopes.core_privacy',
+        'core:people' => 'core:api_tokens.scopes.core_people',
     ];
 
     public function __construct(

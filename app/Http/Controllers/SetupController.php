@@ -8,6 +8,8 @@
 namespace App\Http\Controllers;
 
 use App\Dashboard\Dashboard;
+use App\Samples\Samples;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,17 +21,17 @@ class SetupController extends Controller
 {
     /** The order of a first setup; a step not named here comes after. */
     private const array ORDER = [
-        'invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step', 'rates:dashboard.step',
+        'core:dashboard.step.basics', 'invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step', 'absences:dashboard.step', 'rates:dashboard.step',
         'core:dashboard.step.team', 'crm:dashboard.step', 'projects:dashboard.step', 'invoices:dashboard.legal_step',
     ];
 
-    public function __invoke(Dashboard $dashboard): Response
+    public function __invoke(Request $request, Dashboard $dashboard, Samples $samples): Response
     {
         $steps = $dashboard->steps();
         $place = array_flip(self::ORDER);
         usort($steps, fn (array $a, array $b): int => ($place[$a['label']] ?? count($place)) <=> ($place[$b['label']] ?? count($place)));
         $open = array_key_first(array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']));
 
-        return Inertia::render('admin/Setup', ['steps' => $steps, 'current' => $open ?? 0]);
+        return Inertia::render('admin/Setup', ['steps' => $steps, 'current' => $open ?? 0, 'samples' => ['offered' => $samples->offered($this->currentUser($request)), 'names' => $samples->present()]]);
     }
 }

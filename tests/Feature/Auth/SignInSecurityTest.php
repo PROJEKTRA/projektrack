@@ -124,6 +124,39 @@ describe('password storage and policy', function () {
         expect(NotCommonPassword::isCommon('Sarajevo1234'))->toBeTrue();
     });
 
+    it('refuses words everybody takes, whatever easy digits and signs are around them (S-1796)', function (string $password) {
+        expect(mb_strlen($password))->toBeGreaterThanOrEqual(12)->and(NotCommonPassword::isCommon($password))->toBeTrue();
+    })->with([
+        'Sunshine2026!', 'SUNSHINE2026!!', 'P@ssw0rd2026', 'P@$$w0rd!!!!', 'pa55word1234', '!!Welcome123', 'Lozinka2027.', 'Šifra1234567', 'MojaŠifra2026',
+        'Sarajevo1984!', 'sarajevo01.05.1990', 'travnik-2026-', 'Winter_Summer1', 'SummerWinter26', 'Adm1n1strator', 'trustno11234', 'iloveyou!!!!', 'Projektrack2026!',
+        'qwertzuiop12', 'Fußball2026!', '2026Dobrodosli', 'password12345678', 'summer2026winter',
+    ]);
+
+    it('takes phrases and passwords of a password manager (S-1796)', function (string $password) {
+        expect(NotCommonPassword::isCommon($password))->toBeFalse();
+    })->with([
+        'quiet river under amber light', 'correct horse battery', 'Temporary-Pass-2026!', 'Own-Better-Pass-2026!', 'a-new-Long-passphrase-42', 'k7#Vq2!mZ9xL', 'sunshine48201957',
+        'zelena kafa pada uzbrdo', 'summer rain on tin', 'wQ8vTzpLmRkd', 'winter!Xq7summer', 'Štap nosi 3 oblaka',
+    ]);
+
+    it('covers at least 10,000 common passwords, quickly (S-1796)', function () {
+        $lines = array_filter(file(resource_path('security/common-password-words.txt'), FILE_IGNORE_NEW_LINES) ?: [], fn (string $line): bool => ! str_starts_with($line, '#'));
+        $words = array_unique(preg_split('/\s+/', trim(implode(' ', $lines))) ?: []);
+        $tails = ['1', '12', '123', '1234', '12345', '123456', '2025', '2026', '2026!', '!', '01', '007', '111', '1!', '@123', '#1', '99', '1990', '.', '69', '.2024', '2000', '777', '321', '1111'];
+        $missed = [];
+        $start = hrtime(true);
+        foreach ($words as $word) {
+            foreach ($tails as $tail) {
+                if (! NotCommonPassword::isCommon(ucfirst($word).$tail)) {
+                    $missed[] = $word.$tail;
+                }
+            }
+        }
+        expect(count($words) * count($tails))->toBeGreaterThan(10000)->and($missed)->toBe([])
+            // Far below what somebody notices, for each one.
+            ->and((hrtime(true) - $start) / 1e6 / (count($words) * count($tails)))->toBeLessThan(5.0);
+    });
+
     it('never asks an outside service unless the breach check is switched on', function () {
         expect(config('auth.password_breach_check'))->toBeFalse()
             ->and(json_encode(Password::default()))->not->toContain('uncompromised');

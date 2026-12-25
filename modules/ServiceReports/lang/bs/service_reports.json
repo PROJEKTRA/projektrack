@@ -124,5 +124,13 @@
     "validation.attributes.week": "sedmica",
     "validation.attributes.part": "dio",
     "validation.attributes.with_amounts": "prikaz s iznosima",
-    "privacy.unreported": "{count, plural, one {# odobreni obračunski unos vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} few {# odobrena obračunska unosa vremena nisu ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} other {# odobrenih obračunskih unosa vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“}}"
+    "privacy.unreported": "{count, plural, one {# odobreni obračunski unos vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} few {# odobrena obračunska unosa vremena nisu ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} other {# odobrenih obračunskih unosa vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“}}",
+    "rights.view": "Pregled servisnih izvještaja",
+    "rights.view_help": "Prikaz i preuzimanje servisnih izvještaja s obavljenim radom, ali bez iznosa. Za iznose je potrebno pravo „Pregled iznosa u servisnim izvještajima“.",
+    "rights.generate": "Izrada servisnih izvještaja",
+    "rights.generate_help": "Izrada izvještaja iz odobrenog vremena, pojedinačno ili za sve klijente u nekom periodu. Potrebno je i pravo „Pregled servisnih izvještaja“.",
+    "rights.approve": "Odobravanje servisnih izvještaja",
+    "rights.approve_help": "Odobravanje izvještaja. On se tada više ne mijenja; za izmjenu treba nova verzija, a za nju pravo „Izrada servisnih izvještaja“. Potrebno je i pravo „Pregled servisnih izvještaja“.",
+    "rights.view_amounts": "Pregled iznosa u servisnim izvještajima",
+    "rights.view_amounts_help": "Prikazuje izvještaje s cijenama sata i iznosima i omogućava izradu takvih izvještaja. Potrebno je i pravo „Pregled servisnih izvještaja“."
 }

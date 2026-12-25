@@ -160,5 +160,13 @@
     "validation.attributes.supplier_company_id": "Lieferant",
     "validation.attributes.tax_minor": "Steuer",
     "validation.attributes.username": "Benutzername",
-    "validation.attributes.cost_category": "Kostenart"
+    "validation.attributes.cost_category": "Kostenart",
+    "rights.view": "Eingangsrechnungen ansehen",
+    "rights.view_help": "Die Rechnungen der Lieferanten mit Beträgen und Dateien sehen. Erfassen und Bestätigen gehören nicht dazu.",
+    "rights.receive": "Eingangsrechnungen erfassen",
+    "rights.receive_help": "E-Rechnungen von Lieferanten hochladen oder andere von Hand erfassen. Als Kosten zählen sie erst, wenn jemand sie bestätigt. Braucht auch „Eingangsrechnungen ansehen“.",
+    "rights.assign": "Kosten aus Eingangsrechnungen bestätigen",
+    "rights.assign_help": "Rechnungen von Lieferanten als Kosten von Projekten buchen, ablehnen, als bezahlt markieren und das zurücknehmen. Bei der Bank wird dadurch nichts bezahlt. Braucht auch „Eingangsrechnungen ansehen“.",
+    "rights.mailbox_manage": "Postfach für E-Rechnungen einrichten",
+    "rights.mailbox_manage_help": "Das Postfach mit seinem Passwort eintragen, aus dem die E-Rechnungen der Lieferanten gelesen werden. Zur Seite gelangt man mit „Eingangsrechnungen ansehen“."
 }

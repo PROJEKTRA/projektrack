@@ -12,6 +12,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Settings\CompanyBasics;
 use Illuminate\Support\ServiceProvider;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Expenses\Contracts\ExpensePayables;
@@ -48,6 +49,10 @@ class ExpensesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('expenses', ['expense_rates', 'expenses', 'expense_payments', 'expense_payee_accounts'], ['projects'], fn (): int => ExpensePayment::query()->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        // S-1787: amounts of the company, so its currency stays.
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Expense::query()->exists());
+        // Whether the tax on a receipt comes back depends on the country.
+        $this->app->make(CompanyBasics::class)->lock('country', fn (): bool => Expense::query()->whereIn('status', ['submitted', 'approved'])->where('tax_minor', '>', 0)->exists());
         $this->app->make(Dashboard::class)->action('expenses', fn (User $user): array => $user->can('expenses.submit')
             ? [['label' => 'expenses:dashboard.upload', 'href' => route('expenses.index', ['new' => 1], absolute: false), 'icon' => 'receipt']]
             : [], 20);
@@ -58,11 +63,11 @@ class ExpensesServiceProvider extends ServiceProvider
                 return null;
             }
             $approved = fn () => Expense::query()->where('status', 'approved')->whereDate('spent_on', '>=', $first)->whereDate('spent_on', '<=', $last);
-            $seller = $this->app->make(DocumentBasis::class)->seller();
+            $basis = $this->app->make(DocumentBasis::class);
 
             return [
                 'amounts' => array_values($approved()->where('currency', $currency)->get(['spent_on', 'type', 'currency', 'amount_minor', 'tax_minor'])
-                    ->map(fn (Expense $e): array => [$e->spent_on->format('Y-m'), $e->amount_minor - (ProjectExpenses::refunded($e, $seller) ? $e->tax_minor : 0)])->all()),
+                    ->map(fn (Expense $e): array => [$e->spent_on->format('Y-m'), $e->amount_minor - (ProjectExpenses::refunded($e, $basis->seller($e->spent_on->toDateString())) ? $e->tax_minor : 0)])->all()),
                 'other' => $approved()->where('currency', '!=', $currency)->exists(),
                 'link' => $user->can('expenses.submit') ? ['label' => 'core:dashboard.result_enter_expense', 'href' => route('expenses.index', ['new' => 1], absolute: false)] : null,
             ];

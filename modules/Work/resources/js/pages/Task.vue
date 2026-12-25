@@ -358,7 +358,13 @@ function value(field: string, text: string | null): string {
                 <Button
                     v-if="issue.may.delete"
                     variant="destructive"
-                    @click="remove(IssueController.destroy.url(issue.id))"
+                    data-test="delete-task"
+                    @click="
+                        router.delete(
+                            IssueController.destroy.url(issue.id),
+                            stay,
+                        )
+                    "
                     >{{ $t('work:delete') }}</Button
                 >
             </div>
@@ -869,6 +875,7 @@ function value(field: string, text: string | null): string {
                                     ![
                                         'created',
                                         'deleted',
+                                        'restored',
                                         'description',
                                     ].includes(h.field)
                                 "

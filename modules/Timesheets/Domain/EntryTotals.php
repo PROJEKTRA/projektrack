@@ -34,6 +34,15 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         return $days;
     }
 
+    public function settledUntil(array $userIds): ?string
+    {
+        $entry = TimeEntry::query()->whereIn('user_id', $userIds)->whereIn('status', ['submitted', 'approved'])->orderByDesc('work_date')->first()?->work_date->toDateString();
+        $month = TimePeriod::query()->where('locked', true)->orderByDesc('month')->first()?->month;
+        $locked = $month === null ? null : CarbonImmutable::parse("{$month}-01", 'UTC')->endOfMonth()->toDateString();
+
+        return $entry === null || $locked === null ? $entry ?? $locked : max($entry, $locked);
+    }
+
     public function byWorkPackage(string $projectId): array
     {
         $totals = [];

@@ -159,5 +159,13 @@
     "roles.delete_ended_note": "Una función que una persona tenía antes de esta y que terminó con esta asignación sigue finalizada.",
     "errors.role_in_use_hidden": "La función está en uso y no se puede eliminar. Retírela en su lugar.",
     "notice.entry_rate_ended": "La tarifa que fijó a mano para el tiempo de {person} del {date} terminó porque se añadieron minutos. Vuelve a contar la habitual; fije la suya de nuevo si era para todo.",
-    "notice.entry_rate_ended_label": "Terminó una tarifa fijada a mano"
+    "notice.entry_rate_ended_label": "Terminó una tarifa fijada a mano",
+    "rights.view_sales": "Ver tarifas de venta",
+    "rights.view_sales_help": "Ver cuánto pagan los clientes por hora y cuánto vale el trabajo registrado. La página Tarifas por hora también requiere «Definir tarifas por hora».",
+    "rights.view_cost": "Ver costes y margen",
+    "rights.view_cost_help": "Ver cuánto cuesta a la empresa una hora de una persona, lo que dice mucho sobre el salario, y cuánto queda de proyectos y presupuestos. La página Margen de contribución también requiere «Ver tarifas de venta».",
+    "rights.manage": "Definir tarifas por hora",
+    "rights.manage_help": "Definir tarifas por hora, funciones laborales, recargos y tipos de cambio. Las horas aprobadas conservan su valor. También requiere «Ver tarifas de venta» y, para las tarifas de coste, «Ver costes y margen».",
+    "rights.override_entry": "Cambiar la tarifa de un registro",
+    "rights.override_entry_help": "Dar a un registro de horas su propia tarifa de venta mientras no esté aprobado. También requiere «Ver tarifas de venta» y «Ver costes y margen»."
 }

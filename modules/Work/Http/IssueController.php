@@ -34,6 +34,7 @@ use Modules\Work\Domain\Checks;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\IssueFile;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueReader;
@@ -180,9 +181,46 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user, 'work.delete');
         $issues->delete($issue, $user);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.deleted')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.deleted'), 'action' => ['label' => __('work:undo'), 'url' => route('work.restore', $issue, false)]]);
 
         return to_route('work.index', ['project' => $model->project_id]);
+    }
+
+    /** What was deleted in a project and can be brought back (S-1794). */
+    public function deleted(Request $request, string $project, Access $access): Response
+    {
+        $user = $this->currentUser($request);
+        $heading = $access->heading($project, $user, 'work.delete');
+
+        return Inertia::render('Work::Deleted', ['project' => $heading, ...self::deletedRows($project), 'days' => Issues::KEEP_DELETED_DAYS]);
+    }
+
+    public function restore(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->restore($access->deleted($issue, $user), $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.restored')]);
+
+        return to_route('work.show', $issue);
+    }
+
+    /** @return array{tasks: list<array{id: string, key: string, title: string, by: string|null, at: string|null}>, page: int, pages: int} shared with the API */
+    public static function deletedRows(string $project): array
+    {
+        $page = Issues::deleted($project)->paginate(50);
+        $tasks = array_values($page->items());
+        $reader = app(IssueReader::class);
+        $by = $names = [];
+        foreach (IssueEvent::query()->whereIn('issue_id', array_map(fn (Issue $i): string => $i->id, $tasks))->where('field', 'deleted')->orderBy('occurred_at')->orderBy('id')->get(['issue_id', 'actor_id']) as $event) {
+            $by[$event->issue_id] = (string) $event->actor_id;
+        }
+        foreach (User::query()->whereIn('id', array_unique(array_values($by)))->get(['id', 'name']) as $person) {
+            $names[$person->id] = $person->name;
+        }
+
+        return ['tasks' => array_map(fn (Issue $i): array => [
+            'id' => $i->id, 'key' => $reader->key($i), 'title' => $i->title, 'by' => $names[$by[$i->id] ?? ''] ?? null, 'at' => $i->deleted_at?->toIso8601ZuluString(),
+        ], $tasks), 'page' => $page->currentPage(), 'pages' => $page->lastPage()];
     }
 
     public function watch(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse

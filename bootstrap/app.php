@@ -9,6 +9,7 @@ use App\Audit\AuditLog;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SecurityTxtController;
+use App\Http\Middleware\AskProfile;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSessionIsValid;
@@ -16,6 +17,7 @@ use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HideTwoFactorSecret;
+use App\Http\Middleware\LookAsPreview;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RefuseOptionsRequests;
 use App\Http\Middleware\RequireFreshConfirmation;
@@ -88,12 +90,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(replace: [Illuminate\Session\Middleware\StartSession::class => StartSession::class]);
         $middleware->web(append: [
             EnsureSessionIsValid::class,
+            LookAsPreview::class,
             UniformResponseTime::class,
             UseInvitationBroker::class,
             SetLocale::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            AskProfile::class,
             EnsureTwoFactorEnrolled::class,
             HideTwoFactorSecret::class,
             EnsurePasswordChanged::class,

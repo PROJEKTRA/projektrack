@@ -160,5 +160,13 @@
     "validation.attributes.supplier_company_id": "proveedor",
     "validation.attributes.tax_minor": "impuestos",
     "validation.attributes.username": "nombre de usuario",
-    "validation.attributes.cost_category": "categoría de costes"
+    "validation.attributes.cost_category": "categoría de costes",
+    "rights.view": "Ver facturas recibidas",
+    "rights.view_help": "Ver las facturas de los proveedores con sus importes y archivos. No incluye introducirlas ni confirmarlas.",
+    "rights.receive": "Introducir facturas recibidas",
+    "rights.receive_help": "Cargar facturas electrónicas de proveedores o introducir las demás a mano. Solo cuentan como costes cuando alguien las confirma. También requiere «Ver facturas recibidas».",
+    "rights.assign": "Confirmar costes de facturas recibidas",
+    "rights.assign_help": "Contabilizar las facturas de proveedores como costes de proyectos, rechazarlas, marcarlas como pagadas y deshacerlo. No paga nada en el banco. También requiere «Ver facturas recibidas».",
+    "rights.mailbox_manage": "Configurar el buzón de facturas electrónicas",
+    "rights.mailbox_manage_help": "Introducir el buzón y su contraseña, desde el que se leen las facturas electrónicas de los proveedores. A la página se llega con «Ver facturas recibidas»."
 }

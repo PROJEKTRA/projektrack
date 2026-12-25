@@ -10,6 +10,7 @@ namespace App\Modules;
 use App\Authorization\FieldAccess;
 use App\Authorization\FieldDeclaration;
 use App\Authorization\FieldRisk;
+use App\Authorization\PermissionInfo;
 
 /**
  * A validated module.json (docs/architecture/modules.md, section 2).
@@ -45,6 +46,7 @@ final readonly class ModuleManifest
      * @param  array<string, list<string>>  $roleDefaults  role template key => permissions granted on first enable
      * @param  array<string, list<string>>  $projectRoleDefaults  project role template key => permissions
      * @param  array<string, mixed>  $raw
+     * @param  array<string, PermissionInfo>  $permissionInfo  what the page of the roles says about a right
      */
     private function __construct(
         public string $key,
@@ -62,6 +64,7 @@ final readonly class ModuleManifest
         public array $projectRoleDefaults,
         public string $path,
         public array $raw,
+        public array $permissionInfo = [],
     ) {}
 
     /**
@@ -131,6 +134,7 @@ final readonly class ModuleManifest
         }
 
         $fields = self::fieldPermissions($data, $permissions, $problems);
+        $info = self::permissionInfo($data, $permissions, $problems);
         $roleDefaults = self::defaults($data, 'role_defaults', $permissions, $problems);
         $projectRoleDefaults = self::defaults($data, 'project_role_defaults', $permissions, $problems);
 
@@ -154,6 +158,7 @@ final readonly class ModuleManifest
             projectRoleDefaults: $projectRoleDefaults,
             path: $path,
             raw: $data,
+            permissionInfo: $info,
         );
     }
 
@@ -204,6 +209,32 @@ final readonly class ModuleManifest
         }
 
         return $fields;
+    }
+
+    /**
+     * "permission_info" (S-1785): what the page of the roles says about a right besides its name. A right
+     * without an entry carries no risk, needs no other one and is given in the whole company only.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $permissions
+     * @param  list<string>  $problems
+     * @return array<string, PermissionInfo>
+     */
+    private static function permissionInfo(array $data, array $permissions, array &$problems): array
+    {
+        $value = $data['permission_info'] ?? [];
+        $info = [];
+        foreach (is_array($value) ? $value : [$value] as $key => $item) {
+            $read = is_array($item) && in_array($key, $permissions, true) ? PermissionInfo::read($item) : null;
+            if ($read === null) {
+                $problems[] = "\"permission_info\" entry {$key} is invalid";
+
+                continue;
+            }
+            $info[(string) $key] = $read;
+        }
+
+        return $info;
     }
 
     /**

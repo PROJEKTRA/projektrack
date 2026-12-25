@@ -107,5 +107,11 @@
     "validation.attributes.redact": "sakrivanje ličnih podataka",
     "validation.attributes.user_day_requests": "dnevno ograničenje zahtjeva po osobi",
     "validation.attributes.user_month_cost": "mjesečno ograničenje troška po osobi",
-    "usage.rounded": "Svaki red se zaokružuje naviše na najmanju jedinicu valute. Pozivi pravila se ne računaju u ograničenje osobe."
+    "usage.rounded": "Svaki red se zaokružuje naviše na najmanju jedinicu valute. Pozivi pravila se ne računaju u ograničenje osobe.",
+    "rights.use": "Korištenje AI",
+    "rights.use_help": "Korištenje AI svugdje gdje firma to dozvoli, kad je AI uključen. Tekstovi idu pružaocu kojeg je firma izabrala.",
+    "rights.automate": "Korištenje AI u pravilima",
+    "rights.automate_help": "Dodavanje koraka s AI u pravilo; on se zatim izvršava sam. Potrebna su i prava „Korištenje AI“ i „Kreiranje i izmjena pravila“.",
+    "rights.settings_manage": "Upravljanje postavkama AI",
+    "rights.settings_manage_help": "Uključivanje AI, unos pružalaca i njihovih ključeva, izbor podataka koji im smiju ići, ograničenja i pregled upotrebe."
 }

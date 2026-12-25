@@ -291,5 +291,14 @@
     "live.edit": "Editar",
     "editor.title": "Editar borrador de presupuesto",
     "line_removed": "Posición quitada.",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "rights.view": "Ver presupuestos",
+    "rights.view_help": "Ver todos los presupuestos de la empresa con sus precios. Los costes y el margen solo aparecen con «Ver costes y margen».",
+    "rights.create": "Crear borradores de presupuesto",
+    "rights.create_help": "Redactar, modificar y duplicar borradores con sus líneas y precios. No incluye enviarlos. También requiere «Ver presupuestos».",
+    "rights.send": "Enviar presupuestos",
+    "rights.send_help": "Enviar un presupuesto al cliente por correo electrónico o enlace, terminar el enlace y anotar la respuesta. También requiere «Ver presupuestos».",
+    "rights.convert": "Convertir presupuestos en pedidos",
+    "rights.convert_help": "Crear la confirmación de pedido o una nota de entrega a partir de un presupuesto aceptado. También requiere «Ver presupuestos», para un proyecto «Crear proyectos» y para una factura «Crear borradores de factura».",
+    "tax_changes": "Desde un día posterior cuenta otro estado de IVA de la empresa. Un servicio después de ese día lleva otro impuesto que el de este presupuesto. Acuerde con un cliente particular qué precio total vale."
 }

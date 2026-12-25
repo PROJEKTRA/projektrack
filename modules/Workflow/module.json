@@ -13,6 +13,13 @@
     "workflow.view",
     "workflow.design"
   ],
+  "permission_info": {
+    "workflow.design": {
+      "needs": [
+        "workflow.view"
+      ]
+    }
+  },
   "role_defaults": {
     "admin": [
       "workflow.view",

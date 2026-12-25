@@ -226,5 +226,15 @@
     "supplier.changed": "Prijedlog za ovu isplatu se u međuvremenu promijenio. Pogledajte ga ponovo.",
     "supplier.returned_warning": "Banka je ovu isplatu vratila: provjerite fakturu dobavljača.",
     "toast.supplier_paid": "Faktura dobavljača je označena kao plaćena.",
-    "toast.supplier_undone": "Uparivanje je poništeno: faktura dobavljača je ponovo otvorena."
+    "toast.supplier_undone": "Uparivanje je poništeno: faktura dobavljača je ponovo otvorena.",
+    "rights.view": "Pregled banke i blagajničke knjige",
+    "rights.view_help": "Prikazuje bankovne račune sa svim transakcijama i imenima uplatilaca, uvezene izvode i blagajničku knjigu. Izmjene i plaćanja nisu uključeni.",
+    "rights.accounts_manage": "Dodavanje bankovnih računa",
+    "rights.accounts_manage_help": "Dodavanje računa firme u dio Banka. To ne daje pristup računu u banci niti se njime može plaćati. Potrebno je i pravo „Pregled banke i blagajničke knjige“.",
+    "rights.import": "Uvoz bankovnih izvoda",
+    "rights.import_help": "Učitavanje datoteke izvoda iz banke, da se uplate pojave u listi. Potrebno je i pravo „Pregled banke i blagajničke knjige“.",
+    "rights.match": "Uparivanje uplata",
+    "rights.match_help": "Uparivanje uplata s onim što plaćaju; to se zatim vodi kao plaćeno. Potrebno je i pravo „Pregled banke i blagajničke knjige“, za fakture „Pregled faktura“ i „Evidentiranje uplata“, za troškove „Odobravanje troškova“, a za ulazne fakture „Potvrda troškova ulaznih faktura“.",
+    "rights.cash_write": "Vođenje blagajničke knjige",
+    "rights.cash_write_help": "Unos uplata u blagajnu i isplata iz nje, ispravke i zaključenje mjeseca. Unosi se nikad ne brišu, a zaključen mjesec se ne može ponovo otvoriti. Potrebno je i pravo „Pregled banke i blagajničke knjige“."
 }

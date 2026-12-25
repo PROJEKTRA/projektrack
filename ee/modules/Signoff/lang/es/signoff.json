@@ -60,5 +60,9 @@
     "toast.withdrawn": "Solicitud retirada",
     "via_user": "Con un enlace que {name} creó y entregó",
     "via_mail": "Con el enlace enviado por correo a {recipient}",
-    "withdraw": "Retirar"
+    "withdraw": "Retirar",
+    "rights.request": "Pedir la aprobación del cliente",
+    "rights.request_help": "Enviar un informe de servicio por correo electrónico a contactos del cliente para su aprobación y retirar la solicitud. También requiere «Ver informes de servicio» y, con importes, «Ver importes en informes de servicio».",
+    "rights.view_evidence": "Ver la prueba de aprobación",
+    "rights.view_evidence_help": "Ver desde qué dirección de internet y navegador el cliente aprobó o rechazó. También requiere «Pedir la aprobación del cliente»."
 }

@@ -35,7 +35,7 @@ final class WorkingTimes
      */
     public function year(string $userId, int $year): array
     {
-        $times = WorkingTime::of($userId);
+        $times = $this->calendar->times($userId);
         $adjustments = TimeAdjustment::query()->where('user_id', $userId)->whereDate('day', '<=', min("{$year}-12-31", $this->calendar->today()))->orderBy('day')->get();
         $start = $times === [] ? null : $times[0]->valid_from->toDateString();
         // Nobody has hours to work after the day they left (BL-177), until they are back.
@@ -48,7 +48,7 @@ final class WorkingTimes
             $sums[$month]['adjusted'] = ($sums[$month]['adjusted'] ?? 0) + $adjustment->minutes;
         }
         if ($start !== null && $start <= $last) {
-            $off = $this->calendar->daysOff($this->calendar->regions([$userId])[$userId], $start, $last);
+            $off = $this->calendar->off([$userId], $start, $last)[$userId];
             $absences = self::halves($userId, $start, $last, AbsenceRequest::creditedTypes());
             // The account may be closed before the last days off for overtime: those still use it up.
             $used = $away === [] ? [] : self::halves($userId, $away[0][0], $last, ['overtime']);
@@ -147,7 +147,7 @@ final class WorkingTimes
             $was = $old?->minutes;
             $row = $old ?? new WorkingTime(['user_id' => $person->id, 'valid_from' => $from]);
             $row->fill(['minutes' => $minutes])->save();
-            $recounted = $this->recount($person->id, $from);
+            $recounted = $this->recount($person, $from, $actor);
             $this->audit->record('absences.working_time.set', $person, ['from' => $from, 'minutes' => $minutes, 'was' => $was, ...($recounted === [] ? [] : ['recounted' => $recounted])], $actor);
 
             return $row;
@@ -160,8 +160,9 @@ final class WorkingTimes
      *
      * @return array<string, array{was: int, now: int}> half days by request, those that changed
      */
-    private function recount(string $userId, string $from): array
+    public function recount(User $person, string $from, User $actor): array
     {
+        $userId = $person->id;
         $changed = [];
         $taken = [];
         foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderBy('start_date')->orderBy('id')->get() as $request) {
@@ -180,6 +181,8 @@ final class WorkingTimes
             if ($now !== $request->halves) {
                 $changed[$request->id] = ['was' => $request->halves, 'now' => $now];
                 $request->update(['halves' => $now]);
+                // Fewer or more days of vacation: the person hears of it.
+                $person->notify(new AbsenceNotice('recounted', $actor->name, $start, $end));
             }
         }
 

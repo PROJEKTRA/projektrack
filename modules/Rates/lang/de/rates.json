@@ -159,5 +159,13 @@
     "roles.delete_ended_note": "Eine Rolle, die eine Person vorher hatte und die mit dieser Zuordnung endete, bleibt beendet.",
     "errors.role_in_use_hidden": "Die Rolle wird verwendet und kann nicht gelöscht werden. Ziehen Sie sie stattdessen zurück.",
     "notice.entry_rate_ended": "Der Satz, den Sie von Hand für die Zeit von {person} am {date} gesetzt haben, ist beendet, weil Minuten dazukamen. Es gilt wieder der übliche; setzen Sie Ihren neu, wenn er für alles gemeint war.",
-    "notice.entry_rate_ended_label": "Ein von Hand gesetzter Satz ist beendet"
+    "notice.entry_rate_ended_label": "Ein von Hand gesetzter Satz ist beendet",
+    "rights.view_sales": "Verkaufssätze ansehen",
+    "rights.view_sales_help": "Sehen, was Kunden pro Stunde zahlen und was die gebuchte Arbeit wert ist. Die Seite Stundensätze braucht auch „Stundensätze festlegen“.",
+    "rights.view_cost": "Kosten und Deckungsbeitrag ansehen",
+    "rights.view_cost_help": "Sehen, was eine Stunde einer Person die Firma kostet, was viel über das Gehalt verrät, und was von Projekten und Angeboten übrig bleibt. Die Seite Deckungsbeitrag braucht auch „Verkaufssätze ansehen“.",
+    "rights.manage": "Stundensätze festlegen",
+    "rights.manage_help": "Stundensätze, Arbeitsrollen, Zuschläge und Wechselkurse festlegen. Freigegebene Zeiten behalten ihren Wert. Braucht auch „Verkaufssätze ansehen“, für Kostensätze zusätzlich „Kosten und Deckungsbeitrag ansehen“.",
+    "rights.override_entry": "Satz einzelner Zeitbuchungen ändern",
+    "rights.override_entry_help": "Einer einzelnen Zeitbuchung einen eigenen Verkaufssatz geben, solange sie nicht freigegeben ist. Braucht auch „Verkaufssätze ansehen“ und „Kosten und Deckungsbeitrag ansehen“."
 }

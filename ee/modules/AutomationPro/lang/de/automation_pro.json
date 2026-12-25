@@ -159,5 +159,9 @@
     "connections.signed_hint": "Die Adresse allein genügt dann nicht. Das andere System sendet mit jedem Aufruf die Kopfzeile X-Signature, erstellt mit einem Schlüssel, den Sie jetzt erhalten.",
     "connections.key": "Schlüssel für die Signatur:",
     "connections.is_signed": "Signiert",
-    "errors.shown": "Was nach einem Ja hinausgeht, ist länger als die {limit} Zeichen, die eine Genehmigung zeigen kann. Kürzen Sie die Texte oder fragen Sie mehrmals."
+    "errors.shown": "Was nach einem Ja hinausgeht, ist länger als die {limit} Zeichen, die eine Genehmigung zeigen kann. Kürzen Sie die Texte oder fragen Sie mehrmals.",
+    "rights.connections_manage": "Verbindungen für Regeln verwalten",
+    "rights.connections_manage_help": "Andere Systeme einrichten, die Regeln aufrufen dürfen oder die eine Regel starten dürfen, mit ihren geheimen Schlüsseln. Das Schreiben der Regeln gehört nicht dazu.",
+    "rights.send": "Mit Regeln nach außen senden",
+    "rights.send_help": "Eigene Regeln dürfen E-Mails an Adressen außerhalb der Firma senden und Daten an andere Systeme weitergeben. Braucht auch „Regeln erstellen und ändern“."
 }

@@ -60,8 +60,9 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | fiscal_ba | Fiscalization Bosnia and Herzegovina | C | core, invoices, taxpack_ba | (none) | 2.0 | `fiscal_ba.manage` |
 
 Notes:
-- Field permissions (for example `field:time_entries.sales_amount`, `field:quote_lines.unit_cost_minor`) are declared by modules in `field_permissions` and appear in the permission matrix with risk hints. A declaration can name a module permission (for example `timesheets.view_rates`) that grants read access to the field, so admins grant one permission instead of many fields.
+- Field permissions (for example `field:time_entries.sales_amount`, `field:quote_lines.unit_cost_minor`) are declared by modules in `field_permissions` and appear in the permission matrix with risk hints. A declaration can name a module permission (for example `timesheets.view_rates`) that grants read access to the field, so admins grant one permission instead of many fields. No module declares a field yet; before the first one, `FieldGate` has to ask for the roles of the person looked as while somebody views the program as another role (S-1786).
 - The Light set is owned by the core, not by module manifests, because it decides what a customer pays: `timesheets.view`, `timesheets.book`, `timesheets.approve`, `expenses.view`, `expenses.submit`, `expenses.approve`, `absences.request`, `absences.approve`, `work.view`, `work.transition`, `work.comment`, `core.files.upload`. A user is Light while every permission their global and project roles grant is in this set, and Full otherwise (ADR-0003); a role's licensed user type is derived the same way.
+- `permission_info` says what Admin > Roles shows beside a permission (S-1785): why it deserves a second look (`risk`), whether it opens rates, costs or amounts (`sensitive`), without which others it does nothing (`needs`) and whether a role in a project can give it (`project`). Name and explanation are the strings `<module>:rights.<permission without its module, dots as _>` and the same with `_help`; every permission needs both in every language.
 - `role_defaults` and `project_role_defaults` suggest grants for the role templates. They are applied once, when a tenant first enables the module. A permission added by a later module version is granted to no role until an admin grants it (deny by default).
 - Edition gating is checked at enable time and on every request (expired commercial license: read-only).
 
@@ -152,6 +153,19 @@ JSON Schema (draft 2020-12):
       "type": "array",
       "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
       "uniqueItems": true
+    },
+    "permission_info": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "risk": { "enum": ["none", "money", "people", "outside", "final", "security"] },
+          "sensitive": { "type": "boolean" },
+          "needs": { "type": "array", "items": { "type": "string" } },
+          "project": { "type": "boolean" }
+        }
+      }
     },
     "field_permissions": {
       "type": "array",

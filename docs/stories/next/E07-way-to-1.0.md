@@ -23,18 +23,19 @@ The same day the owner widened the scope: 1.0 also takes in what the PRD marks 1
 | Release | Theme                    | Requirements                                                                                                                                                    |
 | ------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.24    | Findings and repairs     | Every open finding of the QA reports, the low risks of the threat models (BL-182), open rests in `docs/backlog.md` that need nobody outside                     |
-| 0.25    | Roles, people, setup     | Roles and their rights on a screen, setup, invitations, imports, help, search, display: [E09](E09-rest-0.25.md), part 1                                         |
-| 0.26    | Documents and money      | Invoices, quotes, reports, contracts, times, absences and clients: [E09](E09-rest-0.25.md), part 2                                                              |
-| 0.27    | Platform                 | Complete API, installer and update on a screen, license portal, storage, sign-in, white label, automation: [E09](E09-rest-0.25.md), part 3                      |
-| 0.28    | Service desk             | PRD-SD-01 to PRD-SD-04, PRD-SD-08: portal, e-mail to ticket, SLA, queues, processes                                                                             |
-| 0.29    | Service desk, automation | PRD-SD-06, 07, 09, 10, PRD-AI-10, PRD-AI-11, PRD-ABS-05, PRD-ONB-06, PRD-CRM-05, PRD-US-04, templates of rules and workflows for service                        |
-| 0.30    | Controlling, resources   | PRD-CTL-01 to PRD-CTL-07, PRD-GANTT-03, 04, 05, 07, PRD-ABS-07, PRD-AI-12                                                                                       |
-| 0.31    | Products                 | PRD-PM-01 to PRD-PM-05, roadmap views of PRD-VIEW-01                                                                                                            |
-| 0.32    | Knowledge and exchange   | PRD-KB-01 to PRD-KB-06, PRD-SD-05, PRD-AI-13, PRD-REP-12, PRD-INT-03, 04, 05, PRD-INV-13 (interface for transmission), PRD-INV-19 (booking batch), PRD-GANTT-08 |
-| 0.33    | Agents and extensions    | PRD-AI-14, PRD-AI-17, PRD-KB-07, PRD-CORE-11 (public kit), PRD-LIC-12, PRD-INV-09 (adapter), PRD-INT-07                                                         |
+| 0.25    | Roles, people, setup     | Roles and their rights on a screen, setup, invitations, imports, search, users by API: [E11](E11-setup-people-0.25.md), S-1785 to S-1801                        |
+| 0.26    | Sign-in and display      | Passkeys, projects, help and display: [E11](E11-setup-people-0.25.md), S-1802 to S-1821                                                                         |
+| 0.27    | Documents and money      | Invoices, quotes, reports, contracts, times, absences and clients: [E09](E09-rest-0.25.md), part 2                                                              |
+| 0.28    | Platform                 | Complete API, installer and update on a screen, license portal, storage, sign-in, white label, automation: [E09](E09-rest-0.25.md), part 3                      |
+| 0.29    | Service desk             | PRD-SD-01 to PRD-SD-04, PRD-SD-08: portal, e-mail to ticket, SLA, queues, processes                                                                             |
+| 0.30    | Service desk, automation | PRD-SD-06, 07, 09, 10, PRD-AI-10, PRD-AI-11, PRD-ABS-05, PRD-ONB-06, PRD-CRM-05, PRD-US-04, templates of rules and workflows for service                        |
+| 0.31    | Controlling, resources   | PRD-CTL-01 to PRD-CTL-07, PRD-GANTT-03, 04, 05, 07, PRD-ABS-07, PRD-AI-12                                                                                       |
+| 0.32    | Products                 | PRD-PM-01 to PRD-PM-05, roadmap views of PRD-VIEW-01                                                                                                            |
+| 0.33    | Knowledge and exchange   | PRD-KB-01 to PRD-KB-06, PRD-SD-05, PRD-AI-13, PRD-REP-12, PRD-INT-03, 04, 05, PRD-INV-13 (interface for transmission), PRD-INV-19 (booking batch), PRD-GANTT-08 |
+| 0.34    | Agents and extensions    | PRD-AI-14, PRD-AI-17, PRD-KB-07, PRD-CORE-11 (public kit), PRD-LIC-12, PRD-INV-09 (adapter), PRD-INT-07                                                         |
 | 1.0     | „Bosanski ljiljan“       | All of the above done, tested and reviewed, and what needs somebody outside                                                                                     |
 
-A theme that is too large is split, and the numbers go on.
+A theme that is too large is split, and the numbers go on. The theme of 0.25 was split on 25.12.2026: every release after it counts on by one.
 
 Each release is planned in detail, with user stories, when its turn comes.
 
@@ -46,10 +47,10 @@ Set on 25.12.2026, so that nothing open is without a release. Each is checked ag
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0.24    | BL-156 (first part), BL-170 to BL-173, BL-175 to BL-177, BL-180 to BL-182                                                                                                                        |
 | 0.25    | BL-007 (common passwords), BL-024, BL-025 (theme), BL-052, BL-053 (own fields, portfolio), BL-071 and QA-52 (users by API), BL-104, BL-105, BL-111, BL-126, BL-179                               |
-| 0.26    | BL-046, BL-067, BL-089, BL-115, BL-116, BL-125, BL-147, BL-155, BL-166                                                                                                                           |
-| 0.27    | BL-001, BL-002, BL-003, BL-009 (audit chain and keys), BL-011, BL-013, BL-014, BL-017 to BL-023, BL-027 to BL-029 (server, Docker, license), BL-121, BL-124, BL-156 (rest), BL-164 (wipe), WFL-5 |
-| 0.28    | BL-049, BL-091 (board of tickets)                                                                                                                                                                |
-| 0.32    | BL-178                                                                                                                                                                                           |
+| 0.27    | BL-046, BL-067, BL-089, BL-115, BL-116, BL-125, BL-147, BL-155, BL-166                                                                                                                           |
+| 0.28    | BL-001, BL-002, BL-003, BL-009 (audit chain and keys), BL-011, BL-013, BL-014, BL-017 to BL-023, BL-027 to BL-029 (server, Docker, license), BL-121, BL-124, BL-156 (rest), BL-164 (wipe), WFL-5 |
+| 0.29    | BL-049, BL-091 (board of tickets)                                                                                                                                                                |
+| 0.33    | BL-178                                                                                                                                                                                           |
 | Owner   | BL-183                                                                                                                                                                                           |
 
 ## Needs the owner or somebody outside

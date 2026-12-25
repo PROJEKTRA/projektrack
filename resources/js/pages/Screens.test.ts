@@ -64,6 +64,7 @@ vi.mock('@inertiajs/vue3', async () => {
         }),
         router: { post: vi.fn(), delete: vi.fn(), get: vi.fn(), visit },
         usePage: () => ({ props: pageProps, flash: {} }),
+        resetLayoutProps: vi.fn(),
         setLayoutProps: vi.fn(),
         useForm: (data: Record<string, unknown>) =>
             reactive({

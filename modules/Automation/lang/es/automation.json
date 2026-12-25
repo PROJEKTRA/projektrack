@@ -162,5 +162,13 @@
     "run.company_limit": "Detenido: las reglas de la empresa se ejecutaron más de {limit} veces en un día. La regla sigue activada.",
     "notice.company_limit": "Las reglas de la empresa se ejecutaron más de {limit} veces en un día. Quedan paradas hasta que sean menos.",
     "run.manage": "En pausa: el propietario de la regla ya no puede gestionar reglas aquí. Actívela para asumirla.",
-    "run.died": "El servidor se detuvo en medio de un paso. No se sabe si se realizó: compruébelo antes de repetirlo."
+    "run.died": "El servidor se detuvo en medio de un paso. No se sabe si se realizó: compruébelo antes de repetirlo.",
+    "rights.view": "Ver reglas",
+    "rights.view_help": "Ver qué reglas hay, qué las inicia y qué hacen. No incluye modificarlas.",
+    "rights.manage": "Crear y modificar reglas",
+    "rights.manage_help": "Crear, modificar, eliminar, activar y desactivar reglas. Una regla actúa con los permisos de la última persona que la guardó o activó. También requiere «Ver reglas».",
+    "rights.run_manual": "Iniciar reglas a mano",
+    "rights.run_manual_help": "Iniciar una regla en una tarea, si está hecha para ello. Actúa con los permisos de la persona a la que pertenece, así que puede hacer más que quien la inicia.",
+    "rights.logs_view": "Ver ejecuciones de reglas",
+    "rights.logs_view_help": "Ver cuándo se ejecutó una regla, qué hizo y qué falló. También requiere «Ver reglas»."
 }

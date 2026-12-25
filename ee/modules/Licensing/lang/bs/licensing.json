@@ -168,5 +168,11 @@
     "change_status.review": "Plaćeno drugačije, provjerite",
     "new_prices_text": "Za nove narudžbe i za sljedeći period direktno prodatih licenci čija cijena više nije zaključana.",
     "new_prices": "Nove cijene",
-    "errors.later_change": "Kasnije dodani korisnici ili periodi su još plaćeni. Prvo stornirajte ili vratite njihove račune."
+    "errors.later_change": "Kasnije dodani korisnici ili periodi su još plaćeni. Prvo stornirajte ili vratite njihove račune.",
+    "rights.view": "Pregled prodaje licenci",
+    "rights.view_help": "Prikazuje planove, narudžbe i cijene licenci koje se prodaju klijentima. Licenca vlastite instalacije spada u „Upravljanje licencom“.",
+    "rights.plans_manage": "Upravljanje planovima i cijenama",
+    "rights.plans_manage_help": "Kreiranje planova za licence, izmjena cijena i prestanak prodaje. Potrebno je i pravo „Pregled prodaje licenci“.",
+    "rights.subscriptions_manage": "Upravljanje narudžbama licenci",
+    "rights.subscriptions_manage_help": "Unos narudžbi, nacrti njihovih faktura, unos potpisane licence, dodavanje korisnika, produženje i otkazivanje. Otkazana narudžba ostaje otkazana. Potrebno je i pravo „Pregled prodaje licenci“."
 }

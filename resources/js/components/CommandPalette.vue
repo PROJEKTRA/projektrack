@@ -26,7 +26,7 @@ import type { NavItem } from '@/types';
 /**
  * The command palette (PRD-CORE-08, S-0914): Ctrl or Cmd + K opens one field
  * for the pages of the menu, a few actions and, from two characters on, the
- * customers, projects and tasks the server finds for the person.
+ * customers, projects, tasks and documents the server finds for the person.
  */
 type Entry = {
     id: string;

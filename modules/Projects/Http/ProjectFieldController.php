@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,9 +37,20 @@ class ProjectFieldController extends Controller
         ]]]],
     ];
 
-    public function edit(ProjectFields $fields): Response
+    private const array SHOWN = ['type' => 'object', 'required' => ['fields', 'hidden'], 'properties' => [...self::SCHEMA['properties'], 'hidden' => ['type' => 'boolean']]];
+
+    public function edit(Request $request, ProjectFields $fields): Response
     {
-        return Inertia::render('Projects::Fields', ['fields' => ProjectFields::meta($fields->all()), 'types' => ProjectField::TYPES, 'max' => ProjectFields::MAX]);
+        return Inertia::render('Projects::Fields', [...$this->shown($request, $fields), 'types' => ProjectField::TYPES]);
+    }
+
+    /** @return array{fields: list<array<string, mixed>>, hidden: bool, max: int} the fields the person may see, and only that there are others (S-1797) */
+    private function shown(Request $request, ProjectFields $fields): array
+    {
+        $visible = $fields->visible($this->currentUser($request), null);
+        $others = count($fields->all()) - count($visible);
+
+        return ['fields' => ProjectFields::meta($visible), 'hidden' => $others > 0, 'max' => ProjectFields::MAX - $others];
     }
 
     public function update(Request $request, ProjectFields $fields): RedirectResponse
@@ -49,18 +61,18 @@ class ProjectFieldController extends Controller
         return to_route('projects.fields.edit');
     }
 
-    #[ApiOperation(summary: 'The own fields of the company on its projects (BL-052), in their order.', scope: 'projects:read', permission: 'core.settings.manage', response: self::SCHEMA, tag: 'projects')]
-    public function apiShow(ProjectFields $fields): JsonResponse
+    #[ApiOperation(summary: 'The own fields of the company on its projects (BL-052), in their order. "hidden" says that there are restricted fields the token user may not see.', scope: 'projects:read', permission: 'core.settings.manage', response: self::SHOWN, tag: 'projects')]
+    public function apiShow(Request $request, ProjectFields $fields): JsonResponse
     {
-        return response()->json(['fields' => ProjectFields::meta($fields->all())]);
+        return response()->json(Arr::only($this->shown($request, $fields), ['fields', 'hidden']));
     }
 
-    #[ApiOperation(summary: 'Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.', scope: 'core:admin', permission: 'core.settings.manage', response: self::SCHEMA, request: self::SCHEMA, tag: 'projects')]
+    #[ApiOperation(summary: 'Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values, except those the token user may not see: they stay. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.', scope: 'core:admin', permission: 'core.settings.manage', response: self::SHOWN, request: self::SCHEMA, tag: 'projects')]
     public function apiUpdate(Request $request, ProjectFields $fields): JsonResponse
     {
         $fields->save(self::data($request), $this->currentUser($request));
 
-        return response()->json(['fields' => ProjectFields::meta($fields->all())]);
+        return response()->json(Arr::only($this->shown($request, $fields), ['fields', 'hidden']));
     }
 
     /** @return list<Data> */

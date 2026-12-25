@@ -27,10 +27,14 @@ final class Seller
         private readonly Settings $settings,
         private readonly TenantContext $tenant,
         private readonly Brand $brand,
+        private readonly VatStatus $vat,
     ) {}
 
-    /** @return array{register_number?: string, register_court?: string, directors?: string, name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
-    public function data(): array
+    /**
+     * @param  string|null  $on  the day (Y-m-d) whose VAT status counts; today without one
+     * @return array{register_number?: string, register_court?: string, directors?: string, name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string}
+     */
+    public function data(?string $on = null): array
     {
         $get = function (string $key): string {
             $value = $this->settings->get("invoices.{$key}");
@@ -43,7 +47,7 @@ final class Seller
 
         return [
             'name' => $get('legal_name'), 'street' => $get('street'), 'postal_code' => $get('postal_code'), 'city' => $get('city'), 'region' => $get('region'), 'country' => $this->tenant->current()->country_code,
-            'tax_number' => $get('tax_number'), 'vat_id' => $get('vat_id'), 'vat_status' => $get('vat_status'), 'bank' => $get('bank'), 'iban' => $get('iban'), 'bic' => $get('bic'), 'contact' => $get('contact'), 'contact_name' => $get('contact_name'), 'contact_phone' => $get('contact_phone'), 'contact_email' => $get('contact_email'),
+            'tax_number' => $get('tax_number'), 'vat_id' => $get('vat_id'), 'vat_status' => $this->vat->on($on), 'bank' => $get('bank'), 'iban' => $get('iban'), 'bic' => $get('bic'), 'contact' => $get('contact'), 'contact_name' => $get('contact_name'), 'contact_phone' => $get('contact_phone'), 'contact_email' => $get('contact_email'),
             ...$legal,
         ];
     }

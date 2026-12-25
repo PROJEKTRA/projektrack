@@ -159,5 +159,13 @@
     "roles.delete_ended_note": "Une fonction qu’une personne exerçait avant celle-ci et qui a pris fin avec cette attribution reste terminée.",
     "errors.role_in_use_hidden": "La fonction est utilisée et ne peut pas être supprimée. Mettez-la plutôt hors service.",
     "notice.entry_rate_ended": "Le taux que vous aviez fixé à la main pour le temps de {person} du {date} a pris fin, car des minutes ont été ajoutées. Le taux habituel s’applique de nouveau ; refixez le vôtre s’il valait pour tout.",
-    "notice.entry_rate_ended_label": "Un taux fixé à la main a pris fin"
+    "notice.entry_rate_ended_label": "Un taux fixé à la main a pris fin",
+    "rights.view_sales": "Voir les tarifs de vente",
+    "rights.view_sales_help": "Voir ce que les clients paient par heure et ce que vaut le travail saisi. La page Tarifs horaires nécessite aussi « Définir les tarifs horaires ».",
+    "rights.view_cost": "Voir les coûts et la marge",
+    "rights.view_cost_help": "Voir ce qu’une heure d’une personne coûte à l’entreprise, ce qui en dit long sur le salaire, et ce qu’il reste des projets et des devis. La page Marge sur coûts variables nécessite aussi « Voir les tarifs de vente ».",
+    "rights.manage": "Définir les tarifs horaires",
+    "rights.manage_help": "Définir les tarifs horaires, les fonctions, les majorations et les taux de change. Le temps validé garde sa valeur. Nécessite aussi « Voir les tarifs de vente », et pour les tarifs de coût « Voir les coûts et la marge ».",
+    "rights.override_entry": "Modifier le tarif d’une saisie",
+    "rights.override_entry_help": "Donner à une saisie de temps son propre tarif de vente tant qu’elle n’est pas validée. Nécessite aussi « Voir les tarifs de vente » et « Voir les coûts et la marge »."
 }

@@ -1597,6 +1597,646 @@
                 "x-permission": "absences.request"
             }
         },
+        "/api/v1/absences/usual": {
+            "get": {
+                "operationId": "api.v1.absences.usual.index",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "The public holidays and the usual working week of the company, with the days they count from.",
+                "x-scope": "absences:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "region",
+                                        "region_changes",
+                                        "weeks"
+                                    ],
+                                    "properties": {
+                                        "region": {
+                                            "type": "string",
+                                            "enum": [
+                                                "none",
+                                                "ba_fbih",
+                                                "ba_rs",
+                                                "de_bw",
+                                                "de_by",
+                                                "de_be",
+                                                "de_bb",
+                                                "de_hb",
+                                                "de_hh",
+                                                "de_he",
+                                                "de_mv",
+                                                "de_ni",
+                                                "de_nw",
+                                                "de_rp",
+                                                "de_sl",
+                                                "de_sn",
+                                                "de_st",
+                                                "de_sh",
+                                                "de_th",
+                                                "us",
+                                                "us_ca",
+                                                "us_ma",
+                                                "us_ny"
+                                            ]
+                                        },
+                                        "region_changes": {
+                                            "type": "array",
+                                            "description": "Which holidays counted before each day",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "weeks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Monday to Sunday"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            }
+        },
+        "/api/v1/absences/usual/region": {
+            "put": {
+                "operationId": "api.v1.absences.usual.region",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "Set the public holidays of the company. \"region_from\" is needed once hours or absences exist, and lies after the last hours handed in and the last locked month.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "region",
+                                        "region_changes",
+                                        "weeks"
+                                    ],
+                                    "properties": {
+                                        "region": {
+                                            "type": "string",
+                                            "enum": [
+                                                "none",
+                                                "ba_fbih",
+                                                "ba_rs",
+                                                "de_bw",
+                                                "de_by",
+                                                "de_be",
+                                                "de_bb",
+                                                "de_hb",
+                                                "de_hh",
+                                                "de_he",
+                                                "de_mv",
+                                                "de_ni",
+                                                "de_nw",
+                                                "de_rp",
+                                                "de_sl",
+                                                "de_sn",
+                                                "de_st",
+                                                "de_sh",
+                                                "de_th",
+                                                "us",
+                                                "us_ca",
+                                                "us_ma",
+                                                "us_ny"
+                                            ]
+                                        },
+                                        "region_changes": {
+                                            "type": "array",
+                                            "description": "Which holidays counted before each day",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "weeks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Monday to Sunday"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "region"
+                                ],
+                                "properties": {
+                                    "region": {
+                                        "type": "string",
+                                        "enum": [
+                                            "none",
+                                            "ba_fbih",
+                                            "ba_rs",
+                                            "de_bw",
+                                            "de_by",
+                                            "de_be",
+                                            "de_bb",
+                                            "de_hb",
+                                            "de_hh",
+                                            "de_he",
+                                            "de_mv",
+                                            "de_ni",
+                                            "de_nw",
+                                            "de_rp",
+                                            "de_sl",
+                                            "de_sn",
+                                            "de_st",
+                                            "de_sh",
+                                            "de_th",
+                                            "us",
+                                            "us_ca",
+                                            "us_ma",
+                                            "us_ny"
+                                        ]
+                                    },
+                                    "region_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/absences/usual/week": {
+            "put": {
+                "operationId": "api.v1.absences.usual.week",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "Set the usual week from a day on, for everybody without a working time of their own, in minutes from Monday to Sunday.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "region",
+                                        "region_changes",
+                                        "weeks"
+                                    ],
+                                    "properties": {
+                                        "region": {
+                                            "type": "string",
+                                            "enum": [
+                                                "none",
+                                                "ba_fbih",
+                                                "ba_rs",
+                                                "de_bw",
+                                                "de_by",
+                                                "de_be",
+                                                "de_bb",
+                                                "de_hb",
+                                                "de_hh",
+                                                "de_he",
+                                                "de_mv",
+                                                "de_ni",
+                                                "de_nw",
+                                                "de_rp",
+                                                "de_sl",
+                                                "de_sn",
+                                                "de_st",
+                                                "de_sh",
+                                                "de_th",
+                                                "us",
+                                                "us_ca",
+                                                "us_ma",
+                                                "us_ny"
+                                            ]
+                                        },
+                                        "region_changes": {
+                                            "type": "array",
+                                            "description": "Which holidays counted before each day",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "weeks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Monday to Sunday"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "valid_from",
+                                    "minutes"
+                                ],
+                                "properties": {
+                                    "valid_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "minutes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 7,
+                                        "maxItems": 7,
+                                        "description": "Monday to Sunday"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/absences/usual/weeks/{week}": {
+            "delete": {
+                "operationId": "api.v1.absences.usual.weeks.destroy",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "Remove a usual week that no hours were handed in for yet.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "region",
+                                        "region_changes",
+                                        "weeks"
+                                    ],
+                                    "properties": {
+                                        "region": {
+                                            "type": "string",
+                                            "enum": [
+                                                "none",
+                                                "ba_fbih",
+                                                "ba_rs",
+                                                "de_bw",
+                                                "de_by",
+                                                "de_be",
+                                                "de_bb",
+                                                "de_hb",
+                                                "de_hh",
+                                                "de_he",
+                                                "de_mv",
+                                                "de_ni",
+                                                "de_nw",
+                                                "de_rp",
+                                                "de_sl",
+                                                "de_sn",
+                                                "de_st",
+                                                "de_sh",
+                                                "de_th",
+                                                "us",
+                                                "us_ca",
+                                                "us_ma",
+                                                "us_ny"
+                                            ]
+                                        },
+                                        "region_changes": {
+                                            "type": "array",
+                                            "description": "Which holidays counted before each day",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "weeks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Monday to Sunday"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "week",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/absences/working-time": {
             "get": {
                 "operationId": "api.v1.absences.working_time.index",
@@ -1617,6 +2257,7 @@
                                         "balance",
                                         "months",
                                         "times",
+                                        "usual",
                                         "adjustments"
                                     ],
                                     "properties": {
@@ -1654,6 +2295,28 @@
                                         },
                                         "times": {
                                             "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        },
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Monday to Sunday"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "usual": {
+                                            "type": "array",
+                                            "description": "The usual week of the company, as far as it counts for the person",
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
@@ -7247,6 +7910,301 @@
                 }
             }
         },
+        "/api/v1/company": {
+            "get": {
+                "operationId": "api.v1.company.show",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The basics of the company, and what of them can no longer be changed.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "values",
+                                        "locked"
+                                    ],
+                                    "properties": {
+                                        "values": {
+                                            "type": "object",
+                                            "properties": {
+                                                "country": {
+                                                    "type": "string",
+                                                    "minLength": 2,
+                                                    "maxLength": 2
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "minLength": 3,
+                                                    "maxLength": 3
+                                                },
+                                                "default_locale": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "vat_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "registered",
+                                                        "small_business",
+                                                        "not_registered"
+                                                    ],
+                                                    "description": "Only while the module of invoices is switched on."
+                                                },
+                                                "vat_status_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one. At most a year ahead."
+                                                },
+                                                "vat_status_confirmed": {
+                                                    "type": "boolean",
+                                                    "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                                }
+                                            }
+                                        },
+                                        "locked": {
+                                            "type": "object",
+                                            "description": "Why country or currency can no longer be changed, null while they can.",
+                                            "properties": {
+                                                "country": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "patch": {
+                "operationId": "api.v1.company.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change basics of the company; what is left out stays as it is.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "values",
+                                        "locked"
+                                    ],
+                                    "properties": {
+                                        "values": {
+                                            "type": "object",
+                                            "properties": {
+                                                "country": {
+                                                    "type": "string",
+                                                    "minLength": 2,
+                                                    "maxLength": 2
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "minLength": 3,
+                                                    "maxLength": 3
+                                                },
+                                                "default_locale": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "vat_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "registered",
+                                                        "small_business",
+                                                        "not_registered"
+                                                    ],
+                                                    "description": "Only while the module of invoices is switched on."
+                                                },
+                                                "vat_status_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one. At most a year ahead."
+                                                },
+                                                "vat_status_confirmed": {
+                                                    "type": "boolean",
+                                                    "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                                }
+                                            }
+                                        },
+                                        "locked": {
+                                            "type": "object",
+                                            "description": "Why country or currency can no longer be changed, null while they can.",
+                                            "properties": {
+                                                "country": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "country": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 2
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 3
+                                    },
+                                    "default_locale": {
+                                        "type": "string"
+                                    },
+                                    "timezone": {
+                                        "type": "string"
+                                    },
+                                    "vat_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "registered",
+                                            "small_business",
+                                            "not_registered"
+                                        ],
+                                        "description": "Only while the module of invoices is switched on."
+                                    },
+                                    "vat_status_from": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date",
+                                        "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one. At most a year ahead."
+                                    },
+                                    "vat_status_confirmed": {
+                                        "type": "boolean",
+                                        "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/connections": {
             "get": {
                 "operationId": "api.v1.connections.index",
@@ -8398,7 +9356,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "Create customers from a CSV file (multipart/form-data field \"file\", UTF-8, at most 2 MB, 500 rows and 60 columns, the first row holds the headings). \"mapping\" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With \"preview\" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.",
+                "summary": "Create customers from a CSV file in UTF-8 or the first sheet of an XLSX file (multipart/form-data field \"file\", at most 2 MB, 500 rows and 60 columns, the first row holds the headings). \"mapping\" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With \"preview\" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.",
                 "x-scope": "crm:write",
                 "responses": {
                     "200": {
@@ -8574,7 +9532,7 @@
                                 "properties": {
                                     "file": {
                                         "type": "string",
-                                        "contentMediaType": "text/csv"
+                                        "contentMediaType": "application/octet-stream"
                                     },
                                     "preview": {
                                         "type": "boolean"
@@ -8611,6 +9569,215 @@
                                             "minimum": 0,
                                             "maximum": 59
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/companies/tax-case": {
+            "post": {
+                "operationId": "api.v1.crm.companies.tax_case",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Which tax case an invoice for a customer with these tax data would have today, and the tax status that would fit the country. Nothing is saved, and the invoice decides again on its own day. \"tax\" is null while invoices and quotes are both switched off; \"ask\" says what is missing for a suggestion: the VAT ID, or whether it is a business.",
+                "x-scope": "crm:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "tax",
+                                        "suggestion"
+                                    ],
+                                    "properties": {
+                                        "tax": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "required": [
+                                                "case",
+                                                "reason",
+                                                "text"
+                                            ],
+                                            "properties": {
+                                                "case": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "text": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "suggestion": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "required": [
+                                                "status",
+                                                "ask"
+                                            ],
+                                            "properties": {
+                                                "status": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "domestic",
+                                                        "eu_business",
+                                                        "non_eu_business",
+                                                        null
+                                                    ]
+                                                },
+                                                "ask": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "vat_id",
+                                                        "kind",
+                                                        null
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.tax_profile.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "tax"
+                                ],
+                                "properties": {
+                                    "tax": {
+                                        "type": "object",
+                                        "required": [
+                                            "tax_status",
+                                            "country_code"
+                                        ],
+                                        "properties": {
+                                            "tax_status": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "domestic",
+                                                    "eu_business",
+                                                    "non_eu_business",
+                                                    "private",
+                                                    "exempt",
+                                                    "public_sector"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            },
+                                            "vat_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 40
+                                            }
+                                        }
+                                    },
+                                    "address": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "required": [
+                                            "country_code"
+                                        ],
+                                        "properties": {
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }
@@ -9743,6 +10910,157 @@
                     }
                 },
                 "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/crm/companies/{company}/vat-checks": {
+            "get": {
+                "operationId": "api.v1.crm.companies.vat_checks",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "The kept answers of the public registers about the VAT number of a client, the last one first; \"state\" says what counts for the number, name and address of today. A check itself is started only by a person on the page of the client.",
+                "x-scope": "crm:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "valid",
+                                                "differs",
+                                                "invalid",
+                                                "unchecked"
+                                            ],
+                                            "description": "\"differs\": valid, but the register knows it by another name."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "vat_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "own_vat_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "register": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "vies",
+                                                            "bzst"
+                                                        ]
+                                                    },
+                                                    "qualified": {
+                                                        "type": "boolean",
+                                                        "description": "Name and address were asked as well."
+                                                    },
+                                                    "valid": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "about": {
+                                                        "type": "object",
+                                                        "description": "Name and address of the client at that moment."
+                                                    },
+                                                    "told": {
+                                                        "type": "object",
+                                                        "description": "\"matches\" by field (match, differs, not_asked, not_told), or the \"name\" and \"address\" the register has; \"valid_from\" and \"valid_to\" where it names days; \"special\" where the German office asks to be contacted."
+                                                    },
+                                                    "reference": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "checked_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "checked_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "answer": {
+                                                        "type": "string",
+                                                        "description": "As it came."
+                                                    },
+                                                    "answer_hash": {
+                                                        "type": "string",
+                                                        "description": "SHA-256 of the answer."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.view",
                 "parameters": [
                     {
                         "name": "company",
@@ -25502,6 +26820,319 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/draft-totals": {
+            "post": {
+                "operationId": "api.v1.invoices.live_totals",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "What a draft with changes that are not saved adds up to: the net of each free line, discount, net, tax by rate and total, as a save would bring them. The body is that of the preview; nothing is stored. While the tax can not be decided, \"tax_minor\" and \"gross_minor\" are null and \"undecided\" says why. One at a time for a person (429 with Retry-After); 404 for anything but a draft of an invoice, 422 for input a save would refuse.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "line_nets",
+                                        "discount_minor",
+                                        "net_minor",
+                                        "groups",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "undecided"
+                                    ],
+                                    "properties": {
+                                        "line_nets": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "case": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_ppm": {
+                                                        "type": "integer"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "undecided": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "service_from",
+                                    "service_to"
+                                ],
+                                "properties": {
+                                    "service_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "service_to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "maxItems": 200,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "description",
+                                                "quantity",
+                                                "unit",
+                                                "unit_price",
+                                                "rate_class"
+                                            ],
+                                            "properties": {
+                                                "description": {
+                                                    "type": "string"
+                                                },
+                                                "quantity": {
+                                                    "type": "string"
+                                                },
+                                                "unit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "piece",
+                                                        "hour",
+                                                        "day",
+                                                        "flat"
+                                                    ]
+                                                },
+                                                "unit_price": {
+                                                    "type": "string"
+                                                },
+                                                "rate_class": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "standard",
+                                                        "reduced",
+                                                        "goods",
+                                                        "exempt"
+                                                    ]
+                                                },
+                                                "discount": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Discount of the line in percent, up to two decimals."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "intro": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "closing": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "discount": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Discount on the whole draft in percent, up to two decimals."
+                                    },
+                                    "po_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "bank_charges": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "payer",
+                                            "shared",
+                                            "payee",
+                                            null
+                                        ]
+                                    },
+                                    "payment_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 365,
+                                        "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                    },
+                                    "ship_to": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "line1": {
+                                                "type": "string"
+                                            },
+                                            "line2": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "city": {
+                                                "type": "string"
+                                            },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "values": {
+                                        "type": "object",
+                                        "description": "Own fields, key => value."
+                                    },
+                                    "fiscal_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Needs the right to issue."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/{invoice}/expenses": {
             "get": {
                 "operationId": "api.v1.invoices.expenses.index",
@@ -31888,6 +33519,121 @@
                 }
             }
         },
+        "/api/v1/project-roles/{role}": {
+            "patch": {
+                "operationId": "api.v1.project_roles.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change what a role in projects may do there: \"give\" and \"take\" name rights, everything else stays.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.roles.manage",
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "give": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "take": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects": {
             "get": {
                 "operationId": "api.v1.projects.index",
@@ -31980,7 +33726,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "The own fields of the company on its projects (BL-052), in their order.",
+                "summary": "The own fields of the company on its projects (BL-052), in their order. \"hidden\" says that there are restricted fields the token user may not see.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -31990,7 +33736,8 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "fields"
+                                        "fields",
+                                        "hidden"
                                     ],
                                     "properties": {
                                         "fields": {
@@ -32041,6 +33788,9 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "hidden": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -32085,7 +33835,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
+                "summary": "Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values, except those the token user may not see: they stay. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -32095,7 +33845,8 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "fields"
+                                        "fields",
+                                        "hidden"
                                     ],
                                     "properties": {
                                         "fields": {
@@ -32146,6 +33897,9 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "hidden": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -42241,6 +43995,785 @@
                 }
             }
         },
+        "/api/v1/roles": {
+            "get": {
+                "operationId": "api.v1.roles.index",
+                "tags": [
+                    "core"
+                ],
+                "summary": "All roles with their rights, the roles in projects, and what each right means.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "roles",
+                                        "project_roles",
+                                        "groups"
+                                    ],
+                                    "properties": {
+                                        "roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "description",
+                                                    "own",
+                                                    "portal",
+                                                    "people",
+                                                    "two_factor",
+                                                    "two_factor_fixed",
+                                                    "full",
+                                                    "rights",
+                                                    "change",
+                                                    "project"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "own": {
+                                                        "type": "boolean",
+                                                        "description": "Made by the company; can be renamed and deleted."
+                                                    },
+                                                    "portal": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "people": {
+                                                        "type": "integer",
+                                                        "description": "How many people have it; 0 for a role in projects."
+                                                    },
+                                                    "two_factor": {
+                                                        "type": "boolean",
+                                                        "description": "It asks for a second factor."
+                                                    },
+                                                    "two_factor_fixed": {
+                                                        "type": "boolean",
+                                                        "description": "That cannot be switched off."
+                                                    },
+                                                    "full": {
+                                                        "type": "boolean",
+                                                        "description": "People with it need a full license."
+                                                    },
+                                                    "rights": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "change": {
+                                                        "type": "boolean",
+                                                        "description": "The token user may change it."
+                                                    },
+                                                    "project": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "project_roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "description",
+                                                    "own",
+                                                    "portal",
+                                                    "people",
+                                                    "two_factor",
+                                                    "two_factor_fixed",
+                                                    "full",
+                                                    "rights",
+                                                    "change",
+                                                    "project"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "own": {
+                                                        "type": "boolean",
+                                                        "description": "Made by the company; can be renamed and deleted."
+                                                    },
+                                                    "portal": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "people": {
+                                                        "type": "integer",
+                                                        "description": "How many people have it; 0 for a role in projects."
+                                                    },
+                                                    "two_factor": {
+                                                        "type": "boolean",
+                                                        "description": "It asks for a second factor."
+                                                    },
+                                                    "two_factor_fixed": {
+                                                        "type": "boolean",
+                                                        "description": "That cannot be switched off."
+                                                    },
+                                                    "full": {
+                                                        "type": "boolean",
+                                                        "description": "People with it need a full license."
+                                                    },
+                                                    "rights": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "change": {
+                                                        "type": "boolean",
+                                                        "description": "The token user may change it."
+                                                    },
+                                                    "project": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "rights"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "rights": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "key",
+                                                                "name",
+                                                                "help",
+                                                                "risk",
+                                                                "sensitive",
+                                                                "needs",
+                                                                "project",
+                                                                "light",
+                                                                "two_factor",
+                                                                "allowed"
+                                                            ],
+                                                            "properties": {
+                                                                "key": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "help": {
+                                                                    "type": "string"
+                                                                },
+                                                                "risk": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "none",
+                                                                        "money",
+                                                                        "people",
+                                                                        "outside",
+                                                                        "final",
+                                                                        "security"
+                                                                    ]
+                                                                },
+                                                                "sensitive": {
+                                                                    "type": "boolean",
+                                                                    "description": "It opens costs, rates, amounts or budgets."
+                                                                },
+                                                                "needs": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "description": "Rights without which it does nothing."
+                                                                },
+                                                                "project": {
+                                                                    "type": "boolean",
+                                                                    "description": "A role in projects can have it."
+                                                                },
+                                                                "light": {
+                                                                    "type": "boolean",
+                                                                    "description": "It does not need a full license."
+                                                                },
+                                                                "two_factor": {
+                                                                    "type": "boolean",
+                                                                    "description": "It asks for a second factor."
+                                                                },
+                                                                "allowed": {
+                                                                    "type": "boolean",
+                                                                    "description": "The token user may give it."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.roles.manage"
+            },
+            "post": {
+                "operationId": "api.v1.roles.store",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Copy a role (\"from\") under a new name. Refused (403) when it holds a right the token user does not have.",
+                "x-scope": "core:people",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.roles.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "from",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "from": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/roles/{role}": {
+            "patch": {
+                "operationId": "api.v1.roles.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change a role: \"give\" and \"take\" name rights, everything else stays. Name and description only of an own role. Refused (403) for rights the token user does not have.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.roles.manage",
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "two_factor": {
+                                        "type": "boolean"
+                                    },
+                                    "give": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "take": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.roles.destroy",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Delete an own role. Refused (422, field role) while somebody has it.",
+                "x-scope": "core:people",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.roles.manage",
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/samples": {
+            "get": {
+                "operationId": "api.v1.samples.show",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Whether sample data can be made (only while there is no client and no project), and the names of the sample clients and projects there are.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "post": {
+                "operationId": "api.v1.samples.store",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Make sample data: three clients, two projects with work packages and fifteen tasks. No people, hours, amounts or documents, and nobody is told. 422 once there is a client or a project.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "delete": {
+                "operationId": "api.v1.samples.destroy",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were changed and the number of records by area.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            }
+        },
         "/api/v1/search": {
             "get": {
                 "operationId": "api.v1.search",
@@ -46831,6 +49364,129 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/tasks/projects/{project}/deleted": {
+            "get": {
+                "operationId": "api.v1.work.deleted",
+                "tags": [
+                    "work"
+                ],
+                "summary": "The tasks deleted in a project in the last 90 days, the last one first, 50 on a page (\"page\"), with who deleted them.",
+                "x-scope": "work:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "tasks",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "tasks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "key",
+                                                    "title",
+                                                    "by",
+                                                    "at"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.delete",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/tasks/projects/{project}/options": {
@@ -54112,6 +56768,87 @@
                 }
             }
         },
+        "/api/v1/tasks/{issue}/restore": {
+            "post": {
+                "operationId": "api.v1.work.restore",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Bring back a task deleted in the last 90 days, with its number, comments, files and links. When the task above it is gone, it stands on its own.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.delete",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/tasks/{issue}/time": {
             "post": {
                 "operationId": "api.v1.work.time.store",
@@ -55783,6 +58520,674 @@
                 }
             }
         },
+        "/api/v1/users": {
+            "get": {
+                "operationId": "api.v1.users.index",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The people of the company in the order of their names, 100 on a page (\"page\"), those who left included.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages",
+                                        "total"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "email",
+                                                    "type",
+                                                    "active",
+                                                    "invitation_open",
+                                                    "two_factor",
+                                                    "roles"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string",
+                                                        "format": "email"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "description": "What the license counts the person as."
+                                                    },
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "invitation_open": {
+                                                        "type": "boolean",
+                                                        "description": "Invited and never signed in."
+                                                    },
+                                                    "two_factor": {
+                                                        "type": "boolean",
+                                                        "description": "A second factor is set up."
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Role ids, as /api/v1/roles gives them."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage"
+            },
+            "post": {
+                "operationId": "api.v1.users.store",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Invite a person by mail with roles, and with \"projects\" where that module is on. The link is valid for 7 days. Refused (403) when a role holds a right the token user does not have, and (422) when the plan has no free place; then nobody is created. \"sent\" says whether the mail went out.",
+                "x-scope": "core:people",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "sent"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "sent": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "roles"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 254
+                                    },
+                                    "roles": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "maxItems": 10
+                                    },
+                                    "projects": {
+                                        "type": "array",
+                                        "maxItems": 50,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "role"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": "string",
+                                                    "description": "A role in projects, as /api/v1/roles gives them."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/list": {
+            "post": {
+                "operationId": "api.v1.users.list",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Invite many people from one file (multipart/form-data field \"file\": CSV in UTF-8 or the first sheet of an XLSX file, at most 2 MB and 200 rows, the first row with the headings name, email and role; several roles are separated by a comma and named by key or name). With \"preview\" nothing is saved and nothing is sent. People who are there already are left out, wrong rows are named. When the plan has too few free places nobody is invited (422); \"missing\" says how many are missing. The mails follow in the background.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rows",
+                                        "new",
+                                        "known",
+                                        "failed",
+                                        "missing",
+                                        "items"
+                                    ],
+                                    "properties": {
+                                        "rows": {
+                                            "type": "integer"
+                                        },
+                                        "new": {
+                                            "type": "integer"
+                                        },
+                                        "known": {
+                                            "type": "integer"
+                                        },
+                                        "failed": {
+                                            "type": "integer"
+                                        },
+                                        "missing": {
+                                            "type": "integer"
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "row",
+                                                    "status",
+                                                    "name",
+                                                    "email",
+                                                    "roles",
+                                                    "messages"
+                                                ],
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "new",
+                                                            "known",
+                                                            "error"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "roles": {
+                                                        "type": "string"
+                                                    },
+                                                    "messages": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    },
+                                    "preview": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/{user}": {
+            "get": {
+                "operationId": "api.v1.users.show",
+                "tags": [
+                    "core"
+                ],
+                "summary": "One person.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "type",
+                                        "active",
+                                        "invitation_open",
+                                        "two_factor",
+                                        "roles"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "description": "What the license counts the person as."
+                                        },
+                                        "active": {
+                                            "type": "boolean"
+                                        },
+                                        "invitation_open": {
+                                            "type": "boolean",
+                                            "description": "Invited and never signed in."
+                                        },
+                                        "two_factor": {
+                                            "type": "boolean",
+                                            "description": "A second factor is set up."
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Role ids, as /api/v1/roles gives them."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "patch": {
+                "operationId": "api.v1.users.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change name or roles; what is left out stays. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "type",
+                                        "active",
+                                        "invitation_open",
+                                        "two_factor",
+                                        "roles"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "description": "What the license counts the person as."
+                                        },
+                                        "active": {
+                                            "type": "boolean"
+                                        },
+                                        "invitation_open": {
+                                            "type": "boolean",
+                                            "description": "Invited and never signed in."
+                                        },
+                                        "two_factor": {
+                                            "type": "boolean",
+                                            "description": "A second factor is set up."
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Role ids, as /api/v1/roles gives them."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 254
+                                    },
+                                    "roles": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "maxItems": 10
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users/{user}/anonymize": {
             "post": {
                 "operationId": "api.v1.users.anonymize",
@@ -55966,6 +59371,321 @@
                     }
                 },
                 "x-permission": "core.data_requests.manage",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{user}/deactivate": {
+            "post": {
+                "operationId": "api.v1.users.deactivate",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Deactivate somebody who left: sessions, tokens and shared links end at once, the data stays. Never the last administrator (422).",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "type",
+                                        "active",
+                                        "invitation_open",
+                                        "two_factor",
+                                        "roles"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "description": "What the license counts the person as."
+                                        },
+                                        "active": {
+                                            "type": "boolean"
+                                        },
+                                        "invitation_open": {
+                                            "type": "boolean",
+                                            "description": "Invited and never signed in."
+                                        },
+                                        "two_factor": {
+                                            "type": "boolean",
+                                            "description": "A second factor is set up."
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Role ids, as /api/v1/roles gives them."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{user}/invite": {
+            "post": {
+                "operationId": "api.v1.users.invite",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Send an invitation again that was not used yet, at most once a minute.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "sent"
+                                    ],
+                                    "properties": {
+                                        "sent": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{user}/reactivate": {
+            "post": {
+                "operationId": "api.v1.users.reactivate",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Let somebody who left sign in again. Refused (422) when the plan has no free place.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "type",
+                                        "active",
+                                        "invitation_open",
+                                        "two_factor",
+                                        "roles"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email"
+                                        },
+                                        "type": {
+                                            "type": "string",
+                                            "description": "What the license counts the person as."
+                                        },
+                                        "active": {
+                                            "type": "boolean"
+                                        },
+                                        "invitation_open": {
+                                            "type": "boolean",
+                                            "description": "Invited and never signed in."
+                                        },
+                                        "two_factor": {
+                                            "type": "boolean",
+                                            "description": "A second factor is set up."
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Role ids, as /api/v1/roles gives them."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
                 "parameters": [
                     {
                         "name": "user",

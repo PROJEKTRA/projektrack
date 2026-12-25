@@ -14,7 +14,7 @@ namespace App\Domain\Tax;
  */
 final class TaxEngine
 {
-    public const string VERSION = '2026.2';
+    public const string VERSION = '2026.3';
 
     private const array EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
 
@@ -138,6 +138,8 @@ final class TaxEngine
             $c->sellerStatus !== 'registered' => throw new TaxReviewRequired('seller_status'),
             $c->rateClass !== 'standard' => throw new TaxReviewRequired('rate_class'),
             $c->customerCountry === 'BA' => $this->taxed($c, TaxCase::BaStandard, 'BA.12'),
+            // Free of tax only for a recipient who is shown to be a business: in the EU by the VAT ID (S-1791).
+            $business && ! $c->customerHasVatId && in_array($c->customerCountry, self::EU, true) => throw new TaxReviewRequired('vat_id_missing'),
             $business => $this->free(TaxCase::BaExportService, in_array($c->customerCountry, self::EU, true) ? 'AE' : 'O', 'BA.13'),
             // Needs the accountant (ADR-0004 row 14).
             default => throw new TaxReviewRequired('private_abroad'),
@@ -160,8 +162,8 @@ final class TaxEngine
         $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private';
         // Where a business recipient in the EU is liable. Germany also has its own wording (section 14a(5) UStG), which
         // a German document prints (noticesIn).
-        $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && self::inEu($customerCountry)
-            && $customerStatus !== 'private';
+        // Without the VAT ID the document does not say so (BR-AE-02), whatever the case.
+        $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && $d->category === 'AE';
         $german = $d->case === TaxCase::EuB2bReverseCharge || ($liable && $customerCountry === 'DE');
 
         return array_values(array_filter([

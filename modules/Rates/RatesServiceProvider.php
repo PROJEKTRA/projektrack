@@ -11,6 +11,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Settings\CompanyBasics;
 use App\Users\UserLinks;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +24,7 @@ use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\RoleRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\AgreedRates;
+use Modules\Rates\Domain\EntryRate;
 use Modules\Rates\Domain\EntryRatesByHand;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\PackageRules;
@@ -65,6 +67,7 @@ class RatesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('time', ['time_entry_valuations', 'entry_rates']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => RateRule::query()->exists() || EntryRate::query()->exists());
         $this->app->make(Dashboard::class)->step('rates', 'rates:dashboard.step', fn (): string => route('rates.index', absolute: false), fn (): bool => RateRule::query()->exists());
         // Right after an invitation: the person's hourly rate and job role (BL-071).
         $this->app->make(UserLinks::class)->add('rates', 'rates:users.link', fn (User $actor, User $person): ?string => $actor->can('rates.manage') && $actor->can('rates.view_sales') ? route('rates.index', ['user' => $person->id], absolute: false) : null);

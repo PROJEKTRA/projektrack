@@ -20,6 +20,7 @@ import {
 import { t, useStrings } from '@/i18n/strings';
 import { languageName } from '@/lib/names';
 import AddressFields from './AddressFields.vue';
+import TaxCase from './TaxCase.vue';
 import CountryField from '@/components/CountryField.vue';
 import CurrencyField from '@/components/CurrencyField.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -246,6 +247,13 @@ function submit(): void {
                                 :errors="errors"
                             />
                         </div>
+                        <TaxCase
+                            :tax="form.tax"
+                            :address="form.address"
+                            :company-id="company?.id"
+                            @status="form.tax.tax_status = $event"
+                            @country="form.tax.country_code = $event"
+                        />
                     </fieldset>
 
                     <fieldset class="space-y-4">

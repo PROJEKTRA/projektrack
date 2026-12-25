@@ -32,10 +32,10 @@ import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
-import LinesEditor from '../components/LinesEditor.vue';
 import TextBlocks from '../components/TextBlocks.vue';
 import type { Block } from '../components/TextBlocks.vue';
 import type { Line } from '../components/LinesEditor.vue';
+import LiveLines from '../components/LiveLines.vue';
 
 type LineRow = {
     position: number;
@@ -1299,8 +1299,11 @@ function finishEdit(): void {
             <h2 class="text-base font-medium sm:col-span-2">
                 {{ $t('invoices:editor.section_lines') }}
             </h2>
-            <LinesEditor
+            <LiveLines
                 v-model="edit.lines"
+                :url="InvoiceController.liveTotals.url(invoice.id)"
+                :body="previewInput"
+                :currency="invoice.currency"
                 :errors="editErrors"
                 :catalog="catalog"
             />

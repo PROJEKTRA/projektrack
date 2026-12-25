@@ -84,6 +84,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::get('draft-preview', 'draftPreview')->middleware(['permission:invoices.create', 'throttle:20,1', KeepFlash::class])->name('draft_preview');
         // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
         Route::post('draft-preview', 'livePreview')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview', KeepFlash::class])->name('live_preview');
+        Route::post('draft-totals', 'liveTotals')->middleware(['permission:invoices.create', 'throttle:120,1,invoice-live-totals', KeepFlash::class])->name('live_totals');
         // Issuing, cancelling and correcting ask each time (S-1712); this page asks before the dialog opens.
         Route::get('confirm', 'confirm')->middleware([RequirePassword::class, 'sensitive:invoices'])->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
@@ -214,6 +215,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::put('{invoice}', 'update')->whereUlid('invoice')->middleware('permission:invoices.create')->name('update');
             Route::delete('{invoice}', 'discard')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discard');
             Route::post('{invoice}/draft-preview', 'livePreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview'])->name('live_preview');
+            Route::post('{invoice}/draft-totals', 'liveTotals')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:120,1,invoice-live-totals'])->name('live_totals');
             Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');

@@ -95,3 +95,24 @@ Licenses sold, extended and bought online (S-1775, finance review 25.12.2026). U
 - Is a renewal that is paid before its term begins an advance invoice (question 6)?
 - Sales through a merchant of record: does PROJEKTRA invoice the merchant the price before or after the fee, and which document is the basis?
 - A refund after the tax period of the invoice is closed: cancellation or credit note, and in which period?
+
+Change of the VAT status of the company (S-1787, 25.12.2026). Built: the status counts from a day, the last day of the service decides, a period with the change in it is not issued as one invoice, and an invoice in advance waits until the new status counts. For the accountant (Bosnia and Herzegovina) and a German adviser:
+
+- Bosnia and Herzegovina: which day decides the tax when the invoice or the payment comes before the registration and the service after it, and the other way round (articles 17 and 19 of the VAT Act)?
+- Bosnia and Herzegovina: is a period with the first day of the registration in it split, or taxed as a whole by its last day? Is the first day always the one in the decision of the tax authority?
+- Germany: when are hours or a maintenance contract agreed parts, so that two invoices are right?
+- Germany: the sale that crosses the yearly limit of a small business is taxed itself. Is a status by day enough when there are several sales on that day?
+- Germany: payments received in advance as a small business for a service after the change. How is the first invoice corrected or completed?
+- Input tax on services received before the change with an invoice after it, and its later correction: is a hint enough? Today the day of the service decides.
+- Bosnia and Herzegovina: may or must the VAT number stand on an invoice for a service before the registration? Today it is printed when filled in.
+- Is the price agreed with a private customer in a quote the total price after the change? Today the draft warns, and the invoice shows the tax of the day of the service. Also for a lawyer.
+- Issued invoices of the time after a first day in the past: cancel and issue again, or a correction document, and in which tax period? Today they are named, and a person corrects them.
+
+VAT number at the public registers and the tax case of a client (S-1791, S-1799, 25.12.2026). Built: rule set 2026.3 asks for the VAT number of a business client in the EU also from a registered company in Bosnia and Herzegovina (rule BA.13); the answer of a register is kept unchanged, and it never changes the tax. For the accountant:
+
+- Bosnia and Herzegovina: which proof does the tax authority want that a client in the EU is a taxable person, the number alone or an answer of the register? The register gives no reference to a company outside the EU.
+- Germany: is the qualified answer over the interface, kept with the raw text, its hash, time and person, enough as proof, and for how long must it be kept? How often is a check expected for a client with regular invoices? Today a hint after 30 days.
+- Germany: what must a company do when name or address "do not match" while the number is valid? Today it is shown, and nothing is stopped.
+- Does a number that was valid at the time of the service and not valid at the time of the invoice, or the other way round, change the tax case?
+- Bosnia and Herzegovina: may an invoice without tax go to a business in the EU that has no VAT number, for example a small business, and with which other proof? Today it is refused, also when a person chooses the case.
+- Bosnia and Herzegovina: a service before the registration, invoiced after it. Is the sentence "On the day of the service the issuer was not registered" right, and does the VAT number stand on this document?

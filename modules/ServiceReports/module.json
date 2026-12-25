@@ -13,7 +13,36 @@
         "service_reports.approve",
         "service_reports.view_amounts"
     ],
+    "permission_info": {
+        "service_reports.view": {
+            "project": true
+        },
+        "service_reports.generate": {
+            "needs": [
+                "service_reports.view"
+            ],
+            "project": true
+        },
+        "service_reports.approve": {
+            "risk": "final",
+            "needs": [
+                "service_reports.view"
+            ],
+            "project": true
+        },
+        "service_reports.view_amounts": {
+            "risk": "money",
+            "sensitive": true,
+            "needs": [
+                "service_reports.view"
+            ],
+            "project": true
+        }
+    },
     "role_defaults": {
+        "service_agent": [
+            "service_reports.view"
+        ],
         "admin": [
             "service_reports.view",
             "service_reports.generate",

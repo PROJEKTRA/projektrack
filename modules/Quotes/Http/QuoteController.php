@@ -650,6 +650,8 @@ class QuoteController extends Controller
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),
             'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
+            // A service after the change of the VAT status gets another tax than this quote shows (S-1787).
+            'tax_changes' => $version->isDraft() && $quotes->taxChanges(),
             'lines' => array_values($lines->map(fn (QuoteLine $l): array => [
                 ...$l->only(['id', 'position', 'kind', 'job_role_id', 'catalog_item_id', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice', 'chosen', 'net_minor']),
                 'discount' => $percent($l->discount_ppm), 'replaces' => $replaces[$l->position] ?? null,

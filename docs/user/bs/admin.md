@@ -6,7 +6,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 ## Korisnici i uloge
 
 1. Otvorite **Korisnici** i izaberite **Pozovi**.
-2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**, zatim **Pošalji pozivnicu**.
+2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**. Sa **Dodaj projekat** osoba je odmah član projekta, s ulogom koju izaberete; vidite projekte čije članove uređujete. Zatim **Pošalji pozivnicu**. Mail navodi uloge i projekte.
 3. Osoba dobija e-mail s linkom za postavljanje lozinke. Link važi 7 dana. Ako ga osoba nije iskoristila na vrijeme, izaberite **Pošalji pozivnicu ponovo**. Ako mail ne stigne, izaberite **Postavi lozinku**: račun je odmah aktivan, a lozinku osobi dajete lično ili telefonom, nikada mailom. Pri prvoj prijavi osoba mora odabrati vlastitu lozinku.
 4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator**, **Kontroler** i **Porezni savjetnik**. Ako osoba izgubi ili zamijeni telefon, izaberite **Resetuj dvofaktorsku**: osoba se odjavljuje svuda, dobija obavijest mailom i pri sljedećoj prijavi ponovo postavlja drugi faktor.
 5. Kasnije koristite **Uredi**: ime, e-mail i uloge. Stara adresa dobija obavijest o promjeni. Vlastite podatke mijenjate u Postavkama, a posljednji administrator zadržava ulogu.
@@ -18,10 +18,34 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 | Kontroler | Klijenti, ugovori, cijene, zaključenje mjeseca, fakture |
 | Voditelj projekata | Kreiranje projekata, klijenti (pregled) i njihovi kontakti |
 | Zaposlenik | Knjiženje vlastitog vremena |
+| Servisni agent | Zadaci svih projekata, vlastito vrijeme, klijenti (pregled) |
+| Vlasnik proizvoda | Planiranje zadataka u svim projektima, vlastito vrijeme |
 | Vanjski saradnik | Knjiženje vlastitog vremena |
 | Porezni savjetnik (samo čitanje) | Vanjski porezni savjetnik: fakture, njihov izvoz i izvodi otvorenih stavki, banka s prilozima i blagajnom te primljene e-fakture. Ne pravi i ne mijenja ništa. Troškovi zaposlenika nisu uključeni. Osoba se broji kao puni korisnik |
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
+
+Više osoba odjednom? Izaberite **Pozovi s liste**.
+
+1. Pripremite CSV datoteku ili tabelu (XLSX) s naslovima **Ime**, **E-mail** i **Uloge** u prvom redu, najviše 200 redova i 2 MB. Više uloga u jednoj ćeliji odvojite zarezom.
+2. Izaberite datoteku, zatim **Provjeri datoteku**. Svaki red pokazuje **Biće pozvan/a**, **Već postoji** ili **Pogrešno**, uz razlog. Još se ništa ne šalje.
+3. Izaberite dugme s brojem, na primjer **Pozovi 12 osoba**. Potvrdite svojim kodom i ponovo izaberite dugme. E-mailovi se šalju jedan za drugim.
+
+Pogrešni redovi i osobe koje već postoje se izostavljaju. Ispravite ih i pošaljite istu datoteku ponovo: niko ne dobija drugi e-mail. Red s ulogom koja ima više prava od vaših je pogrešan. Ako vaš plan nema dovoljno mjesta, niko se ne poziva, a stranica kaže koliko mjesta nedostaje. Datoteka ne sadrži projekte: osobe dodajte u tim na samom projektu.
+
+<!-- help: admin/Roles admin/Role -->
+## Uloge i prava
+
+Otvorite **Uloge i prava**. Svaka uloga pokazuje čemu služi, koliko ljudi je ima i traži li drugi faktor. **Sve uloge jedna pored druge** pokazuje prava kao tabelu.
+
+1. Otvorite ulogu. Svako pravo ima objašnjenje, a oznaka pored njega kaže zašto je osjetljivo, na primjer **Novac** ili **Izlazi iz firme**. Prava koja otvaraju cijene, troškove i iznose stoje prva.
+2. Označite ili uklonite prava. Traka na dnu pokazuje šta dajete, a šta oduzimate. **Sačuvaj izmjene** važi od sljedećeg klika svih s tom ulogom.
+3. Treba vam nešto drugo? Izaberite **Kopiraj**, upišite naziv i promijenite prava. Vlastitu ulogu brišete kada je niko više nema. Uloge koje su došle s programom ostaju.
+4. **Pogledaj kao** pokazuje program onako kako ga vidi ta uloga. Isto dugme stoji u **Korisnici** pored svake osobe i tada važe i njeni projekti. Dok gledate, ništa se ne može promijeniti. Stranice o vama, kao sati, odsustva i poruke, ostaju vaše. Odobravanja prikazuju ono što i inače smijete vidjeti. **Završi pregled** vraća vaša prava.
+
+Možete dati samo pravo koje imate i sami. Administrator može dati svako. Uloge u projektima su na istoj stranici i važe samo u projektu u kojem ih neko ima. Šta je ko promijenio i ko je gledao kao ko, stoji u revizijskom zapisniku.
+
+Programi koriste `/api/v1/roles` i `/api/v1/project-roles`, s tokenom za područje `core:people`. Takav token važi najviše 30 dana.
 
 <!-- help: admin/PersonData -->
 ## Podaci osobe i osoba koja je otišla
@@ -59,6 +83,7 @@ Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-peop
 2. Pod **Opće** postavite **Jezik organizacije**, **Regionalni format** i **Vremensku zonu**.
 3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
 4. Pod **Klijenti** postavite **Rok plaćanja novih klijenata (dana)**. Upisuje se pri dodavanju klijenta; postojeći klijenti zadržavaju svoj rok.
+5. Pod **Klijenti** uključujete i **Provjera PDV brojeva u javnom registru**. Na početku je isključena i tada se nijedan registar ne kontaktira. Kada je uključena i neko kod klijenta izabere **Provjeri sada**, PDV broj klijenta šalje se registru Evropske komisije (VIES), zajedno s vašim ako je iz zemlje EU. Ako je vaš PDV broj njemački, umjesto toga pita se njemački Savezni centralni porezni ured, a tamo se šalju i naziv i adresa klijenta. Bez tog klika ništa se ne šalje.
 
 <!-- help: admin/Settings -->
 ## Potvrda identiteta
@@ -113,14 +138,15 @@ Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
 
-<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Odsustva
 
-1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
+1. U **Admin > Moduli** uključite **Odsustva**. U vođenom podešavanju ili preko **Praznici i uobičajena sedmica** u **Odsustva > Dani odmora i praznici** izaberite praznike firme i sate uobičajene sedmice. Dane odmora u godini upišite u **Admin > Postavke**.
 2. U **Odsustva > Dani odmora i praznici** upišite dane pojedine osobe, dane iz prošle godine i druge praznike ako ih ima.
-3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
+3. Uobičajena sedmica je plan za sve koji nemaju vlastito radno vrijeme. Oboje važi od jednog dana: sati predati prije njega i zaključani mjeseci zadržavaju svoj plan. Odsustva poslije tog dana broje se iznova, a koga se tiče, dobija obavijest.
+4. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
 
-Regiju praznika izaberite pod **Praznici firme** u **Admin > Postavke**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja, Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
+Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja, Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
 
 Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
 
@@ -300,10 +326,24 @@ Otvorite **Projekti** > **Vlastita polja**. Potrebno vam je pravo za izmjenu pos
 
 Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati projekat. Polje koje uklonite nestaje iz svih projekata zajedno sa vrijednostima. Svaka izmjena polja i njihovih vrijednosti upisuje se u revizijski zapisnik, s nazivom polja, nikad s vrijednošću.
 
-<!-- help: admin/Setup -->
+Ograničena polja ostaju zatvorena za osobe koje ne smiju vidjeti budžet. Ako smijete mijenjati postavke, ali ne i vidjeti budžet, ova stranica samo kaže da postoje i druga polja; kada sačuvate, ona ostaju kakva jesu. **Historija** projekta izostavlja svako vlastito polje koje čitalac ne smije vidjeti, bez naznake da nešto nedostaje, i nakon što je polje preimenovano ili uklonjeno. Revizijski zapisnik i dalje navodi nazive polja.
+
+<!-- help: admin/Setup admin/Basics -->
 ## Vođeno podešavanje
 
 U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nadzornu ploču**. Kasnije na **Nadzornoj ploči** pod **Prvi koraci** odaberite **Vođeno podešavanje**. Prikazuje korake prvog podešavanja redom i šta je urađeno. Sa **Otvori** korak radite na njegovoj stranici, a **Preskoči korak** ga izostavlja; to vrijedi za cijelu firmu. Vratite se kad god želite: link ostaje dok je neki korak otvoren.
+
+Prvi korak su **Osnovni podaci firme**: država, valuta, jezik, vremenska zona i PDV status na jednoj stranici. Kad promijenite državu, valuta i vremenska zona se same usklade; ništa se ne čuva prije **Sačuvaj**. Valuta ostaje ista čim u programu ima iznosa, a država čim je izdat neki dokument s porezom. Stranica tada kaže zašto.
+
+Kad se PDV status promijeni, upišite prvi dan novog statusa. Dok nema dokumenata, dan može ostati prazan; status tada važi od početka. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jedan račun do tog dana i jedan od tog dana; za jedan završen posao kao period unesite dan završetka. Račun unaprijed čeka dok novi status ne počne važiti. Ako su računi za vrijeme od tog dana već izdati, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
+
+Želite prvo razgledati program, prije vlastitih podataka? Dok firma nema nijednog klijenta ni projekta, stranica podešavanja nudi okvir **Primjeri podataka**.
+
+1. Izaberite **Dodaj primjere**. Dobijate tri izmišljena klijenta, dva projekta s radnim paketima i petnaest zadataka. Nazivi klijenata i projekata završavaju sa "(primjer)". Ne nastaju osobe, sati, iznosi ni dokumenti i ne šalje se nijedan e-mail.
+2. Isprobajte program s njima.
+3. Izaberite **Ukloni primjere** i potvrdite. To se ne može poništiti; vaši podaci ostaju.
+
+Ne pretvarajte primjere u stvarne podatke i ne knjižite stvarne sate na njih: ako nešto vaše zavisi od primjera ili su klijent, kontakt, projekat, paket ili zadatak izmijenjeni, ništa se ne uklanja, a stranica navodi šta smeta. Obrišite to ili vratite kako je bilo. Kontrolne liste i drugi dodaci na primjeru uklanjaju se s njim. Ako do tada nemate vlastitog klijenta ili projekta, njihovi brojevi ponovo kreću od 1. Revizijski zapisnik čuva ko je dodao i uklonio primjere.
 
 <!-- help: admin/DataReset -->
 ## Brisanje podataka (pregled)

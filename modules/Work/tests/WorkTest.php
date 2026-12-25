@@ -1927,3 +1927,69 @@ it('removes everything deleted long ago in one run, however much it is (S-1780, 
     app(Issues::class)->prune(2);
     expect(Issue::query()->withTrashed()->count())->toBe(0);
 });
+
+it('takes a deletion back at once, with number, comments, files and links (S-1794)', function () {
+    $task = workIssue('Wrong click');
+    $other = workIssue('Other');
+    $this->actingAs($this->lead)->post("/tasks/{$task->id}/files", ['file' => UploadedFile::fake()->createWithContent('note.txt', 'hello')])->assertSessionHasNoErrors();
+    app(Issues::class)->comment($task, 'Words', $this->lead);
+    $this->post("/tasks/{$task->id}/links", ['kind' => 'blocks', 'other' => app(IssueReader::class)->key($other)])->assertSessionHasNoErrors();
+    $links = IssueLink::query()->count();
+
+    $this->delete("/tasks/{$task->id}")->assertRedirect('/tasks?project='.$this->project->id);
+    $undo = session('inertia.flash_data')['toast']['action']['url'];
+    expect($undo)->toBe("/tasks/{$task->id}/restore");
+    $this->get("/tasks/{$task->id}")->assertNotFound();
+
+    $this->post($undo)->assertRedirect("/tasks/{$task->id}");
+    $issue = $this->get("/tasks/{$task->id}")->assertOk()->inertiaProps('issue');
+    expect(Issue::query()->findOrFail($task->id)->no)->toBe($task->no)
+        ->and($issue['comments'])->toHaveCount(1)->and($issue['files'])->toHaveCount(1)
+        ->and(IssueLink::query()->count())->toBe($links)
+        ->and(IssueEvent::query()->where('issue_id', $task->id)->pluck('field')->all())->toContain('deleted', 'restored')
+        ->and(AuditEntry::query()->where('action', 'work.issue_restored')->sole()->contextData())->toEqual(['no' => $task->no, 'project' => $this->project->id]);
+    // Once is enough.
+    $this->post($undo)->assertNotFound();
+});
+
+it('lists what was deleted in a project for 90 days, for who may delete there (S-1794)', function () {
+    $task = workIssue('Gone');
+    $this->travel(-91)->days();
+    $long = workIssue('Long gone');
+    app(Issues::class)->delete($long->id, $this->lead);
+    $this->travelTo('2026-12-01 09:00:00');
+    app(Issues::class)->delete($task->id, $this->lead);
+    $page = "/tasks/projects/{$this->project->id}/deleted";
+
+    $tasks = $this->actingAs($this->lead)->get($page)->assertOk()->inertiaProps('tasks');
+    expect($tasks)->toHaveCount(1)->and($tasks[0])->toMatchArray(['id' => $task->id, 'title' => 'Gone', 'by' => $this->lead->name, 'at' => '2026-12-01T09:00:00Z']);
+    $this->post("/tasks/{$long->id}/restore")->assertNotFound();
+
+    $this->actingAs($this->member)->get($page)->assertForbidden();
+    $this->post("/tasks/{$task->id}/restore")->assertForbidden();
+    $this->actingAs(workUser('employee', 'Stranger'))->get($page)->assertNotFound();
+    $this->post("/tasks/{$task->id}/restore")->assertNotFound();
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
+    $this->getJson("/api/v1/tasks/projects/{$this->project->id}/deleted")->assertOk()->assertJsonPath('tasks.0.id', $task->id);
+    $this->postJson("/api/v1/tasks/{$task->id}/restore")->assertOk();
+    expect(Issue::query()->whereKey($task->id)->exists())->toBeTrue();
+});
+
+it('lets a task stand on its own when what it was part of is gone, and leaves a closed sprint (S-1794)', function () {
+    $above = workIssue('Above');
+    $part = workIssue('Part', ['parent_id' => $above->id], 'subtask');
+    $sprint = Sprint::query()->create(['project_id' => $this->project->id, 'name' => 'S1', 'state' => 'active', 'start_date' => '2026-11-20', 'end_date' => '2026-12-04']);
+    $part->update(['sprint_id' => $sprint->id]);
+    app(Issues::class)->delete($part->id, $this->lead);
+    app(Issues::class)->delete($above->id, $this->lead);
+    $sprint->update(['state' => 'closed']);
+
+    $this->actingAs($this->lead)->post("/tasks/{$part->id}/restore")->assertRedirect("/tasks/{$part->id}");
+    expect($part->fresh()->only(['parent_id', 'sprint_id']))->toBe(['parent_id' => null, 'sprint_id' => null]);
+    // It can be changed like any other.
+    $this->patch("/tasks/{$part->id}", ['title' => 'Alone', 'lock_version' => $part->fresh()->lock_version])->assertSessionHasNoErrors();
+    expect($part->fresh()->title)->toBe('Alone');
+});

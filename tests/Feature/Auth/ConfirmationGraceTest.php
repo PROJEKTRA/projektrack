@@ -417,8 +417,9 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
+        'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
-        'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.password_link', 'admin.users.reactivate',
+        'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
         'api-tokens.store',
@@ -452,11 +453,13 @@ it('leaves what apps may do over the API as it was', function (string $name, boo
 it('lets apps use only these routes of the administration and of data protection', function () {
     // A new route lands here: decide whether an app may use it (0.24).
     $open = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (RouteDefinition $r): bool => array_intersect(['scope:core:admin', 'scope:core:privacy'], $r->gatherMiddleware()) !== [] && ! GuardApiRequest::needsPerson($r))
+        ->filter(fn (RouteDefinition $r): bool => array_intersect(['scope:core:admin', 'scope:core:privacy', 'scope:core:people'], $r->gatherMiddleware()) !== [] && ! GuardApiRequest::needsPerson($r))
         ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
     expect($open)->toBe([
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
-        'api.v1.getting_started.skip', 'api.v1.getting_started.undo', 'api.v1.projects.fields.update', 'api.v1.settings.show',
+        'api.v1.getting_started.skip', 'api.v1.getting_started.undo', 'api.v1.projects.fields.update',
+        // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
+        'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
     ]);
 });

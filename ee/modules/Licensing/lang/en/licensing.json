@@ -168,5 +168,11 @@
     "change_status.review": "Paid otherwise, please check",
     "new_prices_text": "For new orders, and for the next term of licenses sold directly whose price is no longer locked.",
     "new_prices": "New prices",
-    "errors.later_change": "Users or terms added later are still paid. Cancel or refund their invoices first."
+    "errors.later_change": "Users or terms added later are still paid. Cancel or refund their invoices first.",
+    "rights.view": "View license sale",
+    "rights.view_help": "See plans, orders and prices of the licenses sold to customers. The license of the own installation belongs to \"Manage the license\".",
+    "rights.plans_manage": "Manage plans and prices",
+    "rights.plans_manage_help": "Create plans for licenses, change their prices and stop selling them. Also needs \"View license sale\".",
+    "rights.subscriptions_manage": "Manage license orders",
+    "rights.subscriptions_manage_help": "Enter orders, draft their invoices, enter the signed license, add users, renew and cancel. A cancelled order stays cancelled. Also needs \"View license sale\"."
 }

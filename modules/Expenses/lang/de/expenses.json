@@ -158,5 +158,13 @@
     "payee.link": "Konto für die Erstattung",
     "dashboard.upload": "Beleg hochladen",
     "privacy.open": "{count, plural, one {# Auslage wartet auf Genehmigung oder Erstattung} other {# Auslagen warten auf Genehmigung oder Erstattung}}",
-    "privacy.left": "{count, plural, one {# Auslage wurde nicht eingereicht oder abgelehnt; sie bleibt und wird nicht erstattet} other {# Auslagen wurden nicht eingereicht oder abgelehnt; sie bleiben und werden nicht erstattet}}"
+    "privacy.left": "{count, plural, one {# Auslage wurde nicht eingereicht oder abgelehnt; sie bleibt und wird nicht erstattet} other {# Auslagen wurden nicht eingereicht oder abgelehnt; sie bleiben und werden nicht erstattet}}",
+    "rights.view": "Eigene Auslagen ansehen",
+    "rights.view_help": "Öffnet den Bereich Auslagen mit den eigenen Auslagen und ihrem Status. Auslagen anderer sind nicht zu sehen.",
+    "rights.submit": "Eigene Auslagen einreichen",
+    "rights.submit_help": "Auslagen mit Belegen erfassen, zur Genehmigung einreichen und das eigene Konto für die Erstattung eintragen. Braucht auch „Eigene Auslagen ansehen“.",
+    "rights.approve": "Auslagen genehmigen",
+    "rights.approve_help": "Auslagen anderer mit Beträgen sehen und genehmigen oder zurückgeben. Für die ganze Firma gehört auch dazu, sie als erstattet zu markieren, als Datei zu speichern und die Bankkonten anderer zu ändern. Braucht auch „Eigene Auslagen ansehen“.",
+    "rights.types_manage": "Auslagensätze festlegen",
+    "rights.types_manage_help": "Festlegen, was ein Kilometer oder ein Reisetag wert ist. Bereits erfasste Auslagen behalten ihren Satz. Zur Seite gelangt man mit „Eigene Auslagen ansehen“."
 }

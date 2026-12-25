@@ -168,5 +168,11 @@
     "change_status.review": "Payée autrement, veuillez vérifier",
     "new_prices_text": "Pour les nouvelles commandes et pour la durée suivante des licences vendues directement dont le prix n’est plus garanti.",
     "new_prices": "Nouveaux prix",
-    "errors.later_change": "Des utilisateurs ou des durées ajoutés plus tard sont encore payés. Annulez ou remboursez d’abord leurs factures."
+    "errors.later_change": "Des utilisateurs ou des durées ajoutés plus tard sont encore payés. Annulez ou remboursez d’abord leurs factures.",
+    "rights.view": "Voir la vente de licences",
+    "rights.view_help": "Voir les formules, les commandes et les prix des licences vendues aux clients. La licence de sa propre installation relève de « Gérer la licence ».",
+    "rights.plans_manage": "Gérer les formules et les prix",
+    "rights.plans_manage_help": "Créer des formules de licence, modifier leurs prix et arrêter leur vente. Nécessite aussi « Voir la vente de licences ».",
+    "rights.subscriptions_manage": "Gérer les commandes de licences",
+    "rights.subscriptions_manage_help": "Saisir des commandes, préparer leurs brouillons de facture, saisir la licence signée, ajouter des utilisateurs, renouveler et annuler. Une commande annulée le reste. Nécessite aussi « Voir la vente de licences »."
 }

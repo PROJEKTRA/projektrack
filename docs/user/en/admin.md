@@ -6,7 +6,7 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 ## Users and roles
 
 1. Open **Users** and choose **Invite**.
-2. Enter **Name** and **Email**, choose one or more **Roles**, then **Send invitation**.
+2. Enter **Name** and **Email**, choose one or more **Roles**. With **Add a project** the person is a member there from the start, with the role you choose; you see the projects whose members you manage. Then **Send invitation**. The mail names roles and projects.
 3. The person gets a mail with a link to set a password. The link is valid for 7 days. If the person did not use it in time, choose **Send invitation again**. If the mail does not arrive, choose **Set password**: the account is active at once, and you give the person the password in person or by phone, never by mail. At the first sign-in the person must choose their own password.
 4. Check the column **Two-factor**. It is required for **Administrator**, **Controller** and **Tax adviser**. If a person loses or replaces their phone, choose **Reset two-factor**: the person is signed out everywhere, told by mail, and sets up the second factor again at the next sign-in.
 5. Use **Edit** later: name, email and roles. The old address is told of the change. You change your own data in Settings, and the last administrator keeps the role.
@@ -18,10 +18,34 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 | Controller | Customers, contracts, rates, month close, invoices |
 | Project lead | Creating projects, customers (view) and their contacts |
 | Employee | Booking own time |
+| Service agent | Tasks of all projects, own time, customers (view) |
+| Product owner | Planning tasks in all projects, own time |
 | External | Booking own time |
 | Tax adviser (read only) | An external tax adviser: invoices, their export and statements, the bank with its receipts and the cash book, and received e-invoices. Creates and changes nothing. Expense claims of staff are not included. The person counts as a full user |
 
 Approval and service reports come with the project role, not with the role here.
+
+Many people at once? Choose **Invite from a list**.
+
+1. Prepare a CSV file or a spreadsheet (XLSX) with the headings **Name**, **Email** and **Roles** in the first row, at most 200 rows and 2 MB. Several roles in one cell are separated by a comma.
+2. Choose the file and then **Check the file**. Every row shows **Will be invited**, **Already there** or **Wrong**, with the reason. Nothing is sent yet.
+3. Choose the button with the number, for example **Invite 12 people**. Confirm with your code and choose the button again. The mails go out one after the other.
+
+Rows that are wrong or already there are left out. Correct them and send the same file again: nobody gets a second mail. A role that holds more than yours makes its row wrong. If your plan has too few places, nobody is invited and the page says how many are missing. The file has no projects: add the people to the team in the project.
+
+<!-- help: admin/Roles admin/Role -->
+## Roles and rights
+
+Open **Roles and rights**. Every role says what it is for, how many people have it and whether it asks for a second factor. **All roles side by side** shows the rights as a table.
+
+1. Open a role. Every right has an explanation, and a mark beside it says why it is sensitive, such as **Money** or **Leaves the company**. Rights that open rates, costs and amounts come first.
+2. Tick or untick rights. The bar at the bottom shows what you give and what you take. **Save changes** counts from the next click of everybody with this role.
+3. Need something else? Choose **Copy**, enter a name and change the rights. You can delete an own role once nobody has it. The roles that came with the program stay.
+4. **View as** shows the program the way this role sees it. The same button stands in **Users** beside every person; then the projects of that person count too. While you look, nothing can be changed. Pages about yourself, such as hours, absences and messages, stay your own. Approvals show what you may see anyway. **End preview** brings your rights back.
+
+You can only give a right you hold yourself. An administrator can give any. The roles in projects are on the same page and count only in the project where somebody has them. The audit log keeps who changed what, and who looked as whom.
+
+Programs use `/api/v1/roles` and `/api/v1/project-roles`, with a token of the scope `core:people`. Such a token is valid for 30 days at most.
 
 <!-- help: admin/PersonData -->
 ## Data of a person, and a person who left
@@ -59,6 +83,7 @@ Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people
 2. Under **General** set **Organization language**, **Regional format** and **Time zone**.
 3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**.
 4. Under **Customers** set **Payment term of new customers (days)**. It is filled in when a customer is created; existing customers keep theirs.
+5. Under **Customers** you also turn on **Check VAT numbers at the public register**. It is off at first, and then no register is ever contacted. When it is on and somebody chooses **Check now** at a customer, the VAT ID of the customer goes to the register of the European Commission (VIES), together with your own if it is one of an EU country. If your own VAT ID is German, the German Federal Central Tax Office is asked instead, and the name and address of the customer go there too. Nothing is sent without that click.
 
 <!-- help: admin/Settings -->
 ## Confirming who you are
@@ -113,14 +138,15 @@ Legal notes of invoices: under the texts of a language search for `legal_notice`
 
 **License** and **System check** are shown only to administrators of the company that operates the installation.
 
-<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Absences
 
-1. Switch **Absences** on in **Admin > Modules**, then choose the public holidays of the company and the vacation days per year in **Admin > Settings**.
+1. Switch **Absences** on in **Admin > Modules**. In the guided setup, or with **Holidays and usual week** in **Absences > Vacation and holidays**, choose the public holidays of the company and the hours of a usual week. Enter the vacation days per year in **Admin > Settings**.
 2. In **Absences > Vacation and holidays** enter the days of a person, the days from last year and other holidays where they differ.
-3. Add days the government declares off under **Company days off**. In the Federation of Bosnia and Herzegovina the day after New Year or Labour Day is added by itself when one of their two days is a Sunday; no other holiday is moved.
+3. The usual week is the target of everybody without a working time of their own. Both count from a day: hours handed in before it, and locked months, keep their target. Absences after it are counted anew, and who is concerned gets a notice.
+4. Add days the government declares off under **Company days off**. In the Federation of Bosnia and Herzegovina the day after New Year or Labour Day is added by itself when one of their two days is a Sunday; no other holiday is moved.
 
-Choose the region of the public holidays under **Public holidays of the company** in **Admin > Settings**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states, the United States (federal, California, Massachusetts or New York) or **No public holidays**. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Days of the churches, and holidays of a single town, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
+Choose the region of the public holidays in **Holidays and usual week**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states, the United States (federal, California, Massachusetts or New York) or **No public holidays**. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Days of the churches, and holidays of a single town, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
 
 Who may approve holds the permission `absences.approve` in a role of the company, by default administrators and controllers. Leading a project is not enough. They open **Absences** > **To approve**, select requests and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on their own absences. An absence that has begun is cancelled in **Team**: click the day of the person and enter a reason.
 
@@ -300,10 +326,24 @@ Open **Projects** > **Own fields**. You need the right to change the settings.
 
 People fill in the fields in the form of the project, and may change them when they may change the project. A field you remove disappears from every project together with its values. Each change to the fields and to their values is in the audit log, with the name of the field and never its value.
 
-<!-- help: admin/Setup -->
+Restricted fields stay closed for people who may not see the budget. If you may change the settings but not see the budget, this page only says that there are further fields; they stay as they are when you save. The **History** of the project leaves out every own field the reader may not see, with no hint that something is missing, also after the field was renamed or removed. The audit log still names the fields.
+
+<!-- help: admin/Setup admin/Basics -->
 ## Guided setup
 
 In a new company it opens by itself, once, when an administrator first reaches the **Dashboard**. Later, on the **Dashboard**, under **Getting started**, choose **Guided setup**. It lists the steps of the first setup in order and shows what is done. Choose **Open** to do a step on its own page, or **Skip this step**; a skipped step counts for the whole company. Come back whenever you like: the link stays while a step is open.
+
+The first step is **Basics of the company**: country, currency, language, time zone and VAT status on one page. When you change the country, currency and time zone follow by themselves; nothing is kept before you choose **Save**. The currency is fixed as soon as there are amounts, the country as soon as a document with taxes was issued. The page then says why.
+
+When the VAT status changes, enter the first day of the new one. Without documents you may leave the day empty; the status then counts from the beginning. Services before that day are taxed by the old status, also when you write the invoice later. If the status changes inside a service period, write one invoice for the hours or agreed parts up to that day and one from it; for one completed work enter the day it was finished as the period. An invoice in advance waits until the new status counts. When invoices for the time from that day on are already issued, the page names them and asks before it saves; correct them afterwards with **Correct**, or ask your accountant first. To correct a wrong day, set the old status again for the same day, then enter it anew.
+
+Want to look around before you enter your own data? The setup page offers **Sample data** while the company has no customer and no project.
+
+1. Choose **Add sample data**. You get three invented customers, two projects with work packages and fifteen tasks. The names of the customers and projects end in "(sample)". No people, hours, amounts or documents are made, and no mail is sent.
+2. Try the program with them.
+3. Choose **Remove sample data** and confirm. This cannot be undone; your own data stays.
+
+Do not turn samples into real data and do not book real hours on them: if something of yours hangs on a sample, or a customer, contact, project, package or task was rewritten, nothing is removed and the page lists what stands in the way. Delete it, or change it back. Checklists and other details added to a sample go with it. If you have no customer or project of your own by then, their numbers start at 1 again. The audit log keeps who added and removed the samples.
 
 <!-- help: admin/DataReset -->
 ## Data reset (preview)

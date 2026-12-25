@@ -29,6 +29,7 @@ use Brick\Money\Exception\MoneyException;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -863,6 +864,45 @@ class InvoiceController extends Controller
 
             // Rendered after the rollback, so no row stays locked for as long as that takes.
             return self::markedPdf($i, $content, $pdf);
+        } finally {
+            $one->release();
+        }
+    }
+
+    /** What the lines typed in the editor add up to: nothing of it is saved (S-1800). */
+    public function liveTotals(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        return response()->json(self::liveSums($request, Invoice::query()->findOrFail($invoice), $this->currentUser($request), $invoices));
+    }
+
+    /**
+     * Shared by the web route and the API. Without a decision on the tax there is neither tax nor total, only why.
+     *
+     * @return array{line_nets: list<int>, discount_minor: int, net_minor: int, groups: list<array<string, mixed>>, tax_minor: int|null, gross_minor: int|null, undecided: list<string>}
+     */
+    public static function liveSums(Request $request, Invoice $i, User $user, Invoices $invoices): array
+    {
+        abort_unless($i->isDraft() && $i->kind === 'invoice', 404);
+        // One at a time for a person, beside the preview of the page, which takes longer.
+        $one = Cache::lock("invoice-totals:{$user->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            // Saved as "Save" would, read, and always taken back, so it is the total a save brings.
+            return app(AuditLog::class)->rehearse(function () use ($request, $i, $invoices, $user): array {
+                self::saveEditor($request, $i, $invoices, $user);
+                $preview = $invoices->preview($i->refresh());
+                $lines = $i->lines()->orderBy('position')->get();
+                // No single tax fits a period in which the VAT status changes, so none is shown.
+                $totals = in_array('vat_status_split', $preview['problems'], true) ? null : $preview['totals'];
+                $why = array_filter($preview['problems'], fn (string $p): bool => in_array($p, ['customer_tax', 'vat_status_split', 'vat_status_early'], true) || str_starts_with($p, 'tax_'));
+
+                return [
+                    'line_nets' => array_values($lines->whereNull('minutes')->whereNull('expense_id')->map(fn (InvoiceLine $l): int => $l->net_minor)->all()),
+                    'discount_minor' => array_sum($lines->map(fn (InvoiceLine $l): int => $l->net_minor)->all()) - (int) $i->net_minor, 'net_minor' => (int) $i->net_minor,
+                    'groups' => $totals->groups ?? [], 'tax_minor' => $totals?->taxMinor, 'gross_minor' => $totals?->grossMinor(),
+                    'undecided' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), array_values($why)),
+                ];
+            });
         } finally {
             $one->release();
         }

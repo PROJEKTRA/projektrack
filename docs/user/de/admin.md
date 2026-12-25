@@ -8,7 +8,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 ## Benutzer und Rollen
 
 1. Öffnen Sie **Benutzer** und wählen Sie **Einladen**.
-2. Geben Sie **Name** und **E-Mail** ein, wählen Sie eine oder mehrere **Rollen**, dann **Einladung senden**.
+2. Geben Sie **Name** und **E-Mail** ein, wählen Sie eine oder mehrere **Rollen**. Mit **Projekt hinzufügen** ist die Person von Anfang an Mitglied, mit der gewählten Rolle; Sie sehen die Projekte, deren Mitglieder Sie verwalten. Dann **Einladung senden**. Die Mail nennt Rollen und Projekte.
 3. Die Person erhält eine E-Mail mit einem Link für das Passwort. Er gilt 7 Tage. Hat die Person ihn nicht rechtzeitig genutzt, wählen Sie **Einladung erneut senden**. Kommt die Mail nicht an, wählen Sie **Passwort setzen**: Das Konto ist sofort aktiv, und Sie geben das Passwort persönlich oder telefonisch weiter, nie per Mail. Bei der ersten Anmeldung muss die Person ein eigenes Passwort wählen.
 4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator**, **Controller** und **Steuerberater**. Verliert oder wechselt eine Person ihr Telefon, wählen Sie **Zwei-Faktor zurücksetzen**: Die Person wird überall abgemeldet, per Mail informiert und richtet den zweiten Faktor bei der nächsten Anmeldung neu ein.
 5. Ändern Sie später mit **Bearbeiten** Name, E-Mail und Rollen. Die alte Adresse erfährt von der Änderung. Eigene Daten ändern Sie in den Einstellungen, und der letzte Administrator behält die Rolle.
@@ -20,10 +20,34 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 | Controller | Kunden, Verträge, Sätze, Monatsabschluss, Rechnungen |
 | Projektleiter | Projekte anlegen, Kunden (Ansicht) und deren Kontakte |
 | Mitarbeiter | Eigene Zeit buchen |
+| Serviceagent | Aufgaben aller Projekte, eigene Zeit, Kunden (Ansicht) |
+| Product Owner | Aufgaben in allen Projekten planen, eigene Zeit |
 | Extern | Eigene Zeit buchen |
 | Steuerberater (nur lesen) | Ein externer Steuerberater: Rechnungen, ihr Export und Kontoauszüge der Kunden, die Bank mit Belegen und Kassenbuch sowie empfangene E-Rechnungen. Legt nichts an und ändert nichts. Auslagen der Mitarbeiter sind nicht enthalten. Die Person zählt als Vollbenutzer |
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
+
+Viele Personen auf einmal? Wählen Sie **Aus einer Liste einladen**.
+
+1. Bereiten Sie eine CSV-Datei oder eine Tabelle (XLSX) mit den Überschriften **Name**, **E-Mail** und **Rollen** in der ersten Zeile vor, höchstens 200 Zeilen und 2 MB. Mehrere Rollen in einer Zelle trennt ein Komma.
+2. Wählen Sie die Datei und dann **Datei prüfen**. Jede Zeile zeigt **Wird eingeladen**, **Schon vorhanden** oder **Fehlerhaft**, mit dem Grund. Gesendet wird noch nichts.
+3. Wählen Sie die Schaltfläche mit der Zahl, zum Beispiel **12 Personen einladen**. Bestätigen Sie mit Ihrem Code und wählen Sie die Schaltfläche erneut. Die E-Mails gehen nacheinander hinaus.
+
+Fehlerhafte und schon vorhandene Zeilen bleiben aus. Korrigieren Sie sie und senden Sie dieselbe Datei erneut: Niemand bekommt eine zweite E-Mail. Eine Rolle, die mehr erlaubt als Ihre, macht die Zeile fehlerhaft. Hat Ihr Tarif zu wenige Plätze, wird niemand eingeladen, und die Seite sagt, wie viele fehlen. Projekte stehen nicht in der Datei: Nehmen Sie die Personen im Projekt ins Team auf.
+
+<!-- help: admin/Roles admin/Role -->
+## Rollen und Rechte
+
+Öffnen Sie **Rollen und Rechte**. Jede Rolle sagt, wofür sie da ist, wie viele Personen sie haben und ob sie einen zweiten Faktor verlangt. **Alle Rollen nebeneinander** zeigt die Rechte als Tabelle.
+
+1. Öffnen Sie eine Rolle. Jedes Recht hat eine Erklärung, und ein Hinweis daneben sagt, warum es heikel ist, etwa **Geld** oder **Verlässt die Firma**. Rechte, die Sätze, Kosten und Beträge öffnen, stehen zuerst.
+2. Setzen oder entfernen Sie Rechte. Die Leiste unten zeigt, was Sie geben und was Sie nehmen. **Änderungen speichern** gilt ab dem nächsten Klick aller mit dieser Rolle.
+3. Sie brauchen etwas anderes? Wählen Sie **Kopieren**, geben Sie einen Namen ein und ändern Sie die Rechte. Eine eigene Rolle löschen Sie, sobald niemand sie mehr hat. Die mitgelieferten Rollen bleiben.
+4. **Ansehen als** zeigt das Programm so, wie diese Rolle es sieht. Dieselbe Schaltfläche steht unter **Benutzer** neben jeder Person; dann zählen auch deren Projekte. Solange Sie ansehen, lässt sich nichts ändern. Seiten über Sie selbst, etwa Stunden, Abwesenheiten und Nachrichten, bleiben Ihre eigenen. Genehmigungen zeigen, was Sie ohnehin sehen dürfen. **Vorschau beenden** bringt Ihre Rechte zurück.
+
+Sie können nur ein Recht geben, das Sie selbst haben. Ein Administrator kann jedes geben. Die Rollen in Projekten stehen auf derselben Seite und gelten nur in dem Projekt, in dem jemand sie hat. Das Prüfprotokoll behält, wer was geändert und wer wie wer angesehen hat.
+
+Programme verwenden `/api/v1/roles` und `/api/v1/project-roles` mit einem Token für den Bereich `core:people`. Ein solches Token gilt höchstens 30 Tage.
 
 <!-- help: admin/PersonData -->
 ## Daten einer Person, und eine Person, die gegangen ist
@@ -61,6 +85,7 @@ Programme verwenden `POST /api/v1/outside-people/data` und `POST /api/v1/outside
 2. Legen Sie unter **Allgemein** **Sprache der Organisation**, **Regionales Format** und **Zeitzone** fest.
 3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest.
 4. Legen Sie unter **Kunden** das **Zahlungsziel neuer Kunden (Tage)** fest. Es wird beim Anlegen eines Kunden vorausgefüllt; bestehende Kunden behalten ihres.
+5. Unter **Kunden** schalten Sie auch **USt-IdNr. beim öffentlichen Register prüfen** ein. Anfangs ist es aus, und dann wird nie ein Register gefragt. Ist es an und wählt jemand bei einem Kunden **Jetzt prüfen**, geht die USt-IdNr. des Kunden an das Register der Europäischen Kommission (VIES), zusammen mit Ihrer eigenen, wenn sie aus einem EU-Land ist. Ist Ihre eigene USt-IdNr. deutsch, wird stattdessen das Bundeszentralamt für Steuern gefragt, und Name und Anschrift des Kunden gehen ebenfalls dorthin. Ohne diesen Klick wird nichts gesendet.
 
 <!-- help: admin/Settings -->
 ## Identität bestätigen
@@ -115,14 +140,15 @@ Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_noti
 
 **Lizenz** und **Systemprüfung** sehen nur Administratoren der Firma, die die Installation betreibt.
 
-<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Abwesenheiten
 
-1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein und wählen Sie unter **Admin > Einstellungen** die Feiertage der Firma und die Urlaubstage im Jahr.
+1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein. In der geführten Einrichtung oder mit **Feiertage und übliche Arbeitswoche** unter **Abwesenheiten > Urlaub und Feiertage** wählen Sie die Feiertage der Firma und die Stunden einer üblichen Woche. Die Urlaubstage im Jahr stehen unter **Admin > Einstellungen**.
 2. Tragen Sie unter **Abwesenheiten > Urlaub und Feiertage** die Tage einer Person, Tage aus dem Vorjahr und abweichende Feiertage ein.
-3. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. In der Föderation Bosnien und Herzegowina kommt der Tag nach Neujahr oder dem Tag der Arbeit von selbst hinzu, wenn einer der beiden Tage ein Sonntag ist; andere Feiertage werden nicht verschoben.
+3. Die übliche Woche ist das Soll aller ohne eigene Arbeitszeit. Beides zählt ab einem Tag: Davor eingereichte Stunden und gesperrte Monate behalten ihr Soll. Abwesenheiten danach werden neu gezählt, und wen es betrifft, bekommt eine Nachricht.
+4. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. In der Föderation Bosnien und Herzegowina kommt der Tag nach Neujahr oder dem Tag der Arbeit von selbst hinzu, wenn einer der beiden Tage ein Sonntag ist; andere Feiertage werden nicht verschoben.
 
-Wählen Sie die Region der Feiertage unter **Feiertage der Firma** in **Admin > Einstellungen**: Föderation Bosnien und Herzegowina, Republika Srpska, eines der 16 deutschen Bundesländer, die Vereinigten Staaten (Bund, Kalifornien, Massachusetts oder New York) oder **Keine Feiertage**. Für eine Person, die anderswo arbeitet, wählen Sie unter **Feiertage** in **Abwesenheiten > Urlaub und Feiertage** > **Bearbeiten** eigene; **Wie die Firma** behält die Wahl der Firma. Die Tabellen enthalten die Tage, die das Gesetz nennt. In der Republika Srpska kommt der Tag nach Neujahr oder dem Tag der Arbeit hinzu, wenn der zweite der beiden Tage ein Sonntag ist. Kirchliche Feiertage und Feiertage einzelner Städte stehen nicht in den Tabellen: Tragen Sie sie unter **Freie Tage der Firma** ein. Sie zählen für Abwesenheiten, geben aber keinen Feiertagszuschlag.
+Wählen Sie die Region der Feiertage unter **Feiertage und übliche Arbeitswoche**: Föderation Bosnien und Herzegowina, Republika Srpska, eines der 16 deutschen Bundesländer, die Vereinigten Staaten (Bund, Kalifornien, Massachusetts oder New York) oder **Keine Feiertage**. Für eine Person, die anderswo arbeitet, wählen Sie unter **Feiertage** in **Abwesenheiten > Urlaub und Feiertage** > **Bearbeiten** eigene; **Wie die Firma** behält die Wahl der Firma. Die Tabellen enthalten die Tage, die das Gesetz nennt. In der Republika Srpska kommt der Tag nach Neujahr oder dem Tag der Arbeit hinzu, wenn der zweite der beiden Tage ein Sonntag ist. Kirchliche Feiertage und Feiertage einzelner Städte stehen nicht in den Tabellen: Tragen Sie sie unter **Freie Tage der Firma** ein. Sie zählen für Abwesenheiten, geben aber keinen Feiertagszuschlag.
 
 Genehmigen dürfen Personen mit dem Recht `absences.approve` in einer Rolle der Firma, standardmäßig Administratoren und Controller. Ein Projekt zu leiten genügt nicht. Sie öffnen **Abwesenheiten** > **Zu genehmigen**, wählen Anträge aus und klicken auf **Genehmigen**, oder geben einen Grund ein und klicken auf **Ablehnen**. Über ihre eigenen Abwesenheiten entscheidet jemand anderes. Eine begonnene Abwesenheit wird unter **Team** storniert: Klicken Sie auf den Tag der Person und geben Sie einen Grund ein.
 
@@ -302,10 +328,24 @@ Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausges
 
 Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen geändert werden, die das Projekt ändern dürfen. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Jede Änderung der Felder und ihrer Werte steht im Prüfprotokoll, mit dem Namen des Feldes und nie mit dem Wert.
 
-<!-- help: admin/Setup -->
+Eingeschränkte Felder bleiben für alle verschlossen, die das Budget nicht sehen dürfen. Dürfen Sie die Einstellungen ändern, aber das Budget nicht sehen, sagt diese Seite nur, dass es weitere Felder gibt; beim Speichern bleiben sie, wie sie sind. Der **Verlauf** des Projekts lässt jedes eigene Feld weg, das der Leser nicht sehen darf, ohne Hinweis darauf, dass etwas fehlt, auch nachdem das Feld umbenannt oder entfernt wurde. Das Prüfprotokoll nennt die Felder weiterhin.
+
+<!-- help: admin/Setup admin/Basics -->
 ## Geführte Einrichtung
 
 In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator erstmals das **Dashboard** erreicht. Später wählen Sie auf dem **Dashboard** unter **Erste Schritte** die **Geführte Einrichtung**. Sie zeigt die Schritte der Ersteinrichtung der Reihe nach und was erledigt ist. Mit **Öffnen** erledigen Sie einen Schritt auf seiner eigenen Seite, mit **Schritt überspringen** lassen Sie ihn aus; das gilt für die ganze Firma. Kommen Sie jederzeit zurück: Der Link bleibt, solange ein Schritt offen ist.
+
+Der erste Schritt sind die **Grunddaten der Firma**: Land, Währung, Sprache, Zeitzone und USt-Status auf einer Seite. Wenn Sie das Land ändern, passen sich Währung und Zeitzone an; vor **Speichern** wird nichts übernommen. Die Währung steht fest, sobald es Beträge gibt, das Land, sobald ein Dokument mit Steuern ausgestellt ist. Die Seite sagt dann, warum.
+
+Ändert sich der USt-Status, geben Sie den ersten Tag des neuen an. Solange es keine Dokumente gibt, kann der Tag leer bleiben; der Status gilt dann von Anfang an. Leistungen davor werden nach dem alten Status besteuert, auch wenn Sie die Rechnung später schreiben. Ändert er sich mitten im Leistungszeitraum, schreiben Sie für Stunden oder vereinbarte Teile eine Rechnung bis zu diesem Tag und eine ab ihm; bei einem abgeschlossenen Werk tragen Sie den Tag der Fertigstellung als Zeitraum ein. Eine Rechnung im Voraus wartet, bis der neue Status zählt. Sind für die Zeit ab diesem Tag schon Rechnungen ausgestellt, nennt die Seite sie und fragt vor dem Speichern; korrigieren Sie sie danach oder fragen Sie zuerst Ihre Steuerberatung. Einen falschen Tag berichtigen Sie, indem Sie für denselben Tag den alten Status wieder setzen und ihn dann neu eingeben.
+
+Möchten Sie sich vor den eigenen Daten erst umsehen? Solange die Firma keinen Kunden und kein Projekt hat, bietet die Seite der Einrichtung **Beispieldaten** an.
+
+1. Wählen Sie **Beispieldaten anlegen**. Sie erhalten drei erfundene Kunden, zwei Projekte mit Arbeitspaketen und fünfzehn Vorgänge. Die Namen der Kunden und Projekte enden auf "(Beispiel)". Es entstehen keine Personen, Stunden, Beträge oder Dokumente, und keine E-Mail wird gesendet.
+2. Probieren Sie das Programm damit aus.
+3. Wählen Sie **Beispieldaten entfernen** und bestätigen Sie. Das lässt sich nicht rückgängig machen; Ihre eigenen Daten bleiben.
+
+Machen Sie aus Beispielen keine echten Daten und buchen Sie keine echten Stunden darauf: Hängt etwas Eigenes an einem Beispiel oder wurde ein Kunde, Kontakt, Projekt, Paket oder Vorgang umgeschrieben, wird nichts entfernt, und die Seite nennt, was im Weg steht. Löschen Sie es oder ändern Sie es zurück. Checklisten und andere Ergänzungen an einem Beispiel gehen mit ihm. Haben Sie bis dahin keinen eigenen Kunden oder kein eigenes Projekt, beginnen deren Nummern wieder bei 1. Das Prüfprotokoll hält fest, wer die Beispiele angelegt und entfernt hat.
 
 <!-- help: admin/DataReset -->
 ## Daten zurücksetzen (Vorschau)

@@ -124,5 +124,13 @@
     "validation.attributes.week": "Woche",
     "validation.attributes.part": "Teil",
     "validation.attributes.with_amounts": "Mit Beträgen",
-    "privacy.unreported": "{count, plural, one {# genehmigter abrechenbarer Zeiteintrag steht in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“} other {# genehmigte abrechenbare Zeiteinträge stehen in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“}}"
+    "privacy.unreported": "{count, plural, one {# genehmigter abrechenbarer Zeiteintrag steht in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“} other {# genehmigte abrechenbare Zeiteinträge stehen in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“}}",
+    "rights.view": "Leistungsnachweise ansehen",
+    "rights.view_help": "Leistungsnachweise mit der geleisteten Arbeit ansehen und herunterladen, aber ohne Beträge. Beträge brauchen „Beträge in Leistungsnachweisen ansehen“.",
+    "rights.generate": "Leistungsnachweise erstellen",
+    "rights.generate_help": "Nachweise aus freigegebenen Zeiten erstellen, einzeln oder für alle Kunden eines Zeitraums. Braucht auch „Leistungsnachweise ansehen“.",
+    "rights.approve": "Leistungsnachweise freigeben",
+    "rights.approve_help": "Einen Nachweis freigeben. Er steht danach fest; eine Änderung braucht eine neue Version und dafür „Leistungsnachweise erstellen“. Braucht auch „Leistungsnachweise ansehen“.",
+    "rights.view_amounts": "Beträge in Leistungsnachweisen ansehen",
+    "rights.view_amounts_help": "Nachweise mit Stundensätzen und Beträgen sehen und solche erstellen. Braucht auch „Leistungsnachweise ansehen“."
 }

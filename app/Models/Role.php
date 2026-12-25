@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  * @property string $tenant_id
  * @property string $key
  * @property string|null $name_string
+ * @property string|null $name the name of an own role
+ * @property string|null $description
  * @property string|null $template_key
  * @property bool $is_system
  * @property bool $is_portal
@@ -35,7 +37,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['key', 'name_string', 'template_key', 'is_system', 'is_portal', 'requires_two_factor'])]
+#[Fillable(['key', 'name_string', 'name', 'description', 'template_key', 'is_system', 'is_portal', 'requires_two_factor'])]
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
@@ -61,6 +63,12 @@ class Role extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_roles');
+    }
+
+    /** The name people read, in their language where it is a shipped role. */
+    public function label(): string
+    {
+        return $this->name ?? ($this->name_string !== null ? __($this->name_string) : $this->key);
     }
 
     /**

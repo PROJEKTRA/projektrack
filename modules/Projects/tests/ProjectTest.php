@@ -6,6 +6,8 @@
  */
 
 use App\Api\ApiTokens;
+use App\Authorization\Permissions;
+use App\Authorization\ProjectMemberships;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -30,6 +32,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
@@ -755,4 +758,27 @@ it('sends the budget notice to a contract manager only with the permission to se
 
     $count = fn (User $user): int => AppNotification::query()->where('user_id', $user->id)->where('type', 'projects.budget')->count();
     expect($count($controller))->toBe(1)->and($count($clerk))->toBe(0);
+});
+
+it('shows the projects of the person somebody looks as, and never their own things (S-1786)', function () {
+    [$admin, $person] = [projectUser('admin'), projectUser('employee')];
+    [$theirs, $mine] = [newProject($admin), newProject($admin)];
+    ProjectMember::query()->where('project_id', $theirs->id)->delete();
+    join_($theirs, $person, 'project_lead');
+    app(Permissions::class)->flush();
+    app(RoleManager::class)->refreshUserType($person);
+    $seen = fn (): array => app(Projects::class)->visibleTo($admin)->orderBy('id')->pluck('id')->all();
+    $permissions = app(Permissions::class);
+
+    $permissions->lookAs($admin, $person);
+    expect($seen())->toBe([$theirs->id])
+        // What is asked for by membership alone, such as absences of the team, stays with who looks.
+        ->and(app(ProjectMemberships::class)->projectIds($admin))->toBe([$mine->id]);
+
+    // A role alone is in no project.
+    $permissions->lookAs($admin, Role::query()->where('key', 'employee')->sole());
+    expect($seen())->toBe([]);
+
+    $permissions->lookAs($admin, null);
+    expect($seen())->toBe([$theirs->id, $mine->id]);
 });

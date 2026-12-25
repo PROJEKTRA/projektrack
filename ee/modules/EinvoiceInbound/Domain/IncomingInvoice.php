@@ -56,7 +56,8 @@ class IncomingInvoice extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    private const array DECISIONS = ['supplier_company_id', 'status', 'reason', 'decided_by', 'updated_at'];
+    /** The cost is no part of what the supplier wrote: it follows the VAT status of the company (S-1787). */
+    private const array DECISIONS = ['supplier_company_id', 'status', 'reason', 'decided_by', 'updated_at', 'cost_minor'];
 
     /** @return Parsed the invoice as read, checked against its hash */
     public function parsed(): array

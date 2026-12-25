@@ -20,6 +20,34 @@
     "bank.match",
     "bank.cash.write"
   ],
+  "permission_info": {
+    "bank.view": {
+      "risk": "money",
+      "sensitive": true
+    },
+    "bank.accounts.manage": {
+      "needs": [
+        "bank.view"
+      ]
+    },
+    "bank.import": {
+      "needs": [
+        "bank.view"
+      ]
+    },
+    "bank.match": {
+      "risk": "money",
+      "needs": [
+        "bank.view"
+      ]
+    },
+    "bank.cash.write": {
+      "risk": "final",
+      "needs": [
+        "bank.view"
+      ]
+    }
+  },
   "role_defaults": {
     "admin": [
       "bank.view",

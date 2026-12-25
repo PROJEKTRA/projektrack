@@ -21,6 +21,8 @@ import type { CustomField } from '../types';
 const props = defineProps<{
     fields: CustomField[];
     types: string[];
+    /** There are restricted fields this person may not see (S-1797). */
+    hidden: boolean;
     max: number;
 }>();
 
@@ -94,6 +96,14 @@ const add = () =>
         <p class="text-sm text-muted-foreground">
             {{ $t('projects:fields.help', { max }) }}
         </p>
+        <p
+            v-if="hidden"
+            class="rounded-input border px-3 py-2 text-sm"
+            data-test="hidden-fields"
+        >
+            {{ $t('projects:fields.hidden') }}
+        </p>
+        <InputError :message="errors.fields" />
 
         <div
             v-for="(field, index) in form.fields"

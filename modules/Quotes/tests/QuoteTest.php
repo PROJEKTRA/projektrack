@@ -23,6 +23,8 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
 use App\Privacy\ContactData;
+use App\Settings\CompanyBasics;
+use App\Settings\CountryChanging;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
@@ -64,6 +66,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Quotes\Domain\CheckCountry;
 use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\Quote;
@@ -2611,4 +2614,15 @@ it('warns when the person is a client themselves, and does the same over the API
     $this->postJson('/api/v1/outside-people/data', ['email' => 'nora@customer.test'])->assertOk();
     $this->postJson('/api/v1/outside-people/remove', ['email' => 'nora@customer.test'])->assertSuccessful();
     expect(Contact::query()->where('email_normalized', 'nora@customer.test')->count())->toBe(0)->and($private->exists)->toBeTrue();
+});
+
+it('says on a draft that a later VAT status changes the tax, and holds a move to a country without its tax class (S-1787)', function () {
+    $quote = quoteDraft([quoteLine(['rate_class' => 'standard', 'description' => 'Course'])]);
+    expect(quoteProps($quote)['version']['tax_changes'])->toBeFalse();
+    app(CompanyBasics::class)->change(['vat_status' => 'small_business', 'vat_status_from' => '2027-01-01'], $this->admin);
+    app()->forgetScopedInstances();
+    expect(quoteProps($quote)['version']['tax_changes'])->toBeTrue();
+
+    QuoteLine::query()->update(['rate_class' => 'exempt']);
+    expect(fn () => app(CheckCountry::class)->handle(new CountryChanging('BA', [], $this->admin)))->toThrow(ValidationException::class, 'Course');
 });

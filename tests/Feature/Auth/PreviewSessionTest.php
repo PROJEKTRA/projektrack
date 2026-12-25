@@ -123,7 +123,7 @@ it('covers every live preview, every proposal of AI and what pages ask for on th
 
     expect($covered)->toEqualCanonicalizing([
         'admin/audit/export', 'admin/outside-people/data', 'admin/users/{user}/data', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'tasks/words',
-        'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'projects/{project}/status-reports/{report}/suggest',
+        'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'invoices/{invoice}/draft-totals', 'crm/companies/tax-case', 'projects/{project}/status-reports/{report}/suggest',
         'quotes/{quote}/draft-preview', 'service-reports/draft-preview', 'timesheets/improve',
         // The source of the Community edition has none of these.
         ...(is_dir(base_path('ee/modules')) ? ['command-window/proposal', 'quotes/{quote}/proposal'] : []),

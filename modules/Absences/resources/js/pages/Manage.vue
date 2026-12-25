@@ -3,9 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
+import UsualTimesController from '@/actions/Modules/Absences/Http/UsualTimesController';
 import FormDialog from '@/components/FormDialog.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
 import Heading from '@/components/Heading.vue';
@@ -41,6 +42,8 @@ const props = defineProps<{
     /** Most days taken along into the next year; null for all. */
     carryCap: number | null;
     companyDays: { id: string; day: string; name: string }[];
+    /** Whether the user may say what counts for everybody. */
+    canSetUp: boolean;
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
 
@@ -84,6 +87,7 @@ const form = useForm({
     entitled: '',
     carried: '',
     region: '',
+    region_from: '',
     approver_id: '',
 });
 const names = computed(
@@ -102,6 +106,7 @@ function edit(person: Person): void {
     form.entitled = formatHalves(person.entitled);
     form.carried = formatHalves(person.carried);
     form.region = person.region ?? '';
+    form.region_from = '';
     form.approver_id = person.approver_id ?? '';
     open.value = true;
 }
@@ -120,6 +125,7 @@ function save(): void {
             halves,
             carried_halves: carried,
             region: d.region || null,
+            region_from: d.region_from || null,
             approver_id: d.approver_id || null,
         })).put(AllowanceController.update.url(editing.value.id), {
             preserveScroll: true,
@@ -168,6 +174,11 @@ function addDay(): void {
                     $t('absences:carry.title', { year: String(year - 1) })
                 }}</Button
             >
+            <Button v-if="canSetUp" size="sm" variant="ghost" as-child>
+                <Link :href="UsualTimesController.index()">{{
+                    $t('absences:usual.title')
+                }}</Link>
+            </Button>
         </div>
 
         <ScrollCue>
@@ -335,6 +346,14 @@ function addDay(): void {
                     text: $t(`absences:region.${value}`),
                 })),
             ]"
+        />
+        <TextField
+            v-if="form.region !== (editing?.region ?? '') || errors.region_from"
+            v-model="form.region_from"
+            name="region_from"
+            type="date"
+            :label="$t('absences:usual.region_from')"
+            :errors="errors"
         />
         <SelectField
             v-model="form.approver_id"

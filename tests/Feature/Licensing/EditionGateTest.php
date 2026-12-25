@@ -48,8 +48,8 @@ it('shows the first steps to administrators until all are done', function () {
     app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
     app(TenantModules::class)->enable('crm');
     $steps = $this->actingAs($admin)->get('/dashboard')->inertiaProps('steps');
-    expect(array_column($steps, 'done', 'label'))->toBe(['core:dashboard.step.team' => false, 'core:dashboard.step.brand' => false, 'crm:dashboard.step' => false]);
+    expect(array_column($steps, 'done', 'label'))->toBe(['core:dashboard.step.basics' => false, 'core:dashboard.step.team' => false, 'core:dashboard.step.brand' => false, 'crm:dashboard.step' => false]);
     User::factory()->create();
-    expect($this->get('/dashboard')->inertiaProps('steps.0.done'))->toBeTrue();
+    expect($this->get('/dashboard')->inertiaProps('steps.1.done'))->toBeTrue();
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (AssertableInertia $p) => $p->has('steps', 0));
 });

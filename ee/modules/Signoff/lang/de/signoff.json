@@ -60,5 +60,9 @@
     "toast.withdrawn": "Anfrage zurückgezogen",
     "via_user": "Mit einem Link, den {name} erstellt und weitergegeben hat",
     "via_mail": "Mit dem Link, der an {recipient} ging",
-    "withdraw": "Zurückziehen"
+    "withdraw": "Zurückziehen",
+    "rights.request": "Kundenabnahme anfordern",
+    "rights.request_help": "Einen Leistungsnachweis per E-Mail an Ansprechpartner des Kunden zur Bestätigung senden und die Anfrage zurückziehen. Braucht auch „Leistungsnachweise ansehen“, mit Beträgen zusätzlich „Beträge in Leistungsnachweisen ansehen“.",
+    "rights.view_evidence": "Nachweis der Kundenabnahme ansehen",
+    "rights.view_evidence_help": "Sehen, von welcher Internetadresse und mit welchem Browser der Kunde bestätigt oder abgelehnt hat. Braucht auch „Kundenabnahme anfordern“."
 }

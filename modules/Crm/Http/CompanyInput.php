@@ -21,6 +21,7 @@ use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\LeitwegId;
+use Modules\Crm\Domain\TaxStatus;
 use Modules\Crm\Domain\VatId;
 
 /**
@@ -128,20 +129,12 @@ final class CompanyInput
         $country = $tax['country_code'];
         $vatId = $tax['vat_id'] ?? null;
         $home = $this->tenant->current()->country_code;
-        $isEu = in_array($country, VatId::euCountries(), true);
 
-        $fits = match ($tax['tax_status']) {
-            'domestic' => $country === $home,
-            'eu_business' => $isEu && $country !== $home,
-            'non_eu_business' => ! $isEu && $country !== $home,
-            default => true,
-        };
-        if (! $fits) {
+        if (! TaxStatus::fits($tax['tax_status'], $country, $home)) {
             $validator->errors()->add('tax.tax_status', __('crm:errors.tax_status_country'));
         }
-        if ($tax['tax_status'] === 'eu_business' && ($vatId === null || $vatId === '')) {
-            $validator->errors()->add('tax.vat_id', __('crm:errors.vat_id_required'));
-        } elseif (is_string($vatId) && $vatId !== '' && ! VatId::isValid($vatId, $country)) {
+        // A business in the EU without its number is saved: no invoice decides a tax for it until the number is there (S-1791).
+        if (is_string($vatId) && $vatId !== '' && ! VatId::isValid($vatId, $country)) {
             $validator->errors()->add('tax.vat_id', __('crm:errors.vat_id_format'));
         }
     }

@@ -9,16 +9,16 @@ namespace Modules\Crm\Http;
 
 use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
+use App\Support\TableFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Modules\Crm\Domain\CompanyCsv;
 
 /**
- * Clients from a CSV file (S-1753). The file is sent for the check and once more for the import, which
+ * Clients from a CSV or spreadsheet file (S-1753, S-1795). The file is sent for the check and once more for the import, which
  * reads and checks it again: nothing the check answered is trusted.
  *
  * @phpstan-import-type Result from CompanyImport
@@ -41,8 +41,8 @@ class CompanyImportController extends Controller
     private function import(Request $request, CompanyImport $import): array
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:'.CompanyCsv::MAX_KILOBYTES], 'preview' => ['sometimes', 'boolean'],
-            'mapping' => ['sometimes', 'array:'.implode(',', array_keys(CompanyImport::FIELDS))], 'mapping.*' => ['nullable', 'integer', 'min:0', 'max:'.(CompanyCsv::MAX_COLUMNS - 1)],
+            'file' => ['required', 'file', 'max:'.TableFile::MAX_KILOBYTES], 'preview' => ['sometimes', 'boolean'],
+            'mapping' => ['sometimes', 'array:'.implode(',', array_keys(CompanyImport::FIELDS))], 'mapping.*' => ['nullable', 'integer', 'min:0', 'max:'.(TableFile::MAX_COLUMNS - 1)],
         ]);
         $file = $request->file('file');
         $mapping = null;
@@ -73,7 +73,7 @@ class CompanyImportController extends Controller
         return back();
     }
 
-    #[ApiOperation(summary: 'Create customers from a CSV file (multipart/form-data field "file", UTF-8, at most 2 MB, 500 rows and 60 columns, the first row holds the headings). "mapping" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With "preview" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.', scope: 'crm:write', permission: 'crm.manage', response: self::RESULT, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'text/csv'], 'preview' => ['type' => 'boolean'], 'mapping' => ['type' => 'object', 'propertyNames' => ['enum' => ['name', 'legal_name', 'line1', 'line2', 'postal_code', 'city', 'region', 'country_code', 'vat_id', 'tax_number', 'tax_status', 'kind', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'first_name', 'last_name', 'email', 'phone']], 'additionalProperties' => ['type' => 'integer', 'minimum' => 0, 'maximum' => CompanyCsv::MAX_COLUMNS - 1]]]], requestType: 'multipart/form-data', tag: 'crm')]
+    #[ApiOperation(summary: 'Create customers from a CSV file in UTF-8 or the first sheet of an XLSX file (multipart/form-data field "file", at most 2 MB, 500 rows and 60 columns, the first row holds the headings). "mapping" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With "preview" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.', scope: 'crm:write', permission: 'crm.manage', response: self::RESULT, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], 'preview' => ['type' => 'boolean'], 'mapping' => ['type' => 'object', 'propertyNames' => ['enum' => ['name', 'legal_name', 'line1', 'line2', 'postal_code', 'city', 'region', 'country_code', 'vat_id', 'tax_number', 'tax_status', 'kind', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'first_name', 'last_name', 'email', 'phone']], 'additionalProperties' => ['type' => 'integer', 'minimum' => 0, 'maximum' => TableFile::MAX_COLUMNS - 1]]]], requestType: 'multipart/form-data', tag: 'crm')]
     public function apiStore(Request $request, CompanyImport $import): JsonResponse
     {
         $result = $this->import($request, $import);

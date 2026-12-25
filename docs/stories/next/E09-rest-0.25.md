@@ -1,4 +1,4 @@
-# E09: What is missing of the requirements up to 1.0 (releases 0.25 to 0.27)
+# E09: What is missing of the requirements up to 1.0 (releases 0.25 to 0.28)
 
 Compared on 25.12.2026 with the code of 0.23. Each line is checked against the code again before it is built. Every story gets its criteria before its code.
 
@@ -23,7 +23,7 @@ Found: of 268 requirements 139 are done, 95 in part, 12 are missing, 22 cannot b
 | PRD-NFR-UX-07                           | No density of the display                                                                                                                            |
 | PRD-NFR-UX-04                           | Deleting asks and cannot be undone (BL-111)                                                                                                          |
 
-## Part 2, release 0.26: documents and money
+## Part 2, release 0.27: documents and money
 
 Each line with money, tax or time needs the review of finance before it is done.
 
@@ -42,7 +42,7 @@ Each line with money, tax or time needs the review of finance before it is done.
 | PRD-CTL-01              | No margin, percent complete cannot be entered                                                                                 |
 | PRD-US-01, 02, 06       | No formats of telephone numbers, no prices with tax, few states                                                               |
 
-## Part 3, release 0.27: platform and automation
+## Part 3, release 0.28: platform and automation
 
 | Requirement                                 | Missing                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ Each line with money, tax or time needs the review of finance before it is done.
 
 ## Later releases take
 
-PRD-ONB-06 and the service templates of PRD-WF-03 (0.28), calendars of PRD-AI-09 and PRD-INT-04 (0.32).
+PRD-ONB-06 and the service templates of PRD-WF-03 (0.29), calendars of PRD-AI-09 and PRD-INT-04 (0.33).
 
 ## Needs people outside
 

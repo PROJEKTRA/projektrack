@@ -226,5 +226,15 @@
     "supplier.changed": "The proposal for this payment changed in the meantime. Look at it again.",
     "supplier.returned_warning": "The bank took this payment back: look at the supplier invoice.",
     "toast.supplier_paid": "The supplier invoice is marked as paid.",
-    "toast.supplier_undone": "The match is taken back: the supplier invoice is open again."
+    "toast.supplier_undone": "The match is taken back: the supplier invoice is open again.",
+    "rights.view": "View bank and cash book",
+    "rights.view_help": "See the bank accounts with all transactions and the names of payers, the imported statements and the cash book. Does not include changing or paying anything.",
+    "rights.accounts_manage": "Add bank accounts",
+    "rights.accounts_manage_help": "Add an account of the company to the area Bank. This gives no access to the account at the bank and cannot pay. Also needs \"View bank and cash book\".",
+    "rights.import": "Import bank statements",
+    "rights.import_help": "Read in the statement file of the bank, so that its payments appear in the list. Also needs \"View bank and cash book\".",
+    "rights.match": "Match payments",
+    "rights.match_help": "Match payments with what they pay; it then counts as paid. Also needs \"View bank and cash book\", for invoices \"View invoices\" and \"Record payments\", for expenses \"Approve expenses\" and for incoming invoices \"Confirm costs of incoming invoices\".",
+    "rights.cash_write": "Keep the cash book",
+    "rights.cash_write_help": "Record cash put in and taken out, correct entries and seal a month. Entries are never deleted, and a sealed month cannot be opened again. Also needs \"View bank and cash book\"."
 }

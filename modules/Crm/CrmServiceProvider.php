@@ -13,6 +13,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\Samples\Samples;
+use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -20,14 +22,18 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientRates;
+use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Directory;
 use Modules\Crm\Domain\NoClientRates;
+use Modules\Crm\Domain\NoClientTax;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
+use Modules\Crm\Domain\SampleClients;
 use Modules\Crm\Http\CompanySearchSource;
+use Modules\Crm\Http\ContactSearchSource;
 
 /**
  * Customers and contacts (S-0939).
@@ -38,15 +44,17 @@ class CrmServiceProvider extends ServiceProvider
     {
         $this->app->bind(CompanyDirectory::class, Directory::class);
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
+        $this->app->bindIf(ClientTax::class, NoClientTax::class);
         // Customers in the global search (PRD-CORE-08).
-        $this->app->tag([CompanySearchSource::class], SearchSource::TAG);
+        $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);
+        $this->app->tag([SampleClients::class], SampleSource::TAG);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates']);
+        $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates', 'vat_id_validations']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Artisan::command('projektrack:crm:prospects', function (): int {
@@ -90,6 +98,6 @@ class CrmServiceProvider extends ServiceProvider
             return 0;
         })->purpose('Tell about prospects whose data ends soon and erase it when the time is over');
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:crm:prospects')->dailyAt('04:20')->withoutOverlapping(30));
-        $this->app->make(Dashboard::class)->step('crm', 'crm:dashboard.step', fn (): string => route('crm.companies.index', absolute: false), fn (): bool => Company::query()->exists());
+        $this->app->make(Dashboard::class)->step('crm', 'crm:dashboard.step', fn (): string => route('crm.companies.index', absolute: false), fn (): bool => Samples::without(Company::query())->exists());
     }
 }

@@ -99,5 +99,11 @@
     "validation.attributes.invoice_id": "الفاتورة",
     "validation.attributes.level_no": "مستوى التذكير",
     "validation.attributes.send": "الإرسال",
-    "validation.attributes.until": "حتى"
+    "validation.attributes.until": "حتى",
+    "rights.view": "عرض التذكيرات",
+    "rights.view_help": "معرفة الفواتير المتأخرة والمبالغ غير المسددة والتذكيرات المرسلة. لا يشمل ذلك إرسالها.",
+    "rights.run": "إرسال التذكيرات",
+    "rights.run_help": "إصدار التذكيرات وإرسالها إلى العملاء بالبريد الإلكتروني، أو تعليق فاتورة. التذكيرات الصادرة لا تتغير أبدًا. يتطلب أيضًا «عرض التذكيرات».",
+    "rights.levels_manage": "تحديد مستويات التذكير",
+    "rights.levels_manage_help": "تحديد متى يُرسل التذكير ورسومه وفوائده ونصه. يتطلب أيضًا «عرض التذكيرات»."
 }

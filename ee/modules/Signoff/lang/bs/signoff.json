@@ -60,5 +60,9 @@
     "toast.withdrawn": "Zahtjev je povučen",
     "via_user": "Preko linka koji je napravio i predao korisnik {name}",
     "via_mail": "Preko linka poslanog na {recipient}",
-    "withdraw": "Povuci"
+    "withdraw": "Povuci",
+    "rights.request": "Traženje potvrde klijenta",
+    "rights.request_help": "Slanje servisnog izvještaja e-mailom kontaktima klijenta na potvrdu i povlačenje zahtjeva. Potrebno je i pravo „Pregled servisnih izvještaja“, a s iznosima i „Pregled iznosa u servisnim izvještajima“.",
+    "rights.view_evidence": "Pregled dokaza o potvrdi",
+    "rights.view_evidence_help": "Prikazuje s koje je internet adrese i iz kojeg preglednika klijent potvrdio ili odbio. Potrebno je i pravo „Traženje potvrde klijenta“."
 }

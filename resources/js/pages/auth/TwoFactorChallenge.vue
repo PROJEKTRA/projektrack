@@ -3,8 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
-import { computed, ref, watchEffect } from 'vue';
+import { Form, Head, resetLayoutProps, setLayoutProps } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, ref, watchEffect } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,6 +46,8 @@ watchEffect(() => {
         description: authConfigContent.value.description,
     });
 });
+// New strings arrive with the next page and run this once more after the change: its title must not stay.
+onBeforeUnmount(resetLayoutProps);
 
 const toggleRecoveryMode = (clearErrors: () => void): void => {
     showRecoveryInput.value = !showRecoveryInput.value;

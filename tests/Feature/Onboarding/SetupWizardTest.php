@@ -29,7 +29,7 @@ beforeEach(function () {
 
 it('walks the open steps in the order of a first setup and starts at the first open one (S-1713)', function () {
     $this->actingAs($this->admin)->get('/setup')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('admin/Setup', false)
-        ->where('steps', fn ($steps) => array_slice(array_column($steps->toArray(), 'label'), 0, 3) === ['invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step'])
+        ->where('steps', fn ($steps) => array_slice(array_column($steps->toArray(), 'label'), 0, 4) === ['core:dashboard.step.basics', 'invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step'])
         ->where('current', 0));
 });
 
@@ -42,7 +42,7 @@ it('is only for who may set the company up (S-1713)', function () {
 });
 
 it('resumes after a skipped step (S-1713)', function () {
-    $this->actingAs($this->admin)->post('/dashboard/steps/skip', ['step' => 'invoices:dashboard.seller_step']);
+    $this->actingAs($this->admin)->post('/dashboard/steps/skip', ['step' => 'core:dashboard.step.basics']);
     app()->forgetScopedInstances();
 
     $this->get('/setup')->assertInertia(fn (AssertableInertia $p) => $p->where('current', 1)->where('steps.0.skipped', true));

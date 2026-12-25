@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\CompanyDay;
+use Modules\Absences\Domain\UsualWeek;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\Provider;
 use Modules\Automation\Domain\Rules;
@@ -220,7 +221,7 @@ function xtWorld(): array
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id, 'role' => $jobRole->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'quotes.note' => DeliveryNote::query()->create(['quote_id' => $quote->id, 'number' => 'DN-2026-9999', 'issued_on' => '2026-11-05', 'snapshot' => '{}', 'content_hash' => hash('sha256', '{}'), 'created_by' => $admin->id])->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
         'block' => $textBlock->id, 'item' => $catalogItem->id, 'account' => $bankAccount->id, 'statement' => $bankTransaction->statement_id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id, 'receipt' => BankReceipt::query()->create(['transaction_id' => $bankTransaction->id, 'file_id' => StoredFile::query()->where('context', '!=', '')->firstOrFail()->id, 'added_by' => $admin->id])->id,
-        'cash' => $cash->id,
+        'cash' => $cash->id, 'week' => UsualWeek::query()->create(['valid_from' => '2026-01-05', 'minutes' => [480, 480, 480, 480, 480, 0, 0], 'created_by' => $admin->id])->id,
         'invoices.version' => InvoiceDesignVersion::query()->create(['options' => ['layout' => 'modern'], 'created_by' => $admin->id])->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,

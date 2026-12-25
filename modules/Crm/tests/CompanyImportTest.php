@@ -13,12 +13,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Support\TableFile;
 use Illuminate\Http\UploadedFile;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Company;
-use Modules\Crm\Domain\CompanyCsv;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Contact;
+use Modules\Crm\Http\CompanyImport;
 
 /*
  * S-1753: clients from a CSV file: check, then only the valid new ones. Synthetic data only.
@@ -97,7 +98,7 @@ it('shows new, double and faulty rows with the reason and saves nothing', functi
 });
 
 it('creates only the valid new clients, as by hand, and the audit log says how many', function () {
-    app(Settings::class)->save('crm', ['payment_days' => 21, 'prospect_retention_months' => 12], $this->controller);
+    app(Settings::class)->save('crm', ['payment_days' => 21, 'prospect_retention_months' => 12, 'vat_check' => false], $this->controller);
     app()->forgetScopedInstances();
     $file = fn () => ciFile(
         CI_HEAD.';email;last_name',
@@ -165,8 +166,8 @@ it('refuses a file that is too large, has too many rows or is no such CSV', func
     ciSend($file())->assertSessionHasErrors('file');
     expect(Company::query()->count())->toBe(0);
 })->with([
-    'too large' => [fn () => UploadedFile::fake()->create('c.csv', CompanyCsv::MAX_KILOBYTES + 1)],
-    'too many rows' => [fn () => ciFile(CI_HEAD, ...array_map(fn (int $i): string => "C{$i};A;B;BA;", range(1, CompanyCsv::MAX_ROWS + 1)))],
+    'too large' => [fn () => UploadedFile::fake()->create('c.csv', TableFile::MAX_KILOBYTES + 1)],
+    'too many rows' => [fn () => ciFile(CI_HEAD, ...array_map(fn (int $i): string => "C{$i};A;B;BA;", range(1, CompanyImport::MAX_ROWS + 1)))],
     'too many columns' => [fn () => ciFile(implode(';', array_map(fn (int $i): string => "h{$i}", range(1, 61))), 'a')],
     'no rows' => [fn () => ciFile(CI_HEAD)],
     'nothing' => [fn () => ciFile('')],
@@ -273,7 +274,7 @@ it('takes no text that is no VAT ID for a business abroad', function (string $va
 ]);
 
 it('refuses a file with a quote that is not closed and names the line', function (int $line, string ...$lines) {
-    ciSend(ciFile(CI_HEAD, ...$lines), ['preview' => '1'])->assertSessionHasErrors(['file' => __('crm:import.error.quote', ['line' => $line])]);
+    ciSend(ciFile(CI_HEAD, ...$lines), ['preview' => '1'])->assertSessionHasErrors(['file' => __('core:table.quote', ['line' => $line])]);
 })->with([
     'to the end of the file' => [3, 'A;S;T;BA;', '"B;S;T;BA;', 'C;S;T;BA;', 'D;S;T;BA;'],
     'to the next quote' => [2, '"A;S;T;BA;', '"B";S;T;BA;', 'C;S;T;BA;'],

@@ -84,7 +84,10 @@ function focusName(): void {
 
 // Issuing documents and the data of people need the second factor (BL-076, S-1765).
 const issues = computed(() =>
-    form.scopes.some((s) => s === 'core:privacy' || s.endsWith(':issue')),
+    form.scopes.some(
+        (s) =>
+            ['core:privacy', 'core:people'].includes(s) || s.endsWith(':issue'),
+    ),
 );
 
 function create(): void {

@@ -32,7 +32,7 @@ final class Access
         $key = "{$user->tenant_id}|{$user->id}|{$permission}";
         if (! array_key_exists($key, $this->projects)) {
             $this->projects[$key] = $this->permissions->allows($user, $permission) ? null
-                : array_values(array_filter($this->memberships->projectIds($user), fn (string $id): bool => $this->permissions->allows($user, $permission, $id)));
+                : array_values(array_filter($this->permissions->projectIds($user), fn (string $id): bool => $this->permissions->allows($user, $permission, $id)));
         }
 
         return $this->projects[$key];
@@ -80,6 +80,16 @@ final class Access
         $issue = Issue::query()->find($id);
         abort_if($issue === null || ! $this->permissions->allows($user, 'work.view', $issue->project_id), 404);
         abort_unless($this->permissions->allows($user, $permission, $issue->project_id), 403);
+
+        return $issue;
+    }
+
+    /** A deleted task of a project in which the person may delete some. */
+    public function deleted(string $id, User $user): Issue
+    {
+        $issue = Issue::query()->onlyTrashed()->find($id);
+        abort_if($issue === null || ! $this->permissions->allows($user, 'work.view', $issue->project_id), 404);
+        abort_unless($this->permissions->allows($user, 'work.delete', $issue->project_id), 403);
 
         return $issue;
     }

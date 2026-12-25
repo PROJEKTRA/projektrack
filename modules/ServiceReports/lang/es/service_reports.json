@@ -124,5 +124,13 @@
     "validation.attributes.week": "semana",
     "validation.attributes.part": "parte",
     "validation.attributes.with_amounts": "con importes",
-    "privacy.unreported": "{count, plural, one {# registro de tiempo facturable aprobado no está en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} many {# de registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} other {# registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»}}"
+    "privacy.unreported": "{count, plural, one {# registro de tiempo facturable aprobado no está en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} many {# de registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} other {# registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»}}",
+    "rights.view": "Ver informes de servicio",
+    "rights.view_help": "Ver y descargar los informes de servicio con el trabajo realizado, pero sin importes. Los importes requieren «Ver importes en informes de servicio».",
+    "rights.generate": "Crear informes de servicio",
+    "rights.generate_help": "Crear informes a partir de horas aprobadas, uno a uno o para todos los clientes de un período. También requiere «Ver informes de servicio».",
+    "rights.approve": "Aprobar informes de servicio",
+    "rights.approve_help": "Aprobar un informe, que queda entonces fijo. Un cambio requiere una nueva versión, y para ella «Crear informes de servicio». También requiere «Ver informes de servicio».",
+    "rights.view_amounts": "Ver importes en informes de servicio",
+    "rights.view_amounts_help": "Ver informes con tarifas por hora e importes y crear informes de este tipo. También requiere «Ver informes de servicio»."
 }

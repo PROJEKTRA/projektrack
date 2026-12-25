@@ -12,6 +12,7 @@ use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SessionController;
+use App\Http\Controllers\Settings\StartController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,6 +24,11 @@ Route::middleware(['auth', 'access:self'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');
+
+    // The first page of an invited person (S-1790).
+    Route::get('start', [StartController::class, 'edit'])->name('start.edit');
+    Route::patch('start', [StartController::class, 'update'])->middleware('throttle:30,1')->name('start.update');
+    Route::post('start/skip', [StartController::class, 'skip'])->middleware('throttle:30,1')->name('start.skip');
 });
 
 Route::middleware(['auth', 'verified', 'access:self'])->group(function () {

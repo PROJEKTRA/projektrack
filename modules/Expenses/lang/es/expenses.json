@@ -158,5 +158,13 @@
     "payee.link": "Cuenta para el reembolso",
     "dashboard.upload": "Cargar recibo",
     "privacy.open": "{count, plural, one {# gasto espera aprobación o pago} many {# gastos esperan aprobación o pago} other {# gastos esperan aprobación o pago}}",
-    "privacy.left": "{count, plural, one {# gasto no se presentó o se rechazó; se conserva y no se paga} many {# gastos no se presentaron o se rechazaron; se conservan y no se pagan} other {# gastos no se presentaron o se rechazaron; se conservan y no se pagan}}"
+    "privacy.left": "{count, plural, one {# gasto no se presentó o se rechazó; se conserva y no se paga} many {# gastos no se presentaron o se rechazaron; se conservan y no se pagan} other {# gastos no se presentaron o se rechazaron; se conservan y no se pagan}}",
+    "rights.view": "Ver gastos propios",
+    "rights.view_help": "Abre el área Gastos con los gastos propios y su estado. Los gastos de otras personas no se muestran.",
+    "rights.submit": "Presentar gastos propios",
+    "rights.submit_help": "Introducir gastos con recibos, presentarlos para su aprobación e indicar la propia cuenta para el reembolso. También requiere «Ver gastos propios».",
+    "rights.approve": "Aprobar gastos",
+    "rights.approve_help": "Ver los gastos de otras personas con sus importes y aprobarlos o devolverlos. Para toda la empresa incluye también marcarlos como reembolsados, guardarlos en un archivo y cambiar las cuentas bancarias de otras personas. También requiere «Ver gastos propios».",
+    "rights.types_manage": "Definir tarifas de gastos",
+    "rights.types_manage_help": "Fijar cuánto vale un kilómetro o un día fuera. Los gastos ya introducidos conservan su tarifa. A la página se llega con «Ver gastos propios»."
 }

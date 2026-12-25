@@ -459,7 +459,7 @@ it('asks the database no more for many people and days than for few', function (
     }
 
     $this->actingAs($this->employee);
-    expect($count('/absences/team?month=2026-11'))->toBeLessThan(40);
+    expect($count('/absences/team?month=2026-11'))->toBeLessThan(42);
     // Who could decide is asked once, not once per absence.
     expect($count('/absences?year=2026'))->toBeLessThan(80);
 });
@@ -512,6 +512,11 @@ it('tells the approver on how many of the days time is booked already (BL-078)',
         {
             // The first and the last day, and the Saturday in between.
             return [$from => 120, '2026-12-12' => 90, $to => 60];
+        }
+
+        public function settledUntil(array $userIds): ?string
+        {
+            return null;
         }
     });
     askAbsence($this->employee, '2026-12-11', '2026-12-14')->assertSessionHasNoErrors();

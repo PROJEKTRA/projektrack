@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -19,8 +20,11 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
+use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Quotes\Domain\Quote;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
@@ -287,4 +291,51 @@ it('logs a failing source without the typed term or its bindings', function () {
 
         return ! str_contains($dump, 'geheim-suchwort') && $context['exception'] === QueryException::class && array_key_exists('code', $context);
     });
+});
+
+/** An invoice and a quote of a client, as short as the lists need them (S-1792). */
+function searchDocuments(): array
+{
+    foreach (['invoices', 'quotes'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    $invoice = Invoice::query()->forceCreate(['company_id' => test()->company->id, 'kind' => 'invoice', 'status' => 'draft', 'currency' => 'EUR', 'locale' => 'en', 'service_from' => '2026-11-01', 'service_to' => '2026-11-30']);
+    test()->actingAs(test()->admin)->post('/quotes', ['company_id' => test()->company->id, 'title' => 'Krovna konstrukcija', 'valid_until' => now()->addMonth()->toDateString()])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    return [$invoice, Quote::query()->sole()];
+}
+
+it('finds an invoice and a quote by number, title or client, with their state', function () {
+    [$invoice, $quote] = searchDocuments();
+
+    $groups = searchGroups($this->admin, 'alfa');
+    expect($groups['invoices'][0])->toMatchArray(['title' => 'Alfa Gradnja, Draft', 'url' => '/invoices/'.$invoice->id])
+        ->and($groups['quotes'][0])->toMatchArray(['title' => 'Krovna konstrukcija, Alfa Gradnja, Draft', 'code' => $quote->number, 'url' => '/quotes/'.$quote->id])
+        ->and(array_keys(searchGroups($this->admin, 'krovna')))->toBe(['quotes'])
+        ->and(searchGroups($this->admin, $quote->number)['quotes'][0]['id'])->toBe($quote->id);
+});
+
+it('finds a contact by name and address, and opens the client', function () {
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Zlata', 'last_name' => 'Mirić', 'email_normalized' => 'zlata@example.test', 'invoice_recipient' => false]);
+
+    foreach (['zlata mir', 'mirić zlata', 'zlata@example'] as $term) {
+        expect(searchGroups($this->admin, $term)['contacts'][0] ?? null)->toMatchArray(['title' => 'Zlata Mirić, Alfa Gradnja', 'url' => '/crm/companies/'.$this->company->id]);
+    }
+    expect(searchGroups($this->stranger, 'zlata'))->toBe([]);
+    $this->company->update(['status' => 'archived']);
+    expect(searchGroups($this->admin, 'zlata'))->toBe([]);
+});
+
+it('shows no invoice, quote or contact without the right, the module or the scope', function () {
+    searchDocuments();
+    expect(searchGroups($this->stranger, 'alfa'))->toBe([])
+        ->and(array_keys(searchGroups($this->lead, 'krovna')))->toBe(app(Permissions::class)->allows($this->lead->fresh(), 'quotes.view') ? ['quotes'] : []);
+
+    Sanctum::actingAs($this->admin, ['core:read', 'crm:read', 'quotes:read']);
+    expect(array_column($this->getJson('/api/v1/search?q=alfa')->assertOk()->json('groups'), 'key'))->toBe(['companies', 'quotes']);
+
+    app(TenantModules::class)->disable('quotes');
+    app()->forgetScopedInstances();
+    expect(array_keys(searchGroups($this->admin, 'alfa')))->not->toContain('quotes');
 });

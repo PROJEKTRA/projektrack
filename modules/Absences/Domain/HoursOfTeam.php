@@ -35,7 +35,7 @@ final class HoursOfTeam implements TeamHours
         }
         $sum = ['full' => 0, 'free' => 0];
         foreach ($userIds as $id) {
-            $times = WorkingTime::of($id);
+            $times = $this->calendar->times($id);
             foreach ($this->calendar->workingDays($id, $from, $to) as $date) {
                 $minutes = WorkingTime::minutesOn($times, $date) ?? self::DAY;
                 $sum['full'] += $minutes;
