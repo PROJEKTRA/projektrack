@@ -174,7 +174,7 @@ const errorsOf = (f: { errors: unknown }) =>
                             <td class="px-3 py-2 whitespace-nowrap">
                                 <Link
                                     v-if="canSeeInvoices"
-                                    class="text-primary underline-offset-4 hover:underline"
+                                    class="text-link underline-offset-4 hover:underline"
                                     :href="
                                         InvoiceController.show.url(r.invoice_id)
                                     "
@@ -315,7 +315,7 @@ const errorsOf = (f: { errors: unknown }) =>
                             </td>
                             <td class="px-3 py-2">
                                 <a
-                                    class="text-primary underline-offset-4 hover:underline"
+                                    class="text-link underline-offset-4 hover:underline"
                                     :href="DunningController.pdf.url(n.id)"
                                     ><bdi>{{ n.number }}</bdi></a
                                 >

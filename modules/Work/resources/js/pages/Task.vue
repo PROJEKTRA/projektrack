@@ -282,7 +282,7 @@ function value(field: string, text: string | null): string {
                     <bdi>{{ issue.type }}</bdi>
                     <Link
                         v-if="issue.parent"
-                        class="text-primary underline-offset-4 hover:underline"
+                        class="text-link underline-offset-4 hover:underline"
                         :href="IssueController.show.url(issue.parent.id)"
                         ><bdi
                             >{{ issue.parent.key }}
@@ -485,7 +485,7 @@ function value(field: string, text: string | null): string {
                                 $t(`work:link.${l.kind}`)
                             }}</span>
                             <Link
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 :href="IssueController.show.url(l.issue.id)"
                                 ><bdi
                                     >{{ l.issue.key }} {{ l.issue.title }}</bdi
@@ -563,7 +563,7 @@ function value(field: string, text: string | null): string {
                             class="flex flex-wrap items-center gap-2"
                         >
                             <a
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 :href="
                                     IssueController.file.url([issue.id, f.id])
                                 "

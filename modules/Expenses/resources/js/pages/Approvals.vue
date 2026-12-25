@@ -320,7 +320,7 @@ function returnApproved(): void {
                         <template v-if="invoiceOf(row)">
                             <Link
                                 v-if="invoiceOf(row)?.href"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 :href="invoiceOf(row)?.href ?? ''"
                                 ><bdi>{{
                                     invoiceOf(row)?.number ??

@@ -434,7 +434,7 @@ Scenario: It cannot be taken back
 
 User story: As a person who works with a keyboard or a screen reader, I want every page to be checked with each change, so that nothing I need gets lost again.
 
-What exists: single checks (size of what can be tapped, no sideways scrolling). The check uses what the browser of the tests brings along, without a new library: names of fields and buttons from its accessibility tree, and its measurement of contrast.
+What exists: single checks (size of what can be tapped, no sideways scrolling). The check uses what the browser of the tests brings along, without a new library: names of fields and buttons from its accessibility tree, and the colours it paints for the contrast.
 
 ```gherkin
 Scenario: Something without a name

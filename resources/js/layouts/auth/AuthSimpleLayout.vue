@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-    <div
+    <main
         class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
     >
         <div class="w-full max-w-sm">
@@ -38,7 +38,7 @@ defineProps<{
                             />
                         </div>
                         <span v-if="!branded" class="sr-only">{{
-                            $page.props.name
+                            $page.props.name || $t('core:auth.login.page_title')
                         }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
@@ -51,5 +51,5 @@ defineProps<{
                 <slot />
             </div>
         </div>
-    </div>
+    </main>
 </template>

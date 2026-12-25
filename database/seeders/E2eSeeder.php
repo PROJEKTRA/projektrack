@@ -121,6 +121,8 @@ class E2eSeeder extends Seeder
         'workflow' => ['email' => 'e2e-workflow@example.test', 'secret' => 'WORKFLOWDRAWINGA', 'locale' => 'bs'],
         // The timeline of tasks with a finger (tests/e2e/work.spec.ts).
         'gantt' => ['email' => 'e2e-gantt@example.test', 'secret' => 'GANTTWITHAFINGER', 'locale' => 'bs'],
+        // Every page checked for accessibility (tests/e2e/accessibility.spec.ts, S-1767).
+        'access' => ['email' => 'e2e-access@example.test', 'secret' => 'ACCESSIBLEPAGESA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */

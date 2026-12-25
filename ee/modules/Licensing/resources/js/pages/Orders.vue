@@ -137,7 +137,7 @@ const planErrors = computed(
                         <td class="px-4 py-2">
                             <Link
                                 :href="`/licensing/orders/${o.id}`"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 ><bdi>{{ o.number }}</bdi></Link
                             >
                         </td>

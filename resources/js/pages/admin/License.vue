@@ -260,7 +260,7 @@ function install(): void {
         </section>
 
         <section class="space-y-2 text-sm">
-            <h3 class="text-base">{{ $t('core:license.includes') }}</h3>
+            <h2 class="text-base">{{ $t('core:license.includes') }}</h2>
             <p>
                 {{
                     license
@@ -284,7 +284,7 @@ function install(): void {
 
         <form class="space-y-4" @submit.prevent="install">
             <div class="space-y-1">
-                <h3 class="text-base">{{ $t('core:license.install') }}</h3>
+                <h2 class="text-base">{{ $t('core:license.install') }}</h2>
                 <p class="text-sm text-muted-foreground">
                     {{ $t('core:license.install_help') }}
                 </p>

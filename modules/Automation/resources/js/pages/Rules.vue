@@ -81,7 +81,7 @@ function turn(id: string, enabled: boolean): void {
                 class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4"
             >
                 <Link
-                    class="font-medium text-primary underline-offset-4 hover:underline"
+                    class="font-medium text-link underline-offset-4 hover:underline"
                     :href="RuleController.show.url(r.id)"
                     ><bdi>{{ r.name }}</bdi></Link
                 >

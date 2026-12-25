@@ -164,7 +164,7 @@ const errors = computed(
                         <td class="px-4 py-2 whitespace-nowrap">
                             <Link
                                 :href="QuoteController.show(q.id)"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 ><bdi
                                     >{{ q.number }}
                                     {{

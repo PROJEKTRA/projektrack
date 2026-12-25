@@ -120,8 +120,8 @@ final class Brand
     /**
      * CSS for the page head: the primary color and a readable text color on
      * it, per mode. A color that disappears on the light or the dark surface
-     * is darkened or lightened there until it has 3:1 (brand.md 4.6); the
-     * stored color stays. Only validated #rrggbb values reach the stylesheet.
+     * is darkened or lightened there until it has 3:1 (brand.md 4.6), as text of
+     * a link until it has 4.5:1; the stored color stays. Only validated #rrggbb values reach the stylesheet.
      */
     public function themeCss(): ?string
     {
@@ -135,18 +135,18 @@ final class Brand
         $light = self::visibleOn($color, self::LIGHT_SURFACE, '#000000');
         $dark = self::visibleOn($color, self::DARK_SURFACE, '#ffffff');
 
-        return ':root{--primary:'.$light.';--primary-foreground:'.self::readableOn($light).";--sidebar-primary:{$color};--sidebar-primary-foreground:{$onSidebar};}"
-            .'html.dark{--primary:'.$dark.';--primary-foreground:'.self::readableOn($dark).';}';
+        return ':root{--primary:'.$light.';--primary-foreground:'.self::readableOn($light).';--link:'.self::visibleOn($color, self::LIGHT_SURFACE, '#000000', 4.5).";--sidebar-primary:{$color};--sidebar-primary-foreground:{$onSidebar};}"
+            .'html.dark{--primary:'.$dark.';--primary-foreground:'.self::readableOn($dark).';--link:'.self::visibleOn($color, self::DARK_SURFACE, '#ffffff', 4.5).';}';
     }
 
-    /** The color itself, or mixed with black or white in small steps until it has 3:1 on the surface (WCAG 1.4.11). */
-    private static function visibleOn(string $color, string $surface, string $towards): string
+    /** The color itself, or mixed with black or white in small steps until it stands out enough on the surface (WCAG 1.4.11: 3:1, text 1.4.3: 4.5:1). */
+    private static function visibleOn(string $color, string $surface, string $towards, float $ratio = 3.0): string
     {
         $from = self::channels($color);
         $to = self::channels($towards);
         for ($step = 0; $step < 20; $step++) {
             $mixed = '#'.implode('', array_map(fn (int $a, int $b): string => sprintf('%02x', (int) round($a + ($b - $a) * $step / 20)), $from, $to));
-            if (self::contrast($mixed, $surface) >= 3.0) {
+            if (self::contrast($mixed, $surface) >= $ratio) {
                 return $mixed;
             }
         }

@@ -933,7 +933,7 @@ function importCsv(): void {
                             >
                             <label
                                 v-if="can.receipts"
-                                class="inline-flex min-h-6 cursor-pointer items-center text-primary underline underline-offset-4 focus-within:ring-2 pointer-coarse:min-h-10"
+                                class="inline-flex min-h-6 cursor-pointer items-center text-link underline underline-offset-4 focus-within:ring-2 pointer-coarse:min-h-10"
                             >
                                 {{ $t('bank:receipts.add') }}
                                 <input

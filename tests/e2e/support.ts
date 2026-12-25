@@ -57,6 +57,11 @@ export const USERS = {
         secret: 'MFSWS5DJNZTSA5DF',
         locale: 'bs',
     },
+    access: {
+        email: 'e2e-access@example.test',
+        secret: 'ACCESSIBLEPAGESA',
+        locale: 'bs',
+    },
     gantt: {
         email: 'e2e-gantt@example.test',
         secret: 'GANTTWITHAFINGER',

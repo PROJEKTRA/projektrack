@@ -367,7 +367,7 @@ function errorsOf(form: { errors: unknown }) {
                     <Link
                         v-if="quote.project"
                         :href="ProjectController.show(quote.project.id)"
-                        class="text-primary underline-offset-4 hover:underline"
+                        class="text-link underline-offset-4 hover:underline"
                         >{{
                             $t('quotes:project_of', {
                                 number: quote.project.number,
@@ -377,7 +377,7 @@ function errorsOf(form: { errors: unknown }) {
                     <Link
                         v-if="quote.invoice_id"
                         :href="InvoiceController.show(quote.invoice_id)"
-                        class="text-primary underline-offset-4 hover:underline"
+                        class="text-link underline-offset-4 hover:underline"
                         data-test="quote-invoice-link"
                         >{{ $t('quotes:invoice.open') }}</Link
                     >

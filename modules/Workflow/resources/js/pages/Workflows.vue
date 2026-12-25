@@ -64,7 +64,7 @@ const form = useForm({ name: '', template: props.templates[0] ?? '' });
                 <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <Link
-                            class="font-medium text-primary underline-offset-4 hover:underline"
+                            class="font-medium text-link underline-offset-4 hover:underline"
                             :href="WorkflowController.show.url(w.id)"
                             ><bdi>{{ w.name }}</bdi></Link
                         >

@@ -138,7 +138,7 @@ function end(): void {
         <p v-if="old" class="text-sm text-warning" data-test="task-timer-old">
             {{ $t('work:time.timer_old', { at: formatDateTime(old) }) }}
             <Link
-                class="text-primary underline underline-offset-4"
+                class="text-link underline underline-offset-4"
                 :href="TimesheetController.day.url()"
                 >{{ $t('work:time.timer_old_link') }}</Link
             >
