@@ -209,12 +209,14 @@ class QuoteController extends Controller
         $rows = self::rows($found, $companies, $quotes->today());
         // Which filters, never what was searched for: that can be a name.
         $audit->record('quotes.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => array_keys($filters)], $user);
-        $head = array_map(fn (string $column): string => __("quotes:field.{$column}"), ['number', 'title', 'company', 'status', 'valid_until', 'net', 'currency']);
+        // Money goes to others: no language that nobody has read (S-1773).
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
+        $head = array_map(fn (string $column): string => __("quotes:field.{$column}", [], $locale), ['number', 'title', 'company', 'status', 'valid_until', 'net', 'currency']);
 
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
 
         return TextTable::response('quotes-'.$quotes->today(), $format, $head, array_map(fn (array $r): array => [
-            $text($r['number']), $text($r['title']), $text($r['company']), __('quotes:status.'.$text($r['status'])), $text($r['valid_until']), $text($r['net_minor']), $text($r['currency']),
+            $text($r['number']), $text($r['title']), $text($r['company']), __('quotes:status.'.$text($r['status']), [], $locale), $text($r['valid_until']), $text($r['net_minor']), $text($r['currency']),
         ], $rows));
     }
 
@@ -605,7 +607,7 @@ class QuoteController extends Controller
         $version = self::version($request, $quote);
         $audit->record('quotes.downloaded', $quote, ['number' => $quote->number, 'version' => $version->version, 'as' => 'xlsx'], $user);
 
-        return self::file($sheet->render($quote, $version, app()->getLocale()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $quote, $version, 'xlsx');
+        return self::file($sheet->render($quote, $version, app(TenantLanguages::class)->official(app()->getLocale())), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $quote, $version, 'xlsx');
     }
 
     /**

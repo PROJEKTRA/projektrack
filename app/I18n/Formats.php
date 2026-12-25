@@ -7,6 +7,7 @@
 
 namespace App\I18n;
 
+use App\Documents\Pdf;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -39,7 +40,8 @@ final class Formats
     public function for(?User $user): RegionalFormat
     {
         $tenant = $this->tenants->has() ? $this->tenants->current() : null;
-        $language = $this->strings->chain($user->locale ?? $tenant?->default_locale)[0];
+        // Without a person it is written for others: no language nobody has read (S-1773).
+        $language = $this->strings->chain($user === null ? app(TenantLanguages::class)->official() : $user->locale ?? $tenant?->default_locale)[0];
         // The user's choice, else the organization's (Admin > Settings, S-0912),
         // else the usual format of the language.
         $chosen = $user->format_locale ?? ($tenant !== null ? app(Settings::class)->get('core.format_locale') : null);
@@ -57,7 +59,9 @@ final class Formats
         $format = $this->for($user);
         $draft = $user->format_locale === null && $user->locale !== null && app(TenantLanguages::class)->locales()->isDraft($user->locale);
 
-        return $draft || str_contains($format->locale, '-ca-') ? $this->for(null) : $format;
+        $format = $draft || str_contains($format->locale, '-ca-') ? $this->for(null) : $format;
+
+        return new RegionalFormat(Pdf::documentDigits($format->locale), $format->timezone, $format->datePattern);
     }
 
     /** The usual regional format of a language. */

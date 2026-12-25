@@ -252,6 +252,8 @@ it('lists the contracts without a monthly invoice, only for who may make one (S-
         ->and($props['uncovered'][0]['id'])->toBe($without->id)
         ->and($props['uncovered'][0]['company_id'])->toBe($this->company->id)
         ->and($props['uncovered'][0]['start_date'])->toBe('2027-01-01')
+        // Printed on every invoice of the plan: in the language of the client, not of the person (S-1773, review).
+        ->and($props['uncovered'][0]['line'])->toBe(__('invoices:recurring.contract_line', ['number' => 'R-2'], $this->company->document_locale))
         ->and($props['plans'][0]['contract'])->toBe('R-1');
 
     $prefill = $this->actingAs($this->controller)->get("/invoices/recurring?contract={$without->id}")->inertiaProps('setUp');

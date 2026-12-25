@@ -132,7 +132,14 @@ describe('a language as a preview (S-1773)', function () {
     it('lets a person download documents with their format, but not with another calendar or as a draft', function () {
         $as = fn (?string $locale, ?string $format): string => app(Formats::class)->forDocuments(User::factory()->make(['locale' => $locale, 'format_locale' => $format]))->locale;
         languages()->setActive('fa', true, languageAdmin());
-        expect([$as('en', 'de-DE'), $as('en', 'fa-IR-u-ca-persian'), $as('fa', null), $as('de', null)])->toBe(['de-DE', 'bs-BA', 'bs-BA', 'bs-BA']);
+        expect([$as('en', 'de-DE'), $as('en', 'fa-IR-u-ca-persian'), $as('fa', null), $as('de', null)])->toBe(['de-DE', 'bs-BA', 'bs-BA', 'bs-BA'])
+            // Digits as in documents.
+            ->and($as('en', 'ar-SA'))->toBe('ar-SA-u-nu-latn')->and($as('en', 'fa-IR'))->toBe('fa-IR-u-nu-latn');
+
+        // Without a person, the usual format of a draft counts no more than its texts.
+        $this->tenant->update(['default_locale' => 'ar']);
+        app()->forgetScopedInstances();
+        expect(app(Formats::class)->for(null)->locale)->toBe('bs-BA');
     });
 
     it('stays inside its tenant', function () {

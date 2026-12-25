@@ -10,6 +10,7 @@ namespace Modules\Absences\Http;
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\TextTable;
@@ -55,10 +56,12 @@ class OvertimeController extends Controller
     {
         [$from, $to] = self::period($request, $calendar);
         $hours = fn (int $minutes): string => sprintf('%d.%02d', intdiv($minutes, 60), intdiv(($minutes % 60) * 100 + 30, 60));
-        $rows = array_map(fn (array $r): array => [$r['name'], $r['week'], (string) __('absences:pay.status.'.$r['status']), $hours($r['regular']), $hours($r['half']), $hours($r['double'])], $overtime->weeks($from, $to));
+        // Money goes to others: no language that nobody has read (S-1773).
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
+        $rows = array_map(fn (array $r): array => [$r['name'], $r['week'], (string) __('absences:pay.status.'.$r['status'], [], $locale), $hours($r['regular']), $hours($r['half']), $hours($r['double'])], $overtime->weeks($from, $to));
         $audit->record('absences.overtime_exported', null, ['from' => $from, 'to' => $to], $this->currentUser($request));
 
-        return TextTable::response("overtime-{$from}-{$to}", 'csv', array_map(fn (string $c): string => (string) __("absences:pay.{$c}"), ['person', 'week', 'status_label', 'regular', 'half', 'double']), $rows);
+        return TextTable::response("overtime-{$from}-{$to}", 'csv', array_map(fn (string $c): string => (string) __("absences:pay.{$c}", [], $locale), ['person', 'week', 'status_label', 'regular', 'half', 'double']), $rows);
     }
 
     #[ApiOperation(summary: 'Booked minutes by work week as the law pays them ("from", "to", default the month before): regular, at one and a half and at double the rate. Whole weeks the period touches, people with a pay status only.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['person' => ['type' => 'string'], 'name' => ['type' => 'string'], 'week' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string'], 'rule' => ['type' => ['string', 'null']], 'regular' => ['type' => 'integer'], 'half' => ['type' => 'integer'], 'double' => ['type' => 'integer']]]]]], tag: 'absences')]

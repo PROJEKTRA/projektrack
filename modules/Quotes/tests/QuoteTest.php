@@ -317,6 +317,25 @@ it('exports the costing with formulas that give the totals of the quote', functi
         ->and($minor('L8'))->toBe($version['margin_minor']);
 });
 
+it('writes the list of quotes and the costing in a language somebody has read (S-1773, review)', function () {
+    $quote = quoteDraft([quoteLine()]);
+    app(TenantLanguages::class)->setActive('fr', true, $this->admin);
+    $own = app(TenantLanguages::class)->official();
+    $this->admin->update(['locale' => 'fr']);
+    app()->forgetScopedInstances();
+    expect($this->get('/quotes/export?format=csv')->assertOk()->getContent())->toContain(__('quotes:field.valid_until', [], $own))->not->toContain(__('quotes:field.valid_until', [], 'fr'));
+
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/costing")->assertOk()->getContent());
+    try {
+        $head = IOFactory::load($file)->getActiveSheet()->rangeToArray('A1:M1')[0];
+    } finally {
+        @unlink($file);
+    }
+    app()->setLocale($own);
+    expect($head)->toContain(__('quotes:field.quantity'))->not->toContain(__('quotes:field.quantity', [], 'fr'));
+});
+
 it('writes PDF and Word in the language of the customer and never shows a cost', function () {
     $quote = quoteDraft([quoteLine(['unit_cost' => '61.37'])]);
     $this->get("/quotes/{$quote->id}/docx")->assertNotFound();
@@ -2444,6 +2463,15 @@ it('names a quote in the language of the customer, not of who writes it (S-1773,
     // A title made before in the language of the person still changes with the customer.
     $quote->update(['title' => 'Quote for Nordlicht Studio']);
     $other = app(Companies::class)->create(['company' => ['name' => 'Another', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+    $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    expect(Quote::query()->orderByDesc('number')->firstOrFail()->title)->toBe('Quote for Another');
+
+    // Also one made by somebody else in a third language.
+    config(['i18n.locales' => ['bs', 'en', 'de']]);
+    app()->forgetInstance(Locales::class);
+    app()->forgetScopedInstances();
+    expect(__('quotes:new_for', ['name' => 'X'], 'de'))->toBe('Angebot für X');
+    $quote->update(['title' => __('quotes:new_for', ['name' => 'Nordlicht Studio'], 'de')]);
     $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
     expect(Quote::query()->orderByDesc('number')->firstOrFail()->title)->toBe('Quote for Another');
 });

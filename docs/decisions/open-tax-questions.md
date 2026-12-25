@@ -81,3 +81,8 @@ Data of people (S-1765, S-1766, review of 25.12.2026). For the accountant and, w
 - Is the reason of a paid-out overtime part of the wage records and to be kept with the name? Today: yes, it stays, and only the name in it goes.
 - Lawyer: must the answer to a request for access hold the receipts themselves, the cost rate of the person and computed balances? Today: receipts by name only, the rate and the saved entries, no computed balances.
 - Lawyer: is the removal of the name enough as an erasure, while documents issued before and backups still hold it?
+
+Language of the books (S-1773, review of 25.12.2026). For the accountant:
+
+- The cash book and the export for the accountant are written in the language of the person who downloads them, if somebody has read that language: today bs, en or de. The same sealed month can so exist in three languages. Must a company in the Federation of Bosnia and Herzegovina always write them in an official language (law on accounting and audit, article 39, wording to be confirmed)?
+- Is Bosnian or English good enough for a German seller (AO, section 146 (3): a living language, translations on demand; HGB, section 239 (1))?

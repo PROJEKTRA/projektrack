@@ -16,6 +16,7 @@ use App\Domain\Tax\TaxEngine;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
@@ -100,14 +101,16 @@ class InvoiceController extends Controller
         $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
         // Which filters, never what was searched for: that can be a name.
         $audit->record('invoices.exported', null, ['format' => $format, 'count' => $invoices->count(), 'filters' => array_keys($filters)], $user);
-        $head = array_map(fn (string $column): string => __("invoices:field.{$column}"), ['number', 'kind', 'company', 'status', 'issue_date', 'due_date', 'net', 'gross', 'open', 'currency']);
+        // Money goes to others: no language that nobody has read (S-1773).
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
+        $head = array_map(fn (string $column): string => __("invoices:field.{$column}", [], $locale), ['number', 'kind', 'company', 'status', 'issue_date', 'due_date', 'net', 'gross', 'open', 'currency']);
 
-        return TextTable::response('invoices-'.$today->toDateString(), $format, $head, array_values($invoices->map(function (Invoice $i) use ($names, $today): array {
+        return TextTable::response('invoices-'.$today->toDateString(), $format, $head, array_values($invoices->map(function (Invoice $i) use ($names, $today, $locale): array {
             $row = self::row($i, $today);
             $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
 
             return [
-                $text($i->number), __("invoices:kind.{$i->kind}"), $names[$i->company_id] ?? '', __('invoices:status.'.$text($row['status'])), $text($row['issue_date']), $text($row['due_date']),
+                $text($i->number), __("invoices:kind.{$i->kind}", [], $locale), $names[$i->company_id] ?? '', __('invoices:status.'.$text($row['status']), [], $locale), $text($row['issue_date']), $text($row['due_date']),
                 $text($i->net_minor), $text($i->gross_minor), $text($row['open_minor']), $i->currency,
             ];
         })->all()));

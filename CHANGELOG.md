@@ -19,6 +19,7 @@ Release notes for users: `resources/release-notes/`.
 - In languages written from right to left, arrows pointed the wrong way in the menu, in weeks, months and years, in the timeline and on links; a check now finds an icon turned twice (S-1773).
 - For operators: Arabic, French, Spanish or Persian in `I18N_LOCALES` is still offered to people, but writes no documents any more. Customers and organizations that have it keep it stored, and get their documents in the language of the organization or the installation (S-1773).
 - Rules write dates in the format of the organization, not of the person who owns the rule: their texts can go to customers (S-1773).
+- A plan for monthly invoices made from a contract gets its first line in the language of the customer, not of the person (S-1773).
 - The title a new quote gets by itself is in the language of the customer, as the rest of the quote; the payment reference in the file for the bank is in the language of the organization (S-1773).
 - New invoice: long names of the buttons break into two lines instead of being cut off (S-1773).
 
