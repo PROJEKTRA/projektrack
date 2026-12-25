@@ -11,6 +11,7 @@ import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectField
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ModuleTabs from '@/components/ModuleTabs.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,25 @@ const props = defineProps<{
     /** There are restricted fields this person may not see (S-1797). */
     hidden: boolean;
     max: number;
+    /** What the fields belong to: projects, work packages or contracts (S-1811, S-1812). */
+    object: string;
+    objects: string[];
 }>();
+
+const NAMES: Record<string, string> = {
+    project: 'projects:title',
+    work_package: 'projects:section.wbs',
+    contract: 'projects:section.contracts',
+};
+const tabs = computed(() =>
+    props.objects.map((key) => ({
+        key,
+        text: t(NAMES[key]),
+        href: ProjectFieldController.edit({
+            query: key === 'project' ? {} : { object: key },
+        }),
+    })),
+);
 
 defineOptions({
     layout: () => ({
@@ -60,6 +79,7 @@ const lines = (text: string) =>
 
 function save(): void {
     form.transform((data) => ({
+        object: props.object,
         fields: data.fields.map((f) => ({
             ...f,
             id: f.id || null,
@@ -91,7 +111,18 @@ const add = () =>
     <form class="max-w-3xl space-y-6 px-4 py-6" @submit.prevent="save">
         <Heading
             :title="$t('projects:fields.title')"
-            :description="$t('projects:fields.description')"
+            :description="
+                $t(
+                    object === 'project'
+                        ? 'projects:fields.description'
+                        : `projects:fields.description_${object}`,
+                )
+            "
+        />
+        <ModuleTabs
+            :items="tabs"
+            :current="object"
+            :label="$t('projects:fields.for')"
         />
         <p class="text-sm text-muted-foreground">
             {{ $t('projects:fields.help', { max }) }}
@@ -151,7 +182,10 @@ const add = () =>
                         <input v-model="field.restricted" type="checkbox" />
                         {{ $t('projects:fields.restricted') }}
                     </label>
-                    <label class="flex items-center gap-2">
+                    <label
+                        v-if="object === 'project'"
+                        class="flex items-center gap-2"
+                    >
                         <input v-model="field.in_list" type="checkbox" />
                         {{ $t('projects:fields.in_list') }}
                     </label>

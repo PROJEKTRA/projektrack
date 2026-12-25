@@ -30,6 +30,7 @@ import {
     weekday,
 } from '@/lib/gantt';
 import { picture } from '@/lib/ganttPicture';
+import { noteKeys } from '@/lib/shortcuts';
 
 /**
  * Bars over time (PRD-GANTT-01, PRD-GANTT-06). Bars are moved with the mouse,
@@ -273,6 +274,13 @@ function drop(): void {
         held.value = null;
     }
 }
+
+const movable = () =>
+    bars.value.some((b) => b.row.item.editable && !b.row.item.summary);
+noteKeys([
+    { keys: ['←', '→'], text: 'core:keys.gantt_move', on: movable },
+    { keys: ['Shift', '←', '→'], text: 'core:keys.gantt_end', on: movable },
+]);
 
 function nudge(e: KeyboardEvent, bar: Bar): void {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

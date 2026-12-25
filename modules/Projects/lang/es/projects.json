@@ -280,7 +280,7 @@
     "errors.field_type": "El tipo de un campo no se puede cambiar. Añada un campo nuevo en su lugar.",
     "fields.title": "Campos propios",
     "fields.description": "Campos que su empresa añade a todos los proyectos, como un centro de costes o una región.",
-    "fields.help": "Hasta {max} campos. Un campo que quite desaparece de todos los proyectos junto con sus valores. El tipo de un campo no se puede cambiar después.",
+    "fields.help": "Hasta {max} campos. Un campo que quite desaparece en todas partes junto con sus valores. El tipo de un campo no se puede cambiar después.",
     "fields.add": "Añadir campo",
     "fields.remove": "Quitar el campo {name}",
     "fields.name": "Nombre",
@@ -428,7 +428,7 @@
     "portfolio.unassigned": "Sin asignar",
     "portfolio.not_planned": "Sin planificar",
     "fields.empty": "Todavía no hay campos propios",
-    "fields.empty_description": "Añada el primer campo para registrar algo en todos los proyectos, por ejemplo un centro de costes.",
+    "fields.empty_description": "Añada el primer campo para registrar algo propio, por ejemplo un centro de costes.",
     "field.roles": "Funciones laborales",
     "field.roles_help": "Quien tenga una de estas funciones en el proyecto puede registrar horas en el paquete, y las horas se valoran según esa función. Los miembros sin función en el proyecto no pueden registrar en él hasta que se les asigne una en Tarifas. Las personas asignadas por su nombre siempre pueden registrar. Sin funciones, todos los miembros pueden registrar. Lo mismo se aplica a los gastos del paquete.",
     "errors.unknown_role": "Esta función laboral no existe.",
@@ -491,5 +491,8 @@
     "kickoff.usual.communication": "Acordar cómo y cada cuánto se informa",
     "kickoff.usual.access": "Obtener acceso a sistemas y locales",
     "kickoff.usual.report": "Fijar el día del primer informe de servicio",
-    "team.needs": "Personas: {roles}"
+    "team.needs": "Personas: {roles}",
+    "fields.description_work_package": "Campos que su empresa añade a cada paquete de trabajo, por ejemplo un centro de costes. Están en la ventana del paquete de trabajo.",
+    "fields.description_contract": "Campos que su empresa añade a cada contrato, por ejemplo el número de pedido del cliente. Las facturas ya emitidas no cambian nunca.",
+    "fields.for": "Campos de"
 }

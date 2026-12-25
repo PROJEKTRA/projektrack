@@ -25,10 +25,16 @@ vi.mock('@inertiajs/vue3', () => ({
 
 function mountFields(fields: unknown[]) {
     return mount(Fields, {
-        props: { fields, types: ['text'], max: 10 } as never,
+        props: {
+            fields,
+            types: ['text'],
+            max: 10,
+            object: 'project',
+            objects: ['project', 'work_package', 'contract'],
+        } as never,
         global: {
             mocks: { $t: (key: string) => key },
-            stubs: { Heading: true },
+            stubs: { Heading: true, ModuleTabs: true },
         },
     });
 }

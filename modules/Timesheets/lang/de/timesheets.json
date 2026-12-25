@@ -202,5 +202,6 @@
     "rights.lock_period": "Monate abschließen",
     "rights.lock_period_help": "Die Zeiten aller in der Firma sehen, einen Monat sperren, damit sich darin nichts mehr ändert, und ihn wieder öffnen.",
     "rights.correct": "Freigegebene Zeiten korrigieren",
-    "rights.correct_help": "Freigegebene Zeiten anderer korrigieren. Die Zeitbuchung bleibt bestehen, die Differenz wird als Korrektur gebucht. Braucht auch „Monate abschließen“."
+    "rights.correct_help": "Freigegebene Zeiten anderer korrigieren. Die Zeitbuchung bleibt bestehen, die Differenz wird als Korrektur gebucht. Braucht auch „Monate abschließen“.",
+    "keys.week": "Von Feld zu Feld in der Woche; Eingabe geht nach unten"
 }

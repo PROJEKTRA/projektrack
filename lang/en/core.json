@@ -1691,5 +1691,17 @@
     "passkeys.mail.removed": "The passkey \"{name}\" no longer opens your account at {address}.",
     "passkeys.mail.not_you": "If this was not you, change your password, remove unknown passkeys in your security settings and contact your administrator right away.",
     "passkeys.stay": "{count, plural, one {# passkey still opens} other {# passkeys still open}} your account. Remove those of a lost device.",
-    "users.remove_passkeys": "Remove passkeys"
+    "users.remove_passkeys": "Remove passkeys",
+    "dashboard.events": "In my projects",
+    "keys.title": "Keyboard shortcuts",
+    "keys.on": "Use these keys",
+    "keys.help": "This list",
+    "keys.description": "The single keys work as long as you are not writing in a field.",
+    "keys.page": "On this page",
+    "keys.everywhere": "Everywhere",
+    "keys.search": "Search and go to a page",
+    "keys.menu": "Show or hide the menu",
+    "keys.close": "Close a window",
+    "keys.gantt_move": "Move the chosen bar by a day",
+    "keys.gantt_end": "Move only its end"
 }

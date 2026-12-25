@@ -43,4 +43,18 @@ class HistoryApiController extends Controller
 
         return response()->json(['data' => $page->items(), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
     }
+
+    #[ApiOperation(
+        summary: 'The last ten changes in the projects the token user is a member of, newest first, as on the dashboard (S-1810). Each entry is the one of the history of its project, by the same rules.',
+        scope: 'projects:read',
+        response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['project', 'entry'], 'properties' => [
+            'project' => ['type' => 'object', 'required' => ['id', 'number', 'name'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT, 'name' => self::TEXT]],
+            'entry' => self::ENTRY,
+        ]]]]],
+        tag: 'projects',
+    )]
+    public function latest(Request $request, History $history): JsonResponse
+    {
+        return response()->json(['data' => $history->latest($this->currentUser($request))]);
+    }
 }

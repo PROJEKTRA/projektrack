@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { t } from '@/i18n/strings';
 import type { PlanItem, Zoom } from '@/lib/gantt';
+import { useShortcuts } from '@/lib/shortcuts';
 import BulkDialog from '../components/BulkDialog.vue';
 import FilterBar from '../components/FilterBar.vue';
 import PqlInput from '../components/PqlInput.vue';
@@ -37,7 +38,6 @@ import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import { useListColumns } from '../display';
-import { useShortcuts } from '../shortcuts';
 import type { Kept, Named, Options, Project, Row, Opened } from '../types';
 
 const props = defineProps<{
@@ -150,7 +150,6 @@ const language = ref((props.filters.pql ?? '') !== '');
 const pql = ref(props.filters.pql ?? '');
 const selected = ref<string[]>([]);
 const changing = ref(false);
-const help = ref(false);
 const { hidden: own, show: showOwn } = useListColumns();
 const COLUMNS = ['project', 'status', 'priority', 'assignee', 'due_date'];
 // A list of one project has no column for it.
@@ -447,14 +446,29 @@ function choose(): void {
     }
 }
 
+/** Rows to walk through: not in the calendar or the timeline, and not in an empty list. */
+const inList = () => props.view === '' && props.issues.length > 0;
+
 useShortcuts({
-    '/': () =>
-        document.querySelector<HTMLElement>('form[role=search] input')?.focus(),
-    c: () => (creating.value = canCreate.value),
-    j: () => walk(1),
-    k: () => walk(-1),
-    x: choose,
-    '?': () => (help.value = true),
+    '/': {
+        text: 'work:keys.slash',
+        run: () =>
+            document
+                .querySelector<HTMLElement>('form[role=search] input')
+                ?.focus(),
+    },
+    c: {
+        text: 'work:keys.c',
+        on: () => canCreate.value,
+        run: () => (creating.value = true),
+    },
+    j: { text: 'work:keys.j', on: inList, run: () => walk(1) },
+    k: { text: 'work:keys.k', on: inList, run: () => walk(-1) },
+    x: {
+        text: 'work:keys.x',
+        on: () => props.bulk && inList(),
+        run: choose,
+    },
 });
 
 /** The address of this list with its filters, without the task open beside it. */
@@ -484,10 +498,7 @@ const named = (list: Named[]) =>
                 :description="$t('work:description')"
             />
             <div class="flex flex-wrap gap-2 print:hidden">
-                <ShortcutHelp
-                    v-model:open="help"
-                    :keys="['/', 'c', 'j', 'k', 'x', '?']"
-                />
+                <ShortcutHelp />
                 <Button
                     v-if="rights.includes('work.custom_fields.manage')"
                     as-child

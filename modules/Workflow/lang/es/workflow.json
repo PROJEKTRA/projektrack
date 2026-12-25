@@ -124,5 +124,6 @@
     "rights.view": "Ver flujos de trabajo",
     "rights.view_help": "Ver por qué estados pasan las tareas y en qué orden. No incluye modificarlos.",
     "rights.design": "Crear y modificar flujos de trabajo",
-    "rights.design_help": "Definir qué estados hay y quién puede hacer avanzar una tarea. Un cambio afecta a todos los proyectos que usan el flujo de trabajo. También requiere «Ver flujos de trabajo»."
+    "rights.design_help": "Definir qué estados hay y quién puede hacer avanzar una tarea. Un cambio afecta a todos los proyectos que usan el flujo de trabajo. También requiere «Ver flujos de trabajo».",
+    "keys.move": "Mover la casilla elegida en el dibujo"
 }

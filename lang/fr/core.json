@@ -1691,5 +1691,17 @@
     "passkeys.mail.removed": "La clé d’accès « {name} » n’ouvre plus votre compte à l’adresse {address}.",
     "passkeys.mail.not_you": "Si vous n’êtes pas à l’origine de cette action, changez votre mot de passe, supprimez les clés d’accès inconnues dans vos paramètres de sécurité et contactez immédiatement votre administrateur.",
     "passkeys.stay": "{count, plural, one {# clé d’accès ouvre} many {# clés d’accès ouvrent} other {# clés d’accès ouvrent}} toujours votre compte. Supprimez celles d’un appareil perdu.",
-    "users.remove_passkeys": "Supprimer les clés d’accès"
+    "users.remove_passkeys": "Supprimer les clés d’accès",
+    "dashboard.events": "Dans mes projets",
+    "keys.title": "Raccourcis clavier",
+    "keys.on": "Utiliser ces touches",
+    "keys.help": "Cette liste",
+    "keys.description": "Les touches seules fonctionnent tant que vous n’écrivez pas dans un champ.",
+    "keys.page": "Sur cette page",
+    "keys.everywhere": "Partout",
+    "keys.search": "Rechercher et aller à une page",
+    "keys.menu": "Afficher ou masquer le menu",
+    "keys.close": "Fermer une fenêtre",
+    "keys.gantt_move": "Déplacer la barre choisie d’un jour",
+    "keys.gantt_end": "Déplacer seulement sa fin"
 }

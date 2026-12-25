@@ -16,6 +16,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
 import { startWelcome } from '@/lib/welcome';
@@ -85,6 +86,12 @@ function start(tour: Tour): void {
     startTour(tour);
 }
 
+/** The keys of this page (S-1814). */
+function showKeys(): void {
+    open.value = false;
+    keysOpen.value = true;
+}
+
 /** The short tour again (S-1714). */
 function restart(): void {
     open.value = false;
@@ -123,6 +130,13 @@ function restart(): void {
                         data-test="tour-welcome"
                         @click="restart"
                         >{{ $t('core:tour.welcome.restart') }}</Button
+                    >
+                    <Button
+                        variant="outline"
+                        class="h-10"
+                        data-test="help-keys"
+                        @click="showKeys"
+                        >{{ $t('core:keys.title') }}</Button
                     >
                     <Button
                         v-for="tour in tours"

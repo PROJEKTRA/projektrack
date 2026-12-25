@@ -40,6 +40,8 @@ class PerformanceSeeder extends Seeder
 
     private const int TASKS = 50_000;
 
+    private const int CHANGES = 60_000;
+
     /** Tasks of the first project, the largest one. */
     private const int TASKS_OF_ONE = 10_000;
 
@@ -151,6 +153,7 @@ class PerformanceSeeder extends Seeder
         $this->insert('invoice_times', $rows);
 
         app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), fn () => $this->tasks($tenant, $projects, Lists::strings($people), $today, $owned));
+        $this->changes($tenant, is_string($me) ? $me : '', $role, $packages, $owned);
     }
 
     /**
@@ -207,6 +210,33 @@ class PerformanceSeeder extends Seeder
             $rows[] = [...$owned(), 'project_id' => $project, 'key' => 'X'.(count($rows) + 1), 'next_no' => $last + 1];
         }
         $this->insert('work_projects', $rows);
+    }
+
+    /**
+     * Years of changes to projects and to other things, and a person who is a member of 200 projects (S-1810).
+     * Only for speed: the entries are no chain, so the check of the log is not for this company.
+     *
+     * @param  array<string, list<string>>  $packages  by project
+     * @param  callable(): array<string, mixed>  $owned
+     */
+    private function changes(string $tenant, string $me, string $role, array $packages, callable $owned): void
+    {
+        $member = Lists::strings(DB::table('project_members')->where('user_id', $me)->pluck('project_id')->all());
+        $more = array_slice(array_values(array_diff(array_keys($packages), $member)), 0, 200 - count($member));
+        $this->insert('project_members', array_map(fn (string $project): array => [...$owned(), 'project_id' => $project, 'user_id' => $me, 'project_role_id' => $role], $more));
+        $all = array_merge(...array_values($packages));
+        $last = DB::table('audit_log')->where('tenant_id', $tenant)->max('seq');
+        $from = is_numeric($last) ? (int) $last : 0;
+        $rows = [];
+        for ($i = 1; $i <= self::CHANGES; $i++) {
+            // Two of three are about something else, as in a real log.
+            $rows[] = ['tenant_id' => $tenant, 'seq' => $from + $i, 'occurred_at' => now()->subMinutes(self::CHANGES - $i)->toDateTimeString(), 'actor_type' => 'user', 'actor_id' => $me, 'action' => $i % 3 === 0 ? 'projects.work_package.updated' : 'auth.login', 'subject_type' => $i % 3 === 0 ? 'work_packages' : 'users', 'subject_id' => $i % 3 === 0 ? $all[$i % count($all)] : $me, 'context' => '{"fields":["name"]}', 'key_id' => 'performance', 'prev_hash' => str_repeat('0', 64), 'hash' => str_repeat('0', 64)];
+            if (count($rows) === 1_000) {
+                $this->insert('audit_log', $rows);
+                $rows = [];
+            }
+        }
+        DB::table('audit_chain_heads')->where('tenant_id', $tenant)->update(['last_seq' => $from + self::CHANGES, 'last_hash' => str_repeat('0', 64)]);
     }
 
     /** @param list<array<string, mixed>> $rows */

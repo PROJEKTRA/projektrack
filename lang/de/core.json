@@ -1691,5 +1691,17 @@
     "passkeys.mail.removed": "Der Passkey „{name}“ öffnet Ihr Konto unter {address} nicht mehr.",
     "passkeys.mail.not_you": "Wenn Sie das nicht waren, ändern Sie Ihr Passwort, entfernen Sie unbekannte Passkeys in den Sicherheitseinstellungen und wenden Sie sich umgehend an Ihren Administrator.",
     "passkeys.stay": "{count, plural, one {# Passkey öffnet} other {# Passkeys öffnen}} Ihr Konto weiterhin. Entfernen Sie die eines verlorenen Geräts.",
-    "users.remove_passkeys": "Passkeys entfernen"
+    "users.remove_passkeys": "Passkeys entfernen",
+    "dashboard.events": "In meinen Projekten",
+    "keys.title": "Tastenkürzel",
+    "keys.on": "Diese Tasten verwenden",
+    "keys.help": "Diese Liste",
+    "keys.description": "Die einzelnen Tasten wirken, solange Sie nicht in ein Feld schreiben.",
+    "keys.page": "Auf dieser Seite",
+    "keys.everywhere": "Überall",
+    "keys.search": "Suchen und zu einer Seite gehen",
+    "keys.menu": "Menü ein- oder ausblenden",
+    "keys.close": "Ein Fenster schließen",
+    "keys.gantt_move": "Den gewählten Balken um einen Tag verschieben",
+    "keys.gantt_end": "Nur sein Ende verschieben"
 }

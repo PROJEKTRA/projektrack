@@ -20,13 +20,13 @@ import { formatDateTime, formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { choiceName } from '../people';
 import { formatHours, parseHours } from '@/lib/hours';
+import { useShortcuts } from '@/lib/shortcuts';
 import InlineCell from '../components/InlineCell.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import TaskTimer from '../components/TaskTimer.vue';
 import TextArea from '../components/TextArea.vue';
-import { useShortcuts } from '../shortcuts';
 import type { Details, Named, Options } from '../types';
 
 const props = defineProps<{
@@ -56,13 +56,19 @@ const me = computed(() => usePage().props.auth.user);
 const editing = ref(false);
 const adding = ref(false);
 const stay = { preserveScroll: true };
-const help = ref(false);
 
 useShortcuts({
-    e: () => (editing.value = props.issue.may.edit),
-    m: () =>
-        document.querySelector<HTMLElement>('textarea[name=body]')?.focus(),
-    '?': () => (help.value = true),
+    e: {
+        text: 'work:keys.e',
+        on: () => props.issue.may.edit,
+        run: () => (editing.value = true),
+    },
+    m: {
+        text: 'work:keys.m',
+        on: () => props.issue.may.comment,
+        run: () =>
+            document.querySelector<HTMLElement>('textarea[name=body]')?.focus(),
+    },
 });
 
 function rename(title: string): void {
@@ -320,7 +326,7 @@ function value(field: string, text: string | null): string {
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <ShortcutHelp v-model:open="help" :keys="['e', 'm', '?']" />
+                <ShortcutHelp />
                 <Button
                     v-for="r in rules"
                     :key="r.id"

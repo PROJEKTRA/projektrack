@@ -202,5 +202,6 @@
     "rights.lock_period": "Close months",
     "rights.lock_period_help": "See the time of everybody in the company, lock a month so that nothing in it changes, and reopen it.",
     "rights.correct": "Correct approved time",
-    "rights.correct_help": "Correct approved time of others. The entry stays, and the difference is booked as a correction. Also needs \"Close months\"."
+    "rights.correct_help": "Correct approved time of others. The entry stays, and the difference is booked as a correction. Also needs \"Close months\".",
+    "keys.week": "From field to field in the week; Enter goes down"
 }

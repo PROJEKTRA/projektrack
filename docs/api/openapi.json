@@ -34184,6 +34184,185 @@
                 }
             }
         },
+        "/api/v1/projects/latest-changes": {
+            "get": {
+                "operationId": "api.v1.projects.latest_changes",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The last ten changes in the projects the token user is a member of, newest first, as on the dashboard (S-1810). Each entry is the one of the history of its project, by the same rules.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "project",
+                                                    "entry"
+                                                ],
+                                                "properties": {
+                                                    "project": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "number",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "number": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "entry": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "seq",
+                                                            "occurred_at",
+                                                            "actor",
+                                                            "action",
+                                                            "object",
+                                                            "fields"
+                                                        ],
+                                                        "properties": {
+                                                            "seq": {
+                                                                "type": "integer"
+                                                            },
+                                                            "occurred_at": {
+                                                                "type": "string",
+                                                                "format": "date-time"
+                                                            },
+                                                            "actor": {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "type",
+                                                                    "id",
+                                                                    "name"
+                                                                ],
+                                                                "properties": {
+                                                                    "type": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "id": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "name": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "action": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "created",
+                                                                    "updated",
+                                                                    "pasted",
+                                                                    "paste_undone",
+                                                                    "fields_changed"
+                                                                ]
+                                                            },
+                                                            "object": {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "type",
+                                                                    "id",
+                                                                    "label"
+                                                                ],
+                                                                "properties": {
+                                                                    "type": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "project",
+                                                                            "contract",
+                                                                            "work_package"
+                                                                        ]
+                                                                    },
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "label": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "fields": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/portfolio": {
             "get": {
                 "operationId": "api.v1.projects.portfolio",

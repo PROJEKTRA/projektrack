@@ -13,9 +13,11 @@ import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { formatMinor } from '@/lib/money';
+import OwnFields from './OwnFields.vue';
+import { fieldValues } from '../customFields';
 import { memberChoices } from '../people';
 import { readPlan } from '../plan';
-import type { PackageData, ProjectDetails } from '../types';
+import type { CustomField, PackageData, ProjectDetails } from '../types';
 
 const props = defineProps<{
     project: ProjectDetails;
@@ -25,6 +27,8 @@ const props = defineProps<{
     jobRoles: { id: string; name: string }[];
     /** Whether the user may see and set the planned cost (S-0942). */
     cost: boolean;
+    /** Own fields of the company on work packages (S-1811). */
+    fields?: CustomField[];
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -49,6 +53,7 @@ function values() {
         owner_id: p?.owner_id ?? '',
         assignee_ids: [...(p?.assignee_ids ?? [])],
         role_ids: [...(p?.role_ids ?? [])],
+        fields: fieldValues(props.fields, p?.fields),
     };
 }
 
@@ -244,6 +249,11 @@ function submit(): void {
             :label="$t('projects:field.owner')"
             :errors="errors"
             :options="[{ value: '', text: t('projects:no_owner') }, ...people]"
+        />
+        <OwnFields
+            v-model="form.fields"
+            :fields="fields ?? []"
+            :errors="errors"
         />
         <fieldset
             v-if="jobRoles.length > 0"

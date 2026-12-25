@@ -69,6 +69,9 @@ class ProjectApiController extends Controller
         'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
     ];
 
+    /** Own fields of the company by field id; a restricted one needs projects.budget.view on the project (S-1811, S-1812). */
+    private const array OWN = ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]];
+
     /** Totals of a contract (S-0944, S-0945); the hour budget needs projects.budget.view, what was invoiced needs invoices.view and the scope invoices:read as well. */
     private const array CONTRACT = [
         'type' => 'object',
@@ -76,6 +79,7 @@ class ProjectApiController extends Controller
         'properties' => [
             'id' => ['type' => 'string'],
             'number' => ['type' => 'string'],
+            ...self::OWN,
             'totals' => [
                 'type' => 'object',
                 'required' => ['approved_minutes', 'billable_minutes'],
@@ -99,7 +103,7 @@ class ProjectApiController extends Controller
 
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
         ...self::SCHEMA['properties'],
-        'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN]]],
+        'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
     ]];
 

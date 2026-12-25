@@ -46,10 +46,11 @@ import {
 import { useBoardDisplay } from '../display';
 import { dropCard } from '../drop';
 import { useTouchDrag } from '@/lib/touch';
+import { useShortcuts } from '@/lib/shortcuts';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import QuickAdd from '../components/QuickAdd.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
-import { useShortcuts, walkTasks } from '../shortcuts';
+import { walkTasks } from '../shortcuts';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import type { Column, Named, Options, Project, Row, Sprint } from '../types';
@@ -149,15 +150,21 @@ watch(creating, (now) => {
     }
 });
 
-const help = ref(false);
-
 useShortcuts({
-    '/': () =>
-        document.querySelector<HTMLElement>('[name="board-search"]')?.focus(),
-    c: () => (creating.value = props.board.may.create),
-    j: () => walkTasks(1),
-    k: () => walkTasks(-1),
-    '?': () => (help.value = true),
+    '/': {
+        text: 'work:keys.slash',
+        run: () =>
+            document
+                .querySelector<HTMLElement>('[name="board-search"]')
+                ?.focus(),
+    },
+    c: {
+        text: 'work:keys.c',
+        on: () => props.board.may.create,
+        run: () => (creating.value = true),
+    },
+    j: { text: 'work:keys.j', run: () => walkTasks(1) },
+    k: { text: 'work:keys.k', run: () => walkTasks(-1) },
 });
 
 /** A row is folded per way of making rows: "high" as a priority is not "high" as a label. */
@@ -354,10 +361,7 @@ function save(): void {
                 "
             />
             <div class="flex flex-wrap gap-2 print:hidden">
-                <ShortcutHelp
-                    v-model:open="help"
-                    :keys="['/', 'c', 'j', 'k', '?']"
-                />
+                <ShortcutHelp />
                 <Button
                     v-if="board.may.manage"
                     variant="outline"

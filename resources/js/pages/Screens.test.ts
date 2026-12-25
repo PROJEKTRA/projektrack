@@ -278,6 +278,7 @@ describe('dashboard', () => {
         charts: [],
         tasks: null,
         news: [],
+        events: [],
         steps: [
             {
                 label: 'core:dashboard.step.team',

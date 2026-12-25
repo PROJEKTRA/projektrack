@@ -34,9 +34,9 @@ class TemplateApiController extends Controller
     }
 
     #[ApiOperation(summary: 'One template as portable JSON, as the import takes it.', scope: 'projects:read', permission: 'projects.create', response: self::PAYLOAD, tag: 'projects')]
-    public function show(string $template, Templates $templates): JsonResponse
+    public function show(Request $request, string $template, Templates $templates): JsonResponse
     {
-        return response()->json($templates->payload($template));
+        return response()->json($templates->file($template, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Import a template, up to 1 MB.', scope: 'projects:write', permission: 'projects.create', response: self::ID, request: self::PAYLOAD, status: 201, tag: 'projects')]

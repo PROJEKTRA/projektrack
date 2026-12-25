@@ -17,13 +17,17 @@ use Illuminate\Validation\ValidationException;
  * Own fields of the company on its projects (BL-052): which there are, and what
  * stands in them. A restricted field, its name and its values are for those who
  * hold projects.budget.view (on the project, or everywhere for the list and its
- * filter); for everybody else it does not exist.
+ * filter); for everybody else it does not exist. Work packages and contracts have fields of their own by
+ * the same rules (S-1811, S-1812): of() gives them, and their restricted ones follow the project they are in.
  *
  * @phpstan-type Data array{id: string|null, name: string, type: string, options: list<string>, required: bool, restricted: bool, in_list: bool}
  * @phpstan-type Meta array{id: string, name: string, type: string, options: list<string>, required: bool, restricted: bool, in_list: bool}
  */
 final class ProjectFields
 {
+    /** What has own fields, and the column of its values. */
+    public const array OBJECTS = ['project' => 'project_id', 'work_package' => 'work_package_id', 'contract' => 'contract_id'];
+
     public const int MAX = 20;
 
     public const int MAX_OPTIONS = 30;
@@ -38,12 +42,32 @@ final class ProjectFields
     /** @var list<ProjectField>|null read once per request */
     private ?array $fields = null;
 
+    /** @var key-of<self::OBJECTS> */
+    private string $object = 'project';
+
+    /** @var array<string, self> */
+    private array $others = [];
+
     public function __construct(private readonly AuditLog $audit) {}
+
+    /** @param  key-of<self::OBJECTS>  $object */
+    public function of(string $object): self
+    {
+        if ($object === $this->object) {
+            return $this;
+        }
+        if (! isset($this->others[$object])) {
+            $this->others[$object] = new self($this->audit);
+            $this->others[$object]->object = $object;
+        }
+
+        return $this->others[$object];
+    }
 
     /** @return list<ProjectField> in their order */
     public function all(): array
     {
-        return $this->fields ??= array_values(ProjectField::query()->orderBy('sort_order')->orderBy('id')->get()->all());
+        return $this->fields ??= array_values(ProjectField::query()->where('object', $this->object)->orderBy('sort_order')->orderBy('id')->get()->all());
     }
 
     /**
@@ -70,21 +94,20 @@ final class ProjectFields
     }
 
     /**
-     * What stands in the given fields of projects.
+     * What stands in the given fields of projects, work packages or contracts.
      *
-     * @param  list<string>  $projectIds
+     * @param  list<string>  $ids
      * @param  list<ProjectField>  $fields
-     * @return array<string, array<string, string>> by project and field
+     * @return array<string, array<string, string>> by project, work package or contract, and field
      */
-    public function values(array $projectIds, array $fields): array
+    public function values(array $ids, array $fields): array
     {
         $values = [];
-        if ($projectIds === [] || $fields === []) {
+        if ($ids === [] || $fields === []) {
             return $values;
         }
-        $ids = array_map(fn (ProjectField $f): string => $f->id, $fields);
-        foreach (ProjectFieldValue::query()->whereIn('project_id', $projectIds)->whereIn('project_field_id', $ids)->get() as $value) {
-            $values[$value->project_id][$value->project_field_id] = $value->value;
+        foreach (ProjectFieldValue::query()->whereIn(self::OBJECTS[$this->object], $ids)->whereIn('project_field_id', array_map(fn (ProjectField $f): string => $f->id, $fields))->get() as $value) {
+            $values[$value->project_id ?? $value->work_package_id ?? $value->contract_id ?? ''][$value->project_field_id] = $value->value;
         }
 
         return $values;
@@ -94,9 +117,10 @@ final class ProjectFields
      * The values of a form, checked: only what changes, "" or null clears a value.
      * A new project asks every field the user may see; a change only those that are sent.
      *
+     * @param  string|null  $part  the work package or contract that is changed; null for a new one, and for projects
      * @return array<string, string|null> by field
      */
-    public function read(mixed $given, User $user, ?Project $project): array
+    public function read(mixed $given, User $user, ?Project $project, ?string $part = null): array
     {
         $given = $given ?? [];
         if (! is_array($given)) {
@@ -110,9 +134,10 @@ final class ProjectFields
                 throw ValidationException::withMessages(['fields' => __('projects:errors.field_unknown')]);
             }
         }
-        $stored = $project === null ? [] : ($this->values([$project->id], array_values($may))[$project->id] ?? []);
+        $changed = $this->object === 'project' ? $project?->id : $part;
+        $stored = $changed === null ? [] : ($this->values([$changed], array_values($may))[$changed] ?? []);
         $errors = $changes = [];
-        foreach ($project === null ? $may : array_intersect_key($may, $given) as $field) {
+        foreach ($changed === null ? $may : array_intersect_key($may, $given) as $field) {
             // What is stored stays, even when the field no longer takes it (a choice that was taken back).
             if (is_string($given[$field->id] ?? null) && trim($given[$field->id]) !== '' && trim($given[$field->id]) === ($stored[$field->id] ?? null)) {
                 continue;
@@ -149,15 +174,47 @@ final class ProjectFields
     }
 
     /**
+     * Values from a template that the person may see and that still fit their field; the rest is left out.
+     *
+     * @return array<string, string> by field
+     */
+    public function fitting(mixed $given, User $user, ?Project $project): array
+    {
+        if (! is_array($given)) {
+            return [];
+        }
+        $fit = [];
+        foreach ($this->visible($user, $project) as $field) {
+            $now = $this->normal($field, $given[$field->id] ?? null);
+            if ($now !== null && $now !== '') {
+                $fit[$field->id] = $now;
+            }
+        }
+
+        return $fit;
+    }
+
+    /**
      * Write values that read() has checked, and record which fields changed (their names, never the values).
      *
      * @param  array<string, string|null>  $values
      */
-    public function put(Project $project, array $values, User $actor): void
+    public function put(Project|WorkPackage|Contract $row, array $values, User $actor): void
     {
-        if ($values === []) {
-            return;
+        [$names, $ids] = $this->write($row, $values);
+        if ($ids !== []) {
+            $this->audit->record("projects.{$this->object}.fields_changed", $row, ['fields' => $names, 'field_ids' => $ids], $actor);
         }
+    }
+
+    /**
+     * Write the values only: for what is made as a whole and recorded as one.
+     *
+     * @param  array<string, string|null>  $values
+     * @return array{list<string>, list<string>} names and ids of the fields
+     */
+    public function write(Project|WorkPackage|Contract $row, array $values): array
+    {
         $names = $ids = [];
         foreach ($values as $id => $value) {
             $field = array_find($this->all(), fn (ProjectField $f): bool => $f->id === $id);
@@ -167,12 +224,13 @@ final class ProjectFields
             $names[] = $field->name;
             $ids[] = $field->id;
             if ($value === null) {
-                ProjectFieldValue::query()->where('project_id', $project->id)->where('project_field_id', $id)->delete();
+                ProjectFieldValue::query()->where(self::OBJECTS[$this->object], $row->id)->where('project_field_id', $id)->delete();
             } else {
-                ProjectFieldValue::query()->updateOrCreate(['project_id' => $project->id, 'project_field_id' => $id], ['value' => $value]);
+                ProjectFieldValue::query()->updateOrCreate([self::OBJECTS[$this->object] => $row->id, 'project_field_id' => $id], ['value' => $value]);
             }
         }
-        $this->audit->record('projects.project.fields_changed', $project, ['fields' => $names, 'field_ids' => $ids], $actor);
+
+        return [$names, $ids];
     }
 
     /**
@@ -209,7 +267,7 @@ final class ProjectFields
     public function save(array $data, User $actor): void
     {
         DB::transaction(function () use ($data, $actor): void {
-            $had = ProjectField::query()->lockForUpdate()->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
+            $had = ProjectField::query()->where('object', $this->object)->lockForUpdate()->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
             $this->fields = array_values($had->all());
             $hidden = array_diff_key(self::byId($this->fields), self::byId($this->visible($actor, null)));
             if (count($data) + count($hidden) > self::MAX) {
@@ -226,7 +284,7 @@ final class ProjectFields
                     throw ValidationException::withMessages(["fields.{$position}.type" => __('projects:errors.field_type')]);
                 }
                 $field->fill([
-                    'name' => $d['name'], 'type' => $d['type'], 'options' => $d['type'] === 'select' ? $d['options'] : null,
+                    'object' => $this->object, 'name' => $d['name'], 'type' => $d['type'], 'options' => $d['type'] === 'select' ? $d['options'] : null,
                     'required' => $d['required'], 'restricted' => $d['restricted'], 'in_list' => $d['in_list'], 'sort_order' => $places[$position],
                 ]);
                 if (! $field->exists) {
@@ -245,7 +303,7 @@ final class ProjectFields
                 ProjectField::query()->whereIn('id', $had->keys())->delete();
             }
             if ($added !== [] || $changed !== [] || $had->isNotEmpty()) {
-                $this->audit->record('projects.fields.changed', null, ['added' => $added, 'changed' => $changed, 'unrestricted' => $unrestricted, 'removed' => $had->pluck('name')->values()->all()], $actor);
+                $this->audit->record('projects.fields.changed', null, ['object' => $this->object, 'added' => $added, 'changed' => $changed, 'unrestricted' => $unrestricted, 'removed' => $had->pluck('name')->values()->all()], $actor);
             }
         }, 3);
         $this->fields = null;

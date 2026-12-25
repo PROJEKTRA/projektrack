@@ -18,36 +18,41 @@ use Illuminate\Validation\Rule;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\ContractBudgetAlert;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 
 class ContractController extends Controller
 {
-    public function store(Request $request, string $project, AuditLog $audit, TenantContext $tenant): RedirectResponse
+    public function store(Request $request, string $project, AuditLog $audit, TenantContext $tenant, ProjectFields $fields): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $values = $this->values($request, $tenant, null);
-        DB::transaction(function () use ($model, $values, $audit, $request): void {
+        $own = $fields->of('contract')->read($request->input('fields'), $this->currentUser($request), $model);
+        DB::transaction(function () use ($model, $values, $audit, $request, $fields, $own): void {
             $contract = Contract::query()->create([...$values, 'project_id' => $model->id]);
             $audit->record('projects.contract.created', $contract, ['number' => $contract->number], $this->currentUser($request));
+            $fields->of('contract')->put($contract, $own, $this->currentUser($request));
         });
 
         return to_route('projects.show', $project);
     }
 
-    public function update(Request $request, string $project, string $contract, AuditLog $audit, TenantContext $tenant): RedirectResponse
+    public function update(Request $request, string $project, string $contract, AuditLog $audit, TenantContext $tenant, ProjectFields $fields): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $row = Contract::query()->where('project_id', $model->id)->findOrFail($contract);
         // An hour budget one may not see is not overwritten either (BL-124).
         abort_if($request->has('budget_minutes') && ! $this->currentUser($request)->can('projects.budget.view', $model), 403);
         $row->fill($this->values($request, $tenant, $row));
-        $fields = array_keys($row->getDirty());
-        DB::transaction(function () use ($row, $fields, $audit, $request): void {
+        $changed = array_keys($row->getDirty());
+        $own = $fields->of('contract')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);
+        DB::transaction(function () use ($row, $changed, $audit, $request, $fields, $own): void {
             $row->save();
-            if (in_array('budget_minutes', $fields, true)) {
+            if (in_array('budget_minutes', $changed, true)) {
                 // A new budget warns again at its thresholds.
                 ContractBudgetAlert::query()->where('contract_id', $row->id)->delete();
             }
-            $audit->record('projects.contract.updated', $row, ['fields' => $fields], $this->currentUser($request));
+            $audit->record('projects.contract.updated', $row, ['fields' => $changed], $this->currentUser($request));
+            $fields->of('contract')->put($row, $own, $this->currentUser($request));
         });
 
         return to_route('projects.show', $project);

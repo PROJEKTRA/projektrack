@@ -202,5 +202,6 @@
     "rights.lock_period": "Zaključenje mjeseca",
     "rights.lock_period_help": "Prikazuje vrijeme svih u firmi, zaključava mjesec da se u njemu ništa ne mijenja i ponovo ga otključava.",
     "rights.correct": "Ispravka odobrenog vremena",
-    "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“."
+    "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“.",
+    "keys.week": "Od polja do polja u sedmici; Enter ide na red ispod"
 }

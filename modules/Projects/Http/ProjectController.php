@@ -115,6 +115,10 @@ class ProjectController extends Controller
             'statuses' => Project::STATUSES,
             'currency' => $tenant->current()->base_currency,
             'fields' => ProjectFields::meta(app(ProjectFields::class)->visible($user, $project)),
+            ...($project === null ? [] : [
+                'packageFields' => ProjectFields::meta(app(ProjectFields::class)->of('work_package')->visible($user, $project)),
+                'contractFields' => ProjectFields::meta(app(ProjectFields::class)->of('contract')->visible($user, $project)),
+            ]),
             'can' => [
                 'edit' => $edit,
                 'copy' => $project !== null && $edit && $user->can('projects.create'),

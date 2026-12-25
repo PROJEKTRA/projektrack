@@ -280,7 +280,7 @@
     "errors.field_type": "Die Art eines Feldes kann nicht geändert werden. Legen Sie ein neues Feld an.",
     "fields.title": "Eigene Felder",
     "fields.description": "Felder, die Ihr Unternehmen jedem Projekt hinzufügt, zum Beispiel eine Kostenstelle oder eine Region.",
-    "fields.help": "Bis zu {max} Felder. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Die Art eines Feldes kann später nicht mehr geändert werden.",
+    "fields.help": "Bis zu {max} Felder. Ein entferntes Feld verschwindet überall mit seinen Werten. Die Art eines Feldes kann später nicht mehr geändert werden.",
     "fields.add": "Feld hinzufügen",
     "fields.remove": "Feld {name} entfernen",
     "fields.name": "Name",
@@ -428,7 +428,7 @@
     "portfolio.unassigned": "Nicht zugewiesen",
     "portfolio.not_planned": "Nicht geplant",
     "fields.empty": "Noch keine eigenen Felder",
-    "fields.empty_description": "Fügen Sie das erste Feld hinzu, um bei jedem Projekt etwas Eigenes zu erfassen, zum Beispiel eine Kostenstelle.",
+    "fields.empty_description": "Fügen Sie das erste Feld hinzu, um etwas Eigenes zu erfassen, zum Beispiel eine Kostenstelle.",
     "field.roles": "Arbeitsrollen",
     "field.roles_help": "Wer eine dieser Rollen im Projekt hat, darf auf das Paket buchen, und die Zeit wird nach dieser Rolle bewertet. Mitglieder ohne Rolle im Projekt können nicht buchen, bis sie unter Preise eine erhalten. Genannte Bearbeitende dürfen immer buchen. Ohne Rollen darf jedes Mitglied buchen. Dasselbe gilt für Ausgaben auf dem Paket.",
     "errors.unknown_role": "Diese Arbeitsrolle gibt es nicht.",
@@ -491,5 +491,8 @@
     "kickoff.usual.communication": "Vereinbaren, wie und wie oft berichtet wird",
     "kickoff.usual.access": "Zugänge zu Systemen und Räumen klären",
     "kickoff.usual.report": "Tag des ersten Leistungsnachweises festlegen",
-    "team.needs": "Personen: {roles}"
+    "team.needs": "Personen: {roles}",
+    "fields.description_work_package": "Felder, die Ihre Firma jedem Arbeitspaket hinzufügt, etwa eine Kostenstelle. Sie stehen im Fenster des Arbeitspakets.",
+    "fields.description_contract": "Felder, die Ihre Firma jedem Vertrag hinzufügt, etwa die Bestellnummer des Kunden. Bereits ausgestellte Rechnungen ändern sich nie.",
+    "fields.for": "Felder für"
 }

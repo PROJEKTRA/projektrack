@@ -1691,5 +1691,17 @@
     "passkeys.mail.removed": "Pristupni ključ „{name}“ više ne otvara vaš račun na adresi {address}.",
     "passkeys.mail.not_you": "Ako to niste bili vi, promijenite lozinku, uklonite nepoznate pristupne ključeve u sigurnosnim postavkama i odmah kontaktirajte svog administratora.",
     "passkeys.stay": "{count, plural, one {# pristupni ključ i dalje otvara} few {# pristupna ključa i dalje otvaraju} other {# pristupnih ključeva i dalje otvara}} vaš račun. Uklonite one s izgubljenog uređaja.",
-    "users.remove_passkeys": "Ukloni pristupne ključeve"
+    "users.remove_passkeys": "Ukloni pristupne ključeve",
+    "dashboard.events": "U mojim projektima",
+    "keys.title": "Prečice na tastaturi",
+    "keys.on": "Koristi ove tipke",
+    "keys.help": "Ovaj spisak",
+    "keys.description": "Pojedinačne tipke rade dok ne pišete u polju.",
+    "keys.page": "Na ovoj stranici",
+    "keys.everywhere": "Svuda",
+    "keys.search": "Pretraga i odlazak na stranicu",
+    "keys.menu": "Prikaži ili sakrij meni",
+    "keys.close": "Zatvori prozor",
+    "keys.gantt_move": "Pomjeri izabranu traku za jedan dan",
+    "keys.gantt_end": "Pomjeri samo njen kraj"
 }

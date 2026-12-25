@@ -51,6 +51,7 @@ use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\ContactStatusReports;
 use Modules\Projects\Domain\Directory;
+use Modules\Projects\Domain\History;
 use Modules\Projects\Domain\Members;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\Milestone;
@@ -159,6 +160,13 @@ class ProjectsServiceProvider extends ServiceProvider
         // S-1787: amounts of the company, so its currency stays.
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists());
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Samples::without(Project::query())->exists());
+        $this->app->make(Dashboard::class)->events('projects', fn (User $user): array => array_map(fn (array $e): array => [
+            'id' => (string) $e['entry']['seq'], 'at' => $e['entry']['occurred_at'], 'actor' => $e['entry']['actor']['name'],
+            'by' => 'core:audit.actor.'.(in_array($e['entry']['actor']['type'], ['system', 'guest'], true) ? $e['entry']['actor']['type'] : 'unknown'),
+            'text' => "projects:history.{$e['entry']['action']}", 'kind' => "projects:history.object.{$e['entry']['object']['type']}",
+            'object' => $e['entry']['object']['type'] === 'project' ? null : $e['entry']['object']['label'],
+            'place' => "{$e['project']['number']} {$e['project']['name']}", 'href' => route('projects.history', $e['project']['id'], absolute: false),
+        ], app(History::class)->latest($user)));
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }
 }

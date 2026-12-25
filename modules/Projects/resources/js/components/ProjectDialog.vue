@@ -14,6 +14,8 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import OwnFields from './OwnFields.vue';
+import { fieldValues } from '../customFields';
 import type {
     Option,
     ProjectDetails,
@@ -72,12 +74,7 @@ function values() {
         currency: p?.currency ?? from?.currency ?? props.meta.currency,
         amber_percent: p?.amber_percent ?? 90,
         // Own fields (BL-052): what stands in them, text as typed.
-        fields: Object.fromEntries(
-            (props.meta.fields ?? []).map((f) => [
-                f.id,
-                p?.fields?.[f.id] ?? '',
-            ]),
-        ),
+        fields: fieldValues(props.meta.fields, p?.fields),
         // One entry for each person the template asks for; empty stays open.
         team: places.value.map(() => ''),
     };
@@ -276,33 +273,11 @@ function minor(text: string): number | string | null {
             :errors="errors"
             required
         />
-        <template v-for="field in meta.fields ?? []" :key="field.id">
-            <SelectField
-                v-if="field.type === 'select'"
-                v-model="form.fields[field.id]"
-                :name="`fields.${field.id}`"
-                :label="field.name"
-                :errors="errors"
-                :options="[
-                    { value: '', text: t('projects:choose') },
-                    ...field.options.map((value) => ({
-                        value,
-                        text: value,
-                    })),
-                ]"
-            />
-            <TextField
-                v-else
-                v-model="form.fields[field.id]"
-                :name="`fields.${field.id}`"
-                :type="field.type === 'date' ? 'date' : 'text'"
-                :label="field.name"
-                :maxlength="255"
-                :errors="errors"
-                :required="field.required"
-            />
-        </template>
-        <InputError class="sm:col-span-2" :message="errors.fields" />
+        <OwnFields
+            v-model="form.fields"
+            :fields="meta.fields ?? []"
+            :errors="errors"
+        />
         <fieldset v-if="places.length > 0" class="space-y-4">
             <legend class="font-medium">{{ $t('projects:team.title') }}</legend>
             <p class="text-sm text-muted-foreground">

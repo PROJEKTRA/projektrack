@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Models\ProjectRole;
 use App\Models\User;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -151,6 +152,8 @@ final class Templates
                     'service_category' => in_array($row['category'] ?? null, WorkPackage::CATEGORIES, true) ? $row['category'] : null,
                 ], self::id($refs, $row['parent'] ?? null));
                 self::keep($refs, $row['ref'] ?? null, "package:{$package->id}");
+                // Own fields (S-1811): without those the starter may not see, or that are gone or no longer fit.
+                $this->fields->of('work_package')->write($package, $this->fields->of('work_package')->fitting($row['fields'] ?? null, $actor, $project));
             }
             foreach (TemplateTools::rows($payload['milestones'] ?? null, self::MAX_ROWS) as $row) {
                 [$name, $day] = [$tools->text($row['name'] ?? null, 191), $tools->day($row['day'] ?? null)];
@@ -198,12 +201,15 @@ final class Templates
         $tools = $this->tools($days === [] ? null : min($days), $actor);
         $refs = [];
         $packages = [];
-        foreach (WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->limit(self::MAX_ROWS)->get() as $i => $p) {
+        $rows = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->limit(self::MAX_ROWS)->get();
+        $own = $this->fields->of('work_package')->values(Lists::strings($rows->pluck('id')->all()), $this->fields->of('work_package')->visible($actor, $project));
+        foreach ($rows as $i => $p) {
             $refs["package:{$p->id}"] = 'p'.($i + 1);
             $packages[] = [
                 'ref' => 'p'.($i + 1), 'parent' => $p->parent_id === null ? null : $refs["package:{$p->parent_id}"] ?? null, 'name' => $p->name,
                 'start' => $tools->number($p->start_date?->toDateString()), 'end' => $tools->number($p->end_date?->toDateString()),
                 'minutes' => $p->planned_minutes, 'billable' => $p->billable, 'category' => $p->service_category,
+                ...(isset($own[$p->id]) ? ['fields' => $own[$p->id]] : []),
             ];
         }
         $milestones = [];
@@ -246,6 +252,30 @@ final class Templates
         }
 
         return $this->store(array_intersect_key($payload, array_flip(['format', 'name', 'description', 'category', 'billing_model', 'packages', 'milestones', 'links', 'parts', 'team', 'kickoff'])), $actor);
+    }
+
+    /**
+     * The template as a file for the person: without the restricted own fields they may not see (S-1811).
+     *
+     * @return array<array-key, mixed>
+     */
+    public function file(string $key, User $user): array
+    {
+        $payload = $this->payload($key);
+        if (is_array($payload['packages'] ?? null)) {
+            $payload['packages'] = array_map(function (mixed $row) use ($user): mixed {
+                if (is_array($row) && isset($row['fields'])) {
+                    $row['fields'] = $this->fields->of('work_package')->fitting($row['fields'], $user, null);
+                    if ($row['fields'] === []) {
+                        unset($row['fields']);
+                    }
+                }
+
+                return $row;
+            }, $payload['packages']);
+        }
+
+        return $payload;
     }
 
     public function delete(string $id, User $actor): void

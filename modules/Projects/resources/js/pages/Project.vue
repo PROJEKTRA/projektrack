@@ -28,6 +28,7 @@ import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
+import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import KeepDialog from '../components/KeepDialog.vue';
 import KickoffPoints from '../components/KickoffPoints.vue';
@@ -672,6 +673,10 @@ const contractValues = computed(() =>
                             ><Pencil class="size-4"
                         /></Button>
                     </span>
+                    <OwnFieldValues
+                        :fields="form.packageFields ?? []"
+                        :values="p.fields"
+                    />
                     <dl
                         v-if="packageFigures(p).length"
                         class="flex basis-full flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
@@ -842,6 +847,10 @@ const contractValues = computed(() =>
                             @click="((contract = c), (contractOpen = true))"
                             ><Pencil class="size-4"
                         /></Button>
+                        <OwnFieldValues
+                            :fields="form.contractFields ?? []"
+                            :values="c.fields"
+                        />
                         <dl
                             v-if="contractFigures(c).length"
                             class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
@@ -883,6 +892,7 @@ const contractValues = computed(() =>
         :contract="contract"
         :types="contractTypes"
         :money="form.can.money"
+        :fields="form.contractFields"
     />
     <PackageDialog
         v-model:open="packageOpen"
@@ -891,6 +901,7 @@ const contractValues = computed(() =>
         :categories="categories"
         :job-roles="jobRoles"
         :cost="form.can.cost ?? false"
+        :fields="form.packageFields"
     />
 
     <KeepDialog v-model:open="keeping" :project="project" />

@@ -85,9 +85,9 @@ class TemplateController extends Controller
         return back();
     }
 
-    public function export(string $template, Templates $templates): JsonResponse
+    public function export(Request $request, string $template, Templates $templates): JsonResponse
     {
-        $payload = $templates->payload($template);
+        $payload = $templates->file($template, $this->currentUser($request));
         $name = $payload['name'] ?? null;
         $name = Str::slug(is_string($name) ? $name : $template) ?: 'template';
 

@@ -6,6 +6,7 @@
 import { computed, ref, useId } from 'vue';
 import { boxAt, layout } from '../workflow';
 import type { Status, Transition } from '../workflow';
+import { noteKeys } from '@/lib/shortcuts';
 
 const props = defineProps<{
     statuses: Status[];
@@ -156,6 +157,14 @@ const ARROWS: Record<string, [number, number]> = {
     ArrowUp: [0, -GRID],
     ArrowDown: [0, GRID],
 };
+
+noteKeys([
+    {
+        keys: ['↑', '↓', '←', '→'],
+        text: 'workflow:keys.move',
+        on: () => props.editable && drawing.value.boxes.length > 0,
+    },
+]);
 
 function nudge(e: KeyboardEvent, key: string): void {
     const by = ARROWS[e.key];

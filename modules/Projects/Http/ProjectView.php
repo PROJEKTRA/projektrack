@@ -85,6 +85,11 @@ final class ProjectView
         $figures = $this->figures->of($project, $packages, $contracts, $user);
         $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
         $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
+        // Own fields of the parts (S-1811, S-1812): a restricted one only for those who may see it on this project.
+        $custom = [];
+        foreach (['work_package' => $packages, 'contract' => $contracts] as $object => $parts) {
+            $custom[$object] = $this->fields->of($object)->values(Lists::strings($parts->pluck('id')->all()), $this->fields->of($object)->visible($user, $project));
+        }
         $rows = [];
         $parents = [];
         foreach ($packages as $p) {
@@ -96,6 +101,7 @@ final class ProjectView
                 'start_date' => $p->start_date?->toDateString(),
                 'end_date' => $p->end_date?->toDateString(),
                 'booked_minutes' => $booked[$p->id] ?? 0,
+                'fields' => (object) ($custom['work_package'][$p->id] ?? []),
                 ...($figures['packages'][$p->id] ?? []),
             ];
         }
@@ -127,6 +133,7 @@ final class ProjectView
                 ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes] : []),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
+                'fields' => (object) ($custom['contract'][$c->id] ?? []),
                 'totals' => $figures['contracts'][$c->id] ?? [],
                 'invoice_url' => $setUp[$c->id] ?? null,
                 'rates' => $inForce[$c->id] ?? null,

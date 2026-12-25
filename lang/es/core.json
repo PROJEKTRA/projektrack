@@ -1691,5 +1691,17 @@
     "passkeys.mail.removed": "La clave de acceso «{name}» ya no abre su cuenta en {address}.",
     "passkeys.mail.not_you": "Si no fue usted, cambie su contraseña, elimine las claves de acceso desconocidas en la configuración de seguridad y contacte de inmediato con su administrador.",
     "passkeys.stay": "{count, plural, one {# clave de acceso sigue abriendo} many {# claves de acceso siguen abriendo} other {# claves de acceso siguen abriendo}} su cuenta. Elimine las de un dispositivo perdido.",
-    "users.remove_passkeys": "Eliminar claves de acceso"
+    "users.remove_passkeys": "Eliminar claves de acceso",
+    "dashboard.events": "En mis proyectos",
+    "keys.title": "Atajos de teclado",
+    "keys.on": "Usar estas teclas",
+    "keys.help": "Esta lista",
+    "keys.description": "Las teclas sueltas funcionan mientras no esté escribiendo en un campo.",
+    "keys.page": "En esta página",
+    "keys.everywhere": "En todas partes",
+    "keys.search": "Buscar e ir a una página",
+    "keys.menu": "Mostrar u ocultar el menú",
+    "keys.close": "Cerrar una ventana",
+    "keys.gantt_move": "Mover la barra elegida un día",
+    "keys.gantt_end": "Mover solo su final"
 }
