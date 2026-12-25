@@ -80,8 +80,8 @@ class UserController extends Controller
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->label(), 'own' => ! $r->is_system, 'allowed' => in_array($r->id, $allowed, true)])->all(),
-            // What modules add to an invitation, such as the projects (S-1789).
-            'choices' => $choices->offers($actor),
+            // What modules add to an invitation, such as the projects (S-1789): asked for when its window opens, as there can be many.
+            'choices' => Inertia::optional(fn (): array => $choices->offers($actor)),
         ]);
     }
 

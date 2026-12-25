@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
 import PreviewController from '@/actions/App/Http/Controllers/Admin/PreviewController';
@@ -48,8 +48,8 @@ type Person = {
 const props = defineProps<{
     users: { data: Person[] };
     roles: { value: string; text: string; own: boolean; allowed: boolean }[];
-    /** What modules add to an invitation, by field, such as the projects (S-1789). */
-    choices: Record<string, Offer>;
+    /** What modules add to an invitation, by field, such as the projects (S-1789); asked for when its window opens. */
+    choices?: Record<string, Offer>;
 }>();
 
 defineOptions({
@@ -85,6 +85,16 @@ const roleName = computed(
 );
 
 const chosen = ref<Record<string, Chosen[]>>({});
+// Kept here: the page that brings a refusal comes without them.
+const offers = ref<Record<string, Offer>>({});
+watch(
+    () => props.choices,
+    (given) => {
+        if (given) {
+            offers.value = given;
+        }
+    },
+);
 
 function show(who: Person | null): void {
     person.value = who;
@@ -92,10 +102,12 @@ function show(who: Person | null): void {
     form.name = who?.name ?? '';
     form.email = who?.email ?? '';
     form.roles = [...(who?.roles ?? [])];
-    chosen.value = Object.fromEntries(
-        Object.keys(props.choices).map((name) => [name, []]),
-    );
+    chosen.value = {};
     open.value = true;
+
+    if (who === null) {
+        router.reload({ only: ['choices'] });
+    }
 }
 
 // A leaver (BL-033): asked once, then signed out everywhere.
@@ -571,12 +583,13 @@ function submit(): void {
         </fieldset>
         <template v-if="!person">
             <InvitationChoice
-                v-for="(offer, name) in choices"
+                v-for="(offer, name) in offers"
                 :key="name"
-                v-model="chosen[name]"
+                :model-value="chosen[name] ?? []"
                 :name="name"
                 :offer="offer"
                 :error="errors[name]"
+                @update:model-value="chosen[name] = $event"
             />
         </template>
     </FormDialog>
