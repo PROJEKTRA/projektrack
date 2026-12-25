@@ -407,7 +407,7 @@ final class Engine
                     // It would fail as it stands; the texts say enough.
                     $what = '';
                 }
-                $texts[] = implode("\n", array_filter([$what, ...array_values(array_diff_key($settings, ['to' => 1, 'target' => 1, 'customer' => 1]))], fn (mixed $t): bool => is_string($t) && $t !== ''));
+                $texts[] = implode("\n", array_filter([$what, ...array_values(array_diff_key(['subject' => '', ...$settings], ['to' => 1, 'target' => 1, 'customer' => 1]))], fn (mixed $t): bool => is_string($t) && $t !== ''));
 
                 continue;
             }

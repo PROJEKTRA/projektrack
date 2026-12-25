@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\ApprovalNotice;
@@ -551,10 +552,15 @@ it('shows who is asked everything a yes lets go, and refuses a question with too
     Notification::fake();
     $mail = fn (string $text): array => ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => $text]];
     $ask = fn (array $then): array => ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => $then, 'else' => []]];
-    $rule = proRule('work.created', [$ask([]), $mail('After: {{task.title}}')]);
+    // The subject stands above the text, in whatever order the database keeps the settings.
+    $rule = proRule('work.created', [$ask([]), ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => 'After: {{task.title}}']]]);
+    $version = RuleVersion::query()->findOrFail($rule->current_version_id);
+    $content = $version->content;
+    $content['steps'][1]['settings'] = array_reverse($content['steps'][1]['settings']);
+    $version->update(['content' => $content]);
     proIssue('Quiet');
     proWork();
-    expect(Approval::query()->sole()->detail)->toContain('After: Quiet');
+    expect(Approval::query()->sole()->detail)->toEndWith("News\nAfter: Quiet");
     $this->actingAs($this->admin)->put("/automation/{$rule->id}/switch", ['enabled' => false]);
     $long = proRule('work.created', [$ask([$mail(str_repeat('a', 5000)), $mail(str_repeat('b', 5000)), $mail(str_repeat('c', 5000))])]);
     proIssue('Loud');

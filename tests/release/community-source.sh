@@ -16,6 +16,7 @@ cd "${work}/clone"
 fail() { echo "FAILED: $*" >&2; exit 1; }
 make() { deploy/release/community-source.sh "$1" "${work}/source" > "${work}/log" 2>&1; }
 
+echo '# Old' > docs/admin/old.md && git add docs/admin/old.md && git commit -qm old
 git tag v9.9.8
 make v9.9.8 || { cat "${work}/log" >&2; fail 'no source was made'; }
 [[ "$(git -C "${work}/source" log --format=%s)" == 'Projektrack 9.9.8' ]] || fail 'not one commit with the version'
@@ -51,9 +52,9 @@ printf 'https://%s.projektra.net\n' App > docs/admin/slip.md
 stops 'a server of the company'
 
 # The next release is the next commit, and files that went are gone.
-git rm -q docs/cards/en/admin.md && git commit -qm next && git tag -f v9.9.9 > /dev/null
+git rm -q docs/admin/old.md && git commit -qm next && git tag -f v9.9.9 > /dev/null
 make v9.9.9 || { cat "${work}/log" >&2; fail 'no second source'; }
-[[ "$(git -C "${work}/source" rev-list --count HEAD)" == 2 && ! -e "${work}/source/docs/cards/en/admin.md" ]] || fail 'the second release is wrong'
+[[ "$(git -C "${work}/source" rev-list --count HEAD)" == 2 && ! -e "${work}/source/docs/admin/old.md" ]] || fail 'the second release is wrong'
 echo 'ok: one commit for each release'
 # Not over somebody's own work.
 echo x > "${work}/source/own.txt"

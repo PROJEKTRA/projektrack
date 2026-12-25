@@ -16,3 +16,10 @@ condition = "AND"
 paths = ['''^tests/Feature/Files/OrphanBlobsTest\.php$''']
 regexTarget = "secret"
 regexes = ['''^tenants/''']
+
+# Synthetic key of the Docker tests that asks for a certificate: exactly this value.
+[[allowlists]]
+condition = "AND"
+paths = ['''^tests/docker/(edge|stack)\.sh$''']
+regexTarget = "secret"
+regexes = ['''^0123456789abcdef$''']

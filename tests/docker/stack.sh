@@ -63,7 +63,7 @@ wait_healthy() {
 curl_https() { curl -sk --resolve "${DOMAIN}:443:127.0.0.1" "$@"; }
 env_value() { grep "^$1=" .env | cut -d= -f2-; }
 no_header() { ! grep -qi "^$1:" <<<"$2"; }
-body_without_nginx() { ! curl_https "https://${DOMAIN}$1" | grep -qi nginx; }
+body_without_nginx() { ! grep -qi nginx <<< "$(curl_https "https://${DOMAIN}$1")"; }
 
 say 'Build the image'
 docker build -f Dockerfile -t "${IMAGE}" ../..

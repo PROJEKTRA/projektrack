@@ -21,8 +21,9 @@ if [[ -n "$(ls -A "${out}")" ]] && { [[ ! -d "${out}/.git" ]] || [[ -n "$(git -C
     echo "${out} is neither empty nor a clean checkout of the Community source." >&2
     exit 1
 fi
+# Not `grep -q`: it stops reading early, and with pipefail the history of a large repository then counted as clean.
 # Everything in it is replaced, and what is there gets published with it: nothing but earlier sources may be in its history.
-if [[ -d "${out}/.git" ]] && { [[ -n "$(git -C "${out}" status --porcelain --ignored)" ]] || git -C "${out}" log --all --format=%s | grep -qv '^Projektrack [0-9]'; }; then
+if [[ -d "${out}/.git" ]] && { [[ -n "$(git -C "${out}" status --porcelain --ignored)" ]] || [[ -n "$(git -C "${out}" log --all --format=%s | grep -v '^Projektrack [0-9]')" ]]; }; then
     echo "${out} holds something else than the Community source: another history or ignored files." >&2
     exit 1
 fi
