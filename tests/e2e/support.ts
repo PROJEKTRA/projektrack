@@ -62,6 +62,16 @@ export const USERS = {
         secret: 'ACCESSIBLEPAGESA',
         locale: 'bs',
     },
+    people: {
+        email: 'e2e-people@example.test',
+        secret: 'PERSONWHOLEAVESA',
+        locale: 'bs',
+    },
+    guide: {
+        email: 'e2e-guide@example.test',
+        secret: 'GUIDEDTOURSTEPSA',
+        locale: 'bs',
+    },
     gantt: {
         email: 'e2e-gantt@example.test',
         secret: 'GANTTWITHAFINGER',

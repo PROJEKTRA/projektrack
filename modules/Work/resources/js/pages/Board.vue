@@ -458,7 +458,12 @@ function save(): void {
                         @dragleave="over = null"
                         @drop.prevent="drop(column, null, lane.id)"
                     >
-                        <h3
+                        <component
+                            :is="
+                                view.lanes !== 'none' && lane.cards.length
+                                    ? 'h3'
+                                    : 'h2'
+                            "
                             class="flex items-center justify-between gap-2 px-1 pb-2 text-sm font-medium"
                             :class="folded(column.name) ? 'flex-col' : ''"
                         >
@@ -526,7 +531,7 @@ function save(): void {
                                     aria-hidden="true"
                                 />
                             </button>
-                        </h3>
+                        </component>
                         <ul v-if="!folded(column.name)" class="space-y-2">
                             <li
                                 v-for="c in inColumn(lane.cards, column)"

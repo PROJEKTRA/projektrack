@@ -5,13 +5,14 @@
 import { expect, test } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
 import { BASE_URL } from '../../playwright.config';
-import { confirmWithCode, signIn } from './support';
+import { confirmWithCode, PASSWORD, signIn, USERS } from './support';
 
 /*
  * S-1767: every page a person reaches by links is checked for accessibility
  * (WCAG 2.2 AA) with what the browser brings along: the names of its
  * accessibility tree (4.1.2, 1.1.1) and the colours it paints (contrast,
- * 1.4.3), in light and in dark. Dialogs that open by a click are not covered.
+ * 1.4.3), in light and in dark. Dialogs that open by a click and the page
+ * that confirms an address are not covered.
  */
 
 test.describe.configure({ timeout: 900_000 });
@@ -113,14 +114,39 @@ const contrast = (page: Page): Promise<string[]> =>
 
         for (const dark of [false, true]) {
             document.documentElement.classList.toggle('dark', dark);
-            const texts = document.createTreeWalker(
+            const texts: [string, Element, string][] = [];
+            const walk = document.createTreeWalker(
                 document.body,
                 NodeFilter.SHOW_TEXT,
             );
 
-            while (texts.nextNode()) {
-                const text = texts.currentNode.textContent?.trim() ?? '';
-                const e = texts.currentNode.parentElement!;
+            while (walk.nextNode()) {
+                const e = walk.currentNode.parentElement!;
+                const style = getComputedStyle(e);
+                texts.push([
+                    walk.currentNode.textContent?.trim() ?? '',
+                    e,
+                    e instanceof SVGElement ? style.fill : style.color,
+                ]);
+            }
+
+            // What stands in a field is no text of the page.
+            for (const e of document.querySelectorAll<
+                HTMLInputElement | HTMLTextAreaElement
+            >(
+                'input:not([type=checkbox],[type=radio],[type=file],[type=hidden],[type=color],[type=range]),textarea',
+            )) {
+                texts.push(
+                    [e.value, e, getComputedStyle(e).color],
+                    [
+                        e.value === '' ? e.placeholder : '',
+                        e,
+                        getComputedStyle(e, '::placeholder').color,
+                    ],
+                );
+            }
+
+            for (const [text, e, css] of texts) {
                 const style = getComputedStyle(e);
 
                 if (
@@ -163,7 +189,7 @@ const contrast = (page: Page): Promise<string[]> =>
                     (below, top) => over(top, below),
                     [255, 255, 255, 1],
                 );
-                const ink = colour(style.color);
+                const ink = colour(css);
                 const front = over(
                     [ink[0], ink[1], ink[2], ink[3] * opacity],
                     back,
@@ -247,7 +273,7 @@ async function check(page: Page, path: string): Promise<string[]> {
 
 test('the check finds what it is there for', async ({ page }) => {
     await page.setContent(
-        '<main><h1>Page</h1><h3>Jump</h3><button><svg></svg></button><input><p style="color:#aaa;background:#fff">Pale</p><p>Fine</p><button>Named</button></main>',
+        '<main><h1>Page</h1><h3>Jump</h3><button><svg></svg></button><input><p style="color:#aaa;background:#fff">Pale</p><p>Fine</p><button>Named</button><input aria-label="a" placeholder="Hint" style="background:#fff"><input aria-label="b" value="Typed" style="color:#ccc;background:#fff"><svg><text y="20" fill="#ccc">Drawn</text></svg><p style="background:#fff;color:#000" class="night">Night</p></main><style>.dark .night{color:#ddd!important}input::placeholder{color:#bbb}</style>',
     );
     const problems = (await check(page, 'x')).join('\n');
 
@@ -256,17 +282,41 @@ test('the check finds what it is there for', async ({ page }) => {
     expect(problems).toContain('button without a name');
     expect(problems).toContain('textbox without a name');
     expect(problems).toMatch(/light: contrast 2\.\d+ of "Pale"/);
+    expect(problems).toMatch(/light: contrast 1\.\d+ of "Hint"/);
+    expect(problems).toMatch(/light: contrast 1\.\d+ of "Typed"/);
+    expect(problems).toMatch(/light: contrast 1\.\d+ of "Drawn"/);
+    expect(problems).toMatch(/dark: contrast 1\.\d+ of "Night"/);
+    expect(problems).not.toMatch(/light: contrast .*"Night"/);
     expect(problems.match(/without a name/g)).toHaveLength(2);
 });
 
 test('pages before the sign-in are accessible', async ({ page }) => {
     const problems: string[] = [];
 
-    for (const path of ['/login', '/forgot-password', '/does-not-exist']) {
-        await page.goto(path);
+    // The links are those of E2eSeeder::SHARED: a quote, and one that asks for its password.
+    const link = (name: string) => `/s/shl_e2e${name}${'x'.repeat(36)}`;
+
+    for (const [path, status] of [
+        ['/login', 200],
+        ['/forgot-password', 200],
+        ['/reset-password/abc?email=a%40example.test', 200],
+        [link('open'), 200],
+        [link('lock'), 200],
+        ['/does-not-exist', 404],
+    ] as const) {
+        expect((await page.goto(path))?.status(), path).toBe(status);
         await page.waitForLoadState('networkidle');
         problems.push(...(await check(page, path)));
     }
+
+    // The question for the code, after the password.
+    await page.goto('/login');
+    await page.locator('#email').fill(USERS.access.email);
+    await page.locator('#password').fill(PASSWORD);
+    await page.getByTestId('login-button').click();
+    await page.waitForURL('**/two-factor-challenge');
+    await page.waitForLoadState('networkidle');
+    problems.push(...(await check(page, 'two-factor-challenge')));
 
     expect(problems).toEqual([]);
 });
@@ -278,10 +328,14 @@ test('every page behind the sign-in is accessible', async ({ page }) => {
     await confirmWithCode(page, 'access');
     await page.waitForURL('**/admin/users');
 
-    // One page of each kind: the ids and the query do not matter.
+    // One page of each kind: the ids do not matter, of the query only the view.
     const seen = new Set<string>();
     const problems: string[] = [];
-    let frontier = ['/dashboard'];
+    let checked = 0;
+    let frontier = [
+        '/dashboard',
+        ...['board', 'calendar', 'timeline'].map((v) => `/tasks?view=${v}`),
+    ];
 
     for (let depth = 0; depth < 4; depth++) {
         const next: string[] = [];
@@ -290,7 +344,8 @@ test('every page behind the sign-in is accessible', async ({ page }) => {
             const kind = path
                 .split('?')[0]
                 .replace(/\/[0-9a-z]{26}(?=\/|$)/g, '/{id}')
-                .replace(/\/\d[\d-]*(?=\/|$)/g, '/{n}');
+                .replace(/\/\d[\d-]*(?=\/|$)/g, '/{n}')
+                .concat(/[?&](view=\w+)/.exec(path)?.[1] ?? '');
 
             if (
                 seen.has(kind) ||
@@ -307,8 +362,15 @@ test('every page behind the sign-in is accessible', async ({ page }) => {
             if (!response?.headers()['content-type']?.includes('text/html')) {
                 continue;
             }
+            // An error page is clean too.
+            if (!response.ok()) {
+                problems.push(`${path}: answers ${response.status()}`);
+
+                continue;
+            }
             await page.waitForLoadState('networkidle');
             problems.push(...(await check(page, kind)));
+            checked++;
             next.push(
                 ...(await page
                     .locator('a[href]')
@@ -323,7 +385,7 @@ test('every page behind the sign-in is accessible', async ({ page }) => {
             .map((url) => url.pathname + url.search);
     }
 
-    console.log(`${seen.size} kinds of pages checked`);
-    expect(seen.size).toBeGreaterThan(40);
+    console.log(`${checked} kinds of pages checked`);
+    expect(checked).toBeGreaterThan(40);
     expect(problems).toEqual([]);
 });
