@@ -1,6 +1,6 @@
 # Release notes 0.21.0 „Đul“
 
-Status: in progress.
+Status: finished on 25.12.2026, not yet published.
 
 0.21 is a step towards 1.0: the data of a person in one file, the name of a person who left removed, every page checked for accessibility, and an easier start. It is named after đul, the rose of the Bosnian sevdalinka songs.
 
@@ -13,6 +13,7 @@ Status: in progress.
 | Data protection | You set for how many years a name is kept after somebody left (10 years); removing it earlier asks for a reason |
 | API             | A scope of its own for the data of people, for 30 days at most and only with a code                             |
 | Accessibility   | Every page is checked for screen readers and contrast; links are readable in the dark view too                  |
+| Speed           | Lists, boards, the timeline and reports of tasks stay fast, also with 50,000 tasks                              |
 | Help            | Tours through tasks, workflows and rules (question mark at the top)                                             |
 | Documentation   | Search without the internet, and a card of one page (A4) for each role                                          |
 | Security        | An address for reports of security problems of your installation, if you set one (`SECURITY_CONTACT`)           |

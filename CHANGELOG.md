@@ -6,7 +6,7 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-0.21.0 „Đul“, in progress.
+## [0.21.0] „Đul“ - 2026-12-25
 
 ### Added
 
@@ -23,7 +23,8 @@ Release notes for users: `resources/release-notes/`.
 
 - Links are readable on every background, also in the dark view and with the brand colour of a company (S-1767).
 - The password of a shared link and the code of the second step have a name for screen readers, and the board leaves out no level of headings (S-1767).
-- Tasks: lists, boards, calendar, timeline and reports are several times faster with many tasks and projects. Tasks changed at the same moment now stand with the newest first (S-1768).
+- Tasks: lists, boards, calendar, timeline and reports are several times faster with many tasks and projects, and so are other pages that look at many projects at once. A label that is new or removed is offered or gone at once. Tasks changed at the same moment now stand with the newest first (S-1768).
+- Data protection: says that time never handed in still counts in overtime and in the hours for payroll, and that a draft of a service report keeps the old name until it is approved or made again (S-1766).
 - Service reports: when one report cannot be read, the ZIP that was begun does not stay in the temporary folder of the server.
 - Guides: names of menus and buttons are those on the screen.
 
