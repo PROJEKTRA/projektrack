@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -29,6 +30,7 @@ use Modules\Crm\Domain\NoClientRates;
 use Modules\Crm\Domain\NoClientTax;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
+use Modules\Crm\Domain\SampleClients;
 use Modules\Crm\Http\CompanySearchSource;
 use Modules\Crm\Http\ContactSearchSource;
 
@@ -45,6 +47,7 @@ class CrmServiceProvider extends ServiceProvider
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);
+        $this->app->tag([SampleClients::class], SampleSource::TAG);
     }
 
     public function boot(): void

@@ -459,5 +459,13 @@
     "invitation.mail": "مشاريعك: {projects}",
     "errors.invitation_project": "لا يمكنك دعوة أحد إلى أحد هذه المشاريع.",
     "fields.hidden": "هناك حقول أخرى لا يمكنك رؤيتها. تبقى كما هي عند الحفظ.",
-    "errors.fields_max": "يمكن هنا {max} حقلاً على الأكثر."
+    "errors.fields_max": "يمكن هنا {max} حقلاً على الأكثر.",
+    "samples.site": "موقع جديد",
+    "samples.site_plan": "التخطيط",
+    "samples.site_design": "التصميم والنصوص",
+    "samples.site_launch": "التنفيذ والإطلاق",
+    "samples.move": "نقل المكتب",
+    "samples.move_prepare": "التحضير",
+    "samples.move_day": "يوم النقل",
+    "samples.move_after": "ما بعد النقل"
 }

@@ -15,7 +15,11 @@ const step = (label: string, done = false) => ({
 it('starts at the step the server names and moves on and back (S-1713)', async () => {
     const page = mount(Setup, {
         shallow: true,
-        props: { steps: [step('a', true), step('b'), step('c')], current: 1 },
+        props: {
+            steps: [step('a', true), step('b'), step('c')],
+            current: 1,
+            samples: { offered: false, names: [] },
+        },
         global: {
             mocks: { $t: (key: string) => key },
             stubs: {

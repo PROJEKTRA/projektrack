@@ -60,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DataAreas::class, function (): DataAreas {
             $areas = new DataAreas;
             $areas->add('people', ['users', 'user_identities', 'invitation_tokens', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
-            $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles']);
+            $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles', 'sample_records']);
             $areas->add('files', ['files', 'shared_links', 'shared_link_accesses']);
             $areas->add('automation', ['webhooks', 'webhook_calls', 'chat_webhooks', 'identity_providers', 'oauth_apps', 'oauth_grants']);
 

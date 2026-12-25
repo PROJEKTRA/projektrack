@@ -173,5 +173,8 @@
     "tax_case.address": "نشانی در {country} است، اما کشور مالیاتی کشور دیگری است.",
     "tax_check.found": "وضعیت مالیاتی {count, plural, one {# مشتری} other {# مشتری}} با کشورشان نمی‌خواند. تا اصلاح نشود برایشان فاکتور صادر نمی‌شود.",
     "tax_check.show": "نمایش",
-    "tax_check.all": "نمایش همه"
+    "tax_check.all": "نمایش همه",
+    "samples.street": "خیابان نمونه {number}",
+    "samples.city": "شهر نمونه",
+    "samples.contact": "مخاطب"
 }

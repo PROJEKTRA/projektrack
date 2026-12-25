@@ -173,5 +173,8 @@
     "tax_case.address": "Die Anschrift ist in {country}, das Steuerland ist ein anderes.",
     "tax_check.found": "{count, plural, one {# Kunde hat} other {# Kunden haben}} einen Steuerstatus, der nicht zum Land passt. Bis das korrigiert ist, wird ihnen keine Rechnung gestellt.",
     "tax_check.show": "Anzeigen",
-    "tax_check.all": "Alle anzeigen"
+    "tax_check.all": "Alle anzeigen",
+    "samples.street": "Musterstraße {number}",
+    "samples.city": "Musterstadt",
+    "samples.contact": "Kontakt"
 }

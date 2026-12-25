@@ -621,5 +621,20 @@
     "deleted.none": "Aucune tâche supprimée.",
     "deleted.by": "Supprimée par {name}, {at}",
     "deleted.at": "Supprimée le {at}",
-    "deleted.restore": "Rétablir"
+    "deleted.restore": "Rétablir",
+    "samples.goals": "Fixer les objectifs",
+    "samples.pages": "Lister les pages",
+    "samples.texts": "Rédiger les textes",
+    "samples.photos": "Choisir les photos",
+    "samples.draft": "Présenter une première ébauche",
+    "samples.feedback": "Recueillir les avis",
+    "samples.build": "Réaliser les pages",
+    "samples.launch": "Mettre en ligne",
+    "samples.offers": "Comparer les déménageurs",
+    "samples.date": "Fixer la date",
+    "samples.boxes": "Commander des cartons",
+    "samples.internet": "Commander l’internet du nouveau bureau",
+    "samples.labels": "Étiqueter les meubles",
+    "samples.moving": "Déménager",
+    "samples.address": "Annoncer la nouvelle adresse"
 }

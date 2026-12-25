@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserLockController;
+use App\Http\Controllers\SampleController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,13 @@ Route::prefix('v1')
         Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('company')->name('company.')->controller(CompanyBasicsController::class)->group(function () {
             Route::get('/', 'show')->name('show');
             Route::patch('/', 'update')->name('update');
+        });
+
+        // S-1798: sample data for an empty company.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('samples')->name('samples.')->controller(SampleController::class)->group(function () {
+            Route::get('/', 'apiShow')->name('show');
+            Route::post('/', 'apiStore')->middleware('throttle:10,1')->name('store');
+            Route::delete('/', 'apiDestroy')->middleware('throttle:10,1')->name('destroy');
         });
 
         // PRD-INT-02, PRD-INT-06: what connects the company with other systems.

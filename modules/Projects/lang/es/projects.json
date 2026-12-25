@@ -459,5 +459,13 @@
     "invitation.mail": "Sus proyectos: {projects}",
     "errors.invitation_project": "No puede invitar a nadie a uno de estos proyectos.",
     "fields.hidden": "Hay más campos que no puede ver. Al guardar se quedan como están.",
-    "errors.fields_max": "Aquí se permiten como máximo {max} campos."
+    "errors.fields_max": "Aquí se permiten como máximo {max} campos.",
+    "samples.site": "Nuevo sitio web",
+    "samples.site_plan": "Planificación",
+    "samples.site_design": "Diseño y textos",
+    "samples.site_launch": "Construcción y lanzamiento",
+    "samples.move": "Mudanza de la oficina",
+    "samples.move_prepare": "Preparación",
+    "samples.move_day": "Día de la mudanza",
+    "samples.move_after": "Después"
 }

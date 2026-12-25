@@ -621,5 +621,20 @@
     "deleted.none": "No deleted tasks.",
     "deleted.by": "Deleted by {name}, {at}",
     "deleted.at": "Deleted {at}",
-    "deleted.restore": "Bring back"
+    "deleted.restore": "Bring back",
+    "samples.goals": "Agree on the goals",
+    "samples.pages": "List the pages",
+    "samples.texts": "Write the texts",
+    "samples.photos": "Choose photos",
+    "samples.draft": "Show a first draft",
+    "samples.feedback": "Collect feedback",
+    "samples.build": "Build the pages",
+    "samples.launch": "Go live",
+    "samples.offers": "Compare moving companies",
+    "samples.date": "Fix the date",
+    "samples.boxes": "Order boxes",
+    "samples.internet": "Order internet for the new office",
+    "samples.labels": "Label the furniture",
+    "samples.moving": "Move",
+    "samples.address": "Tell everybody the new address"
 }

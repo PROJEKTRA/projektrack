@@ -1609,5 +1609,17 @@
     "start.title": "Dobro došli",
     "start.description": "Provjerite ove tri stvari jednom. Kasnije ih mijenjate u svom profilu.",
     "start.save": "Sačuvaj i nastavi",
-    "start.skip": "Ne sada"
+    "start.skip": "Ne sada",
+    "samples.mark": "{name} (primjer)",
+    "samples.title": "Primjeri podataka",
+    "samples.help": "Prvo razgledajte: tri izmišljena klijenta, dva projekta s radnim paketima i petnaest zadataka. Ne prave se osobe, sati, iznosi ni dokumenti, i niko ne dobija e-poštu. Sve uklanjate jednim klikom.",
+    "samples.make": "Dodaj primjere",
+    "samples.made": "Primjeri su dodani.",
+    "samples.present": "Ovi klijenti i projekti su primjeri, sa svime što je u njima:",
+    "samples.remove": "Ukloni primjere",
+    "samples.confirm": "Ukloniti sve primjere sa svime što je u njima? To se ne može poništiti.",
+    "samples.removed": "Primjeri su uklonjeni.",
+    "samples.in_use": "Ništa nije uklonjeno: podaci vaše firme vezani su za primjere. Prvo premjestite ili obrišite ovo.",
+    "samples.renamed": "{name} ima novo ime, pa se računa kao vaše.",
+    "samples.not_empty": "Primjeri se dodaju samo u firmu bez klijenata i projekata."
 }

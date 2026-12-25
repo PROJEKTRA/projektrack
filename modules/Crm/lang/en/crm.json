@@ -173,5 +173,8 @@
     "tax_case.address": "The address is in {country}, the tax country is another one.",
     "tax_check.found": "{count, plural, one {# client has} other {# clients have}} a tax status that does not fit the country. No invoice is issued to them until it is corrected.",
     "tax_check.show": "Show them",
-    "tax_check.all": "Show all"
+    "tax_check.all": "Show all",
+    "samples.street": "Sample Street {number}",
+    "samples.city": "Sampletown",
+    "samples.contact": "Contact"
 }

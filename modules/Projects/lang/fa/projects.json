@@ -459,5 +459,13 @@
     "invitation.mail": "پروژه‌های شما: {projects}",
     "errors.invitation_project": "نمی‌توانید کسی را به یکی از این پروژه‌ها دعوت کنید.",
     "fields.hidden": "فیلدهای دیگری هم هست که اجازهٔ دیدنشان را ندارید. با ذخیره کردن بی‌تغییر می‌مانند.",
-    "errors.fields_max": "اینجا حداکثر {max} فیلد ممکن است."
+    "errors.fields_max": "اینجا حداکثر {max} فیلد ممکن است.",
+    "samples.site": "وب‌سایت جدید",
+    "samples.site_plan": "برنامه‌ریزی",
+    "samples.site_design": "طراحی و متن‌ها",
+    "samples.site_launch": "ساخت و راه‌اندازی",
+    "samples.move": "جابه‌جایی دفتر",
+    "samples.move_prepare": "آماده‌سازی",
+    "samples.move_day": "روز جابه‌جایی",
+    "samples.move_after": "پس از آن"
 }

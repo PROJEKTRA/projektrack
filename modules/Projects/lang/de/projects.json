@@ -459,5 +459,13 @@
     "invitation.mail": "Ihre Projekte: {projects}",
     "errors.invitation_project": "In eines dieser Projekte können Sie niemanden einladen.",
     "fields.hidden": "Es gibt weitere Felder, die Sie nicht sehen dürfen. Beim Speichern bleiben sie, wie sie sind.",
-    "errors.fields_max": "Hier sind höchstens {max} Felder möglich."
+    "errors.fields_max": "Hier sind höchstens {max} Felder möglich.",
+    "samples.site": "Neue Website",
+    "samples.site_plan": "Planung",
+    "samples.site_design": "Gestaltung und Texte",
+    "samples.site_launch": "Umsetzung und Start",
+    "samples.move": "Büroumzug",
+    "samples.move_prepare": "Vorbereitung",
+    "samples.move_day": "Umzugstag",
+    "samples.move_after": "Danach"
 }

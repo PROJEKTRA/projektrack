@@ -1609,5 +1609,17 @@
     "start.title": "Bienvenida",
     "start.description": "Compruebe estos tres datos una vez. Después puede cambiarlos en su perfil.",
     "start.save": "Guardar y continuar",
-    "start.skip": "Ahora no"
+    "start.skip": "Ahora no",
+    "samples.mark": "{name} (ejemplo)",
+    "samples.title": "Datos de ejemplo",
+    "samples.help": "Eche primero un vistazo: tres clientes inventados, dos proyectos con paquetes de trabajo y quince tareas. No se crean personas, horas, importes ni documentos, y nadie recibe un correo. Lo quita todo con un clic.",
+    "samples.make": "Añadir datos de ejemplo",
+    "samples.made": "Los datos de ejemplo están añadidos.",
+    "samples.present": "Estos clientes y proyectos son ejemplos, con todo lo que contienen:",
+    "samples.remove": "Quitar los datos de ejemplo",
+    "samples.confirm": "¿Quitar todos los ejemplos con todo su contenido? No se puede deshacer.",
+    "samples.removed": "Los ejemplos se han quitado.",
+    "samples.in_use": "No se ha quitado nada: hay datos de su empresa que dependen de los ejemplos. Mueva o elimine antes esto.",
+    "samples.renamed": "{name} tiene un nombre nuevo y cuenta como propio.",
+    "samples.not_empty": "Los datos de ejemplo solo se añaden a una empresa sin clientes ni proyectos."
 }

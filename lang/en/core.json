@@ -1609,5 +1609,17 @@
     "start.title": "Welcome",
     "start.description": "Check these three things once. You can change them later in your profile.",
     "start.save": "Save and continue",
-    "start.skip": "Not now"
+    "start.skip": "Not now",
+    "samples.mark": "{name} (sample)",
+    "samples.title": "Sample data",
+    "samples.help": "Look around first: three invented clients, two projects with work packages and fifteen tasks. No people, hours, amounts or documents are made, and nobody gets a mail. You remove all of it with one click.",
+    "samples.make": "Add sample data",
+    "samples.made": "The sample data is there.",
+    "samples.present": "These clients and projects are samples, with everything in them:",
+    "samples.remove": "Remove sample data",
+    "samples.confirm": "Remove all samples with everything in them? This cannot be undone.",
+    "samples.removed": "The samples are gone.",
+    "samples.in_use": "Nothing was removed: records of your company hang on the samples. Move or delete these first.",
+    "samples.renamed": "{name} has a new name, so it counts as your own.",
+    "samples.not_empty": "Sample data goes only into a company without clients and projects."
 }

@@ -173,5 +173,8 @@
     "tax_case.address": "Adresa je u državi {country}, a poreska država je druga.",
     "tax_check.found": "{count, plural, one {# klijent ima} few {# klijenta imaju} other {# klijenata ima}} poreski status koji ne odgovara državi. Dok se to ne ispravi, faktura im se ne izdaje.",
     "tax_check.show": "Prikaži ih",
-    "tax_check.all": "Prikaži sve"
+    "tax_check.all": "Prikaži sve",
+    "samples.street": "Izmišljena ulica {number}",
+    "samples.city": "Primjergrad",
+    "samples.contact": "Kontakt"
 }

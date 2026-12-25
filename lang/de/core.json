@@ -1609,5 +1609,17 @@
     "start.title": "Willkommen",
     "start.description": "Prüfen Sie diese drei Angaben einmal. Später ändern Sie sie in Ihrem Profil.",
     "start.save": "Speichern und weiter",
-    "start.skip": "Nicht jetzt"
+    "start.skip": "Nicht jetzt",
+    "samples.mark": "{name} (Beispiel)",
+    "samples.title": "Beispieldaten",
+    "samples.help": "Erst einmal umsehen: drei erfundene Kunden, zwei Projekte mit Arbeitspaketen und fünfzehn Aufgaben. Es entstehen keine Personen, Stunden, Beträge oder Dokumente, und niemand bekommt eine E-Mail. Mit einem Klick entfernen Sie alles wieder.",
+    "samples.make": "Beispieldaten anlegen",
+    "samples.made": "Die Beispieldaten sind angelegt.",
+    "samples.present": "Diese Kunden und Projekte sind Beispiele, mit allem, was darin ist:",
+    "samples.remove": "Beispieldaten entfernen",
+    "samples.confirm": "Alle Beispiele mit allem, was darin ist, entfernen? Das lässt sich nicht rückgängig machen.",
+    "samples.removed": "Die Beispiele sind entfernt.",
+    "samples.in_use": "Es wurde nichts entfernt: An den Beispielen hängen Daten Ihres Unternehmens. Verschieben oder löschen Sie zuerst Folgendes.",
+    "samples.renamed": "{name} hat einen neuen Namen und gilt damit als Ihr eigener Eintrag.",
+    "samples.not_empty": "Beispieldaten gibt es nur in einem Unternehmen ohne Kunden und Projekte."
 }

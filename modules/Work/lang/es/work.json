@@ -621,5 +621,20 @@
     "deleted.none": "No hay tareas eliminadas.",
     "deleted.by": "Eliminada por {name}, {at}",
     "deleted.at": "Eliminada {at}",
-    "deleted.restore": "Recuperar"
+    "deleted.restore": "Recuperar",
+    "samples.goals": "Acordar los objetivos",
+    "samples.pages": "Hacer la lista de páginas",
+    "samples.texts": "Redactar los textos",
+    "samples.photos": "Elegir las fotos",
+    "samples.draft": "Mostrar un primer borrador",
+    "samples.feedback": "Recoger opiniones",
+    "samples.build": "Crear las páginas",
+    "samples.launch": "Publicar el sitio",
+    "samples.offers": "Comparar empresas de mudanzas",
+    "samples.date": "Fijar la fecha",
+    "samples.boxes": "Pedir cajas",
+    "samples.internet": "Contratar internet para la nueva oficina",
+    "samples.labels": "Etiquetar los muebles",
+    "samples.moving": "Hacer la mudanza",
+    "samples.address": "Comunicar la nueva dirección"
 }

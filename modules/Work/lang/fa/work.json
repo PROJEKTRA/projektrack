@@ -621,5 +621,20 @@
     "deleted.none": "وظیفهٔ حذف‌شده‌ای نیست.",
     "deleted.by": "حذف توسط {name}، {at}",
     "deleted.at": "حذف‌شده {at}",
-    "deleted.restore": "برگرداندن"
+    "deleted.restore": "برگرداندن",
+    "samples.goals": "توافق بر هدف‌ها",
+    "samples.pages": "فهرست صفحه‌ها",
+    "samples.texts": "نوشتن متن‌ها",
+    "samples.photos": "انتخاب عکس‌ها",
+    "samples.draft": "نشان دادن پیش‌نویس اول",
+    "samples.feedback": "گردآوری بازخورد",
+    "samples.build": "ساختن صفحه‌ها",
+    "samples.launch": "انتشار وب‌سایت",
+    "samples.offers": "مقایسهٔ شرکت‌های باربری",
+    "samples.date": "تعیین تاریخ",
+    "samples.boxes": "سفارش جعبه",
+    "samples.internet": "سفارش اینترنت برای دفتر جدید",
+    "samples.labels": "برچسب زدن وسایل",
+    "samples.moving": "جابه‌جایی",
+    "samples.address": "اعلام نشانی جدید به همه"
 }

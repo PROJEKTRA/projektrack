@@ -459,5 +459,13 @@
     "invitation.mail": "Vaši projekti: {projects}",
     "errors.invitation_project": "U jedan od ovih projekata ne možete pozivati.",
     "fields.hidden": "Postoje i polja koja ne smijete vidjeti. Kad sačuvate, ona ostaju kakva jesu.",
-    "errors.fields_max": "Ovdje je moguće najviše {max} polja."
+    "errors.fields_max": "Ovdje je moguće najviše {max} polja.",
+    "samples.site": "Nova web stranica",
+    "samples.site_plan": "Planiranje",
+    "samples.site_design": "Dizajn i tekstovi",
+    "samples.site_launch": "Izrada i objava",
+    "samples.move": "Selidba ureda",
+    "samples.move_prepare": "Priprema",
+    "samples.move_day": "Dan selidbe",
+    "samples.move_after": "Nakon selidbe"
 }

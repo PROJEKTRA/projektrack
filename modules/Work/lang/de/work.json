@@ -621,5 +621,20 @@
     "deleted.none": "Keine gelöschten Aufgaben.",
     "deleted.by": "Gelöscht von {name}, {at}",
     "deleted.at": "Gelöscht {at}",
-    "deleted.restore": "Zurückholen"
+    "deleted.restore": "Zurückholen",
+    "samples.goals": "Ziele abstimmen",
+    "samples.pages": "Seiten auflisten",
+    "samples.texts": "Texte schreiben",
+    "samples.photos": "Fotos auswählen",
+    "samples.draft": "Ersten Entwurf zeigen",
+    "samples.feedback": "Rückmeldungen einholen",
+    "samples.build": "Seiten umsetzen",
+    "samples.launch": "Website freischalten",
+    "samples.offers": "Umzugsfirmen vergleichen",
+    "samples.date": "Termin festlegen",
+    "samples.boxes": "Kartons bestellen",
+    "samples.internet": "Internet für das neue Büro bestellen",
+    "samples.labels": "Möbel beschriften",
+    "samples.moving": "Umziehen",
+    "samples.address": "Neue Adresse allen mitteilen"
 }

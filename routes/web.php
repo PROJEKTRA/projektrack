@@ -36,6 +36,7 @@ use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -79,6 +80,9 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
 // S-1713: the guided first setup, for who may set the company up.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])->group(function () {
     Route::get('setup', SetupController::class)->name('setup');
+    // S-1798: sample data for an empty company.
+    Route::post('setup/samples', [SampleController::class, 'store'])->middleware('throttle:10,1')->name('setup.samples.store');
+    Route::delete('setup/samples', [SampleController::class, 'destroy'])->middleware('throttle:10,1')->name('setup.samples.destroy');
     // S-1787: they decide the taxes on documents, so they ask for a fresh password like the settings.
     Route::middleware(RequirePassword::class)->controller(CompanyBasicsController::class)->group(function () {
         Route::get('setup/basics', 'edit')->name('setup.basics');

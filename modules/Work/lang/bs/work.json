@@ -621,5 +621,20 @@
     "deleted.none": "Nema obrisanih zadataka.",
     "deleted.by": "Obrisao/la {name}, {at}",
     "deleted.at": "Obrisano {at}",
-    "deleted.restore": "Vrati"
+    "deleted.restore": "Vrati",
+    "samples.goals": "Dogovoriti ciljeve",
+    "samples.pages": "Popisati stranice",
+    "samples.texts": "Napisati tekstove",
+    "samples.photos": "Izabrati fotografije",
+    "samples.draft": "Pokazati prvi nacrt",
+    "samples.feedback": "Prikupiti mišljenja",
+    "samples.build": "Izraditi stranice",
+    "samples.launch": "Objaviti stranicu",
+    "samples.offers": "Uporediti firme za selidbu",
+    "samples.date": "Odrediti datum",
+    "samples.boxes": "Naručiti kutije",
+    "samples.internet": "Naručiti internet za novi ured",
+    "samples.labels": "Označiti namještaj",
+    "samples.moving": "Preseliti",
+    "samples.address": "Javiti svima novu adresu"
 }

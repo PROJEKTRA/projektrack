@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\Samples\SampleSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Tenancy\TenantContext;
@@ -66,6 +67,7 @@ use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
 use Modules\Projects\Domain\RoleAssignments;
+use Modules\Projects\Domain\SampleProjects;
 use Modules\Projects\Domain\Starter;
 use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
@@ -81,6 +83,7 @@ class ProjectsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([SampleProjects::class], SampleSource::TAG);
         $this->app->tag([PersonalProjects::class], PersonalRecords::TAG);
         $this->app->tag([ContactStatusReports::class], ContactRecords::TAG);
         $this->app->singleton(ProjectMemberships::class, Memberships::class);

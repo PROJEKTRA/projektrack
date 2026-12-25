@@ -621,5 +621,20 @@
     "deleted.none": "لا توجد مهام محذوفة.",
     "deleted.by": "حذفها {name}، {at}",
     "deleted.at": "حُذفت {at}",
-    "deleted.restore": "إعادة"
+    "deleted.restore": "إعادة",
+    "samples.goals": "الاتفاق على الأهداف",
+    "samples.pages": "حصر الصفحات",
+    "samples.texts": "كتابة النصوص",
+    "samples.photos": "اختيار الصور",
+    "samples.draft": "عرض مسودة أولى",
+    "samples.feedback": "جمع الملاحظات",
+    "samples.build": "إنشاء الصفحات",
+    "samples.launch": "نشر الموقع",
+    "samples.offers": "مقارنة شركات النقل",
+    "samples.date": "تحديد الموعد",
+    "samples.boxes": "طلب الصناديق",
+    "samples.internet": "طلب الإنترنت للمكتب الجديد",
+    "samples.labels": "وضع علامات على الأثاث",
+    "samples.moving": "النقل",
+    "samples.address": "إبلاغ الجميع بالعنوان الجديد"
 }

@@ -173,5 +173,8 @@
     "tax_case.address": "L’adresse est en {country}, le pays fiscal est un autre.",
     "tax_check.found": "{count, plural, one {# client a} many {# clients ont} other {# clients ont}} un statut fiscal qui ne correspond pas au pays. Aucune facture ne leur est émise avant la correction.",
     "tax_check.show": "Les afficher",
-    "tax_check.all": "Tout afficher"
+    "tax_check.all": "Tout afficher",
+    "samples.street": "{number} rue de l’Exemple",
+    "samples.city": "Exempleville",
+    "samples.contact": "Contact"
 }

@@ -3,23 +3,60 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Check } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
+import SampleController from '@/actions/App/Http/Controllers/SampleController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
+import { t } from '@/i18n/strings';
 import type { Step } from '@/lib/steps';
 
 /*
  * S-1713: the first setup one step at a time. Each step is its own page; the list says what is done,
  * what was skipped and what is left, so it can be left and resumed at any time.
  */
-const props = defineProps<{ steps: Step[]; current: number }>();
+const props = defineProps<{
+    steps: Step[];
+    current: number;
+    /** Sample data (S-1798): whether it is offered, and what of it is there. */
+    samples: { offered: boolean; names: string[] };
+}>();
 
 const at = ref(props.current);
 const step = computed(() => props.steps[at.value]);
 const done = computed(() => props.steps.filter((s) => s.done).length);
+
+const page = usePage();
+/** What kept the samples from being removed. */
+const inUse = computed(
+    () =>
+        (
+            page.flash as {
+                samplesInUse?: {
+                    renamed: string[];
+                    areas: Record<string, number>;
+                };
+            }
+        ).samplesInUse,
+);
+const working = ref(false);
+const options = {
+    preserveScroll: true,
+    onStart: () => (working.value = true),
+    onFinish: () => (working.value = false),
+};
+
+function makeSamples(): void {
+    router.post(SampleController.store.url(), {}, options);
+}
+
+function removeSamples(): void {
+    if (window.confirm(t('core:samples.confirm'))) {
+        router.delete(SampleController.destroy.url(), options);
+    }
+}
 
 function skip(label: string): void {
     router.post(
@@ -98,5 +135,59 @@ function skip(label: string): void {
                 >{{ $t('core:setup.next') }}</Button
             >
         </div>
+
+        <section
+            v-if="samples.offered || samples.names.length > 0"
+            class="space-y-3 rounded-lg border p-4 text-sm"
+            data-test="samples"
+        >
+            <h2 class="font-medium">{{ $t('core:samples.title') }}</h2>
+            <template v-if="samples.offered">
+                <p class="text-muted-foreground">
+                    {{ $t('core:samples.help') }}
+                </p>
+                <Button
+                    variant="secondary"
+                    :disabled="working"
+                    data-test="make-samples"
+                    @click="makeSamples"
+                    >{{ $t('core:samples.make') }}</Button
+                >
+            </template>
+            <template v-else>
+                <p class="text-muted-foreground">
+                    {{ $t('core:samples.present') }}
+                </p>
+                <ul class="list-disc ps-5">
+                    <li v-for="(name, i) in samples.names" :key="i" dir="auto">
+                        {{ name }}
+                    </li>
+                </ul>
+                <div
+                    v-if="inUse"
+                    role="alert"
+                    class="space-y-2 rounded-input border border-warning px-3 py-2"
+                    data-test="samples-in-use"
+                >
+                    <p>{{ $t('core:samples.in_use') }}</p>
+                    <ul class="list-disc ps-5">
+                        <li v-for="(count, area) in inUse.areas" :key="area">
+                            {{ $t(`core:data_reset.area.${area}`) }}:
+                            {{ count }}
+                        </li>
+                        <li v-for="(name, i) in inUse.renamed" :key="i">
+                            {{ $t('core:samples.renamed', { name }) }}
+                        </li>
+                    </ul>
+                </div>
+                <Button
+                    variant="secondary"
+                    :disabled="working"
+                    data-test="remove-samples"
+                    @click="removeSamples"
+                    >{{ $t('core:samples.remove') }}</Button
+                >
+            </template>
+        </section>
     </div>
 </template>

@@ -8,6 +8,7 @@
 namespace App\Http\Controllers;
 
 use App\Dashboard\Dashboard;
+use App\Samples\Samples;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,13 +24,13 @@ class SetupController extends Controller
         'core:dashboard.step.team', 'crm:dashboard.step', 'projects:dashboard.step', 'invoices:dashboard.legal_step',
     ];
 
-    public function __invoke(Dashboard $dashboard): Response
+    public function __invoke(Dashboard $dashboard, Samples $samples): Response
     {
         $steps = $dashboard->steps();
         $place = array_flip(self::ORDER);
         usort($steps, fn (array $a, array $b): int => ($place[$a['label']] ?? count($place)) <=> ($place[$b['label']] ?? count($place)));
         $open = array_key_first(array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']));
 
-        return Inertia::render('admin/Setup', ['steps' => $steps, 'current' => $open ?? 0]);
+        return Inertia::render('admin/Setup', ['steps' => $steps, 'current' => $open ?? 0, 'samples' => ['offered' => $samples->offered(), 'names' => $samples->present()]]);
     }
 }

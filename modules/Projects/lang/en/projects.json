@@ -459,5 +459,13 @@
     "invitation.mail": "Your projects: {projects}",
     "errors.invitation_project": "You cannot invite anybody to one of these projects.",
     "fields.hidden": "There are further fields you may not see. They stay as they are when you save.",
-    "errors.fields_max": "At most {max} fields are possible here."
+    "errors.fields_max": "At most {max} fields are possible here.",
+    "samples.site": "New website",
+    "samples.site_plan": "Plan",
+    "samples.site_design": "Design and texts",
+    "samples.site_launch": "Build and launch",
+    "samples.move": "Office move",
+    "samples.move_prepare": "Prepare",
+    "samples.move_day": "Moving day",
+    "samples.move_after": "Afterwards"
 }
