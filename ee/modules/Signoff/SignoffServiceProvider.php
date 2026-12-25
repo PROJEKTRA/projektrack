@@ -9,9 +9,11 @@ namespace Modules\Signoff;
 
 use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\SharedLinks\SharedLinkTargets;
 use Illuminate\Support\ServiceProvider;
+use Modules\Signoff\Domain\ContactSignoffs;
 use Modules\Signoff\Domain\PersonalSignoffs;
 use Modules\Signoff\Domain\QueuedRequests;
 use Modules\Signoff\Domain\SignoffLink;
@@ -24,6 +26,7 @@ class SignoffServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([PersonalSignoffs::class], PersonalRecords::TAG);
+        $this->app->tag([ContactSignoffs::class], ContactRecords::TAG);
         $this->app->tag([QueuedRequests::class], QueuedMails::TAG);
     }
 

@@ -1456,5 +1456,16 @@
     "doctor.sign_up_full.fix": "La limite d’inscriptions du jour est atteinte et les entreprises suivantes sont refusées jusqu’à demain. Si elles sont réelles, augmentez SIGNUP_PER_DAY dans .env.",
     "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env.",
     "notifications.types.address_lost": "L’adresse de l’espace de travail mène ailleurs",
-    "addresses.lost_notice": "{host} ne pointe plus vers ce serveur. Les liens dans les e-mails peuvent mener chez quelqu’un d’autre. Si le domaine n’est plus à vous, supprimez l’adresse. Si un service de protection est placé devant, il n’y a rien à faire."
+    "addresses.lost_notice": "{host} ne pointe plus vers ce serveur. Les liens dans les e-mails peuvent mener chez quelqu’un d’autre. Si le domaine n’est plus à vous, supprimez l’adresse. Si un service de protection est placé devant, il n’y a rien à faire.",
+    "privacy.contact.title": "Données d’une personne externe",
+    "privacy.contact.text": "Pour les contacts de clients et les autres personnes sans compte qui demandent ce que vous conservez sur elles ou en veulent la suppression. L’adresse e-mail indique de qui il s’agit.",
+    "privacy.contact.email": "Adresse e-mail de la personne",
+    "privacy.contact.find": "Rechercher",
+    "privacy.contact.none": "Rien n’est conservé sous cette adresse.",
+    "privacy.contact.found": "Conservé sous cette adresse",
+    "privacy.contact.links": "Liens partagés",
+    "privacy.contact.goes": "Supprimés : le contact chez les clients, et l’adresse sur les liens partagés, les rapports d’état et les devis refusés ou expirés.",
+    "privacy.contact.stays": "Conservés comme preuve : à qui les factures, les relances et les devis ouverts ou acceptés ont été envoyés, et ce qui a été signé. Le nom peut aussi figurer sur des documents, dans des textes et des sauvegardes.",
+    "privacy.contact.remove": "Supprimer définitivement",
+    "privacy.contact.done": "Tout ce qui ne doit pas rester a été supprimé."
 }

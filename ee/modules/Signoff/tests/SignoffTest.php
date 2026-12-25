@@ -33,6 +33,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Signoff\Domain\AnswerNotice;
+use Modules\Signoff\Domain\ContactSignoffs;
 use Modules\Signoff\Domain\PersonalSignoffs;
 use Modules\Signoff\Domain\RequestMail;
 use Modules\Signoff\Domain\SendRequest;
@@ -185,6 +186,18 @@ it('mails a link only to contacts of the customer', function () {
     Notification::assertSentOnDemand(RequestMail::class, fn (RequestMail $mail, array $channels, object $to): bool => preg_match('~/s/shl_[A-Za-z0-9_-]{43}$~', (string) $mail->toMail($to)->actionUrl) === 1);
     expect(SignoffDelivery::query()->sole()->status)->toBe('sent')
         ->and(AuditEntry::query()->get()->toJson())->not->toContain('bea@customer.test');
+    // What was said through the link belongs to the data of that person (S-1783).
+    $url = null;
+    Notification::assertSentOnDemand(RequestMail::class, function (RequestMail $mail, array $channels, object $to) use (&$url): bool {
+        $url = (string) parse_url((string) $mail->toMail($to)->actionUrl, PHP_URL_PATH);
+
+        return true;
+    });
+    auth()->logout();
+    $this->post("{$url}/approve", ['name' => 'Bea Buyer'])->assertSessionHasNoErrors();
+    $data = app(ContactSignoffs::class)->export('bea@customer.test');
+    expect($data['requests'])->toHaveCount(1)->and($data['answers'][0])->toMatchArray(['what' => 'approved', 'name' => 'Bea Buyer'])
+        ->and(json_encode(app(PersonalSignoffs::class)->export($this->controller)))->not->toContain('Bea Buyer');
 });
 
 it('ends every link when the request is withdrawn, and can ask again', function () {

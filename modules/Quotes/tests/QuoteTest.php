@@ -22,6 +22,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
@@ -2485,4 +2486,51 @@ it('offers no language for documents that nobody has read, also where the operat
     $this->tenant->update(['default_locale' => 'fr-FR']);
     $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
     expect(prospectOf(Quote::query()->sole())->document_locale)->toBe('bs');
+});
+
+it('gives and removes the data of an outside person by address (S-1783, BL-176)', function () {
+    Notification::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'phone' => '+387 33 000 000', 'invoice_recipient' => false]);
+    $quotes = [];
+    foreach (['open', 'declined', 'accepted'] as $state) {
+        $quote = $quotes[$state] = quoteDraft(null, ['title' => $state]);
+        $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Nora@Customer.test'], 'message' => "About {$state}"])->assertSessionHasNoErrors();
+        app(TenantContext::class)->set($this->tenant);
+        if ($state !== 'open') {
+            $link = QuoteDelivery::query()->latest('id')->firstOrFail()->shared_link_id;
+            quoteDecision($quote, ['decision' => $state === 'declined' ? 'decline' : 'accept', 'name' => 'Nora Neu', 'note' => 'As agreed'])->assertSessionHasNoErrors();
+            DB::table('quote_versions')->where('quote_id', $quote->id)->update(['decided_link_id' => $link]);
+        }
+    }
+    $this->post("/quotes/{$quotes['open']->id}/link", ['recipient' => 'nora@customer.test'])->assertSessionHasNoErrors();
+    $other = QuoteDelivery::query()->create([...QuoteDelivery::query()->firstOrFail()->only(['quote_version_id', 'status', 'sent_by']), 'recipient' => 'other@customer.test', 'kind' => 'cc']);
+    $foreign = Tenant::factory()->create();
+    app(TenantContext::class)->run($foreign, fn () => expect(app(ContactData::class)->found('nora@customer.test'))->toBe([]));
+
+    $this->actingAs(quoteUser('controller'))->get('/admin/outside-people')->assertForbidden();
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $this->get('/admin/outside-people')->assertOk();
+    $this->postJson('/admin/outside-people/find', ['email' => 'nobody'])->assertUnprocessable();
+    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(5);
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'contact');
+    file_put_contents($path, (string) $this->post('/admin/outside-people/data', ['email' => 'nora@customer.test'])->assertOk()->getContent());
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $contacts = json_decode((string) $zip->getFromName('contacts.json'), true);
+    $sent = json_decode((string) $zip->getFromName('quotes.json'), true)['sent'];
+    $zip->close();
+    unlink($path);
+    expect($contacts['contacts'][0])->toMatchArray(['last_name' => 'Neu', 'phone' => '+387 33 000 000'])
+        ->and(array_column($sent, 'message'))->toBe(['About open', 'About declined', 'About accepted'])
+        ->and($sent[1])->toMatchArray(['answer' => 'declined', 'name' => 'Nora Neu', 'note' => 'As agreed'])->and($sent[0])->not->toHaveKey('name');
+
+    $this->post('/admin/outside-people/remove', ['email' => 'nora@customer.test'])->assertSessionHasNoErrors()->assertRedirect('/admin/outside-people');
+    // Open and accepted quotes stay as proof, everything else is gone; nobody else is touched.
+    expect(app(ContactData::class)->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 2]])
+        ->and(Contact::query()->where('last_name', 'Neu')->count())->toBe(0)->and(SharedLink::query()->whereNotNull('recipient')->count())->toBe(0)
+        ->and($other->fresh())->not->toBeNull()
+        ->and($quotes['declined']->latest()->fresh()->decided_name)->toBeNull()->and($quotes['accepted']->latest()->fresh()->decided_name)->toBe('Nora Neu');
+    $audit = AuditEntry::query()->whereIn('action', ['privacy.contact_exported', 'privacy.contact_removed'])->get();
+    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 3, 'stays' => 2]);
 });

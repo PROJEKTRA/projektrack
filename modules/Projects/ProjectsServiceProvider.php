@@ -18,6 +18,7 @@ use App\Doctor\FindingSource;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
@@ -43,6 +44,7 @@ use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Contracts\TemplateParts;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
+use Modules\Projects\Domain\ContactStatusReports;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\Milestone;
@@ -76,6 +78,7 @@ class ProjectsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([PersonalProjects::class], PersonalRecords::TAG);
+        $this->app->tag([ContactStatusReports::class], ContactRecords::TAG);
         $this->app->singleton(ProjectMemberships::class, Memberships::class);
         $this->app->bind(ProjectDirectory::class, Directory::class);
         $this->app->singleton(PlanSources::class);

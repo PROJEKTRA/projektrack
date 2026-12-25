@@ -12,6 +12,7 @@ use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactRecords;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -21,6 +22,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Directory;
 use Modules\Crm\Domain\NoClientRates;
 use Modules\Crm\Domain\ProspectNotice;
@@ -38,6 +40,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class], SearchSource::TAG);
+        $this->app->tag([ContactPeople::class], ContactRecords::TAG);
     }
 
     public function boot(): void

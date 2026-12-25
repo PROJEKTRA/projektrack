@@ -11,7 +11,9 @@ use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Privacy\ContactRecords;
 use Illuminate\Support\ServiceProvider;
+use Modules\Dunning\Domain\ContactReminders;
 use Modules\Dunning\Domain\Dunning;
 use Modules\Dunning\Domain\QueuedNotices;
 
@@ -23,6 +25,7 @@ class DunningServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([QueuedNotices::class], QueuedMails::TAG);
+        $this->app->tag([ContactReminders::class], ContactRecords::TAG);
     }
 
     public function boot(): void

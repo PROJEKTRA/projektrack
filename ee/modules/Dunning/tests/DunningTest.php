@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
+use Modules\Dunning\Domain\ContactReminders;
 use Modules\Dunning\Domain\Dunning;
 use Modules\Dunning\Domain\DunningDelivery;
 use Modules\Dunning\Domain\DunningLevel;
@@ -217,7 +218,8 @@ it('mails letter and invoice in the language of the document, and not once it is
     dunIssue($invoice, 1, true)->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     Notification::assertSentOnDemandTimes(NoticeMail::class, 1);
-    expect(DunningDelivery::query()->sole()->status)->toBe('sent');
+    expect(DunningDelivery::query()->sole()->status)->toBe('sent')
+        ->and(app(ContactReminders::class)->export('bills@customer.test')['sent'][0])->toMatchArray(['issued_on' => '2026-10-22', 'status' => 'sent']);
 
     $notice = DunningNotice::query()->sole();
     expect($notice->content()['title'])->toBe('Payment reminder')->and(app(NoticePdf::class)->render($notice))->toStartWith('%PDF');

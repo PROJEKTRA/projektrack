@@ -28,10 +28,23 @@ final readonly class PeopleData
     /** A ZIP with one JSON file for each area. */
     public function export(User $person, User $by): string
     {
-        // All of it before the archive is opened: one left open by an error would be written after the file is gone.
         $files = [];
         foreach ($this->areas() as $records) {
-            $files[$records->area().'.json'] = json_encode($records->export($person), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $files[$records->area()] = $records->export($person);
+        }
+        $bytes = self::zip($files);
+        $this->audit->record('privacy.exported', $person, [], $by);
+
+        return $bytes;
+    }
+
+    /** @param array<string, array<string, list<array<string, mixed>>>> $areas by name of the file */
+    public static function zip(array $areas): string
+    {
+        // All of it before the archive is opened: one left open by an error would be written after the file is gone.
+        $files = [];
+        foreach ($areas as $area => $records) {
+            $files["{$area}.json"] = json_encode($records, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         }
         $path = (string) tempnam(sys_get_temp_dir(), 'person');
         try {
@@ -45,13 +58,11 @@ final readonly class PeopleData
             if (! $zip->close()) {
                 throw new RuntimeException('The file of the person cannot be written.');
             }
-            $bytes = (string) file_get_contents($path);
+
+            return (string) file_get_contents($path);
         } finally {
             @unlink($path);
         }
-        $this->audit->record('privacy.exported', $person, [], $by);
-
-        return $bytes;
     }
 
     /** @return 'anonymous'|'active'|'open'|'ready' */

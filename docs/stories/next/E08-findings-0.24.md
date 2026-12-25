@@ -178,3 +178,27 @@ Scenario: The balance of hours of somebody who left (BL-177)
   Given a person who left on the 4th
   Then the hours to work end with that day, and later settlements still count
 ```
+
+## S-1783 Data of people outside the company
+
+Persona: administrator who answers requests about personal data.
+
+User story: As an administrator, I want to give a contact of a client what we store about them, and remove it, so that people without an account have the same rights as employees.
+
+Finding: BL-176. The e-mail address says who is meant; a person without one is only a contact at a client and is removed there.
+
+```gherkin
+Scenario: The data as a file
+  Given a contact who got quotes, invoices, reminders, status reports and requests for approval
+  When the administrator enters the address
+  Then the page shows how much each area holds, and a ZIP gives it, with answers the person gave through a link
+  And the address stands in no page address and not in the audit log
+
+Scenario: The data removed
+  When the administrator removes the person
+  Then the contact, and the address on links, status reports and quotes that led to nothing, are gone
+  And to whom invoices, reminders and open or accepted quotes went, and what was signed, stays as proof, and the page says so
+
+Scenario: Who may
+  Then it needs the right for requests about data and a fresh confirmation, and shows only the own company
+```

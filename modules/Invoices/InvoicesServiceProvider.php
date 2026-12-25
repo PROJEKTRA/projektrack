@@ -15,6 +15,7 @@ use App\Doctor\FindingSource;
 use App\Documents\NumberSequence;
 use App\I18n\Formats;
 use App\Models\User;
+use App\Privacy\ContactRecords;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
@@ -44,6 +45,7 @@ use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\CatalogReader;
 use Modules\Invoices\Domain\CheckNumbering;
 use Modules\Invoices\Domain\CheckSellerData;
+use Modules\Invoices\Domain\ContactInvoices;
 use Modules\Invoices\Domain\ContractPlans;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\ExpenseInvoices;
@@ -90,6 +92,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
+        $this->app->tag([ContactInvoices::class], ContactRecords::TAG);
     }
 
     public function boot(): void

@@ -8,6 +8,7 @@
 namespace Modules\Signoff\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $shared_link_id
  * @property string $status queued, sent or failed
  * @property string $sent_by
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['signoff_request_id', 'recipient', 'shared_link_id', 'status', 'sent_by'])]
 class SignoffDelivery extends Model

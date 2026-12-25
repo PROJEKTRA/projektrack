@@ -1456,5 +1456,16 @@
     "doctor.sign_up_full.fix": "Se ha alcanzado el límite de registros de hoy y se rechazan más empresas hasta mañana. Si son reales, aumente SIGNUP_PER_DAY en .env.",
     "doctor.sign_up_host.fix": "En este dominio responde el registro en lugar del espacio de trabajo, y quienes han iniciado sesión allí reciben errores. Elija un dominio propio para SIGNUP_DOMAIN en .env.",
     "notifications.types.address_lost": "La dirección del espacio de trabajo lleva a otro sitio",
-    "addresses.lost_notice": "{host} ya no apunta a este servidor. Los enlaces de los correos pueden llevar a otra persona. Si el dominio ya no es suyo, elimine la dirección. Si hay un servicio de protección delante, no hay que hacer nada."
+    "addresses.lost_notice": "{host} ya no apunta a este servidor. Los enlaces de los correos pueden llevar a otra persona. Si el dominio ya no es suyo, elimine la dirección. Si hay un servicio de protección delante, no hay que hacer nada.",
+    "privacy.contact.title": "Datos de una persona externa",
+    "privacy.contact.text": "Para contactos de clientes y otras personas sin cuenta que preguntan qué guarda sobre ellas o quieren que se elimine. La dirección de correo indica de quién se trata.",
+    "privacy.contact.email": "Dirección de correo de la persona",
+    "privacy.contact.find": "Buscar",
+    "privacy.contact.none": "No hay nada guardado con esta dirección.",
+    "privacy.contact.found": "Guardado con esta dirección",
+    "privacy.contact.links": "Enlaces compartidos",
+    "privacy.contact.goes": "Se elimina: el contacto en los clientes y la dirección en enlaces compartidos, informes de estado y presupuestos rechazados o vencidos.",
+    "privacy.contact.stays": "Se conserva como prueba: a quién se enviaron facturas, recordatorios y presupuestos abiertos o aceptados, y lo que se firmó. El nombre también puede figurar en documentos, textos y copias de seguridad.",
+    "privacy.contact.remove": "Eliminar definitivamente",
+    "privacy.contact.done": "Se eliminó todo lo que no tiene que conservarse."
 }

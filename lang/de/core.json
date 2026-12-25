@@ -1456,5 +1456,16 @@
     "doctor.sign_up_full.fix": "Die Tagesgrenze für Registrierungen ist erreicht, weitere Firmen werden bis morgen abgewiesen. Sind es echte Firmen, erhöhen Sie SIGNUP_PER_DAY in .env.",
     "doctor.sign_up_host.fix": "Unter dieser Domain antwortet die Registrierung statt des Arbeitsbereichs, und dort angemeldete Personen erhalten Fehler. Wählen Sie für SIGNUP_DOMAIN in .env eine eigene Domain.",
     "notifications.types.address_lost": "Adresse des Arbeitsbereichs führt woandershin",
-    "addresses.lost_notice": "{host} zeigt nicht mehr auf diesen Server. Links in E-Mails führen womöglich zu jemand anderem. Gehört Ihnen die Domain nicht mehr, entfernen Sie die Adresse. Steht ein Schutzdienst davor, ist nichts zu tun."
+    "addresses.lost_notice": "{host} zeigt nicht mehr auf diesen Server. Links in E-Mails führen womöglich zu jemand anderem. Gehört Ihnen die Domain nicht mehr, entfernen Sie die Adresse. Steht ein Schutzdienst davor, ist nichts zu tun.",
+    "privacy.contact.title": "Daten einer externen Person",
+    "privacy.contact.text": "Für Kontakte von Kunden und andere ohne Konto, die wissen wollen, was Sie über sie speichern, oder es löschen lassen wollen. Die E-Mail-Adresse sagt, wer gemeint ist.",
+    "privacy.contact.email": "E-Mail-Adresse der Person",
+    "privacy.contact.find": "Suchen",
+    "privacy.contact.none": "Unter dieser Adresse ist nichts gespeichert.",
+    "privacy.contact.found": "Unter dieser Adresse gespeichert",
+    "privacy.contact.links": "Geteilte Links",
+    "privacy.contact.goes": "Entfernt werden: der Kontakt bei Kunden sowie die Adresse an geteilten Links, Statusberichten und Angeboten, die abgelehnt wurden oder nicht mehr gültig sind.",
+    "privacy.contact.stays": "Bleibt als Nachweis: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen und was unterschrieben wurde. Der Name kann auch auf Dokumenten, in Texten und in Sicherungen stehen.",
+    "privacy.contact.remove": "Endgültig entfernen",
+    "privacy.contact.done": "Alles, was nicht bleiben muss, wurde entfernt."
 }

@@ -1456,5 +1456,16 @@
     "doctor.sign_up_full.fix": "Dnevno ograničenje registracija je dostignuto i nove firme se odbijaju do sutra. Ako su stvarne, povećajte SIGNUP_PER_DAY u .env.",
     "doctor.sign_up_host.fix": "Na ovoj domeni odgovara registracija umjesto radnog prostora, a prijavljene osobe dobijaju greške. Za SIGNUP_DOMAIN u .env izaberite zasebnu domenu.",
     "notifications.types.address_lost": "Adresa radnog prostora vodi drugdje",
-    "addresses.lost_notice": "{host} više ne vodi na ovaj server. Linkovi u e-mailovima mogu odvesti nekom drugom. Ako domena više nije vaša, uklonite adresu. Ako ispred nje stoji zaštitna usluga, ne treba ništa raditi."
+    "addresses.lost_notice": "{host} više ne vodi na ovaj server. Linkovi u e-mailovima mogu odvesti nekom drugom. Ako domena više nije vaša, uklonite adresu. Ako ispred nje stoji zaštitna usluga, ne treba ništa raditi.",
+    "privacy.contact.title": "Podaci vanjske osobe",
+    "privacy.contact.text": "Za kontakte klijenata i druge osobe bez naloga koje pitaju šta o njima čuvate ili žele da se to ukloni. Osoba se traži po adresi e-pošte.",
+    "privacy.contact.email": "Adresa e-pošte osobe",
+    "privacy.contact.find": "Traži",
+    "privacy.contact.none": "Pod ovom adresom nije ništa sačuvano.",
+    "privacy.contact.found": "Sačuvano pod ovom adresom",
+    "privacy.contact.links": "Dijeljeni linkovi",
+    "privacy.contact.goes": "Uklanja se: kontakt kod klijenata, te adresa na dijeljenim linkovima, izvještajima o statusu i ponudama koje su odbijene ili više ne važe.",
+    "privacy.contact.stays": "Ostaje kao dokaz: kome su poslani računi, opomene i otvorene ili prihvaćene ponude, te šta je potpisano. Ime može stajati i na dokumentima, u tekstovima i u sigurnosnim kopijama.",
+    "privacy.contact.remove": "Ukloni trajno",
+    "privacy.contact.done": "Uklonjeno je sve što ne mora ostati."
 }
