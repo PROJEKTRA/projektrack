@@ -51,7 +51,7 @@ it('has no file outside ee that names a class of an ee module', function () {
     }
 
     expect($found)->toBe([]);
-});
+})->skip(! is_dir(base_path('ee/modules')), 'Needs the commercial editions');
 
 it('requires libsodium in composer.json, as the licence, backup and release code use it', function () {
     $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);

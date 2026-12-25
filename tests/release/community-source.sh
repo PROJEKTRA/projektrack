@@ -25,6 +25,9 @@ done
 for path in README.md CONTRIBUTING.md LICENSE SECURITY.md CHANGELOG.md modules/Invoices/module.json deploy/docker/compose.yaml; do
     [[ -e "${work}/source/${path}" ]] || fail "${path} is missing"
 done
+! grep -qE '/api/v1/(dunning|signoffs|incoming-invoices|approvals)' "${work}/source/docs/api/openapi.json" || fail 'the API of a commercial edition is described'
+grep -q '/api/v1/quotes' "${work}/source/docs/api/openapi.json" || fail 'the API is missing'
+! grep -qE 'ee/licensing|cannot enforce' "${work}"/source/docs/admin/*.md || fail 'internal procedures slipped out'
 echo 'ok: complete, and nothing of the commercial editions'
 
 # Each of these must stop it, and leave the source of before as it is.
@@ -40,7 +43,11 @@ printf '<?php\n\nuse Modules\\Signoff\\Domain\\SignoffRequest;\n' > app/Slip.php
 stops 'a class of a commercial edition'
 cp ee/modules/Signoff/Domain/SignoffRequest.php app/Slip.php && sed -i '/^namespace/d' app/Slip.php
 stops 'a commercial license'
-printf 'https://%s.projektra.net\n' app > docs/admin/slip.md
+cp ee/modules/Signoff/lang/en/signoff.json lang/en/slip.json
+stops 'a text of a commercial edition'
+mkdir modules/Slip && sed 's/"signoff"/"slip"/' ee/modules/Signoff/module.json > modules/Slip/module.json
+stops 'a module of a commercial edition'
+printf 'https://%s.projektra.net\n' App > docs/admin/slip.md
 stops 'a server of the company'
 
 # The next release is the next commit, and files that went are gone.
@@ -53,6 +60,16 @@ echo x > "${work}/source/own.txt"
 ! make v9.9.9 || fail 'written over a folder with changes'
 rm "${work}/source/own.txt"
 echo 'ok: a folder with changes is left alone'
+echo SECRET=x > "${work}/source/.env"
+! make v9.9.9 || fail 'written over a folder with ignored files'
+[[ -e "${work}/source/.env" ]] || fail 'an ignored file is gone'
+rm "${work}/source/.env"
+echo 'ok: ignored files are left alone'
+# A checkout of the private repository would publish its history with the next push.
+git clone -q --no-hardlinks "${work}/clone" "${work}/private"
+! deploy/release/community-source.sh v9.9.9 "${work}/private" > "${work}/log" 2>&1 || fail 'written over a private checkout'
+[[ -d "${work}/private/ee" && "$(git -C "${work}/private" rev-parse HEAD)" == "$(git rev-parse HEAD)" ]] || fail 'the private checkout was changed'
+echo 'ok: a checkout with another history is left alone'
 
 if [[ "${INSTALL:-}" == 1 ]]; then
     cd "${work}/source"

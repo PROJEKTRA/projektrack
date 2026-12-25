@@ -252,7 +252,7 @@ it('starts the trial once, and Business is read-only after it', function () {
     app(InstanceLicense::class)->clockProblem();
     $this->travel(-10)->days();
     expect($gate(Edition::Business))->toBeFalse();
-});
+})->skip(! is_dir(base_path('ee/modules')), 'Needs the commercial editions');
 
 it('gives no trial to an installation that has a license, nor to someone without the permission', function () {
     $this->actingAs(User::factory()->create())->post('/admin/license/trial')->assertForbidden();

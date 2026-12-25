@@ -21,6 +21,11 @@ if [[ -n "$(ls -A "${out}")" ]] && { [[ ! -d "${out}/.git" ]] || [[ -n "$(git -C
     echo "${out} is neither empty nor a clean checkout of the Community source." >&2
     exit 1
 fi
+# Everything in it is replaced, and what is there gets published with it: nothing but earlier sources may be in its history.
+if [[ -d "${out}/.git" ]] && { [[ -n "$(git -C "${out}" status --porcelain --ignored)" ]] || git -C "${out}" log --all --format=%s | grep -qv '^Projektrack [0-9]'; }; then
+    echo "${out} holds something else than the Community source: another history or ignored files." >&2
+    exit 1
+fi
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
@@ -42,6 +47,9 @@ rm -rf deploy/community deploy/release/approve.sh deploy/release/community-sourc
     tests/release tests/Unit/ReleaseWorkflowTest.php tests/Unit/WorkflowSecurityTest.php
 # A path that is not there stops the static analysis.
 sed -i '/^ *- ee\//d' phpstan.neon
+# How PROJEKTRA sells, signs and cuts releases stands at the end of these two.
+sed -i '/^## Issue a license (licensor)/,$d' docs/admin/licensing.md
+sed -i '/^## Release key (maintainers)/,$d' docs/admin/releases.md
 for file in README.md CONTRIBUTING.md; do git -C "${root}" show "${commit}:deploy/community/${file}" > "${file}"; done
 
 # Nothing slips out: the last look before anything is written.
@@ -52,13 +60,35 @@ refuse() {
 }
 commercial="$(git -C "${root}" ls-tree --name-only "${commit}:ee/modules" | paste -sd'|')"
 [[ -n "${commercial}" ]] || refuse 'the commercial modules were not found, so nothing could be compared.' "${commit}"
-found="$(grep -rnIE "Modules\\\\+(${commercial})([^A-Za-z0-9_]|$)" . || true)"
+# The description of the API without that of the commercial modules, as this source describes itself.
+keys="$(git -C "${root}" ls-tree -r --name-only "${commit}" ee/modules | grep 'module\.json$' | while read -r file; do git -C "${root}" show "${commit}:${file}" | sed -n 's/^ *"key": *"\([a-z_]*\)".*/\1/p' | head -1; done | paste -sd'|')"
+[[ -n "${keys}" ]] || refuse 'the keys of the commercial modules were not found.' "${commit}"
+node -e '
+const fs = require("node:fs");
+const [file, keys] = process.argv.slice(1);
+const commercial = new RegExp(`(^|\\.)(${keys})[.:]`);
+const api = JSON.parse(fs.readFileSync(file, "utf8"));
+for (const [path, operations] of Object.entries(api.paths)) {
+    if (Object.values(operations).some((o) => [o.operationId, o["x-scope"], o["x-permission"]].some((name) => commercial.test(name ?? "")))) delete api.paths[path];
+}
+fs.writeFileSync(file, JSON.stringify(api, null, 4) + "\n");
+' docs/api/openapi.json "${keys}"
+# grep: 0 found, 1 not found; anything else is a fault, not a clean source.
+look() { grep "$@" . || [[ $? == 1 ]]; }
+found="$(look -rnE "\"(x-scope|x-permission)\": \"(${keys})[.:]" --include=openapi.json)"
+[[ -z "${found}" ]] || refuse 'the API of a commercial edition is described.' "${found}"
+found="$(look -rlE '"edition": *"(business|enterprise)"' --include=module.json)"
+[[ -z "${found}" ]] || refuse 'a module of a commercial edition is here.' "${found}"
+git -C "${root}" ls-tree -r "${commit}" ee | awk '{print $3}' | sort -u > "${work}/commercial"
+found="$(find . -type f -size +0 -print0 | xargs -0 git hash-object | sort -u | comm -12 - "${work}/commercial")"
+[[ -z "${found}" ]] || refuse 'a file is the copy of a commercial one.' "${found}"
+found="$(look -rnE "Modules\\\\+(${commercial})([^A-Za-z0-9_]|$)")"
 [[ -z "${found}" ]] || refuse 'a class of a commercial edition is named.' "${found}"
-found="$(grep -rlI 'Proprietary\. Not part of the Community Edition' . || true)"
+found="$(look -rl 'Proprietary\. Not part of the Community Edition')"
 [[ -z "${found}" ]] || refuse 'a file has the commercial license.' "${found}"
-found="$(find . -ipath './ee/*' -o -iname 'CLAUDE*' -o -name '.env' -o -name '*.pem' -o -name '*.key')"
+found="$(find . -ipath './ee/*' -o -iname 'CLAUDE*' -o -name '.env*' ! -name .env.example -o -name '*.pem' -o -name '*.key')"
 [[ -z "${found}" ]] || refuse 'a file does not belong here.' "${found}"
-found="$(grep -rnIE '[a-z0-9-]+\.projektra\.(ba|net)' . || true)"
+found="$(look -rniE '[a-z0-9-]+\.projektra\.(ba|net)')"
 [[ -z "${found}" ]] || refuse 'a server of the company is named.' "${found}"
 
 find "${out}" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
