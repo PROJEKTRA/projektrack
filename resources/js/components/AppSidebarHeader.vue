@@ -12,6 +12,7 @@ import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+import { formatPlain } from '@/i18n/formats';
 import type { BreadcrumbItem } from '@/types';
 
 // Beside an open or narrow menu the search field is in the menu (S-1742).
@@ -57,7 +58,9 @@ withDefaults(
                 v-if="unread > 0"
                 class="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 text-primary-foreground tabular-nums"
                 aria-hidden="true"
-                >{{ unread > 99 ? '99+' : unread }}</span
+                >{{
+                    unread > 99 ? `${formatPlain(99)}+` : formatPlain(unread)
+                }}</span
             >
         </Link>
     </header>

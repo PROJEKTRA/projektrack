@@ -97,7 +97,7 @@ final class ExternalSharing
         if (is_string($given = $request->input('recipient'))) {
             $request->merge(['recipient' => mb_strtolower(trim($given))]);
         }
-        $request->validate(['recipient' => [$this->active() ? 'required' : 'nullable', 'string', 'email:rfc', 'max:191']]);
+        $request->validate(['recipient' => [$this->active() ? 'required' : 'nullable', 'string', 'email:rfc', 'max:254']]);
         if (! $request->filled('recipient')) {
             return null;
         }

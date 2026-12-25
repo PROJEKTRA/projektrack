@@ -202,3 +202,24 @@ Scenario: The data removed
 Scenario: Who may
   Then it needs the right for requests about data and a fresh confirmation, and shows only the own company
 ```
+
+## S-1784 Digits, long backlogs and links of mails
+
+Persona: anybody who reads numbers, plans a large project, or shares a document.
+
+User story: As a user, I want every number in the digits I chose, and a long backlog without waiting, so that the page reads as one.
+
+Findings: BL-180, BL-181, BL-156 (first part), R22-26.
+
+```gherkin
+Scenario: Digits (BL-180)
+  Given a person who chose Arabic or Persian digits
+  Then days in calendars, counts on boards and in the bell, points and percent use them, as dates and amounts do
+
+Scenario: The backlog of a large project (BL-181)
+  Then the page gets only what it shows of each task; the interface for programs keeps every field
+
+Scenario: A link in a mail (BL-156)
+  When a quote or a request for approval is mailed, also a second time
+  Then the link itself keeps for whom it is, so a stricter rule for sharing finds every open link
+```

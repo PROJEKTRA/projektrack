@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import SelectField from '@/components/SelectField.vue';
-import { formatDay, formatNumber } from '@/i18n/formats';
+import { formatDay, formatNumber, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { niceMax } from '@/lib/chart';
 import { dots } from '../flow';
@@ -134,7 +134,7 @@ const days = (n: number) => formatNumber(n, Number.isInteger(n) ? 0 : 1);
                                 :key="p.key"
                                 class="py-1 text-end tabular-nums"
                             >
-                                {{ s[p.key] }}
+                                {{ formatPlain(s[p.key]) }}
                             </td>
                         </tr>
                     </tbody>
@@ -167,7 +167,7 @@ const days = (n: number) => formatNumber(n, Number.isInteger(n) ? 0 : 1);
                     <span
                         class="w-8 shrink-0 text-end tabular-nums"
                         aria-hidden="true"
-                        >{{ total(s) }}</span
+                        >{{ formatPlain(total(s)) }}</span
                     >
                     <span class="sr-only">{{ said(s) }}</span>
                 </li>

@@ -7,7 +7,7 @@ import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import MoveMenu from '@/components/MoveMenu.vue';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { useTouchDrag } from '@/lib/touch';
@@ -101,7 +101,7 @@ const touch = useTouchDrag({
             >
                 <span>{{ column.name }}</span>
                 <span class="text-muted-foreground tabular-nums">{{
-                    column.cards.length
+                    formatPlain(column.cards.length)
                 }}</span>
             </h3>
             <ul class="space-y-2">

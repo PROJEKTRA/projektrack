@@ -13,6 +13,7 @@ import {
     formatMoney,
     formatMonth,
     formatNumber,
+    formatPlain,
     formatTime,
     formatsLocale,
     setFormats,
@@ -97,6 +98,14 @@ describe('regional formats', () => {
         expect(at(null, 'fa-IR-u-ca-persian-nu-latn')).toBe('2026/03');
         expect(() => formatMonth('2026-3')).toThrow(RangeError);
     });
+});
+
+it('writes plain counts in the digits of the person (S-1784, BL-180)', () => {
+    const meta = (locale: string) =>
+        ({ locale, timeZone: 'UTC' }) as FormatsMeta;
+    expect(formatPlain(1234, meta('ar-EG-u-nu-arab'))).toBe('١٬٢٣٤');
+    expect(formatPlain(3.5, meta('bs-BA'))).toBe('3,5');
+    expect(formatPlain(28, meta('fa-IR-u-nu-latn'))).toBe('28');
 });
 
 describe('Bosnian in a browser without number data for it', () => {

@@ -319,7 +319,9 @@ it('runs a sprint from plan to burndown', function () {
     // What happens afterwards does not change the report.
     $this->post("/tasks/{$a->id}/move", ['status' => 'todo']);
     $this->get("{$project}/reports")->assertInertia(fn (AssertableInertia $p) => $days($p)->has('velocity', 1));
-    $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2));
+    $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2)
+        // Two thousand rows: nothing the page does not show (BL-181).
+        ->where('backlog.issues.0', fn ($row): bool => $row->keys()->all() === ['id', 'key', 'title', 'type', 'status_name', 'category', 'assignee', 'sprint_id', 'points', 'estimate_minutes']));
 });
 
 it('counts a task of a sprint on the days it was in it, with its points of that day (S-1768, review)', function () {

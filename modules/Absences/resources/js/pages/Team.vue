@@ -10,7 +10,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatMonth } from '@/i18n/formats';
+import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import ScrollCue from '@/components/ScrollCue.vue';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
@@ -229,7 +229,7 @@ function cancel(): void {
                             <span class="sr-only">{{
                                 formatDay(day.date)
                             }}</span><span aria-hidden="true">{{
-                                Number(day.date.slice(8))
+                                formatPlain(Number(day.date.slice(8)))
                             }}</span>
                         </th>
                     </tr>

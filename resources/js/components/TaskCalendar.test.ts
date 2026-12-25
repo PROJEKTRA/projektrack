@@ -23,6 +23,7 @@ vi.mock('@inertiajs/vue3', async () => {
 });
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
 vi.mock('@/i18n/formats', () => ({
+    formatPlain: (n: number) => String(n),
     formatDay: (date: string) => date,
     formatMonth: (month: string) => month,
 }));

@@ -11,6 +11,7 @@ import UserController from '@/actions/App/Http/Controllers/Admin/UserController'
 import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
+import { formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { postDownload, requestJson } from '@/lib/requestJson';
 
@@ -131,7 +132,9 @@ function remove(): void {
                         class="flex justify-between gap-4 border-b py-2"
                     >
                         <dt>{{ area.label }}</dt>
-                        <dd class="tabular-nums">{{ area.count }}</dd>
+                        <dd class="tabular-nums">
+                            {{ formatPlain(area.count) }}
+                        </dd>
                     </div>
                 </dl>
                 <Button

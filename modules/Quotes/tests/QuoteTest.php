@@ -1515,8 +1515,9 @@ it('mails a quote to an allowed domain as before (BL-061)', function () {
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
 
+    // The link itself says whom it is for, so a link of a mail tried twice is judged as well (BL-156).
     expect(QuoteDelivery::query()->sole()->status)->toBe('sent')
-        ->and(SharedLink::query()->count())->toBe(1)
+        ->and(SharedLink::query()->sole()->recipient)->toBe(QuoteDelivery::query()->sole()->recipient)
         ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
 });
 
@@ -2511,7 +2512,7 @@ it('gives and removes the data of an outside person by address (S-1783, BL-176)'
     $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
     $this->get('/admin/outside-people')->assertOk();
     $this->postJson('/admin/outside-people/find', ['email' => 'nobody'])->assertUnprocessable();
-    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(5);
+    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(8);
 
     $path = (string) tempnam(sys_get_temp_dir(), 'contact');
     file_put_contents($path, (string) $this->post('/admin/outside-people/data', ['email' => 'nora@customer.test'])->assertOk()->getContent());
@@ -2532,5 +2533,5 @@ it('gives and removes the data of an outside person by address (S-1783, BL-176)'
         ->and($other->fresh())->not->toBeNull()
         ->and($quotes['declined']->latest()->fresh()->decided_name)->toBeNull()->and($quotes['accepted']->latest()->fresh()->decided_name)->toBe('Nora Neu');
     $audit = AuditEntry::query()->whereIn('action', ['privacy.contact_exported', 'privacy.contact_removed'])->get();
-    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 3, 'stays' => 2]);
+    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 6, 'stays' => 2]);
 });

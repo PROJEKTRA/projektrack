@@ -184,6 +184,31 @@ final class IssueReader
         return $rows;
     }
 
+    /**
+     * What the backlog page shows of each task, nothing more: two thousand full rows would be most of its time (BL-181).
+     *
+     * @param  Collection<int, Issue>  $list
+     * @return list<array<string, mixed>>
+     */
+    private function lines(Collection $list, string $projectId): array
+    {
+        $people = $this->names($list->pluck('assignee_id')->all());
+        $key = $this->issues->project($projectId)->key;
+        $rows = $names = $states = [];
+        foreach ($list as $i) {
+            [$typeId, $status, $assigneeId] = [$i->issue_type_id, $i->status, $i->assignee_id];
+            $type = $this->types->find($typeId);
+            $rows[] = [
+                'id' => $i->id, 'key' => "{$key}-{$i->no}", 'title' => $i->title, 'type' => $type === null ? '' : $names[$typeId] ??= $this->types->name($type),
+                'status_name' => $states["{$i->workflow_id}.{$status}"] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category,
+                'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
+                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes,
+            ];
+        }
+
+        return $rows;
+    }
+
     /** @return array<string, mixed> */
     public function details(Issue $issue, User $user): array
     {
@@ -314,11 +339,12 @@ final class IssueReader
     }
 
     /** @return array<string, mixed> */
-    public function backlog(string $projectId, User $user): array
+    public function backlog(string $projectId, User $user, bool $short = false): array
     {
         $sprints = Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get();
-        $rows = $this->rows($this->types->ofLevels(Issue::query()->where('project_id', $projectId), 0)
-            ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get(self::LISTED));
+        $found = $this->types->ofLevels(Issue::query()->where('project_id', $projectId), 0)
+            ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get(self::LISTED);
+        $rows = $short ? $this->lines($found, $projectId) : $this->rows($found);
 
         $team = $this->memberships->membersOf([$projectId]);
 

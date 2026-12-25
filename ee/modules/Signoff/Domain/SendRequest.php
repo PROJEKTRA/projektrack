@@ -60,7 +60,7 @@ class SendRequest implements ShouldBeEncrypted, ShouldQueue
 
                 return;
             }
-            $made = app(Signoffs::class)->link($request, User::query()->findOrFail($delivery->sent_by));
+            $made = app(Signoffs::class)->link($request, User::query()->findOrFail($delivery->sent_by), $delivery->recipient);
             $delivery->update(['shared_link_id' => $made['link']->id]);
             $strings = app(Strings::class);
             $locale = app(TenantLanguages::class)->official($report['locale']);

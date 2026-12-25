@@ -9,7 +9,7 @@ import { TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
 import ColorDot from '@/components/ColorDot.vue';
-import { formatDateTime, formatDay } from '@/i18n/formats';
+import { formatDateTime, formatDay, formatPlain } from '@/i18n/formats';
 import { dayNumber, dayText, weekday } from '@/lib/gantt';
 
 const props = defineProps<{
@@ -109,7 +109,7 @@ const rows = computed(() => {
                         $t(`work:calendar.weekday.${d.weekday}`)
                     }}</span>
                     <span class="font-semibold tabular-nums">{{
-                        d.number
+                        formatPlain(d.number)
                     }}</span>
                     <span
                         class="size-1.5 rounded-full"

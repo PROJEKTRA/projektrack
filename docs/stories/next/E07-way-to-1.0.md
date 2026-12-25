@@ -38,6 +38,20 @@ A theme that is too large is split, and the numbers go on.
 
 Each release is planned in detail, with user stories, when its turn comes.
 
+## Older entries of the backlog and their release
+
+Set on 25.12.2026, so that nothing open is without a release. Each is checked against the code again when its turn comes.
+
+| Release | Entries of `docs/backlog.md`                                                                                                                                                                     |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.24    | BL-156 (first part), BL-170 to BL-173, BL-175 to BL-177, BL-180 to BL-182                                                                                                                        |
+| 0.25    | BL-007 (common passwords), BL-024, BL-025 (theme), BL-052, BL-053 (own fields, portfolio), BL-071 and QA-52 (users by API), BL-104, BL-105, BL-111, BL-126, BL-179                               |
+| 0.26    | BL-046, BL-067, BL-089, BL-115, BL-116, BL-125, BL-147, BL-155, BL-166                                                                                                                           |
+| 0.27    | BL-001, BL-002, BL-003, BL-009 (audit chain and keys), BL-011, BL-013, BL-014, BL-017 to BL-023, BL-027 to BL-029 (server, Docker, license), BL-121, BL-124, BL-156 (rest), BL-164 (wipe), WFL-5 |
+| 0.28    | BL-049, BL-091 (board of tickets)                                                                                                                                                                |
+| 0.32    | BL-178                                                                                                                                                                                           |
+| Owner   | BL-183                                                                                                                                                                                           |
+
 ## Needs the owner or somebody outside
 
 - External penetration test: provider and date. The PRD asks for it before 1.0.

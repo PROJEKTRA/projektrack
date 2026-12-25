@@ -9,7 +9,7 @@ import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatMonth } from '@/i18n/formats';
+import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { dayNumber, dayText, weekday } from '@/lib/gantt';
 import { useTouchDrag } from '@/lib/touch';
@@ -164,7 +164,7 @@ const touch = useTouchDrag({
                                 :aria-current="
                                     d.day === today ? 'date' : undefined
                                 "
-                                >{{ Number(d.day.slice(8)) }}</time
+                                >{{ formatPlain(Number(d.day.slice(8))) }}</time
                             >
                             <ul class="mt-1 space-y-1">
                                 <li v-for="r in d.rows" :key="r.id">

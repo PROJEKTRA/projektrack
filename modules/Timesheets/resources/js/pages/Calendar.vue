@@ -10,7 +10,7 @@ import { computed } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatMonth } from '@/i18n/formats';
+import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { dayNumber, weekday } from '@/lib/gantt';
 import { formatHours } from '@/lib/hours';
@@ -166,7 +166,9 @@ function other(by: number): string {
                                                 ? 'bg-primary text-primary-foreground'
                                                 : 'text-muted-foreground'
                                         "
-                                        >{{ Number(d.date.slice(8)) }}</time
+                                        >{{
+                                            formatPlain(Number(d.date.slice(8)))
+                                        }}</time
                                     >
                                     <strong v-if="d.minutes > 0"
                                         ><bdi>{{

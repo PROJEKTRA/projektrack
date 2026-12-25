@@ -41,7 +41,6 @@ Each line with money, tax or time needs the review of finance before it is done.
 | PRD-ABS-02, 03, 04, 05  | No view of a department, a project, a year; no heatmap, no hours; approvals only by person, deputies only for absences        |
 | PRD-CTL-01              | No margin, percent complete cannot be entered                                                                                 |
 | PRD-US-01, 02, 06       | No formats of telephone numbers, no prices with tax, few states                                                               |
-| PRD-SEC-08              | Contacts cannot be exported or made anonymous                                                                                 |
 
 ## Part 3, release 0.27: platform and automation
 
