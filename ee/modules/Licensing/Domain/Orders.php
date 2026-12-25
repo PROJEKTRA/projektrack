@@ -22,7 +22,6 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -93,7 +92,7 @@ final class Orders
             if ($changed || ! in_array($locked->status, ['pending_payment', 'review'], true) || ($this->state($locked)['void'] ?? false) !== true) {
                 throw ValidationException::withMessages(['order' => __('licensing:errors.state')]);
             }
-            $locked->update([...$this->invoice($locked, LicensePlan::query()->findOrFail($locked->license_plan_id), $actor), 'status' => 'pending_payment', 'serial' => $locked->serial + 1, 'pending_until' => now()->addDays(self::PENDING_DAYS)->endOfDay(), 'reminded_at' => null]);
+            $locked->update([...$this->invoice($locked, LicensePlan::query()->findOrFail($locked->license_plan_id), $actor), 'status' => 'pending_payment', 'accepted' => false, 'serial' => $locked->serial + 1, 'pending_until' => now()->addDays(self::PENDING_DAYS)->endOfDay(), 'reminded_at' => null]);
             $this->log($locked, 'invoiced', $actor);
         }, 3);
     }
@@ -110,6 +109,11 @@ final class Orders
             $draft = ($invoice['status'] ?? '') === 'draft' ? $locked->invoice_id : null;
             if ($locked->status === 'cancelled' || ($invoice !== null && $draft === null && ! $invoice['void'])) {
                 throw ValidationException::withMessages(['order' => __('licensing:errors.cancel_invoice')]);
+            }
+            foreach (LicenseOrderChange::query()->where('license_order_id', $locked->id)->where('status', 'applied')->whereNotNull('invoice_id')->where('ends_on', '>=', $this->today())->get() as $change) {
+                if ($this->stands($change->invoice_id)) {
+                    throw ValidationException::withMessages(['order' => __('licensing:errors.later_change')]);
+                }
             }
             $locked->update(['status' => 'cancelled', ...($draft !== null ? ['invoice_id' => null] : [])]);
             if ($draft !== null) {
@@ -320,7 +324,7 @@ final class Orders
         }
 
         return $order->channel !== 'direct'
-            || ($changes->every(fn (LicenseOrderChange $c): bool => $this->fits($c, $order->currency)) && ($this->firstIsOver($changes) || $this->firstFits($order)));
+            || ($changes->every(fn (LicenseOrderChange $c): bool => $this->fits($c, $order->currency)) && ($this->firstIsOver($order) || $this->firstFits($order)));
     }
 
     /** The invoice of a change is as agreed or was accepted; one for a term that ended is history. */
@@ -335,22 +339,18 @@ final class Orders
         return $order->accepted ? $this->stands($order->invoice_id) : $this->settles($order->invoice_id, $order->net_minor, $order->currency);
     }
 
-    /**
-     * Another term has begun: the first invoice is history.
-     *
-     * @param  Collection<int, LicenseOrderChange>  $changes
-     */
-    public function firstIsOver(Collection $changes): bool
+    /** Another term has begun: the first invoice is history. */
+    public function firstIsOver(LicenseOrder $order): bool
     {
-        return $changes->contains(fn (LicenseOrderChange $c): bool => $c->kind === 'renewal' && $c->status === 'applied' && $c->starts_on->toDateString() <= $this->today());
+        return LicenseOrderChange::query()->where('license_order_id', $order->id)->where('kind', 'renewal')->where('status', 'applied')->where('starts_on', '<', CarbonImmutable::parse($this->today(), 'UTC')->addDay()->toDateString())->exists();
     }
 
-    /** Accepted as it is, until all of it is given back. */
+    /** Accepted as it is, as long as nothing of it is open again. */
     private function stands(?string $invoiceId): bool
     {
         $invoice = $invoiceId === null ? null : $this->invoices->state($invoiceId);
 
-        return $invoice !== null && ! $invoice['void'];
+        return $invoice !== null && $invoice['paid'] && ! $invoice['void'];
     }
 
     public function settles(?string $invoiceId, int $net, string $currency): bool
@@ -424,9 +424,18 @@ final class Orders
         return now($this->tenant->current()->timezone)->toDateString();
     }
 
+    /** Whoever decides about an order locks it here. A corrected invoice was replaced: the one that stands counts. */
     public function locked(string $id): LicenseOrder
     {
-        return LicenseOrder::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+        $order = LicenseOrder::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+        foreach ([$order, ...LicenseOrderChange::query()->where('license_order_id', $id)->whereIn('status', ['open', 'review', 'applied'])->get()] as $billed) {
+            $standing = $billed->invoice_id === null ? null : $this->invoices->standing($billed->invoice_id);
+            if ($standing !== null && $standing !== $billed->invoice_id) {
+                $billed->update(['invoice_id' => $standing]);
+            }
+        }
+
+        return $order;
     }
 
     /** A mail server that is down never breaks a payment or the daily check. */

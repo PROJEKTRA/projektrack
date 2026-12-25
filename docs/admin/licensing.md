@@ -58,9 +58,9 @@ The private key does not come to this instance unless you switch signing here on
 
 On the order, **Add users** drafts an invoice for the days left in the term, and **Renew now** one for the next term. Nothing changes until that invoice is paid in full; the order then asks for a new issue. One change at a time; **Withdraw the open change** takes it back (cancel an issued invoice first). Users added after the next term was paid are invoiced for that term too. The invoice of the next term names its period and is marked as billed in advance; which date of supply it needs is for your accountant (open tax question 11).
 
-"To review" means: another amount was paid, or money was given back. The history says which. **Checked, issue the license** accepts what was paid as it is, takes back users or a term whose invoice was refunded in full, and asks for a new issue. An invoice that is not paid has to be settled first.
+"To review" means: another amount was paid, or money was given back. The history says which. **Checked, issue the license** accepts what was paid as it is, takes back users or a term whose invoice was refunded in full, and asks for a new issue. An invoice that is not paid has to be settled first. A term goes back only after the users added in it were refunded too, and not while another change is open. A corrected invoice is followed to the one that replaces it.
 
-**New prices** on a plan count for new orders and for the next term of licenses whose price is no longer locked.
+**New prices** on a plan count for new orders and for the next term of licenses sold directly whose price is no longer locked. A license bought online keeps its price until it is bought anew.
 
 Every day the order is compared with its invoices. Managers are told 60, 30 and 7 days before the end. At 30 days the invoice for the next term is drafted, unless the order does not renew by itself; a person checks and issues it. While the price is locked, the agreed prices count, afterwards those of the plan. The table above the orders shows what the licenses bring per month and year, what ends in 90 days and what was not renewed in the last 12 months.
 

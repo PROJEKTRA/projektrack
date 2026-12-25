@@ -166,6 +166,7 @@
     "errors.not_paid": "Una factura de este pedido no está pagada o se anuló. Resuélvalo primero.",
     "change_status.reversed": "Devuelto",
     "change_status.review": "Pagado de otra forma, compruébelo",
-    "new_prices_text": "Para pedidos nuevos y para el siguiente plazo de las licencias cuyo precio ya no está garantizado.",
-    "new_prices": "Nuevos precios"
+    "new_prices_text": "Para pedidos nuevos y para el siguiente plazo de las licencias vendidas directamente cuyo precio ya no está garantizado.",
+    "new_prices": "Nuevos precios",
+    "errors.later_change": "Hay usuarios o plazos añadidos después que siguen pagados. Anule o reembolse primero sus facturas."
 }

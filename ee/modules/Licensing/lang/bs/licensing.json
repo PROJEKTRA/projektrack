@@ -166,6 +166,7 @@
     "errors.not_paid": "Faktura ove narudžbe nije plaćena ili je stornirana. Prvo to riješite.",
     "change_status.reversed": "Vraćeno",
     "change_status.review": "Plaćeno drugačije, provjerite",
-    "new_prices_text": "Za nove narudžbe i za sljedeći period licenci čija cijena više nije zaključana.",
-    "new_prices": "Nove cijene"
+    "new_prices_text": "Za nove narudžbe i za sljedeći period direktno prodatih licenci čija cijena više nije zaključana.",
+    "new_prices": "Nove cijene",
+    "errors.later_change": "Kasnije dodani korisnici ili periodi su još plaćeni. Prvo stornirajte ili vratite njihove račune."
 }

@@ -166,6 +166,7 @@
     "errors.not_paid": "Une facture de cette commande n’est pas payée ou a été annulée. Réglez d’abord cette question.",
     "change_status.reversed": "Remboursée",
     "change_status.review": "Payée autrement, veuillez vérifier",
-    "new_prices_text": "Pour les nouvelles commandes et pour la durée suivante des licences dont le prix n’est plus garanti.",
-    "new_prices": "Nouveaux prix"
+    "new_prices_text": "Pour les nouvelles commandes et pour la durée suivante des licences vendues directement dont le prix n’est plus garanti.",
+    "new_prices": "Nouveaux prix",
+    "errors.later_change": "Des utilisateurs ou des durées ajoutés plus tard sont encore payés. Annulez ou remboursez d’abord leurs factures."
 }

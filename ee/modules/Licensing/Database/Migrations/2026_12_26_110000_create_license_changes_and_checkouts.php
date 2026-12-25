@@ -103,7 +103,7 @@ return new class extends Migration
         });
         Schema::table('license_orders', function (Blueprint $table): void {
             // company_id stays nullable: orders bought online have none.
-            $table->dropColumn(['channel', 'renews', 'buyer_email', 'buyer_locale', 'provider_subscription', 'renewal_notice']);
+            $table->dropColumn(['channel', 'renews', 'buyer_email', 'buyer_locale', 'provider_subscription', 'renewal_notice', 'accepted']);
         });
         Schema::table('license_plans', fn (Blueprint $table) => $table->dropColumn('provider_product'));
     }

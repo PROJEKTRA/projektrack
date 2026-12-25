@@ -105,6 +105,7 @@ final class Checkouts
                 $this->apply($order, $message);
             } elseif ($message->type !== PaymentMessage::STOPPED) {
                 // Paid again after the order was cancelled here: somebody has to look.
+                $this->orders->log($order, $message->type, null);
                 $this->orders->tell('licensing:notice.review', $order);
             }
 
@@ -115,7 +116,8 @@ final class Checkouts
     private function buy(LicenseCheckout $checkout, PaymentMessage $message): void
     {
         $plan = LicensePlan::query()->findOrFail($checkout->license_plan_id);
-        $start = CarbonImmutable::parse($this->orders->today(), 'UTC');
+        // A license is read by the day in UTC: from tomorrow it would be refused until then.
+        $start = CarbonImmutable::parse(min($this->orders->today(), now()->utc()->toDateString()), 'UTC');
         $order = new LicenseOrder([
             ...$checkout->only(['license_plan_id', 'full_seats', 'light_seats', 'instance_id', 'domain', 'customer_name', 'full_price', 'light_price', 'currency', 'net_minor']),
             'channel' => 'checkout', 'onboarding_price' => '0', 'buyer_email' => $checkout->email, 'buyer_locale' => $checkout->locale, 'provider_subscription' => $message->subscription,

@@ -166,6 +166,7 @@
     "errors.not_paid": "An invoice of this order is not paid, or was cancelled. Settle it first.",
     "change_status.reversed": "Given back",
     "change_status.review": "Paid otherwise, please check",
-    "new_prices_text": "For new orders, and for the next term of licenses whose price is no longer locked.",
-    "new_prices": "New prices"
+    "new_prices_text": "For new orders, and for the next term of licenses sold directly whose price is no longer locked.",
+    "new_prices": "New prices",
+    "errors.later_change": "Users or terms added later are still paid. Cancel or refund their invoices first."
 }

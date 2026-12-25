@@ -13,6 +13,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Invoices\Contracts\InvoiceDrafts;
@@ -46,7 +47,8 @@ final class Changes
             }
             $plan = LicensePlan::query()->findOrFail($locked->license_plan_id);
             [$fullPrice, $lightPrice] = self::share($this->terms($locked, $plan), $today);
-            $free = ($full === 0 || BigDecimal::of($fullPrice)->isZero()) && ($light === 0 || BigDecimal::of($lightPrice)->isZero());
+            // Less than half a cent is nothing to pay either.
+            $free = Amount::line((string) $full, $fullPrice, $locked->currency) + Amount::line((string) $light, $lightPrice, $locked->currency) === 0;
             $bill = $free ? ['invoice_id' => null, 'net_minor' => 0] : $this->orders->bill($locked, $plan->name, [['full', $full, $fullPrice], ['light', $light, $lightPrice]], $today, $end, $actor);
 
             $change = $this->open($locked, 'seats', $bill, [
@@ -101,6 +103,9 @@ final class Changes
             if ($draft !== null) {
                 $this->invoices->discard($draft, $actor);
             }
+            if ($change->kind === 'seats') {
+                $locked->update(['renewal_notice' => self::unseen($locked)]);
+            }
             $this->orders->log($locked, 'change_withdrawn', $actor);
         }, 3);
     }
@@ -137,10 +142,16 @@ final class Changes
         $change->update(['status' => 'applied']);
         $order->update([
             'full_seats' => $order->full_seats + $change->added_full, 'light_seats' => $order->light_seats + $change->added_light, 'ends_on' => $change->ends_on->toDateString(),
-            ...($change->kind === 'renewal' ? ['renewal_notice' => null] : []),
+            'renewal_notice' => $change->kind === 'renewal' ? null : self::unseen($order),
         ]);
 
         return $change->kind === 'renewal' ? 'renewed' : 'seats_added';
+    }
+
+    /** No next term was drafted while more users were ordered: the check tries again. */
+    private static function unseen(LicenseOrder $order): ?int
+    {
+        return $order->renewal_notice === null ? null : max(self::NOTICES);
     }
 
     /** Its invoice was given back in full: so is what it brought, unless a later term was paid with it. */
@@ -148,6 +159,10 @@ final class Changes
     {
         $change->update(['status' => 'reversed']);
         if ($order->ends_on->toDateString() === $change->ends_on->toDateString()) {
+            // Users added later paid for this term too.
+            if ($change->kind === 'renewal' && LicenseOrderChange::query()->where('license_order_id', $order->id)->where('status', 'applied')->where('kind', 'seats')->whereNotNull('invoice_id')->where('id', '>', $change->id)->exists()) {
+                throw ValidationException::withMessages(['order' => __('licensing:errors.later_change')]);
+            }
             $order->update($change->kind === 'renewal'
                 ? ['ends_on' => CarbonImmutable::parse($change->starts_on->toDateString(), 'UTC')->subDay()->toDateString(), 'renewal_notice' => null]
                 : ['full_seats' => max(1, $order->full_seats - $change->added_full), 'light_seats' => max(0, $order->light_seats - $change->added_light)]);
@@ -167,23 +182,28 @@ final class Changes
                 throw ValidationException::withMessages(['order' => __('licensing:errors.not_active')]);
             }
             $changes = LicenseOrderChange::query()->where('license_order_id', $locked->id)->whereIn('status', ['applied', 'review'])->orderBy('id')->lockForUpdate()->get();
+            $changes = $changes->reject(fn (LicenseOrderChange $c): bool => $c->status === 'applied' && ($locked->channel !== 'direct' || $this->orders->fits($c, $locked->currency)));
+            $invoices = $changes->mapWithKeys(fn (LicenseOrderChange $c): array => [$c->id => $c->invoice_id === null ? null : $this->invoices->state($c->invoice_id)]);
+            [$void, $changes] = $changes->partition(fn (LicenseOrderChange $c): bool => $invoices[$c->id]['void'] ?? false);
+            // The last one first: each goes back to what was before it.
+            foreach ($void->reverse() as $change) {
+                if ($change->status === 'review') {
+                    $change->update(['status' => 'withdrawn']);
+                } elseif (LicenseOrderChange::query()->where('license_order_id', $locked->id)->where('status', 'open')->exists()) {
+                    // It was priced with the term that goes back.
+                    throw ValidationException::withMessages(['order' => __('licensing:errors.open_change')]);
+                } else {
+                    $this->reverse($locked, $change, $actor);
+                }
+            }
             foreach ($changes as $change) {
-                if ($change->status === 'applied' && ($locked->channel !== 'direct' || $this->orders->fits($change, $locked->currency))) {
-                    continue;
-                }
-                $invoice = $change->invoice_id === null ? null : $this->invoices->state($change->invoice_id);
-                if ($invoice !== null && $invoice['void']) {
-                    $change->status === 'applied' ? $this->reverse($locked, $change, $actor) : $change->update(['status' => 'withdrawn']);
-
-                    continue;
-                }
-                self::mustBePaid($locked, $invoice);
+                self::mustBePaid($locked, $invoices[$change->id]);
                 if ($change->status === 'review') {
                     $this->orders->log($locked, $this->apply($locked, $change), $actor);
                 }
                 $change->update(['accepted' => true]);
             }
-            if ($locked->channel === 'direct' && ! $this->orders->firstIsOver($changes) && ! $this->orders->firstFits($locked)) {
+            if ($locked->channel === 'direct' && ! $this->orders->firstIsOver($locked) && ! $this->orders->firstFits($locked)) {
                 self::mustBePaid($locked, $locked->invoice_id === null ? null : $this->invoices->state($locked->invoice_id));
                 $locked->update(['accepted' => true]);
             }
@@ -322,12 +342,13 @@ final class Changes
         $today = CarbonImmutable::parse($this->orders->today(), 'UTC');
         $day = $today->toDateString();
         $terms = LicensePlan::query()->get()->keyBy('id');
-        $orders = LicenseOrder::query()->whereIn('status', ['paid', 'active', 'review'])->where('ends_on', '>=', $today->subYear()->toDateString())->orderBy('id')->get();
+        // Under review and never signed: a test payment or a second purchase brings nothing yet.
+        $orders = LicenseOrder::query()->whereIn('status', ['paid', 'active', 'review'])->whereNot(fn (Builder $q) => $q->where('status', 'review')->whereNull('issued_serial'))->where('ends_on', '>=', $today->subYear()->toDateString())->orderBy('id')->get();
         // Sold anew for the same installation: not lost.
         $live = $orders->filter(fn (LicenseOrder $o): bool => $o->ends_on->toDateString() >= $day)->map(fn (LicenseOrder $o): string => $o->instance_id)->all();
         // Of an installation only the license sold last can be lost.
         $last = $orders->keyBy('instance_id');
-        $renewals = LicenseOrderChange::query()->whereIn('license_order_id', $orders->pluck('id'))->where('kind', 'renewal')->where('status', 'applied')->orderBy('id')->get()->keyBy('license_order_id');
+        $renewals = LicenseOrderChange::query()->whereIn('license_order_id', $orders->pluck('id'))->where('kind', 'renewal')->where('status', 'applied')->where('starts_on', '<', $today->addDay()->toDateString())->orderBy('id')->get()->keyBy('license_order_id');
         $sums = [];
         foreach ($orders as $order) {
             $yearly = self::yearly($order, $renewals->get($order->id) ?? $order, $terms->get($order->license_plan_id)->term_months ?? 12);

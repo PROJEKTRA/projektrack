@@ -51,9 +51,16 @@ beforeEach(function () {
 /** An order sold directly, its first invoice paid, 10 full and 5 light users. */
 function soldLicense(): LicenseOrder
 {
+    $order = orderedLicense();
+    settleLast();
+
+    return $order->refresh();
+}
+
+function orderedLicense(): LicenseOrder
+{
     $company = app(Companies::class)->create(['company' => ['name' => 'Beispiel GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => 'DE123456789'], 'address' => ['line1' => 'Weg 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'country_code' => 'DE']], test()->admin);
     asSeller()->post('/licensing/orders', ['plan_id' => test()->plan->id, 'company_id' => $company->id, 'full_seats' => 10, 'light_seats' => 5, 'instance_id' => test()->instance, 'domain' => 'projects.customer.test', 'customer_name' => 'Beispiel GmbH', 'starts_on' => '2026-12-01'])->assertSessionHasNoErrors();
-    settleLast();
 
     return LicenseOrder::query()->sole();
 }
@@ -66,13 +73,19 @@ function asSeller(): mixed
     return test()->flushSession()->actingAs(test()->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 }
 
-function settleLast(): Invoice
+function issueLast(): Invoice
 {
     $invoice = Invoice::query()->where('status', 'draft')->sole();
     // The vendor sits in Bosnia and Herzegovina: a person enters the fiscal receipt number.
     $invoice->update(['fiscal_reference' => 'BF-TEST']);
     app(Invoices::class)->finalizeUnseen($invoice, test()->admin);
-    $invoice->refresh();
+
+    return $invoice->refresh();
+}
+
+function settleLast(): Invoice
+{
+    $invoice = issueLast();
     app(Invoices::class)->pay($invoice, now()->toDateString(), $invoice->gross_minor, null, test()->admin);
 
     return $invoice->refresh();
@@ -213,6 +226,158 @@ it('adds users that cost nothing at once, and renews at the new price after the 
     $this->travelTo('2027-11-10 09:00:00');
     asSeller()->post("/licensing/orders/{$order->id}/renewal")->assertSessionHasNoErrors();
     expect(LicenseOrderChange::query()->where('kind', 'renewal')->sole()->net_minor)->toBe(300000);
+});
+
+/** Ordered on the page of the order, its invoice issued and paid. */
+function buyMore(LicenseOrder $order, string $what, int $full = 0): Invoice
+{
+    asSeller()->post("/licensing/orders/{$order->id}/{$what}", ['full' => $full, 'light' => 0])->assertSessionHasNoErrors();
+
+    return settleLast();
+}
+
+function giveBack(Invoice $invoice, bool $cancel = true): void
+{
+    $invoice->refresh();
+    app(Invoices::class)->pay($invoice, now()->toDateString(), -$invoice->paid_minor, 'returned', test()->admin);
+    if ($cancel) {
+        app(Invoices::class)->cancel($invoice->refresh(), test()->admin);
+    }
+    test()->artisan('projektrack:licensing:check');
+}
+
+/** @return array{int, string, string} full users, last day and status */
+function standsNow(LicenseOrder $order): array
+{
+    return [$order->refresh()->full_seats, $order->ends_on->toDateString(), $order->status];
+}
+
+it('counts the corrected invoice and bills nothing twice', function () {
+    $order = orderedLicense();
+    app(Invoices::class)->correct(issueLast(), $this->admin);
+    asSeller()->post("/licensing/orders/{$order->id}/invoice")->assertSessionHasErrors('order');
+    settleLast();
+    $this->artisan('projektrack:licensing:check');
+    expect(standsNow($order))->toBe([10, '2027-11-30', 'paid']);
+
+    $this->travelTo('2027-11-02 09:00:00');
+    asSeller()->post("/licensing/orders/{$order->id}/renewal")->assertSessionHasNoErrors();
+    app(Invoices::class)->correct(issueLast(), $this->admin);
+    settleLast();
+    $this->artisan('projektrack:licensing:check');
+    $this->artisan('projektrack:licensing:check');
+    expect(standsNow($order))->toBe([10, '2028-11-30', 'paid'])
+        ->and(LicenseOrderChange::query()->sole()->status)->toBe('applied')
+        ->and(Invoice::query()->where('status', 'draft')->count())->toBe(0);
+});
+
+it('takes no term back while a later change is still open', function () {
+    $order = soldLicense();
+    $this->travelTo('2027-11-10 09:00:00');
+    $renewal = buyMore($order, 'renewal');
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 1, 'light' => 0])->assertSessionHasNoErrors();
+    giveBack($renewal);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasErrors('order');
+    asSeller()->delete("/licensing/orders/{$order->id}/change")->assertSessionHasNoErrors();
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect(standsNow($order))->toBe([10, '2027-11-30', 'paid']);
+});
+
+it('takes several refunded changes back, the last one first', function () {
+    $order = soldLicense();
+    $this->travelTo('2027-06-02 09:00:00');
+    $seats = buyMore($order, 'seats', 2);
+    $this->travelTo('2027-11-10 09:00:00');
+    $renewal = buyMore($order, 'renewal');
+    expect(standsNow($order))->toBe([12, '2028-11-30', 'paid']);
+    giveBack($seats);
+    giveBack($renewal);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect(standsNow($order))->toBe([10, '2027-11-30', 'paid']);
+
+    $terms = [buyMore($order, 'renewal'), buyMore($order, 'renewal')];
+    expect(standsNow($order))->toBe([10, '2029-11-30', 'paid']);
+    array_map(giveBack(...), $terms);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect(standsNow($order))->toBe([10, '2027-11-30', 'paid']);
+});
+
+it('takes no term back that added users were paid for, until they are refunded too', function () {
+    $order = soldLicense();
+    $this->travelTo('2027-11-10 09:00:00');
+    $renewal = buyMore($order, 'renewal');
+    $seats = buyMore($order, 'seats', 1);
+    giveBack($renewal);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasErrors('order');
+    expect(standsNow($order))->toBe([11, '2028-11-30', 'review']);
+    giveBack($seats);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect(standsNow($order))->toBe([10, '2027-11-30', 'paid']);
+});
+
+it('looks again at an accepted invoice once its money is gone, and at a new one from the start', function () {
+    $order = orderedLicense();
+    settleOtherwise('200');
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    $this->artisan('projektrack:licensing:check');
+    expect($order->refresh()->status)->toBe('paid');
+    giveBack(Invoice::query()->sole(), cancel: false);
+    expect($order->refresh()->status)->toBe('review');
+
+    app(Invoices::class)->cancel(Invoice::query()->sole(), $this->admin);
+    asSeller()->post("/licensing/orders/{$order->id}/invoice")->assertSessionHasNoErrors();
+    settleOtherwise('1');
+    expect($order->refresh()->status)->toBe('review');
+});
+
+it('drafts the next term once an order for more users is out of the way', function () {
+    $order = soldLicense();
+    $this->travelTo('2027-10-28 09:00:00');
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 1, 'light' => 0])->assertSessionHasNoErrors();
+    foreach (['2027-10-31', '2027-11-23'] as $day) {
+        $this->travelTo("{$day} 09:00:00");
+        $this->artisan('projektrack:licensing:check');
+    }
+    $this->travelTo('2027-11-24 09:00:00');
+    settleLast();
+    $this->travelTo('2027-11-25 09:00:00');
+    $this->artisan('projektrack:licensing:check');
+    $draft = LicenseOrderChange::query()->where('kind', 'renewal')->sole();
+    expect([$draft->full_seats, $draft->status])->toBe([11, 'open']);
+
+    // Withdrawn by a person: it does not come back by itself.
+    asSeller()->delete("/licensing/orders/{$order->id}/change")->assertSessionHasNoErrors();
+    $this->artisan('projektrack:licensing:check');
+    expect(LicenseOrderChange::query()->where('status', 'open')->count())->toBe(0);
+});
+
+it('cancels no order whose added users are still paid', function () {
+    $order = soldLicense();
+    $first = Invoice::query()->sole();
+    $seats = buyMore($order, 'seats', 1);
+    giveBack($first);
+    asSeller()->post("/licensing/orders/{$order->id}/cancel")->assertSessionHasErrors('order');
+    giveBack($seats);
+    asSeller()->post("/licensing/orders/{$order->id}/cancel")->assertSessionHasNoErrors();
+    expect($order->refresh()->status)->toBe('cancelled');
+});
+
+it('counts the price of a next term from its first day', function () {
+    $order = soldLicense();
+    asSeller()->post("/licensing/plans/{$this->plan->id}/prices", ['full_price' => '300,00', 'light_price' => '96,50'])->assertSessionHasNoErrors();
+    $this->travelTo('2027-11-10 09:00:00');
+    buyMore($order, 'renewal');
+    expect(app(Changes::class)->overview()[0]['yearly'])->toBe(288250);
+    $this->travelTo('2027-12-01 09:00:00');
+    expect(app(Changes::class)->overview()[0]['yearly'])->toBe(348250);
+});
+
+it('adds users at once whose share of the days is less than a cent', function () {
+    $this->plan->update(['light_price' => '1']);
+    $order = soldLicense();
+    $this->travelTo('2027-11-30 09:00:00');
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 0, 'light' => 1])->assertSessionHasNoErrors();
+    expect([$order->refresh()->light_seats, LicenseOrderChange::query()->sole()->invoice_id])->toBe([6, null]);
 });
 
 // PRD-LIC-09
@@ -369,11 +534,29 @@ it('signs nothing for a test payment and forgets what nobody paid', function () 
     config(['licensing.polar.sandbox' => true]);
     buyOnline()->assertRedirect();
     providerSays('order.paid', providerOrder())->assertStatus(202);
-    expect(LicenseOrder::query()->sole()->status)->toBe('review');
+    expect(LicenseOrder::query()->sole()->status)->toBe('review')
+        // No money came, so it brings nothing.
+        ->and(app(Changes::class)->overview())->toBe([]);
     buyOnline(['instance_id' => 'inst_01JD8Q7Z5M3K9V2X4B6N8P0R2T']);
     $this->travel(31)->days();
     $this->artisan('projektrack:licensing:check');
     expect(LicenseCheckout::query()->sole()->license_order_id)->not->toBeNull();
+});
+
+it('sells a license that is valid at once, also after midnight here', function () {
+    sellOnline();
+    // 00:30 on the 2nd in Sarajevo is still the 1st in UTC, by which a license is read.
+    $this->travelTo('2027-07-01 22:30:00');
+    buyOnline();
+    providerSays('order.paid', providerOrder())->assertStatus(202);
+    $order = LicenseOrder::query()->sole();
+    expect([$order->starts_on->toDateString(), $order->ends_on->toDateString()])->toBe(['2027-07-01', '2028-06-30']);
+
+    // Paid again after it was cancelled here: in the history, and somebody is told.
+    asSeller()->post("/licensing/orders/{$order->id}/cancel")->assertSessionHasNoErrors();
+    providerSays('order.paid', providerOrder(['billing_reason' => 'subscription_cycle']), 'msg_2')->assertStatus(202);
+    expect(LicenseOrderEvent::query()->orderByDesc('id')->firstOrFail()->event)->toBe('renewed')
+        ->and([$order->refresh()->status, $order->ends_on->toDateString()])->toBe(['cancelled', '2028-06-30']);
 });
 
 it('says so when the payment page cannot be opened', function () {

@@ -166,6 +166,7 @@
     "errors.not_paid": "Eine Rechnung dieses Auftrags ist nicht bezahlt oder wurde storniert. Klären Sie das zuerst.",
     "change_status.reversed": "Zurückgegeben",
     "change_status.review": "Anders bezahlt, bitte prüfen",
-    "new_prices_text": "Für neue Aufträge und für die nächste Laufzeit von Lizenzen, deren Preis nicht mehr gesperrt ist.",
-    "new_prices": "Neue Preise"
+    "new_prices_text": "Für neue Aufträge und für die nächste Laufzeit direkt verkaufter Lizenzen, deren Preis nicht mehr gesperrt ist.",
+    "new_prices": "Neue Preise",
+    "errors.later_change": "Später hinzugefügte Benutzer oder Laufzeiten sind noch bezahlt. Stornieren oder erstatten Sie zuerst deren Rechnungen."
 }
