@@ -142,8 +142,11 @@ final class IssueReader
             $this->keys[$project->project_id] = $project->key;
         }
         $labels = [];
-        foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->get() as $label) {
-            $labels[$label->issue_id][] = $label->name;
+        foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->toBase()->get(['issue_id', 'name']) as $label) {
+            $line = (array) $label;
+            if (is_string($line['issue_id']) && is_string($line['name'])) {
+                $labels[$line['issue_id']][] = $line['name'];
+            }
         }
         // As the database writes a day; a date object for each would take a tenth of the time of a full board.
         $day = fn (Issue $i, string $field): ?string => is_string($value = $i->getAttributes()[$field] ?? null) ? substr($value, 0, 10) : null;

@@ -1618,6 +1618,15 @@ it('asks the database no more often for tasks of more projects, the ones changed
     expect($look(7))->toBe($few);
 });
 
+it('offers a new label of a project at once, although the list is kept (S-1768)', function () {
+    $labels = fn (): array => $this->actingAs($this->member)->get('/tasks?project='.$this->project->id)->assertOk()->inertiaProps('options')['labels'];
+    $task = workIssue('First', ['labels' => ['urgent']]);
+    expect($labels())->toBe(['urgent']);
+
+    $this->actingAs($this->lead)->patch("/tasks/{$task->id}", ['labels' => ['urgent', 'web']])->assertSessionHasNoErrors();
+    expect($labels())->toBe(['urgent', 'web']);
+});
+
 it('asks the database no more often for a board with more cards (0.20, review)', function () {
     $count = function (): int {
         app()->forgetScopedInstances();
