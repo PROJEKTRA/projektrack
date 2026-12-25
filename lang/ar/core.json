@@ -1647,5 +1647,18 @@
     "passkeys.failed": "لم ينجح الأمر بمفتاح المرور هذا. استخدم كلمة المرور.",
     "passkeys.sign_in": "تسجيل الدخول بمفتاح مرور",
     "passkeys.confirm": "التأكيد بمفتاح مرور",
-    "passkeys.no_answer": "لم يردّ جهازك. حاول مرة أخرى أو استخدم كلمة المرور."
+    "passkeys.no_answer": "لم يردّ جهازك. حاول مرة أخرى أو استخدم كلمة المرور.",
+    "date.day": "يي",
+    "date.month": "شش",
+    "date.year": "سسسس",
+    "date.open": "فتح التقويم",
+    "date.choose": "اختر يومًا",
+    "date.today": "اليوم، {day}",
+    "date.month_before": "الشهر السابق",
+    "date.month_after": "الشهر التالي",
+    "date.year_before": "السنة السابقة",
+    "date.year_after": "السنة التالية",
+    "date.invalid": "هذا اليوم غير موجود أو غير مكتوب بالشكل {pattern}.",
+    "date.too_early": "ليس قبل {day}",
+    "date.too_late": "ليس بعد {day}"
 }

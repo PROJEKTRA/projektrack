@@ -1647,5 +1647,18 @@
     "passkeys.failed": "Prijava ovim pristupnim ključem nije uspjela. Koristite lozinku.",
     "passkeys.sign_in": "Prijava pristupnim ključem",
     "passkeys.confirm": "Potvrdi pristupnim ključem",
-    "passkeys.no_answer": "Uređaj nije dao odgovor. Pokušajte ponovo ili koristite lozinku."
+    "passkeys.no_answer": "Uređaj nije dao odgovor. Pokušajte ponovo ili koristite lozinku.",
+    "date.day": "dd",
+    "date.month": "mm",
+    "date.year": "gggg",
+    "date.open": "Otvori kalendar",
+    "date.choose": "Izaberi dan",
+    "date.today": "Danas, {day}",
+    "date.month_before": "Prethodni mjesec",
+    "date.month_after": "Sljedeći mjesec",
+    "date.year_before": "Prethodna godina",
+    "date.year_after": "Sljedeća godina",
+    "date.invalid": "Ovaj dan ne postoji ili nije napisan kao {pattern}.",
+    "date.too_early": "Ne prije {day}",
+    "date.too_late": "Ne poslije {day}"
 }

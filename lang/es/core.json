@@ -1647,5 +1647,18 @@
     "passkeys.failed": "No funcionó con esta llave de acceso. Use su contraseña.",
     "passkeys.sign_in": "Iniciar sesión con una llave de acceso",
     "passkeys.confirm": "Confirmar con una llave de acceso",
-    "passkeys.no_answer": "Su dispositivo no respondió. Inténtelo de nuevo o use su contraseña."
+    "passkeys.no_answer": "Su dispositivo no respondió. Inténtelo de nuevo o use su contraseña.",
+    "date.day": "dd",
+    "date.month": "mm",
+    "date.year": "aaaa",
+    "date.open": "Abrir el calendario",
+    "date.choose": "Elegir un día",
+    "date.today": "Hoy, {day}",
+    "date.month_before": "Mes anterior",
+    "date.month_after": "Mes siguiente",
+    "date.year_before": "Año anterior",
+    "date.year_after": "Año siguiente",
+    "date.invalid": "Este día no existe o no está escrito como {pattern}.",
+    "date.too_early": "No antes del {day}",
+    "date.too_late": "No después del {day}"
 }

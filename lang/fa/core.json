@@ -1647,5 +1647,18 @@
     "passkeys.failed": "با این کلید عبور نشد. از گذرواژه استفاده کنید.",
     "passkeys.sign_in": "ورود با کلید عبور",
     "passkeys.confirm": "تأیید با کلید عبور",
-    "passkeys.no_answer": "دستگاه شما پاسخی نداد. دوباره تلاش کنید یا از گذرواژه استفاده کنید."
+    "passkeys.no_answer": "دستگاه شما پاسخی نداد. دوباره تلاش کنید یا از گذرواژه استفاده کنید.",
+    "date.day": "رر",
+    "date.month": "مم",
+    "date.year": "سسسس",
+    "date.open": "باز کردن تقویم",
+    "date.choose": "انتخاب روز",
+    "date.today": "امروز، {day}",
+    "date.month_before": "ماه قبل",
+    "date.month_after": "ماه بعد",
+    "date.year_before": "سال قبل",
+    "date.year_after": "سال بعد",
+    "date.invalid": "این روز وجود ندارد یا به شکل {pattern} نوشته نشده است.",
+    "date.too_early": "نه پیش از {day}",
+    "date.too_late": "نه پس از {day}"
 }

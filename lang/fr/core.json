@@ -1647,5 +1647,18 @@
     "passkeys.failed": "La clé d’accès n’a pas fonctionné. Utilisez votre mot de passe.",
     "passkeys.sign_in": "Se connecter avec une clé d’accès",
     "passkeys.confirm": "Confirmer avec une clé d’accès",
-    "passkeys.no_answer": "Votre appareil n’a pas répondu. Réessayez ou utilisez votre mot de passe."
+    "passkeys.no_answer": "Votre appareil n’a pas répondu. Réessayez ou utilisez votre mot de passe.",
+    "date.day": "jj",
+    "date.month": "mm",
+    "date.year": "aaaa",
+    "date.open": "Ouvrir le calendrier",
+    "date.choose": "Choisir un jour",
+    "date.today": "Aujourd’hui, {day}",
+    "date.month_before": "Mois précédent",
+    "date.month_after": "Mois suivant",
+    "date.year_before": "Année précédente",
+    "date.year_after": "Année suivante",
+    "date.invalid": "Ce jour n’existe pas ou n’est pas écrit comme {pattern}.",
+    "date.too_early": "Pas avant le {day}",
+    "date.too_late": "Pas après le {day}"
 }

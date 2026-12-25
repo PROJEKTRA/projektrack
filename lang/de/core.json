@@ -1647,5 +1647,18 @@
     "passkeys.failed": "Mit diesem Passkey hat es nicht geklappt. Benutzen Sie Ihr Passwort.",
     "passkeys.sign_in": "Mit Passkey anmelden",
     "passkeys.confirm": "Mit Passkey bestätigen",
-    "passkeys.no_answer": "Ihr Gerät hat nicht geantwortet. Versuchen Sie es erneut oder benutzen Sie Ihr Passwort."
+    "passkeys.no_answer": "Ihr Gerät hat nicht geantwortet. Versuchen Sie es erneut oder benutzen Sie Ihr Passwort.",
+    "date.day": "TT",
+    "date.month": "MM",
+    "date.year": "JJJJ",
+    "date.open": "Kalender öffnen",
+    "date.choose": "Tag wählen",
+    "date.today": "Heute, {day}",
+    "date.month_before": "Voriger Monat",
+    "date.month_after": "Nächster Monat",
+    "date.year_before": "Voriges Jahr",
+    "date.year_after": "Nächstes Jahr",
+    "date.invalid": "Diesen Tag gibt es nicht, oder er ist nicht als {pattern} geschrieben.",
+    "date.too_early": "Nicht vor dem {day}",
+    "date.too_late": "Nicht nach dem {day}"
 }

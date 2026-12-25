@@ -40,11 +40,15 @@ const props = defineProps<{
     disabled?: boolean;
     class?: HTMLAttributes['class'];
 }>();
-// Named, so that a field does not close while its calendar is open.
-const emit = defineEmits<{ blur: [event: FocusEvent] }>();
+// Named, so that a field does not close while its calendar is open and a page hears only of days understood.
+const emit = defineEmits<{
+    blur: [event: FocusEvent];
+    change: [event: Event];
+}>();
 const day = defineModel<string>({ default: '' });
 
 const attrs = useAttrs();
+const others = computed(() => ({ ...attrs, type: 'text' }));
 const hint = useId();
 const input = ref<HTMLInputElement | null>(null);
 const open = ref(false);
@@ -141,7 +145,9 @@ function changed(event: Event): void {
     settle();
 
     if (problem.value) {
-        event.stopImmediatePropagation();
+        event.stopPropagation();
+    } else {
+        emit('change', event);
     }
 }
 
@@ -182,20 +188,19 @@ defineExpose({
                         ref="input"
                         v-model="text"
                         :data-day="day"
+                        :maxlength="40"
+                        dir="auto"
+                        data-slot="input"
+                        class="h-9 w-full min-w-0 rounded-input border border-input bg-transparent py-1 ps-3 pe-10 text-base shadow-xs outline-hidden transition-[color,box-shadow] selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive md:text-sm dark:bg-input/30 pointer-coarse:h-10"
                         autocomplete="off"
                         :placeholder="pattern"
                         :disabled="disabled"
                         :aria-invalid="problem ? true : undefined"
                         :aria-describedby="problem ? hint : undefined"
+                        v-bind="others"
                         @input="typed"
                         @change="changed"
-                        @keydown.enter="settle"
-                        v-bind="attrs"
-                        type="text"
-                        :maxlength="40"
-                        dir="auto"
-                        data-slot="input"
-                        class="h-9 w-full min-w-0 rounded-input border border-input bg-transparent py-1 ps-3 pe-10 text-base shadow-xs outline-hidden transition-[color,box-shadow] selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive md:text-sm dark:bg-input/30 pointer-coarse:h-10"
+                        @keydown.enter.capture="settle"
                         @blur="left"
                     />
                     <PopoverTrigger

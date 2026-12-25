@@ -1647,5 +1647,18 @@
     "passkeys.failed": "The sign-in with this passkey did not work. Use your password.",
     "passkeys.sign_in": "Sign in with a passkey",
     "passkeys.confirm": "Confirm with a passkey",
-    "passkeys.no_answer": "Your device gave no answer. Try again or use your password."
+    "passkeys.no_answer": "Your device gave no answer. Try again or use your password.",
+    "date.day": "dd",
+    "date.month": "mm",
+    "date.year": "yyyy",
+    "date.open": "Open calendar",
+    "date.choose": "Choose a day",
+    "date.today": "Today, {day}",
+    "date.month_before": "Previous month",
+    "date.month_after": "Next month",
+    "date.year_before": "Previous year",
+    "date.year_after": "Next year",
+    "date.invalid": "This day does not exist or is not written as {pattern}.",
+    "date.too_early": "Not before {day}",
+    "date.too_late": "Not after {day}"
 }
