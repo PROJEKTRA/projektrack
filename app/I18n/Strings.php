@@ -46,6 +46,8 @@ final class Strings
         'core:email.',
         'core:pagination.',
         'core:passwords.',
+        'core:sign_up.mail.',
+        'core:sign_up.mail_opened.',
         'core:validation.',
     ];
 

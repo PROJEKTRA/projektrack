@@ -153,5 +153,11 @@
     "weekday.5": "Viernes",
     "weekday.6": "Sábado",
     "weekday.7": "Domingo",
-    "validation.attributes.approved": "aprobación"
+    "validation.attributes.approved": "aprobación",
+    "approvals.detail": "Revise esto antes de aprobar. Tras un sí, se usa o se envía tal como figura aquí.",
+    "connections.signed": "Las llamadas deben ir firmadas",
+    "connections.signed_hint": "Entonces la dirección sola no basta. El otro sistema envía en cada llamada la cabecera X-Signature, creada con una clave que recibe ahora.",
+    "connections.key": "Clave para la firma:",
+    "connections.is_signed": "Firmado",
+    "errors.shown": "Lo que se envía tras un sí supera los {limit} caracteres que puede mostrar una aprobación. Acorte los textos o pregunte varias veces."
 }

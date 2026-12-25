@@ -14,6 +14,6 @@ final class ProspectOrders implements ProspectHold
 {
     public function held(array $companyIds, string $today): array
     {
-        return array_values(array_unique(LicenseOrder::query()->whereIn('company_id', $companyIds)->get()->map(fn (LicenseOrder $o): string => $o->company_id)->all()));
+        return array_values(array_unique(LicenseOrder::query()->whereIn('company_id', $companyIds)->get()->map(fn (LicenseOrder $o): string => (string) $o->company_id)->all()));
     }
 }

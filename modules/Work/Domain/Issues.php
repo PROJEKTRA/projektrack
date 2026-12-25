@@ -107,7 +107,7 @@ final class Issues
             $workflow = $this->types->workflowOf($type, $projectId);
             $issue = new Issue([
                 ...$values, 'project_id' => $projectId, 'no' => $project->next_no, 'workflow_id' => $workflow->id, 'status' => $workflow->initial()['key'], 'status_category' => $workflow->initial()['category'],
-                'rank' => $this->lastRank($projectId), 'lock_version' => 1,
+                'rank' => $this->lastRank($projectId), 'lock_version' => 1, 'title_unread' => app(Causation::class)->unread(),
             ]);
             $this->check($issue, $type, array_keys($values), $actor);
             $issue->save();
@@ -176,6 +176,9 @@ final class Issues
             $touched = [...$changed, ...($has === $had ? [] : ['labels']), ...array_map(fn (string $f): string => "field:{$f}", array_keys($fields))];
             foreach ($changed as $field) {
                 $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor, $field !== 'status');
+            }
+            if (in_array('title', $changed, true) && app(Causation::class)->rule() === null) {
+                $issue->title_unread = false;
             }
             $issue->lock_version++;
             $issue->save();

@@ -24,6 +24,8 @@ export type Setting = {
         | 'steps';
     required: boolean;
     options?: Option[];
+    /** No words can be filled in here. */
+    words?: false;
 };
 
 /** What a condition can ask for where there is no query. */

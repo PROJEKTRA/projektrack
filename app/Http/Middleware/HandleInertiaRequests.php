@@ -117,7 +117,7 @@ class HandleInertiaRequests extends Middleware
     /** Never the address of a shared link: it holds the token (S-0987). */
     public function shouldStoreCurrentUrl(Request $request, Response $response): bool
     {
-        return ! $request->routeIs('shared.*') && parent::shouldStoreCurrentUrl($request, $response);
+        return ! $request->routeIs('shared.*', 'licensing.buy.*', 'signup.*') && parent::shouldStoreCurrentUrl($request, $response);
     }
 
     private function auditWarning(mixed $user): ?string

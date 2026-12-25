@@ -92,6 +92,41 @@ Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker c
 
 Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata. U Docker stacku zatim ponovo pokrenite `docker compose up -d`.
 
+## Vlastite adrese organizacija
+
+Administrator može otvarati radni prostor na adresi vlastite domene organizacije, pod Administracija > Adresa: unese je, napravi dva unosa kod provajdera domene (TXT kao dokaz, CNAME prema ovom serveru) i odabere Provjeri sada. Tek tada adresa otvara radni prostor.
+
+Da takva adresa sama dobije certifikat, neka web server prvo pita aplikaciju:
+
+1. Napravite tajnu, na primjer s `openssl rand -hex 32`, i upišite je kao `CERTIFICATE_KEY` u `.env`.
+2. Pokrenite `docker compose up -d`.
+
+Odgovor je potvrdan samo za dokazanu adresu aktivnog radnog prostora; bez tajne niko ne dobija odgovor. Bez ove postavke sve ostaje kako jeste: poslužuje se samo glavna adresa stacka.
+
+Iza zajedničkog edge proxyja uradite oba koraka za instancu, a zatim slijedite upute na vrhu datoteke `deploy/edge/sites/own-addresses.caddy.example`. Vlastite adrese može imati jedna instanca po edge proxyju.
+
+Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
+
+## Firme se registruju same (opcionalno)
+
+Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
+
+1. Postavite `DOCTOR_OPERATOR_TENANT` na slug svog radnog prostora, da provjera sistema i licenca ostanu vaši i kada postoje drugi.
+2. Izaberite zasebnu domenu, na primjer `start.example.com`, nikada adresu nekog radnog prostora. Usmjerite `start.example.com` i `*.start.example.com` na ovaj server.
+3. Postavite `CERTIFICATE_KEY` kako je opisano pod "Vlastite adrese organizacija": web server tada sam pribavlja certifikat za registraciju i za svaku novu adresu. Izdavaoci certifikata ograničavaju koliko certifikata jedna domena dobija sedmično i objavljuju nazive. Ako očekujete mnogo radnih prostora, koristite wildcard certifikat.
+4. Objavite svoje uslove korištenja i ugovor o obradi podataka i postavite `SIGNUP_TERMS_URL` i `SIGNUP_PROCESSING_URL` na njihove adrese. Ko se registruje mora ih prihvatiti; revizijski zapisnik radnog prostora čuva koje su adrese prihvaćene. Do tada provjera sistema upozorava.
+5. Postavite `SIGNUP_DOMAIN=start.example.com` i pokrenite `docker compose up -d`.
+
+Tako otvoren radni prostor ima mjesta za tri aktivne osobe (`SIGNUP_PEOPLE` za nove) i module izdanja Community, i kada vaša instalacija ima licencu. Da to promijenite za jedan radni prostor:
+
+```
+docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
+Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
+
 ## Provjera stanja
 
 `GET /health` odgovara s `OK` samo adresama iz `HEALTH_ALLOWED_IPS` (zadano: sam kontejner). Dodajte adresu svog hosta za nadzor, odvojenu zarezom, i ponovo pokrenite `docker compose up -d`. Kontejner `app` sam prijavljuje svoje stanje Dockeru.

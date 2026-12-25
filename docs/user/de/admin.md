@@ -85,6 +85,10 @@ Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_noti
 1. Öffnen Sie **Lizenz**. Ohne Lizenz läuft die Installation als **Community**, ohne Grenze für Benutzer oder Zeit.
 2. Senden Sie für eine Lizenz die **Instanz-ID** an den Lizenzgeber.
 3. Wählen Sie die **Lizenzdatei** oder fügen Sie den **Lizenztext** ein, dann **Lizenz installieren**. Geprüft wird ohne Internetverbindung.
+4. Um Business zuerst auszuprobieren, wählen Sie **30 Tage starten**. Das geht einmal pro Installation; danach sind die Funktionen von Business nur noch lesbar, Ihre Daten bleiben.
+5. Für mehr Benutzer wählen Sie **Benutzer hinzufügen**: Senden Sie den Text an den Lizenzgeber und installieren Sie danach die neue Lizenzdatei.
+
+**Lizenzverkauf** (nur auf der Installation des Lizenzgebers): **Neuer Auftrag** erstellt den Rechnungsentwurf. Im Auftrag erstellen **Benutzer hinzufügen** und **Jetzt verlängern** den nächsten; die Lizenz ändert sich nach der Zahlung.
 
 <!-- help: admin/Doctor -->
 ## Systemprüfung
@@ -150,7 +154,7 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
 1. Öffnen Sie **Workflows**. Die mitgelieferten lassen sich nicht löschen; **Neuer Workflow** legt einen eigenen aus einer Vorlage an.
 2. Ändern Sie Status und Übergänge und wählen Sie **Veröffentlichen**. Entfernen Sie einen Status, in dem Vorgänge stehen, wählen Sie den Status, der sie übernimmt. Vorgänge folgen immer der veröffentlichten Version.
    - **Wer**: alle, die zugewiesene Person, die meldende Person, Personen mit gewählter Rolle im Projekt oder nur die Projektleitung. Die Projektleitung darf jeden Schritt machen.
-   - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat. Bei einem Schritt einer Regel zählen auch ihr Besitzer und wer ihre Schaltfläche gedrückt hat. Ein Vorgang, der einen anderen Typ bekommt, beginnt von vorn, wenn sein Status diese Prüfung verlangt. Wer Workflows ändern oder für ein Projekt wählen darf, kann auch die Prüfung ändern; das steht im Protokoll.
+   - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat. Bei einem Schritt einer Regel zählen auch ihr Besitzer und wer ihre Schaltfläche gedrückt hat. Ein Vorgang, der einen anderen Typ bekommt, beginnt von vorn, wenn sein Status diese Prüfung verlangt. Wer Workflows oder die Typen von Vorgängen ändern darf, kann auch die Prüfung ändern; das steht im Protokoll. Wo Vorgänge die Prüfung umgehen würden, kann die Projektleitung keinen anderen Workflow wählen.
    - **Braucht zuerst**: was der Vorgang haben muss, zum Beispiel eine Beschreibung, gebuchte Zeit oder ein eigenes Feld. Ein Feld, das bei diesem Vorgang nicht abgefragt wird, hält den Schritt nicht auf.
    - **Benachrichtigen**: wer eine Nachricht über den Schritt bekommt. Jede Person bekommt eine, und nur wer den Vorgang sehen darf. Wer den Schritt macht, bekommt keine.
 
@@ -169,9 +173,9 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 
 - **Ausgehend**: Geben Sie eine https-Adresse ein. Regeln können dorthin senden. Das Geheimnis erscheint einmal; der Empfänger prüft damit die Kopfzeile `X-Signature`: `t=<Zeit>,v1=<HMAC-SHA256 von "<Zeit>.<Inhalt>">`.
-- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt.
+- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt. Mit **Aufrufe müssen signiert sein** bekommen Sie einmal auch einen Schlüssel: Jeder Aufruf braucht dann die Kopfzeile `X-Signature`, gebildet wie bei ausgehenden Aufrufen, höchstens 5 Minuten alt, und jede zählt einmal.
 
-Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
+Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die Regel an die Adresse aus `from`? Dann verlangen Sie die Signatur oder legen die Liste der erlaubten Domains für das Teilen fest: Sonst bestimmt der Aufrufer, wer eine E-Mail von Ihnen bekommt. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
 
 <!-- help: Ai::Ai -->
 ## KI
@@ -223,6 +227,20 @@ Freigabelinks und E-Mails mit Dokumenten, etwa Angebote, Rechnungen, Mahnungen, 
 3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen oder für sie kopiert wurden. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
 
 Solange die Regel gilt, fragt das Kopieren eines Angebots- oder Unterschriftslinks nach der Adresse, für die er gedacht ist; eine Adresse außerhalb der erlaubten Domains wird abgelehnt, und die Adresse wird beim Link gespeichert. Wohin Sie ihn danach schicken, kann das Programm nicht prüfen. Früher kopierte Links haben keine Adresse und werden nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
+
+<!-- help: admin/Addresses -->
+## Adresse des Arbeitsbereichs
+
+Ihre Mitarbeitenden und Kunden können den Arbeitsbereich unter einer Adresse Ihrer eigenen Domain öffnen, zum Beispiel `projekte.ihre-firma.example`. Sie brauchen Zugang zu den Einstellungen der Domain bei dem Anbieter, bei dem sie registriert ist.
+
+1. Öffnen Sie **Adresse**, geben Sie die Adresse unter **Adresse hinzufügen** ein und wählen Sie **Hinzufügen**. Sie öffnet noch nichts.
+2. Legen Sie bei Ihrem Domainanbieter die zwei Einträge an, die die Seite zeigt: einen TXT-Eintrag als Nachweis, dass die Domain Ihnen gehört, und einen CNAME-Eintrag, der hierher führt. **Kopieren** übernimmt den jeweiligen Wert.
+3. Wählen Sie **Jetzt prüfen**. Neue Einträge können bis zu einer Stunde brauchen, bis sie sichtbar sind; prüfen Sie dann erneut. Ab dann öffnet die Adresse Ihren Arbeitsbereich.
+4. Wählen Sie **Als Hauptadresse festlegen**, wenn Links in E-Mails sie verwenden sollen. Früher versendete Links funktionieren weiter, solange ihre Adresse in der Liste steht.
+
+Die Adresse braucht auch ein Zertifikat. Ob es von selbst kommt, hängt vom Server ab; fragen Sie, wer ihn betreibt. Öffnen Sie die neue Adresse einmal, bevor Sie sie zur Hauptadresse machen. An einer neuen Adresse melden sich alle neu an. Wenn Sie sich über einen Identitätsanbieter anmelden oder Dienste wie einen Kalender verbinden, tragen Sie dort auch die Weiterleitungsadresse ein, die das Programm an der neuen Adresse anzeigt, denn sie enthält die Adresse des Arbeitsbereichs.
+
+**Entfernen** beendet eine Adresse sofort. Die Hauptadresse und die gerade verwendete lassen sich nicht entfernen. Danach können Sie auch die Einträge beim Domainanbieter löschen.
 
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign

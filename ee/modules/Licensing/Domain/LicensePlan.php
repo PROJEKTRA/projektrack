@@ -27,8 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $onboarding_price
  * @property string $currency
  * @property bool $active
+ * @property string|null $provider_product
  */
-#[Fillable(['key', 'name', 'edition', 'term_months', 'price_lock_months', 'full_price', 'light_price', 'onboarding_price', 'currency', 'active'])]
+#[Fillable(['key', 'name', 'edition', 'term_months', 'price_lock_months', 'full_price', 'light_price', 'onboarding_price', 'currency', 'active', 'provider_product'])]
 class LicensePlan extends Model
 {
     use BelongsToTenant, HasUlids;

@@ -9,7 +9,6 @@ namespace App\Licensing;
 
 use App\Authorization\UserType;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What operator administrators are told about the license; nothing is locked by it.
@@ -19,7 +18,20 @@ final class LicenseWarning
     /** Days before the end at which the renewal is mentioned. */
     private const int RENEWAL_DAYS = 60;
 
-    public function __construct(private readonly InstanceLicense $licenses) {}
+    public function __construct(private readonly InstanceLicense $licenses, private readonly Trial $trial) {}
+
+    /** @return array{message: string, args: array<string, scalar>}|null */
+    private function trialWarning(): ?array
+    {
+        $ends = $this->trial->endsAt();
+        if ($ends === null) {
+            return null;
+        }
+
+        return $this->trial->running()
+            ? ['message' => 'core:license.warning.trial', 'args' => ['days' => (int) ceil(CarbonImmutable::now('UTC')->diffInDays($ends))]]
+            : ['message' => 'core:license.warning.trial_ended', 'args' => []];
+    }
 
     /** @return array{message: string, args: array<string, scalar>}|null */
     public function current(): ?array
@@ -30,7 +42,7 @@ final class LicenseWarning
             return ['message' => 'core:license.warning.invalid', 'args' => []];
         }
         if ($license === null || $status === null) {
-            return null;
+            return $this->trialWarning();
         }
         $days = (int) floor(CarbonImmutable::now('UTC')->diffInDays($license->expiresAt, false));
         $message = match ($status) {
@@ -44,8 +56,7 @@ final class LicenseWarning
             return ['message' => $message, 'args' => []];
         }
         foreach ([[UserType::Full, $license->fullSeats], [UserType::Light, $license->lightSeats]] as [$type, $seats]) {
-            // Deactivated users are not billed (BL-029, BL-033).
-            $used = DB::table('users')->where('user_type', $type->value)->whereNull('deactivated_at')->count();
+            $used = app(LicenseSeats::class)->used($type);
             if ($used > $seats) {
                 return ['message' => 'core:license.warning.seats', 'args' => ['used' => $used, 'seats' => $seats]];
             }

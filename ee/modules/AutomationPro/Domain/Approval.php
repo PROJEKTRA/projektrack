@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $id
  * @property string $subject
- * @property string|null $detail what AI wrote, to be read before saying yes
+ * @property string|null $detail what AI wrote and what is sent after a yes, to be read before
  * @property string|null $link where the thing it is about is shown
  * @property string $asked_by owner of the rule
  * @property bool $everybody every person has to say yes, not just one

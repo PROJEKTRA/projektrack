@@ -37,8 +37,6 @@ use Modules\Absences\Domain\WorkingTimes;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Run;
-use Modules\AutomationPro\Domain\Approval;
-use Modules\AutomationPro\Domain\Vote;
 use Modules\Crm\Domain\Company;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpensePayment;
@@ -50,9 +48,6 @@ use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\UserJobRole;
-use Modules\ServiceReports\Domain\ServiceReport;
-use Modules\Signoff\Domain\SignoffEvent;
-use Modules\Signoff\Domain\SignoffRequest;
 use Modules\Timesheets\Domain\RecurringBooking;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
@@ -118,6 +113,16 @@ function personFile(string $bytes): array
     return $files;
 }
 
+/**
+ * What the modules of the other editions store about a person: each brings it with it, so this test names none of them.
+ *
+ * @return list<array{write: Closure(User, User): void, check: Closure(array<string, mixed>): void}>
+ */
+function recordsOfEditions(): array
+{
+    return array_map(fn (string $file): array => require $file, glob(base_path('ee/modules/*/tests/person-records.php')) ?: []);
+}
+
 it('gives everything about a person as one file, without secrets and without other people (S-1765)', function () {
     // Data of a module that is switched off is still stored, so it is still in the file.
     app(TenantModules::class)->disable('expenses');
@@ -158,7 +163,9 @@ it('has also the smaller records of a person in the file, and forgets what tells
     RateRule::query()->create(['kind' => 'cost', 'scope' => 'user', 'scope_id' => $id, 'rate' => '20', 'currency' => 'BAM', 'valid_from' => '2026-01-01']);
     Rule::query()->create(['name' => 'Remind me', 'owner_id' => $id, 'enabled' => true, 'trigger' => 'work.issue_created']);
     ProjectJobRole::query()->create(['user_id' => $id, 'project_id' => $this->entry->project_id, 'job_role_id' => JobRole::query()->sole()->id]);
-    Vote::query()->create(['user_id' => $id, 'approved' => true, 'comment' => 'Fine', 'decided_at' => now(), 'approval_id' => Approval::query()->create(['subject' => 'Holiday sale', 'asked_by' => $this->admin->id, 'everybody' => false, 'status' => 'approved', 'due_at' => now()])->id]);
+    foreach (recordsOfEditions() as $records) {
+        $records['write']($this->amra, $this->admin);
+    }
 
     peopleAdmin();
     $files = personFile((string) $this->post("/admin/users/{$id}/data")->assertOk()->getContent());
@@ -177,9 +184,10 @@ it('has also the smaller records of a person in the file, and forgets what tells
         ->and($files['projects.json']['projects'][0]['role'])->not->toBeNull()
         ->and($files['account.json']['log'][0]['at'])->toEndWith('Z')
         ->and($files['ai.json']['calls'][0]['kinds_of_data'])->toBe(['texts'])
-        ->and($files['automation.json']['rules'][0]['name'])->toBe('Remind me')
-        ->and($files['approvals.json']['answers'][0]['text'])->toBe('Fine')
-        ->and($files)->toHaveKey('signoff.json');
+        ->and($files['automation.json']['rules'][0]['name'])->toBe('Remind me');
+    foreach (recordsOfEditions() as $records) {
+        $records['check']($files);
+    }
 
     $this->amra->forceFill(['deactivated_at' => now()])->save();
     $this->post("/admin/users/{$id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'The person asked for it'])->assertSessionHasNoErrors();
@@ -349,10 +357,9 @@ it('leaves nothing on the disk when an area cannot be read (S-1765)', function (
 it('leaves the name nowhere in the database but where it has to stay (S-1766)', function () {
     $rule = Rule::query()->create(['name' => 'Tell', 'owner_id' => $this->admin->id, 'enabled' => true, 'trigger' => 'work.issue_created']);
     $run = Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'done', 'item' => 'Vacation of Amra Hodžić', 'log' => [['do' => 'notify', 'what' => 'Told: Amra Hodžić', 'ok' => true]], 'finished_at' => now()]);
-    Approval::query()->create(['subject' => 'May amra hodžić go?', 'detail' => 'Ask amra@example.test', 'asked_by' => $this->admin->id, 'everybody' => false, 'status' => 'approved', 'due_at' => now()]);
-    $report = ServiceReport::query()->create(['number' => 'SR-2026-0001', 'version' => 1, 'project_id' => $this->entry->project_id, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31', 'locale' => 'en', 'with_amounts' => false, 'snapshot' => '{}', 'content_hash' => str_repeat('a', 64), 'created_by' => $this->admin->id]);
-    $request = SignoffRequest::query()->create(['report_id' => $report->id, 'status' => 'open', 'requested_by' => $this->amra->id]);
-    SignoffEvent::query()->create(['signoff_request_id' => $request->id, 'kind' => 'requested', 'name' => 'Amra Hodžić', 'user_id' => $this->amra->id, 'content_hash' => str_repeat('a', 64), 'occurred_at' => now()]);
+    foreach (recordsOfEditions() as $records) {
+        $records['write']($this->amra, $this->admin);
+    }
     AppNotification::query()->create(['user_id' => $this->admin->id, 'type' => 'x', 'data' => ['message' => 'core:audit.title', 'args' => ['name' => 'Amra Hodžićka']]]);
 
     $this->amra->forceFill(['deactivated_at' => now()])->save();

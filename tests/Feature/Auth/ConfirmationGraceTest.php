@@ -412,6 +412,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         ->sort()->values()->all();
 
     $expected = [
+        'admin.addresses.primary',
         'admin.data_reset.preview', 'admin.data_reset.show',
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
@@ -421,13 +422,13 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update',
         'api-tokens.store',
-        'automation_pro.connections.destroy', 'automation_pro.connections.store',
         'crm.companies.prospect.destroy',
-        'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save',
         'expenses.payee.forget', 'expenses.payee.save',
         'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
         'sso.connect',
         'users.two-factor.reset',
+        // The source of the Community edition has none of these.
+        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save'] : []),
     ];
     sort($expected);
 
@@ -440,6 +441,6 @@ it('leaves what apps may do over the API as it was', function (string $name, boo
     expect($route)->not->toBeNull()->and(GuardApiRequest::needsPerson($route))->toBe($needsPerson);
 })->with([
     ['api.v1.invoices.finalize', true],
-    ['api.v1.automation_pro.connections.store', false],
+    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', false]] : []),
     ['api.v1.crm.companies.prospect.destroy', false],
 ]);

@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\ApprovalNotice;
@@ -318,6 +319,9 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     $this->postJson('/automation/try', [...$rule([$ai('summarize'), $approve]), 'item' => $sample->id])->assertOk()->assertJsonPath('log.2.ok', true);
     expect($fake->asked)->toBe([]);
 
+    // What is wanted is an instruction: no words of a task, which anybody may have written (BL-174, AIG-1).
+    $this->actingAs($this->admin)->post('/automation', $rule([$ai('draft', 'a reply to {{task.title}}')]))->assertSessionHasErrors('steps.0.settings.about');
+
     // Inside, the answer is used at once; only one of the choices counts.
     $sort = proRule('work.created', [$ai('classify', 'bug, question'), ['do' => 'work.edit', 'settings' => ['priority' => '', 'due_in' => '', 'add_labels' => '{{ai.answer}}', 'remove_labels' => '']]]);
     $issue = proIssue('Screen is black');
@@ -342,11 +346,35 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     Notification::assertNotSentTo(new AnonymousNotifiable, StepMail::class);
     $this->actingAs($this->admin)->put("/automation/{$bad->id}/switch", ['enabled' => false]);
 
+    // Nor by way of a task another rule writes to the customer about (BL-174, AUT-3).
+    $write = proRule('work.created', [$ai('draft', 'a reply'), ['do' => 'work.create', 'settings' => ['project' => $this->project->id, 'title' => '{{ai.answer}}', 'description' => '', 'link' => '']]], ['query' => 'title ~ detour']);
+    $pass = proRule('work.created', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}}']]], ['query' => 'title ~ customer']);
+    proIssue('A detour');
+    proWork();
+    expect(Issue::query()->where('title', 'Dear customer')->count())->toBe(1)->and(Run::query()->where('automation_rule_id', $pass->id)->where('status', '!=', 'skipped')->sole()->status)->toBe('failed');
+    Notification::assertNotSentTo(new AnonymousNotifiable, StepMail::class);
+    // Nor later, by a rule on the clock, until a person has written the title.
+    $clock = proRule('automation_pro.tasks', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}}']]], ['on' => ['every' => 'day', 'time' => '12:00', 'weekday' => '', 'monthday' => ''], 'query' => 'title ~ customer']);
+    $this->travelTo('2026-12-01 11:01:00');
+    proWork(true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $clock->id)->sole()->status)->toBe('failed');
+    app(Issues::class)->change(Issue::query()->where('title', 'Dear customer')->sole()->id, ['title' => 'Good day, customer'], null, null, $this->admin);
+    $this->travelTo('2026-12-02 11:01:00');
+    proWork(true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $clock->id)->latest('id')->firstOrFail()->status)->toBe('done');
+    Notification::assertSentOnDemandTimes(StepMail::class, 1);
+    Notification::fake();
+    foreach ([$write, $pass, $clock] as $r) {
+        $this->actingAs($this->admin)->put("/automation/{$r->id}/switch", ['enabled' => false]);
+    }
+
     proRule('work.created', [$ai('draft', 'a reply'), $approve]);
     proIssue('Fourth');
     proWork();
     $approval = Approval::query()->firstOrFail();
-    expect($approval->detail)->toBe('Dear customer');
+    expect($approval->detail)->toContain('customer@example.test')->toEndWith("News\nDear customer");
     auth()->logout();
     $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
     proWork();
@@ -393,4 +421,184 @@ it('fails a mail step to an address outside the allowed domains, audits the refu
     proWork();
     Notification::assertSentOnDemandTimes(StepMail::class, 1);
     expect(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(1);
+});
+
+/*
+ * BL-174: what the threat model of automation found.
+ */
+
+/** @param array<string, mixed> $more */
+function proHook(array $more = []): array
+{
+    test()->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs(test()->admin)->post('/automation/connections', ['name' => 'Hook', 'direction' => 'in', ...$more])->assertSessionHasNoErrors();
+
+    return [Connection::query()->where('direction', 'in')->latest('id')->firstOrFail(), session('inertia.flash_data')['secret']];
+}
+
+it('goes on with a waiting run in the name of who started it, never of who took the rule over (BL-174, AUT-1)', function () {
+    $rule = proRule('work.created', [['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '1']], say('Later')]);
+    $second = proUser('admin', 'Second');
+    $first = proIssue('One');
+    proWork();
+    auth()->logout();
+    $this->flushSession()->actingAs($second)->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    expect($rule->refresh()->owner_id)->toBe($second->id);
+    $this->travelTo('2026-12-02 09:01:00');
+    proWork(true);
+    expect(IssueComment::query()->where('issue_id', $first->id)->sole()->author_id)->toBe($this->admin->id);
+
+    // Who has no account any more takes no step, whoever owns the rule now.
+    auth()->logout();
+    $this->flushSession()->actingAs($this->admin)->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    expect($rule->refresh()->owner_id)->toBe($this->admin->id);
+    $other = proIssue('Two');
+    proWork();
+    auth()->logout();
+    $this->flushSession()->actingAs($second)->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    $this->admin->forceFill(['deactivated_at' => now()])->save();
+    $this->travelTo('2026-12-03 09:02:00');
+    proWork(true);
+    expect(IssueComment::query()->where('issue_id', $other->id)->count())->toBe(0)->and(Run::query()->latest('id')->firstOrFail()->status)->toBe('stopped');
+});
+
+it('leaves a lasting trace of what a rule sent and of its kinds of steps (BL-174, AUT-2)', function () {
+    Notification::fake();
+    Http::fake(['https://tools.example.com/*' => Http::response('', 204)]);
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return ['93.184.215.14'];
+        }
+    });
+    $out = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in', 'secret' => 's']);
+    $rule = proRule('work.created', [['do' => 'automation_pro.if', 'settings' => ['query' => 'title ~ One', 'then' => [['do' => 'automation_pro.mail', 'settings' => ['to' => 'a@one.example, b@one.example, c@two.example', 'subject' => 'S', 'text' => 'Private words']]], 'else' => []]], ['do' => 'automation_pro.webhook', 'settings' => ['target' => $out->id, 'text' => 'Private words']]]);
+    proIssue('One');
+    proWork();
+    $mail = AuditEntry::query()->where('action', 'automation_pro.mail_sent')->sole();
+    expect($mail->contextData())->toEqual(['rule' => $rule->id, 'count' => 3, 'domains' => ['one.example', 'two.example']])->and($mail->actor_id)->toBe($this->admin->id);
+    expect(AuditEntry::query()->where('action', 'automation_pro.webhook_sent')->sole()->contextData())->toEqual(['rule' => $rule->id, 'connection' => 'Tools', 'host' => 'tools.example.com', 'answered' => true]);
+    $steps = ['automation_pro.if', 'automation_pro.mail', 'automation_pro.webhook'];
+    expect(AuditEntry::query()->where('action', 'automation.rule_saved')->sole()->contextData()['steps'])->toBe($steps);
+    $this->actingAs($this->admin)->delete("/automation/{$rule->id}")->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'automation.rule_deleted')->sole()->contextData()['steps'])->toBe($steps);
+});
+
+it('takes a call only with its signature where one is asked for, and each only once (BL-174, AUT-5)', function () {
+    [$connection, $made] = proHook(['signed' => true]);
+    expect($made['key'])->toBeString()->toHaveLength(43)->and($connection->secret)->toBe($made['key']);
+    proRule('automation_pro.webhook', [['do' => 'work.create', 'settings' => ['project' => $this->project->id, 'title' => '{{hook.title}}', 'description' => '', 'link' => '']]], ['on' => ['hook' => $connection->id]]);
+    auth()->logout();
+    $this->flushSession();
+    $sign = fn (array $body, int $time, string $key): array => ['X-Signature' => "t={$time},v1=".hash_hmac('sha256', $time.'.'.json_encode($body), $key)];
+    $body = ['title' => 'Signed'];
+    $now = now()->getTimestamp();
+    $this->postJson($made['text'], $body)->assertNotFound();
+    $this->postJson($made['text'], $body, $sign($body, $now, 'wrong'))->assertNotFound();
+    $this->postJson($made['text'], $body, $sign($body, $now - 301, $made['key']))->assertNotFound();
+    $this->postJson($made['text'], ['title' => 'Other'], $sign($body, $now, $made['key']))->assertNotFound();
+    $this->postJson($made['text'], $body, $sign($body, $now, $made['key']))->assertNoContent();
+    // The same call again, by its sender or by somebody who read it: it arrived, and that is all.
+    $this->postJson($made['text'], $body, $sign($body, $now, $made['key']))->assertNoContent();
+    proWork();
+    expect(Issue::query()->sole()->title)->toBe('Signed');
+    $this->actingAs($this->admin)->get('/automation/connections')->assertInertia(fn (AssertableInertia $p) => $p->where('connections.0.signed', true));
+});
+
+it('counts the calls of a connection from all addresses together (BL-174, AUT-5)', function () {
+    [, $made] = proHook();
+    auth()->logout();
+    $this->flushSession();
+    foreach (range(1, 60) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.($i % 5 + 1)])->postJson($made['text'], ['title' => 'x'])->assertNoContent();
+    }
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])->postJson($made['text'], ['title' => 'x'])->assertTooManyRequests();
+});
+
+it('takes one address at most from a word of a caller (BL-174, AUT-6)', function () {
+    Notification::fake();
+    [$connection, $made] = proHook();
+    proRule('automation_pro.webhook', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'team@example.com, {{hook.from}}', 'subject' => 'S', 'text' => 'T']]], ['on' => ['hook' => $connection->id]]);
+    auth()->logout();
+    $this->flushSession();
+    $this->postJson($made['text'], ['from' => 'a@example.com, b@example.com'])->assertNoContent();
+    proWork();
+    $to = [];
+    Notification::assertSentOnDemand(StepMail::class, function (StepMail $n, array $channels, object $who) use (&$to): bool {
+        $to[] = $who->routes['mail'];
+
+        return true;
+    });
+    expect(array_values(array_unique($to)))->toBe(['team@example.com', 'a@example.com']);
+});
+
+it('sends after an approval what was shown when it was asked for (BL-174, WFL-2)', function () {
+    Notification::fake();
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}} is {{task.status}}']];
+    proRule('work.created', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [['do' => 'work.move', 'settings' => ['status' => 'done']], $mail], 'else' => []]]]);
+    $issue = proIssue('Harmless');
+    proWork();
+    $approval = Approval::query()->sole();
+    expect($approval->detail)->toContain('customer@example.test')->toContain('Harmless is');
+    app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    // What the rule itself changed after the yes counts as it is now.
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Harmless is Done');
+});
+
+it('shows who is asked everything a yes lets go, and refuses a question with too much text (BL-174, review)', function () {
+    Notification::fake();
+    $mail = fn (string $text): array => ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => $text]];
+    $ask = fn (array $then): array => ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => $then, 'else' => []]];
+    // The subject stands above the text, in whatever order the database keeps the settings.
+    $rule = proRule('work.created', [$ask([]), ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => 'After: {{task.title}}']]]);
+    $version = RuleVersion::query()->findOrFail($rule->current_version_id);
+    $content = $version->content;
+    $content['steps'][1]['settings'] = array_reverse($content['steps'][1]['settings']);
+    $version->update(['content' => $content]);
+    proIssue('Quiet');
+    proWork();
+    expect(Approval::query()->sole()->detail)->toEndWith("News\nAfter: Quiet");
+    $this->actingAs($this->admin)->put("/automation/{$rule->id}/switch", ['enabled' => false]);
+    $long = proRule('work.created', [$ask([$mail(str_repeat('a', 5000)), $mail(str_repeat('b', 5000)), $mail(str_repeat('c', 5000))])]);
+    proIssue('Loud');
+    proWork();
+    expect(Approval::query()->count())->toBe(1)->and(Run::query()->where('automation_rule_id', $long->id)->sole()->status)->toBe('failed');
+});
+
+it('keeps the words of a task apart from those of its sub-tasks after a yes (BL-174, review)', function () {
+    Notification::fake();
+    $say = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.title}} is {{task.status}}']];
+    proRule('work.commented', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [['do' => 'automation_pro.each', 'settings' => ['relation' => 'work.subtasks', 'steps' => [['do' => 'work.move', 'settings' => ['status' => 'done']]]]], $say], 'else' => []]]]);
+    $parent = proIssue('Parent');
+    $child = proIssue('Child', ['parent_id' => $parent->id]);
+    app(Issues::class)->comment($parent, 'Go', $this->admin);
+    proWork();
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    expect($child->refresh()->status)->toBe('done');
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Parent is To do');
+});
+
+it('counts a yes only for the item it was asked about (BL-174, review)', function () {
+    Notification::fake();
+    $each = fn (array $steps): array => ['do' => 'automation_pro.each', 'settings' => ['relation' => 'work.subtasks', 'steps' => $steps]];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{task.key}} {{task.title}}']];
+    $rule = proRule('work.commented', [$each([['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => '{{task.title}}?', 'days' => '', 'then' => [], 'else' => []]]]), $each([$mail])]);
+    $parent = proIssue('Parent');
+    foreach (['One', 'Two'] as $title) {
+        proIssue($title, ['parent_id' => $parent->id])->forceFill(['title_unread' => true])->save();
+    }
+    app(Issues::class)->comment($parent, 'Go', $this->admin);
+    foreach ([['One?', false], ['Two?', true]] as [$subject, $yes]) {
+        proWork();
+        auth()->logout();
+        $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'comment' => 'x'])->assertSessionHasNoErrors();
+    }
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
 });

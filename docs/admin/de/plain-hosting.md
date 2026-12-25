@@ -31,6 +31,8 @@ Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hostin
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Mit `--trial` probieren Sie die Funktionen von Business 30 Tage lang aus (einmal pro Installation, nichts wird gesendet).
+
    Vorgaben: Bosnisch, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). Fehlt etwas, sagt der Befehl, was, und ändert nichts.
 5. Cron, jede Minute. Er führt alle Hintergrundaufgaben aus, ohne ihn wird also keine E-Mail versendet:
 
@@ -132,6 +134,34 @@ Wo das Modul Bank genutzt wird, prüft `php artisan projektrack:cash:check` jede
 ## Meldung von Sicherheitsproblemen
 
 Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte.
+
+## Eigene Adressen von Organisationen
+
+Administratoren können den Arbeitsbereich unter einer Adresse der eigenen Domain öffnen, unter Verwaltung > Adresse: Sie tragen sie ein, legen beim Domainanbieter zwei Einträge an (TXT als Nachweis, CNAME auf diesen Server) und wählen Jetzt prüfen. Erst dann öffnet die Adresse den Arbeitsbereich.
+
+Auf einfachem Webspace fügen Sie die Domain in der Verwaltung Ihres Anbieters als weitere Domain desselben Ordners hinzu, mit Zertifikat, vor oder nach der Prüfung. In `.env` ist nichts zu setzen. Mit einem eigenen Webserver, der Zertifikate bei Bedarf holt, setzen Sie `CERTIFICATE_KEY` auf ein Geheimnis und lassen ihn `/certificate?key=<Geheimnis>&domain=<Adresse>` fragen: 200 heißt Ja, 404 heißt Nein.
+
+Hat die Domain einer Adresse den Besitzer gewechselt, kann der neue Besitzer sie nicht eintragen. Geben Sie sie mit `php artisan projektrack:tenant:release-address projects.example.com` frei.
+
+## Firmen registrieren sich selbst (optional)
+
+Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
+
+1. Setzen Sie `DOCTOR_OPERATOR_TENANT` auf den Slug Ihres eigenen Arbeitsbereichs, damit Systemprüfung und Lizenz bei Ihnen bleiben, wenn es andere gibt.
+2. Wählen Sie eine eigene Domain, zum Beispiel `start.example.com`, nie die Adresse eines Arbeitsbereichs. Lassen Sie `start.example.com` und `*.start.example.com` auf diesen Server zeigen.
+3. Besorgen Sie ein Wildcard-Zertifikat für `*.start.example.com` und `start.example.com` und lassen Sie beide auf den Ordner `public` der Anwendung zeigen. Bietet Ihr Anbieter kein Wildcard an, ist die Registrierung dort nicht möglich.
+4. Veröffentlichen Sie Ihre Nutzungsbedingungen und Ihren Vertrag zur Auftragsverarbeitung und setzen Sie `SIGNUP_TERMS_URL` und `SIGNUP_PROCESSING_URL` auf deren Adressen. Wer sich registriert, muss sie akzeptieren; das Auditprotokoll des Arbeitsbereichs hält fest, welche Adressen akzeptiert wurden. Bis dahin warnt die Systemprüfung.
+5. Setzen Sie `SIGNUP_DOMAIN=start.example.com`.
+
+Ein so geöffneter Arbeitsbereich hat Platz für drei aktive Personen (`SIGNUP_PEOPLE` für neue) und die Module der Community-Edition, auch wenn Ihre Installation eine Lizenz hat. Für einen Arbeitsbereich ändern Sie das so:
+
+```
+php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
+Er schreibt an höchstens 50 Adressen am Tag, im Namen Ihrer Installation, damit kein Fremder über Ihren Mailserver Spam versendet. Am Tag öffnen höchstens 20 Arbeitsbereiche (`SIGNUP_PER_DAY`); die Systemprüfung meldet, wenn die Grenze erreicht ist.
 
 ## Virenprüfung von Uploads (optional)
 

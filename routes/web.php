@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\Admin\AddressController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DataResetController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
+use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
@@ -36,6 +38,7 @@ use App\Http\Controllers\StringBundleController;
 use App\Http\Controllers\TourController;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\SignUpHost;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\RedirectResponse;
@@ -157,6 +160,23 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
         Route::post('{link}/revoke', 'revoke')->whereUlid('link')->middleware('throttle:30,1')->name('revoke');
     });
 
+// A company opens its workspace by itself (S-1776): only at the domain of the sign-up, see ResolveTenant.
+Route::middleware(['access:public', SignUpHost::class])->prefix('signup')->controller(SignUpController::class)->group(function () {
+    Route::get('/', 'create')->middleware('throttle:60,1')->name('signup');
+    Route::post('/', 'store')->middleware('throttle:sign-up')->name('signup.store');
+    Route::get('{signUp}/{token}', 'show')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:60,1')->name('signup.confirm');
+    Route::post('{signUp}/{token}', 'confirm')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:sign-up')->name('signup.open');
+});
+
+// Admin > Address (S-1777): links in mails lead to the main address, so it asks for a fresh password.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/addresses')->name('admin.addresses.')->controller(AddressController::class)->whereUlid('address')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::post('{address}/check', 'check')->middleware('throttle:5,1')->name('check');
+    Route::post('{address}/primary', 'primary')->middleware(['sensitive:addresses', 'throttle:20,1'])->name('primary');
+    Route::delete('{address}', 'destroy')->middleware('throttle:20,1')->name('destroy');
+});
+
 // The data of a person: as a file, and the name removed after they left (S-1765, S-1766).
 Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/users/{user}')->whereUlid('user')->name('admin.users.')->controller(PersonDataController::class)->group(function () {
     Route::get('data', 'show')->name('data');
@@ -191,6 +211,7 @@ Route::middleware(['auth', 'verified', 'permission:core.modules.manage', Require
 Route::middleware(['auth', 'verified', 'permission:core.license.manage', RequirePassword::class])->group(function () {
     Route::get('admin/license', [LicenseController::class, 'show'])->name('admin.license.show');
     Route::post('admin/license', [LicenseController::class, 'store'])->middleware('throttle:6,1')->name('admin.license.store');
+    Route::post('admin/license/trial', [LicenseController::class, 'trial'])->middleware('throttle:6,1')->name('admin.license.trial');
 });
 
 // Brand (S-0911): the tenant's brand profile, its logo (also before sign-in) and About.

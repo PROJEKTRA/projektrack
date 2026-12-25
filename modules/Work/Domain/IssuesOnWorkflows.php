@@ -61,10 +61,20 @@ final class IssuesOnWorkflows implements WorkflowItems
     {
         foreach ((clone $issues)->toBase()->distinct()->get(['status', 'status_category']) as $row) {
             $from = is_string($row->status ?? null) ? $row->status : '';
-            $category = is_string($row->status_category ?? null) ? $row->status_category : 'todo';
-            $to = $workflow->status($from) ?? self::like($workflow, $category);
+            $to = self::landing($workflow, $row);
             self::place((clone $issues)->where('status', $from), $workflow->id, $to['key'], $to['category'], $actorId);
         }
+    }
+
+    /**
+     * Where a task comes to stand in another workflow.
+     *
+     * @param  object  $row  its status and status_category
+     * @return array{key: string, name: string, category: string}
+     */
+    public static function landing(Workflow $workflow, object $row): array
+    {
+        return $workflow->status(is_string($row->status ?? null) ? $row->status : '') ?? self::like($workflow, is_string($row->status_category ?? null) ? $row->status_category : 'todo');
     }
 
     /** @return array{key: string, name: string, category: string} */

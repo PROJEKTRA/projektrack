@@ -153,5 +153,11 @@
     "weekday.5": "Petak",
     "weekday.6": "Subota",
     "weekday.7": "Nedjelja",
-    "validation.attributes.approved": "odobrenje"
+    "validation.attributes.approved": "odobrenje",
+    "approvals.detail": "Provjerite ovo prije odobrenja. Nakon potvrde koristi se ili šalje ovako kako ovdje piše.",
+    "connections.signed": "Pozivi moraju biti potpisani",
+    "connections.signed_hint": "Tada sama adresa nije dovoljna. Drugi sistem uz svaki poziv šalje zaglavlje X-Signature, napravljeno ključem koji sada dobijate.",
+    "connections.key": "Ključ za potpis:",
+    "connections.is_signed": "Potpisano",
+    "errors.shown": "Ono što ide van nakon potvrde duže je od {limit} znakova koje odobrenje može pokazati. Skratite tekstove ili pitajte više puta."
 }

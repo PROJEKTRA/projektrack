@@ -166,7 +166,7 @@ function choices(s: Setting) {
                 "
             />
             <p
-                v-if="!disabled"
+                v-if="!disabled && s.words !== false"
                 class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
             >
                 {{ $t('automation:words') }}

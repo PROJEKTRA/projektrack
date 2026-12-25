@@ -27,6 +27,8 @@ export const E2E_ENV: Record<string, string> = {
     CACHE_STORE: 'database',
     QUEUE_CONNECTION: 'sync',
     MAIL_MAILER: 'array',
+    // S-1776: companies open workspaces at http://start.localhost:<port>/signup.
+    SIGNUP_DOMAIN: 'start.localhost',
     // Several requests at once (Linux and macOS; ignored on Windows).
     PHP_CLI_SERVER_WORKERS: '4',
 };

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property 'in'|'out' $direction
  * @property string|null $url where rules send to
- * @property string|null $secret signs what we send; encrypted
+ * @property string|null $secret signs what we send, or what a caller has to sign; encrypted
  * @property string|null $token SHA-256 of what a caller has in the address
  * @property CarbonInterface|null $used_at
  */

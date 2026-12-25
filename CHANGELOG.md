@@ -6,6 +6,32 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.23.0] „Karanfil“ - 2026-12-25
+
+### Added
+
+- Own address: an administrator opens the workspace at an address of the organization's own domain. An entry at the domain provider proves that the domain is theirs; until then the address opens nothing. Links in mails use the main address, and only a person with a fresh password makes another one the main one, never the API (S-1777).
+- For operators: the bundled web server gets certificates for own addresses by itself when `CERTIFICATE_KEY` is set. It asks the application first, which says yes only to a proved address of an active workspace. `projektrack:tenant:release-address` frees an address whose domain changed hands (S-1777).
+- For operators: companies open their workspace themselves when `SIGNUP_DOMAIN` is set (S-1776). A link in a mail confirms it, the address tells nothing about the company, and what nobody confirms is deleted after 24 hours. Such a workspace holds three active people and the Community modules, and sends 50 mails a day at most in the name of the installation; `projektrack:tenant:people` changes that. `SIGNUP_PER_DAY` limits how many are opened in a day (20). Off by default.
+- Trial: every new installation can try the commercial modules for 30 days, once, without a license and without asking anybody (S-1774).
+- For the licensor: users added in the middle of a term are billed for the days that are left, and the next term at the agreed price. Both invoices are drafts that a person issues, the license follows once they are paid, and reminders come 60, 30 and 7 days before the end. With a payment provider set up, customers buy online; a payment of another amount, a refund or a second license waits for a person (S-1775).
+- For the licensor: `deploy/release/community-source.sh` makes the source of the Community edition from a tag, without anything of the commercial editions, and builds and tests it (S-1778).
+- Incoming connections of rules can ask for a signature: a call then counts only with the header `X-Signature`, at most five minutes old, and once. One connection takes 60 calls a minute, from wherever they come (BL-174). Screen and API.
+- The audit log keeps that a rule sent a mail or called another system or the chat tool, with the domains or the connection, and which kinds of steps a rule had when it was saved or deleted (BL-174).
+
+### Changed
+
+- An approval shows the texts that go out after a yes, with their receivers, and exactly those are sent, also when somebody changes the task in the meantime. A question whose texts are longer than 15,000 characters fails (BL-174).
+- The title of a task that a rule wrote with words of AI is not sent out by any rule until a person has changed the title or approved the text (BL-174, BL-104).
+- The setting of the AI step that says what is wanted takes no words of a task or of a caller any more; they belong into the text (BL-174). A rule that has some there fails with that message until it is changed.
+- When the rules of a company run more than 10,000 times in a day, they stand still and go on by themselves. Before, each rule was paused until somebody switched it on (BL-174).
+- A project lead cannot choose a workflow where tasks of the project would get around the check by a second person; who manages the types of tasks can (BL-174).
+
+### Fixed
+
+- A run of a rule that waited went on with the rights of whoever owned the rule by then. It keeps those of the person who owned it when it began (BL-174).
+- A word that another system sends fills in one e-mail address at most, not a list (BL-174).
+
 ## [0.22.0] „Lala“ - 2026-12-25
 
 ### Added

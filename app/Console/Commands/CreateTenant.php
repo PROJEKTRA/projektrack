@@ -7,24 +7,15 @@
 
 namespace App\Console\Commands;
 
-use App\Audit\AuditLog;
-use App\Authorization\RoleManager;
 use App\I18n\Locales;
-use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
-use App\Models\User;
-use App\Modules\Edition;
-use App\Modules\ModuleRegistry;
-use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantScope;
+use App\Tenancy\Workspaces;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 /**
  * Creates a tenant with its address and first administrator on a running
@@ -47,7 +38,7 @@ class CreateTenant extends Command
 
     protected $description = 'Create a tenant with its address and first administrator, who gets a setup link by mail';
 
-    public function handle(TenantContext $context, Locales $locales, RoleManager $roles, AuditLog $audit, ModuleRegistry $registry, TenantModules $modules): int
+    public function handle(TenantContext $context, Locales $locales, Workspaces $workspaces): int
     {
         $input = [
             'slug' => $this->option('slug'),
@@ -103,49 +94,7 @@ class CreateTenant extends Command
             return self::FAILURE;
         }
 
-        $tenant = DB::transaction(function () use ($data, $context, $roles, $audit, $registry, $modules): Tenant {
-            $tenant = Tenant::query()->create([
-                'slug' => $data['slug'],
-                'name' => $data['name'],
-                'status' => 'active',
-                'country_code' => $data['country'],
-                'default_locale' => Locales::normalize($data['locale']),
-                'base_currency' => $data['currency'],
-                'timezone' => $data['timezone'],
-                'region' => 'eu',
-                'edition' => 'community',
-            ]);
-
-            $context->run($tenant, function () use ($data, $roles, $audit, $registry, $modules): void {
-                TenantDomain::query()->create([
-                    'host' => $data['domain'],
-                    'kind' => 'custom',
-                    'is_primary' => true,
-                    'verified_at' => now(),
-                ]);
-
-                // No usable password: the administrator sets one through the setup
-                // link, which only reaches this address, so the address counts as verified.
-                $admin = User::query()->forceCreate([
-                    'name' => $data['admin_name'],
-                    'email' => $data['admin_email'],
-                    'password' => Hash::make(Str::random(64)),
-                    'email_verified_at' => now(),
-                ]);
-
-                $roles->assign($admin, Role::query()->where('key', Role::ADMIN)->firstOrFail());
-
-                // A new company starts with every Community module switched on.
-                foreach ($registry->all() as $key => $manifest) {
-                    if ($manifest->edition === Edition::Community) {
-                        $modules->enable($key, $admin);
-                    }
-                }
-                $audit->record('tenant.created', $admin, ['by' => 'console']);
-            });
-
-            return $tenant;
-        });
+        $tenant = $workspaces->open($data, ['by' => 'console']);
 
         $status = $context->run($tenant, fn (): string => Password::broker()->sendResetLink(['email' => $data['admin_email']]));
 

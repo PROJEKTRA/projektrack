@@ -83,6 +83,10 @@ Legal notes of invoices: under the texts of a language search for `legal_notice`
 1. Open **License**. Without a license the installation runs as **Community**, without a limit of users or time.
 2. To install one, send the **Instance ID** to the licensor.
 3. Choose the **License file** or paste the **License text**, then **Install license**. It is checked without an internet connection.
+4. To try Business first, choose **Start the 30 days**. This works once per installation; afterwards the Business functions are read-only and your data stays.
+5. For more users choose **Add users**: send the text to the licensor, then install the new license file.
+
+**License sale** (only on the installation of the licensor): **New order** drafts the invoice. On the order, **Add users** and **Renew now** draft the next one; the license changes once it is paid.
 
 <!-- help: admin/Doctor -->
 ## System check
@@ -148,7 +152,7 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
 1. Open **Workflows**. The shipped ones cannot be deleted; **New workflow** makes your own from a template.
 2. Change statuses and steps and choose **Publish**. Where you remove a status with tasks in it, choose the status that takes them over. Tasks always follow the published version.
    - **Who**: everyone, the assignee, the reporter, people with a chosen role in the project, or only the project lead. The project lead may take every step.
-   - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts. For a step of a rule, its owner and who pressed its button count as well. A task that gets another type starts anew when its status would need this check. Who may change workflows, or choose them for a project, can also change the check; the audit log keeps it.
+   - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts. For a step of a rule, its owner and who pressed its button count as well. A task that gets another type starts anew when its status would need this check. Who may change workflows or the types of tasks can also change the check; the audit log keeps it. Where tasks would get around the check, a project lead cannot choose another workflow.
    - **Needs first**: what the task must have, for example a description, booked time or an own field. A field that is not asked for in the task does not hold up the step.
    - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task. The person who takes the step gets none.
 
@@ -167,9 +171,9 @@ Under **Tasks** > **Own fields** you add what your company wants to know of a ta
 With the module Advanced automation, open **Connections**.
 
 - **Outgoing**: enter an https address. Rules can send to it. The secret appears once; the receiver checks with it the header `X-Signature`: `t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`.
-- **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over.
+- **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over. With **Calls must be signed** you also get a key once: every call then needs the header `X-Signature`, made as for outgoing calls, at most 5 minutes old, and each counts once.
 
-Whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
+Without a signature, whoever has the address can start the rule. Does the rule write to the address in `from`? Then ask for the signature, or set the list of allowed domains for sharing: otherwise the caller chooses who gets a mail from you. If it leaks, delete the connection and make a new one.
 
 <!-- help: Ai::Ai -->
 ## AI
@@ -221,6 +225,20 @@ You can limit shared links and mails with documents, such as quotes, invoices, d
 3. Open **External sharing** to see the open links that were mailed or copied for an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
 
 While the rule is set, copying a link of a quote or a sign-off request asks for the address it is meant for; an address outside the allowed domains is refused, and the address is kept with the link. The program cannot check where you then send it. Links copied before this had no address and are not checked. The rule does not apply to the invitations of your own staff.
+
+<!-- help: admin/Addresses -->
+## Address of the workspace
+
+Your people and your customers can open the workspace at an address of your own domain, for example `projects.your-company.example`. You need access to the settings of the domain at the provider where you registered it.
+
+1. Open **Address**, enter the address under **Add an address** and choose **Add**. It opens nothing yet.
+2. Make the two entries the page shows at your domain provider: a TXT entry, which proves that the domain is yours, and a CNAME entry, which leads here. **Copy** takes each value.
+3. Choose **Check now**. New entries can take up to an hour to become visible; then check again. From then on the address opens your workspace.
+4. Choose **Make main address** if links in e-mails should use it. Links that were sent before go on working as long as their address stays in the list.
+
+The address also needs a certificate. Whether it comes by itself depends on the server; ask whoever runs it. Open the new address once before you make it the main one. People sign in again at a new address. If you sign in with an identity provider, or connect services such as a calendar, add the redirect address the program shows there to them as well, because it contains the address of the workspace.
+
+**Remove** ends an address at once. The main address, and the one you are using now, cannot be removed. After a removal you can also delete its entries at the domain provider.
 
 <!-- help: Invoices::Design -->
 ## Invoice design

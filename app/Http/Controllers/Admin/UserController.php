@@ -25,6 +25,7 @@ use App\Notifications\InvitationLink;
 use App\Notifications\PasswordWasSet;
 use App\SharedLinks\SharedLinks;
 use App\Support\Lists;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
@@ -104,6 +105,8 @@ class UserController extends Controller
         $roles = $this->chosen($actor, $data['roles']);
 
         $user = DB::transaction(function () use ($data, $roles, $manager, $audit, $actor): User {
+            app(PlanLimit::class)->ensureRoom();
+            app(PlanLimit::class)->ensureMails('email');
             // No usable password: the person sets one through the mailed link,
             // which only reaches this address, so the address counts as verified.
             $user = User::query()->forceCreate(['name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make(Str::random(64)), 'email_verified_at' => now()]);
@@ -131,6 +134,7 @@ class UserController extends Controller
         abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
         // Only while the invitation is not used: never a 7 day link for an account with a password (SEC-39).
         abort_unless($tokens->invitationOpen($person) || $this->unusedInvitations([$person->id]) !== [], 403);
+        app(PlanLimit::class)->ensureMails('email');
         $status = $this->send($person, $actor);
         $sent = $status === Password::RESET_LINK_SENT;
         $audit->record('users.invited_again', $person, ['sent' => $sent], $actor);
@@ -383,6 +387,7 @@ class UserController extends Controller
             if ($locked->deactivated_at === null) {
                 return;
             }
+            app(PlanLimit::class)->ensureRoom();
             $locked->forceFill(['deactivated_at' => null])->save();
             $audit->record('users.reactivated', $locked, [], $actor);
         });

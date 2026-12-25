@@ -18,6 +18,7 @@ use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseKeys;
+use App\Licensing\Trial;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Privacy\AccountRecords;
@@ -69,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LicenseKeys::class, fn (): LicenseKeys => new LicenseKeys(config()->array('license-keys.keys')));
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));
         $this->app->scoped(InstanceLicense::class);
+        $this->app->scoped(Trial::class);
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);
         // A migrate by hand gets the checks of projektrack:install (BL-047).
@@ -124,6 +126,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(30)->by('shared-unlock-link:'.SharedLinks::hash(is_string($token) ? $token : '')),
             ];
         });
+
+        // Strangers at the sign-up (S-1776), each page on its own.
+        RateLimiter::for('sign-up', fn (Request $request): Limit => Limit::perHour(10)->by('sign-up:'.$request->route()?->getName().':'.SharedLinks::limitKey($request->ip())));
 
         // Audit log export and chain check (SEC-33): per tenant and user, web and API alike.
         foreach (['audit-export' => 10, 'audit-verify' => 6] as $name => $perMinute) {

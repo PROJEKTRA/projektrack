@@ -157,5 +157,8 @@
     "not_set": "Sin definir",
     "hidden_conditions": "Esta regla tiene condiciones sobre cosas que usted no puede ver. Por eso no se muestran ni ellas ni las ejecuciones de la regla, y usted no puede modificarla.",
     "errors.hidden_conditions": "Esta regla tiene condiciones sobre cosas que usted no puede ver, por lo que no puede modificarla.",
-    "privacy.open": "{count, plural, one {# ejecución de una regla que menciona a la persona sigue en espera} many {# ejecuciones de reglas que mencionan a la persona siguen en espera} other {# ejecuciones de reglas que mencionan a la persona siguen en espera}}"
+    "privacy.open": "{count, plural, one {# ejecución de una regla que menciona a la persona sigue en espera} many {# ejecuciones de reglas que mencionan a la persona siguen en espera} other {# ejecuciones de reglas que mencionan a la persona siguen en espera}}",
+    "errors.no_words": "Este texto es una instrucción. Aquí no se pueden insertar palabras como el título de una tarea.",
+    "run.company_limit": "Detenido: las reglas de la empresa se ejecutaron más de {limit} veces en un día. La regla sigue activada.",
+    "notice.company_limit": "Las reglas de la empresa se ejecutaron más de {limit} veces en un día. Quedan paradas hasta que sean menos."
 }

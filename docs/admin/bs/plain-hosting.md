@@ -31,6 +31,8 @@ Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Dodajte `--trial` da biste 30 dana isprobali funkcije paketa Business (jednom po instalaciji, ništa se ne šalje).
+
    Zadano: bosanski, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). Ako nešto nedostaje, naredba to kaže i ništa ne mijenja.
 5. Cron, svake minute. Pokreće sve pozadinske poslove, pa se bez njega ne šalje nijedan e-mail:
 
@@ -132,6 +134,34 @@ Gdje se koristi modul Banka, `php artisan projektrack:cash:check` svake noći pr
 ## Prijava sigurnosnih problema
 
 Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata.
+
+## Vlastite adrese organizacija
+
+Administrator može otvarati radni prostor na adresi vlastite domene organizacije, pod Administracija > Adresa: unese je, napravi dva unosa kod provajdera domene (TXT kao dokaz, CNAME prema ovom serveru) i odabere Provjeri sada. Tek tada adresa otvara radni prostor.
+
+Na običnom hostingu dodajte domenu u panelu svog provajdera kao dodatnu domenu istog foldera, s certifikatom, prije ili poslije provjere. U `.env` ne treba ništa postaviti. Ako imate vlastiti web server koji certifikate pribavlja po potrebi, postavite `CERTIFICATE_KEY` na tajnu i neka pita `/certificate?key=<tajna>&domain=<adresa>`: 200 znači da, 404 znači ne.
+
+Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `php artisan projektrack:tenant:release-address projects.example.com`.
+
+## Firme se registruju same (opcionalno)
+
+Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
+
+1. Postavite `DOCTOR_OPERATOR_TENANT` na slug svog radnog prostora, da provjera sistema i licenca ostanu vaši i kada postoje drugi.
+2. Izaberite zasebnu domenu, na primjer `start.example.com`, nikada adresu nekog radnog prostora. Usmjerite `start.example.com` i `*.start.example.com` na ovaj server.
+3. Pribavite wildcard certifikat za `*.start.example.com` i `start.example.com` i usmjerite oboje na folder `public` aplikacije. Ako vaš provajder ne nudi wildcard, registracija tamo nije moguća.
+4. Objavite svoje uslove korištenja i ugovor o obradi podataka i postavite `SIGNUP_TERMS_URL` i `SIGNUP_PROCESSING_URL` na njihove adrese. Ko se registruje mora ih prihvatiti; revizijski zapisnik radnog prostora čuva koje su adrese prihvaćene. Do tada provjera sistema upozorava.
+5. Postavite `SIGNUP_DOMAIN=start.example.com`.
+
+Tako otvoren radni prostor ima mjesta za tri aktivne osobe (`SIGNUP_PEOPLE` za nove) i module izdanja Community, i kada vaša instalacija ima licencu. Da to promijenite za jedan radni prostor:
+
+```
+php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
+Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
 
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 

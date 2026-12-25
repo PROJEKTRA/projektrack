@@ -158,10 +158,10 @@ The administrator switches on the module Automation. Open **Automation > New rul
 4. **Try it** shows what the rule would do with a task, without doing it.
 5. Save, then switch it on.
 
-A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice.
+A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice. When the rules of the whole company run more than 10,000 times in a day, they stand still until there are fewer; the rules stay on and administrators get a notice. A title that a rule wrote with words of AI is sent to nobody outside until you have changed the title or somebody has approved it. A run that waits goes on with the rights of who owned the rule when it began.
 
 Rules that start "By hand" appear as a button in the task.
 
 **Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing.
 
-If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. No answer in time counts as no.
+If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too. No answer in time counts as no.

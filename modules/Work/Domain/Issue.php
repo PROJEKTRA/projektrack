@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $issue_type_id
  * @property string|null $parent_id
  * @property string $title
+ * @property bool $title_unread a rule wrote it with words of AI, and no person has changed it since
  * @property string|null $description
  * @property string $workflow_id
  * @property string $status
@@ -46,7 +47,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface $updated_at
  * @property-read Collection<int, IssueLabel> $labels
  */
-#[Fillable(['project_id', 'no', 'issue_type_id', 'parent_id', 'title', 'description', 'workflow_id', 'status', 'status_category', 'priority', 'assignee_id', 'reporter_id', 'work_package_id', 'sprint_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'rank', 'resolved_at', 'lock_version'])]
+#[Fillable(['project_id', 'no', 'issue_type_id', 'parent_id', 'title', 'title_unread', 'description', 'workflow_id', 'status', 'status_category', 'priority', 'assignee_id', 'reporter_id', 'work_package_id', 'sprint_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'rank', 'resolved_at', 'lock_version'])]
 class Issue extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids, SoftDeletes;
@@ -66,6 +67,6 @@ class Issue extends Model implements ProjectScoped
 
     protected function casts(): array
     {
-        return ['no' => 'integer', 'points' => 'decimal:1', 'estimate_minutes' => 'integer', 'start_date' => 'date', 'due_date' => 'date', 'resolved_at' => 'datetime', 'lock_version' => 'integer'];
+        return ['no' => 'integer', 'points' => 'decimal:1', 'estimate_minutes' => 'integer', 'start_date' => 'date', 'due_date' => 'date', 'resolved_at' => 'datetime', 'lock_version' => 'integer', 'title_unread' => 'boolean'];
     }
 }

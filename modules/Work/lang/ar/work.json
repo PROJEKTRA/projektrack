@@ -583,5 +583,6 @@
     "need.start_date": "تاريخ بدء",
     "need.sprint": "سبرنت",
     "need.label": "وسم",
-    "need.time": "وقت مسجّل"
+    "need.time": "وقت مسجّل",
+    "errors.workflow_checked": "بهذه الطريقة تتجاوز المهام تحقق الشخص الثاني. لا يمكن إلا لمسؤول اختيار ذلك."
 }

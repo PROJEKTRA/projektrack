@@ -153,5 +153,11 @@
     "weekday.5": "Friday",
     "weekday.6": "Saturday",
     "weekday.7": "Sunday",
-    "validation.attributes.approved": "approval"
+    "validation.attributes.approved": "approval",
+    "approvals.detail": "Check this before you approve. After a yes it is used or sent as it stands here.",
+    "connections.signed": "Calls must be signed",
+    "connections.signed_hint": "The address alone is then not enough. The other system sends the header X-Signature with every call, made with a key you get now.",
+    "connections.key": "Key for the signature:",
+    "connections.is_signed": "Signed",
+    "errors.shown": "What goes out after a yes is longer than the {limit} characters an approval can show. Shorten the texts or ask more than once."
 }

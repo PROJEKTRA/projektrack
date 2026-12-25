@@ -159,10 +159,10 @@ Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automati
 4. **Ausprobieren** zeigt, was die Regel mit einem Vorgang tun würde, ohne es zu tun.
 5. Speichern und einschalten.
 
-Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, wird Besitzer. Das Protokoll unter der Regel zeigt jeden Lauf. Läuft eine Regel zu oft, wird sie angehalten und Sie bekommen eine Nachricht.
+Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, wird Besitzer. Das Protokoll unter der Regel zeigt jeden Lauf. Läuft eine Regel zu oft, wird sie angehalten und Sie bekommen eine Nachricht. Laufen die Regeln der ganzen Firma mehr als 10.000 Mal an einem Tag, ruhen sie, bis es weniger sind; sie bleiben eingeschaltet, und die Administration bekommt eine Nachricht. Ein Titel, den eine Regel mit Worten der KI geschrieben hat, geht an niemanden außerhalb, bis Sie den Titel ändern oder jemand ihn genehmigt. Ein Lauf, der wartet, geht mit den Rechten der Person weiter, der die Regel bei seinem Beginn gehörte.
 
 Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
 
 **Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt.
 
-Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Keine Antwort zählt als Nein.
+Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden. Keine Antwort zählt als Nein.

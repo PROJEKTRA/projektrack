@@ -583,5 +583,6 @@
     "need.start_date": "datum početka",
     "need.sprint": "sprint",
     "need.label": "oznaka",
-    "need.time": "upisano vrijeme"
+    "need.time": "upisano vrijeme",
+    "errors.workflow_checked": "Zadaci bi tako zaobišli provjeru druge osobe. Ovo može izabrati samo administrator."
 }

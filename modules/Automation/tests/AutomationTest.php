@@ -17,6 +17,7 @@ use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -396,4 +397,32 @@ it('writes neither the calendar of its owner nor a language nobody has read (S-1
     // The trial shows what the run writes.
     $this->actingAs($this->lead)->postJson('/automation/try', ['name' => 'X', 'project_id' => $this->project->id, 'trigger' => 'work.manual', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => '{{task.priority}}']]], 'item' => $issue->id])
         ->assertOk()->assertJsonPath('log.0.what', fn (string $what): bool => str_ends_with($what, __('work:priority.high', [], $language)));
+});
+
+it('stops only the run at the limit of the company, leaves the rules on and tells the administrators once (BL-174, AUT-4)', function () {
+    Notification::fake();
+    $rule = autoRule($this->admin, 'work.created', [['do' => 'work.comment', 'settings' => ['text' => 'Hi']]]);
+    $busy = autoRule($this->lead, 'work.created', [['do' => 'work.comment', 'settings' => ['text' => 'Busy']]], ['project_id' => $this->project->id]);
+    $busy->update(['enabled' => false]);
+    $row = ['tenant_id' => $rule->tenant_id, 'automation_rule_id' => $busy->id, 'version_no' => 1, 'status' => 'done', 'log' => '[]', 'created_at' => now()->subHours(3), 'updated_at' => now(), 'finished_at' => now()];
+    foreach (range(1, 20) as $i) {
+        DB::table('automation_runs')->insert(array_map(fn (): array => ['id' => strtolower((string) Str::ulid()), ...$row], range(1, 500)));
+    }
+    autoIssue('One');
+    autoIssue('Two');
+    autoWork();
+    expect($rule->refresh()->paused)->toBeNull()->and($rule->enabled)->toBeTrue()->and(IssueComment::query()->count())->toBe(0)
+        ->and(Run::query()->where('automation_rule_id', $rule->id)->pluck('status')->all())->toBe(['stopped', 'stopped']);
+    Notification::assertSentToTimes($this->admin, RuleNotice::class, 1);
+    Notification::assertNotSentTo($this->member, RuleNotice::class);
+    // Runs that did not start do not count for the rule either, or a bulk change would pause them all.
+    DB::table('automation_runs')->insert(array_map(fn (): array => ['id' => strtolower((string) Str::ulid()), ...$row, 'automation_rule_id' => $rule->id, 'status' => 'stopped', 'created_at' => now()], range(1, 500)));
+    autoIssue('Bulk');
+    autoWork();
+    expect($rule->refresh()->paused)->toBeNull();
+    // The next day it goes on by itself.
+    $this->travel(22)->hours();
+    autoIssue('Three');
+    autoWork();
+    expect(IssueComment::query()->count())->toBe(1);
 });

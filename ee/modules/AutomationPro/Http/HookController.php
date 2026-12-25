@@ -13,8 +13,9 @@ use Illuminate\Http\Response;
 use Modules\AutomationPro\Domain\Connections;
 
 /**
- * Where other systems call (PRD-AUTO-01). The token in the address is the only
- * key; the answer says nothing but that it arrived.
+ * Where other systems call (PRD-AUTO-01). The token in the address is the key,
+ * with a signature where the connection asks for one; the answer says nothing
+ * but that it arrived.
  */
 class HookController extends Controller
 {
@@ -23,7 +24,7 @@ class HookController extends Controller
     public function __invoke(Request $request, string $token, Connections $connections): Response
     {
         abort_if(strlen($request->getContent()) > self::MAX_BYTES, 413);
-        abort_unless($connections->called($token, $request->isJson() ? $request->json()->all() : $request->request->all()), 404);
+        abort_unless($connections->called($token, $request->isJson() ? $request->json()->all() : $request->request->all(), $request->getContent(), (string) $request->header('X-Signature')), 404);
 
         return response()->noContent();
     }

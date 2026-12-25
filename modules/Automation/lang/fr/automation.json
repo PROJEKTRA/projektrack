@@ -157,5 +157,8 @@
     "not_set": "Non défini",
     "hidden_conditions": "Cette règle comporte des conditions sur des éléments que vous n’avez pas le droit de voir. Ces conditions et les exécutions de la règle ne sont donc pas affichées, et vous ne pouvez pas la modifier.",
     "errors.hidden_conditions": "Cette règle comporte des conditions sur des éléments que vous n’avez pas le droit de voir, vous ne pouvez donc pas la modifier.",
-    "privacy.open": "{count, plural, one {# exécution d’une règle qui nomme la personne est encore en attente} many {# exécutions de règles qui nomment la personne sont encore en attente} other {# exécutions de règles qui nomment la personne sont encore en attente}}"
+    "privacy.open": "{count, plural, one {# exécution d’une règle qui nomme la personne est encore en attente} many {# exécutions de règles qui nomment la personne sont encore en attente} other {# exécutions de règles qui nomment la personne sont encore en attente}}",
+    "errors.no_words": "Ce texte est une consigne. Des mots comme le titre d’une tâche ne peuvent pas y être insérés.",
+    "run.company_limit": "Arrêté : les règles de l’entreprise ont été exécutées plus de {limit} fois en un jour. La règle reste active.",
+    "notice.company_limit": "Les règles de l’entreprise ont été exécutées plus de {limit} fois en un jour. Elles sont suspendues jusqu’à ce que ce nombre baisse."
 }

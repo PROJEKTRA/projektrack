@@ -15,6 +15,7 @@ use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\SignUp;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -158,6 +159,9 @@ class E2eSeeder extends Seeder
             'slug' => 'e2e-company',
             'name' => 'E2E Company d.o.o.',
         ]);
+
+        // A request for a workspace whose mail has just arrived (S-1776); tests/e2e/sign-up.spec.ts knows the link.
+        SignUp::query()->forceCreate(['id' => '01kdaaaaaaaaaaaaaaaaaaaaaa', 'company' => 'Primjer d.o.o.', 'name' => 'Ana Primjer', 'email' => 'ana@example.test', 'country' => 'BA', 'locale' => 'bs', 'token' => hash('sha256', str_repeat('e2e', 20)), 'accepted' => []]);
 
         app(TenantContext::class)->run($tenant, function (): void {
             $admin = Role::query()->where('key', Role::ADMIN)->firstOrFail();

@@ -31,11 +31,12 @@ use Illuminate\Support\Carbon;
  * @property string $region
  * @property string $isolation_mode
  * @property string $edition
+ * @property int|null $max_users people the free plan of a sign-up holds; empty without a limit (S-1776)
  * @property Carbon|null $setup_offered_at when the guided setup opened by itself; empty only for a new company (S-1713)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['slug', 'name', 'status', 'country_code', 'default_locale', 'base_currency', 'timezone', 'region', 'edition'])]
+#[Fillable(['slug', 'name', 'status', 'country_code', 'default_locale', 'base_currency', 'timezone', 'region', 'edition', 'max_users'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
@@ -43,7 +44,7 @@ class Tenant extends Model
 
     protected function casts(): array
     {
-        return ['setup_offered_at' => 'datetime'];
+        return ['setup_offered_at' => 'datetime', 'max_users' => 'integer'];
     }
 
     public function isActive(): bool

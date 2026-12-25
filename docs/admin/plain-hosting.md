@@ -31,6 +31,8 @@ Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Add `--trial` to try the Business functions for 30 days (once per installation, nothing is sent).
+
    Defaults: Bosnian, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). If something is missing the command says what and changes nothing.
 5. Cron, every minute. It runs all background jobs, so without it no mail is sent:
 
@@ -132,6 +134,34 @@ Where the module Bank is used, `php artisan projektrack:cash:check` checks the c
 ## Reports of security problems
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one.
+
+## Own addresses of organizations
+
+An administrator can open the workspace at an address of the organization's own domain, under Admin > Address: they enter it, make two entries at the domain provider (TXT as the proof, CNAME to this server) and choose Check now. Only then does the address open the workspace.
+
+On plain hosting add the domain in the panel of your provider as a further domain of the same folder, with its certificate, before or after the check. Nothing has to be set in `.env`. With a web server of your own that gets certificates on demand, set `CERTIFICATE_KEY` to a secret and let it ask `/certificate?key=<secret>&domain=<address>`: 200 means yes, 404 means no.
+
+When the domain of an address changed hands, its new owner cannot enter it. Free it with `php artisan projektrack:tenant:release-address projects.example.com`.
+
+## Companies sign up by themselves (optional)
+
+Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
+
+1. Set `DOCTOR_OPERATOR_TENANT` to the slug of your own workspace, so the system check and the license stay yours when there are others.
+2. Choose a domain of its own, for example `start.example.com`, never the address of a workspace. Point `start.example.com` and `*.start.example.com` to this server.
+3. Get a wildcard certificate for `*.start.example.com` and `start.example.com`, and point both to the `public` folder of the application. If your provider offers no wildcard, sign-up is not possible there.
+4. Publish your terms of use and your data processing agreement, and set `SIGNUP_TERMS_URL` and `SIGNUP_PROCESSING_URL` to their addresses. Whoever signs up must accept them; the audit log of the workspace keeps which addresses were accepted. Until then the system check warns.
+5. Set `SIGNUP_DOMAIN=start.example.com`.
+
+A workspace opened this way holds three active people (`SIGNUP_PEOPLE` for new ones) and the Community modules, also when your installation has a license. To change that for one workspace:
+
+```
+php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` instead of a number removes the limit and gives the workspace the modules of your license.
+
+It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
 ## Virus scan of uploads (optional)
 

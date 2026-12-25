@@ -92,6 +92,41 @@ An existing instance moves to edge mode like this: free the ports with `docker c
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one. In the Docker stack run `docker compose up -d` again afterwards.
 
+## Own addresses of organizations
+
+An administrator can open the workspace at an address of the organization's own domain, under Admin > Address: they enter it, make two entries at the domain provider (TXT as the proof, CNAME to this server) and choose Check now. Only then does the address open the workspace.
+
+So that such an address gets a certificate by itself, let the web server ask the application first:
+
+1. Create a secret, for example with `openssl rand -hex 32`, and set it as `CERTIFICATE_KEY` in `.env`.
+2. Run `docker compose up -d`.
+
+The answer is yes only for a proved address of an active workspace; without the secret nobody gets an answer. Without the setting everything stays as it is: only the main address of the stack is served.
+
+Behind a shared edge proxy do both steps for the instance, then follow the steps at the top of `deploy/edge/sites/own-addresses.caddy.example`. One instance per edge proxy can have own addresses.
+
+When the domain of an address changed hands, its new owner cannot enter it. Free it with `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
+
+## Companies sign up by themselves (optional)
+
+Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
+
+1. Set `DOCTOR_OPERATOR_TENANT` to the slug of your own workspace, so the system check and the license stay yours when there are others.
+2. Choose a domain of its own, for example `start.example.com`, never the address of a workspace. Point `start.example.com` and `*.start.example.com` to this server.
+3. Set `CERTIFICATE_KEY` as described under "Own addresses of organizations": the web server then gets a certificate for the sign-up and for each new address by itself. Certificate authorities limit how many certificates one domain gets in a week, and they publish the names. If you expect many workspaces, use a wildcard certificate instead.
+4. Publish your terms of use and your data processing agreement, and set `SIGNUP_TERMS_URL` and `SIGNUP_PROCESSING_URL` to their addresses. Whoever signs up must accept them; the audit log of the workspace keeps which addresses were accepted. Until then the system check warns.
+5. Set `SIGNUP_DOMAIN=start.example.com` and run `docker compose up -d`.
+
+A workspace opened this way holds three active people (`SIGNUP_PEOPLE` for new ones) and the Community modules, also when your installation has a license. To change that for one workspace:
+
+```
+docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` instead of a number removes the limit and gives the workspace the modules of your license.
+
+It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
+
 ## Health check
 
 `GET /health` answers `OK` only to the addresses in `HEALTH_ALLOWED_IPS` (default: the container itself). Add the address of your monitoring host, comma-separated, and run `docker compose up -d` again. The `app` container reports its own health to Docker.

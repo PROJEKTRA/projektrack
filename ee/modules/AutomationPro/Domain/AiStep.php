@@ -44,6 +44,10 @@ final class AiStep
         if ($way === 'translate' && $language === '') {
             throw ValidationException::withMessages(['language' => __('automation_pro:ai.language_missing')]);
         }
+        // A rule saved before words were refused here: they would stand in the instruction unfilled.
+        if (str_contains($about, '{{')) {
+            throw ValidationException::withMessages(['about' => __('automation:errors.no_words')]);
+        }
         $name = (string) __("automation_pro:ai.way.{$way}");
         if ($trial) {
             // A trial costs nothing and sends nothing.
@@ -59,6 +63,6 @@ final class AiStep
             ? array_find($choices, fn (string $c): bool => mb_strtolower($c) === mb_strtolower(trim($answer->text, " \n.\"'"))) ?? throw ValidationException::withMessages(['ai' => __('automation_pro:ai.no_choice')])
             : mb_substr($answer->text, 0, 5000);
 
-        return new Done((string) __('automation_pro:ai.did', ['way' => $name, 'text' => mb_strimwidth($said, 0, 120, '...')]), values: ['ai.answer' => $said, 'ai.request' => $answer->request, 'ai.checked' => '']);
+        return new Done((string) __('automation_pro:ai.did', ['way' => $name, 'text' => mb_strimwidth($said, 0, 120, '...')]), values: ['ai.answer' => $said, 'ai.request' => $answer->request, 'ai.checked' => '', 'ai.free' => $way === 'classify' ? '' : '1']);
     }
 }

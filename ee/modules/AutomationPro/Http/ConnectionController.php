@@ -28,7 +28,7 @@ class ConnectionController extends Controller
     {
         $made = $this->make($request, $connections);
         // Shown once, on the next page only.
-        Inertia::flash('secret', ['id' => $made['connection']->id, 'text' => $made['secret']]);
+        Inertia::flash('secret', ['id' => $made['connection']->id, 'text' => $made['secret'], 'key' => $made['key']]);
 
         return to_route('automation_pro.connections.index');
     }
@@ -40,18 +40,18 @@ class ConnectionController extends Controller
         return to_route('automation_pro.connections.index');
     }
 
-    #[ApiOperation(summary: 'Connections automation rules use', scope: 'automation_pro:read', permission: 'automation_pro.connections.manage', response: ['data' => [['id' => 'string', 'name' => 'string', 'direction' => 'string', 'url' => 'string|null', 'used_at' => 'string|null']]], tag: 'Automation')]
+    #[ApiOperation(summary: 'Connections automation rules use', scope: 'automation_pro:read', permission: 'automation_pro.connections.manage', response: ['data' => [['id' => 'string', 'name' => 'string', 'direction' => 'string', 'url' => 'string|null', 'signed' => 'boolean', 'used_at' => 'string|null']]], tag: 'Automation')]
     public function list(): JsonResponse
     {
         return response()->json(['data' => self::rows()]);
     }
 
-    #[ApiOperation(summary: 'Add a connection; the answer holds its secret, or the address to call, once', scope: 'automation_pro:write', permission: 'automation_pro.connections.manage', response: ['id' => 'string', 'secret' => 'string'], request: ['name' => 'string', 'direction' => 'string', 'url' => 'string|null'], status: 201, tag: 'Automation')]
+    #[ApiOperation(summary: 'Add a connection; the answer holds its secret, or the address to call, once. With signed, calls to us need the header X-Signature made with the key', scope: 'automation_pro:write', permission: 'automation_pro.connections.manage', response: ['id' => 'string', 'secret' => 'string', 'key' => 'string|null'], request: ['name' => 'string', 'direction' => 'string', 'url' => 'string|null', 'signed' => 'boolean'], status: 201, tag: 'Automation')]
     public function add(Request $request, Connections $connections): JsonResponse
     {
         $made = $this->make($request, $connections);
 
-        return response()->json(['id' => $made['connection']->id, 'secret' => $made['secret']], 201);
+        return response()->json(['id' => $made['connection']->id, 'secret' => $made['secret'], 'key' => $made['key']], 201);
     }
 
     #[ApiOperation(summary: 'Delete a connection', scope: 'automation_pro:write', permission: 'automation_pro.connections.manage', response: ['deleted' => 'boolean'], tag: 'Automation')]
@@ -62,18 +62,18 @@ class ConnectionController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    /** @return array{connection: Connection, secret: string} */
+    /** @return array{connection: Connection, secret: string, key: string|null} */
     private function make(Request $request, Connections $connections): array
     {
-        $request->validate(['name' => ['required', 'string', 'max:120'], 'direction' => ['required', 'in:in,out'], 'url' => ['nullable', 'required_if:direction,out', 'string', 'max:500']]);
+        $request->validate(['name' => ['required', 'string', 'max:120'], 'direction' => ['required', 'in:in,out'], 'url' => ['nullable', 'required_if:direction,out', 'string', 'max:500'], 'signed' => ['sometimes', 'boolean']]);
         $out = $request->string('direction')->toString() === 'out';
 
-        return $connections->create($request->string('name')->trim()->toString(), $out ? 'out' : 'in', $out ? $request->string('url')->trim()->toString() : null, $this->currentUser($request));
+        return $connections->create($request->string('name')->trim()->toString(), $out ? 'out' : 'in', $out ? $request->string('url')->trim()->toString() : null, $this->currentUser($request), $request->boolean('signed'));
     }
 
-    /** @return list<array{id: string, name: string, direction: string, url: string|null, used_at: string|null}> */
+    /** @return list<array{id: string, name: string, direction: string, url: string|null, signed: bool, used_at: string|null}> */
     private static function rows(): array
     {
-        return array_values(Connection::query()->orderBy('name')->get()->map(fn (Connection $c): array => ['id' => $c->id, 'name' => $c->name, 'direction' => $c->direction, 'url' => $c->url, 'used_at' => $c->used_at?->toIso8601String()])->all());
+        return array_values(Connection::query()->orderBy('name')->get()->map(fn (Connection $c): array => ['id' => $c->id, 'name' => $c->name, 'direction' => $c->direction, 'url' => $c->url, 'signed' => $c->direction === 'in' && $c->secret !== null, 'used_at' => $c->used_at?->toIso8601String()])->all());
     }
 }

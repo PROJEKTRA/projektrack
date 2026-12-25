@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Models\User;
 use App\SharedLinks\ExternalSharing;
+use App\Tenancy\PlanLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,7 @@ final class StatusReportMails
         // Mails are counted, not sends, so a stolen session cannot use the mail server of the company for long. Counted
         // before it is checked, so parallel requests cannot all pass; given back when nothing was sent.
         $count = count($recipients);
+        app(PlanLimit::class)->ensureMails('recipients', $count);
         $counted = [];
         foreach (["status-report-mail:{$actor->tenant_id}:{$report->id}" => [self::PER_REPORT_A_DAY, 'report_mails_per_report'], "status-report-mail-user:{$actor->tenant_id}:{$actor->id}" => [self::PER_USER_A_DAY, 'report_mails_a_day']] as $key => [$max, $message]) {
             $counted[] = $key;

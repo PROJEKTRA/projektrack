@@ -7,8 +7,10 @@
 
 namespace Modules\Automation\Domain;
 
+use App\Audit\AuditLog;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
+use App\Automation\Causation;
 use App\Automation\Done;
 use App\Automation\Happened;
 use App\Integrations\Chat;
@@ -23,7 +25,7 @@ final class BasicSteps extends AutomationSource
 {
     private const int MAX_PEOPLE = 50;
 
-    public function __construct(private readonly Automations $automations, private readonly Chat $chat) {}
+    public function __construct(private readonly Automations $automations, private readonly Chat $chat, private readonly AuditLog $audit, private readonly Causation $causation) {}
 
     /** What goes to the chat tool leaves the company: what AI wrote needs a person first. */
     public function outward(): array
@@ -85,6 +87,10 @@ final class BasicSteps extends AutomationSource
         }
         // The message may be dropped (nothing to say, or too many in the last minutes): the log says so.
         $posted = $trial || $this->chat->post(is_string($settings['text'] ?? null) ? $settings['text'] : '');
+
+        if ($posted && ! $trial) {
+            $this->audit->record('automation.chat_sent', null, ['rule' => array_slice($this->causation->rules(), -1)[0] ?? null], $as);
+        }
 
         return new Done((string) __($posted ? 'automation:did.chat' : 'automation:did.chat_dropped'));
     }

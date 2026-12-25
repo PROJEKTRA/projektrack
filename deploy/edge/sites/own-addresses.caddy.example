@@ -1,0 +1,33 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Own addresses of the organizations of a Projektrack instance in edge mode:
+# every host name without a site file of its own goes to that instance, and
+# gets a certificate only when the instance knows it as a proved address.
+# One instance per edge proxy.
+#
+# 1. CERTIFICATE_KEY=<secret> in the .env of the instance (openssl rand -hex 32),
+#    then "docker compose up -d" there.
+# 2. In the .env of this proxy, with the EDGE_ALIAS of the instance:
+#    CERTIFICATE_ASK=http://projektrack-proxy/certificate?key=<secret>
+# 3. Copy this file to own-addresses.caddy, with the same alias, and run
+#    "docker compose up -d" here.
+
+https:// {
+	tls {
+		on_demand
+	}
+	import projektrack_headers
+
+	reverse_proxy projektrack-proxy:80 {
+		# Caddy overwrites X-Forwarded-For, -Proto and -Host; these it would pass on.
+		header_up -X-Forwarded-Port
+		header_up -X-Forwarded-Prefix
+	}
+
+	# Projektrack not reachable (for example during an update): empty, with the headers.
+	handle_errors {
+		import projektrack_headers
+		respond "" {err.status_code}
+	}
+}

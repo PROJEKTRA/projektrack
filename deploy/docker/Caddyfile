@@ -19,24 +19,18 @@
 		# A Host header that differs from the TLS server name is refused.
 		strict_sni_host on
 	}
+	# Own addresses of organizations (S-1777): the application says which ones may
+	# get a certificate. Without CERTIFICATE_KEY it says no to every one.
+	on_demand_tls {
+		ask http://app:8080/certificate?key={$CERTIFICATE_KEY}
+	}
 }
 
 # The snippet (projektrack_headers), shared with Caddyfile.edge.
 import headers.caddy
 
-# Plain HTTP only redirects, with the headers.
-http://{$PROJEKTRACK_DOMAIN} {
-	import projektrack_headers
-	redir https://{host}{uri} 308
-}
-
-# Any other host name: the same plain 404 as an unknown path.
-http:// {
-	import projektrack_headers
-	respond 404
-}
-
-{$PROJEKTRACK_DOMAIN} {
+# The application, at its main address and at own addresses.
+(projektrack_app) {
 	import projektrack_headers
 
 	# Only static files are compressed: compressed pages with secrets in them
@@ -55,4 +49,31 @@ http:// {
 		import projektrack_headers
 		respond "" {err.status_code}
 	}
+}
+
+# Plain HTTP only redirects, with the headers.
+http://{$PROJEKTRACK_DOMAIN} {
+	import projektrack_headers
+	redir https://{host}{uri} 308
+}
+
+# Any other host name: to HTTPS when own addresses are set up, else the same
+# plain 404 as an unknown path.
+http:// {
+	import projektrack_headers
+	@own expression `"{$CERTIFICATE_KEY}" != ""`
+	redir @own https://{host}{uri} 308
+	respond 404
+}
+
+{$PROJEKTRACK_DOMAIN} {
+	import projektrack_app
+}
+
+# Own addresses: a certificate only after the application has said yes.
+https:// {
+	tls {
+		on_demand
+	}
+	import projektrack_app
 }

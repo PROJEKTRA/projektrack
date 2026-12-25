@@ -83,6 +83,10 @@ Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice
 1. Otvorite **Licenca**. Bez licence instalacija radi kao **Community**, bez ograničenja broja korisnika ili vremena.
 2. Za licencu pošaljite **ID instance** davaocu licence.
 3. Izaberite **Datoteku licence** ili zalijepite **Tekst licence**, zatim **Instaliraj licencu**. Provjerava se bez veze s internetom.
+4. Ako Business želite prvo isprobati, izaberite **Pokreni 30 dana**. To je moguće jednom po instalaciji; nakon toga se funkcije paketa Business mogu samo čitati, a vaši podaci ostaju.
+5. Za više korisnika izaberite **Dodaj korisnike**: pošaljite tekst davaocu licence, zatim instalirajte novu datoteku licence.
+
+**Prodaja licenci** (samo na instalaciji davaoca licence): **Nova narudžba** pravi nacrt fakture. Na narudžbi **Dodaj korisnike** i **Produži sada** prave sljedeći nacrt; licenca se mijenja kad je plaćen.
 
 <!-- help: admin/Doctor -->
 ## Provjera sistema
@@ -148,7 +152,7 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
 2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
    - **Ko**: svako, izvršilac, onaj ko je prijavio zadatak, osobe s odabranom ulogom na projektu ili samo voditelj projekta. Voditelj projekta može svaki korak.
-   - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili ih birati za projekat, može promijeniti i ovu provjeru; to ostaje u zapisniku.
+   - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili tipove zadataka, može promijeniti i ovu provjeru; to ostaje u zapisniku. Gdje bi zadaci zaobišli provjeru, voditelj projekta ne može izabrati drugi tok rada.
    - **Prvo je potrebno**: šta zadatak mora imati, npr. opis, upisano vrijeme ili vlastito polje. Polje koje se za taj zadatak ne traži ne sprečava korak.
    - **Obavijesti**: ko dobija obavijest o koraku. Svako dobija jednu, i samo ko smije vidjeti zadatak. Ko uradi korak, ne dobija je.
 
@@ -167,9 +171,9 @@ Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o 
 Uz modul Napredna automatizacija otvorite **Veze**.
 
 - **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
-- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima.
+- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima. Uz **Pozivi moraju biti potpisani** jednom dobijate i ključ: svaki poziv tada treba zaglavlje `X-Signature`, napravljeno kao za odlazne pozive, staro najviše 5 minuta, i svako važi jednom.
 
-Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.
+Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adresu iz polja `from`? Onda tražite potpis ili postavite listu dozvoljenih domena za dijeljenje: inače pozivalac bira ko dobija e-poštu od vas. Ako adresa procuri, izbrišite vezu i napravite novu.
 
 <!-- help: Ai::Ai -->
 ## AI
@@ -221,6 +225,20 @@ Linkove za dijeljenje i e-mailove s dokumentima, na primjer ponude, fakture, opo
 3. Otvorite **Vanjsko dijeljenje** da vidite otvorene linkove poslane ili kopirane za adresu izvan dozvoljenih domena. Odaberite **Opozovi** za jedan ili **Opozovi sve**. Osoba ih više ne može otvoriti; svaki opoziv je u revizijskom zapisniku.
 
 Dok je pravilo postavljeno, kopiranje linka ponude ili zahtjeva za potpis traži adresu kojoj je link namijenjen; adresa izvan dozvoljenih domena se odbija, a adresa se čuva uz link. Program ne može provjeriti kuda ga zatim pošaljete. Ranije kopirani linkovi nemaju adresu i ne provjeravaju se. Pravilo ne vrijedi za pozivnice vlastitih zaposlenih.
+
+<!-- help: admin/Addresses -->
+## Adresa radnog prostora
+
+Vaši ljudi i kupci mogu otvarati radni prostor na adresi vaše domene, na primjer `projekti.vasa-firma.example`. Treba vam pristup postavkama domene kod provajdera gdje ste je registrovali.
+
+1. Otvorite **Adresa**, unesite adresu pod **Dodaj adresu** i odaberite **Dodaj**. Još ništa ne otvara.
+2. Kod provajdera domene napravite dva unosa koja stranica pokazuje: TXT unos, koji dokazuje da je domena vaša, i CNAME unos, koji vodi ovamo. **Kopiraj** preuzima svaku vrijednost.
+3. Odaberite **Provjeri sada**. Može proći do sat vremena dok novi unosi postanu vidljivi; tada provjerite ponovo. Od tog trenutka adresa otvara vaš radni prostor.
+4. Odaberite **Postavi kao glavnu** ako je linkovi u e-porukama trebaju koristiti. Ranije poslani linkovi rade dok god je njihova adresa na listi.
+
+Adresa treba i certifikat. Da li dolazi sam, zavisi od servera; pitajte onoga ko ga vodi. Otvorite novu adresu jednom prije nego što je postavite kao glavnu. Na novoj adresi ljudi se ponovo prijavljuju. Ako se prijavljujete preko davaoca identiteta ili povezujete usluge kao što je kalendar, dodajte im i adresu za preusmjeravanje koju program tamo pokazuje, jer sadrži adresu radnog prostora.
+
+**Ukloni** odmah gasi adresu. Glavna adresa i ona koju upravo koristite ne mogu se ukloniti. Nakon uklanjanja možete obrisati i njene unose kod provajdera domene.
 
 <!-- help: Invoices::Design -->
 ## Dizajn fakture

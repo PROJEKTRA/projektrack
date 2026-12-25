@@ -43,6 +43,14 @@ final class Brand
         return $this->resolved[$key] ??= $this->resolve();
     }
 
+    /** The sender of the instance, whatever a tenant calls itself. */
+    public static function instanceName(): string
+    {
+        $sender = config('brand.email_sender_name');
+
+        return is_string($sender) && $sender !== '' ? $sender : config()->string('brand.name');
+    }
+
     public function name(): string
     {
         return $this->current()['name'];

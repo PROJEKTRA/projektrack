@@ -24,12 +24,13 @@ EDGE_IP=172.31.250.10
 # A client on the network "edge" with a fixed address below the dynamic range.
 CLIENT_IP=172.31.250.20
 SITE=../edge/sites/ci-projektrack.caddy
+OWN_SITE=../edge/sites/ci-own-addresses.caddy
 failures=0
 
 say() { printf '\n== %s\n' "$*"; }
 check() { local name="$1"; shift; if "$@"; then printf 'ok    %s\n' "${name}"; else printf 'FAIL  %s\n' "${name}"; failures=$((failures + 1)); fi; }
 
-edge() { (cd ../edge && ACME_EMAIL=ops@example.test docker compose "$@"); }
+edge() { (cd ../edge && ACME_EMAIL=ops@example.test CERTIFICATE_ASK="${ask:-}" docker compose "$@"); }
 as_root() { docker run --rm --user 0:0 --network none --entrypoint sh -v "$PWD/backups:/backups" "${IMAGE}" -c "$1"; }
 
 cleanup() {
@@ -45,7 +46,7 @@ cleanup() {
     if [[ -d backups ]]; then
         as_root 'rm -rf /backups/* /backups/.[!.]*' 2>/dev/null || true
     fi
-    rm -rf .env .lock .update-state backup-identity.txt backups "${SITE}" "${work}"
+    rm -rf .env .lock .update-state backup-identity.txt backups "${SITE}" "${OWN_SITE}" "${work}"
 }
 trap cleanup EXIT
 
@@ -141,6 +142,21 @@ forged="$(curl_edge -o /dev/null -D - -H 'X-Forwarded-Proto: http' -H 'X-Forward
 check 'forged X-Forwarded-Proto and -Host: links stay https://<host>' grep -qi "^location: https://${DOMAIN}/dashboard" <<<"${forged}"
 check 'a neighbour on the network "edge" cannot pass as the edge proxy' status_is 404 \
     "$(from_neighbour http://projektrack-proxy/health "Host: ${DOMAIN}" "X-Forwarded-For: ${CLIENT_IP}" 'X-Forwarded-Proto: https')"
+
+say 'Own addresses of an organization'
+own() { curl -sk -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1/login"; }
+docker compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->sole(), fn () => App\Models\TenantDomain::query()->create(['host' => 'own.example.test', 'kind' => 'custom', 'is_primary' => false, 'verified_at' => now()]));"
+check 'not set up: an own address gets no certificate' test "$(own own.example.test)" = 000
+echo 'CERTIFICATE_KEY=0123456789abcdef' >> .env
+docker compose up -d
+ask='http://projektrack-proxy/certificate?key=0123456789abcdef'
+sed -e 's/^\ttls {$/\ttls internal {/' ../edge/sites/own-addresses.caddy.example > "${OWN_SITE}"
+edge up -d --force-recreate
+for _ in $(seq 1 60); do [[ "$(own own.example.test)" == 200 ]] && break; sleep 2; done
+check 'a proved address gets a certificate and opens the workspace' test "$(own own.example.test)" = 200
+check 'an unknown address gets no certificate' test "$(own unknown.example.test)" = 000
+check 'the main address still answers' test "$(own "${DOMAIN}")" = 200
+check 'own address: HTTP redirects to HTTPS' bash -c 'curl -s -o /dev/null -D - -H "Host: own.example.test" http://127.0.0.1/login | grep -qi "^location: https://own.example.test/login"'
 
 # Helpers of update.sh.
 version_running() { docker compose exec -T app cat /app/VERSION; }

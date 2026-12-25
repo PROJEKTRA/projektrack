@@ -583,5 +583,6 @@
     "need.start_date": "a start date",
     "need.sprint": "a sprint",
     "need.label": "a label",
-    "need.time": "booked time"
+    "need.time": "booked time",
+    "errors.workflow_checked": "Tasks would get around the check by a second person this way. Only an administrator can choose this."
 }

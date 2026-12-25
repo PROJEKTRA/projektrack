@@ -11,6 +11,8 @@ use App\Audit\AuditLog;
 use App\Automation\Happened;
 use App\Models\User;
 use App\Support\PublicAddress;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -22,13 +24,19 @@ final class Connections
 {
     private const int MAX = 50;
 
+    /** Calls of one connection, from wherever they come. */
+    private const int CALLS_PER_MINUTE = 60;
+
+    /** Seconds a signature is good for, before and after. */
+    private const int SIGNED_FOR = 300;
+
     /** What a caller may send, with its limit. Everything else is not looked at. */
     public const array FIELDS = ['title' => 255, 'text' => 5000, 'from' => 255, 'link' => 500];
 
     public function __construct(private readonly PublicAddress $addresses, private readonly AuditLog $audit) {}
 
-    /** @return array{connection: Connection, secret: string} the secret is shown once */
-    public function create(string $name, string $direction, ?string $url, User $actor): array
+    /** @return array{connection: Connection, secret: string, key: string|null} secrets are shown once; the key signs calls to us */
+    public function create(string $name, string $direction, ?string $url, User $actor, bool $signed = false): array
     {
         if (Connection::query()->count() >= self::MAX) {
             throw ValidationException::withMessages(['name' => __('automation_pro:errors.many', ['limit' => self::MAX])]);
@@ -37,10 +45,11 @@ final class Connections
             throw ValidationException::withMessages(['url' => __('automation_pro:errors.url')]);
         }
         $secret = Str::random(43);
-        $connection = Connection::query()->create(['name' => $name, 'direction' => $direction, ...($direction === 'out' ? ['url' => $url, 'secret' => $secret] : ['token' => hash('sha256', $secret)])]);
-        $this->audit->record('automation_pro.connection_created', $connection, ['name' => $name, 'direction' => $direction, 'host' => $url === null ? null : parse_url($url, PHP_URL_HOST)], $actor);
+        $key = $direction === 'in' && $signed ? Str::random(43) : null;
+        $connection = Connection::query()->create(['name' => $name, 'direction' => $direction, ...($direction === 'out' ? ['url' => $url, 'secret' => $secret] : ['token' => hash('sha256', $secret), 'secret' => $key])]);
+        $this->audit->record('automation_pro.connection_created', $connection, ['name' => $name, 'direction' => $direction, 'host' => $url === null ? null : parse_url($url, PHP_URL_HOST), 'signed' => $key !== null], $actor);
 
-        return ['connection' => $connection, 'secret' => $direction === 'in' ? route('automation_pro.hook', $secret) : $secret];
+        return ['connection' => $connection, 'secret' => $direction === 'in' ? route('automation_pro.hook', $secret) : $secret, 'key' => $key];
     }
 
     public function delete(Connection $connection, User $actor): void
@@ -84,13 +93,20 @@ final class Connections
      * Somebody called. Only texts are taken, cut to their limits; what they
      * say is data for the steps of a rule and nothing more.
      *
+     * @param  string  $body  as sent, what a signature is about
      * @param  array<array-key, mixed>  $data
      */
-    public function called(string $token, array $data): bool
+    public function called(string $token, array $data, string $body, string $signature): bool
     {
         $connection = Connection::query()->where('direction', 'in')->where('token', hash('sha256', $token))->first();
-        if ($connection === null) {
+        // A call without its signature looks like one to nowhere.
+        if ($connection === null || ($connection->secret !== null && ! $this->signed($connection, $body, $signature))) {
             return false;
+        }
+        abort_unless(RateLimiter::attempt("automation-hook:{$connection->id}", self::CALLS_PER_MINUTE, fn (): bool => true) === true, 429);
+        // The same signed call counts once, after the limit: one that was turned away may come again.
+        if ($connection->secret !== null && ! Cache::add("automation-hook:{$connection->id}:".hash('sha256', $signature), true, 2 * self::SIGNED_FOR + 60)) {
+            return true;
         }
         $values = [];
         foreach (self::FIELDS as $field => $limit) {
@@ -102,5 +118,13 @@ final class Connections
         event(new Happened('automation_pro.webhook', null, null, null, ['hook' => $connection->id], $values));
 
         return true;
+    }
+
+    /** The same signature as for what we send. */
+    private function signed(Connection $connection, string $body, string $signature): bool
+    {
+        return preg_match('/^t=(\d{1,12}),v1=([a-f0-9]{64})\z/', $signature, $m) === 1
+            && abs(now()->getTimestamp() - (int) $m[1]) <= self::SIGNED_FOR
+            && hash_equals(hash_hmac('sha256', "{$m[1]}.{$body}", (string) $connection->secret), $m[2]);
     }
 }

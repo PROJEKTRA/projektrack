@@ -15,6 +15,8 @@ use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
 use App\Licensing\License;
 use App\Licensing\LicenseAccess;
+use App\Licensing\LicenseSeats;
+use App\Licensing\Trial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,7 @@ use Inertia\Response;
  */
 class LicenseController extends Controller
 {
-    public function show(Request $request, LicenseAccess $access, InstanceLicense $licenses, InstanceId $instance): Response
+    public function show(Request $request, LicenseAccess $access, InstanceLicense $licenses, InstanceId $instance, Trial $trial): Response
     {
         abort_unless($access->allows($this->currentUser($request)), 404);
 
@@ -46,8 +48,10 @@ class LicenseController extends Controller
         return Inertia::render('admin/License', [
             'instanceId' => $instanceId,
             'clockProblem' => $clockProblem,
+            'order' => ['email' => config('licensing.order_email'), 'buyUrl' => config('licensing.buy_url'), 'host' => $request->getHost()],
             'status' => $licenses->status()?->value,
-            'used' => ['full' => $this->count(UserType::Full), 'light' => $this->count(UserType::Light)],
+            'trial' => ['available' => $trial->available(), 'running' => $trial->running(), 'endsAt' => $trial->endsAt()?->toIso8601ZuluString()],
+            'used' => ['full' => app(LicenseSeats::class)->used(UserType::Full), 'light' => app(LicenseSeats::class)->used(UserType::Light)],
             'license' => $license === null ? null : [
                 'edition' => $license->edition->value,
                 'customer' => $license->customer,
@@ -95,12 +99,23 @@ class LicenseController extends Controller
         return to_route('admin.license.show');
     }
 
-    /**
-     * Users of every tenant, as ADR-0003 section 2 counts them. Deactivated users are
-     * not billed (BL-029, BL-033).
-     */
-    private function count(UserType $type): int
+    /** 30 days of Business, once per installation (PRD-LIC-10). */
+    public function trial(Request $request, LicenseAccess $access, Trial $trial, AuditLog $audit): RedirectResponse
     {
-        return DB::table('users')->where('user_type', $type->value)->whereNull('deactivated_at')->count();
+        $user = $this->currentUser($request);
+        abort_unless($access->allows($user), 404);
+        $started = DB::transaction(function () use ($trial, $audit, $user): bool {
+            $started = $trial->start();
+            if ($started) {
+                $audit->record('license.trial_started', null, ['days' => Trial::DAYS], $user);
+            }
+
+            return $started;
+        });
+        Inertia::flash('toast', $started
+            ? ['type' => 'success', 'message' => __('core:license.trial.started')]
+            : ['type' => 'error', 'message' => __('core:license.trial.refused')]);
+
+        return to_route('admin.license.show');
     }
 }

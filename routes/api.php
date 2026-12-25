@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\Admin\IntegrationController;
+use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
@@ -118,6 +119,14 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.settings.manage', 'throttle:30,1'])
             ->whereUlid('link')
             ->name('external_sharing.revoke');
+
+        // S-1777: the addresses of the workspace. Which one is the main one only a person changes, with a fresh password.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage', 'throttle:20,1'])->prefix('addresses')->name('addresses.')->controller(AddressController::class)->whereUlid('address')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('{address}/check', 'check')->name('check');
+            Route::delete('{address}', 'destroy')->name('destroy');
+        });
 
         Route::post('files', [FileController::class, 'store'])
             ->middleware(['scope:core:write', 'permission:core.files.upload'])

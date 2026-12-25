@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Work\Domain\Access;
@@ -86,10 +87,14 @@ class SettingsController extends Controller
         $access->project($project, $user, 'work.boards.manage');
         $request->validate(['key' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{0,9}\z/'], 'types' => ['sometimes', 'list', 'max:100'], 'types.*.id' => ['required', 'string', 'ulid'], 'types.*.enabled' => ['required', 'boolean'], 'types.*.workflow_id' => ['nullable', 'string', 'ulid']]);
         $issues->rename($project, $request->string('key')->toString(), $user);
-        foreach ($request->array('types') as $t) {
+        foreach ($request->array('types') as $i => $t) {
             if (is_array($t) && is_string($t['id'] ?? null)) {
                 $workflow = $t['workflow_id'] ?? null;
-                $types->saveFor($project, $t['id'], filter_var($t['enabled'] ?? true, FILTER_VALIDATE_BOOL), is_string($workflow) && $workflow !== '' ? $workflow : null, $user);
+                try {
+                    $types->saveFor($project, $t['id'], filter_var($t['enabled'] ?? true, FILTER_VALIDATE_BOOL), is_string($workflow) && $workflow !== '' ? $workflow : null, $user);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages(["types.{$i}.workflow_id" => $e->validator->errors()->first()]);
+                }
             }
         }
     }

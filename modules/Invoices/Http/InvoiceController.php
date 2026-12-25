@@ -20,6 +20,7 @@ use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
@@ -694,6 +695,7 @@ class InvoiceController extends Controller
     /** So a stolen session cannot use the company's mail server for long. */
     private static function countMails(User $user, int $count): void
     {
+        app(PlanLimit::class)->ensureMails('recipients', $count);
         $key = "invoice-mail:{$user->tenant_id}:{$user->id}";
         // Counted before it is checked, so parallel requests cannot all pass.
         if (RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
