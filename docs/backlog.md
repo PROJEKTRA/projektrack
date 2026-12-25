@@ -192,3 +192,4 @@ Rules:
 | BL-178 | A language an organization made itself (also a checked copy of a preview) cannot be chosen for documents to customers; only the languages of the installation can. Useful once a native speaker has read a preview. | S-1773 |
 | BL-179 | Fields for entering a date follow the calendar of the browser, not the one of the person. | S-1772 |
 | BL-180 | With Arabic or Persian digits some plain counts stay in Western digits (days in calendars, counts on boards and tabs, percent), next to dates and amounts in the digits chosen. | S-1772 |
+| BL-181 | The backlog of a project with 10,000 tasks has little room to the limit of the performance budget: 269 to 277 ms in the middle, 288 and 296 ms at p95 of 300 on two ordinary machines of the CI, 385 ms on a slow one (low). Send fewer fields for each task or read the later sprints on demand. | Performance test 0.22 |
