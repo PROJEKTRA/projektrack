@@ -44,18 +44,19 @@ final class Flow
         }
 
         $key = WorkProject::query()->where('project_id', $projectId)->first()->key ?? '';
-        $lead = $cycle = $count = $points = $weekOf = [];
+        $lead = $cycle = $count = $points = $weekOf = $names = [];
         foreach ($done as $issue) {
             $type = $this->types->find($issue->issue_type_id);
             // An epic is a heading over work, not work.
-            if ($issue->resolved_at === null || $type === null || $type->level > 0) {
+            $end = $issue->resolved_at;
+            if ($end === null || $type === null || $type->level > 0) {
                 continue;
             }
-            $resolved = $issue->resolved_at->getTimestamp();
-            $day = $issue->resolved_at->setTimezone($zone)->toDateString();
+            $resolved = $end->getTimestamp();
+            $day = $end->setTimezone($zone)->toDateString();
             // Hundreds are done on one day; its week is asked for once.
             $weeks[$weekOf[$day] ??= Week::first(CarbonImmutable::parse($day, $zone))->toDateString()]++;
-            $name = $this->types->name($type);
+            $name = $names[$type->id] ??= $this->types->name($type);
             $count[$name] = ($count[$name] ?? 0) + 1;
             $lead[$name][] = $days = ($resolved - $issue->created_at->getTimestamp()) / 86400;
             $worked = isset($started[$issue->id]) ? ($resolved - $started[$issue->id]) / 86400 : null;
@@ -85,14 +86,19 @@ final class Flow
      */
     private function stages(string $projectId, CarbonImmutable $first): array
     {
-        $mine = fn () => $this->types->ofLevels(Issue::query()->where('project_id', $projectId), -1, 0);
         // Moments as the database writes them: the same form for all, so they compare as text.
         $end = fn (CarbonImmutable $week): string => $week->addWeek()->subSecond()->utc()->toDateTimeString();
         // Plain rows: a project can have ten thousand tasks, and a model for each takes seconds (S-1768).
         $rows = fn (Builder $query): array => $query->get()->map(fn (object $row): array => array_filter((array) $row, is_string(...)))->all();
+        $issues = $rows($this->types->ofLevels(Issue::query()->where('project_id', $projectId), -1, 0)->select(['id', 'status_category', 'created_at', 'updated_at'])->toBase());
+        // A step changes the task as well: one that was not touched since the first week took none.
+        $since = $first->utc()->toDateTimeString();
+        $touched = array_column(array_filter($issues, fn (array $i): bool => ($i['updated_at'] ?? '') >= $since), 'id');
         $later = [];
-        foreach ($rows(IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->where('occurred_at', '>', $end($first))->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'occurred_at'])->toBase()) as $event) {
-            $later[$event['issue_id'] ?? ''][] = [$event['occurred_at'] ?? '', $event['old_value'] ?? ''];
+        foreach (array_chunk($touched, 5000) as $ids) {
+            foreach ($rows(IssueEvent::query()->whereIn('issue_id', $ids)->where('field', 'status_category')->where('occurred_at', '>', $end($first))->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'occurred_at'])->toBase()) as $event) {
+                $later[$event['issue_id'] ?? ''][] = [$event['occurred_at'] ?? '', $event['old_value'] ?? ''];
+            }
         }
 
         $stages = [];
@@ -100,8 +106,15 @@ final class Flow
             $week = $first->addWeeks($i);
             $stages[] = ['week' => $week->toDateString(), 'todo' => 0, 'in_progress' => 0, 'done' => 0, 'until' => $end($week)];
         }
-        foreach ($rows($mine()->select(['id', 'status_category', 'created_at'])->toBase()) as $issue) {
+        $still = [];
+        foreach ($issues as $issue) {
             $steps = $later[$issue['id'] ?? ''] ?? [];
+            // Most tasks of a large project are older and did not move: the same in every week.
+            if ($steps === [] && ($issue['created_at'] ?? '') <= $stages[0]['until']) {
+                $still[$issue['status_category'] ?? ''] = ($still[$issue['status_category'] ?? ''] ?? 0) + 1;
+
+                continue;
+            }
             // Steps and weeks both go forward, so each step is looked at once.
             $next = 0;
             foreach ($stages as $i => ['until' => $until]) {
@@ -120,7 +133,7 @@ final class Flow
             }
         }
 
-        return array_map(fn (array $s): array => ['week' => $s['week'], 'todo' => $s['todo'], 'in_progress' => $s['in_progress'], 'done' => $s['done']], $stages);
+        return array_map(fn (array $s): array => ['week' => $s['week'], 'todo' => $s['todo'] + ($still['todo'] ?? 0), 'in_progress' => $s['in_progress'] + ($still['in_progress'] ?? 0), 'done' => $s['done'] + ($still['done'] ?? 0)], $stages);
     }
 
     /**

@@ -158,7 +158,8 @@ final class Sprints
         if ($sprint->started_at === null || $sprint->start_date === null) {
             return [];
         }
-        $moved = IssueEvent::query()->where('field', 'sprint_id')->where(fn ($q) => $q->where('old_value', $sprint->id)->orWhere('new_value', $sprint->id))->select('issue_id');
+        // Who left before the start was in no day of it.
+        $moved = IssueEvent::query()->where('field', 'sprint_id')->where('occurred_at', '>=', $sprint->started_at)->where(fn ($q) => $q->where('old_value', $sprint->id)->orWhere('new_value', $sprint->id))->distinct()->pluck('issue_id');
         $state = [];
         foreach ($this->counted(Issue::query()->where('project_id', $sprint->project_id)->where(fn ($q) => $q->where('sprint_id', $sprint->id)->orWhereIn('id', $moved))->get(['id', 'issue_type_id', 'sprint_id', 'points', 'status_category'])->all()) as $issue) {
             $state[$issue->id] = ['sprint_id' => $issue->sprint_id, 'points' => $issue->points, 'status_category' => $issue->status_category];
