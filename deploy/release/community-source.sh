@@ -66,5 +66,8 @@ cp -a . "${out}/"
 cd "${out}"
 [[ -d .git ]] || git init -q -b main
 git add -A
-git commit -q --allow-empty -m "Projektrack ${ref#v}"
+# As the person who makes the release, also in a repository that is new.
+name="$(git -C "${root}" config user.name || true)"
+email="$(git -C "${root}" config user.email || true)"
+git ${name:+-c "user.name=${name}"} ${email:+-c "user.email=${email}"} commit -q --allow-empty -m "Projektrack ${ref#v}"
 echo "${out}: Projektrack ${ref#v}, $(git ls-files | wc -l | tr -d ' ') files. Nothing was published."
