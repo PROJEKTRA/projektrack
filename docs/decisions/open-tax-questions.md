@@ -75,8 +75,9 @@ Cash book (S-1733, review of 24.12.2026). For the accountant:
 
 Data of people (S-1765, S-1766, review of 25.12.2026). For the accountant and, where marked, for a lawyer:
 
-- For how many years after somebody left must working time, wages, absences and expenses be kept with the name, in Bosnia and Herzegovina and in Germany? Today: a setting of the company, 10 years to the end of the calendar year; earlier only with a reason that the audit log keeps.
+- For how many years after somebody left must working time, wages, absences and expenses be kept with the name, in Bosnia and Herzegovina (both entities), in Germany and in Austria? Do the hours for payroll count as wage records that are kept for good (FBiH, law on accounting and audit, article 49, to be checked)? Does the time begin with the last payment or correction when that falls into a later year than the day of leaving? Today: a setting of the company, 10 years to the end of the calendar year; earlier only with a reason that the audit log keeps.
 - Is a voucher or a time record good when it says "Former person" and a number after that time? Today: yes, the records stay and only the name goes.
+- Should a balance of overtime or vacation that is left be shown before the name is removed? Today: no.
 - Is the reason of a paid-out overtime part of the wage records and to be kept with the name? Today: yes, it stays, and only the name in it goes.
 - Lawyer: must the answer to a request for access hold the receipts themselves, the cost rate of the person and computed balances? Today: receipts by name only, the rate and the saved entries, no computed balances.
 - Lawyer: is the removal of the name enough as an erasure, while documents issued before and backups still hold it?

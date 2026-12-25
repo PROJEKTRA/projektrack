@@ -191,6 +191,6 @@
     "recurring.no_packages": "Eine wiederkehrende Buchung braucht ein Arbeitspaket, auf das Sie Zeit buchen können.",
     "periods.lock_hint": "Dieser Monat hat keine Zeiten, es gibt nichts zu sperren.",
     "privacy.open": "{count, plural, one {# Zeitbuchung wartet auf Freigabe} other {# Zeitbuchungen warten auf Freigabe}}",
-    "privacy.left": "{count, plural, one {# Zeitbuchung wurde nicht eingereicht oder zurückgegeben; sie bleibt und zählt nicht} other {# Zeitbuchungen wurden nicht eingereicht oder zurückgegeben; sie bleiben und zählen nicht}}",
+    "privacy.left": "{count, plural, one {# Zeitbuchung wurde nicht eingereicht oder zurückgegeben; sie bleibt und zählt bei Überstunden und Stunden für die Lohnabrechnung, aber in keinem Nachweis und keiner Rechnung} other {# Zeitbuchungen wurden nicht eingereicht oder zurückgegeben; sie bleiben und zählen bei Überstunden und Stunden für die Lohnabrechnung, aber in keinem Nachweis und keiner Rechnung}}",
     "privacy.timer": "Eine Stoppuhr läuft noch; ihre Zeit wird gelöscht"
 }

@@ -812,7 +812,7 @@ const named = (list: Named[]) =>
                 <a
                     v-for="f in ['xlsx', 'csv']"
                     :key="f"
-                    class="text-link underline-offset-4 hover:underline print:hidden"
+                    class="inline-flex min-h-6 items-center text-link underline-offset-4 hover:underline print:hidden"
                     :href="
                         SearchController.export.url({
                             query: { ...query(), format: f },
