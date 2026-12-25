@@ -21,13 +21,20 @@ final class OneAddress
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
-     * @param  literal-string  $column  named in the code, never by a request
+     * @param  'email'|'email_normalized'|'recipient'|'buyer_email'  $column
      * @param  string  $email  in small letters
      * @return Collection<int, TModel> oldest first
      */
     public static function rows(Builder $query, string $column, string $email): Collection
     {
-        $query->whereRaw("lower({$column}) = ?", [$email])->orderBy('id');
+        // Written out one by one: SQL is never put together from a variable.
+        match ($column) {
+            'email' => $query->whereRaw('lower(email) = ?', [$email]),
+            'email_normalized' => $query->whereRaw('lower(email_normalized) = ?', [$email]),
+            'recipient' => $query->whereRaw('lower(recipient) = ?', [$email]),
+            'buyer_email' => $query->whereRaw('lower(buyer_email) = ?', [$email]),
+        };
+        $query->orderBy('id');
 
         $rows = [];
         foreach ($query->get() as $row) {

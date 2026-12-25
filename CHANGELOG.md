@@ -35,6 +35,7 @@ Release notes for users: `resources/release-notes/`.
 - Time taken back from a task left the name of the task in the timesheet (S-1781).
 - The balance of hours of a person who left kept falling after the last day (S-1782). Who comes back owes no hours for the time between, and the settlement can be chosen from the list.
 - On a tablet held upright the proposal for a payment and its button were off the screen (S-1782).
+- On a page reached from another page the window that asks for a confirmation opened behind the form it was about, so the form could not be saved until the page was loaded again (since 0.17).
 - A rule could set a start after the due date and failed only when it ran; it is refused when it is saved (S-1782).
 - The gallery of templates read whole templates to show their numbers, and the backlog sent every field of every task (S-1782, S-1784).
 - With Arabic or Persian digits some counts, points and days were in Western ones (S-1784).

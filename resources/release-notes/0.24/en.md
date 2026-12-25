@@ -14,6 +14,7 @@ Status: finished on 25.12.2026, not yet published.
 | Rules           | Sending to the outside is a right of its own. A rule whose owner lost the right to manage rules pauses, and a run that broke off is closed and reported                                                                                |
 | Bank            | On a tablet held upright the proposal stands below its payment                                                                                                                                                                         |
 | Numbers         | Counts, points and days use the digits you chose, as amounts and dates do                                                                                                                                                              |
+| Confirmation    | The window that asks for a password or a code no longer opens behind the form                                                                                                                                                          |
 
 ## Before you update
 
