@@ -765,5 +765,11 @@
     "errors.vat_status_same": "Ovaj PDV status već važi od drugog dana. Da ispravite dan, prvo odaberite raniji status sa spremljenim danom, a zatim novi s tačnim danom.",
     "errors.vat_status_confirm": "Ovi dokumenti pripadaju vremenu od tog dana, a napravljeni su s drugim PDV statusom: {documents}. Ostaju kakvi jesu. Ispravite ih nakon toga ili prvo pitajte računovođu.",
     "errors.vat_status_draft": "nacrt s troškovima za {company}",
-    "problem.vat_status_early": "Na zadnji dan ovog perioda usluge važi drugi PDV status firme, ali danas još ne. Izdajte fakturu od tog dana ili pitajte računovođu."
+    "problem.vat_status_early": "Na zadnji dan ovog perioda usluge važi drugi PDV status firme, ali danas još ne. Izdajte fakturu od tog dana ili pitajte računovođu.",
+    "client_tax.taxed": "Fakture ovom klijentu: {rate} % poreza. {case}.",
+    "client_tax.free": "Fakture ovom klijentu: bez poreza. {reason}",
+    "client_tax.open": "Ovom klijentu se još ne može izdati faktura. {reason}",
+    "case.us_no_nexus": "U ovoj saveznoj državi se ne naplaćuje porez na promet",
+    "case.us_not_collecting": "Vaša firma ne naplaćuje porez na promet",
+    "case.us_outside": "Klijent je izvan Sjedinjenih Američkih Država"
 }

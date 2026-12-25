@@ -765,5 +765,11 @@
     "errors.vat_status_same": "This VAT status already counts from another day. To correct the day, first choose the former status with the saved day, then the new one with the right day.",
     "errors.vat_status_confirm": "These documents belong to the time from that day on but were made with the other VAT status: {documents}. They stay as they are. Correct them afterwards, or ask your accountant first.",
     "errors.vat_status_draft": "draft with expenses for {company}",
-    "problem.vat_status_early": "Another VAT status of the company counts on the last day of this service period, but not yet today. Issue the invoice from that day on, or ask your accountant."
+    "problem.vat_status_early": "Another VAT status of the company counts on the last day of this service period, but not yet today. Issue the invoice from that day on, or ask your accountant.",
+    "client_tax.taxed": "Invoices to this client: {rate} % tax. {case}.",
+    "client_tax.free": "Invoices to this client: no tax. {reason}",
+    "client_tax.open": "No invoice can be issued to this client yet. {reason}",
+    "case.us_no_nexus": "No sales tax is collected in this state",
+    "case.us_not_collecting": "Your company does not collect sales tax",
+    "case.us_outside": "The client is outside the United States"
 }

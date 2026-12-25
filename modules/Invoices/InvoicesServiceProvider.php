@@ -26,6 +26,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
@@ -49,6 +50,7 @@ use Modules\Invoices\Domain\CatalogReader;
 use Modules\Invoices\Domain\CheckCountry;
 use Modules\Invoices\Domain\CheckNumbering;
 use Modules\Invoices\Domain\CheckSellerData;
+use Modules\Invoices\Domain\ClientTaxCase;
 use Modules\Invoices\Domain\ContactInvoices;
 use Modules\Invoices\Domain\ContractPlans;
 use Modules\Invoices\Domain\Drafts;
@@ -86,6 +88,7 @@ class InvoicesServiceProvider extends ServiceProvider
         // Keeps the changes for one request.
         $this->app->scoped(VatStatus::class);
         $this->app->bind(DocumentBasis::class, Basis::class);
+        $this->app->bind(ClientTax::class, ClientTaxCase::class);
         $this->app->bind(SavedTexts::class, SavedTextReader::class);
         $this->app->bind(CatalogItems::class, CatalogReader::class);
         $this->app->bind(DeliveryStock::class, Stock::class);

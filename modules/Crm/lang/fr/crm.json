@@ -165,5 +165,13 @@
     "rights.tax_profile_manage": "Modifier les données fiscales des clients",
     "rights.tax_profile_manage_help": "Modifier les données fiscales et les exonérations d’un client, qui déterminent la taxe portée sur ses factures. Nécessite aussi « Voir les clients », et pour les données fiscales « Gérer les clients ».",
     "rights.prospects_create": "Ajouter des prospects",
-    "rights.prospects_create_help": "Saisir un nouveau prospect en créant un devis, sans voir la liste des clients. Nécessite aussi « Créer des brouillons de devis »."
+    "rights.prospects_create_help": "Saisir un nouveau prospect en créant un devis, sans voir la liste des clients. Nécessite aussi « Créer des brouillons de devis ».",
+    "tax_case.suggest": "Pour ce pays, « {status} » conviendrait.",
+    "tax_case.take": "Utiliser",
+    "tax_case.ask_vat_id": "Saisissez le numéro de TVA si le client est une entreprise, ou choisissez « {private} ».",
+    "tax_case.ask_kind": "Le client est-il une entreprise ou un particulier ? Choisissez « {business} » ou « {private} ».",
+    "tax_case.address": "L’adresse est en {country}, le pays fiscal est un autre.",
+    "tax_check.found": "{count, plural, one {# client a} many {# clients ont} other {# clients ont}} un statut fiscal qui ne correspond pas au pays. Aucune facture ne leur est émise avant la correction.",
+    "tax_check.show": "Les afficher",
+    "tax_check.all": "Tout afficher"
 }

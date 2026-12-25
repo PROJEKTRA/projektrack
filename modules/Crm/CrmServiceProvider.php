@@ -20,11 +20,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientRates;
+use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Directory;
 use Modules\Crm\Domain\NoClientRates;
+use Modules\Crm\Domain\NoClientTax;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Http\CompanySearchSource;
@@ -39,6 +41,7 @@ class CrmServiceProvider extends ServiceProvider
     {
         $this->app->bind(CompanyDirectory::class, Directory::class);
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
+        $this->app->bindIf(ClientTax::class, NoClientTax::class);
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);

@@ -29,6 +29,7 @@ use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\LeitwegId;
 use Modules\Crm\Domain\Prospects;
+use Modules\Crm\Domain\TaxStatus;
 use Modules\Crm\Domain\VatId;
 
 /*
@@ -98,7 +99,6 @@ it('saves nothing when one part is wrong', function (array $changes, string $fie
     expect(Company::query()->count())->toBe(0);
 })->with([
     'VAT ID of another country' => [['tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => 'ATU12345678']], 'tax.vat_id'],
-    'missing VAT ID' => [['tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE']], 'tax.vat_id'],
     'domestic abroad' => [['tax' => ['tax_status' => 'domestic', 'country_code' => 'DE']], 'tax.tax_status'],
     'EU business in Serbia' => [['tax' => ['tax_status' => 'eu_business', 'country_code' => 'RS', 'vat_id' => 'X1234']], 'tax.tax_status'],
     'Leitweg-ID' => [['leitweg_id' => '04011000-1234512345-07'], 'leitweg_id'],
@@ -463,4 +463,46 @@ it('takes no document language that nobody has read, but keeps the one a custome
     $company->update(['document_locale' => 'ar']);
     $change('ar')->assertSessionHasNoErrors();
     expect($company->refresh()->only(['name', 'document_locale']))->toBe(['name' => 'Renamed GmbH', 'document_locale' => 'ar']);
+});
+
+it('saves a business in the EU whose VAT ID is still missing (S-1791)', function () {
+    $this->actingAs(crmUser('admin'))->post('/crm/companies', companyInput(['tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => '']]))->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(CompanyTaxProfile::query()->sole()->only(['tax_status', 'vat_id']))->toBe(['tax_status' => 'eu_business', 'vat_id' => null]);
+});
+
+it('suggests the tax status that goes with the country, and asks where it cannot know (S-1791)', function (string $status, string $country, ?string $vatId, ?string $suggested, ?string $ask) {
+    expect(TaxStatus::suggest($status, $country, $vatId, 'BA'))->toBe(['status' => $suggested, 'ask' => $ask]);
+})->with([
+    'fits' => ['domestic', 'BA', null, null, null],
+    'own country' => ['eu_business', 'BA', null, 'domestic', null],
+    'EU with a number' => ['domestic', 'DE', 'de 999 999 999', 'eu_business', null],
+    'EU without a number' => ['domestic', 'DE', null, null, 'vat_id'],
+    'EU with a wrong number' => ['domestic', 'DE', 'DE12', null, 'vat_id'],
+    'outside the EU' => ['domestic', 'RS', '123456789', null, 'kind'],
+    'private person with a number' => ['private', 'DE', 'DE999999999', 'eu_business', null],
+    'private person' => ['private', 'DE', null, null, null],
+    'exempt' => ['exempt', 'DE', 'DE999999999', null, null],
+]);
+
+it('lists the clients whose tax status no longer goes with the country of the company (S-1791)', function () {
+    $admin = crmUser('admin');
+    $make = fn (string $name, string $status, string $country): Company => app(Companies::class)->create([
+        'company' => ['name' => $name, 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => $status, 'country_code' => $country], 'address' => ['line1' => 'A 1', 'city' => 'B', 'country_code' => $country],
+    ], $admin);
+    $make('Home', 'domestic', 'BA');
+    $make('German', 'eu_business', 'DE');
+    $make('Serbian', 'non_eu_business', 'RS');
+    $make('Person', 'private', 'BA');
+    $list = fn (string $query = ''): array => [$this->actingAs($admin)->get("/crm/companies{$query}")->assertOk()->inertiaProps('misfits'), array_column($this->get("/crm/companies{$query}")->inertiaProps('companies.data'), 'name')];
+    expect($list('?tax=check'))->toBe([0, ['German', 'Home', 'Person', 'Serbian']]);
+
+    // The company moves to Germany.
+    $this->tenant->update(['country_code' => 'DE']);
+    app(TenantContext::class)->set($this->tenant);
+    expect($list())->toBe([2, ['German', 'Home', 'Person', 'Serbian']])->and($list('?tax=check'))->toBe([2, ['German', 'Home']]);
+
+    // Whoever does not keep the tax data is not told.
+    expect($this->actingAs(crmUser('project_lead'))->get('/crm/companies?tax=check')->inertiaProps('misfits'))->toBe(0);
 });

@@ -99,13 +99,13 @@ function show(page: number): void {
                 variant="outline"
                 :disabled="page <= 1"
                 @click="show(page - 1)"
-                >{{ $t('core:pagination.previous') }}</Button
+                >{{ $t('work:previous') }}</Button
             >
             <Button
                 variant="outline"
                 :disabled="page >= pages"
                 @click="show(page + 1)"
-                >{{ $t('core:pagination.next') }}</Button
+                >{{ $t('work:next') }}</Button
             >
         </div>
     </div>

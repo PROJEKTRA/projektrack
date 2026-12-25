@@ -446,7 +446,7 @@ What exists: `NotCommonPassword` compares with a list of only 90 lines (`resourc
 
 ```gherkin
 Scenario: Refused
-  When somebody chooses a password from the list of at least 10,000, in any case of letters
+  When somebody chooses one of at least 10,000 common passwords, in any case of letters
   Then it is refused with a sentence that says why
 
 Scenario: Everywhere the same
@@ -459,7 +459,7 @@ Scenario: Fast and alone
   Then the check calls nobody outside and does not slow the page down in a way a person notices
 ```
 
-The list needs a license that allows shipping it; its origin is written down with the licenses of the program.
+Built as a list of common words of our own (`resources/security/common-password-words.txt`): one or two of them with easy digits and signs around are refused. This covers more than a list of whole passwords and needs no license of anybody else.
 
 Not in this story: a check against stolen passwords at a service outside (would be an external call, stays out).
 

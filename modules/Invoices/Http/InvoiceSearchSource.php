@@ -50,11 +50,11 @@ final class InvoiceSearchSource implements SearchSource
         $invoices = InvoiceFilter::apply(Invoice::query(), ['q' => $term], $this->companies, $today)->limit($limit)->get();
         $names = $this->companies->names(array_values(array_unique($invoices->map(fn (Invoice $i): string => $i->company_id)->all())));
 
-        return array_values($invoices->map(fn (Invoice $i): SearchHit => new SearchHit(
-            $i->id,
-            ($names[$i->company_id] ?? '').', '.__('invoices:status.'.(InvoiceController::row($i, CarbonImmutable::parse($today, 'UTC'))['status'])),
-            $i->number,
-            route('invoices.show', $i->id, false),
-        ))->all());
+        return array_values($invoices->map(function (Invoice $i) use ($names, $today): SearchHit {
+            /** @var string $status */
+            $status = InvoiceController::row($i, CarbonImmutable::parse($today, 'UTC'))['status'];
+
+            return new SearchHit($i->id, ($names[$i->company_id] ?? '').', '.__("invoices:status.{$status}"), $i->number, route('invoices.show', $i->id, false));
+        })->all());
     }
 }

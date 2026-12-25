@@ -64,7 +64,7 @@ it('T6: BA domestic', function () {
 
 it('decides by the table', function (array $arguments, TaxCase $case, int $ppm, string $category) {
     $d = decision(...$arguments);
-    expect([$d->case, $d->ratePpm, $d->category])->toBe([$case, $ppm, $category])->and($d->ruleRef)->toContain('@2026.2');
+    expect([$d->case, $d->ratePpm, $d->category])->toBe([$case, $ppm, $category])->and($d->ruleRef)->toContain('@2026.3');
 })->with([
     'T7 reverse charge' => [['country' => 'AT', 'customer' => 'eu_business'], TaxCase::EuB2bReverseCharge, 0, 'AE'],
     'T9 BA seller to DE business' => [['seller' => 'BA', 'country' => 'DE', 'customer' => 'eu_business'], TaxCase::BaExportService, 0, 'AE'],
@@ -93,6 +93,7 @@ it('refuses instead of guessing', function (array $arguments, string $reason) {
         expect($e->reason)->toBe($reason);
     }
 })->with([
+    'BA seller to a DE business without VAT ID (S-1791)' => [['seller' => 'BA', 'country' => 'DE', 'customer' => 'eu_business', 'vatId' => false], 'vat_id_missing'],
     'T8 no VAT ID' => [['country' => 'AT', 'customer' => 'eu_business', 'vatId' => false], 'vat_id_missing'],
     'seller in France' => [['seller' => 'FR', 'country' => 'FR'], 'seller_country'],
     'DE seller not registered' => [['status' => 'not_registered'], 'seller_status'],

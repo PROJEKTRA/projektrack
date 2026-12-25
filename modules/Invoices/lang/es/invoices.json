@@ -757,5 +757,11 @@
     "errors.vat_status_same": "Este estado de IVA ya cuenta desde otro día. Para corregirlo, elija primero el estado anterior con el día guardado y después el nuevo con el día correcto.",
     "errors.vat_status_confirm": "Estos documentos son del periodo desde ese día, pero se hicieron con el otro estado de IVA: {documents}. Quedan como están. Corríjalos después o consulte antes a su asesor.",
     "errors.vat_status_draft": "borrador con gastos para {company}",
-    "problem.vat_status_early": "El último día de este periodo de servicio cuenta otro estado de IVA de la empresa, pero hoy todavía no. Emita la factura a partir de ese día o consulte a su asesor."
+    "problem.vat_status_early": "El último día de este periodo de servicio cuenta otro estado de IVA de la empresa, pero hoy todavía no. Emita la factura a partir de ese día o consulte a su asesor.",
+    "client_tax.taxed": "Facturas a este cliente: {rate} % de impuesto. {case}.",
+    "client_tax.free": "Facturas a este cliente: sin impuesto. {reason}",
+    "client_tax.open": "Todavía no se puede emitir una factura a este cliente. {reason}",
+    "case.us_no_nexus": "En este estado no se cobra impuesto sobre las ventas",
+    "case.us_not_collecting": "Su empresa no cobra impuesto sobre las ventas",
+    "case.us_outside": "El cliente está fuera de los Estados Unidos"
 }

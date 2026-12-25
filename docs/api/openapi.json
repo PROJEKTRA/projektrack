@@ -9577,6 +9577,215 @@
                 }
             }
         },
+        "/api/v1/crm/companies/tax-case": {
+            "post": {
+                "operationId": "api.v1.crm.companies.tax_case",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Which tax case an invoice for a customer with these tax data would have today, and the tax status that would fit the country. Nothing is saved, and the invoice decides again on its own day. \"tax\" is null while invoices and quotes are both switched off; \"ask\" says what is missing for a suggestion: the VAT ID, or whether it is a business.",
+                "x-scope": "crm:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "tax",
+                                        "suggestion"
+                                    ],
+                                    "properties": {
+                                        "tax": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "required": [
+                                                "case",
+                                                "reason",
+                                                "text"
+                                            ],
+                                            "properties": {
+                                                "case": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "text": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "suggestion": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "required": [
+                                                "status",
+                                                "ask"
+                                            ],
+                                            "properties": {
+                                                "status": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "domestic",
+                                                        "eu_business",
+                                                        "non_eu_business",
+                                                        null
+                                                    ]
+                                                },
+                                                "ask": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "vat_id",
+                                                        "kind",
+                                                        null
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.tax_profile.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "tax"
+                                ],
+                                "properties": {
+                                    "tax": {
+                                        "type": "object",
+                                        "required": [
+                                            "tax_status",
+                                            "country_code"
+                                        ],
+                                        "properties": {
+                                            "tax_status": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "domestic",
+                                                    "eu_business",
+                                                    "non_eu_business",
+                                                    "private",
+                                                    "exempt",
+                                                    "public_sector"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            },
+                                            "vat_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 40
+                                            }
+                                        }
+                                    },
+                                    "address": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "required": [
+                                            "country_code"
+                                        ],
+                                        "properties": {
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/crm/companies/{company}": {
             "get": {
                 "operationId": "api.v1.crm.companies.show",
@@ -33053,7 +33262,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "The own fields of the company on its projects (BL-052), in their order.",
+                "summary": "The own fields of the company on its projects (BL-052), in their order. \"hidden\" says that there are restricted fields the token user may not see.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -33063,7 +33272,8 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "fields"
+                                        "fields",
+                                        "hidden"
                                     ],
                                     "properties": {
                                         "fields": {
@@ -33114,6 +33324,9 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "hidden": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -33158,7 +33371,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
+                "summary": "Replace the own fields on projects, up to 20: the order sent is the order shown. A field is named by its id; one that is not sent is removed with its values, except those the token user may not see: they stay. The type of a field cannot change. A restricted field is for those who hold projects.budget.view.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -33168,7 +33381,8 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "fields"
+                                        "fields",
+                                        "hidden"
                                     ],
                                     "properties": {
                                         "fields": {
@@ -33219,6 +33433,9 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "hidden": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -48485,6 +48702,129 @@
                 }
             }
         },
+        "/api/v1/tasks/projects/{project}/deleted": {
+            "get": {
+                "operationId": "api.v1.work.deleted",
+                "tags": [
+                    "work"
+                ],
+                "summary": "The tasks deleted in a project in the last 90 days, the last one first, 50 on a page (\"page\"), with who deleted them.",
+                "x-scope": "work:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "tasks",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "tasks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "key",
+                                                    "title",
+                                                    "by",
+                                                    "at"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.delete",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/tasks/projects/{project}/options": {
             "get": {
                 "operationId": "api.v1.work.options",
@@ -55762,6 +56102,87 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/tasks/{issue}/restore": {
+            "post": {
+                "operationId": "api.v1.work.restore",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Bring back a task deleted in the last 90 days, with its number, comments, files and links. When the task above it is gone, it stands on its own.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.delete",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/tasks/{issue}/time": {

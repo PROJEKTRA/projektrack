@@ -48,12 +48,17 @@ final class QuoteSearchSource implements SearchSource
         $zone = $this->tenant->current()->timezone;
         $today = now($zone)->toDateString();
         $quotes = QuoteFilter::apply(Quote::query()->with('versions'), ['q' => $term], $this->companies, $today, $zone)->limit($limit)->get();
+        $names = $this->companies->names(array_values(array_unique($quotes->map(fn (Quote $q): string => $q->company_id)->all())));
 
-        return array_map(fn (array $q): SearchHit => new SearchHit(
-            $q['id'],
-            implode(', ', array_filter([$q['title'], $q['company'], $q['status'] === null ? '' : (string) __("quotes:status.{$q['status']}")])),
-            $q['number'],
-            route('quotes.show', $q['id'], false),
-        ), QuoteController::rows(array_values($quotes->all()), $this->companies, $today));
+        return array_values($quotes->map(function (Quote $q) use ($names, $today): SearchHit {
+            $status = $q->versions->last()?->shownStatus($today);
+
+            return new SearchHit(
+                $q->id,
+                implode(', ', array_filter([$q->title, $names[$q->company_id] ?? '', $status === null ? '' : __("quotes:status.{$status}")])),
+                $q->number,
+                route('quotes.show', $q->id, false),
+            );
+        })->all());
     }
 }

@@ -860,3 +860,49 @@ it('previews without touching the audit chain, one preview of a person at a time
     $busy->release();
     $this->postJson("/invoices/{$draft->id}/draft-preview", $body)->assertOk();
 });
+
+// S-1791 The tax case while a client is entered.
+
+it('tells in the client form the tax case a draft invoice then has (S-1791)', function (string $seller, string $vat, string $status, string $country, ?string $vatId, ?string $case, int $tax) {
+    $home = $seller === 'BA' ? ['country_code' => 'BA', 'base_currency' => 'BAM'] : ['country_code' => 'DE', 'base_currency' => 'EUR'];
+    $this->tenant->update($home);
+    storySeller($seller === 'BA' ? ['vat_id' => '123456789012', 'tax_number' => '4200000000000', 'vat_status' => $vat] : ['vat_status' => $vat]);
+    $answer = $this->actingAs($this->controller)->postJson('/crm/companies/tax-case', ['tax' => ['tax_status' => $status, 'country_code' => $country, 'vat_id' => $vatId]])->assertOk()->json('tax');
+    $draft = storyDraft([storyLine('1', '1000')], storyCompany($status, $country, $vatId, ['currency' => $home['base_currency']]));
+    $preview = app(Invoices::class)->preview($draft);
+
+    expect($answer['case'])->toBe($case);
+    if ($case === null) {
+        expect($preview['totals'])->toBeNull()->and($preview['problems'])->toContain('tax_'.$answer['reason'])
+            ->and($answer['text'])->toContain(__("invoices:problem.tax_{$answer['reason']}"));
+
+        return;
+    }
+    expect(array_values($preview['decisions'])[0]->case->value)->toBe($case)->and($preview['totals']->taxMinor)->toBe($tax)
+        ->and($answer['text'])->not->toContain('invoices:')->not->toContain('{')
+        ->and(str_contains($answer['text'], $tax === 0 ? 'no tax' : (string) intdiv($tax, 1000).' %'))->toBeTrue();
+})->with([
+    'DE to DE' => ['DE', 'registered', 'domestic', 'DE', null, 'DE_DOMESTIC_STANDARD', 19000],
+    'DE to an AT business' => ['DE', 'registered', 'eu_business', 'AT', 'ATU12345678', 'EU_B2B_REVERSE_CHARGE', 0],
+    'DE to an AT business without a number' => ['DE', 'registered', 'eu_business', 'AT', null, null, 0],
+    'DE to a private person in AT' => ['DE', 'registered', 'private', 'AT', null, 'EU_B2C_SELLER_COUNTRY', 19000],
+    'DE to a business in CH' => ['DE', 'registered', 'non_eu_business', 'CH', null, 'NON_EU_B2B_OUTSIDE_SCOPE', 0],
+    'DE to a private person in CH' => ['DE', 'registered', 'private', 'CH', null, null, 0],
+    'DE small business' => ['DE', 'small_business', 'domestic', 'DE', null, 'DE_SMALL_BUSINESS', 0],
+    'DE domestic status abroad' => ['DE', 'registered', 'domestic', 'AT', null, null, 0],
+    'BA to BA' => ['BA', 'registered', 'domestic', 'BA', '123456789012', 'BA_DOMESTIC_STANDARD', 17000],
+    'BA to a DE business' => ['BA', 'registered', 'eu_business', 'DE', 'DE123456789', 'BA_EXPORT_SERVICE_B2B', 0],
+    'BA to a DE business without a number' => ['BA', 'registered', 'eu_business', 'DE', null, null, 0],
+    'BA to a private person in DE' => ['BA', 'registered', 'private', 'DE', null, null, 0],
+    'BA outside the VAT system' => ['BA', 'not_registered', 'domestic', 'BA', '123456789012', 'BA_NOT_REGISTERED', 0],
+]);
+
+it('shows the tax case only where documents are written, and only to who keeps the tax data (S-1791)', function () {
+    $body = ['tax' => ['tax_status' => 'domestic', 'country_code' => 'DE']];
+    $this->actingAs(storyUser('project_lead'))->postJson('/crm/companies/tax-case', $body)->assertForbidden();
+    $this->actingAs($this->controller)->postJson('/crm/companies/tax-case', ['tax' => ['tax_status' => 'other', 'country_code' => 'XX']])->assertUnprocessable()->assertJsonValidationErrors(['tax.tax_status', 'tax.country_code']);
+
+    app(TenantModules::class)->disable('invoices');
+    app()->forgetScopedInstances();
+    $this->postJson('/crm/companies/tax-case', $body)->assertOk()->assertExactJson(['tax' => null, 'suggestion' => null]);
+});

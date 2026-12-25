@@ -210,14 +210,17 @@ class IssueController extends Controller
         $page = Issues::deleted($project)->paginate(50);
         $tasks = array_values($page->items());
         $reader = app(IssueReader::class);
-        $by = IssueEvent::query()->whereIn('issue_id', array_map(fn (Issue $i): string => $i->id, $tasks))->where('field', 'deleted')->orderBy('occurred_at')->orderBy('id')->pluck('actor_id', 'issue_id');
-        $names = User::query()->whereIn('id', $by->filter()->unique()->values())->pluck('name', 'id');
+        $by = $names = [];
+        foreach (IssueEvent::query()->whereIn('issue_id', array_map(fn (Issue $i): string => $i->id, $tasks))->where('field', 'deleted')->orderBy('occurred_at')->orderBy('id')->get(['issue_id', 'actor_id']) as $event) {
+            $by[$event->issue_id] = (string) $event->actor_id;
+        }
+        foreach (User::query()->whereIn('id', array_unique(array_values($by)))->get(['id', 'name']) as $person) {
+            $names[$person->id] = $person->name;
+        }
 
-        return ['tasks' => array_map(function (Issue $i) use ($reader, $by, $names): array {
-            $name = $names->get($by->get($i->id));
-
-            return ['id' => $i->id, 'key' => $reader->key($i), 'title' => $i->title, 'by' => is_string($name) ? $name : null, 'at' => $i->deleted_at?->toIso8601ZuluString()];
-        }, $tasks), 'page' => $page->currentPage(), 'pages' => $page->lastPage()];
+        return ['tasks' => array_map(fn (Issue $i): array => [
+            'id' => $i->id, 'key' => $reader->key($i), 'title' => $i->title, 'by' => $names[$by[$i->id] ?? ''] ?? null, 'at' => $i->deleted_at?->toIso8601ZuluString(),
+        ], $tasks), 'page' => $page->currentPage(), 'pages' => $page->lastPage()];
     }
 
     public function watch(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse

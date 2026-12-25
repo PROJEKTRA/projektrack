@@ -34,6 +34,10 @@ const props = defineProps<{
     };
     search: string;
     status: 'active' | 'archived';
+    /** Clients whose tax status does not go with their country (S-1791). */
+    misfits: number;
+    /** Only those are listed. */
+    check: boolean;
     form: CompanyFormMeta;
 }>();
 
@@ -110,6 +114,26 @@ function find(status: string): void {
                 {{ $t(`crm:show_${s}`) }}
             </Button>
         </form>
+
+        <div
+            v-if="misfits > 0"
+            class="flex flex-wrap items-center gap-2 rounded-input border border-warning px-3 py-2 text-sm"
+            data-test="tax-misfits"
+        >
+            <span>{{ $t('crm:tax_check.found', { count: misfits }) }}</span>
+            <Button as-child variant="secondary" size="sm">
+                <Link
+                    :href="
+                        CompanyController.index(
+                            check ? {} : { query: { tax: 'check' } },
+                        )
+                    "
+                    >{{
+                        $t(check ? 'crm:tax_check.all' : 'crm:tax_check.show')
+                    }}</Link
+                >
+            </Button>
+        </div>
 
         <p v-if="companies.data.length === 0" class="text-muted-foreground">
             {{ $t('crm:empty') }}

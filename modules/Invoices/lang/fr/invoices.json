@@ -757,5 +757,11 @@
     "errors.vat_status_same": "Ce statut de TVA compte déjà à partir d’un autre jour. Pour corriger le jour, choisissez d’abord l’ancien statut avec le jour enregistré, puis le nouveau avec le bon jour.",
     "errors.vat_status_confirm": "Ces documents concernent la période à partir de ce jour, mais ont été établis avec l’autre statut de TVA : {documents}. Ils restent tels quels. Corrigez-les ensuite ou demandez d’abord à votre comptable.",
     "errors.vat_status_draft": "brouillon avec frais pour {company}",
-    "problem.vat_status_early": "Le dernier jour de cette période de prestation, un autre statut de TVA de l’entreprise compte, mais pas encore aujourd’hui. Émettez la facture à partir de ce jour ou demandez à votre comptable."
+    "problem.vat_status_early": "Le dernier jour de cette période de prestation, un autre statut de TVA de l’entreprise compte, mais pas encore aujourd’hui. Émettez la facture à partir de ce jour ou demandez à votre comptable.",
+    "client_tax.taxed": "Factures à ce client : {rate} % de taxe. {case}.",
+    "client_tax.free": "Factures à ce client : sans taxe. {reason}",
+    "client_tax.open": "Aucune facture ne peut encore être émise à ce client. {reason}",
+    "case.us_no_nexus": "Aucune taxe de vente n’est perçue dans cet État",
+    "case.us_not_collecting": "Votre entreprise ne perçoit pas de taxe de vente",
+    "case.us_outside": "Le client est hors des États-Unis"
 }

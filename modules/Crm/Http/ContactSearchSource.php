@@ -53,10 +53,13 @@ final class ContactSearchSource implements SearchSource
             });
         }
         $contacts = $query->orderBy('last_name')->orderBy('first_name')->orderBy('id')->limit($limit)->get();
-        $names = Company::query()->whereIn('id', $contacts->pluck('company_id'))->pluck('name', 'id');
+        $names = [];
+        foreach (Company::query()->whereIn('id', $contacts->pluck('company_id'))->get(['id', 'name']) as $company) {
+            $names[$company->id] = $company->name;
+        }
 
         return array_values($contacts->map(fn (Contact $c): SearchHit => new SearchHit(
-            $c->id, trim("{$c->first_name} {$c->last_name}").', '.$names->get($c->company_id), null, route('crm.companies.show', $c->company_id, false),
+            $c->id, trim("{$c->first_name} {$c->last_name}").', '.($names[$c->company_id] ?? ''), null, route('crm.companies.show', $c->company_id, false),
         ))->all());
     }
 }

@@ -165,5 +165,13 @@
     "rights.tax_profile_manage": "Cambiar datos fiscales de clientes",
     "rights.tax_profile_manage_help": "Cambiar los datos fiscales y las exenciones de un cliente, que deciden qué impuesto lleva una factura. También requiere «Ver clientes» y, para los datos fiscales, «Gestionar clientes».",
     "rights.prospects_create": "Añadir clientes potenciales",
-    "rights.prospects_create_help": "Anotar un cliente potencial nuevo al crear un presupuesto, sin ver la lista de clientes. También requiere «Crear borradores de presupuesto»."
+    "rights.prospects_create_help": "Anotar un cliente potencial nuevo al crear un presupuesto, sin ver la lista de clientes. También requiere «Crear borradores de presupuesto».",
+    "tax_case.suggest": "Para este país encajaría «{status}».",
+    "tax_case.take": "Usar",
+    "tax_case.ask_vat_id": "Introduzca el n.º de IVA si el cliente es una empresa, o elija «{private}».",
+    "tax_case.ask_kind": "¿El cliente es una empresa o un particular? Elija «{business}» o «{private}».",
+    "tax_case.address": "La dirección está en {country}; el país fiscal es otro.",
+    "tax_check.found": "{count, plural, one {# cliente tiene} many {# clientes tienen} other {# clientes tienen}} un estado fiscal que no corresponde al país. No se les emite factura hasta corregirlo.",
+    "tax_check.show": "Mostrarlos",
+    "tax_check.all": "Mostrar todos"
 }

@@ -165,5 +165,13 @@
     "rights.tax_profile_manage": "Izmjena poreznih podataka klijenata",
     "rights.tax_profile_manage_help": "Izmjena poreznih podataka i oslobođenja klijenta; oni određuju koji porez ide na fakturu. Potrebno je i pravo „Pregled klijenata“, a za porezne podatke „Upravljanje klijentima“.",
     "rights.prospects_create": "Dodavanje potencijalnih klijenata",
-    "rights.prospects_create_help": "Unos novog potencijalnog klijenta pri izradi ponude, bez uvida u listu klijenata. Potrebno je i pravo „Izrada nacrta ponuda“."
+    "rights.prospects_create_help": "Unos novog potencijalnog klijenta pri izradi ponude, bez uvida u listu klijenata. Potrebno je i pravo „Izrada nacrta ponuda“.",
+    "tax_case.suggest": "Za ovu državu bi odgovaralo „{status}“.",
+    "tax_case.take": "Preuzmi",
+    "tax_case.ask_vat_id": "Unesite PDV broj ako je klijent firma, ili izaberite „{private}“.",
+    "tax_case.ask_kind": "Da li je klijent firma ili privatno lice? Izaberite „{business}“ ili „{private}“.",
+    "tax_case.address": "Adresa je u državi {country}, a poreska država je druga.",
+    "tax_check.found": "{count, plural, one {# klijent ima} few {# klijenta imaju} other {# klijenata ima}} poreski status koji ne odgovara državi. Dok se to ne ispravi, faktura im se ne izdaje.",
+    "tax_check.show": "Prikaži ih",
+    "tax_check.all": "Prikaži sve"
 }

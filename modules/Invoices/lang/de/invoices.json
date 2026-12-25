@@ -765,5 +765,11 @@
     "errors.vat_status_same": "Dieser Umsatzsteuerstatus zählt bereits ab einem anderen Tag. Zum Korrigieren zuerst den früheren Status mit dem gespeicherten Tag wählen, dann den neuen mit dem richtigen Tag.",
     "errors.vat_status_confirm": "Diese Dokumente gehören zur Zeit ab diesem Tag, entstanden aber mit dem anderen Umsatzsteuerstatus: {documents}. Sie bleiben, wie sie sind. Korrigieren Sie sie danach oder fragen Sie zuerst Ihre Steuerberatung.",
     "errors.vat_status_draft": "Entwurf mit Auslagen für {company}",
-    "problem.vat_status_early": "Am letzten Tag dieses Leistungszeitraums zählt ein anderer Umsatzsteuerstatus des Unternehmens, heute aber noch nicht. Stellen Sie die Rechnung ab diesem Tag aus oder fragen Sie Ihre Steuerberatung."
+    "problem.vat_status_early": "Am letzten Tag dieses Leistungszeitraums zählt ein anderer Umsatzsteuerstatus des Unternehmens, heute aber noch nicht. Stellen Sie die Rechnung ab diesem Tag aus oder fragen Sie Ihre Steuerberatung.",
+    "client_tax.taxed": "Rechnungen an diesen Kunden: {rate} % Steuer. {case}.",
+    "client_tax.free": "Rechnungen an diesen Kunden: keine Steuer. {reason}",
+    "client_tax.open": "An diesen Kunden kann noch keine Rechnung gestellt werden. {reason}",
+    "case.us_no_nexus": "In diesem Bundesstaat wird keine Umsatzsteuer erhoben",
+    "case.us_not_collecting": "Ihr Unternehmen erhebt keine Umsatzsteuer",
+    "case.us_outside": "Der Kunde ist außerhalb der Vereinigten Staaten"
 }
