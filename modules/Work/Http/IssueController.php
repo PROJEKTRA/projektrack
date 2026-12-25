@@ -40,7 +40,6 @@ use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTimes;
-use Modules\Work\Domain\IssueType;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\WorkProject;
@@ -384,7 +383,7 @@ class IssueController extends Controller
         match ($view) {
             'calendar' => $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()]),
             // As the board of a project: no epics, and what was done long ago is gone.
-            'board' => $query->whereNotIn('issue_type_id', array_column(array_filter(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->level > 0), 'id'))
+            'board' => app(IssueTypes::class)->ofLevels($query, -1, 0)
                 ->where(fn (Builder $q) => app(Boards::class)->stillShown($q)),
             default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
         };
@@ -432,7 +431,8 @@ class IssueController extends Controller
             default => $query->orderBy($column, $way),
         };
 
-        return $query->orderBy('id');
+        // The way of the index on updated_at, so that not all tasks are sorted for one page.
+        return $query->orderBy('id', $column === 'updated_at' ? $way : 'asc');
     }
 
     public static function create(Request $request, string $project, Access $access, Issues $issues, User $user): Issue

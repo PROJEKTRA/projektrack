@@ -10,6 +10,7 @@ namespace Modules\Work\Domain;
 use App\I18n\Week;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 
 /**
  * How work flows through a project (BL-090): what was done in each of the last
@@ -75,40 +76,35 @@ final class Flow
     }
 
     /**
-     * Where every task of the project stood at the end of each week, from its
-     * history of stages. A deleted task is in no week.
+     * Where every task of the project stood at the end of each week: where it stands now, or
+     * where its first step after that week left from. A deleted task is in no week.
      *
      * @return list<array{week: string, todo: int, in_progress: int, done: int}>
      */
     private function stages(string $projectId, CarbonImmutable $first): array
     {
-        $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id');
-        $mine = fn () => Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work);
-        $history = [];
-        foreach (IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'new_value', 'occurred_at'])->cursor() as $event) {
-            $history[$event->issue_id][] = [$event->occurred_at->getTimestamp(), (string) $event->old_value, (string) $event->new_value];
+        $mine = fn () => $this->types->ofLevels(Issue::query()->where('project_id', $projectId), -1, 0);
+        // Moments as the database writes them: the same form for all, so they compare as text.
+        $end = fn (CarbonImmutable $week): string => $week->addWeek()->subSecond()->utc()->toDateTimeString();
+        // Plain rows: a project can have ten thousand tasks, and a model for each takes seconds (S-1768).
+        $rows = fn (Builder $query): array => $query->get()->map(fn (object $row): array => array_filter((array) $row, is_string(...)))->all();
+        $later = [];
+        foreach ($rows(IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->where('occurred_at', '>', $end($first))->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'occurred_at'])->toBase()) as $event) {
+            $later[$event['issue_id'] ?? ''][] = [$event['occurred_at'] ?? '', $event['old_value'] ?? ''];
         }
 
         $stages = [];
         for ($i = 0; $i < self::WEEKS; $i++) {
             $week = $first->addWeeks($i);
-            $stages[] = ['week' => $week->toDateString(), 'todo' => 0, 'in_progress' => 0, 'done' => 0, 'until' => min($week->addWeek()->getTimestamp() - 1, CarbonImmutable::now()->getTimestamp())];
+            $stages[] = ['week' => $week->toDateString(), 'todo' => 0, 'in_progress' => 0, 'done' => 0, 'until' => $end($week)];
         }
-        foreach ($mine()->select(['id', 'status_category', 'created_at'])->cursor() as $issue) {
-            $steps = $history[$issue->id] ?? [];
-            // Before its first step it stood where that step left from.
-            $start = $steps === [] ? $issue->status_category : $steps[0][1];
+        foreach ($rows($mine()->select(['id', 'status_category', 'created_at'])->toBase()) as $issue) {
+            $steps = $later[$issue['id'] ?? ''] ?? [];
             foreach ($stages as $i => $stage) {
-                if ($issue->created_at->getTimestamp() > $stage['until']) {
+                if (($issue['created_at'] ?? '') > $stage['until']) {
                     continue;
                 }
-                $at = $start;
-                foreach ($steps as [$when, , $new]) {
-                    if ($when > $stage['until']) {
-                        break;
-                    }
-                    $at = $new;
-                }
+                $at = array_find($steps, fn (array $s): bool => $s[0] > $stage['until'])[1] ?? $issue['status_category'] ?? '';
                 match ($at) {
                     'done' => $stages[$i]['done']++,
                     'in_progress' => $stages[$i]['in_progress']++,

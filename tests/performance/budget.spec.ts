@@ -8,7 +8,8 @@ import type { APIRequestContext } from '@playwright/test';
 import { confirmWithCode, signIn } from '../e2e/support';
 
 /*
- * Performance budget with 100,000 time entries in one tenant: the server
+ * Performance budget with 100,000 time entries and 50,000 tasks, 10,000 of
+ * them in one project (S-1768), in one tenant: the server
  * answers a page within 300 ms (p95), and ten people working at once (far
  * more than 50 users cause) wait at most a second and see no error.
  */
@@ -37,6 +38,14 @@ const PAGES = [
     '/invoices?page=40',
     '/admin/users',
     '/notifications',
+    '/tasks',
+    '/tasks?state=open&assignee=me',
+    '/tasks?q=backup',
+    '/tasks?label=label%203&sort=due',
+    '/tasks?view=board',
+    '/tasks?view=calendar',
+    '/tasks?view=timeline',
+    '/search?q=backup',
 ];
 
 type Result = { path: string; p50: number; p95: number; max: number };
@@ -75,8 +84,23 @@ test('stays within the performance budget', async ({ page }) => {
         )!;
         expect(project).toBeDefined();
     }).toPass({ timeout: 20_000 });
+    // The largest project, by the filter of the tasks.
+    await page.goto('/tasks');
+    const large = await page
+        .locator('option', { hasText: /^\s*Project 1\s*$/ })
+        .first()
+        .getAttribute('value');
+    expect(large).toMatch(/^[0-9a-z]{26}$/);
     const request = page.request;
-    const paths = [...PAGES, new URL(project ?? '', page.url()).pathname];
+    const paths = [
+        ...PAGES,
+        new URL(project ?? '', page.url()).pathname,
+        `/tasks?project=${large}`,
+        `/tasks?project=${large}&view=timeline`,
+        `/tasks/projects/${large}/board`,
+        `/tasks/projects/${large}/backlog`,
+        `/tasks/projects/${large}/reports`,
+    ];
 
     // The first request warms the caches, as any running installation has.
     for (const path of paths) {

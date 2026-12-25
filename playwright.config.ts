@@ -20,6 +20,8 @@ export const E2E_ENV: Record<string, string> = {
     APP_ENV: 'local',
     // Error pages as on a production server, so the crawl (S-0988) checks those.
     APP_DEBUG: 'false',
+    // It records every page while APP_ENV is local; a production server does not.
+    INERTIA_DEVTOOLS_ENABLED: 'false',
     APP_URL: BASE_URL,
     DB_CONNECTION: 'sqlite',
     DB_DATABASE: resolve('database/e2e.sqlite'),

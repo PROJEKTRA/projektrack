@@ -1597,6 +1597,27 @@ it('does not pass the check of a second person by a change of the type (S-1762, 
     expect($other->refresh()->status)->toBe('doing')->and(workWays($other, $this->member))->not->toContain('Done')->and(workWays($other, $this->lead))->toContain('Done');
 });
 
+it('asks the database no more often for tasks of more projects, the ones changed last first (S-1768)', function () {
+    $admin = workUser('admin', 'Adm In');
+    $first = workIssue('Project one');
+    $look = function (int $projects) use ($admin): int {
+        app()->forgetScopedInstances();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->actingAs($admin)->get('/tasks')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('issues', $projects)->where('issues.0.title', $projects === 1 ? 'Project one' : 'Of 6'));
+
+        return count(DB::getQueryLog());
+    };
+    $look(1);
+    $few = $look(1);
+    foreach (range(1, 6) as $i) {
+        $project = workProject("P-1000{$i}", "Extra {$i}");
+        $this->travel(1)->minutes();
+        app(Issues::class)->create($project->id, ['title' => "Of {$i}", 'issue_type_id' => $first->issue_type_id], [], $admin);
+    }
+    expect($look(7))->toBe($few);
+});
+
 it('asks the database no more often for a board with more cards (0.20, review)', function () {
     $count = function (): int {
         app()->forgetScopedInstances();

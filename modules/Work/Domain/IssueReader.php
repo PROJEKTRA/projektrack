@@ -133,7 +133,12 @@ final class IssueReader
     {
         $list = collect($issues);
         $people = $this->names($list->pluck('assignee_id')->all());
-        $projects = $this->projects->projects(Lists::strings($list->pluck('project_id')->unique()));
+        $ids = Lists::strings($list->pluck('project_id')->unique());
+        $projects = $this->projects->projects($ids);
+        // All short names at once; key() would ask for each project alone.
+        foreach (WorkProject::query()->whereIn('project_id', array_diff($ids, array_keys($this->keys)))->get() as $project) {
+            $this->keys[$project->project_id] = $project->key;
+        }
         $labels = [];
         foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->get() as $label) {
             $labels[$label->issue_id][] = $label->name;
@@ -145,12 +150,12 @@ final class IssueReader
                 $checks[$line['issue_id']] = ['done' => is_numeric($line['ticked']) ? (int) $line['ticked'] : 0, 'total' => is_numeric($line['total']) ? (int) $line['total'] : 0];
             }
         }
-        $rows = [];
+        $rows = $names = [];
         foreach ($list as $i) {
             $type = $this->types->find($i->issue_type_id);
             $rows[] = [
                 'id' => $i->id, 'key' => $this->key($i), 'title' => $i->title, 'project_id' => $i->project_id, 'project' => $projects[$i->project_id]['name'] ?? '',
-                'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
+                'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
                 'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
                 'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $i->start_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
@@ -264,7 +269,7 @@ final class IssueReader
         $sprint = $kind === 'scrum' ? Sprint::query()->where('project_id', $projectId)->where('state', 'active')->first() : null;
         $cards = [];
         if ($kind === 'kanban' || $sprint !== null) {
-            $query = Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id'))->orderBy('rank');
+            $query = $this->types->ofLevels(Issue::query()->where('project_id', $projectId), -1, 0)->orderBy('rank');
             $sprint !== null
                 // Sub-tasks go with the task they are a part of.
                 ? $query->where(fn (Builder $q) => $q->where('sprint_id', $sprint->id)->orWhereIn('parent_id', Issue::query()->where('sprint_id', $sprint->id)->select('id')))
@@ -287,9 +292,8 @@ final class IssueReader
     /** @return array<string, mixed> */
     public function backlog(string $projectId, User $user): array
     {
-        $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level === 0), 'id');
         $sprints = Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get();
-        $rows = $this->rows(Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work)
+        $rows = $this->rows($this->types->ofLevels(Issue::query()->where('project_id', $projectId), 0)
             ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get());
 
         $team = $this->memberships->membersOf([$projectId]);

@@ -9,14 +9,21 @@ namespace Database\Seeders;
 
 use App\Models\ProjectRole;
 use App\Models\Tenant;
+use App\Support\Lists;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Rank;
 
 /**
  * Synthetic load of the performance test (tests/performance): 100,000 time
- * entries of 49 people in one tenant (performance budget, assumption A-12).
+ * entries of 49 people and 50,000 tasks (S-1768) in one tenant (performance
+ * budget, assumption A-12).
  * Never run in production.
  */
 class PerformanceSeeder extends Seeder
@@ -30,6 +37,11 @@ class PerformanceSeeder extends Seeder
     private const int ENTRIES = 100_000;
 
     private const int INVOICES = 2_000;
+
+    private const int TASKS = 50_000;
+
+    /** Tasks of the first project, the largest one. */
+    private const int TASKS_OF_ONE = 10_000;
 
     public function run(): void
     {
@@ -137,6 +149,64 @@ class PerformanceSeeder extends Seeder
             $rows[] = [...$owned(), 'invoice_id' => $invoices[$n % self::INVOICES], 'time_entry_id' => $entry, 'active_key' => $entry];
         }
         $this->insert('invoice_times', $rows);
+
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), fn () => $this->tasks($tenant, $projects, Lists::strings($people), $today, $owned));
+    }
+
+    /**
+     * Years of tasks: four of five are done. Written past the domain, which would tell people about each.
+     *
+     * @param  list<string>  $projects
+     * @param  list<string>  $people
+     * @param  callable(): array<string, string>  $owned
+     */
+    private function tasks(string $tenant, array $projects, array $people, CarbonImmutable $today, callable $owned): void
+    {
+        $types = app(IssueTypes::class);
+        $type = array_values(array_filter($types->all(), fn (IssueType $t): bool => $t->standard === 'task'))[0];
+        $workflow = $types->workflowOf($type, $projects[0]);
+        $status = [];
+        foreach ($workflow->statuses as $s) {
+            $status[$s['category']] ??= $s['key'];
+        }
+        $priorities = Issue::PRIORITIES;
+        $numbers = [];
+        $ranks = [];
+        $rows = [];
+        $labels = [];
+        $events = [];
+        // The open tasks of the large project are partly in a sprint that runs.
+        $this->insert('sprints', [$sprint = [...$owned(), 'project_id' => $projects[0], 'name' => 'Sprint 1', 'state' => 'active', 'start_date' => $today->subDays(7)->toDateString(), 'end_date' => $today->addDays(7)->toDateString(), 'started_at' => $today->subDays(7)->toDateTimeString()]]);
+        for ($i = 0; $i < self::TASKS; $i++) {
+            $project = $projects[$i < self::TASKS_OF_ONE ? 0 : 1 + $i % (count($projects) - 1)];
+            $category = $i % 5 > 0 ? 'done' : ($i % 10 === 0 ? 'todo' : 'in_progress');
+            // The newest come last; a task takes about ten days.
+            $made = $today->subDays(intdiv(($i < self::TASKS_OF_ONE ? self::TASKS_OF_ONE - $i : self::TASKS - $i) * 700, $i < self::TASKS_OF_ONE ? self::TASKS_OF_ONE : self::TASKS));
+            $ended = min($made->addDays(10), $today);
+            $ranks[$project] = isset($ranks[$project]) ? Rank::after($ranks[$project]) : Rank::FIRST;
+            $numbers[$project] = ($numbers[$project] ?? 0) + 1;
+            $rows[] = $task = [...$owned(), 'project_id' => $project, 'no' => $numbers[$project], 'issue_type_id' => $type->id, 'title' => ($i % 50 === 0 ? 'Backup of ' : 'Work on ')."part {$i}", 'description' => "What has to be done in part {$i}, and how it is checked.", 'workflow_id' => $workflow->id, 'status' => $status[$category], 'status_category' => $category, 'priority' => $priorities[$i % count($priorities)], 'assignee_id' => $people[$i % self::PEOPLE], 'reporter_id' => $people[($i + 7) % self::PEOPLE], 'start_date' => $made->toDateString(), 'due_date' => $made->addDays(10)->toDateString(), 'rank' => $ranks[$project], 'sprint_id' => $i < self::TASKS_OF_ONE && $category !== 'done' && $i % 3 === 0 ? $sprint['id'] : null, 'points' => 1 + $i % 8, 'resolved_at' => $category === 'done' ? $ended->toDateTimeString() : null, 'lock_version' => 1, 'created_at' => $made->toDateTimeString(), 'updated_at' => $ended->toDateTimeString()];
+            if ($i % 3 === 0) {
+                $labels[] = [...$owned(), 'issue_id' => $task['id'], 'name' => 'label '.$i % 20];
+            }
+            // What the reports are made of.
+            foreach (['in_progress' => [$made->addDay(), 'todo'], 'done' => [$ended, 'in_progress']] as $to => [$at, $from]) {
+                if ($category === 'done' || $category === $to) {
+                    $events[] = ['id' => $owned()['id'], 'tenant_id' => $tenant, 'issue_id' => $task['id'], 'actor_id' => $task['assignee_id'], 'field' => 'status_category', 'old_value' => $from, 'new_value' => $to, 'occurred_at' => min($at, $today)->toDateTimeString()];
+                }
+            }
+            if (count($rows) === 1_000) {
+                $this->insert('issues', $rows);
+                $this->insert('issue_labels', $labels);
+                $this->insert('issue_events', $events);
+                [$rows, $labels, $events] = [[], [], []];
+            }
+        }
+        $rows = [];
+        foreach ($numbers as $project => $last) {
+            $rows[] = [...$owned(), 'project_id' => $project, 'key' => 'X'.(count($rows) + 1), 'next_no' => $last + 1];
+        }
+        $this->insert('work_projects', $rows);
     }
 
     /** @param list<array<string, mixed>> $rows */
