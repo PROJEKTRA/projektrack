@@ -1,0 +1,19 @@
+{
+    "ai.draft": "Brouillons de devis",
+    "ai.draft_hint": "Remplit le formulaire d’un devis à partir d’une demande ou d’un devis similaire. Rien n’est enregistré ni envoyé avant la vérification par une personne.",
+    "ai.draft_prompt": "Vous aidez une entreprise qui fournit des services informatiques et des services aux entreprises à rédiger un devis. Divisez le travail en postes clairs que le client comprend, de la préparation à la remise. Estimez les heures de façon réaliste ; s’il existe un devis similaire, tenez-vous-en à ses quantités et aux heures réellement saisies. Marquez comme facultatif ce que la demande ne mentionne pas mais qui est judicieux. L’introduction indique en deux à quatre phrases ce que le client obtient, la conclusion indique ce qui est inclus, ce qui ne l’est pas et quelles hypothèses ont été retenues.",
+    "ask": "Proposer les lignes et le texte",
+    "busy": "L’IA rédige le brouillon, cela peut prendre une minute...",
+    "check": "Le brouillon est dans le formulaire. Vérifiez chaque ligne, chaque quantité et chaque prix ; les lignes sans tarif n’ont pas de prix.",
+    "description": "Collez la demande du client, choisissez un devis similaire, ou les deux. Le brouillon remplit uniquement le formulaire ci-dessous.",
+    "failed": "La création du brouillon a échoué. Réessayez.",
+    "module_description": "L’IA propose les lignes, les heures et le texte d’un devis à partir de la demande d’un client ou d’un devis similaire. Les prix proviennent de vos tarifs, et une personne vérifie et envoie le devis.",
+    "module_name": "Brouillons de devis",
+    "no_past": "Aucun devis similaire",
+    "past": "Un devis similaire",
+    "request": "Ce que demande le client",
+    "scopes.write": "Demander à l’IA des brouillons de devis",
+    "title": "Brouillon avec l’IA",
+    "validation.attributes.past": "devis similaire",
+    "validation.attributes.request": "demande du client"
+}
