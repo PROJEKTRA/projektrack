@@ -217,7 +217,8 @@ The build fails if:
 - **Dates:** numeric, from the CLDR skeleton `ddMMyyyy` (`01.11.2026` de, `01/11/2026` en-GB, `11/01/2026` en-US). A language may replace it in `i18n.date_patterns`; `bs` uses `dd.MM.yyyy` as the story requires, where CLDR has `01. 11. 2026.`. Times use the locale's hour cycle with two-digit hours on 24-hour clocks (`15:05`, `3:05 PM`).
 - **Amounts:** integers in minor units with the ISO code (`1.234,50 EUR`, `EUR 1,234.50`), decimals from the currency (JPY 0, KWD 3). Integers stay exact up to 2^52 minor units (about 45 trillion in a two-decimal currency); larger amounts are refused rather than rounded.
 - **Parity:** `tests/fixtures/i18n/formats.json` is checked by Pest (ext-intl) and Vitest (Node ICU), including the DST change in Europe/Sarajevo on 25.10.2026; kinds of spaces compare equal across ICU versions.
-- **Not covered yet:** native digits and alternative calendars for `ar` and `fa` (sections 3 and 10), first day of the week and paper size, a tenant-wide default format, and durations (follow with time tracking).
+- **Digits and calendars (S-1772):** a person chooses them with the regional format, which names them itself (`fa-IR-u-ca-persian-nu-latn`). The organization can choose digits only, because its format also writes e-mails about money. A month (Y-m) stays Gregorian in every calendar.
+- **Not covered yet:** a calendar in the fields for entering a date (they follow the browser), first day of the week and paper size, a tenant-wide default format, and durations (follow with time tracking).
 
 ## Implementation notes (BL-045 Arabic documents, 9.12.2026)
 

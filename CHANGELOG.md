@@ -6,6 +6,14 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Regional formats with the Solar Hijri and the Hijri calendar and with Western digits, chosen by each person in the profile (S-1772). Documents to customers and the format of the organization stay Gregorian.
+
+### Fixed
+
+- With the format Persian (Iran) pages showed dates in the Persian calendar and e-mails in the Gregorian one. Both are Gregorian now, unless the person chooses the Persian calendar (S-1772).
+
 ## [0.21.0] „Đul“ - 2026-12-25
 
 ### Added

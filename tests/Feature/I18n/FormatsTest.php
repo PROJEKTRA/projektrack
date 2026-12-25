@@ -120,6 +120,17 @@ describe('choosing the format and time zone', function () {
             ->and(sameSpaces($german['example']))->toBe('01.11.2026, 1.234,50');
     });
 
+    it('lets a person choose another calendar and Western digits (S-1772)', function () {
+        $user = User::factory()->create();
+        $this->actingAs($user)->patch('/settings/profile', ['name' => $user->name, 'email' => $user->email, 'format_locale' => 'fa-IR-u-ca-persian-nu-latn'])
+            ->assertSessionHasNoErrors();
+        expect(app(Formats::class)->for($user->refresh())->day('2026-11-01'))->toBe('1405/08/10');
+
+        $option = collect(app(Formats::class)->options('en'))->firstWhere('value', 'fa-IR-u-ca-persian-nu-latn');
+        expect($option['label'])->toBe('Persian (Iran, Persian Calendar, Western Digits)')
+            ->and(sameSpaces($option['example']))->toBe('1405/08/10, 1,234.50');
+    });
+
     it('shows the profile with the choices and the tenant time zone', function () {
         $this->actingAs(User::factory()->create())
             ->get('/settings/profile')

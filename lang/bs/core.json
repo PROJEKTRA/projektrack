@@ -719,7 +719,7 @@
     "settings.profile.email_placeholder": "E-mail adresa",
     "settings.profile.email_unverified": "Vaša e-mail adresa nije potvrđena.",
     "settings.profile.format_default": "Kao jezik",
-    "settings.profile.format_help": "Izgled datuma, brojeva i iznosa, nezavisno od jezika.",
+    "settings.profile.format_help": "Izgled datuma, brojeva i iznosa, nezavisno od jezika. Polja za unos datuma prate vaš preglednik.",
     "settings.profile.format_label": "Regionalni format",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "Profil",

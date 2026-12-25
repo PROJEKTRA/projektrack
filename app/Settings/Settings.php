@@ -193,7 +193,7 @@ final class Settings
     {
         return match ($definition->options) {
             'languages' => app(TenantLanguages::class)->locales()->available(),
-            'formats' => Formats::offered(),
+            'formats' => Formats::forOrganization(),
             'timezones' => DateTimeZone::listIdentifiers(),
             default => null,
         };

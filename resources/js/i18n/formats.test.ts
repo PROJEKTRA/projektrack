@@ -93,6 +93,8 @@ describe('regional formats', () => {
         expect(at('yyyy-MM-dd', 'en-CA')).toBe('2026-03');
         expect(at('d.M.yy')).toBe('3.26');
         expect(at(null, 'en-US')).toBe('03/2026');
+        // A month of the books stays the Gregorian month it is (S-1772).
+        expect(at(null, 'fa-IR-u-ca-persian-nu-latn')).toBe('2026/03');
         expect(() => formatMonth('2026-3')).toThrow(RangeError);
     });
 });

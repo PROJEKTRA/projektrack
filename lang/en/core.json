@@ -719,7 +719,7 @@
     "settings.profile.email_placeholder": "Email address",
     "settings.profile.email_unverified": "Your email address is unverified.",
     "settings.profile.format_default": "Same as the language",
-    "settings.profile.format_help": "How dates, numbers and amounts look, independent of the language.",
+    "settings.profile.format_help": "How dates, numbers and amounts look, independent of the language. Fields for entering a date follow your browser.",
     "settings.profile.format_label": "Regional format",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "Profile",

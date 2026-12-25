@@ -66,6 +66,17 @@ final class Formats
         return array_values(array_filter(config()->array('i18n.formats'), is_string(...)));
     }
 
+    /**
+     * What an organization can choose: its format also writes e-mails about money,
+     * so it stays Gregorian (S-1772).
+     *
+     * @return list<string>
+     */
+    public static function forOrganization(): array
+    {
+        return array_values(array_filter(self::offered(), fn (string $locale): bool => ! str_contains($locale, '-ca-')));
+    }
+
     public static function isOffered(string $locale): bool
     {
         return in_array($locale, self::offered(), true);
@@ -80,18 +91,20 @@ final class Formats
      * Regional formats with their own name in the user's language and an
      * example, for the profile: "Deutsch (Deutschland): 01.11.2026, 1.234,50".
      *
+     * @param  list<string>|null  $offered
      * @return list<array{value: string, label: string, example: string}>
      */
-    public function options(string $language): array
+    public function options(string $language, ?array $offered = null): array
     {
         $example = new DateTimeImmutable('2026-11-01 12:00:00', new DateTimeZone('UTC'));
         $options = [];
 
-        foreach (self::offered() as $locale) {
+        foreach ($offered ?? self::offered() as $locale) {
             $format = new RegionalFormat($locale, 'UTC', self::datePattern($locale));
             $options[] = [
                 'value' => $locale,
-                'label' => (string) Locale::getDisplayName($locale, $language),
+                // "Persian (Iran, Calendar=Persian Calendar)" without the names of the keys.
+                'label' => (string) preg_replace('/[^\s(=]+=/u', '', (string) Locale::getDisplayName($locale, $language)),
                 'example' => $format->date($example).', '.$format->number(1234.5, 2),
             ];
         }

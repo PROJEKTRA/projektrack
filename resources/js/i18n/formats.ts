@@ -57,6 +57,8 @@ function numericDate(date: Date, meta: FormatsMeta, timeZone: string): string {
         month: '2-digit',
         year: 'numeric',
         timeZone,
+        // Gregorian unless the format names a calendar, as on the server (S-1772).
+        ...(meta.locale.includes('-ca-') ? {} : { calendar: 'gregory' }),
     });
 
     if (!meta.datePattern) {
@@ -131,6 +133,8 @@ export function formatMonth(
             month: '2-digit',
             year: 'numeric',
             timeZone: 'UTC',
+            // A month of the books is a Gregorian month in every calendar.
+            calendar: 'gregory',
         }).format(
             new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
         );

@@ -22,6 +22,13 @@
         { "name": "negative amount", "fn": "money", "locale": "bs-BA", "pattern": "dd.MM.yyyy", "timeZone": "UTC", "input": -123450, "currency": "EUR", "expect": "-1.234,50 EUR" },
         { "name": "currency without minor unit", "fn": "money", "locale": "bs-BA", "pattern": "dd.MM.yyyy", "timeZone": "UTC", "input": 1234, "currency": "JPY", "expect": "1.234 JPY" },
         { "name": "currency with three decimals", "fn": "money", "locale": "en-GB", "pattern": null, "timeZone": "UTC", "input": 1234567, "currency": "KWD", "expect": "KWD 1,234.567" },
-        { "name": "large amount stays exact", "fn": "money", "locale": "en-GB", "pattern": null, "timeZone": "UTC", "input": 4503599627370495, "currency": "EUR", "expect": "EUR 45,035,996,273,704.95" }
+        { "name": "large amount stays exact", "fn": "money", "locale": "en-GB", "pattern": null, "timeZone": "UTC", "input": 4503599627370495, "currency": "EUR", "expect": "EUR 45,035,996,273,704.95" },
+        { "name": "Persian format is Gregorian unless chosen", "fn": "day", "locale": "fa-IR", "pattern": null, "timeZone": "UTC", "input": "2026-11-01", "expect": "۲۰۲۶/۱۱/۰۱" },
+        { "name": "Solar Hijri calendar", "fn": "day", "locale": "fa-IR-u-ca-persian", "pattern": null, "timeZone": "UTC", "input": "2026-11-01", "expect": "۱۴۰۵/۰۸/۱۰" },
+        { "name": "Solar Hijri calendar, Western digits", "fn": "day", "locale": "fa-IR-u-ca-persian-nu-latn", "pattern": null, "timeZone": "UTC", "input": "2026-11-01", "expect": "1405/08/10" },
+        { "name": "Solar Hijri leap day", "fn": "day", "locale": "fa-IR-u-ca-persian-nu-latn", "pattern": null, "timeZone": "UTC", "input": "2025-03-20", "expect": "1403/12/30" },
+        { "name": "Solar Hijri new year in the time zone", "fn": "date", "locale": "fa-IR-u-ca-persian-nu-latn", "pattern": null, "timeZone": "Asia/Tehran", "input": "2026-03-20T20:30:00Z", "expect": "1405/01/01" },
+        { "name": "Hijri calendar, Western digits", "fn": "day", "locale": "ar-SA-u-ca-islamic-umalqura-nu-latn", "pattern": null, "timeZone": "UTC", "input": "2026-11-01", "expect": "21‏/05‏/1448 هـ" },
+        { "name": "Arabic amount in Western digits", "fn": "number", "locale": "ar-SA-u-nu-latn", "pattern": null, "timeZone": "UTC", "input": 1234.5, "decimals": 2, "expect": "1,234.50" }
     ]
 }
