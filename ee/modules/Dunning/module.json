@@ -20,6 +20,24 @@
     "dunning.run",
     "dunning.levels.manage"
   ],
+  "permission_info": {
+    "dunning.view": {
+      "risk": "money",
+      "sensitive": true
+    },
+    "dunning.run": {
+      "risk": "final",
+      "needs": [
+        "dunning.view"
+      ]
+    },
+    "dunning.levels.manage": {
+      "risk": "money",
+      "needs": [
+        "dunning.view"
+      ]
+    }
+  },
   "role_defaults": {
     "admin": [
       "dunning.view",

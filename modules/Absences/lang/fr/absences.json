@@ -272,5 +272,15 @@
     "validation.attributes.second_step": "confirmation des validations",
     "validation.attributes.vacation_days": "jours de congé par an",
     "privacy.open": "{count, plural, one {# absence attend une réponse} many {# absences attendent une réponse} other {# absences attendent une réponse}}",
-    "time.until": "Les heures dues comptent jusqu’au {date}, jour de fermeture du compte. Si le dernier jour travaillé était un autre, corrigez les heures supplémentaires à la main."
+    "time.until": "Les heures dues comptent jusqu’au {date}, jour de fermeture du compte. Si le dernier jour travaillé était un autre, corrigez les heures supplémentaires à la main.",
+    "rights.request": "Demander ses absences",
+    "rights.request_help": "Ouvre la rubrique Absences pour demander des absences, voir ses jours de congé et son temps de travail, et voir quand les personnes de ses projets sont absentes, sans le motif.",
+    "rights.approve": "Valider les absences",
+    "rights.approve_help": "Voir, valider, refuser et annuler les absences de toute l’entreprise, mais jamais les siennes. Une personne choisie pour valider les absences de certains collaborateurs peut le faire sans ce droit. Nécessite aussi « Demander ses absences ».",
+    "rights.view_team": "Voir les absences de toute l’entreprise",
+    "rights.view_team_help": "Voir quand chacun dans l’entreprise est absent, pas seulement les personnes de ses projets, et sans le motif. Nécessite aussi « Demander ses absences ».",
+    "rights.view_reasons": "Voir le type d’absence",
+    "rights.view_reasons_help": "Montre si une personne est en congé, en arrêt maladie ou absente pour une autre raison, au lieu de seulement absente. Concerne les absences que l’on peut déjà voir.",
+    "rights.manage": "Gérer congés et temps de travail",
+    "rights.manage_help": "Définir les jours de congé, les jours chômés de l’entreprise, le temps de travail et les heures supplémentaires de tous, et enregistrer les heures supplémentaires pour la paie dans un fichier. La validation des absences est un droit à part. Nécessite aussi « Demander ses absences »."
 }

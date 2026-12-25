@@ -161,5 +161,15 @@
     "validation.attributes.phone": "teléfono",
     "validation.attributes.position": "puesto",
     "contacts.only_recipient": "Nadie más recibe las facturas de: {companies}. Nombre antes a alguien allí; si no, no se podrán enviar facturas ni recordatorios.",
-    "contacts.private_client": "Un particular es él mismo cliente: {companies}. Allí quedan su nombre y su dirección postal; un cliente potencial puede borrarse en su página."
+    "contacts.private_client": "Un particular es él mismo cliente: {companies}. Allí quedan su nombre y su dirección postal; un cliente potencial puede borrarse en su página.",
+    "rights.view": "Ver clientes",
+    "rights.view_help": "Ver todos los clientes de la empresa con direcciones, contactos y datos fiscales. No incluye modificarlos.",
+    "rights.manage": "Gestionar clientes",
+    "rights.manage_help": "Modificar los datos de los clientes y conservar o borrar clientes potenciales. También requiere «Ver clientes»; para crear o importar clientes, además «Cambiar datos fiscales de clientes».",
+    "rights.contacts_manage": "Gestionar contactos",
+    "rights.contacts_manage_help": "Añadir, modificar y eliminar las personas de un cliente. También requiere «Gestionar clientes».",
+    "rights.tax_profile_manage": "Cambiar datos fiscales de clientes",
+    "rights.tax_profile_manage_help": "Cambiar los datos fiscales y las exenciones de un cliente, que deciden qué impuesto lleva una factura. También requiere «Ver clientes» y, para los datos fiscales, «Gestionar clientes».",
+    "rights.prospects_create": "Añadir clientes potenciales",
+    "rights.prospects_create_help": "Anotar un cliente potencial nuevo al crear un presupuesto, sin ver la lista de clientes. También requiere «Crear borradores de presupuesto»."
 }

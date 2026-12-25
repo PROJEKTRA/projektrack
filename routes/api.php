@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PersonDataController;
+use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserLockController;
@@ -100,6 +101,15 @@ Route::prefix('v1')
         Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('outside-people')->name('outside_people.')->controller(ContactDataController::class)->group(function () {
             Route::post('data', 'export')->name('data');
             Route::post('remove', 'forget')->name('remove');
+        });
+
+        // S-1785: the roles of the company and what they may do, as Admin > Roles.
+        Route::middleware(['scope:core:admin', 'permission:core.roles.manage'])->controller(RoleController::class)->group(function () {
+            Route::get('roles', 'index')->name('roles.index');
+            Route::post('roles', 'store')->middleware('throttle:30,1')->name('roles.store');
+            Route::patch('roles/{role}', 'update')->whereUlid('role')->middleware('throttle:30,1')->name('roles.update');
+            Route::delete('roles/{role}', 'destroy')->whereUlid('role')->middleware('throttle:30,1')->name('roles.destroy');
+            Route::patch('project-roles/{role}', 'updateProjectRole')->whereUlid('role')->middleware('throttle:30,1')->name('project_roles.update');
         });
 
         // BL-071: the modules of the tenant, as Admin > Modules.

@@ -60,5 +60,9 @@
     "toast.withdrawn": "Request withdrawn",
     "via_user": "With a link that {name} created and handed over",
     "via_mail": "With the link mailed to {recipient}",
-    "withdraw": "Withdraw"
+    "withdraw": "Withdraw",
+    "rights.request": "Ask customers for sign-off",
+    "rights.request_help": "Send a service report by e-mail to contacts of the customer for approval and withdraw the request. Also needs \"View service reports\", with amounts \"View amounts in service reports\" too.",
+    "rights.view_evidence": "View proof of sign-off",
+    "rights.view_evidence_help": "See from which internet address and browser the customer approved or rejected. Also needs \"Ask customers for sign-off\"."
 }

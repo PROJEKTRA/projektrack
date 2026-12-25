@@ -99,5 +99,11 @@
     "validation.attributes.invoice_id": "facture",
     "validation.attributes.level_no": "niveau de relance",
     "validation.attributes.send": "envoi",
-    "validation.attributes.until": "jusqu’au"
+    "validation.attributes.until": "jusqu’au",
+    "rights.view": "Voir les relances",
+    "rights.view_help": "Voir quelles factures sont en retard, combien reste dû et quelles relances sont parties. L’envoi n’est pas compris.",
+    "rights.run": "Envoyer des relances",
+    "rights.run_help": "Émettre des relances et les envoyer aux clients par e-mail, ou suspendre une facture. Les relances émises ne changent jamais. Nécessite aussi « Voir les relances ».",
+    "rights.levels_manage": "Définir les niveaux de relance",
+    "rights.levels_manage_help": "Décider quand une relance part, ses frais et ses intérêts, et ce qu’elle dit. Nécessite aussi « Voir les relances »."
 }

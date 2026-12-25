@@ -124,5 +124,13 @@
     "validation.attributes.week": "week",
     "validation.attributes.part": "part",
     "validation.attributes.with_amounts": "with amounts",
-    "privacy.unreported": "{count, plural, one {# approved billable time entry is in no approved service report; a report made later shows \"Former person\"} other {# approved billable time entries are in no approved service report; a report made later shows \"Former person\"}}"
+    "privacy.unreported": "{count, plural, one {# approved billable time entry is in no approved service report; a report made later shows \"Former person\"} other {# approved billable time entries are in no approved service report; a report made later shows \"Former person\"}}",
+    "rights.view": "View service reports",
+    "rights.view_help": "See and download the service reports with the work done, but without amounts. Amounts need \"View amounts in service reports\".",
+    "rights.generate": "Create service reports",
+    "rights.generate_help": "Create reports from approved time, one by one or for all customers of a period. Also needs \"View service reports\".",
+    "rights.approve": "Approve service reports",
+    "rights.approve_help": "Approve a report. It is then frozen; a change needs a new version, and for that \"Create service reports\". Also needs \"View service reports\".",
+    "rights.view_amounts": "View amounts in service reports",
+    "rights.view_amounts_help": "See reports with hourly rates and amounts and create such reports. Also needs \"View service reports\"."
 }

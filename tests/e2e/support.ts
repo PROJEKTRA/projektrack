@@ -67,6 +67,11 @@ export const USERS = {
         secret: 'PERSONWHOLEAVESA',
         locale: 'bs',
     },
+    roles: {
+        email: 'e2e-roles@example.test',
+        secret: 'ROLESANDRIGHTSOK',
+        locale: 'bs',
+    },
     guide: {
         email: 'e2e-guide@example.test',
         secret: 'GUIDEDTOURSTEPSA',

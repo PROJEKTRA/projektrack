@@ -24,6 +24,29 @@
     "einvoice_inbound.assign",
     "einvoice_inbound.mailbox.manage"
   ],
+  "permission_info": {
+    "einvoice_inbound.view": {
+      "risk": "money",
+      "sensitive": true
+    },
+    "einvoice_inbound.receive": {
+      "needs": [
+        "einvoice_inbound.view"
+      ]
+    },
+    "einvoice_inbound.assign": {
+      "risk": "money",
+      "needs": [
+        "einvoice_inbound.view"
+      ]
+    },
+    "einvoice_inbound.mailbox.manage": {
+      "risk": "security",
+      "needs": [
+        "einvoice_inbound.view"
+      ]
+    }
+  },
   "role_defaults": {
     "admin": [
       "einvoice_inbound.view",

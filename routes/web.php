@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PersonDataController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
@@ -109,6 +110,16 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware([RequirePassword::class, 'sensitive:users'])
         ->name('users.two-factor.reset');
+});
+
+// Roles and their rights (S-1785).
+Route::middleware(['auth', 'verified', 'permission:core.roles.manage', RequirePassword::class])->controller(RoleController::class)->group(function () {
+    Route::get('admin/roles', 'index')->name('admin.roles.index');
+    Route::get('admin/roles/{role}', 'show')->whereUlid('role')->name('admin.roles.show');
+    Route::post('admin/roles', 'store')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.store');
+    Route::patch('admin/roles/{role}', 'update')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.update');
+    Route::delete('admin/roles/{role}', 'destroy')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.roles.destroy');
+    Route::patch('admin/project-roles/{role}', 'updateProjectRole')->whereUlid('role')->middleware(['sensitive:roles', 'throttle:30,1'])->name('admin.project_roles.update');
 });
 
 // Languages of the tenant (S-0921): offer or withdraw, copy into an own language, export and import.

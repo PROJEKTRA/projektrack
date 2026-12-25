@@ -291,5 +291,13 @@
     "live.edit": "Modifier",
     "editor.title": "Modifier le brouillon de devis",
     "line_removed": "Poste retiré.",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "rights.view": "Voir les devis",
+    "rights.view_help": "Voir tous les devis de l’entreprise avec leurs prix. Les coûts et la marge n’apparaissent qu’avec « Voir les coûts et la marge ».",
+    "rights.create": "Créer des brouillons de devis",
+    "rights.create_help": "Rédiger, modifier et dupliquer des brouillons avec leurs lignes et leurs prix. L’envoi n’est pas compris. Nécessite aussi « Voir les devis ».",
+    "rights.send": "Envoyer des devis",
+    "rights.send_help": "Envoyer un devis au client par e-mail ou par lien, mettre fin au lien et noter la réponse. Nécessite aussi « Voir les devis ».",
+    "rights.convert": "Transformer des devis en commandes",
+    "rights.convert_help": "Établir la confirmation de commande ou un bon de livraison à partir d’un devis accepté. Nécessite aussi « Voir les devis », pour un projet « Créer des projets » et pour une facture « Créer des brouillons de facture »."
 }

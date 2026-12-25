@@ -120,5 +120,9 @@
     "restore": "Restaurar",
     "open_version": "Abrir la versión {version}",
     "current": "Versión actual",
-    "drawing_help": "Mueva un estado arrastrándolo o con las teclas de flecha. Arrastre desde el círculo de su borde hasta otro estado para añadir una transición. Las transiciones también se pueden editar en las listas de abajo."
+    "drawing_help": "Mueva un estado arrastrándolo o con las teclas de flecha. Arrastre desde el círculo de su borde hasta otro estado para añadir una transición. Las transiciones también se pueden editar en las listas de abajo.",
+    "rights.view": "Ver flujos de trabajo",
+    "rights.view_help": "Ver por qué estados pasan las tareas y en qué orden. No incluye modificarlos.",
+    "rights.design": "Crear y modificar flujos de trabajo",
+    "rights.design_help": "Definir qué estados hay y quién puede hacer avanzar una tarea. Un cambio afecta a todos los proyectos que usan el flujo de trabajo. También requiere «Ver flujos de trabajo»."
 }

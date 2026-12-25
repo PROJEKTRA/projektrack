@@ -21,6 +21,30 @@
         "quotes.send",
         "quotes.convert"
     ],
+    "permission_info": {
+        "quotes.view": {
+            "risk": "money",
+            "sensitive": true
+        },
+        "quotes.create": {
+            "risk": "money",
+            "needs": [
+                "quotes.view"
+            ]
+        },
+        "quotes.send": {
+            "risk": "outside",
+            "needs": [
+                "quotes.view"
+            ]
+        },
+        "quotes.convert": {
+            "risk": "money",
+            "needs": [
+                "quotes.view"
+            ]
+        }
+    },
     "role_defaults": {
         "admin": [
             "quotes.view",

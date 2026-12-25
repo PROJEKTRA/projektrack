@@ -87,7 +87,7 @@ class UserController extends Controller
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
-            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => in_array($r->id, $allowed, true)])->all(),
+            'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->label(), 'allowed' => in_array($r->id, $allowed, true)])->all(),
         ]);
     }
 
@@ -180,7 +180,7 @@ class UserController extends Controller
     private function send(User $person, User $actor): string
     {
         $roles = Role::query()->whereIn('id', DB::table('user_roles')->where('tenant_id', $person->tenant_id)->where('user_id', $person->id)->pluck('role_id'))->orderBy('id')->get()
-            ->map(fn (Role $r): string => $r->name_string ?? $r->key)->all();
+            ->map(fn (Role $r): string => $r->name ?? $r->name_string ?? $r->key)->all();
         $roles = array_values($roles);
 
         return Password::broker('invites')->sendResetLink(['email' => $person->email], function (User $user, string $token) use ($actor, $roles): void {

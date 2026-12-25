@@ -226,5 +226,15 @@
     "supplier.changed": "La proposition pour ce paiement a changé entre-temps. Examinez-la de nouveau.",
     "supplier.returned_warning": "La banque a repris ce paiement : examinez la facture fournisseur.",
     "toast.supplier_paid": "La facture fournisseur est marquée comme payée.",
-    "toast.supplier_undone": "Le rapprochement est annulé : la facture fournisseur est de nouveau ouverte."
+    "toast.supplier_undone": "Le rapprochement est annulé : la facture fournisseur est de nouveau ouverte.",
+    "rights.view": "Voir banque et livre de caisse",
+    "rights.view_help": "Voir les comptes bancaires avec toutes les opérations et le nom des payeurs, les relevés importés et le livre de caisse. Ne permet ni de modifier ni de payer.",
+    "rights.accounts_manage": "Ajouter des comptes bancaires",
+    "rights.accounts_manage_help": "Ajouter un compte de l’entreprise dans la rubrique Banque. Cela ne donne pas accès au compte à la banque et ne paie rien. Nécessite aussi « Voir banque et livre de caisse ».",
+    "rights.import": "Importer des relevés bancaires",
+    "rights.import_help": "Lire le fichier de relevé de la banque pour que ses paiements apparaissent dans la liste. Nécessite aussi « Voir banque et livre de caisse ».",
+    "rights.match": "Rapprocher les paiements",
+    "rights.match_help": "Rapprocher les paiements de ce qu’ils règlent, qui compte alors comme payé. Nécessite aussi « Voir banque et livre de caisse », pour les factures « Voir les factures » et « Enregistrer des paiements », pour les dépenses « Valider les dépenses » et pour les factures fournisseurs « Confirmer les coûts des factures fournisseurs ».",
+    "rights.cash_write": "Tenir le livre de caisse",
+    "rights.cash_write_help": "Saisir les espèces versées et prélevées, corriger des écritures et sceller un mois. Les écritures ne sont jamais supprimées et un mois scellé ne peut pas être rouvert. Nécessite aussi « Voir banque et livre de caisse »."
 }

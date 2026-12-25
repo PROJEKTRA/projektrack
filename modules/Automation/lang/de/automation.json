@@ -162,5 +162,13 @@
     "run.company_limit": "Angehalten: Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Die Regel bleibt eingeschaltet.",
     "notice.company_limit": "Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Sie ruhen, bis es weniger sind.",
     "run.manage": "Pausiert: Wem die Regel gehört, der darf hier keine Regeln mehr verwalten. Schalten Sie sie ein, um sie zu übernehmen.",
-    "run.died": "Der Server hat mitten in einem Schritt angehalten. Ob der Schritt ausgeführt wurde, ist nicht bekannt: Prüfen Sie es, bevor Sie ihn wiederholen."
+    "run.died": "Der Server hat mitten in einem Schritt angehalten. Ob der Schritt ausgeführt wurde, ist nicht bekannt: Prüfen Sie es, bevor Sie ihn wiederholen.",
+    "rights.view": "Regeln ansehen",
+    "rights.view_help": "Sehen, welche Regeln es gibt, was sie auslöst und was sie tun. Das Ändern gehört nicht dazu.",
+    "rights.manage": "Regeln erstellen und ändern",
+    "rights.manage_help": "Regeln erstellen, ändern, löschen, ein- und ausschalten. Eine Regel arbeitet mit den Rechten der Person, die sie zuletzt gespeichert oder eingeschaltet hat. Braucht auch „Regeln ansehen“.",
+    "rights.run_manual": "Regeln von Hand starten",
+    "rights.run_manual_help": "Eine Regel an einem Vorgang starten, wenn sie dafür gemacht ist. Sie arbeitet mit den Rechten der Person, der sie gehört, und kann daher mehr als die Person, die sie startet.",
+    "rights.logs_view": "Läufe der Regeln ansehen",
+    "rights.logs_view_help": "Sehen, wann eine Regel gelaufen ist, was sie getan hat und was fehlgeschlagen ist. Braucht auch „Regeln ansehen“."
 }

@@ -731,5 +731,21 @@
     "stock.errors.quantity": "Introduzca una cantidad distinta de cero; las entradas de mercancía son positivas.",
     "stock.errors.in_use": "Este artículo tiene movimientos de existencias y permanece en el catálogo. Desactive sus existencias si ya no las cuenta.",
     "validation.attributes.stock_kept": "control de existencias",
-    "validation.attributes.stock_negative": "existencias por debajo de cero"
+    "validation.attributes.stock_negative": "existencias por debajo de cero",
+    "rights.view": "Ver facturas",
+    "rights.view_help": "Ver todas las facturas de la empresa con sus importes, los estados de cuenta de los clientes y las exportaciones para la contabilidad. No incluye redactarlas ni emitirlas.",
+    "rights.create": "Crear borradores de factura",
+    "rights.create_help": "Redactar borradores, también a partir de horas registradas, y mantener las facturas periódicas, los productos y servicios y las existencias. No incluye emitirlas. También requiere «Ver facturas».",
+    "rights.finalize": "Emitir facturas",
+    "rights.finalize_help": "Dar a un borrador su número y enviarlo al cliente por correo electrónico. Una factura emitida ya nunca cambia. También requiere «Ver facturas».",
+    "rights.cancel": "Anular facturas",
+    "rights.cancel_help": "Anular una factura emitida o hacer una nota de crédito; ambas quedan en los libros. También requiere «Ver facturas» y, para sustituirla por una corregida, «Crear borradores de factura».",
+    "rights.tax_override": "Cambiar el caso fiscal de facturas",
+    "rights.tax_override_help": "Elegir para un borrador un caso fiscal distinto del propuesto, con un motivo. Decide cuánto impuesto paga el cliente. También requiere «Ver facturas».",
+    "rights.payments_record": "Registrar pagos",
+    "rights.payments_record_help": "Anotar que un cliente ha pagado una factura en todo o en parte. También requiere «Ver facturas».",
+    "rights.tax_legal_notice_override": "Cambiar avisos legales de facturas",
+    "rights.tax_legal_notice_override_help": "Cambiar los textos que la ley exige en las facturas. Un texto erróneo puede invalidar una factura. También requiere «Cambiar idiomas y textos».",
+    "rights.sales_tax_manage": "Gestionar el impuesto sobre las ventas",
+    "rights.sales_tax_manage_help": "Mantener los tipos del impuesto sobre las ventas de EE. UU. por estado y lugar. Solo hace falta para ventas en Estados Unidos. También requiere «Ver facturas»."
 }

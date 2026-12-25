@@ -28,7 +28,96 @@
     "work.custom_fields.manage",
     "work.issue_types.manage"
   ],
+  "permission_info": {
+    "work.view": {
+      "project": true
+    },
+    "work.create": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.edit": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.delete": {
+      "risk": "final",
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.transition": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.assign": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.comment": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.bulk_edit": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.boards.manage": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.sprints.manage": {
+      "needs": [
+        "work.view"
+      ],
+      "project": true
+    },
+    "work.custom_fields.manage": {
+      "needs": [
+        "work.view"
+      ]
+    },
+    "work.issue_types.manage": {
+      "needs": [
+        "work.view"
+      ]
+    }
+  },
   "role_defaults": {
+    "service_agent": [
+      "work.view",
+      "work.create",
+      "work.edit",
+      "work.transition",
+      "work.assign",
+      "work.comment"
+    ],
+    "product_owner": [
+      "work.view",
+      "work.create",
+      "work.edit",
+      "work.transition",
+      "work.assign",
+      "work.comment",
+      "work.bulk_edit",
+      "work.boards.manage",
+      "work.sprints.manage"
+    ],
     "admin": [
       "work.view",
       "work.create",

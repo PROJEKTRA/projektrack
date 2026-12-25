@@ -65,7 +65,7 @@ class WorkflowController extends Controller
             'options' => [
                 'categories' => Workflow::CATEGORIES, 'who' => Workflow::WHO, 'require' => Workflow::REQUIRE, 'assign' => Workflow::ASSIGN, 'tell' => Workflow::TELL,
                 'needs' => array_map(fn (string $key, string $name): array => ['value' => $key, 'text' => $name], array_keys($needs), array_values($needs)),
-                'roles' => array_values(ProjectRole::query()->orderBy('id')->get()->filter(fn (ProjectRole $r): bool => $shown($r->id))->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $r->name_string === null ? $r->key : __($r->name_string)])->all()),
+                'roles' => array_values(ProjectRole::query()->orderBy('id')->get()->filter(fn (ProjectRole $r): bool => $shown($r->id))->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $r->label()])->all()),
             ],
             'canDesign' => $design,
         ]);

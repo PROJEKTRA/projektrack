@@ -16,7 +16,41 @@
     "crm.tax_profile.manage",
     "crm.prospects.create"
   ],
+  "permission_info": {
+    "crm.view": {
+      "risk": "people"
+    },
+    "crm.manage": {
+      "risk": "final",
+      "needs": [
+        "crm.view"
+      ]
+    },
+    "crm.contacts.manage": {
+      "risk": "people",
+      "needs": [
+        "crm.view",
+        "crm.manage"
+      ]
+    },
+    "crm.tax_profile.manage": {
+      "risk": "money",
+      "needs": [
+        "crm.view"
+      ]
+    },
+    "crm.prospects.create": {
+      "risk": "people",
+      "needs": [
+        "quotes.view",
+        "quotes.create"
+      ]
+    }
+  },
   "role_defaults": {
+    "service_agent": [
+      "crm.view"
+    ],
     "admin": [
       "crm.view",
       "crm.manage",

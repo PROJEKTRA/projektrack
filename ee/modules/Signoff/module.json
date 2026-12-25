@@ -18,6 +18,22 @@
     "signoff.request",
     "signoff.view_evidence"
   ],
+  "permission_info": {
+    "signoff.request": {
+      "risk": "outside",
+      "needs": [
+        "service_reports.view"
+      ],
+      "project": true
+    },
+    "signoff.view_evidence": {
+      "risk": "people",
+      "needs": [
+        "signoff.request"
+      ],
+      "project": true
+    }
+  },
   "role_defaults": {
     "admin": [
       "signoff.request",

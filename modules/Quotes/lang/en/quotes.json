@@ -291,5 +291,13 @@
     "live.edit": "Edit",
     "editor.title": "Edit quote draft",
     "line_removed": "Position removed.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "rights.view": "View quotes",
+    "rights.view_help": "See all quotes of the company with their prices. Costs and margin show only with \"View costs and margins\".",
+    "rights.create": "Create quote drafts",
+    "rights.create_help": "Write, change and duplicate drafts with their items and prices. Does not include sending them. Also needs \"View quotes\".",
+    "rights.send": "Send quotes",
+    "rights.send_help": "Send a quote to the customer by e-mail or link, end the link and record the answer. Also needs \"View quotes\".",
+    "rights.convert": "Turn quotes into orders",
+    "rights.convert_help": "Make the order confirmation or a delivery note from an accepted quote. Also needs \"View quotes\", for a project \"Create projects\" and for an invoice \"Create invoice drafts\"."
 }

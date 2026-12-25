@@ -34,7 +34,7 @@ class InvitationLink extends ResetPasswordLink
             $strings = app(Strings::class);
             $locale = $notifiable instanceof User ? $notifiable->preferredLocale() : null;
             $name = $notifiable instanceof User ? $notifiable->name : '';
-            $roles = implode(', ', array_map(fn (string $role): string => str_contains($role, ':') ? $strings->get($role, [], $locale) : $role, $this->roles));
+            $roles = implode(', ', array_map(fn (string $role): string => $strings->has($role) ? $strings->get($role, [], $locale) : $role, $this->roles));
             $who = AppNotice::escapeMarkdown(['name' => $name, 'inviter' => $this->inviter, 'roles' => $roles]);
 
             return (new MailMessage)

@@ -24,7 +24,7 @@ final class PersonalProjects implements PersonalRecords
     {
         $members = ProjectMember::query()->where('user_id', $person->id)->orderBy('id')->get();
         $projects = Project::query()->whereIn('id', Lists::strings($members->pluck('project_id')))->get()->keyBy('id');
-        $roles = ProjectRole::query()->get()->mapWithKeys(fn (ProjectRole $r): array => [$r->id => $r->name_string !== null ? __($r->name_string) : $r->key]);
+        $roles = ProjectRole::query()->get()->mapWithKeys(fn (ProjectRole $r): array => [$r->id => $r->label()]);
         $packages = WorkPackage::query()->whereIn('id', WorkPackageAssignee::query()->where('user_id', $person->id)->select('work_package_id'))->orderBy('id')->get();
 
         return [

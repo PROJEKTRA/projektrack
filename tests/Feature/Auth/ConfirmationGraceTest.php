@@ -417,6 +417,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
+        'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
         'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',

@@ -159,5 +159,13 @@
     "roles.delete_ended_note": "A role a person held before this one and that ended with this assignment stays ended.",
     "errors.role_in_use_hidden": "The role is in use and cannot be deleted. Retire it instead.",
     "notice.entry_rate_ended": "The rate you set by hand for the time of {person} on {date} ended, because minutes were added. The usual rate counts again; set yours again if it was meant for all of it.",
-    "notice.entry_rate_ended_label": "A rate set by hand ended"
+    "notice.entry_rate_ended_label": "A rate set by hand ended",
+    "rights.view_sales": "View sales rates",
+    "rights.view_sales_help": "See what customers pay per hour and what the booked work is worth. The page Hourly rates also needs \"Set hourly rates\".",
+    "rights.view_cost": "View costs and margins",
+    "rights.view_cost_help": "See what an hour of a person costs the company, which says a lot about the salary, and what is left of projects and quotes. The page Contribution margin also needs \"View sales rates\".",
+    "rights.manage": "Set hourly rates",
+    "rights.manage_help": "Set hourly rates, work roles, surcharges and exchange rates. Approved time keeps its value. Also needs \"View sales rates\", and for cost rates \"View costs and margins\".",
+    "rights.override_entry": "Change the rate of time entries",
+    "rights.override_entry_help": "Give a single time entry its own sales rate as long as it is not approved. Also needs \"View sales rates\" and \"View costs and margins\"."
 }

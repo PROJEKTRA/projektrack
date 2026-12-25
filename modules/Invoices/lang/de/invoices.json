@@ -739,5 +739,21 @@
     "stock.errors.quantity": "Geben Sie eine Menge ungleich null ein; ein Wareneingang ist positiv.",
     "stock.errors.in_use": "Dieser Eintrag hat Lagerbewegungen und bleibt im Katalog. Schalten Sie den Bestand aus, wenn Sie ihn nicht mehr zählen.",
     "validation.attributes.stock_kept": "Bestandsführung",
-    "validation.attributes.stock_negative": "Bestand unter null"
+    "validation.attributes.stock_negative": "Bestand unter null",
+    "rights.view": "Rechnungen ansehen",
+    "rights.view_help": "Alle Rechnungen der Firma mit Beträgen, Kontoauszüge der Kunden und die Exporte für die Buchhaltung sehen. Schreiben und Ausstellen gehören nicht dazu.",
+    "rights.create": "Rechnungsentwürfe erstellen",
+    "rights.create_help": "Entwürfe schreiben, auch aus gebuchten Zeiten, und wiederkehrende Rechnungen, Produkte und Leistungen und den Lagerbestand pflegen. Das Ausstellen gehört nicht dazu. Braucht auch „Rechnungen ansehen“.",
+    "rights.finalize": "Rechnungen ausstellen",
+    "rights.finalize_help": "Einem Entwurf seine Nummer geben und ihn per E-Mail an den Kunden senden. Eine ausgestellte Rechnung ändert sich nie wieder. Braucht auch „Rechnungen ansehen“.",
+    "rights.cancel": "Rechnungen stornieren",
+    "rights.cancel_help": "Eine ausgestellte Rechnung stornieren oder eine Gutschrift dazu schreiben; beides bleibt in den Büchern. Braucht auch „Rechnungen ansehen“, zum Ersetzen durch eine korrigierte Rechnung zusätzlich „Rechnungsentwürfe erstellen“.",
+    "rights.tax_override": "Steuerfall von Rechnungen ändern",
+    "rights.tax_override_help": "Für einen Entwurf mit Begründung einen anderen Steuerfall wählen als vorgeschlagen. Das entscheidet, wie viel Steuer der Kunde zahlt. Braucht auch „Rechnungen ansehen“.",
+    "rights.payments_record": "Zahlungen erfassen",
+    "rights.payments_record_help": "Festhalten, dass ein Kunde eine Rechnung ganz oder teilweise bezahlt hat. Braucht auch „Rechnungen ansehen“.",
+    "rights.tax_legal_notice_override": "Rechtliche Hinweise auf Rechnungen ändern",
+    "rights.tax_legal_notice_override_help": "Die Texte ändern, die das Gesetz auf Rechnungen verlangt. Ein falscher Text kann eine Rechnung ungültig machen. Braucht auch „Sprachen und Texte anpassen“.",
+    "rights.sales_tax_manage": "Sales Tax der USA verwalten",
+    "rights.sales_tax_manage_help": "Die Sätze der Sales Tax nach Bundesstaat und Ort pflegen. Nur für Verkäufe in den USA nötig. Braucht auch „Rechnungen ansehen“."
 }

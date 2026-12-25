@@ -159,5 +159,9 @@
     "connections.signed_hint": "L’adresse seule ne suffit alors plus. L’autre système envoie à chaque appel l’en-tête X-Signature, créé avec une clé que vous recevez maintenant.",
     "connections.key": "Clé pour la signature :",
     "connections.is_signed": "Signé",
-    "errors.shown": "Ce qui part après un oui dépasse les {limit} caractères qu’une validation peut afficher. Raccourcissez les textes ou demandez plusieurs fois."
+    "errors.shown": "Ce qui part après un oui dépasse les {limit} caractères qu’une validation peut afficher. Raccourcissez les textes ou demandez plusieurs fois.",
+    "rights.connections_manage": "Gérer les connexions des règles",
+    "rights.connections_manage_help": "Configurer les autres systèmes que les règles peuvent appeler ou qui peuvent lancer une règle, avec leurs clés secrètes. L’écriture des règles n’est pas comprise.",
+    "rights.send": "Envoyer à l’extérieur par des règles",
+    "rights.send_help": "Ses propres règles peuvent envoyer des e-mails à des adresses extérieures à l’entreprise et transmettre des données à d’autres systèmes. Nécessite aussi « Créer et modifier des règles »."
 }

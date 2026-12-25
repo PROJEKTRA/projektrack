@@ -226,5 +226,15 @@
     "supplier.changed": "La propuesta para este pago cambió entretanto. Revísela de nuevo.",
     "supplier.returned_warning": "El banco retiró este pago: revise la factura del proveedor.",
     "toast.supplier_paid": "La factura del proveedor se ha marcado como pagada.",
-    "toast.supplier_undone": "La conciliación se ha anulado: la factura del proveedor vuelve a estar pendiente."
+    "toast.supplier_undone": "La conciliación se ha anulado: la factura del proveedor vuelve a estar pendiente.",
+    "rights.view": "Ver banco y libro de caja",
+    "rights.view_help": "Ver las cuentas bancarias con todos los movimientos y los nombres de quienes pagan, los extractos importados y el libro de caja. No incluye modificar ni pagar nada.",
+    "rights.accounts_manage": "Añadir cuentas bancarias",
+    "rights.accounts_manage_help": "Añadir una cuenta de la empresa al área Banco. No da acceso a la cuenta en el banco ni permite pagar. También requiere «Ver banco y libro de caja».",
+    "rights.import": "Importar extractos bancarios",
+    "rights.import_help": "Leer el archivo de extracto del banco para que sus pagos aparezcan en la lista. También requiere «Ver banco y libro de caja».",
+    "rights.match": "Conciliar pagos",
+    "rights.match_help": "Relacionar los pagos con lo que pagan, que pasa a contar como pagado. También requiere «Ver banco y libro de caja», para facturas «Ver facturas» y «Registrar pagos», para gastos «Aprobar gastos» y para facturas recibidas «Confirmar costes de facturas recibidas».",
+    "rights.cash_write": "Llevar el libro de caja",
+    "rights.cash_write_help": "Registrar el efectivo ingresado y retirado, corregir entradas y sellar un mes. Las entradas nunca se eliminan y un mes sellado no se puede volver a abrir. También requiere «Ver banco y libro de caja»."
 }

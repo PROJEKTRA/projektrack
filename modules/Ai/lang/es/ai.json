@@ -107,5 +107,11 @@
     "validation.attributes.redact": "ocultación de datos personales",
     "validation.attributes.user_day_requests": "límite diario de solicitudes por persona",
     "validation.attributes.user_month_cost": "límite de coste mensual por persona",
-    "usage.rounded": "Cada fila se redondea hacia arriba a la unidad mínima de la moneda. Las llamadas de las reglas no cuentan para el límite de la persona."
+    "usage.rounded": "Cada fila se redondea hacia arriba a la unidad mínima de la moneda. Las llamadas de las reglas no cuentan para el límite de la persona.",
+    "rights.use": "Usar la IA",
+    "rights.use_help": "Usar la IA donde la empresa lo permita, una vez activada. Los textos se envían al proveedor que la empresa ha elegido.",
+    "rights.automate": "Usar la IA en reglas",
+    "rights.automate_help": "Añadir a una regla un paso con IA, que después se ejecuta solo. También requiere «Usar la IA» y «Crear y modificar reglas».",
+    "rights.settings_manage": "Gestionar la configuración de la IA",
+    "rights.settings_manage_help": "Activar la IA, introducir proveedores y sus claves, decidir qué datos pueden recibir, fijar límites y ver el consumo."
 }

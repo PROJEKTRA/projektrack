@@ -38,6 +38,7 @@ import {
     Sparkles,
     SquareTerminal,
     Stethoscope,
+    UserCog,
     Users,
     Wallet,
     Webhook,
@@ -70,6 +71,7 @@ import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
+import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import { t } from '@/i18n/strings';
 import { dashboard } from '@/routes';
@@ -339,6 +341,16 @@ export function useMainNav() {
                           group: 'admin' as const,
                           href: UserController.index(),
                           icon: Users,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('core.roles.manage')
+                ? [
+                      {
+                          title: t('core:nav.roles'),
+                          group: 'admin' as const,
+                          href: RoleController.index(),
+                          icon: UserCog,
                       },
                   ]
                 : []),

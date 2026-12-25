@@ -13,6 +13,34 @@
         "rates.manage",
         "rates.override_entry"
     ],
+    "permission_info": {
+        "rates.view_sales": {
+            "risk": "money",
+            "sensitive": true,
+            "project": true
+        },
+        "rates.view_cost": {
+            "risk": "money",
+            "sensitive": true,
+            "needs": [
+                "rates.view_sales"
+            ],
+            "project": true
+        },
+        "rates.manage": {
+            "risk": "money",
+            "needs": [
+                "rates.view_sales"
+            ]
+        },
+        "rates.override_entry": {
+            "risk": "money",
+            "needs": [
+                "rates.view_sales",
+                "rates.view_cost"
+            ]
+        }
+    },
     "role_defaults": {
         "admin": [
             "rates.view_sales",

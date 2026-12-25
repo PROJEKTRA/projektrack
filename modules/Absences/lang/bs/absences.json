@@ -272,5 +272,15 @@
     "validation.attributes.second_step": "potvrda odobrenja",
     "validation.attributes.vacation_days": "dani odmora u godini",
     "privacy.open": "{count, plural, one {# zahtjev za odsustvo čeka odgovor} few {# zahtjeva za odsustvo čekaju odgovor} other {# zahtjeva za odsustvo čeka odgovor}}",
-    "time.until": "Sati za rad se računaju do {date}, dana kada je nalog zatvoren. Ako je zadnji radni dan bio drugi, promijenite prekovremene sate ručno."
+    "time.until": "Sati za rad se računaju do {date}, dana kada je nalog zatvoren. Ako je zadnji radni dan bio drugi, promijenite prekovremene sate ručno.",
+    "rights.request": "Traženje vlastitih odsustava",
+    "rights.request_help": "Otvara dio Odsustva: traženje odsustava, pregled vlastitih dana odmora i radnog vremena, te kada su odsutne osobe s vlastitih projekata, bez razloga.",
+    "rights.approve": "Odobravanje odsustava",
+    "rights.approve_help": "Pregled, odobravanje, odbijanje i otkazivanje odsustava svih u firmi, ali nikad vlastitih. Ko je izabran da odobrava određenim osobama, odlučuje o njihovim i bez ovog prava. Potrebno je i pravo „Traženje vlastitih odsustava“.",
+    "rights.view_team": "Pregled odsustava cijele firme",
+    "rights.view_team_help": "Prikazuje kada je ko u firmi odsutan, ne samo osobe s vlastitih projekata, i to bez razloga. Potrebno je i pravo „Traženje vlastitih odsustava“.",
+    "rights.view_reasons": "Pregled vrste odsustva",
+    "rights.view_reasons_help": "Prikazuje da li je neko na godišnjem odmoru, bolovanju ili odsutan iz drugog razloga, umjesto samo da je odsutan. Važi za odsustva koja osoba već smije vidjeti.",
+    "rights.manage": "Upravljanje odmorima i radnim vremenom",
+    "rights.manage_help": "Određuje dane odmora, neradne dane firme, radno vrijeme i prekovremene sate za sve, i čuva prekovremene za plate kao datoteku. Za odobravanje odsustava postoji posebno pravo. Potrebno je i pravo „Traženje vlastitih odsustava“."
 }

@@ -272,5 +272,15 @@
     "validation.attributes.second_step": "Bestätigung der Genehmigungen",
     "validation.attributes.vacation_days": "Urlaubstage im Jahr",
     "privacy.open": "{count, plural, one {# Abwesenheit wartet auf eine Antwort} other {# Abwesenheiten warten auf eine Antwort}}",
-    "time.until": "Sollstunden zählen bis {date}, dem Tag, an dem das Konto geschlossen wurde. War der letzte Arbeitstag ein anderer, ändern Sie die Überstunden von Hand."
+    "time.until": "Sollstunden zählen bis {date}, dem Tag, an dem das Konto geschlossen wurde. War der letzte Arbeitstag ein anderer, ändern Sie die Überstunden von Hand.",
+    "rights.request": "Eigene Abwesenheiten beantragen",
+    "rights.request_help": "Öffnet den Bereich Abwesenheiten: Abwesenheiten beantragen, eigene Urlaubstage und Arbeitszeit sehen und sehen, wann Personen der eigenen Projekte fehlen, ohne den Grund.",
+    "rights.approve": "Abwesenheiten genehmigen",
+    "rights.approve_help": "Abwesenheiten aller Personen der Firma sehen, genehmigen, ablehnen und stornieren, aber nie die eigenen. Wer für bestimmte Personen als genehmigende Person gewählt ist, entscheidet über deren Abwesenheiten auch ohne dieses Recht. Braucht auch „Eigene Abwesenheiten beantragen“.",
+    "rights.view_team": "Abwesenheiten der ganzen Firma ansehen",
+    "rights.view_team_help": "Sehen, wann jemand in der Firma fehlt, nicht nur Personen der eigenen Projekte, und ohne den Grund. Braucht auch „Eigene Abwesenheiten beantragen“.",
+    "rights.view_reasons": "Art der Abwesenheit ansehen",
+    "rights.view_reasons_help": "Zeigt, ob jemand im Urlaub, krank oder aus einem anderen Grund abwesend ist, statt nur abwesend. Gilt für die Abwesenheiten, die die Person ohnehin sehen darf.",
+    "rights.manage": "Urlaub und Arbeitszeit verwalten",
+    "rights.manage_help": "Urlaubstage, freie Tage der Firma, Arbeitszeit und Überstunden für alle festlegen und die Überstunden für die Lohnabrechnung als Datei speichern. Das Genehmigen von Abwesenheiten ist ein eigenes Recht. Braucht auch „Eigene Abwesenheiten beantragen“."
 }

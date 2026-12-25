@@ -150,6 +150,6 @@ final class ProjectView
 
     public function roleName(?ProjectRole $role): string
     {
-        return $role === null ? '' : ($role->name_string !== null ? __($role->name_string) : $role->key);
+        return $role === null ? '' : $role->label();
     }
 }

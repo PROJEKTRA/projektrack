@@ -162,5 +162,13 @@
     "run.company_limit": "Zaustavljeno: pravila firme pokrenuta su više od {limit} puta u jednom danu. Pravilo ostaje uključeno.",
     "notice.company_limit": "Pravila firme pokrenuta su više od {limit} puta u jednom danu. Miruju dok ih ne bude manje.",
     "run.manage": "Pauzirano: vlasnik pravila ovdje više ne smije upravljati pravilima. Uključite ga da ga preuzmete.",
-    "run.died": "Server je stao usred koraka. Nije poznato da li je taj korak izvršen: provjerite prije nego što ga ponovite."
+    "run.died": "Server je stao usred koraka. Nije poznato da li je taj korak izvršen: provjerite prije nego što ga ponovite.",
+    "rights.view": "Pregled pravila",
+    "rights.view_help": "Prikazuje koja pravila postoje, šta ih pokreće i šta rade. Izmjena pravila nije uključena.",
+    "rights.manage": "Kreiranje i izmjena pravila",
+    "rights.manage_help": "Kreiranje, izmjena, brisanje, uključivanje i isključivanje pravila. Pravilo radi s pravima osobe koja ga je zadnja sačuvala ili uključila. Potrebno je i pravo „Pregled pravila“.",
+    "rights.run_manual": "Ručno pokretanje pravila",
+    "rights.run_manual_help": "Pokretanje pravila na zadatku, ako je pravilo za to napravljeno. Ono radi s pravima osobe kojoj pripada, pa može uraditi više od osobe koja ga pokrene.",
+    "rights.logs_view": "Pregled izvršavanja pravila",
+    "rights.logs_view_help": "Prikazuje kada se pravilo izvršilo, šta je uradilo i šta nije uspjelo. Potrebno je i pravo „Pregled pravila“."
 }

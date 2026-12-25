@@ -24,6 +24,54 @@
         "tax.legal_notice.override",
         "invoices.sales_tax.manage"
     ],
+    "permission_info": {
+        "invoices.view": {
+            "risk": "money",
+            "sensitive": true
+        },
+        "invoices.create": {
+            "risk": "money",
+            "needs": [
+                "invoices.view"
+            ]
+        },
+        "invoices.finalize": {
+            "risk": "final",
+            "needs": [
+                "invoices.view"
+            ]
+        },
+        "invoices.cancel": {
+            "risk": "final",
+            "needs": [
+                "invoices.view"
+            ]
+        },
+        "invoices.tax_override": {
+            "risk": "money",
+            "needs": [
+                "invoices.view"
+            ]
+        },
+        "invoices.payments.record": {
+            "risk": "money",
+            "needs": [
+                "invoices.view"
+            ]
+        },
+        "tax.legal_notice.override": {
+            "risk": "money",
+            "needs": [
+                "core.strings.customize"
+            ]
+        },
+        "invoices.sales_tax.manage": {
+            "risk": "money",
+            "needs": [
+                "invoices.view"
+            ]
+        }
+    },
     "role_defaults": {
         "admin": [
             "invoices.view",

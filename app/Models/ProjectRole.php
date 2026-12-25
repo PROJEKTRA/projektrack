@@ -35,6 +35,12 @@ class ProjectRole extends Model
     /** @use HasFactory<ProjectRoleFactory> */
     use BelongsToTenant, HasFactory, HasUlids;
 
+    /** The name people read, in their language. */
+    public function label(): string
+    {
+        return $this->name_string !== null ? __($this->name_string) : $this->key;
+    }
+
     /**
      * @return list<string>
      */

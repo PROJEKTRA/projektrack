@@ -107,5 +107,11 @@
     "validation.attributes.redact": "hiding of personal data",
     "validation.attributes.user_day_requests": "daily request limit per person",
     "validation.attributes.user_month_cost": "monthly cost limit per person",
-    "usage.rounded": "Each row is rounded up to the smallest unit of the currency. Calls of rules do not count for the limit of the person."
+    "usage.rounded": "Each row is rounded up to the smallest unit of the currency. Calls of rules do not count for the limit of the person.",
+    "rights.use": "Use AI",
+    "rights.use_help": "Use AI wherever the company allows it, once AI is switched on. The texts go to the provider the company has chosen.",
+    "rights.automate": "Use AI in rules",
+    "rights.automate_help": "Add a step with AI to a rule; it then runs by itself. Also needs \"Use AI\" and \"Create and change rules\".",
+    "rights.settings_manage": "Manage AI settings",
+    "rights.settings_manage_help": "Switch AI on, enter providers and their keys, decide which data may go there, set limits and see the usage."
 }

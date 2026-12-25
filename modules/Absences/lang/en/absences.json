@@ -272,5 +272,15 @@
     "validation.attributes.second_step": "confirmation of approvals",
     "validation.attributes.vacation_days": "vacation days per year",
     "privacy.open": "{count, plural, one {# absence waits for an answer} other {# absences wait for an answer}}",
-    "time.until": "Hours to work are counted until {date}, the day the account was closed. If the last working day was another one, change the overtime by hand."
+    "time.until": "Hours to work are counted until {date}, the day the account was closed. If the last working day was another one, change the overtime by hand.",
+    "rights.request": "Request own absences",
+    "rights.request_help": "Opens the area Absences: request absences, see the own vacation days and working hours, and see when people of the own projects are away, without the reason.",
+    "rights.approve": "Approve absences",
+    "rights.approve_help": "See, approve, reject and cancel the absences of everybody in the company, but never the own ones. Who was chosen as the approver of certain people can decide on theirs without this right. Also needs \"Request own absences\".",
+    "rights.view_team": "View absences of the whole company",
+    "rights.view_team_help": "See when everybody in the company is away, not only people of the own projects, and without the reason. Also needs \"Request own absences\".",
+    "rights.view_reasons": "View the kind of absence",
+    "rights.view_reasons_help": "Shows whether somebody is on vacation, on sick leave or away for another reason, instead of only absent. It covers the absences the person may already see.",
+    "rights.manage": "Manage vacation and working hours",
+    "rights.manage_help": "Set vacation days, company days off, working hours and overtime for everybody, and save the overtime for payroll as a file. Approving absences is a right of its own. Also needs \"Request own absences\"."
 }

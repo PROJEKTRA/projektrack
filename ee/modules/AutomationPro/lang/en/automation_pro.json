@@ -159,5 +159,9 @@
     "connections.signed_hint": "The address alone is then not enough. The other system sends the header X-Signature with every call, made with a key you get now.",
     "connections.key": "Key for the signature:",
     "connections.is_signed": "Signed",
-    "errors.shown": "What goes out after a yes is longer than the {limit} characters an approval can show. Shorten the texts or ask more than once."
+    "errors.shown": "What goes out after a yes is longer than the {limit} characters an approval can show. Shorten the texts or ask more than once.",
+    "rights.connections_manage": "Manage connections of rules",
+    "rights.connections_manage_help": "Set up other systems that rules may call or that may start a rule, with their secret keys. Does not include writing the rules.",
+    "rights.send": "Let rules send outside",
+    "rights.send_help": "Own rules may send mails to addresses outside the company and pass data on to other systems. Also needs \"Create and change rules\"."
 }

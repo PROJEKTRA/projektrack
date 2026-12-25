@@ -739,5 +739,21 @@
     "stock.errors.quantity": "Enter a quantity that is not zero; goods received are positive.",
     "stock.errors.in_use": "This item has stock movements and stays in the catalogue. Switch off its stock if you no longer count it.",
     "validation.attributes.stock_kept": "keeping stock",
-    "validation.attributes.stock_negative": "stock below zero"
+    "validation.attributes.stock_negative": "stock below zero",
+    "rights.view": "View invoices",
+    "rights.view_help": "See all invoices of the company with their amounts, account statements and the exports for accounting. Does not include writing or issuing invoices.",
+    "rights.create": "Create invoice drafts",
+    "rights.create_help": "Write drafts, also from booked time, and look after recurring invoices, products and services and stock. Does not include issuing. Also needs \"View invoices\".",
+    "rights.finalize": "Issue invoices",
+    "rights.finalize_help": "Give a draft its number and send it to the customer by e-mail. An issued invoice never changes again. Also needs \"View invoices\".",
+    "rights.cancel": "Cancel invoices",
+    "rights.cancel_help": "Cancel an issued invoice or write a credit note for it; both stay in the books. Also needs \"View invoices\", and to replace an invoice with a corrected one \"Create invoice drafts\".",
+    "rights.tax_override": "Change the tax case of invoices",
+    "rights.tax_override_help": "Choose another tax case for a draft than the program proposes, with a reason. This decides how much tax the customer pays. Also needs \"View invoices\".",
+    "rights.payments_record": "Record payments",
+    "rights.payments_record_help": "Note that a customer has paid an invoice in full or in part. Also needs \"View invoices\".",
+    "rights.tax_legal_notice_override": "Change legal notices on invoices",
+    "rights.tax_legal_notice_override_help": "Change the texts the law requires on invoices. A wrong text can make an invoice invalid. Also needs \"Change languages and texts\".",
+    "rights.sales_tax_manage": "Manage US sales tax",
+    "rights.sales_tax_manage_help": "Keep the rates of US sales tax by state and place. Only needed for sales in the United States. Also needs \"View invoices\"."
 }

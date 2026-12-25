@@ -291,5 +291,13 @@
     "live.edit": "Uređivanje",
     "editor.title": "Uređivanje nacrta ponude",
     "line_removed": "Stavka je uklonjena.",
-    "undo": "Vrati"
+    "undo": "Vrati",
+    "rights.view": "Pregled ponuda",
+    "rights.view_help": "Prikazuje sve ponude firme s cijenama. Trošak i marža vide se samo s pravom „Pregled troška rada i marže“.",
+    "rights.create": "Izrada nacrta ponuda",
+    "rights.create_help": "Pisanje, izmjena i kopiranje nacrta sa stavkama i cijenama. Slanje nije uključeno. Potrebno je i pravo „Pregled ponuda“.",
+    "rights.send": "Slanje ponuda",
+    "rights.send_help": "Slanje ponude klijentu e-mailom ili linkom, ukidanje linka i unos odgovora klijenta. Potrebno je i pravo „Pregled ponuda“.",
+    "rights.convert": "Pretvaranje ponuda u narudžbe",
+    "rights.convert_help": "Izrada potvrde narudžbe ili otpremnice iz prihvaćene ponude. Potrebno je i pravo „Pregled ponuda“, za projekat „Kreiranje projekata“, a za fakturu „Izrada nacrta faktura“."
 }

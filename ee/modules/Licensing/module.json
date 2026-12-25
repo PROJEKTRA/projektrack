@@ -20,6 +20,24 @@
     "licensing.plans.manage",
     "licensing.subscriptions.manage"
   ],
+  "permission_info": {
+    "licensing.view": {
+      "risk": "money",
+      "sensitive": true
+    },
+    "licensing.plans.manage": {
+      "risk": "money",
+      "needs": [
+        "licensing.view"
+      ]
+    },
+    "licensing.subscriptions.manage": {
+      "risk": "final",
+      "needs": [
+        "licensing.view"
+      ]
+    }
+  },
   "role_defaults": {
     "admin": [
       "licensing.view",

@@ -291,5 +291,13 @@
     "live.edit": "Bearbeiten",
     "editor.title": "Angebotsentwurf bearbeiten",
     "line_removed": "Position entfernt.",
-    "undo": "Rückgängig"
+    "undo": "Rückgängig",
+    "rights.view": "Angebote ansehen",
+    "rights.view_help": "Alle Angebote der Firma mit ihren Preisen sehen. Kosten und Deckungsbeitrag erscheinen nur mit „Kosten und Deckungsbeitrag ansehen“.",
+    "rights.create": "Angebotsentwürfe erstellen",
+    "rights.create_help": "Entwürfe mit Positionen und Preisen schreiben, ändern und kopieren. Das Senden gehört nicht dazu. Braucht auch „Angebote ansehen“.",
+    "rights.send": "Angebote senden",
+    "rights.send_help": "Ein Angebot per E-Mail oder Link an den Kunden senden, den Link beenden und die Antwort eintragen. Braucht auch „Angebote ansehen“.",
+    "rights.convert": "Angebote in Aufträge umwandeln",
+    "rights.convert_help": "Aus einem angenommenen Angebot eine Auftragsbestätigung oder einen Lieferschein erstellen. Braucht auch „Angebote ansehen“, für ein Projekt „Projekte anlegen“ und für eine Rechnung „Rechnungsentwürfe erstellen“."
 }

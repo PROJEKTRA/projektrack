@@ -161,5 +161,15 @@
     "validation.attributes.phone": "telefon",
     "validation.attributes.position": "pozicija",
     "contacts.only_recipient": "Niko drugi ne prima račune za: {companies}. Prvo tamo odredite drugu osobu, inače se računi i opomene ne mogu poslati.",
-    "contacts.private_client": "Privatna osoba je i sama klijent: {companies}. Tamo ostaju ime i poštanska adresa; potencijalnog klijenta možete izbrisati na njegovoj stranici."
+    "contacts.private_client": "Privatna osoba je i sama klijent: {companies}. Tamo ostaju ime i poštanska adresa; potencijalnog klijenta možete izbrisati na njegovoj stranici.",
+    "rights.view": "Pregled klijenata",
+    "rights.view_help": "Prikazuje sve klijente firme s adresama, kontaktima i poreznim podacima. Izmjena nije uključena.",
+    "rights.manage": "Upravljanje klijentima",
+    "rights.manage_help": "Izmjena podataka klijenata, te čuvanje ili brisanje potencijalnih klijenata. Potrebno je i pravo „Pregled klijenata“, a za unos ili uvoz klijenata i „Izmjena poreznih podataka klijenata“.",
+    "rights.contacts_manage": "Upravljanje kontaktima",
+    "rights.contacts_manage_help": "Dodavanje, izmjena i uklanjanje osoba kod klijenta. Potrebno je i pravo „Upravljanje klijentima“.",
+    "rights.tax_profile_manage": "Izmjena poreznih podataka klijenata",
+    "rights.tax_profile_manage_help": "Izmjena poreznih podataka i oslobođenja klijenta; oni određuju koji porez ide na fakturu. Potrebno je i pravo „Pregled klijenata“, a za porezne podatke „Upravljanje klijentima“.",
+    "rights.prospects_create": "Dodavanje potencijalnih klijenata",
+    "rights.prospects_create_help": "Unos novog potencijalnog klijenta pri izradi ponude, bez uvida u listu klijenata. Potrebno je i pravo „Izrada nacrta ponuda“."
 }

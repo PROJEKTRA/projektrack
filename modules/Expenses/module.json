@@ -19,7 +19,36 @@
     "expenses.approve",
     "expenses.types.manage"
   ],
+  "permission_info": {
+    "expenses.submit": {
+      "needs": [
+        "expenses.view"
+      ]
+    },
+    "expenses.approve": {
+      "risk": "money",
+      "sensitive": true,
+      "needs": [
+        "expenses.view"
+      ],
+      "project": true
+    },
+    "expenses.types.manage": {
+      "risk": "money",
+      "needs": [
+        "expenses.view"
+      ]
+    }
+  },
   "role_defaults": {
+    "service_agent": [
+      "expenses.view",
+      "expenses.submit"
+    ],
+    "product_owner": [
+      "expenses.view",
+      "expenses.submit"
+    ],
     "admin": [
       "expenses.view",
       "expenses.submit",

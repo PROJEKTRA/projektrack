@@ -162,5 +162,13 @@
     "run.company_limit": "Stopped: the rules of the company took more than {limit} runs in a day. The rule stays on.",
     "notice.company_limit": "The rules of the company ran more than {limit} times in a day. They stand still until there are fewer.",
     "run.manage": "Paused: the owner of the rule may no longer manage rules here. Switch it on to take it over.",
-    "run.died": "The server stopped in the middle of a step. It is not known whether that step was done: check before you repeat it."
+    "run.died": "The server stopped in the middle of a step. It is not known whether that step was done: check before you repeat it.",
+    "rights.view": "View rules",
+    "rights.view_help": "See which rules there are, what starts them and what they do. Does not include changing them.",
+    "rights.manage": "Create and change rules",
+    "rights.manage_help": "Create, change, delete and switch rules on and off. A rule works with the rights of the person who last saved it or switched it on. Also needs \"View rules\".",
+    "rights.run_manual": "Start rules by hand",
+    "rights.run_manual_help": "Start a rule on a task, if the rule is made for it. It works with the rights of the person it belongs to, so it can do more than the person who starts it.",
+    "rights.logs_view": "View runs of rules",
+    "rights.logs_view_help": "See when a rule ran, what it did and what failed. Also needs \"View rules\"."
 }

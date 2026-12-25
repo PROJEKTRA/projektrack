@@ -124,5 +124,13 @@
     "validation.attributes.week": "semaine",
     "validation.attributes.part": "partie",
     "validation.attributes.with_amounts": "avec montants",
-    "privacy.unreported": "{count, plural, one {# saisie de temps facturable approuvée ne figure dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} many {# de saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} other {# saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »}}"
+    "privacy.unreported": "{count, plural, one {# saisie de temps facturable approuvée ne figure dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} many {# de saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »} other {# saisies de temps facturables approuvées ne figurent dans aucun rapport d’intervention approuvé ; un rapport établi plus tard affichera « Ancienne personne »}}",
+    "rights.view": "Voir les rapports d’intervention",
+    "rights.view_help": "Voir et télécharger les rapports d’intervention avec le travail effectué, mais sans montants. Les montants nécessitent « Voir les montants des rapports d’intervention ».",
+    "rights.generate": "Créer des rapports d’intervention",
+    "rights.generate_help": "Créer des rapports à partir du temps validé, un par un ou pour tous les clients d’une période. Nécessite aussi « Voir les rapports d’intervention ».",
+    "rights.approve": "Valider les rapports d’intervention",
+    "rights.approve_help": "Valider un rapport, qui est alors figé. Toute modification demande une nouvelle version, et pour cela « Créer des rapports d’intervention ». Nécessite aussi « Voir les rapports d’intervention ».",
+    "rights.view_amounts": "Voir les montants des rapports d’intervention",
+    "rights.view_amounts_help": "Voir les rapports avec tarifs horaires et montants, et en créer. Nécessite aussi « Voir les rapports d’intervention »."
 }

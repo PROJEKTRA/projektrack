@@ -226,5 +226,15 @@
     "supplier.changed": "Der Vorschlag für diese Zahlung hat sich inzwischen geändert. Sehen Sie ihn sich erneut an.",
     "supplier.returned_warning": "Die Bank hat diese Zahlung zurückgebucht: Lieferantenrechnung prüfen.",
     "toast.supplier_paid": "Die Lieferantenrechnung ist als bezahlt markiert.",
-    "toast.supplier_undone": "Die Zuordnung ist zurückgenommen: Die Lieferantenrechnung ist wieder offen."
+    "toast.supplier_undone": "Die Zuordnung ist zurückgenommen: Die Lieferantenrechnung ist wieder offen.",
+    "rights.view": "Bank und Kassenbuch ansehen",
+    "rights.view_help": "Die Bankkonten mit allen Umsätzen und den Namen der Zahlenden, die importierten Kontoauszüge und das Kassenbuch sehen. Ändern und Bezahlen gehören nicht dazu.",
+    "rights.accounts_manage": "Bankkonten hinzufügen",
+    "rights.accounts_manage_help": "Ein Konto der Firma im Bereich Bank hinzufügen. Das gibt keinen Zugriff auf das Konto bei der Bank und bezahlt nichts. Braucht auch „Bank und Kassenbuch ansehen“.",
+    "rights.import": "Kontoauszüge importieren",
+    "rights.import_help": "Die Auszugsdatei der Bank einlesen, damit ihre Zahlungen in der Liste erscheinen. Braucht auch „Bank und Kassenbuch ansehen“.",
+    "rights.match": "Zahlungen zuordnen",
+    "rights.match_help": "Zahlungen dem zuordnen, was sie bezahlen; es gilt danach als bezahlt. Braucht auch „Bank und Kassenbuch ansehen“, für Rechnungen „Rechnungen ansehen“ und „Zahlungen erfassen“, für Auslagen „Auslagen genehmigen“ und für Eingangsrechnungen „Kosten aus Eingangsrechnungen bestätigen“.",
+    "rights.cash_write": "Kassenbuch führen",
+    "rights.cash_write_help": "Einlagen und Ausgaben in bar erfassen, Buchungen korrigieren und einen Monat abschließen. Buchungen werden nie gelöscht, und ein abgeschlossener Monat lässt sich nicht wieder öffnen. Braucht auch „Bank und Kassenbuch ansehen“."
 }

@@ -162,5 +162,13 @@
     "run.company_limit": "Arrêté : les règles de l’entreprise ont été exécutées plus de {limit} fois en un jour. La règle reste active.",
     "notice.company_limit": "Les règles de l’entreprise ont été exécutées plus de {limit} fois en un jour. Elles sont suspendues jusqu’à ce que ce nombre baisse.",
     "run.manage": "En pause : le propriétaire de la règle ne peut plus gérer de règles ici. Activez-la pour la reprendre.",
-    "run.died": "Le serveur s’est arrêté au milieu d’une étape. On ne sait pas si elle a été exécutée : vérifiez avant de la répéter."
+    "run.died": "Le serveur s’est arrêté au milieu d’une étape. On ne sait pas si elle a été exécutée : vérifiez avant de la répéter.",
+    "rights.view": "Voir les règles",
+    "rights.view_help": "Voir quelles règles existent, ce qui les déclenche et ce qu’elles font. Leur modification n’est pas comprise.",
+    "rights.manage": "Créer et modifier des règles",
+    "rights.manage_help": "Créer, modifier, supprimer, activer et désactiver des règles. Une règle agit avec les droits de la dernière personne qui l’a enregistrée ou activée. Nécessite aussi « Voir les règles ».",
+    "rights.run_manual": "Lancer des règles à la main",
+    "rights.run_manual_help": "Lancer une règle sur une tâche, si la règle est prévue pour cela. Elle agit avec les droits de la personne à qui elle appartient et peut donc faire plus que la personne qui la lance.",
+    "rights.logs_view": "Voir les exécutions des règles",
+    "rights.logs_view_help": "Voir quand une règle s’est exécutée, ce qu’elle a fait et ce qui a échoué. Nécessite aussi « Voir les règles »."
 }

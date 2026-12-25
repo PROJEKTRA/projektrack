@@ -168,5 +168,11 @@
     "change_status.review": "Pagado de otra forma, compruébelo",
     "new_prices_text": "Para pedidos nuevos y para el siguiente plazo de las licencias vendidas directamente cuyo precio ya no está garantizado.",
     "new_prices": "Nuevos precios",
-    "errors.later_change": "Hay usuarios o plazos añadidos después que siguen pagados. Anule o reembolse primero sus facturas."
+    "errors.later_change": "Hay usuarios o plazos añadidos después que siguen pagados. Anule o reembolse primero sus facturas.",
+    "rights.view": "Ver la venta de licencias",
+    "rights.view_help": "Ver los planes, los pedidos y los precios de las licencias que se venden a clientes. La licencia de la propia instalación pertenece a «Gestionar la licencia».",
+    "rights.plans_manage": "Gestionar planes y precios",
+    "rights.plans_manage_help": "Crear planes de licencias, cambiar sus precios y dejar de venderlos. También requiere «Ver la venta de licencias».",
+    "rights.subscriptions_manage": "Gestionar pedidos de licencias",
+    "rights.subscriptions_manage_help": "Introducir pedidos, preparar los borradores de sus facturas, introducir la licencia firmada, añadir usuarios, renovar y cancelar. Un pedido cancelado queda cancelado. También requiere «Ver la venta de licencias»."
 }

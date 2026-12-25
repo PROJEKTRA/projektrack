@@ -161,5 +161,15 @@
     "validation.attributes.phone": "phone",
     "validation.attributes.position": "position",
     "contacts.only_recipient": "Nobody else gets the invoices of: {companies}. Name somebody there first, otherwise invoices and reminders cannot be sent.",
-    "contacts.private_client": "A private person is a client themselves: {companies}. Name and postal address there stay; a prospect can be erased on its own page."
+    "contacts.private_client": "A private person is a client themselves: {companies}. Name and postal address there stay; a prospect can be erased on its own page.",
+    "rights.view": "View customers",
+    "rights.view_help": "See all customers of the company with addresses, contacts and tax data. Does not include changing them.",
+    "rights.manage": "Manage customers",
+    "rights.manage_help": "Change the data of customers and keep or erase prospects. Also needs \"View customers\"; creating or importing customers needs \"Change tax data of customers\" as well.",
+    "rights.contacts_manage": "Manage contacts",
+    "rights.contacts_manage_help": "Add, change and remove the people at a customer. Also needs \"Manage customers\".",
+    "rights.tax_profile_manage": "Change tax data of customers",
+    "rights.tax_profile_manage_help": "Change the tax data and exemptions of a customer; they decide which tax an invoice carries. Also needs \"View customers\", and for the tax data \"Manage customers\".",
+    "rights.prospects_create": "Add prospects",
+    "rights.prospects_create_help": "Write down a new prospect while creating a quote, without seeing the list of customers. Also needs \"Create quote drafts\"."
 }

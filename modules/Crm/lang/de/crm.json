@@ -161,5 +161,15 @@
     "validation.attributes.phone": "Telefon",
     "validation.attributes.position": "Position",
     "contacts.only_recipient": "Niemand sonst erhält die Rechnungen von: {companies}. Benennen Sie dort zuerst jemanden, sonst können Rechnungen und Mahnungen nicht gesendet werden.",
-    "contacts.private_client": "Eine Privatperson ist selbst Kunde: {companies}. Name und Anschrift dort bleiben; einen Interessenten können Sie auf seiner Seite löschen."
+    "contacts.private_client": "Eine Privatperson ist selbst Kunde: {companies}. Name und Anschrift dort bleiben; einen Interessenten können Sie auf seiner Seite löschen.",
+    "rights.view": "Kunden ansehen",
+    "rights.view_help": "Alle Kunden der Firma mit Adressen, Ansprechpartnern und Steuerdaten sehen. Das Ändern gehört nicht dazu.",
+    "rights.manage": "Kunden verwalten",
+    "rights.manage_help": "Daten von Kunden ändern und Interessenten behalten oder löschen. Braucht auch „Kunden ansehen“, zum Anlegen oder Importieren von Kunden zusätzlich „Steuerdaten von Kunden ändern“.",
+    "rights.contacts_manage": "Ansprechpartner verwalten",
+    "rights.contacts_manage_help": "Personen bei einem Kunden hinzufügen, ändern und entfernen. Braucht auch „Kunden verwalten“.",
+    "rights.tax_profile_manage": "Steuerdaten von Kunden ändern",
+    "rights.tax_profile_manage_help": "Steuerdaten und Befreiungen eines Kunden ändern; sie entscheiden, welche Steuer auf der Rechnung steht. Braucht auch „Kunden ansehen“, für die Steuerdaten zusätzlich „Kunden verwalten“.",
+    "rights.prospects_create": "Interessenten anlegen",
+    "rights.prospects_create_help": "Einen neuen Interessenten beim Erstellen eines Angebots eintragen, ohne die Liste der Kunden zu sehen. Braucht auch „Angebotsentwürfe erstellen“."
 }

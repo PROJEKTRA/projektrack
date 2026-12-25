@@ -107,5 +107,11 @@
     "validation.attributes.redact": "Verbergen persönlicher Daten",
     "validation.attributes.user_day_requests": "Tageslimit für Anfragen pro Person",
     "validation.attributes.user_month_cost": "Kostenlimit pro Monat und Person",
-    "usage.rounded": "Jede Zeile ist auf die kleinste Einheit der Währung aufgerundet. Aufrufe von Regeln zählen nicht für die Grenze der Person."
+    "usage.rounded": "Jede Zeile ist auf die kleinste Einheit der Währung aufgerundet. Aufrufe von Regeln zählen nicht für die Grenze der Person.",
+    "rights.use": "KI verwenden",
+    "rights.use_help": "KI überall verwenden, wo die Firma es erlaubt, sobald sie eingeschaltet ist. Die Texte gehen an den Anbieter, den die Firma gewählt hat.",
+    "rights.automate": "KI in Regeln verwenden",
+    "rights.automate_help": "Einer Regel einen Schritt mit KI hinzufügen; er läuft dann von selbst. Braucht auch „KI verwenden“ und „Regeln erstellen und ändern“.",
+    "rights.settings_manage": "KI-Einstellungen verwalten",
+    "rights.settings_manage_help": "KI einschalten, Anbieter und ihre Schlüssel eintragen, festlegen, welche Daten dorthin gehen dürfen, Grenzen setzen und die Nutzung sehen."
 }

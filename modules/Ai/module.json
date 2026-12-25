@@ -9,7 +9,28 @@
     "requires": ["core"],
     "optional": ["crm"],
     "permissions": ["ai.use", "ai.automate", "ai.settings.manage"],
+    "permission_info": {
+        "ai.use": {
+            "risk": "outside"
+        },
+        "ai.automate": {
+            "risk": "outside",
+            "needs": [
+                "ai.use",
+                "automation.manage"
+            ]
+        },
+        "ai.settings.manage": {
+            "risk": "security"
+        }
+    },
     "role_defaults": {
+        "service_agent": [
+            "ai.use"
+        ],
+        "product_owner": [
+            "ai.use"
+        ],
         "admin": ["ai.use", "ai.automate", "ai.settings.manage"],
         "controller": ["ai.use"],
         "project_lead": ["ai.use"],

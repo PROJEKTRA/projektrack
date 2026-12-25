@@ -32,6 +32,9 @@ final class RoleTemplates
         'employee' => [['core.files.upload'], false, false],
         'external' => [['core.files.upload'], false, false],
         'customer' => [[], false, true],
+        // S-1785: people who take in requests, and who decide what is built. The modules suggest their rights.
+        'service_agent' => [['core.files.upload'], false, false],
+        'product_owner' => [['core.files.upload'], false, false],
         // S-1737: an external tax adviser, who reads the books and changes nothing. No core right; the modules suggest rights to view only.
         'tax_adviser' => [[], true, false],
     ];

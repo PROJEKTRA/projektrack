@@ -22,7 +22,72 @@
     "projects.reports.send",
     "projects.budget.view"
   ],
+  "permission_info": {
+    "projects.view": {
+      "project": true
+    },
+    "projects.manage": {
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.members.manage": {
+      "risk": "security",
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.contracts.manage": {
+      "risk": "money",
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.wbs.manage": {
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.reports.manage": {
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.reports.approve": {
+      "risk": "final",
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.reports.send": {
+      "risk": "outside",
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    },
+    "projects.budget.view": {
+      "risk": "money",
+      "sensitive": true,
+      "needs": [
+        "projects.view"
+      ],
+      "project": true
+    }
+  },
   "role_defaults": {
+    "service_agent": [
+      "projects.view"
+    ],
+    "product_owner": [
+      "projects.view"
+    ],
     "admin": [
       "projects.view",
       "projects.create",

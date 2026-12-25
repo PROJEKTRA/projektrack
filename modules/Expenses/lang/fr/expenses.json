@@ -158,5 +158,13 @@
     "payee.link": "Compte de remboursement",
     "dashboard.upload": "Importer un justificatif",
     "privacy.open": "{count, plural, one {# dépense attend une validation ou un paiement} many {# dépenses attendent une validation ou un paiement} other {# dépenses attendent une validation ou un paiement}}",
-    "privacy.left": "{count, plural, one {# dépense n’a pas été soumise ou a été refusée ; elle est conservée et n’est pas payée} many {# dépenses n’ont pas été soumises ou ont été refusées ; elles sont conservées et ne sont pas payées} other {# dépenses n’ont pas été soumises ou ont été refusées ; elles sont conservées et ne sont pas payées}}"
+    "privacy.left": "{count, plural, one {# dépense n’a pas été soumise ou a été refusée ; elle est conservée et n’est pas payée} many {# dépenses n’ont pas été soumises ou ont été refusées ; elles sont conservées et ne sont pas payées} other {# dépenses n’ont pas été soumises ou ont été refusées ; elles sont conservées et ne sont pas payées}}",
+    "rights.view": "Voir ses dépenses",
+    "rights.view_help": "Ouvre la rubrique Dépenses avec ses propres dépenses et leur statut. Les dépenses des autres ne sont pas visibles.",
+    "rights.submit": "Soumettre ses dépenses",
+    "rights.submit_help": "Saisir des dépenses avec justificatifs, les soumettre à validation et indiquer son compte de remboursement. Nécessite aussi « Voir ses dépenses ».",
+    "rights.approve": "Valider les dépenses",
+    "rights.approve_help": "Voir les dépenses des autres avec leurs montants et les valider ou les renvoyer. Pour toute l’entreprise, comprend aussi de les marquer comme remboursées, de les enregistrer dans un fichier et de modifier les comptes bancaires des autres. Nécessite aussi « Voir ses dépenses ».",
+    "rights.types_manage": "Définir les tarifs des dépenses",
+    "rights.types_manage_help": "Définir ce que vaut un kilomètre ou un jour de déplacement. Les dépenses déjà saisies conservent leur tarif. On accède à la page avec « Voir ses dépenses »."
 }

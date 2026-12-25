@@ -161,5 +161,15 @@
     "validation.attributes.phone": "téléphone",
     "validation.attributes.position": "fonction",
     "contacts.only_recipient": "Personne d’autre ne reçoit les factures de : {companies}. Désignez d’abord quelqu’un, sinon factures et relances ne pourront pas être envoyées.",
-    "contacts.private_client": "Un particulier est lui-même client : {companies}. Son nom et son adresse postale y restent ; un prospect peut être effacé sur sa page."
+    "contacts.private_client": "Un particulier est lui-même client : {companies}. Son nom et son adresse postale y restent ; un prospect peut être effacé sur sa page.",
+    "rights.view": "Voir les clients",
+    "rights.view_help": "Voir tous les clients de l’entreprise avec leurs adresses, contacts et données fiscales. Leur modification n’est pas comprise.",
+    "rights.manage": "Gérer les clients",
+    "rights.manage_help": "Modifier les données des clients et conserver ou effacer des prospects. Nécessite aussi « Voir les clients », et pour créer ou importer des clients « Modifier les données fiscales des clients ».",
+    "rights.contacts_manage": "Gérer les contacts",
+    "rights.contacts_manage_help": "Ajouter, modifier et supprimer les personnes chez un client. Nécessite aussi « Gérer les clients ».",
+    "rights.tax_profile_manage": "Modifier les données fiscales des clients",
+    "rights.tax_profile_manage_help": "Modifier les données fiscales et les exonérations d’un client, qui déterminent la taxe portée sur ses factures. Nécessite aussi « Voir les clients », et pour les données fiscales « Gérer les clients ».",
+    "rights.prospects_create": "Ajouter des prospects",
+    "rights.prospects_create_help": "Saisir un nouveau prospect en créant un devis, sans voir la liste des clients. Nécessite aussi « Créer des brouillons de devis »."
 }

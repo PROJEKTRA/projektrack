@@ -14,7 +14,35 @@
         "timesheets.lock_period",
         "timesheets.correct"
     ],
+    "permission_info": {
+        "timesheets.book": {
+            "needs": [
+                "timesheets.view"
+            ]
+        },
+        "timesheets.approve": {
+            "risk": "people",
+            "project": true
+        },
+        "timesheets.lock_period": {
+            "risk": "people"
+        },
+        "timesheets.correct": {
+            "risk": "people",
+            "needs": [
+                "timesheets.lock_period"
+            ]
+        }
+    },
     "role_defaults": {
+        "service_agent": [
+            "timesheets.view",
+            "timesheets.book"
+        ],
+        "product_owner": [
+            "timesheets.view",
+            "timesheets.book"
+        ],
         "admin": [
             "timesheets.view",
             "timesheets.book",

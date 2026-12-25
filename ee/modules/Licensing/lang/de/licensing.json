@@ -168,5 +168,11 @@
     "change_status.review": "Anders bezahlt, bitte prüfen",
     "new_prices_text": "Für neue Aufträge und für die nächste Laufzeit direkt verkaufter Lizenzen, deren Preis nicht mehr gesperrt ist.",
     "new_prices": "Neue Preise",
-    "errors.later_change": "Später hinzugefügte Benutzer oder Laufzeiten sind noch bezahlt. Stornieren oder erstatten Sie zuerst deren Rechnungen."
+    "errors.later_change": "Später hinzugefügte Benutzer oder Laufzeiten sind noch bezahlt. Stornieren oder erstatten Sie zuerst deren Rechnungen.",
+    "rights.view": "Lizenzverkauf ansehen",
+    "rights.view_help": "Tarife, Bestellungen und Preise der Lizenzen sehen, die an Kunden verkauft werden. Die Lizenz der eigenen Installation gehört zu „Lizenz verwalten“.",
+    "rights.plans_manage": "Tarife und Preise verwalten",
+    "rights.plans_manage_help": "Tarife für Lizenzen anlegen, ihre Preise ändern und den Verkauf beenden. Braucht auch „Lizenzverkauf ansehen“.",
+    "rights.subscriptions_manage": "Lizenzbestellungen verwalten",
+    "rights.subscriptions_manage_help": "Bestellungen erfassen, ihre Rechnungsentwürfe erstellen, die signierte Lizenz eintragen, Benutzer hinzufügen, verlängern und stornieren. Eine stornierte Bestellung bleibt storniert. Braucht auch „Lizenzverkauf ansehen“."
 }

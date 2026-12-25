@@ -272,5 +272,15 @@
     "validation.attributes.second_step": "confirmación de aprobaciones",
     "validation.attributes.vacation_days": "días de vacaciones por año",
     "privacy.open": "{count, plural, one {# ausencia espera una respuesta} many {# ausencias esperan una respuesta} other {# ausencias esperan una respuesta}}",
-    "time.until": "Las horas previstas se cuentan hasta el {date}, día en que se cerró la cuenta. Si el último día de trabajo fue otro, cambie las horas extra a mano."
+    "time.until": "Las horas previstas se cuentan hasta el {date}, día en que se cerró la cuenta. Si el último día de trabajo fue otro, cambie las horas extra a mano.",
+    "rights.request": "Solicitar ausencias propias",
+    "rights.request_help": "Abre el área Ausencias: solicitar ausencias, ver los propios días de vacaciones y el horario de trabajo, y ver cuándo faltan las personas de los propios proyectos, sin el motivo.",
+    "rights.approve": "Aprobar ausencias",
+    "rights.approve_help": "Ver, aprobar, rechazar y cancelar las ausencias de toda la empresa, pero nunca las propias. Quien ha sido elegido para aprobar las de determinadas personas puede decidir sobre ellas sin este permiso. También requiere «Solicitar ausencias propias».",
+    "rights.view_team": "Ver ausencias de toda la empresa",
+    "rights.view_team_help": "Ver cuándo falta cada persona de la empresa, no solo las de los propios proyectos, y sin el motivo. También requiere «Solicitar ausencias propias».",
+    "rights.view_reasons": "Ver el tipo de ausencia",
+    "rights.view_reasons_help": "Muestra si alguien está de vacaciones, de baja por enfermedad o ausente por otra razón, en lugar de solo ausente. Se aplica a las ausencias que la persona ya puede ver.",
+    "rights.manage": "Gestionar vacaciones y horarios de trabajo",
+    "rights.manage_help": "Fijar los días de vacaciones, los días libres de la empresa, el horario de trabajo y las horas extra de todos, y guardar en un archivo las horas extra para la nómina. Aprobar ausencias es un permiso aparte. También requiere «Solicitar ausencias propias»."
 }

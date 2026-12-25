@@ -130,6 +130,7 @@ class E2eSeeder extends Seeder
         'gantt' => ['email' => 'e2e-gantt@example.test', 'secret' => 'GANTTWITHAFINGER', 'locale' => 'bs'],
         // Every page checked for accessibility (tests/e2e/accessibility.spec.ts, S-1767).
         'access' => ['email' => 'e2e-access@example.test', 'secret' => 'ACCESSIBLEPAGESA', 'locale' => 'bs'],
+        'roles' => ['email' => 'e2e-roles@example.test', 'secret' => 'ROLESANDRIGHTSOK', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
     ];
@@ -185,7 +186,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),

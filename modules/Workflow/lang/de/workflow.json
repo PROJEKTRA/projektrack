@@ -120,5 +120,9 @@
     "restore": "Wiederherstellen",
     "open_version": "Version {version} öffnen",
     "current": "Aktuelle Version",
-    "drawing_help": "Einen Status verschieben Sie durch Ziehen oder mit den Pfeiltasten. Ziehen Sie vom Kreis am Rand zu einem anderen Status, um einen Übergang anzulegen. Übergänge lassen sich auch in den Listen darunter bearbeiten."
+    "drawing_help": "Einen Status verschieben Sie durch Ziehen oder mit den Pfeiltasten. Ziehen Sie vom Kreis am Rand zu einem anderen Status, um einen Übergang anzulegen. Übergänge lassen sich auch in den Listen darunter bearbeiten.",
+    "rights.view": "Workflows ansehen",
+    "rights.view_help": "Sehen, welche Status Vorgänge durchlaufen und in welcher Reihenfolge. Das Ändern gehört nicht dazu.",
+    "rights.design": "Workflows erstellen und ändern",
+    "rights.design_help": "Festlegen, welche Status es gibt und wer einen Vorgang weiterschieben darf. Eine Änderung wirkt in allen Projekten, die den Workflow verwenden. Braucht auch „Workflows ansehen“."
 }

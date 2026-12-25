@@ -192,5 +192,15 @@
     "periods.lock_hint": "Este mes no tiene horas, por lo que no hay nada que bloquear.",
     "privacy.open": "{count, plural, one {# registro de horas espera aprobación} many {# registros de horas esperan aprobación} other {# registros de horas esperan aprobación}}",
     "privacy.left": "{count, plural, one {# registro de horas no se envió o se devolvió; se conserva y cuenta en las horas extra y en las horas para la nómina, pero en ningún informe ni factura} many {# registros de horas no se enviaron o se devolvieron; se conservan y cuentan en las horas extra y en las horas para la nómina, pero en ningún informe ni factura} other {# registros de horas no se enviaron o se devolvieron; se conservan y cuentan en las horas extra y en las horas para la nómina, pero en ningún informe ni factura}}",
-    "privacy.timer": "Todavía hay un cronómetro en marcha; su tiempo se elimina"
+    "privacy.timer": "Todavía hay un cronómetro en marcha; su tiempo se elimina",
+    "rights.view": "Ver horas de trabajo propias",
+    "rights.view_help": "Abre la propia hoja de horas con los registros propios. Las horas de otras personas no se muestran; eso pertenece a «Aprobar horas».",
+    "rights.book": "Registrar horas propias",
+    "rights.book_help": "Registrar las propias horas de trabajo, a mano o con el cronómetro, y enviarlas para su aprobación. No permite registrar horas de otras personas. También requiere «Ver horas de trabajo propias».",
+    "rights.approve": "Aprobar horas",
+    "rights.approve_help": "Ver las horas de trabajo de otras personas y aprobarlas o devolverlas, en toda la empresa o en los proyectos donde se asigna el rol. Solo las horas aprobadas entran en informes de servicio y facturas.",
+    "rights.lock_period": "Cerrar meses",
+    "rights.lock_period_help": "Ver las horas de toda la empresa, bloquear un mes para que nada cambie en él y reabrirlo.",
+    "rights.correct": "Corregir horas aprobadas",
+    "rights.correct_help": "Corregir horas aprobadas de otras personas. El registro se conserva y la diferencia se registra como corrección. También requiere «Cerrar meses»."
 }

@@ -120,5 +120,9 @@
     "restore": "Restaurer",
     "open_version": "Ouvrir la version {version}",
     "current": "Version actuelle",
-    "drawing_help": "Déplacez un statut en le faisant glisser ou avec les touches fléchées. Faites glisser depuis le cercle sur son bord vers un autre statut pour ajouter une transition. Les transitions peuvent aussi être modifiées dans les listes ci-dessous."
+    "drawing_help": "Déplacez un statut en le faisant glisser ou avec les touches fléchées. Faites glisser depuis le cercle sur son bord vers un autre statut pour ajouter une transition. Les transitions peuvent aussi être modifiées dans les listes ci-dessous.",
+    "rights.view": "Voir les workflows",
+    "rights.view_help": "Voir par quels statuts passent les tâches et dans quel ordre. La modification n’est pas comprise.",
+    "rights.design": "Créer et modifier des workflows",
+    "rights.design_help": "Définir quels statuts existent et qui peut faire avancer une tâche. Une modification touche tous les projets qui utilisent le workflow. Nécessite aussi « Voir les workflows »."
 }

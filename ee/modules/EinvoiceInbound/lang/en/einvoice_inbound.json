@@ -160,5 +160,13 @@
     "validation.attributes.supplier_company_id": "supplier",
     "validation.attributes.tax_minor": "tax",
     "validation.attributes.username": "username",
-    "validation.attributes.cost_category": "cost category"
+    "validation.attributes.cost_category": "cost category",
+    "rights.view": "View incoming invoices",
+    "rights.view_help": "See the invoices of suppliers with their amounts and files. Does not include entering or confirming them.",
+    "rights.receive": "Enter incoming invoices",
+    "rights.receive_help": "Upload e-invoices of suppliers or enter others by hand. They count as costs only when somebody confirms them. Also needs \"View incoming invoices\".",
+    "rights.assign": "Confirm costs of incoming invoices",
+    "rights.assign_help": "Book invoices of suppliers as costs of projects, reject them, mark them as paid and take that back. This pays nothing at the bank. Also needs \"View incoming invoices\".",
+    "rights.mailbox_manage": "Set up the mailbox for e-invoices",
+    "rights.mailbox_manage_help": "Enter the mailbox and its password from which the e-invoices of suppliers are read. To get to the page, \"View incoming invoices\" is needed as well."
 }

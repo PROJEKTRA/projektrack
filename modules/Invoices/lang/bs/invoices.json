@@ -739,5 +739,21 @@
     "stock.errors.quantity": "Unesite količinu različitu od nule; prijem robe je pozitivan.",
     "stock.errors.in_use": "Ova stavka ima kretanja zalihe i ostaje u katalogu. Isključite zalihu ako je više ne brojite.",
     "validation.attributes.stock_kept": "vođenje zalihe",
-    "validation.attributes.stock_negative": "zaliha ispod nule"
+    "validation.attributes.stock_negative": "zaliha ispod nule",
+    "rights.view": "Pregled faktura",
+    "rights.view_help": "Prikazuje sve fakture firme s iznosima, izvode otvorenih stavki i izvoze za računovodstvo. Pisanje i izdavanje faktura nisu uključeni.",
+    "rights.create": "Izrada nacrta faktura",
+    "rights.create_help": "Pisanje nacrta, i iz unesenog vremena, te vođenje ponavljajućih faktura, proizvoda i usluga i zalihe. Izdavanje nije uključeno. Potrebno je i pravo „Pregled faktura“.",
+    "rights.finalize": "Izdavanje faktura",
+    "rights.finalize_help": "Daje nacrtu broj i šalje ga klijentu e-mailom. Izdata faktura se više nikad ne mijenja. Potrebno je i pravo „Pregled faktura“.",
+    "rights.cancel": "Storniranje faktura",
+    "rights.cancel_help": "Storniranje izdate fakture ili knjižno odobrenje uz nju; oboje ostaje u knjigama. Potrebno je i pravo „Pregled faktura“, a za zamjenu ispravljenom fakturom „Izrada nacrta faktura“.",
+    "rights.tax_override": "Izmjena poreznog slučaja faktura",
+    "rights.tax_override_help": "Izbor drugog poreznog slučaja za nacrt od predloženog, uz razlog. To određuje koliko poreza klijent plaća. Potrebno je i pravo „Pregled faktura“.",
+    "rights.payments_record": "Evidentiranje uplata",
+    "rights.payments_record_help": "Bilježi da je klijent platio fakturu u cijelosti ili djelimično. Potrebno je i pravo „Pregled faktura“.",
+    "rights.tax_legal_notice_override": "Izmjena zakonskih napomena na fakturama",
+    "rights.tax_legal_notice_override_help": "Izmjena tekstova koje zakon traži na fakturi. Pogrešan tekst može fakturu učiniti nevažećom. Potrebno je i pravo „Izmjena jezika i tekstova“.",
+    "rights.sales_tax_manage": "Upravljanje porezom na promet (SAD)",
+    "rights.sales_tax_manage_help": "Vođenje stopa poreza na promet u SAD po državi i mjestu. Potrebno samo za prodaju u Sjedinjenim Državama. Potrebno je i pravo „Pregled faktura“."
 }
