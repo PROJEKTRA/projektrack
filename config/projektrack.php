@@ -27,4 +27,16 @@ return [
      */
     'certificate_key' => env('CERTIFICATE_KEY', ''),
 
+    /*
+     * S-1776: companies open their workspace themselves, at https://<domain>/signup. Each gets an address of its
+     * own below that domain. Empty: off, the page is not found. The domain must not be the address of a workspace.
+     */
+    'sign_up' => [
+        'domain' => env('SIGNUP_DOMAIN', ''),
+        'people' => (int) env('SIGNUP_PEOPLE', 3),
+        // Pages with the terms and the data processing agreement. The person must accept what is named here.
+        'terms_url' => env('SIGNUP_TERMS_URL', ''),
+        'processing_url' => env('SIGNUP_PROCESSING_URL', ''),
+    ],
+
 ];

@@ -141,6 +141,24 @@ Administratoren können den Arbeitsbereich unter einer Adresse der eigenen Domai
 
 Auf einfachem Webspace fügen Sie die Domain in der Verwaltung Ihres Anbieters als weitere Domain desselben Ordners hinzu, mit Zertifikat, vor oder nach der Prüfung. In `.env` ist nichts zu setzen. Mit einem eigenen Webserver, der Zertifikate bei Bedarf holt, setzen Sie `CERTIFICATE_KEY` auf ein Geheimnis und lassen ihn `/certificate?key=<Geheimnis>&domain=<Adresse>` fragen: 200 heißt Ja, 404 heißt Nein.
 
+## Firmen registrieren sich selbst (optional)
+
+Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
+
+1. Setzen Sie `DOCTOR_OPERATOR_TENANT` auf den Slug Ihres eigenen Arbeitsbereichs, damit Systemprüfung und Lizenz bei Ihnen bleiben, wenn es andere gibt.
+2. Wählen Sie eine eigene Domain, zum Beispiel `start.example.com`, nie die Adresse eines Arbeitsbereichs. Lassen Sie `start.example.com` und `*.start.example.com` auf diesen Server zeigen.
+3. Besorgen Sie ein Wildcard-Zertifikat für `*.start.example.com` und `start.example.com` und lassen Sie beide auf den Ordner `public` der Anwendung zeigen. Bietet Ihr Anbieter kein Wildcard an, ist die Registrierung dort nicht möglich.
+4. Veröffentlichen Sie Ihre Nutzungsbedingungen und Ihren Vertrag zur Auftragsverarbeitung und setzen Sie `SIGNUP_TERMS_URL` und `SIGNUP_PROCESSING_URL` auf deren Adressen. Wer sich registriert, muss sie akzeptieren; das Auditprotokoll des Arbeitsbereichs hält fest, welche Adressen akzeptiert wurden. Bis dahin warnt die Systemprüfung.
+5. Setzen Sie `SIGNUP_DOMAIN=start.example.com`.
+
+Ein so geöffneter Arbeitsbereich hat Platz für drei aktive Personen (`SIGNUP_PEOPLE` für neue) und die Module der Community-Edition, auch wenn Ihre Installation eine Lizenz hat. Für einen Arbeitsbereich ändern Sie das so:
+
+```
+php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
 ## Virenprüfung von Uploads (optional)
 
 Uploads werden nicht geprüft, bis Sie einen ClamAV-Daemon nennen. Einfaches Hosting erlaubt selten einen Daemon auf derselben Maschine; nutzen Sie einen Daemon, den Sie selbst betreiben, auf diesem Host oder auf einem anderen, dem Sie vertrauen.

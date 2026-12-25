@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\I18n\Locales;
 use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -28,7 +29,9 @@ final class SetLocale
     {
         $user = $request->user();
         $preferred = $user instanceof User ? $user->locale : null;
-        $preferred ??= $this->tenants->has() ? $this->tenants->current()->default_locale : null;
+        // Without a tenant there is the sign-up only (S-1776), with a choice on the page.
+        $asked = $request->query('language');
+        $preferred ??= $this->tenants->has() ? $this->tenants->current()->default_locale : (is_string($asked) && app(Locales::class)->isAvailable($asked) ? $asked : null);
 
         App::setLocale($this->strings->chain($preferred)[0]);
 

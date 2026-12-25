@@ -30,8 +30,9 @@ use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
-use App\Models\StoredFile;
 use App\Licensing\Trial;
+use App\Models\SignUp;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\EditionNotLicensed;
@@ -41,6 +42,7 @@ use App\Notifications\Digests;
 use App\Release\ReleaseVerifier;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
+use App\Tenancy\TenantResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -380,6 +382,33 @@ Artisan::command('projektrack:auth:prune-tokens', function (PasswordTokens $toke
 })->purpose('Delete expired invitation and password reset links');
 
 Schedule::command('projektrack:auth:prune-tokens')->dailyAt('03:40')->withoutOverlapping(30);
+
+// S-1776: who did not confirm within 24 hours is forgotten.
+Artisan::command('projektrack:sign-ups:prune', function () {
+    $count = SignUp::query()->where('created_at', '<', now()->subHours(SignUp::HOURS))->delete();
+    $this->line((is_int($count) ? $count : 0).' request(s) deleted.');
+
+    return 0;
+})->purpose('Delete requests for a workspace nobody confirmed');
+
+Schedule::command('projektrack:sign-ups:prune')->hourly()->withoutOverlapping(30);
+
+// S-1776: the free plan of a workspace a company opened itself.
+Artisan::command('projektrack:tenant:people {host : An address of the workspace} {count : How many people it holds, or "all" for no limit and with it the modules of the license}', function (TenantResolver $tenants) {
+    $host = $this->argument('host');
+    $count = $this->argument('count');
+    $tenant = is_string($host) ? $tenants->forHost($host) : null;
+    if ($tenant === null || ! is_string($count) || ($count !== 'all' && preg_match('/^[1-9]\d{0,5}$/D', $count) !== 1)) {
+        $this->error('No active workspace at this address, or the number is neither 1 or more nor "all".');
+
+        return 1;
+    }
+    $tenant->update(['max_users' => $count === 'all' ? null : (int) $count]);
+    app(TenantContext::class)->run($tenant, fn () => app(AuditLog::class)->record('tenant.people_changed', null, ['count' => $count]));
+    $this->info("Holds {$count}.");
+
+    return 0;
+})->purpose('Change how many people a workspace holds');
 
 // BL-015: uses of shared links hold shortened addresses, so they are kept only as long as the tenant chose.
 Artisan::command('projektrack:shared-links:prune', function (TenantContext $context) {

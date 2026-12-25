@@ -7,6 +7,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Tenancy\SignUps;
 use App\Tenancy\TenantResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,7 +23,8 @@ final class CertificateController extends Controller
     {
         $key = config()->string('projektrack.certificate_key', '');
         $asked = [$request->query('key'), $request->query('domain')];
-        abort_unless($key !== '' && is_string($asked[0]) && hash_equals($key, $asked[0]) && is_string($asked[1]) && $tenants->forHost($asked[1]) !== null, 404);
+        abort_unless($key !== '' && is_string($asked[0]) && hash_equals($key, $asked[0]) && is_string($asked[1])
+            && (SignUps::at($asked[1]) || $tenants->forHost($asked[1]) !== null), 404);
 
         return response('OK', 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }

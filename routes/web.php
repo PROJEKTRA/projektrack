@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
+use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\StringBundleController;
 use App\Http\Controllers\TourController;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\SignUpHost;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\RedirectResponse;
@@ -157,6 +159,14 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
         Route::post('revoke', 'revokeAll')->middleware('throttle:10,1')->name('revoke_all');
         Route::post('{link}/revoke', 'revoke')->whereUlid('link')->middleware('throttle:30,1')->name('revoke');
     });
+
+// A company opens its workspace by itself (S-1776): only at the domain of the sign-up, see ResolveTenant.
+Route::middleware(['access:public', SignUpHost::class])->prefix('signup')->controller(SignUpController::class)->group(function () {
+    Route::get('/', 'create')->middleware('throttle:60,1')->name('signup');
+    Route::post('/', 'store')->middleware('throttle:10,60')->name('signup.store');
+    Route::get('{signUp}/{token}', 'show')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:60,1')->name('signup.confirm');
+    Route::post('{signUp}/{token}', 'confirm')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:10,60')->name('signup.open');
+});
 
 // Admin > Address (S-1777): links in mails lead to the main address, so it asks for a fresh password.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/addresses')->name('admin.addresses.')->controller(AddressController::class)->whereUlid('address')->group(function () {

@@ -105,6 +105,24 @@ Die Antwort ist nur für eine nachgewiesene Adresse eines aktiven Arbeitsbereich
 
 Hinter einem gemeinsamen Edge-Proxy führen Sie beide Schritte für die Instanz aus und folgen dann den Zeilen am Anfang von `deploy/edge/sites/own-addresses.caddy.example`. Pro Edge-Proxy kann eine Instanz eigene Adressen haben.
 
+## Firmen registrieren sich selbst (optional)
+
+Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
+
+1. Setzen Sie `DOCTOR_OPERATOR_TENANT` auf den Slug Ihres eigenen Arbeitsbereichs, damit Systemprüfung und Lizenz bei Ihnen bleiben, wenn es andere gibt.
+2. Wählen Sie eine eigene Domain, zum Beispiel `start.example.com`, nie die Adresse eines Arbeitsbereichs. Lassen Sie `start.example.com` und `*.start.example.com` auf diesen Server zeigen.
+3. Setzen Sie `CERTIFICATE_KEY` wie unter "Eigene Adressen von Organisationen" beschrieben: Der Webserver holt dann das Zertifikat für die Registrierung und für jede neue Adresse selbst. Zertifizierungsstellen begrenzen, wie viele Zertifikate eine Domain pro Woche bekommt, und veröffentlichen die Namen. Erwarten Sie viele Arbeitsbereiche, nehmen Sie ein Wildcard-Zertifikat.
+4. Veröffentlichen Sie Ihre Nutzungsbedingungen und Ihren Vertrag zur Auftragsverarbeitung und setzen Sie `SIGNUP_TERMS_URL` und `SIGNUP_PROCESSING_URL` auf deren Adressen. Wer sich registriert, muss sie akzeptieren; das Auditprotokoll des Arbeitsbereichs hält fest, welche Adressen akzeptiert wurden. Bis dahin warnt die Systemprüfung.
+5. Setzen Sie `SIGNUP_DOMAIN=start.example.com` und führen Sie `docker compose up -d` aus.
+
+Ein so geöffneter Arbeitsbereich hat Platz für drei aktive Personen (`SIGNUP_PEOPLE` für neue) und die Module der Community-Edition, auch wenn Ihre Installation eine Lizenz hat. Für einen Arbeitsbereich ändern Sie das so:
+
+```
+docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
 ## Zustandsprüfung
 
 `GET /health` antwortet nur den Adressen in `HEALTH_ALLOWED_IPS` mit `OK` (Vorgabe: der Container selbst). Ergänzen Sie die Adresse Ihres Überwachungshosts, durch Komma getrennt, und führen Sie `docker compose up -d` erneut aus. Der Container `app` meldet seinen Zustand selbst an Docker.

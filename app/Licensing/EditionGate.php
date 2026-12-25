@@ -26,6 +26,10 @@ final class EditionGate
         if ($edition === Edition::Community) {
             return true;
         }
+        // The free plan of a sign-up: the license is that of the operator, not of everybody who signs up (S-1776).
+        if ($this->tenants->has() && $this->tenants->current()->max_users !== null) {
+            return false;
+        }
         if ($edition === Edition::Vendor) {
             return config('licensing.vendor_instance') === true && $this->tenants->has() && $this->operator->operatorTenant()?->id === $this->tenants->id();
         }

@@ -9,16 +9,23 @@ const {
     title = '',
     description = '',
     branded = false,
+    linked = true,
 } = defineProps<{
     title?: string;
     description?: string;
     /** The mark and name of the brand instead of the neutral glyph: only for pages after sign-in. */
     branded?: boolean;
+    linked?: boolean;
 }>();
 </script>
 
 <template>
-    <AuthLayout :title="title" :description="description" :branded="branded">
+    <AuthLayout
+        :title="title"
+        :description="description"
+        :branded="branded"
+        :linked="linked"
+    >
         <slot />
     </AuthLayout>
 </template>

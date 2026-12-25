@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Tenancy\SignUps;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
 use Closure;
@@ -27,7 +28,9 @@ class ResolveTenant
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! in_array($request->path(), self::TENANTLESS_PATHS, true)) {
+        // The sign-up has no tenant yet; nothing else is answered at its address (S-1776).
+        $signUp = SignUps::at($request->getHost()) && $request->is('signup', 'signup/*', 'strings/*');
+        if (! $signUp && ! in_array($request->path(), self::TENANTLESS_PATHS, true)) {
             $tenant = $this->resolver->forHost($request->getHost());
 
             if ($tenant === null) {

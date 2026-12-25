@@ -141,6 +141,24 @@ Administrator može otvarati radni prostor na adresi vlastite domene organizacij
 
 Na običnom hostingu dodajte domenu u panelu svog provajdera kao dodatnu domenu istog foldera, s certifikatom, prije ili poslije provjere. U `.env` ne treba ništa postaviti. Ako imate vlastiti web server koji certifikate pribavlja po potrebi, postavite `CERTIFICATE_KEY` na tajnu i neka pita `/certificate?key=<tajna>&domain=<adresa>`: 200 znači da, 404 znači ne.
 
+## Firme se registruju same (opcionalno)
+
+Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
+
+1. Postavite `DOCTOR_OPERATOR_TENANT` na slug svog radnog prostora, da provjera sistema i licenca ostanu vaši i kada postoje drugi.
+2. Izaberite zasebnu domenu, na primjer `start.example.com`, nikada adresu nekog radnog prostora. Usmjerite `start.example.com` i `*.start.example.com` na ovaj server.
+3. Pribavite wildcard certifikat za `*.start.example.com` i `start.example.com` i usmjerite oboje na folder `public` aplikacije. Ako vaš provajder ne nudi wildcard, registracija tamo nije moguća.
+4. Objavite svoje uslove korištenja i ugovor o obradi podataka i postavite `SIGNUP_TERMS_URL` i `SIGNUP_PROCESSING_URL` na njihove adrese. Ko se registruje mora ih prihvatiti; revizijski zapisnik radnog prostora čuva koje su adrese prihvaćene. Do tada provjera sistema upozorava.
+5. Postavite `SIGNUP_DOMAIN=start.example.com`.
+
+Tako otvoren radni prostor ima mjesta za tri aktivne osobe (`SIGNUP_PEOPLE` za nove) i module izdanja Community, i kada vaša instalacija ima licencu. Da to promijenite za jedan radni prostor:
+
+```
+php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 
 Otpremanja se ne skeniraju dok ne navedete ClamAV daemon. Običan hosting rijetko dopušta daemon na istoj mašini; koristite daemon koji sami vodite, na ovom hostu ili na drugom kojem vjerujete.

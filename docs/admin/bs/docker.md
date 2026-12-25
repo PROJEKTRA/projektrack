@@ -105,6 +105,24 @@ Odgovor je potvrdan samo za dokazanu adresu aktivnog radnog prostora; bez tajne 
 
 Iza zajedničkog edge proxyja uradite oba koraka za instancu, a zatim slijedite upute na vrhu datoteke `deploy/edge/sites/own-addresses.caddy.example`. Vlastite adrese može imati jedna instanca po edge proxyju.
 
+## Firme se registruju same (opcionalno)
+
+Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
+
+1. Postavite `DOCTOR_OPERATOR_TENANT` na slug svog radnog prostora, da provjera sistema i licenca ostanu vaši i kada postoje drugi.
+2. Izaberite zasebnu domenu, na primjer `start.example.com`, nikada adresu nekog radnog prostora. Usmjerite `start.example.com` i `*.start.example.com` na ovaj server.
+3. Postavite `CERTIFICATE_KEY` kako je opisano pod "Vlastite adrese organizacija": web server tada sam pribavlja certifikat za registraciju i za svaku novu adresu. Izdavaoci certifikata ograničavaju koliko certifikata jedna domena dobija sedmično i objavljuju nazive. Ako očekujete mnogo radnih prostora, koristite wildcard certifikat.
+4. Objavite svoje uslove korištenja i ugovor o obradi podataka i postavite `SIGNUP_TERMS_URL` i `SIGNUP_PROCESSING_URL` na njihove adrese. Ko se registruje mora ih prihvatiti; revizijski zapisnik radnog prostora čuva koje su adrese prihvaćene. Do tada provjera sistema upozorava.
+5. Postavite `SIGNUP_DOMAIN=start.example.com` i pokrenite `docker compose up -d`.
+
+Tako otvoren radni prostor ima mjesta za tri aktivne osobe (`SIGNUP_PEOPLE` za nove) i module izdanja Community, i kada vaša instalacija ima licencu. Da to promijenite za jedan radni prostor:
+
+```
+docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
+```
+
+`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
 ## Provjera stanja
 
 `GET /health` odgovara s `OK` samo adresama iz `HEALTH_ALLOWED_IPS` (zadano: sam kontejner). Dodajte adresu svog hosta za nadzor, odvojenu zarezom, i ponovo pokrenite `docker compose up -d`. Kontejner `app` sam prijavljuje svoje stanje Dockeru.

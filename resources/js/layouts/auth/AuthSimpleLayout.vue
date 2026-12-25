@@ -8,10 +8,17 @@ import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
 
-defineProps<{
+const {
+    title = '',
+    description = '',
+    branded = false,
+    linked = true,
+} = defineProps<{
     title?: string;
     description?: string;
     branded?: boolean;
+    /** Whether the mark leads to the start page; there is none before a workspace exists. */
+    linked?: boolean;
 }>();
 </script>
 
@@ -22,8 +29,9 @@ defineProps<{
         <div class="w-full max-w-sm">
             <div class="flex flex-col gap-8">
                 <div class="flex flex-col items-center gap-4">
-                    <Link
-                        :href="home()"
+                    <component
+                        :is="linked ? Link : 'div'"
+                        :href="linked ? home() : undefined"
                         class="flex flex-col items-center gap-2 font-medium"
                     >
                         <div v-if="branded" class="flex items-center gap-2">
@@ -40,7 +48,7 @@ defineProps<{
                         <span v-if="!branded" class="sr-only">{{
                             $page.props.name || $t('core:auth.login.page_title')
                         }}</span>
-                    </Link>
+                    </component>
                     <div class="space-y-2 text-center">
                         <h1 class="text-xl font-medium">{{ title }}</h1>
                         <p class="text-center text-sm text-muted-foreground">

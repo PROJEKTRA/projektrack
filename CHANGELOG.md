@@ -10,6 +10,9 @@ Release notes for users: `resources/release-notes/`.
 
 - Own address: an administrator opens the workspace at an address of the organization's own domain. An entry at the domain provider proves that the domain is theirs; until then the address opens nothing. Links in mails use the main address (S-1777). Screen and API.
 - For operators: the bundled web server gets certificates for own addresses by itself when `CERTIFICATE_KEY` is set. It asks the application first, which says yes only to a proved address of an active workspace (S-1777).
+- For operators: companies open their workspace themselves when `SIGNUP_DOMAIN` is set (S-1776). A link in a mail confirms it, the address tells nothing about the company, and what nobody confirms is deleted after 24 hours. Such a workspace holds three active people and the Community modules; `projektrack:tenant:people` changes that. Off by default.
+- Trial: every new installation can try the commercial modules for 30 days, once, without a license and without asking anybody (S-1774).
+- For the licensor: users added in the middle of a term are billed for the days that are left, and the next term at the agreed price. Both invoices are drafts that a person issues, the license follows once they are paid, and reminders come 60, 30 and 7 days before the end. With a payment provider set up, customers buy online; a payment of another amount, a refund or a second license waits for a person (S-1775).
 
 ## [0.22.0] „Lala“ - 2026-12-25
 

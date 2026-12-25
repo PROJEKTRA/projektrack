@@ -648,7 +648,7 @@ Not in this story: online activation with a code and the license portal (C-11), 
 
 ## S-1776 A company signs up by itself
 
-Status 25.12.2026: planned.
+Status 25.12.2026: built.
 
 Persona: the owner of a company with three people who wants to begin today.
 
@@ -662,6 +662,7 @@ Scenario: Signing up
   When I open the link and confirm
   Then my workspace exists at an address of its own that tells nothing about my company
   And I set my password, and the setup guide opens
+  And a mail tells me the address, so I find it again
 
 Scenario: Nobody learns who is a customer
   When I sign up with an address that is already used here
