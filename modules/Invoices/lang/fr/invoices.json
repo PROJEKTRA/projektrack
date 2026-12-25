@@ -763,5 +763,7 @@
     "client_tax.open": "Aucune facture ne peut encore être émise à ce client. {reason}",
     "case.us_no_nexus": "Aucune taxe de vente n’est perçue dans cet État",
     "case.us_not_collecting": "Votre entreprise ne perçoit pas de taxe de vente",
-    "case.us_outside": "Le client est hors des États-Unis"
+    "case.us_outside": "Le client est hors des États-Unis",
+    "live.discount": "Remise",
+    "live.not_saved": "Pas encore enregistré. La taxe est déterminée à l’émission de la facture."
 }

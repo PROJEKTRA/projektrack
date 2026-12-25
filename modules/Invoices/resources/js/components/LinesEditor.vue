@@ -34,6 +34,8 @@ const props = defineProps<{
     }[];
     /** Where the server takes no discount on a line. */
     noDiscount?: boolean;
+    /** What each line comes to, already written out; empty while it is not known. */
+    nets?: string[];
 }>();
 const lines = defineModel<Line[]>({ required: true });
 const picked = ref('');
@@ -140,6 +142,16 @@ function undo(): void {
                 @click="remove(i)"
                 ><Trash2 class="size-4" />{{ $t('invoices:remove') }}</Button
             >
+            <p
+                v-if="nets?.[i]"
+                class="self-center text-end text-sm tabular-nums"
+                data-test="line-net"
+            >
+                <span class="text-muted-foreground"
+                    >{{ $t('invoices:field.net') }}:</span
+                >
+                <bdi>{{ nets[i] }}</bdi>
+            </p>
         </div>
         <div
             v-if="removed"
@@ -185,5 +197,6 @@ function undo(): void {
             ]"
             @update:model-value="fromCatalog"
         />
+        <slot />
     </div>
 </template>

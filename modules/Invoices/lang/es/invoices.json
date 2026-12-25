@@ -763,5 +763,7 @@
     "client_tax.open": "Todavía no se puede emitir una factura a este cliente. {reason}",
     "case.us_no_nexus": "En este estado no se cobra impuesto sobre las ventas",
     "case.us_not_collecting": "Su empresa no cobra impuesto sobre las ventas",
-    "case.us_outside": "El cliente está fuera de los Estados Unidos"
+    "case.us_outside": "El cliente está fuera de los Estados Unidos",
+    "live.discount": "Descuento",
+    "live.not_saved": "Aún sin guardar. El impuesto se decide al emitir la factura."
 }

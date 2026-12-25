@@ -771,5 +771,7 @@
     "client_tax.open": "Ovom klijentu se još ne može izdati faktura. {reason}",
     "case.us_no_nexus": "U ovoj saveznoj državi se ne naplaćuje porez na promet",
     "case.us_not_collecting": "Vaša firma ne naplaćuje porez na promet",
-    "case.us_outside": "Klijent je izvan Sjedinjenih Američkih Država"
+    "case.us_outside": "Klijent je izvan Sjedinjenih Američkih Država",
+    "live.discount": "Popust",
+    "live.not_saved": "Još nije sačuvano. O porezu se odlučuje pri izdavanju računa."
 }

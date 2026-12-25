@@ -8,7 +8,7 @@ import PdfPreview from '@/components/PdfPreview.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import DraftEditor from '../components/DraftEditor.vue';
-import LinesEditor from '../components/LinesEditor.vue';
+import LiveLines from '../components/LiveLines.vue';
 import Invoice from './Invoice.vue';
 
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
@@ -302,7 +302,7 @@ it('previews what is typed in the editor, without saving it (S-1703)', async () 
         page.findAllComponents(PdfPreview).find((p) => p.props('body'))!;
     expect(preview().props('url')).toContain(`${invoice.id}/draft-preview`);
 
-    page.findComponent(LinesEditor).vm.$emit('update:modelValue', [
+    page.findComponent(LiveLines).vm.$emit('update:modelValue', [
         { description: 'Changed line' },
     ]);
     await page.vm.$nextTick();
@@ -371,7 +371,7 @@ it('saves what was typed before "Finish" runs the issue flow, and asks nothing w
     // Something typed: saved first, and the question only after the save.
     const typed = await open([]);
     typed
-        .findComponent(LinesEditor)
+        .findComponent(LiveLines)
         .vm.$emit('update:modelValue', [{ description: 'New' }]);
     editor(typed).vm.$emit('finish');
     await typed.vm.$nextTick();

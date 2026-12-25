@@ -26669,6 +26669,319 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/draft-totals": {
+            "post": {
+                "operationId": "api.v1.invoices.live_totals",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "What a draft with changes that are not saved adds up to: the net of each free line, discount, net, tax by rate and total, as a save would bring them. The body is that of the preview; nothing is stored. While the tax can not be decided, \"tax_minor\" and \"gross_minor\" are null and \"undecided\" says why. One at a time for a person (429 with Retry-After); 404 for anything but a draft of an invoice, 422 for input a save would refuse.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "line_nets",
+                                        "discount_minor",
+                                        "net_minor",
+                                        "groups",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "undecided"
+                                    ],
+                                    "properties": {
+                                        "line_nets": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "case": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_ppm": {
+                                                        "type": "integer"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "undecided": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "service_from",
+                                    "service_to"
+                                ],
+                                "properties": {
+                                    "service_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "service_to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "maxItems": 200,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "description",
+                                                "quantity",
+                                                "unit",
+                                                "unit_price",
+                                                "rate_class"
+                                            ],
+                                            "properties": {
+                                                "description": {
+                                                    "type": "string"
+                                                },
+                                                "quantity": {
+                                                    "type": "string"
+                                                },
+                                                "unit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "piece",
+                                                        "hour",
+                                                        "day",
+                                                        "flat"
+                                                    ]
+                                                },
+                                                "unit_price": {
+                                                    "type": "string"
+                                                },
+                                                "rate_class": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "standard",
+                                                        "reduced",
+                                                        "goods",
+                                                        "exempt"
+                                                    ]
+                                                },
+                                                "discount": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Discount of the line in percent, up to two decimals."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "intro": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "closing": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "discount": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Discount on the whole draft in percent, up to two decimals."
+                                    },
+                                    "po_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "bank_charges": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "payer",
+                                            "shared",
+                                            "payee",
+                                            null
+                                        ]
+                                    },
+                                    "payment_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 365,
+                                        "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                    },
+                                    "ship_to": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "line1": {
+                                                "type": "string"
+                                            },
+                                            "line2": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "city": {
+                                                "type": "string"
+                                            },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "values": {
+                                        "type": "object",
+                                        "description": "Own fields, key => value."
+                                    },
+                                    "fiscal_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Needs the right to issue."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/{invoice}/expenses": {
             "get": {
                 "operationId": "api.v1.invoices.expenses.index",
@@ -44108,6 +44421,206 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/samples": {
+            "get": {
+                "operationId": "api.v1.samples.show",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Whether sample data can be made (only while there is no client and no project), and the names of the sample clients and projects there are.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "post": {
+                "operationId": "api.v1.samples.store",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Make sample data: three clients, two projects with work packages and fifteen tasks. No people, hours, amounts or documents, and nobody is told. 422 once there is a client or a project.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "delete": {
+                "operationId": "api.v1.samples.destroy",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Remove all sample data. While something of the company hangs on it, nothing is removed: 409 with the samples that were renamed and the number of records by area.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "offered",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "offered": {
+                                            "type": "boolean"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
             }
         },
         "/api/v1/search": {

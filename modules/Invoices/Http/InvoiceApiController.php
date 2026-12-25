@@ -217,6 +217,27 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'What a draft with changes that are not saved adds up to: the net of each free line, discount, net, tax by rate and total, as a save would bring them. The body is that of the preview; nothing is stored. While the tax can not be decided, "tax_minor" and "gross_minor" are null and "undecided" says why. One at a time for a person (429 with Retry-After); 404 for anything but a draft of an invoice, 422 for input a save would refuse.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: [
+            'type' => 'object',
+            'required' => ['line_nets', 'discount_minor', 'net_minor', 'groups', 'tax_minor', 'gross_minor', 'undecided'],
+            'properties' => [
+                'line_nets' => ['type' => 'array', 'items' => ['type' => 'integer']], 'discount_minor' => ['type' => 'integer'], 'net_minor' => ['type' => 'integer'],
+                'groups' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['case' => ['type' => 'string'], 'category' => ['type' => 'string'], 'rate_ppm' => ['type' => 'integer'], 'net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer']]]],
+                'tax_minor' => ['type' => ['integer', 'null']], 'gross_minor' => ['type' => ['integer', 'null']], 'undecided' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ],
+        ],
+        request: self::EDITOR_INPUT,
+        tag: 'invoices',
+    )]
+    public function liveTotals(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        return response()->json(InvoiceController::liveSums($request, Invoice::query()->findOrFail($invoice), $this->currentUser($request), $invoices));
+    }
+
+    #[ApiOperation(
         summary: 'An issued invoice, cancellation or credit note as a Word file (DOCX), made from its sealed content. Drafts have none (404). The PDF and the e-invoice stay the documents of record. Every download is audited.',
         scope: 'invoices:read',
         permission: 'invoices.view',

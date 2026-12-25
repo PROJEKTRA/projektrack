@@ -771,5 +771,7 @@
     "client_tax.open": "An diesen Kunden kann noch keine Rechnung gestellt werden. {reason}",
     "case.us_no_nexus": "In diesem Bundesstaat wird keine Umsatzsteuer erhoben",
     "case.us_not_collecting": "Ihr Unternehmen erhebt keine Umsatzsteuer",
-    "case.us_outside": "Der Kunde ist außerhalb der Vereinigten Staaten"
+    "case.us_outside": "Der Kunde ist außerhalb der Vereinigten Staaten",
+    "live.discount": "Rabatt",
+    "live.not_saved": "Noch nicht gespeichert. Über die Steuer wird beim Ausstellen entschieden."
 }

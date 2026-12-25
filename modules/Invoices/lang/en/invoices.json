@@ -771,5 +771,7 @@
     "client_tax.open": "No invoice can be issued to this client yet. {reason}",
     "case.us_no_nexus": "No sales tax is collected in this state",
     "case.us_not_collecting": "Your company does not collect sales tax",
-    "case.us_outside": "The client is outside the United States"
+    "case.us_outside": "The client is outside the United States",
+    "live.discount": "Discount",
+    "live.not_saved": "Not saved yet. The tax is decided when the invoice is issued."
 }
