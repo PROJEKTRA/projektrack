@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\I18n\TenantLanguages;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
@@ -1041,4 +1042,19 @@ it('offers the dialog of a new expense at once for who may submit (S-1742)', fun
     $this->actingAs($this->employee)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', true));
     $this->actingAs($this->employee)->get('/expenses')->assertInertia(fn ($p) => $p->where('newDialog', false));
     $this->actingAs($this->controller)->get('/expenses?new=1')->assertInertia(fn ($p) => $p->where('newDialog', $this->controller->can('expenses.submit')));
+});
+
+it('writes the exports with money in a language somebody has read (S-1773, review)', function () {
+    approvedExpense(enterExpense());
+    app(TenantModules::class)->enable('absences');
+    $admin = expUser('admin');
+    app(TenantLanguages::class)->setActive('fr', true, $admin);
+    $own = app(TenantLanguages::class)->official();
+    $admin->update(['locale' => 'fr']);
+    app()->forgetScopedInstances();
+    $this->actingAs($admin);
+    $heads = ['/expenses/approvals/export?month=2026-11' => 'expenses:field.spent_on', '/invoices/export?format=csv' => 'invoices:field.due_date', '/absences/overtime/export?from=2026-10-01&to=2026-10-31' => 'absences:pay.status_label'];
+    foreach ($heads as $url => $head) {
+        expect($this->get($url)->assertOk()->getContent())->toContain(__($head, [], $own))->not->toContain(__($head, [], 'fr'));
+    }
 });

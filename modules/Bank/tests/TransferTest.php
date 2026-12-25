@@ -213,4 +213,8 @@ it('names the payment in the language of the company, not of who makes the file 
     app()->setLocale('ar');
     $reference = __('bank:transfer.reference', [], app(TenantLanguages::class)->official());
     expect(app(Transfers::class)->make($this->account, [$this->anna->id], '2026-11-21', $this->controller)['content'])->toContain('<Ustrd>'.Str::ascii($reference).'</Ustrd>');
+
+    $usd = app(Accounts::class)->create(['name' => 'Dollar', 'currency' => 'USD', 'iban' => 'GB82 WEST 1234 5698 7654 32'], $this->controller);
+    trApproved($this->anna, 1234, 'USD');
+    expect(app(Transfers::class)->make($usd, [$this->anna->id], '2026-11-21', $this->controller)['content'])->toContain($reference);
 });

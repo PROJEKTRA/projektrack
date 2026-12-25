@@ -146,8 +146,8 @@ final class Quotes
             $from = $locked->latest();
             $companyId ??= $locked->company_id;
             $title = $locked->title;
-            if ($companyId !== $locked->company_id && in_array($title, [$this->titleFor($locked->company_id), $this->titleFor($locked->company_id, app()->getLocale())], true)) {
-                // The default title names the customer.
+            if ($companyId !== $locked->company_id && in_array($title, array_map(fn (string $locale): string => $this->titleFor($locked->company_id, $locale), app(TenantLanguages::class)->locales()->known()), true)) {
+                // The default title names the customer, in whatever language it was made.
                 $title = $this->titleFor($companyId);
             }
             // Of an erased record no text is carried on.
