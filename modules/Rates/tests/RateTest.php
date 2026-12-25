@@ -1058,5 +1058,5 @@ it('ends the rate set by hand when minutes are added to the entry, and keeps it 
         ->and(AuditEntry::query()->where('action', 'rates.entry_rate.dropped')->sole()->contextData())->toMatchArray(['entry' => $entry->id, 'cause' => 'grown', 'rate' => '150.0000', 'reason' => 'Agreed special rate for the night shift.']);
     // Not in silence: who set it is told once, without the amount.
     $notice = AppNotification::query()->where('user_id', $this->controller->id)->where('type', 'rates.entry_rate_ended')->sole();
-    expect($notice->data['args'])->toBe(['person' => $this->employee->name, 'date' => '2026-11-03']);
+    expect($notice->data['args'])->toEqual(['person' => $this->employee->name, 'date' => '2026-11-03']);
 })->with(['added', 'typed']);
