@@ -129,6 +129,10 @@ Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate
 
 Gdje se koristi modul Banka, `php artisan projektrack:cash:check` svake noći provjerava i blagajničku knjigu: nijedan broj knjige ne nedostaje i svaki zaključeni mjesec i dalje kaže ono što je zaključeno. Istom komandom pokreće se i ručno. Nalaz je kritičan i vidi se u provjeri sistema; prazninu nikad ne popunjavajte ručno, vratite iz sigurnosne kopije.
 
+## Prijava sigurnosnih problema
+
+Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata.
+
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 
 Otpremanja se ne skeniraju dok ne navedete ClamAV daemon. Običan hosting rijetko dopušta daemon na istoj mašini; koristite daemon koji sami vodite, na ovom hostu ili na drugom kojem vjerujete.

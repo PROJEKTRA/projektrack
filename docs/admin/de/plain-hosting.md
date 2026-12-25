@@ -129,6 +129,10 @@ Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppe
 
 Wo das Modul Bank genutzt wird, prüft `php artisan projektrack:cash:check` jede Nacht auch das Kassenbuch: Keine Nummer des Buchs fehlt und jeder abgeschlossene Monat sagt noch, was abgeschlossen wurde. Derselbe Befehl startet die Prüfung von Hand. Ein Befund ist kritisch und erscheint im Doctor; füllen Sie eine Lücke nie von Hand, stellen Sie aus einer Sicherung wieder her.
 
+## Meldung von Sicherheitsproblemen
+
+Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte.
+
 ## Virenprüfung von Uploads (optional)
 
 Uploads werden nicht geprüft, bis Sie einen ClamAV-Daemon nennen. Einfaches Hosting erlaubt selten einen Daemon auf derselben Maschine; nutzen Sie einen Daemon, den Sie selbst betreiben, auf diesem Host oder auf einem anderen, dem Sie vertrauen.

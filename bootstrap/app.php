@@ -7,6 +7,7 @@
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\SecurityTxtController;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSessionIsValid;
@@ -55,6 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Health check without session or cookies: plain "OK" only (S-0986, INV-10).
         then: function (): void {
             Route::get('health', HealthController::class)->middleware('access:public')->name('health');
+            // Where to report a security problem, only when the operator says so (S-1769).
+            Route::get('.well-known/security.txt', SecurityTxtController::class)->middleware('access:public')->name('security_txt');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
