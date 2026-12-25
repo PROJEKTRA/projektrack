@@ -28,6 +28,7 @@ use Modules\Crm\Domain\NoClientRates;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Http\CompanySearchSource;
+use Modules\Crm\Http\ContactSearchSource;
 
 /**
  * Customers and contacts (S-0939).
@@ -39,7 +40,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->app->bind(CompanyDirectory::class, Directory::class);
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
         // Customers in the global search (PRD-CORE-08).
-        $this->app->tag([CompanySearchSource::class], SearchSource::TAG);
+        $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);
     }
 

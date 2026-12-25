@@ -14,19 +14,19 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Support\Lists;
+use App\Support\TableFile;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
-use Modules\Crm\Domain\CompanyCsv;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\VatId;
 use Throwable;
 
 /**
- * Clients from a CSV file (S-1753). Each row is checked as the form checks it and created as the form
+ * Clients from a CSV or spreadsheet file (S-1753, S-1795). Each row is checked as the form checks it and created as the form
  * creates it. A row that is known already is left out, so a client that exists is never changed, and a
  * file that is sent again after a stop goes on where it stopped.
  *
@@ -48,6 +48,8 @@ final class CompanyImport
     ];
 
     private const array CONTACT = ['first_name' => 'contacts.0.first_name', 'last_name' => 'contacts.0.last_name', 'email' => 'contacts.0.email', 'phone' => 'contacts.0.phone'];
+
+    public const int MAX_ROWS = 500;
 
     /** Rows shown of each kind; all of them are counted. */
     private const int SHOWN = 100;
@@ -121,7 +123,7 @@ final class CompanyImport
      */
     private function open(string $content, ?array $mapping, User $user): array
     {
-        $file = CompanyCsv::read($content);
+        $file = TableFile::read($content, self::MAX_ROWS);
         $mapping ??= $this->guess($file['columns'], $user);
         // The form refuses it too, but only at the first row that has a contact.
         abort_if(array_intersect_key($mapping, self::CONTACT) !== [] && ! $user->can('crm.contacts.manage'), 403);

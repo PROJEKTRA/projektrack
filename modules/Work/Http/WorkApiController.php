@@ -222,6 +222,23 @@ class WorkApiController extends Controller
         return response()->json(['done' => true]);
     }
 
+    #[ApiOperation(summary: 'The tasks deleted in a project in the last 90 days, the last one first, 50 on a page ("page"), with who deleted them.', scope: 'work:read', permission: 'work.delete', response: ['type' => 'object', 'required' => ['tasks', 'page', 'pages'], 'properties' => ['tasks' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'key', 'title', 'by', 'at'], 'properties' => ['id' => ['type' => 'string'], 'key' => ['type' => 'string'], 'title' => ['type' => 'string'], 'by' => ['type' => ['string', 'null']], 'at' => ['type' => ['string', 'null'], 'format' => 'date-time']]]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]], tag: 'work')]
+    public function deleted(Request $request, string $project, Access $access): JsonResponse
+    {
+        $access->project($project, $this->currentUser($request), 'work.delete');
+
+        return response()->json(IssueController::deletedRows($project));
+    }
+
+    #[ApiOperation(summary: 'Bring back a task deleted in the last 90 days, with its number, comments, files and links. When the task above it is gone, it stands on its own.', scope: 'work:write', permission: 'work.delete', response: self::DONE, tag: 'work')]
+    public function restore(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->restore($access->deleted($issue, $user), $user);
+
+        return response()->json(['done' => true]);
+    }
+
     #[ApiOperation(summary: 'Put a point on the checklist of a task, at most 100.', scope: 'work:write', permission: 'work.edit', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['text'], 'properties' => ['text' => self::TEXT]], tag: 'work')]
     public function addCheck(Request $request, string $issue, Access $access, Checks $checks): JsonResponse
     {

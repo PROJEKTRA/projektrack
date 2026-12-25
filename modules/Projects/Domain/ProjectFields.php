@@ -158,20 +158,21 @@ final class ProjectFields
         if ($values === []) {
             return;
         }
-        $names = [];
+        $names = $ids = [];
         foreach ($values as $id => $value) {
             $field = array_find($this->all(), fn (ProjectField $f): bool => $f->id === $id);
             if ($field === null) {
                 continue;
             }
             $names[] = $field->name;
+            $ids[] = $field->id;
             if ($value === null) {
                 ProjectFieldValue::query()->where('project_id', $project->id)->where('project_field_id', $id)->delete();
             } else {
                 ProjectFieldValue::query()->updateOrCreate(['project_id' => $project->id, 'project_field_id' => $id], ['value' => $value]);
             }
         }
-        $this->audit->record('projects.project.fields_changed', $project, ['fields' => $names], $actor);
+        $this->audit->record('projects.project.fields_changed', $project, ['fields' => $names, 'field_ids' => $ids], $actor);
     }
 
     /**
@@ -200,14 +201,24 @@ final class ProjectFields
 
     /**
      * Replace the fields: the order given is the order shown, a field not given is removed with its values.
-     * A field keeps its type, as what stands in it keeps its meaning.
+     * A field keeps its type, as what stands in it keeps its meaning. Fields the person may not see are not
+     * theirs to change: they stay with their values and where they stood (S-1797).
      *
      * @param  list<Data>  $data
      */
     public function save(array $data, User $actor): void
     {
         DB::transaction(function () use ($data, $actor): void {
-            $had = ProjectField::query()->lockForUpdate()->get()->keyBy('id');
+            $had = ProjectField::query()->lockForUpdate()->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
+            $this->fields = array_values($had->all());
+            $hidden = array_diff_key(self::byId($this->fields), self::byId($this->visible($actor, null)));
+            if (count($data) + count($hidden) > self::MAX) {
+                throw ValidationException::withMessages(['fields' => __('projects:errors.fields_max', ['max' => self::MAX - count($hidden)])]);
+            }
+            // Each hidden one keeps its place; the others go around it.
+            $taken = array_map(fn (ProjectField $f): int => $f->sort_order, $hidden);
+            $places = array_values(array_diff(range(0, 2 * self::MAX), $taken));
+            $had->forget(array_keys($hidden));
             $added = $changed = $unrestricted = [];
             foreach ($data as $position => $d) {
                 $field = $d['id'] === null ? new ProjectField : ($had->get($d['id']) ?? throw ValidationException::withMessages(["fields.{$position}.id" => __('projects:errors.field_unknown')]));
@@ -216,7 +227,7 @@ final class ProjectFields
                 }
                 $field->fill([
                     'name' => $d['name'], 'type' => $d['type'], 'options' => $d['type'] === 'select' ? $d['options'] : null,
-                    'required' => $d['required'], 'restricted' => $d['restricted'], 'in_list' => $d['in_list'], 'sort_order' => $position,
+                    'required' => $d['required'], 'restricted' => $d['restricted'], 'in_list' => $d['in_list'], 'sort_order' => $places[$position],
                 ]);
                 if (! $field->exists) {
                     $added[] = $d['name'];

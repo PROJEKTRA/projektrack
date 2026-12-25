@@ -457,5 +457,7 @@
     "invitation.role": "الدور في المشروع",
     "invitation.add": "إضافة مشروع",
     "invitation.mail": "مشاريعك: {projects}",
-    "errors.invitation_project": "لا يمكنك دعوة أحد إلى أحد هذه المشاريع."
+    "errors.invitation_project": "لا يمكنك دعوة أحد إلى أحد هذه المشاريع.",
+    "fields.hidden": "هناك حقول أخرى لا يمكنك رؤيتها. تبقى كما هي عند الحفظ.",
+    "errors.fields_max": "يمكن هنا {max} حقلاً على الأكثر."
 }

@@ -9356,7 +9356,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "Create customers from a CSV file (multipart/form-data field \"file\", UTF-8, at most 2 MB, 500 rows and 60 columns, the first row holds the headings). \"mapping\" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With \"preview\" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.",
+                "summary": "Create customers from a CSV file in UTF-8 or the first sheet of an XLSX file (multipart/form-data field \"file\", at most 2 MB, 500 rows and 60 columns, the first row holds the headings). \"mapping\" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With \"preview\" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.",
                 "x-scope": "crm:write",
                 "responses": {
                     "200": {
@@ -9532,7 +9532,7 @@
                                 "properties": {
                                     "file": {
                                         "type": "string",
-                                        "contentMediaType": "text/csv"
+                                        "contentMediaType": "application/octet-stream"
                                     },
                                     "preview": {
                                         "type": "boolean"
@@ -57673,6 +57673,158 @@
                                                 }
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/list": {
+            "post": {
+                "operationId": "api.v1.users.list",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Invite many people from one file (multipart/form-data field \"file\": CSV in UTF-8 or the first sheet of an XLSX file, at most 2 MB and 200 rows, the first row with the headings name, email and role; several roles are separated by a comma and named by key or name). With \"preview\" nothing is saved and nothing is sent. People who are there already are left out, wrong rows are named. When the plan has too few free places nobody is invited (422); \"missing\" says how many are missing. The mails follow in the background.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rows",
+                                        "new",
+                                        "known",
+                                        "failed",
+                                        "missing",
+                                        "items"
+                                    ],
+                                    "properties": {
+                                        "rows": {
+                                            "type": "integer"
+                                        },
+                                        "new": {
+                                            "type": "integer"
+                                        },
+                                        "known": {
+                                            "type": "integer"
+                                        },
+                                        "failed": {
+                                            "type": "integer"
+                                        },
+                                        "missing": {
+                                            "type": "integer"
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "row",
+                                                    "status",
+                                                    "name",
+                                                    "email",
+                                                    "roles",
+                                                    "messages"
+                                                ],
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "new",
+                                                            "known",
+                                                            "error"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "roles": {
+                                                        "type": "string"
+                                                    },
+                                                    "messages": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    },
+                                    "preview": {
+                                        "type": "boolean"
                                     }
                                 }
                             }

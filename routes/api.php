@@ -105,6 +105,7 @@ Route::prefix('v1')
             Route::get('{user}', 'show')->whereUlid('user')->name('show');
             Route::middleware('throttle:30,1')->group(function () {
                 Route::post('/', 'store')->name('store');
+                Route::post('list', 'list')->name('list');
                 Route::patch('{user}', 'update')->whereUlid('user')->name('update');
                 Route::post('{user}/invite', 'invite')->whereUlid('user')->name('invite');
                 Route::post('{user}/deactivate', 'deactivate')->whereUlid('user')->name('deactivate');

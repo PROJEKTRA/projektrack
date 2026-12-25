@@ -112,7 +112,28 @@ it('lists changes of own fields by their name, a restricted one only for who may
 
     // A project lead reads the history and does not hold projects.budget.view.
     $this->actingAs(historyLead($project));
-    expect($rows()[0]['fields'])->toBe(['Region', null]);
+    expect($rows()[0]['fields'])->toBe(['Region']);
+});
+
+it('tells a reader without the right nothing of a restricted own field, under its old name or its new one (S-1797)', function () {
+    [$admin, $project] = historyProject();
+    $secret = ProjectField::query()->create(['name' => 'Margin agreed', 'type' => 'text', 'options' => null, 'required' => false, 'restricted' => true, 'in_list' => false, 'sort_order' => 0]);
+    // The same name, open to everybody.
+    $open = ProjectField::query()->create(['name' => 'Margin agreed', 'type' => 'text', 'options' => null, 'required' => false, 'restricted' => false, 'in_list' => false, 'sort_order' => 1]);
+    app()->forgetScopedInstances();
+    $this->actingAs($admin)->put("/projects/{$project->id}", historyInput(['fields' => [$secret->id => 'x']]))->assertSessionHasNoErrors();
+    // As releases before 0.25 wrote it, and a field that was renamed since.
+    app(AuditLog::class)->record('projects.project.fields_changed', $project, ['fields' => ['Margin once']], $admin);
+    $all = historyGet($project->id)->json('props.history');
+    expect($all['data'][1]['fields'])->toBe(['Margin agreed'])->and($all['data'][0]['fields'])->toBe([null]);
+    $secret->update(['name' => 'Margin new']);
+    app()->forgetScopedInstances();
+    expect(historyGet($project->id)->json('props.history.data.1.fields'))->toBe(['Margin new']);
+
+    $this->actingAs(historyLead($project));
+    $page = historyGet($project->id)->assertOk();
+    expect($page->getContent())->not->toContain('fields_changed')->not->toContain('Margin')
+        ->and($page->json('props.history.data'))->toHaveCount(count($all['data']) - 2);
 });
 
 it('serves the same history over the API', function () {

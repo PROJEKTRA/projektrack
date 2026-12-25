@@ -10,4 +10,6 @@ export type AppVariant = 'header' | 'sidebar';
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
+    /** One thing to do about it, such as taking it back: posted to the address. */
+    action?: { label: string; url: string };
 };

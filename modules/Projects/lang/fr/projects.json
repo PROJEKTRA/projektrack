@@ -457,5 +457,7 @@
     "invitation.role": "Rôle dans le projet",
     "invitation.add": "Ajouter un projet",
     "invitation.mail": "Vos projets : {projects}",
-    "errors.invitation_project": "Vous ne pouvez inviter personne dans l’un de ces projets."
+    "errors.invitation_project": "Vous ne pouvez inviter personne dans l’un de ces projets.",
+    "fields.hidden": "Il existe d’autres champs que vous ne pouvez pas voir. Ils restent inchangés quand vous enregistrez.",
+    "errors.fields_max": "{max} champs au maximum sont possibles ici."
 }

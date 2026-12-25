@@ -457,5 +457,7 @@
     "invitation.role": "Uloga u projektu",
     "invitation.add": "Dodaj projekat",
     "invitation.mail": "Vaši projekti: {projects}",
-    "errors.invitation_project": "U jedan od ovih projekata ne možete pozivati."
+    "errors.invitation_project": "U jedan od ovih projekata ne možete pozivati.",
+    "fields.hidden": "Postoje i polja koja ne smijete vidjeti. Kad sačuvate, ona ostaju kakva jesu.",
+    "errors.fields_max": "Ovdje je moguće najviše {max} polja."
 }

@@ -11,9 +11,12 @@ use App\Api\ApiOperation;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\TableFile;
 use App\Users\People;
+use App\Users\PeopleList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Password;
 
 /**
@@ -62,6 +65,16 @@ class UserController extends Controller
         [$person, $sent] = $this->people->invite($this->currentUser($request), $request->all());
 
         return response()->json(['id' => $person->id, 'sent' => $sent], 201);
+    }
+
+    #[ApiOperation(summary: 'Invite many people from one file (multipart/form-data field "file": CSV in UTF-8 or the first sheet of an XLSX file, at most 2 MB and 200 rows, the first row with the headings name, email and role; several roles are separated by a comma and named by key or name). With "preview" nothing is saved and nothing is sent. People who are there already are left out, wrong rows are named. When the plan has too few free places nobody is invited (422); "missing" says how many are missing. The mails follow in the background.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['rows', 'new', 'known', 'failed', 'missing', 'items'], 'properties' => ['rows' => ['type' => 'integer'], 'new' => ['type' => 'integer'], 'known' => ['type' => 'integer'], 'failed' => ['type' => 'integer'], 'missing' => ['type' => 'integer'], 'items' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['row', 'status', 'name', 'email', 'roles', 'messages'], 'properties' => ['row' => ['type' => 'integer'], 'status' => ['type' => 'string', 'enum' => ['new', 'known', 'error']], 'name' => ['type' => 'string'], 'email' => ['type' => 'string'], 'roles' => ['type' => 'string'], 'messages' => ['type' => 'array', 'items' => ['type' => 'string']]]]]]], request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], 'preview' => ['type' => 'boolean']]], requestType: 'multipart/form-data')]
+    public function list(Request $request, PeopleList $list): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:'.TableFile::MAX_KILOBYTES], 'preview' => ['sometimes', 'boolean']]);
+        $file = $request->file('file');
+        $arguments = [$file instanceof UploadedFile ? (string) $file->get() : '', $this->currentUser($request)];
+
+        return response()->json($request->boolean('preview') ? $list->check(...$arguments) : $list->invite(...$arguments));
     }
 
     #[ApiOperation(summary: 'Send an invitation again that was not used yet, at most once a minute.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['sent'], 'properties' => ['sent' => ['type' => 'boolean']]])]

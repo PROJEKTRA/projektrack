@@ -104,6 +104,9 @@ Route::middleware([DataResetEnabled::class, 'auth', 'verified', 'can:reset-compa
 Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(function () {
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
     Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.store');
+    // Many people from a file (S-1801): the check only looks, so it asks for nothing.
+    Route::post('admin/users/list/check', [UserController::class, 'checkList'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.list.check');
+    Route::post('admin/users/list', [UserController::class, 'storeList'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:10,1'])->name('admin.users.list');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users'])->name('admin.users.update');
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');

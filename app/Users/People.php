@@ -68,21 +68,32 @@ final readonly class People
      */
     public function invite(User $actor, array $input): array
     {
-        /** @var array{name: string, email: string, roles: list<string>} $data */
-        $data = Validator::make(self::lower($input), [
-            'name' => ['required', 'string', 'max:200'],
-            'email' => ['required', 'string', 'max:254', 'email:rfc', Rule::unique('users', 'email')->where('tenant_id', $this->tenant->id())],
-            'roles' => ['required', 'list', 'min:1', 'max:10'],
-            'roles.*' => ['ulid', 'distinct'],
-        ])->validate();
+        [$user, $lines] = $this->create($actor, $input);
+
+        return [$user, $this->send($user, $actor, $lines) === Password::RESET_LINK_SENT];
+    }
+
+    /**
+     * Everything of an invitation besides the mail.
+     *
+     * @param  array<mixed>  $input
+     * @return array{0: User, 1: list<array{0: string, 1: array<string, string>}>} the person, and the lines modules add to the mail
+     *
+     * @throws ValidationException
+     */
+    public function create(User $actor, array $input): array
+    {
+        $data = $this->checked($input);
         $roles = $this->chosen($actor, $data['roles']);
 
-        [$user, $lines] = DB::transaction(function () use ($data, $roles, $actor, $input): array {
+        return DB::transaction(function () use ($data, $roles, $actor, $input): array {
             $this->plan->ensureRoom();
             $this->plan->ensureMails('email');
             // No usable password: the person sets one through the mailed link,
             // which only reaches this address, so the address counts as verified.
-            $user = User::query()->forceCreate(['name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make(Str::random(64)), 'email_verified_at' => now()]);
+            // The same random value for all of a list: nobody knows it, and each hash takes its time.
+            static $password;
+            $user = User::query()->forceCreate(['name' => $data['name'], 'email' => $data['email'], 'password' => $password ??= Hash::make(Str::random(64)), 'email_verified_at' => now(), 'asks_profile' => true]);
             foreach ($roles as $role) {
                 $this->manager->assign($user, $role, $actor);
             }
@@ -91,8 +102,27 @@ final readonly class People
             // One refusal there, and nobody is invited.
             return [$user, $this->choices->give($actor, $user, $input)];
         });
+    }
 
-        return [$user, $this->send($user, $actor, $lines) === Password::RESET_LINK_SENT];
+    /**
+     * What an invitation may say; whether the person may give the roles is asked when it is made.
+     *
+     * @param  array<mixed>  $input
+     * @return array{name: string, email: string, roles: list<string>}
+     *
+     * @throws ValidationException
+     */
+    public function checked(array $input): array
+    {
+        /** @var array{name: string, email: string, roles: list<string>} $data */
+        $data = Validator::make(self::lower($input), [
+            'name' => ['required', 'string', 'max:200'],
+            'email' => ['required', 'string', 'max:254', 'email:rfc', Rule::unique('users', 'email')->where('tenant_id', $this->tenant->id())],
+            'roles' => ['required', 'list', 'min:1', 'max:10'],
+            'roles.*' => ['ulid', 'distinct'],
+        ])->validate();
+
+        return $data;
     }
 
     /**
@@ -141,7 +171,7 @@ final readonly class People
      * @param  list<array{0: string, 1: array<string, string>}>  $lines  further lines: string and arguments
      * @return string the broker's status: sent, throttled (one a minute per person, SEC-42) or not sent
      */
-    private function send(User $person, User $actor, array $lines = []): string
+    public function send(User $person, User $actor, array $lines = []): string
     {
         $roles = array_values(Role::query()->whereIn('id', DB::table('user_roles')->where('tenant_id', $person->tenant_id)->where('user_id', $person->id)->pluck('role_id'))->orderBy('id')->get()
             ->map(fn (Role $r): string => $r->name ?? $r->name_string ?? $r->key)->all());

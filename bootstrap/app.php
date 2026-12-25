@@ -9,6 +9,7 @@ use App\Audit\AuditLog;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SecurityTxtController;
+use App\Http\Middleware\AskProfile;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSessionIsValid;
@@ -96,6 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            AskProfile::class,
             EnsureTwoFactorEnrolled::class,
             HideTwoFactorSecret::class,
             EnsurePasswordChanged::class,

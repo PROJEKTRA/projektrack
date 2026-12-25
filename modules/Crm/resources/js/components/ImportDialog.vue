@@ -179,9 +179,9 @@ function send(): void {
             v-model="upload.file"
             class="sm:col-span-2"
             name="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,text/csv"
             :label="$t('crm:import.file')"
-            help=".csv"
+            help=".csv, .xlsx"
             :error="errors.file ?? errors.mapping"
         />
         <details

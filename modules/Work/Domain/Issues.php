@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -37,8 +38,8 @@ final class Issues
 {
     private const int MAX_LABELS = 20;
 
-    /** How long a deleted task or comment can still be brought back by the operator. */
-    private const int KEEP_DELETED_DAYS = 90;
+    /** How long a deleted task can still be brought back (S-1794), and a comment by the operator. */
+    public const int KEEP_DELETED_DAYS = 90;
 
     private const int MAX_FILES = 50;
 
@@ -337,6 +338,37 @@ final class Issues
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
+        }, 3);
+    }
+
+    /**
+     * What can still be brought back in a project, the last deleted first (S-1794).
+     *
+     * @return Builder<Issue>
+     */
+    public static function deleted(string $projectId): Builder
+    {
+        return Issue::query()->onlyTrashed()->where('project_id', $projectId)->where('deleted_at', '>=', now()->subDays(self::KEEP_DELETED_DAYS))->orderByDesc('deleted_at')->orderByDesc('id');
+    }
+
+    /** Back with its number, comments, files and links; what it was part of may be gone meanwhile (S-1794). */
+    public function restore(Issue $deleted, User $actor): Issue
+    {
+        return DB::transaction(function () use ($deleted, $actor): Issue {
+            $issue = self::deleted($deleted->project_id)->lockForUpdate()->findOrFail($deleted->id);
+            if ($issue->parent_id !== null && Issue::query()->whereKey($issue->parent_id)->doesntExist()) {
+                $issue->parent_id = null;
+            }
+            if ($issue->sprint_id !== null && $issue->status_category !== 'done' && Sprint::query()->whereKey($issue->sprint_id)->where('state', '!=', 'closed')->doesntExist()) {
+                $issue->sprint_id = null;
+            }
+            $issue->lock_version++;
+            $issue->restore();
+            $this->note($issue, 'restored', null, null, $actor);
+            $this->audit->record('work.issue_restored', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
+            DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
+
+            return $issue;
         }, 3);
     }
 

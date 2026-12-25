@@ -35,6 +35,10 @@ class EnsureTwoFactorEnrolled
         'two-factor.secret-key',
         'two-factor.recovery-codes',
         'two-factor.regenerate-recovery-codes',
+        // Name, language and time zone of the own account, asked once before it (S-1790).
+        'start.edit',
+        'start.update',
+        'start.skip',
         'verification.notice',
         'verification.verify',
         'verification.send',

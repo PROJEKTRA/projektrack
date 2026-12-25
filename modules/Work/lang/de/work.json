@@ -612,5 +612,14 @@
     "rights.custom_fields_manage": "Eigene Felder verwalten",
     "rights.custom_fields_manage_help": "Eigene Felder anlegen, ändern und entfernen. Das gilt für alle Projekte der Firma. Braucht auch „Vorgänge ansehen“.",
     "rights.issue_types_manage": "Vorgangstypen verwalten",
-    "rights.issue_types_manage_help": "Vorgangstypen anlegen, ändern und entfernen. Das gilt für alle Projekte der Firma. Braucht auch „Vorgänge ansehen“."
+    "rights.issue_types_manage_help": "Vorgangstypen anlegen, ändern und entfernen. Das gilt für alle Projekte der Firma. Braucht auch „Vorgänge ansehen“.",
+    "undo": "Rückgängig",
+    "toast.restored": "Die Aufgabe ist wieder da.",
+    "changed.restored": "hat die Aufgabe zurückgeholt",
+    "deleted.title": "Gelöschte Aufgaben",
+    "deleted.help": "{days, plural, one {Eine Aufgabe lässt sich # Tag lang zurückholen.} other {Eine Aufgabe lässt sich # Tage lang zurückholen.}} Kommentare, Dateien und Verknüpfungen kommen mit.",
+    "deleted.none": "Keine gelöschten Aufgaben.",
+    "deleted.by": "Gelöscht von {name}, {at}",
+    "deleted.at": "Gelöscht {at}",
+    "deleted.restore": "Zurückholen"
 }

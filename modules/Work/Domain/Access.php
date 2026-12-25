@@ -84,6 +84,16 @@ final class Access
         return $issue;
     }
 
+    /** A deleted task of a project in which the person may delete some. */
+    public function deleted(string $id, User $user): Issue
+    {
+        $issue = Issue::query()->onlyTrashed()->find($id);
+        abort_if($issue === null || ! $this->permissions->allows($user, 'work.view', $issue->project_id), 404);
+        abort_unless($this->permissions->allows($user, 'work.delete', $issue->project_id), 403);
+
+        return $issue;
+    }
+
     public function may(User $user, string $permission, string $projectId): bool
     {
         return $this->permissions->allows($user, $permission, $projectId);

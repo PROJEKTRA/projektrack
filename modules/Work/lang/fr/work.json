@@ -612,5 +612,14 @@
     "rights.custom_fields_manage": "Gérer les champs personnalisés",
     "rights.custom_fields_manage_help": "Créer, modifier et supprimer des champs personnalisés. Cela vaut pour tous les projets de l’entreprise. Nécessite aussi « Voir les tâches ».",
     "rights.issue_types_manage": "Gérer les types de tâches",
-    "rights.issue_types_manage_help": "Créer, modifier et supprimer des types de tâches. Cela vaut pour tous les projets de l’entreprise. Nécessite aussi « Voir les tâches »."
+    "rights.issue_types_manage_help": "Créer, modifier et supprimer des types de tâches. Cela vaut pour tous les projets de l’entreprise. Nécessite aussi « Voir les tâches ».",
+    "undo": "Annuler",
+    "toast.restored": "La tâche est rétablie.",
+    "changed.restored": "a rétabli la tâche",
+    "deleted.title": "Tâches supprimées",
+    "deleted.help": "{days, plural, one {Une tâche peut être rétablie pendant # jour.} many {Une tâche peut être rétablie pendant # jours.} other {Une tâche peut être rétablie pendant # jours.}} Les commentaires, fichiers et liens reviennent avec elle.",
+    "deleted.none": "Aucune tâche supprimée.",
+    "deleted.by": "Supprimée par {name}, {at}",
+    "deleted.at": "Supprimée le {at}",
+    "deleted.restore": "Rétablir"
 }

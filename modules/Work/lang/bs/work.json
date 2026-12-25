@@ -612,5 +612,14 @@
     "rights.custom_fields_manage": "Upravljanje vlastitim poljima",
     "rights.custom_fields_manage_help": "Kreiranje, izmjena i uklanjanje vlastitih polja. Važi za sve projekte firme. Potrebno je i pravo „Pregled zadataka“.",
     "rights.issue_types_manage": "Upravljanje tipovima zadataka",
-    "rights.issue_types_manage_help": "Kreiranje, izmjena i uklanjanje tipova zadataka. Važi za sve projekte firme. Potrebno je i pravo „Pregled zadataka“."
+    "rights.issue_types_manage_help": "Kreiranje, izmjena i uklanjanje tipova zadataka. Važi za sve projekte firme. Potrebno je i pravo „Pregled zadataka“.",
+    "undo": "Poništi",
+    "toast.restored": "Zadatak je vraćen.",
+    "changed.restored": "vratio/la zadatak",
+    "deleted.title": "Obrisani zadaci",
+    "deleted.help": "{days, plural, one {Zadatak se može vratiti # dan.} few {Zadatak se može vratiti # dana.} other {Zadatak se može vratiti # dana.}} S njim se vraćaju komentari, datoteke i veze.",
+    "deleted.none": "Nema obrisanih zadataka.",
+    "deleted.by": "Obrisao/la {name}, {at}",
+    "deleted.at": "Obrisano {at}",
+    "deleted.restore": "Vrati"
 }

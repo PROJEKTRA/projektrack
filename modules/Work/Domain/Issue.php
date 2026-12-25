@@ -45,6 +45,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $lock_version
  * @property CarbonInterface $created_at
  * @property CarbonInterface $updated_at
+ * @property CarbonInterface|null $deleted_at
  * @property-read Collection<int, IssueLabel> $labels
  */
 #[Fillable(['project_id', 'no', 'issue_type_id', 'parent_id', 'title', 'title_unread', 'description', 'workflow_id', 'status', 'status_category', 'priority', 'assignee_id', 'reporter_id', 'work_package_id', 'sprint_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'rank', 'resolved_at', 'lock_version'])]

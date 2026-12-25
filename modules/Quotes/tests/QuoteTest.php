@@ -66,6 +66,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Quotes\Domain\CheckCountry;
 use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\Quote;
@@ -2623,5 +2624,5 @@ it('says on a draft that a later VAT status changes the tax, and holds a move to
     expect(quoteProps($quote)['version']['tax_changes'])->toBeTrue();
 
     QuoteLine::query()->update(['rate_class' => 'exempt']);
-    expect(fn () => event(new CountryChanging('BA', [], $this->admin)))->toThrow(ValidationException::class, 'Course');
+    expect(fn () => app(CheckCountry::class)->handle(new CountryChanging('BA', [], $this->admin)))->toThrow(ValidationException::class, 'Course');
 });

@@ -16,6 +16,7 @@ use App\Documents\NumberSequence;
 use App\I18n\Formats;
 use App\Models\User;
 use App\Privacy\ContactRecords;
+use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Settings\CountryChanging;
 use App\Settings\Settings;
@@ -69,6 +70,7 @@ use Modules\Invoices\Domain\SavedTextReader;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\Stock;
 use Modules\Invoices\Domain\VatStatus;
+use Modules\Invoices\Http\InvoiceSearchSource;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\ServiceReports\Contracts\ReportInvoices;
@@ -98,6 +100,7 @@ class InvoicesServiceProvider extends ServiceProvider
         // Quotes rebind this (S-1718).
         $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
+        $this->app->tag([InvoiceSearchSource::class], SearchSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
         $this->app->tag([ContactInvoices::class], ContactRecords::TAG);

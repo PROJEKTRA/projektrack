@@ -457,5 +457,7 @@
     "invitation.role": "نقش در پروژه",
     "invitation.add": "افزودن پروژه",
     "invitation.mail": "پروژه‌های شما: {projects}",
-    "errors.invitation_project": "نمی‌توانید کسی را به یکی از این پروژه‌ها دعوت کنید."
+    "errors.invitation_project": "نمی‌توانید کسی را به یکی از این پروژه‌ها دعوت کنید.",
+    "fields.hidden": "فیلدهای دیگری هم هست که اجازهٔ دیدنشان را ندارید. با ذخیره کردن بی‌تغییر می‌مانند.",
+    "errors.fields_max": "اینجا حداکثر {max} فیلد ممکن است."
 }

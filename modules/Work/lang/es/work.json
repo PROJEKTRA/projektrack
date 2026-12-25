@@ -612,5 +612,14 @@
     "rights.custom_fields_manage": "Gestionar campos propios",
     "rights.custom_fields_manage_help": "Crear, modificar y eliminar campos propios. Vale para todos los proyectos de la empresa. También requiere «Ver tareas».",
     "rights.issue_types_manage": "Gestionar tipos de tareas",
-    "rights.issue_types_manage_help": "Crear, modificar y eliminar tipos de tareas. Vale para todos los proyectos de la empresa. También requiere «Ver tareas»."
+    "rights.issue_types_manage_help": "Crear, modificar y eliminar tipos de tareas. Vale para todos los proyectos de la empresa. También requiere «Ver tareas».",
+    "undo": "Deshacer",
+    "toast.restored": "La tarea se ha recuperado.",
+    "changed.restored": "recuperó la tarea",
+    "deleted.title": "Tareas eliminadas",
+    "deleted.help": "{days, plural, one {Una tarea se puede recuperar durante # día.} many {Una tarea se puede recuperar durante # días.} other {Una tarea se puede recuperar durante # días.}} Los comentarios, archivos y enlaces vuelven con ella.",
+    "deleted.none": "No hay tareas eliminadas.",
+    "deleted.by": "Eliminada por {name}, {at}",
+    "deleted.at": "Eliminada {at}",
+    "deleted.restore": "Recuperar"
 }

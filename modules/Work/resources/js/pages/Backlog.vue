@@ -48,6 +48,7 @@ const props = defineProps<{
         may: { plan: boolean; sprints: boolean; create: boolean };
     };
     options: Options;
+    mayDelete: boolean;
 }>();
 
 defineOptions({
@@ -398,6 +399,14 @@ function removeSprint(s: Sprint): void {
                 </li>
             </ol>
         </section>
+        <p v-if="mayDelete">
+            <Link
+                class="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                :href="IssueController.deleted.url(project.id)"
+                data-test="deleted-tasks"
+                >{{ $t('work:deleted.title') }}</Link
+            >
+        </p>
     </div>
 
     <TaskDialog

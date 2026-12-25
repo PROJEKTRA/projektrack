@@ -21,13 +21,16 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\PasswordWasSet;
 use App\Support\Lists;
+use App\Support\TableFile;
 use App\Users\InvitationChoices;
 use App\Users\People;
+use App\Users\PeopleList;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -88,6 +91,30 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:users.invited' : 'core:users.invited_no_mail')]);
 
         return to_route('admin.users.index');
+    }
+
+    /** What a list of people would do (S-1801); nothing is saved or sent. */
+    public function checkList(Request $request, PeopleList $list): RedirectResponse
+    {
+        Inertia::flash('peopleList', $list->check($this->file($request), $this->currentUser($request)));
+
+        return back();
+    }
+
+    public function storeList(Request $request, PeopleList $list): RedirectResponse
+    {
+        $result = $list->invite($this->file($request), $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.list_done', ['count' => $result['new']])]);
+
+        return to_route('admin.users.index');
+    }
+
+    private function file(Request $request): string
+    {
+        $request->validate(['file' => ['required', 'file', 'max:'.TableFile::MAX_KILOBYTES]]);
+        $file = $request->file('file');
+
+        return $file instanceof UploadedFile ? (string) $file->get() : '';
     }
 
     /** A new invitation, for example after the 7 days of the first one passed (BL-071). */

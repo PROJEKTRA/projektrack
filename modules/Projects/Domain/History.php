@@ -60,7 +60,7 @@ final class History
     /** @return LengthAwarePaginator<int, Row> */
     public function page(Project $project, User $user): LengthAwarePaginator
     {
-        $page = $this->query($project)->paginate(self::PER_PAGE)->withQueryString();
+        $page = $this->query($project)->whereNotIn('seq', $this->hidden($project, $user))->paginate(self::PER_PAGE)->withQueryString();
         $entries = $page->getCollection();
         $actors = [];
         foreach (User::query()->whereIn('id', $entries->pluck('actor_id')->filter()->unique()->values())->get(['id', 'name']) as $actor) {
@@ -69,8 +69,8 @@ final class History
         $objects = $this->labels($project, array_values($entries->pluck('subject_id')->filter()->unique()->all()));
         $cost = $this->figures->sees($user, $project->id)['cost'];
 
-        // An own field is named as the reader may see it now; one removed, renamed or restricted is not.
-        $own = array_map(fn (ProjectField $f): string => $f->name, $this->own->visible($user, $project));
+        // An own field is named as the reader may see it now; one removed is not.
+        $own = $this->names($user, $project);
 
         return $page->through(function (AuditEntry $entry) use ($project, $user, $actors, $objects, $cost, $own): array {
             [$type, $action] = self::ACTIONS[$entry->action];
@@ -83,11 +83,56 @@ final class History
                 'actor' => ['type' => $entry->actor_type, 'id' => $entry->actor_id, 'name' => $entry->actor_id !== null ? ($actors[$entry->actor_id] ?? null) : null],
                 'action' => $action,
                 'object' => ['type' => $type, 'id' => (string) $entry->subject_id, 'label' => $objects[$type][(string) $entry->subject_id] ?? $this->recorded($type, $entry)],
-                'fields' => array_values(array_map(fn (mixed $field): ?string => $action === 'fields_changed'
-                    ? (is_string($field) && in_array($field, $own, true) ? $field : null)
-                    : $this->readable($field, $type, $project, $user, $cost), $fields)),
+                'fields' => $action === 'fields_changed' ? $this->ownFields($entry, $own, $user->can('projects.budget.view', $project))
+                    : array_values(array_map(fn (mixed $field): ?string => $this->readable($field, $type, $project, $user, $cost), $fields)),
             ];
         });
+    }
+
+    /** @return array<string, string> the own fields the reader may see, by id */
+    private function names(User $user, Project $project): array
+    {
+        $names = [];
+        foreach ($this->own->visible($user, $project) as $field) {
+            $names[$field->id] = $field->name;
+        }
+
+        return $names;
+    }
+
+    /**
+     * The own fields an entry is about. For whoever may not see restricted ones a field they do not see is
+     * left out: it may be restricted, or have been when it was removed or renamed (S-1797).
+     *
+     * @param  array<string, string>  $own  the fields the reader sees, by id
+     * @return list<string|null>
+     */
+    private function ownFields(AuditEntry $entry, array $own, bool $all): array
+    {
+        $context = $entry->contextData();
+        // Entries of releases before 0.25 have names only.
+        $named = fn (mixed $name): ?string => is_string($name) && in_array($name, $own, true) ? $name : null;
+        $fields = is_array($context['field_ids'] ?? null) ? array_map(fn (mixed $id): ?string => is_string($id) ? $own[$id] ?? null : null, $context['field_ids'])
+            : array_map($named, is_array($context['fields'] ?? null) ? $context['fields'] : []);
+
+        return array_values($all ? $fields : array_filter($fields, is_string(...)));
+    }
+
+    /** @return list<int> numbers of the entries that would tell the reader only that there is a field they may not see */
+    private function hidden(Project $project, User $user): array
+    {
+        if ($user->can('projects.budget.view', $project)) {
+            return [];
+        }
+        $own = $this->names($user, $project);
+        $hidden = [];
+        foreach (AuditEntry::query()->where('action', 'projects.project.fields_changed')->where('subject_type', 'projects')->where('subject_id', $project->id)->get() as $entry) {
+            if ($this->ownFields($entry, $own, false) === []) {
+                $hidden[] = $entry->seq;
+            }
+        }
+
+        return $hidden;
     }
 
     /** The name of a field, or null when the user may not read it. */

@@ -16,6 +16,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import InvitationChoice from '@/components/InvitationChoice.vue';
+import PeopleListDialog from '@/components/PeopleListDialog.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,6 +73,8 @@ const mayData = computed(() =>
 );
 
 const open = ref(false);
+/** Many people from a file (S-1801). */
+const listing = ref(false);
 const person = ref<Person | null>(null);
 const form = useForm({ name: '', email: '', roles: [] as string[] });
 const errors = computed(
@@ -252,6 +255,12 @@ function submit(): void {
                         >{{ $t('core:privacy.contact.title') }}</Link
                     >
                 </Button>
+                <Button
+                    variant="outline"
+                    data-test="invite-list"
+                    @click="listing = true"
+                    >{{ $t('core:users.list') }}</Button
+                >
                 <Button data-test="invite" @click="show(null)"
                     ><Plus class="size-4" />{{
                         $t('core:users.invite')
@@ -508,6 +517,8 @@ function submit(): void {
             </table>
         </div>
     </div>
+
+    <PeopleListDialog v-model:open="listing" />
 
     <FormDialog
         v-model:open="open"
