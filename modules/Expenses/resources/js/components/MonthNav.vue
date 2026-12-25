@@ -21,14 +21,14 @@ defineProps<{
     <div class="flex items-center gap-2">
         <Button as-child size="icon" variant="ghost"
             ><Link :href="to(previous)" :aria-label="$t('expenses:previous')"
-                ><ChevronLeft class="size-4 rtl:rotate-180" /></Link
+                ><ChevronLeft class="size-4" /></Link
         ></Button>
         <bdi class="min-w-20 text-center tabular-nums" data-test="month">{{
             formatMonth(month)
         }}</bdi>
         <Button as-child size="icon" variant="ghost"
             ><Link :href="to(next)" :aria-label="$t('expenses:next')"
-                ><ChevronRight class="size-4 rtl:rotate-180" /></Link
+                ><ChevronRight class="size-4" /></Link
         ></Button>
     </div>
 </template>

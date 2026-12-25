@@ -499,7 +499,7 @@ const timeErrors = computed(
         >
             <Button
                 type="button"
-                class="min-h-11"
+                class="h-auto min-h-11 whitespace-normal"
                 :variant="kind === 'free' ? 'secondary' : 'outline'"
                 :aria-pressed="kind === 'free'"
                 data-test="kind-free"
@@ -508,7 +508,7 @@ const timeErrors = computed(
             >
             <Button
                 type="button"
-                class="min-h-11"
+                class="h-auto min-h-11 whitespace-normal"
                 :variant="kind === 'time' ? 'secondary' : 'outline'"
                 :aria-pressed="kind === 'time'"
                 data-test="kind-time"
@@ -518,7 +518,7 @@ const timeErrors = computed(
             <Button
                 v-if="fromQuotes"
                 type="button"
-                class="min-h-11"
+                class="h-auto min-h-11 whitespace-normal"
                 :variant="kind === 'quote' ? 'secondary' : 'outline'"
                 :aria-pressed="kind === 'quote'"
                 data-test="kind-quote"
@@ -529,17 +529,19 @@ const timeErrors = computed(
                 v-if="reportsUrl"
                 as-child
                 variant="outline"
-                class="min-h-11"
+                class="h-auto min-h-11 whitespace-normal"
                 ><Link :href="reportsUrl ?? ''" data-test="kind-report"
-                    >{{ $t('invoices:new_kind.report') }}
-                    <ArrowRight class="rtl:rotate-180" /></Link
+                    >{{ $t('invoices:new_kind.report') }} <ArrowRight /></Link
             ></Button>
-            <Button as-child variant="outline" class="min-h-11"
+            <Button
+                as-child
+                variant="outline"
+                class="h-auto min-h-11 whitespace-normal"
                 ><Link
                     :href="RecurringInvoiceController.index()"
                     data-test="kind-recurring"
                     >{{ $t('invoices:new_kind.recurring') }}
-                    <ArrowRight class="rtl:rotate-180" /></Link
+                    <ArrowRight /></Link
             ></Button>
         </div>
         <template v-if="kind === 'free'">

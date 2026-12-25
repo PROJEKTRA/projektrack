@@ -516,7 +516,8 @@ export function mirroredIcons(css: string): Set<string> {
  * Directional icons imported from @lucide/vue must be mirrored in right to
  * left languages, so they must be listed in resources/css/rtl.css. Icons that
  * look directional but are not (a text alignment, for example) carry
- * "i18n-icon-ok: <reason>" on the import line or the line before.
+ * "i18n-icon-ok: <reason>" on the import line or the line before. No class
+ * turns an icon a second time, it would point the wrong way again.
  */
 export function checkIcons(
     file: string,
@@ -551,6 +552,17 @@ export function checkIcons(
                     message: `directional icon "${name}" is not mirrored in right to left languages: add .lucide-${icon} to resources/css/rtl.css, or mark the import with "${ICON_EXCEPTION} <reason>"`,
                 });
             }
+        }
+    }
+
+    for (const [index, line] of lines.entries()) {
+        const turn = /rtl:(rotate-180|-scale-x-100)/.exec(line)?.[0];
+        if (turn) {
+            problems.push({
+                file,
+                line: index + 1,
+                message: `"${turn}" turns an icon that resources/css/rtl.css mirrors already: remove the class`,
+            });
         }
     }
 

@@ -86,9 +86,7 @@ function other(by: number): string {
                     "
                     :aria-label="$t('timesheets:calendar.before')"
                     data-test="month-before"
-                    ><ChevronLeft
-                        class="rtl:rotate-180"
-                        aria-hidden="true" /></Link
+                    ><ChevronLeft aria-hidden="true" /></Link
             ></Button>
             <h2 class="min-w-24 text-center font-medium">
                 <bdi>{{ formatMonth(month) }}</bdi>
@@ -102,9 +100,7 @@ function other(by: number): string {
                     "
                     :aria-label="$t('timesheets:calendar.after')"
                     data-test="month-after"
-                    ><ChevronRight
-                        class="rtl:rotate-180"
-                        aria-hidden="true" /></Link
+                    ><ChevronRight aria-hidden="true" /></Link
             ></Button>
         </div>
 

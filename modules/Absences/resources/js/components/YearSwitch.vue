@@ -25,7 +25,7 @@ defineProps<{
                 :href="href(year - 1)"
                 :aria-label="`${$t('absences:previous')}: ${year - 1}`"
                 data-test="year-before"
-                ><ChevronLeft class="rtl:rotate-180" aria-hidden="true" /></Link
+                ><ChevronLeft aria-hidden="true" /></Link
         ></Button>
         <span
             class="min-w-14 text-center font-medium tabular-nums"
@@ -38,9 +38,7 @@ defineProps<{
                 :href="href(year + 1)"
                 :aria-label="`${$t('absences:next')}: ${year + 1}`"
                 data-test="year-after"
-                ><ChevronRight
-                    class="rtl:rotate-180"
-                    aria-hidden="true" /></Link
+                ><ChevronRight aria-hidden="true" /></Link
         ></Button>
     </div>
 </template>

@@ -191,3 +191,4 @@ Rules:
 | BL-177 | The overtime balance of somebody who left keeps falling after the last day, because the plan of hours goes on (low, already so before). | Finance review 0.21 |
 | BL-178 | A language an organization made itself (also a checked copy of a preview) cannot be chosen for documents to customers; only the languages of the installation can. Useful once a native speaker has read a preview. | S-1773 |
 | BL-179 | Fields for entering a date follow the calendar of the browser, not the one of the person. | S-1772 |
+| BL-180 | With Arabic or Persian digits some plain counts stay in Western digits (days in calendars, counts on boards and tabs, percent), next to dates and amounts in the digits chosen. | S-1772 |

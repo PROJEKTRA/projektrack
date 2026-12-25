@@ -105,7 +105,7 @@ const touch = useTouchDrag({
                 :aria-label="$t('work:calendar.before')"
                 data-test="month-before"
                 @click="other(-1)"
-                ><ChevronLeft class="rtl:rotate-180" aria-hidden="true"
+                ><ChevronLeft aria-hidden="true"
             /></Button>
             <h2 class="min-w-24 text-center font-medium" aria-live="polite">
                 <bdi>{{ formatMonth(month) }}</bdi>
@@ -116,7 +116,7 @@ const touch = useTouchDrag({
                 :aria-label="$t('work:calendar.after')"
                 data-test="month-after"
                 @click="other(1)"
-                ><ChevronRight class="rtl:rotate-180" aria-hidden="true"
+                ><ChevronRight aria-hidden="true"
             /></Button>
         </div>
         <div class="relative overflow-x-auto rounded-lg border">

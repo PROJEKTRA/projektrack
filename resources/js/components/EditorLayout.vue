@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
                 :aria-label="back ?? $t('core:editor.back')"
                 data-test="editor-back"
                 @click="leave"
-                ><ArrowLeft class="rtl:rotate-180" aria-hidden="true"
+                ><ArrowLeft aria-hidden="true"
             /></Button>
             <h1 class="min-w-0 flex-1 text-lg font-medium">{{ title }}</h1>
             <slot name="actions" :check="check" />

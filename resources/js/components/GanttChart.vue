@@ -445,7 +445,7 @@ const DATE =
                                 >
                                     <ChevronRight
                                         v-if="closed.has(r.item.key)"
-                                        class="size-4 rtl:rotate-180"
+                                        class="size-4"
                                         aria-hidden="true"
                                     />
                                     <ChevronDown

@@ -96,9 +96,9 @@ const current = (key: string | null) =>
                 }}</span>
                 <ChevronRight
                     class="ms-auto size-4 shrink-0 transition-transform"
-                    :class="
-                        expanded(group.key) ? 'rotate-90' : 'rtl:rotate-180'
-                    "
+                    :class="{
+                        'rotate-90 rtl:-rotate-90': expanded(group.key),
+                    }"
                     aria-hidden="true"
                 />
             </button>

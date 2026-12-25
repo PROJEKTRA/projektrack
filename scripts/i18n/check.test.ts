@@ -293,6 +293,26 @@ describe('directional icons', () => {
     });
 });
 
+/* S-1773: rtl.css mirrors the icon already, a second turn points it the wrong way again. */
+describe('icons turned twice', () => {
+    it('fails on a class that turns an icon again, with file and line', () => {
+        const turned = (name: string) =>
+            `import { ChevronLeft } from '@lucide/vue';\n<ChevronLeft class="size-4 ${name}" />\n`;
+        const registry = new Set(['chevron-left']);
+
+        for (const name of ['rtl:rotate-180', 'rtl:-scale-x-100']) {
+            expect(checkIcons('d.vue', turned(name), registry)).toEqual([
+                {
+                    file: 'd.vue',
+                    line: 2,
+                    message: expect.stringContaining(name),
+                },
+            ]);
+        }
+        expect(checkIcons('d.vue', turned('rotate-90'), registry)).toEqual([]);
+    });
+});
+
 /* S-0911: no product name hard-coded in strings and templates. */
 describe('brand names', () => {
     it('fails on the product or licensor name in a string or template, with file and line', () => {

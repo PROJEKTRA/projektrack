@@ -14,6 +14,8 @@ Release notes for users: `resources/release-notes/`.
 ### Fixed
 
 - With the format Persian (Iran) pages showed dates in the Persian calendar and e-mails in the Gregorian one. Both are Gregorian now, unless the person chooses the Persian calendar (S-1772).
+- In languages written from right to left, arrows pointed the wrong way in the menu, in weeks, months and years, in the timeline and on links; a check now finds an icon turned twice (S-1773).
+- New invoice: long names of the buttons break into two lines instead of being cut off (S-1773).
 
 ## [0.21.0] „Đul“ - 2026-12-25
 
