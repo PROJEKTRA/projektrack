@@ -575,6 +575,7 @@ const named = (list: Named[]) =>
             v-else
             class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden"
             role="search"
+            data-test="task-filters"
             @submit.prevent="search"
             @keydown.enter.prevent="search"
         >

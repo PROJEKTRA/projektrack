@@ -103,6 +103,7 @@ function turn(id: string, enabled: boolean): void {
                     class="ms-auto"
                     size="sm"
                     variant="outline"
+                    data-test="turn-rule"
                     @click="turn(r.id, !r.enabled || r.paused !== null)"
                     >{{
                         r.enabled && !r.paused

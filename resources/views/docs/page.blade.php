@@ -11,8 +11,11 @@
         <meta name="referrer" content="no-referrer">
         <title>{{ $title }}</title>
         <link rel="stylesheet" href="{{ $base }}docs.css">
+        @if ($version)
+            <script defer src="../docs-search.js"></script>
+        @endif
     </head>
-    <body>
+    <body @class(['card' => str_starts_with($file, 'card-')])>
         <header>
             @if ($version)
                 <a href="index.html">{{ __('core:docs.title') }}</a>
@@ -24,6 +27,15 @@
                 @endforeach
             </nav>
         </header>
+        @if ($version)
+            <form role="search" data-docs-search hidden>
+                <label for="search">{{ __('core:docs.search') }}</label>
+                <input id="search" type="search" autocomplete="off">
+                <p role="status" hidden>{{ __('core:docs.search_none') }}</p>
+                <ul></ul>
+                <p data-more hidden>{{ __('core:docs.search_more') }}</p>
+            </form>
+        @endif
         <main>
             <h1>{{ $title }}</h1>
             {{ $html }}

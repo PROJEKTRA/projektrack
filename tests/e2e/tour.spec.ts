@@ -3,6 +3,28 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './support';
 
+// S-1770: every step of the tour through the tasks points at something, on a tablet and on a wide screen.
+test('the tour through the tasks shows every step', async ({ page }) => {
+    test.slow();
+    await signIn(page, 'guide');
+
+    for (const width of [768, 1280]) {
+        await page.setViewportSize({ width, height: 1024 });
+        await page.goto('/tasks');
+        await page.getByTestId('help').click();
+        await page.getByTestId('tour-tasks').click();
+
+        for (const step of [1, 2, 3, 4]) {
+            await expect(page.getByTestId('tour-step')).toContainText(
+                `${step} od 4`,
+                { timeout: 2_000 },
+            );
+            await page.getByTestId('tour-next').click();
+        }
+        await expect(page.getByTestId('tour-step')).toHaveCount(0);
+    }
+});
+
 // S-1714: the short tour on a tablet held upright, from the first sign-in to the restart from the help.
 test('the product tour starts once, leaves the page usable and can be started again', async ({
     browser,

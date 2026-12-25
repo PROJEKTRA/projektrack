@@ -190,5 +190,7 @@
     "timer.forgot_link": "Forgot to stop?",
     "recurring.no_packages": "A recurring booking needs a work package you can book time on.",
     "periods.lock_hint": "This month has no time, so there is nothing to lock.",
-    "privacy.open": "{count, plural, one {# time entry is not approved} other {# time entries are not approved}}"
+    "privacy.open": "{count, plural, one {# time entry waits for approval} other {# time entries wait for approval}}",
+    "privacy.left": "{count, plural, one {# time entry was not handed in or was returned; it stays and does not count} other {# time entries were not handed in or were returned; they stay and do not count}}",
+    "privacy.timer": "A timer still runs; its time is deleted"
 }

@@ -157,5 +157,6 @@
     "payee.removed": "Račun je uklonjen.",
     "payee.link": "Račun za povrat troškova",
     "dashboard.upload": "Učitaj račun",
-    "privacy.open": "{count, plural, one {# trošak nije odobren ili nije isplaćen} few {# troška nisu odobrena ili nisu isplaćena} other {# troškova nije odobreno ili nije isplaćeno}}"
+    "privacy.open": "{count, plural, one {# trošak čeka odobrenje ili isplatu} few {# troška čekaju odobrenje ili isplatu} other {# troškova čeka odobrenje ili isplatu}}",
+    "privacy.left": "{count, plural, one {# trošak nije predan ili je vraćen; ostaje i ne isplaćuje se} few {# troška nisu predana ili su vraćena; ostaju i ne isplaćuju se} other {# troškova nije predano ili je vraćeno; ostaju i ne isplaćuju se}}"
 }

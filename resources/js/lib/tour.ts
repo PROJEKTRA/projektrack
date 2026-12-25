@@ -25,6 +25,9 @@ const step = (
 const DAY = ['Timesheets::Day', '/timesheets/day'] as const;
 const REPORTS = ['ServiceReports::Reports', '/service-reports'] as const;
 const PROJECTS = ['Projects::Projects', '/projects'] as const;
+const TASKS = ['Work::Tasks', '/tasks'] as const;
+const WORKFLOWS = ['Workflow::Workflows', '/workflows'] as const;
+const RULES = ['Automation::Rules', '/automation'] as const;
 
 export const TOURS: Tour[] = [
     {
@@ -59,6 +62,32 @@ export const TOURS: Tour[] = [
         steps: [
             step(...PROJECTS, '="new-project"', 'core:tour.project.new'),
             step(...PROJECTS, '="templates"', 'core:tour.project.template'),
+        ],
+    },
+    {
+        key: 'tasks',
+        title: 'core:tour.tasks.title',
+        steps: [
+            step(...TASKS, '="new-task"', 'core:tour.tasks.new'),
+            step(...TASKS, '^="view-"', 'core:tour.tasks.views'),
+            step(...TASKS, '="task-filters"', 'core:tour.tasks.filters'),
+            step(...TASKS, '="task-row"', 'core:tour.tasks.open'),
+        ],
+    },
+    {
+        key: 'workflow',
+        title: 'core:tour.workflow.title',
+        steps: [
+            step(...WORKFLOWS, '="new-workflow"', 'core:tour.workflow.new'),
+            step(...WORKFLOWS, '^="workflow-open-"', 'core:tour.workflow.open'),
+        ],
+    },
+    {
+        key: 'rule',
+        title: 'core:tour.rule.title',
+        steps: [
+            step(...RULES, '="new-rule"', 'core:tour.rule.new'),
+            step(...RULES, '="turn-rule"', 'core:tour.rule.turn'),
         ],
     },
 ];
