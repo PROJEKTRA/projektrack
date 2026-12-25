@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.20.0 „Zumbul“
 
-Stanje: u izradi, još nije objavljeno.
+Stanje: završeno 25.12.2026, još nije objavljeno.
 
 0.20 prepušta softveru da pazi na način rada: pravila gledaju iznose i sate, a korak u toku rada kaže ko ga smije uraditi, šta je za njega potrebno i ko dobija obavijest. Ime nosi po zumbulu, jednom od prvih cvjetova u bosanskoj bašti.
 

@@ -197,10 +197,15 @@ it('stops at the cost of a month for one person and for one use, and says which 
     AiSetting::query()->firstOrFail()->update(['user_month_cost' => null]);
     UseCaseSetting::query()->firstOrFail()->update(['month_cost' => 1400]);
     expect($why($this->admin))->toBe('The limit for the use "Propose a clearer text" for this month is reached. An administrator can change it.');
-    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => null]);
+    // The other uses go on: the call is made (its answer here is no form, so it is refused afterwards).
+    app(TenantModules::class)->enable('projects');
+    UseCaseSetting::query()->create(['use_case' => 'projects.status_report', 'enabled' => true, 'provider_id' => UseCaseSetting::query()->firstOrFail()->provider_id, 'categories' => ['hours', 'texts']]);
+    rescue(fn () => app(Gateway::class)->ask($this->admin, 'projects.status_report', ['hours' => '1:00', 'texts' => 'x']), report: false);
+    expect(AiRequest::query()->where('use_case', 'projects.status_report')->count())->toBe(1);
+    UseCaseSetting::query()->where('use_case', 'timesheets.improve')->firstOrFail()->update(['month_cost' => null]);
     expect($why($this->admin))->toBeNull();
     // A new month counts anew.
-    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => 1400]);
+    UseCaseSetting::query()->where('use_case', 'timesheets.improve')->firstOrFail()->update(['month_cost' => 1400]);
     $this->travelTo('2027-01-02 09:00:00');
     expect($why($this->worker))->toBeNull();
 });

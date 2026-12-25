@@ -84,6 +84,17 @@ describe('attribute names in validation messages', function () {
             ->and($quote['company_id'][0])->toBe('Polje klijent je obavezno kada novi primalac nije prisutno.');
     });
 
+    it('gives each field one name only, so that no module names it for another', function () {
+        $files = [base_path('lang/bs/core.json'), ...(glob(base_path('modules/*/lang/bs/*.json')) ?: []), ...(glob(base_path('ee/modules/*/lang/bs/*.json')) ?: [])];
+        $names = collect($files)->flatMap(fn (string $file): array => array_filter(
+            array_keys((array) json_decode((string) file_get_contents($file), true)),
+            fn (string $key): bool => str_starts_with($key, 'validation.attributes.'),
+        ));
+
+        expect($names->count())->toBeGreaterThan(100)
+            ->and($names->duplicates()->values()->all())->toBe([]);
+    });
+
     it('says in Bosnian which field another one needs', function () {
         App::setLocale('bs');
 

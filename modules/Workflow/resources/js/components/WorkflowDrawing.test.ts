@@ -129,3 +129,9 @@ it('gives each of the most statuses a place of its own at the first move (S-1764
     >;
     expect(new Set(Object.values(places).map((p) => p.x)).size).toBe(30);
 });
+
+it('runs from left to right also on a page that does not, so that a status follows the pointer (S-1764, review)', () => {
+    expect(
+        draw().find('svg').element.closest('[dir]')?.getAttribute('dir'),
+    ).toBe('ltr');
+});

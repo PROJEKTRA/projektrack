@@ -1,6 +1,6 @@
 # Release notes 0.20.0 „Zumbul“
 
-Status: in progress, not yet published.
+Status: finished on 25.12.2026, not yet published.
 
 0.20 lets the software watch over the way of working: rules look at amounts and hours, and a step in a workflow says who may take it, what it needs and who is told. It is named after the hyacinth, one of the first flowers in a Bosnian garden.
 

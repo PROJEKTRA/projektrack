@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.20.0] „Zumbul“ - 2026-12-25
+
 ### Added
 
 - AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached and for which time, and the report sums the month that was chosen and shows calls of rules apart. What a rule asks no longer counts for the limits of its owner, only for the company and the use (S-1759).
@@ -17,6 +19,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- Timeline of tasks and projects: on a tablet a bar follows the finger to the end instead of stopping after the first day, the points that link two tasks are visible, and held sideways the columns of dates no longer push the timeline aside.
+- Automation: the hours of a week that is handed in in parts are those of the whole week, not only of the last part (S-1760).
+- Automation and workflows: a program that sends a rule without its conditions, or a step without its new parts, leaves them as they are (S-1760, S-1762).
 - Automation: a rule of a project on absences or time could be saved but never ran. It now runs for people of the project and for weeks with time on it, and is told the hours of that project only (S-1760).
 
 ## [0.19.0] „Behar“ - 2026-12-24
