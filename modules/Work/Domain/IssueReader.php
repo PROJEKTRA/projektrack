@@ -157,13 +157,14 @@ final class IssueReader
                 $checks[$line['issue_id']] = ['done' => is_numeric($line['ticked']) ? (int) $line['ticked'] : 0, 'total' => is_numeric($line['total']) ? (int) $line['total'] : 0];
             }
         }
-        $rows = $names = [];
+        $rows = $names = $states = [];
         foreach ($list as $i) {
+            $column = "{$i->workflow_id}.{$i->status}";
             $type = $this->types->find($i->issue_type_id);
             $rows[] = [
                 'id' => $i->id, 'key' => $this->key($i), 'title' => $i->title, 'project_id' => $i->project_id, 'project' => $projects[$i->project_id]['name'] ?? '',
                 'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
-                'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
+                'status' => $i->status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => $column,
                 'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
                 'labels' => $labels[$i->id] ?? [], 'checks' => $checks[$i->id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
