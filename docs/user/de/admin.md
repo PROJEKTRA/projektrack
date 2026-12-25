@@ -50,7 +50,7 @@ Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfer
 - Was als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde.
 - Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn ein Konto die Adresse nutzt. Das Konto bleibt unberührt.
 
-Das Entfernen lässt sich nicht rückgängig machen. Der Name kann weiter auf Dokumenten, in Texten und in Sicherungen stehen. Nutzt die Person mehrere Adressen, suchen Sie nach jeder. Die Adresse steht weder in der Adresse einer Seite noch im Prüfprotokoll; das Protokoll hält nur fest, wer es wann getan hat und wie viele Einträge es waren.
+Das Entfernen lässt sich nicht rückgängig machen. Der Name kann weiter auf Dokumenten, in Texten und in Sicherungen stehen. Nutzt die Person mehrere Adressen, suchen Sie nach jeder. Die Adresse steht weder in der Adresse einer Seite noch im Prüfprotokoll; das Protokoll hält fest, wer es wann getan hat, wie viele Einträge es in welchem Bereich waren und die Nummern der Kunden.
 
 Programme verwenden `POST /api/v1/outside-people/data` und `POST /api/v1/outside-people/remove` mit einem Token für den Bereich `core:privacy`.
 

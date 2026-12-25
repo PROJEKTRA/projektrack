@@ -49,14 +49,17 @@ final class ContactQuotes implements ContactRecords, ProvenLinks
     public function forget(string $email): void
     {
         $sent = OneAddress::rows(QuoteDelivery::query(), 'recipient', $email);
-        foreach (self::answered($email, $sent) as $version) {
-            if ($this->over($version->quote_id)) {
+        $answered = self::answered($email, $sent);
+        $quoteOf = QuoteVersion::query()->whereIn('id', Lists::strings($sent->pluck('quote_version_id')))->pluck('quote_id', 'id');
+        $live = $this->live([...Lists::strings($answered->pluck('quote_id')), ...Lists::strings($quoteOf)]);
+        foreach ($answered as $version) {
+            if (! in_array($version->quote_id, $live, true)) {
                 // Not part of the sealed content; past the guard of the model on purpose.
                 QuoteVersion::query()->whereKey($version->id)->update(['decided_name' => null, 'decision_note' => null]);
             }
         }
         foreach ($sent as $delivery) {
-            if ($this->over(QuoteVersion::query()->findOrFail($delivery->quote_version_id)->quote_id)) {
+            if (! in_array($quoteOf->get($delivery->quote_version_id), $live, true)) {
                 $delivery->delete();
             }
         }
@@ -67,7 +70,9 @@ final class ContactQuotes implements ContactRecords, ProvenLinks
         $links = SharedLink::query()->whereIn('id', $linkIds)->where('target_type', QuoteLink::TYPE)->get();
         $quotes = QuoteVersion::query()->whereIn('id', Lists::strings($links->pluck('target_id')))->pluck('quote_id', 'id');
 
-        return array_values($links->filter(fn (SharedLink $l): bool => is_string($quote = $quotes->get($l->target_id)) && ! $this->over($quote))->map(fn (SharedLink $l): string => $l->id)->all());
+        $live = $this->live(Lists::strings($quotes));
+
+        return array_values($links->filter(fn (SharedLink $l): bool => in_array($quotes->get($l->target_id), $live, true))->map(fn (SharedLink $l): string => $l->id)->all());
     }
 
     /**
@@ -83,11 +88,18 @@ final class ContactQuotes implements ContactRecords, ProvenLinks
         return QuoteVersion::query()->with('quote')->whereIn('decided_link_id', $links)->whereNotNull('decided_name')->orderBy('id')->get();
     }
 
-    /** An acceptance may be entered after the last day, so an unanswered quote is over some time later only. */
-    private function over(string $quoteId): bool
+    /**
+     * The quotes that were accepted in some version or still can be. An acceptance may be entered after the last day,
+     * so an unanswered quote is over some time later only.
+     *
+     * @param  list<string>  $quoteIds
+     * @return list<string>
+     */
+    private function live(array $quoteIds): array
     {
         $day = now($this->tenant->current()->timezone)->subDays(90)->toDateString();
 
-        return ! QuoteVersion::query()->where('quote_id', $quoteId)->get()->contains(fn (QuoteVersion $v): bool => $v->status === 'accepted' || ($v->status === 'sent' && $v->valid_until->toDateString() >= $day));
+        return Lists::strings(QuoteVersion::query()->whereIn('quote_id', array_unique($quoteIds))->get(['id', 'quote_id', 'status', 'valid_until'])
+            ->filter(fn (QuoteVersion $v): bool => $v->status === 'accepted' || ($v->status === 'sent' && $v->valid_until->toDateString() >= $day))->pluck('quote_id')->unique());
     }
 }

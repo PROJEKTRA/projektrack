@@ -12,8 +12,8 @@ Release notes for users: `resources/release-notes/`.
 
 - Data protection: what is stored about a person outside the company as a ZIP, and its removal, by e-mail address (S-1783). Contacts, and the address on links, status reports and quotes that led to nothing go; the page warns when a client would be left without anybody who gets the invoices. To whom invoices, reminders and open or accepted quotes went, and what was signed, stays as proof, and the page says so. Screen and API with the scope `core:privacy`.
 - Right `automation_pro.send`: who may let rules send mails or call other systems. On update every role that manages rules gets it once (S-1779).
-- A text of the history of a task can be emptied by who may delete tasks, everywhere in the task where it stands with the same words (S-1780).
-- The audit log keeps when a comment was edited and which status of a workflow lost its check by a second person (S-1780), and once an hour that an incoming connection was called and how often without the right signature (S-1779).
+- A text of the history of a task can be emptied by who may delete tasks, in every entry of the same field with the same words (S-1780).
+- The audit log keeps when a comment was edited and which status of a workflow lost its check by a second person (S-1780), and once an hour that an incoming connection was called and once an hour that calls came without the right signature (S-1779).
 - Own addresses are looked up once a week; the administrators are told when one leads to another server twice in a row (S-1780).
 - For operators: `UPLOAD_QUOTA_FREE_MB` limits the files of a workspace nobody pays for (1,024 MB) (S-1780).
 

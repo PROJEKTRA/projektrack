@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Modules\EditionNotLicensed;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -328,4 +329,14 @@ it('shows an error on the page, not on the file downloaded before', function () 
     $this->get("/licensing/orders/{$order->id}");
     $this->get("/licensing/orders/{$order->id}/payload")->assertOk();
     $this->post("/licensing/orders/{$order->id}/license", ['token' => ''])->assertRedirect("/licensing/orders/{$order->id}");
+});
+
+it('names the licenses an address bought in the file of an outside person, and keeps them (S-1783, review)', function () {
+    $order = sell();
+    $order->forceFill(['buyer_email' => 'nora@customer.test'])->save();
+    app()->setLocale('en');
+    $data = app(ContactData::class);
+    expect($data->found('nora@customer.test'))->toBe([['label' => 'License sale', 'count' => 1]])->and($data->found('nobody@customer.test'))->toBe([]);
+    $data->forget('nora@customer.test', $this->admin);
+    expect($order->fresh()->buyer_email)->toBe('nora@customer.test');
 });

@@ -45,7 +45,7 @@ class AbsencesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_time_adjustments', 'absence_approvers', 'absence_pay_statuses']);
+        $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_time_adjustments', 'absence_away_periods', 'absence_approvers', 'absence_pay_statuses']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(WorkingTimes::class)->returned($event));

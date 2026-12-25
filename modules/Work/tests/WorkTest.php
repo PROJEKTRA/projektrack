@@ -1918,3 +1918,12 @@ it('removes for good only what belongs to the company it runs for (S-1780, revie
     app(Issues::class)->prune();
     expect(IssueComment::query()->withTrashed()->count())->toBe(0);
 });
+
+it('removes everything deleted long ago in one run, however much it is (S-1780, review)', function () {
+    foreach (range(1, 7) as $n) {
+        app(Issues::class)->delete(workIssue("Old {$n}")->id, $this->lead);
+    }
+    $this->travel(91)->days();
+    app(Issues::class)->prune(2);
+    expect(Issue::query()->withTrashed()->count())->toBe(0);
+});

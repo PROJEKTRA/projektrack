@@ -19,6 +19,7 @@ use App\Integrations\WebhookCall;
 use App\Integrations\Webhooks;
 use App\Models\ApiToken;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AccountConnected;
@@ -375,4 +376,16 @@ it('lets administrators set up connections behind a fresh password, and nobody e
     $this->post('/admin/integrations/webhooks', ['name' => 'Hook', 'url' => 'http://10.0.0.1/', 'events' => ['work.created']])->assertSessionHasErrors();
     expect(Webhook::query()->count())->toBe(0);
     $this->get('/admin/integrations')->assertOk()->assertInertia(fn ($page) => $page->component('admin/Integrations')->missing('providers.0.client_secret'));
+});
+
+it('knows nothing of the webhooks of another company (S-1779, AUT-14)', function () {
+    $admin = person('admin', secondFactor: true);
+    $webhook = app(Webhooks::class)->create('Hook', 'https://hook.example.com/in', ['work.created'], $admin)['webhook'];
+    $foreign = Tenant::factory()->create();
+    DB::table('webhooks')->where('id', $webhook->id)->update(['tenant_id' => $foreign->id]);
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $this->put("/admin/integrations/webhooks/{$webhook->id}", ['active' => false])->assertNotFound();
+    $this->post("/admin/integrations/webhooks/{$webhook->id}/try")->assertNotFound();
+    $this->delete("/admin/integrations/webhooks/{$webhook->id}")->assertNotFound();
+    expect(DB::table('webhooks')->where('id', $webhook->id)->where('active', true)->count())->toBe(1);
 });

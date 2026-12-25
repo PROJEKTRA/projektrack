@@ -383,13 +383,13 @@ final class Issues
     }
 
     /** What was deleted long ago goes for good; the hours booked on a task keep its number and title (WRK-8). */
-    public function prune(): void
+    public function prune(int $page = 200): void
     {
         $long = now()->subDays(self::KEEP_DELETED_DAYS);
         // Not forceDelete(): on a query it forgets the scope of the company.
         IssueComment::query()->onlyTrashed()->where('deleted_at', '<', $long)->toBase()->delete();
         // Parts before what they are part of: the next run takes what still has some.
-        foreach (Issue::query()->onlyTrashed()->where('deleted_at', '<', $long)->orderByDesc('id')->lazy(200) as $issue) {
+        foreach (Issue::query()->onlyTrashed()->where('deleted_at', '<', $long)->lazyByIdDesc($page) as $issue) {
             DB::transaction(function () use ($issue): void {
                 foreach (IssueFile::query()->where('issue_id', $issue->id)->get() as $file) {
                     $stored = StoredFile::query()->find($file->file_id);

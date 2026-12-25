@@ -48,7 +48,7 @@ A contact of a client asks what you store about them, or wants to be removed? Su
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
 - Before you remove, the page warns you when a client would be left without anybody who gets the invoices, when a private person is a client themselves, and when an account uses the address. The account is not touched.
 
-Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps only who did it, when, and how many entries there were.
+Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the clients.
 
 Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people/remove`, with a token of the scope `core:privacy`.
 

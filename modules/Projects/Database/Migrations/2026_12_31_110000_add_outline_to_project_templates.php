@@ -16,7 +16,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('project_templates', fn (Blueprint $table) => $table->json('outline')->nullable());
+        // An update that broke off goes on where it stood.
+        if (! Schema::hasColumn('project_templates', 'outline')) {
+            Schema::table('project_templates', fn (Blueprint $table) => $table->json('outline')->nullable());
+        }
         foreach (DB::table('project_templates')->orderBy('id')->pluck('id') as $id) {
             $payload = DB::table('project_templates')->where('id', $id)->value('payload');
             $payload = is_string($payload) ? json_decode($payload, true) : null;

@@ -38,9 +38,8 @@ final class WorkingTimes
         $times = WorkingTime::of($userId);
         $adjustments = TimeAdjustment::query()->where('user_id', $userId)->whereDate('day', '<=', min("{$year}-12-31", $this->calendar->today()))->orderBy('day')->get();
         $start = $times === [] ? null : $times[0]->valid_from->toDateString();
-        // Nobody has hours to work after the day they left (BL-177).
-        $left = User::query()->find($userId)?->deactivated_at;
-        $left = $left === null ? '9999-12-31' : $this->calendar->dayOf($left);
+        // Nobody has hours to work after the day they left (BL-177), until they are back.
+        $away = $this->away($userId);
         $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString());
 
         $sums = [];
@@ -52,12 +51,12 @@ final class WorkingTimes
             $off = $this->calendar->daysOff($this->calendar->regions([$userId])[$userId], $start, $last);
             $absences = self::halves($userId, $start, $last, AbsenceRequest::creditedTypes());
             // The account may be closed before the last days off for overtime: those still use it up.
-            $used = $left >= $last ? [] : self::halves($userId, $left, $last, ['overtime']);
+            $used = $away === [] ? [] : self::halves($userId, $away[0][0], $last, ['overtime']);
             $worked = $this->time->minutesByDay($userId, $start, $last);
             foreach (WorkCalendar::dates($start, $last) as $date) {
                 $target = isset($off[$date]) ? 0 : (WorkingTime::minutesOn($times, $date) ?? 0);
                 $month = substr($date, 0, 7);
-                if ($date > $left) {
+                if (array_any($away, fn (array $period): bool => $date >= $period[0] && $date <= $period[1])) {
                     if (isset($used[$date])) {
                         $sums[$month]['target'] = ($sums[$month]['target'] ?? 0) + intdiv($target * $used[$date], 2);
                     }
@@ -111,20 +110,27 @@ final class WorkingTimes
         return $person->deactivated_at === null ? null : $this->calendar->dayOf($person->deactivated_at);
     }
 
-    /** Somebody who left is back: the days between had no hours to work, and the agreed ones count again from today. */
+    /** Somebody who left is back: the days between count as they did while the person was away. */
     public function returned(PersonReturned $event): void
     {
-        $today = $this->calendar->today();
-        $left = $this->calendar->dayOf($event->left);
-        // Days off for overtime after the account was closed keep using it up.
-        $used = array_keys(self::halves($event->person->id, $left, CarbonImmutable::parse($today, 'UTC')->subDay()->toDateString(), ['overtime']));
-        $from = CarbonImmutable::parse(max([$left, ...$used]), 'UTC')->addDay()->toDateString();
-        $agreed = array_values(array_filter(WorkingTime::of($event->person->id), fn (WorkingTime $t): bool => $t->valid_from->toDateString() <= $today));
-        if ($agreed === [] || $from >= $today) {
-            return;
+        $from = CarbonImmutable::parse($this->calendar->dayOf($event->left), 'UTC')->addDay()->toDateString();
+        $to = CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString();
+        if ($from <= $to) {
+            AwayPeriod::query()->create(['user_id' => $event->person->id, 'first_day' => $from, 'last_day' => $to]);
         }
-        $this->set($event->person, $from, array_fill(0, 7, 0), $event->by);
-        $this->set($event->person, $today, end($agreed)->minutes, $event->by);
+    }
+
+    /** @return list<array{0: string, 1: string}> first and last day of each time the person was away, in order; the last one may still go on */
+    private function away(string $userId): array
+    {
+        $away = array_values(AwayPeriod::query()->where('user_id', $userId)->orderBy('first_day')->get()
+            ->map(fn (AwayPeriod $p): array => [$p->first_day->toDateString(), $p->last_day->toDateString()])->all());
+        $left = User::query()->find($userId)?->deactivated_at;
+        if ($left !== null) {
+            $away[] = [CarbonImmutable::parse($this->calendar->dayOf($left), 'UTC')->addDay()->toDateString(), '9999-12-31'];
+        }
+
+        return $away;
     }
 
     /**

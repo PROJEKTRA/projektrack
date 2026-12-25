@@ -48,7 +48,7 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba
 - Šta ostaje kao dokaz: kome su poslani računi, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
 - Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima račune, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
 
-Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva samo ko je to uradio, kada i koliko je zapisa bilo.
+Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
 
 Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-people/remove`, s tokenom za područje `core:privacy`.
 

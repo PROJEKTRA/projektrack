@@ -94,6 +94,24 @@ test('a payment received is booked only after the confirmation, taken back and s
     await invoice.reload();
     await status('Otvorena');
 
+    // On an upright tablet the button is in sight without moving the table sideways (S-1782).
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const button = full.getByTestId('confirm-match');
+    await button.evaluate((e) =>
+        e.scrollIntoView({ block: 'center', inline: 'nearest' }),
+    );
+    expect(
+        await button.evaluate((e) => {
+            let box = e.parentElement;
+            while (box !== null && box.scrollLeft === 0) {
+                box = box.parentElement;
+            }
+
+            return box === null;
+        }),
+    ).toBe(true);
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1024, height: 768 });
     await full.getByTestId('confirm-match').tap();
     await expect(full.getByTestId('undo-match')).toBeVisible();
     await expect(full).toContainText('Upareno');

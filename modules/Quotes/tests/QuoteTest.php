@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -2596,4 +2597,18 @@ it('says before a removal who gets no invoices any more and who has an account (
     expect($warnings())->toHaveCount(1)->and($warnings()[0])->toContain('with an account uses this address');
     $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
         ->postJson('/admin/outside-people/find', ['email' => 'nora@customer.test'])->assertOk()->assertJsonCount(1, 'warnings');
+});
+
+it('warns when the person is a client themselves, and does the same over the API (S-1783, review)', function () {
+    $private = Company::query()->create(['number' => 'C-00099', 'name' => 'Nora Neu', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    DB::table('company_tax_profiles')->where('company_id', $this->company->id)->update(['tax_status' => 'private']);
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    app()->setLocale('en');
+    expect(implode(' ', app(ContactData::class)->warnings('nora@customer.test')))->toContain('private');
+    Sanctum::actingAs($this->admin, ['crm:write']);
+    $this->postJson('/api/v1/outside-people/data', ['email' => 'nora@customer.test'])->assertForbidden();
+    Sanctum::actingAs($this->admin, ['core:privacy']);
+    $this->postJson('/api/v1/outside-people/data', ['email' => 'nora@customer.test'])->assertOk();
+    $this->postJson('/api/v1/outside-people/remove', ['email' => 'nora@customer.test'])->assertSuccessful();
+    expect(Contact::query()->where('email_normalized', 'nora@customer.test')->count())->toBe(0)->and($private->exists)->toBeTrue();
 });

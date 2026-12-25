@@ -12,15 +12,19 @@ use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\QuoteDrafts\Domain\Drafter;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Rates\Domain\JobRole;
 use Modules\Timesheets\Contracts\DayHints;
@@ -117,4 +121,15 @@ it('uses the hours of a similar project only for who may see it, and asks a toke
     expect($sent[0])->toContain('Hours really booked on its project: 100')->and($sent[1])->not->toContain('100');
 
     expect(Route::getRoutes()->getByName('api.v1.quote_drafts.draft')?->gatherMiddleware())->toContain('scope:quotes:read');
+});
+
+it('drafts nothing for a quote of another company (S-1779, AUT-14)', function () {
+    $fake = Mockery::mock(Gateway::class);
+    $fake->shouldReceive('available')->andReturn(true);
+    $fake->shouldNotReceive('ask');
+    $this->app->instance(Gateway::class, $fake);
+    $this->actingAs($this->admin)->postJson('/quotes/'.strtolower((string) Str::ulid()).'/proposal', ['request' => 'A portal'])->assertNotFound();
+    $quote = app(Quotes::class)->create($this->company->id, 'New portal', $this->admin);
+    $foreign = Tenant::factory()->withDomain('other.test')->create();
+    app(TenantContext::class)->run($foreign, fn () => expect(Quote::query()->find($quote->id))->toBeNull());
 });

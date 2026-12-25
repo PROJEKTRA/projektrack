@@ -452,7 +452,7 @@ it('does both over the API with the scope and the right (S-1765, S-1766)', funct
  * or it only says who did something (the name goes with the account).
  */
 it('knows every table that names a person (S-1765)', function () {
-    $exported = ['absence_allowances', 'absence_pay_statuses', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
+    $exported = ['absence_allowances', 'absence_away_periods', 'absence_pay_statuses', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
         'ai_requests', 'audit_log', 'automation_rules', 'expense_payee_accounts', 'expenses', 'files', 'issue_comments', 'issue_times', 'issues', 'notification_preferences', 'notifications',
         'project_job_roles', 'project_members', 'recurring_bookings', 'sessions', 'shared_links', 'signoff_events', 'time_entries', 'timers', 'user_identities', 'user_job_roles', 'user_roles',
         'work_filters', 'work_package_assignees', 'automation_approval_votes'];
@@ -484,9 +484,14 @@ it('says which approved time no client got a report of before the name is remove
     $undo = TimeEntry::query()->create([...$this->entry->replicate()->only($this->entry->getFillable()), 'corrects_id' => $this->entry->id, 'duration_minutes' => -$this->entry->duration_minutes, 'billable_minutes' => -$this->entry->billable_minutes, 'correction_reason' => 'Mistake']);
     expect(implode(' ', $open()))->not->toContain('service report');
     DB::table('time_entries')->where('id', $undo->id)->delete();
-    // It does not stand in the way: the name can go with a reason.
+    // It does not stand in the way: the name can go with a reason, and only with one.
     $this->amra->forceFill(['deactivated_at' => now()])->save();
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'person_name_years' => 0], $this->admin);
+    $this->travelTo(now()->addYear()->startOfYear()->addMonth());
     expect(app(PeopleData::class)->state($this->amra))->not->toBe('open');
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
+        ->post("/admin/users/{$this->amra->id}/anonymize", ['name' => $this->amra->name])->assertSessionHasErrors('reason');
+    expect($this->amra->fresh()->anonymized_at)->toBeNull();
 
     $report = ['project_id' => $this->entry->project_id, 'number' => 'SR-1', 'version' => 1, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31', 'locale' => 'en', 'with_amounts' => false, 'snapshot' => '{}', 'content_hash' => 'x', 'entries' => json_encode([$this->entry->id]), 'created_by' => $this->admin->id];
     $made = ServiceReport::query()->create($report);

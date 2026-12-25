@@ -14,6 +14,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\AwayPeriod;
 use Modules\Absences\Domain\TimeAdjustment;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
@@ -131,11 +132,11 @@ it('ends the hours to work on the day a person left, and still counts what is pa
     $this->travelTo('2026-11-20 09:00:00');
     app(WorkingTimes::class)->set($this->employee, '2026-11-02', [480, 480, 480, 480, 480, 0, 0], $this->controller);
     $balance = fn (): int => app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'];
-    // Late in the evening of the 4th in Sarajevo, still the 4th there.
+    // Half past midnight of the 4th in Sarajevo, still the 3rd in UTC.
     $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
     app(TenantContext::class)->set($this->tenant->fresh());
     expect($balance())->toBe(-14 * 480);
-    $this->employee->forceFill(['deactivated_at' => '2026-11-04 22:30:00'])->save();
+    $this->employee->forceFill(['deactivated_at' => '2026-11-03 23:30:00'])->save();
     expect($balance())->toBe(-3 * 480);
     TimeAdjustment::query()->create(['user_id' => $this->employee->id, 'day' => '2026-11-10', 'minutes' => 1440, 'reason' => 'Settled', 'created_by' => $this->controller->id]);
     expect($balance())->toBe(0);
@@ -156,18 +157,37 @@ it('lets days off for overtime use it up after the account was closed (S-1782, r
         ->assertInertia(fn ($page) => $page->where('until', '2026-11-04')->where('people', fn ($people): bool => collect($people)->contains(fn (array $p): bool => $p['value'] === $this->employee->id && $p['text'] !== $this->employee->name)));
 });
 
-it('asks for no hours of the time somebody was away when they come back (S-1782, review)', function () {
-    $this->travelTo('2026-11-05 09:00:00');
-    app(WorkingTimes::class)->set($this->employee, '2026-11-02', [480, 480, 480, 480, 240, 0, 0], $this->controller);
+it('counts the time somebody was away the same after they come back (S-1782, review)', function () {
+    $this->travelTo('2026-11-03 09:00:00');
+    $times = app(WorkingTimes::class);
+    $times->set($this->employee, '2026-11-02', [480, 480, 480, 480, 240, 0, 0], $this->controller);
+    // Planned before the person left: more hours from December on.
+    $times->set($this->employee, '2026-12-01', [600, 600, 600, 600, 600, 0, 0], $this->controller);
+    foreach ([['vacation', '2026-11-10', '2026-11-11'], ['overtime', '2026-11-09', '2026-11-09']] as [$type, $from, $to]) {
+        $this->actingAs($this->employee)->post('/absences', ['type' => $type, 'start_date' => $from, 'end_date' => $to])->assertSessionHasNoErrors();
+    }
+    AbsenceRequest::query()->update(['status' => 'approved']);
     $admin = timePerson('admin');
-    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$this->employee->id}/deactivate")->assertRedirect();
+    $switch = function (string $what) use ($admin): void {
+        auth()->logout();
+        $this->flushSession()->actingAs($admin->fresh())->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$this->employee->id}/{$what}")->assertRedirect();
+    };
+    $this->travelTo('2026-11-05 09:00:00');
+    $switch('deactivate');
     expect($this->employee->fresh()->deactivated_at)->not->toBeNull();
     $this->travelTo('2027-02-01 09:00:00');
-    auth()->logout();
-    $this->flushSession()->actingAs($admin->fresh())->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$this->employee->id}/reactivate")->assertRedirect();
-    expect($this->employee->fresh()->deactivated_at)->toBeNull();
-    // 2 to 5 November; the three months away count nothing, and the agreed hours count from the return.
-    expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(-4 * 480);
+    $balance = fn (): int => app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'];
+    // 2 to 5 November, and the day off for overtime after that.
+    expect($balance())->toBe(-5 * 480);
+    $switch('reactivate');
+    expect($this->employee->fresh()->deactivated_at)->toBeNull()->and($balance())->toBe(-5 * 480)
+        // What was taken stays taken.
+        ->and(AbsenceDay::query()->count())->toBe(3)->and(AbsenceRequest::query()->orderBy('start_date')->pluck('halves')->all())->toBe([2, 4]);
+    // From the return on the hours count that were planned for this time.
     $this->travelTo('2027-02-03 09:00:00');
-    expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(-6 * 480);
+    expect($balance())->toBe(-5 * 480 - 2 * 600);
+    // The same day back and forth leaves nothing behind.
+    $switch('deactivate');
+    $switch('reactivate');
+    expect($balance())->toBe(-5 * 480 - 2 * 600)->and(AwayPeriod::query()->count())->toBe(1);
 });

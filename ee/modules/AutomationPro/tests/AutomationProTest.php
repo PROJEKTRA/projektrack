@@ -46,6 +46,7 @@ use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueLabel;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /*
  * PRD-AUTO-01 to PRD-AUTO-05: schedules, branches, waits, approvals, mails and webhooks.
@@ -719,6 +720,10 @@ it('knows nothing of the connections and approvals of another company (S-1779, A
     });
     DB::table('automation_connections')->where('id', $connection->id)->update(['tenant_id' => $foreign->id]);
     $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->delete("/automation/connections/{$connection->id}")->assertNotFound();
+    // The same person id asked from inside the other company finds nothing to decide.
+    app(TenantContext::class)->run($foreign, function () use ($approval): void {
+        expect(fn () => app(Approvals::class)->decide($approval->id, true, null, $this->boss))->toThrow(NotFoundHttpException::class);
+    });
     expect(DB::table('automation_connections')->count())->toBe(1)->and($approval->refresh()->status)->toBe('open');
 });
 
@@ -754,4 +759,62 @@ it('gives the right to send once to whoever manages rules when it is updated (S-
     DB::table('role_permissions')->where('permission_key', 'automation_pro.send')->delete();
     $migration->up();
     expect($has('role_permissions'))->toBe(0);
+});
+
+it('sends the title a person approved, not one written while an earlier step ran (S-1779, AUT-16)', function () {
+    Notification::fake();
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return ['93.184.215.14'];
+        }
+    });
+    $out = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in', 'secret' => 's']);
+    proRule('work.created', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [
+        ['do' => 'automation_pro.webhook', 'settings' => ['target' => $out->id, 'text' => 'First']],
+        ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => 'About {{task.title}}']],
+    ], 'else' => []]]]);
+    $issue = proIssue('Harmless');
+    proWork();
+    // The receiver is slow, and somebody writes a new title meanwhile.
+    Http::fake(function () use ($issue) {
+        app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
+
+        return Http::response('', 204);
+    });
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    expect($issue->refresh()->title)->toBe('Something else');
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'About Harmless');
+});
+
+it('takes no step of a waiting run for who may not manage rules any more (S-1779, AUT-13)', function () {
+    proRule('work.created', [['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '1']], say('Later')]);
+    proIssue('One');
+    proWork();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['automation.manage']);
+    $this->travelTo('2026-12-02 09:01:00');
+    proWork(true);
+    expect(IssueComment::query()->count())->toBe(0)->and(Run::query()->sole()->status)->toBe('stopped');
+});
+
+it('ends the call of a connection at an endless answer (S-1779, AUT-7)', function () {
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return ['93.184.215.14'];
+        }
+    });
+    $out = Connection::query()->create(['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in', 'secret' => 's']);
+    $took = [];
+    Http::fake(function ($request, array $options) use (&$took) {
+        $took = [$options['sink']->write(str_repeat('a', 20480)), $options['sink']->write(str_repeat('a', 1048576))];
+
+        return Http::response('', 204);
+    });
+    app(Connections::class)->send($out, ['x' => 1]);
+    expect($took)->toBe([20480, 0]);
 });

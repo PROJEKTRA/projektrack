@@ -1271,6 +1271,7 @@ erDiagram
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
 | expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
 | invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |
+| absence_away_periods | The days between leaving and coming back, one row for each time a person is activated again; no hours to work are counted in them. | 0.24 |
 | absence_working_times, absence_time_adjustments | Built in 0.13 in the absences module in place of the models in the diagram: the minutes of each weekday per person from a day on, unique `(tenant_id, user_id, valid_from)`. Adjustments (overtime brought along or paid out) are append-only, the reason is encrypted. | 0.13 |
 | time_account_balances | Not stored: target, booked and absent minutes are computed on every view. | later, when a tenant needs it |
 
