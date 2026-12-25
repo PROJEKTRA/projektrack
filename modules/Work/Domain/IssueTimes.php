@@ -112,9 +112,25 @@ final class IssueTimes
     {
         abort_unless($time->user_id === $user->id && $this->open($user), 403);
         DB::transaction(function () use ($time, $user): void {
-            app(TimeBooking::class)->take($user, $time->time_entry_id, $time->minutes);
+            app(TimeBooking::class)->take($user, $time->time_entry_id, $time->minutes, $this->texts($time));
             $time->delete();
         }, 3);
+    }
+
+    /** @return list<string> what booking this time wrote into the timesheet; nothing other time of the task still needs (BL-172) */
+    private function texts(IssueTime $time): array
+    {
+        $issue = Issue::query()->withTrashed()->find($time->issue_id);
+        if ($issue === null) {
+            return [];
+        }
+        $key = app(IssueReader::class)->key($issue);
+        $others = IssueTime::query()->where('time_entry_id', $time->time_entry_id)->where('issue_id', $time->issue_id)->whereKeyNot($time->id)->pluck('note')->all();
+        if ($others !== []) {
+            return $time->note === null || in_array($time->note, $others, true) ? [] : ["{$key}: {$time->note}"];
+        }
+
+        return $time->note === null ? ["{$key}: {$issue->title}"] : ["{$key}: {$issue->title}; {$time->note}", "{$key}: {$time->note}"];
     }
 
     /** Somebody emptied the cell in the timesheet: nothing was worked after all. */

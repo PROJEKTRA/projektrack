@@ -1863,3 +1863,31 @@ it('limits searches with a query, and no plain list (S-1780, WRK-6)', function (
     $this->get('/tasks?pql='.urlencode('title ~ "One"'))->assertTooManyRequests();
     $this->get('/tasks')->assertOk();
 });
+
+it('takes the name of the task out of the timesheet with its time (S-1781, BL-172)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two; part 2', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member);
+    $book = function (Issue $task, int $minutes, ?string $note): IssueTime {
+        $this->post("/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => $minutes, 'note' => $note])->assertSessionHasNoErrors();
+
+        return IssueTime::query()->orderByDesc('id')->firstOrFail();
+    };
+    $text = fn (): ?string => TimeEntry::query()->sole()->description;
+    app(Timesheets::class)->book($this->member, $this->package->id, '2026-12-01', 60, 'Own words');
+    $first = $book($one, 10, null);
+    $login = $book($two, 20, 'Login');
+    $again = $book($two, 5, 'Login');
+    $plain = $book($two, 5, null);
+    expect($text())->toBe('Own words; CARO-1: One; CARO-2: Login; CARO-2: Two; part 2');
+    $drop = fn (IssueTime $time, Issue $task) => $this->delete("/tasks/{$task->id}/time/{$time->id}")->assertSessionHasNoErrors();
+    $drop($first, $one);
+    expect($text())->toBe('Own words; CARO-2: Login; CARO-2: Two; part 2');
+    // Other time of the task still says the same.
+    $drop($again, $two);
+    expect($text())->toBe('Own words; CARO-2: Login; CARO-2: Two; part 2');
+    $drop($login, $two);
+    expect($text())->toBe('Own words; CARO-2: Two; part 2');
+    $drop($plain, $two);
+    expect($text())->toBe('Own words')->and(TimeEntry::query()->sole()->duration_minutes)->toBe(60);
+});

@@ -1044,3 +1044,15 @@ it('names every level of a rate in the sentence about the order, in every langua
         expect(explode(',', $order))->toHaveCount(count(RateRule::SCOPES));
     }
 });
+
+it('ends the rate set by hand when minutes are added to the entry, and keeps it when some are taken away (S-1781, BL-171)', function (string $how) {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, 'Night shift');
+    app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, 'Other words');
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 45, 'Other words');
+    expect(EntryRate::query()->count())->toBe(1);
+
+    $how === 'added' ? app(Timesheets::class)->addTo($this->employee, $this->package->id, '2026-11-03', 30, null) : app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 75, 'Other words');
+    expect($entry->refresh()->duration_minutes)->toBe(75)->and(EntryRate::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'rates.entry_rate.dropped')->sole()->contextData())->toMatchArray(['entry' => $entry->id, 'cause' => 'grown', 'rate' => '150.0000', 'reason' => 'Agreed special rate for the night shift.']);
+})->with(['added', 'typed']);

@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "سه‌ماهه",
     "validation.attributes.week": "هفته",
     "validation.attributes.part": "بخش",
-    "validation.attributes.with_amounts": "با مبالغ"
+    "validation.attributes.with_amounts": "با مبالغ",
+    "privacy.unreported": "{count, plural, one {# ثبت زمان تأییدشده و قابل صورت‌حساب در هیچ گزارش خدمات تأییدشده‌ای نیست؛ گزارشی که بعداً ساخته شود «شخص پیشین» را نشان می‌دهد} other {# ثبت زمان تأییدشده و قابل صورت‌حساب در هیچ گزارش خدمات تأییدشده‌ای نیستند؛ گزارشی که بعداً ساخته شود «شخص پیشین» را نشان می‌دهد}}"
 }

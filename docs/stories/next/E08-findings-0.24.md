@@ -121,3 +121,34 @@ Scenario: An address that leads elsewhere (SGN-4)
 Also: settings and uses of AI ask for a fresh confirmation (AIG-5), a token needs `quotes:read` for a draft (AIG-6); searches with a query are limited to 120 a minute for a person (WRK-6), publishing workflows to 30 (WFL-5); the forms of own fields and of shared filters say who sees them (WRK-5, WRK-7); a workspace nobody pays for has 1 GB for files, which the operator can change (SGN-3).
 
 Kept as they are: SGN-1 and SGN-2 (fewer mails would keep honest companies out), SGN-5 (a limit of the authority; the guide names the wildcard certificate). The owner decides whether these are accepted.
+
+## S-1781 Findings left open by earlier releases: time, rates, people
+
+Persona: the person who approves time and sends it to clients.
+
+User story: As an approver, I want rates, texts and names to be right without having to look for traces, so that a client gets a correct report.
+
+Findings: R19-9 (BL-171), R19-11 (BL-172), R21-7.
+
+```gherkin
+Scenario: A rate set by hand counts for the minutes it was given for (R19-9)
+  Given a draft of 60 minutes with a rate set by hand
+  When 30 minutes are added, by typing, by the timer or on a task
+  Then the rate set by hand ends, the usual rate counts again, and the audit log keeps the old rate with its reason
+  When minutes are taken away or only the text changes
+  Then the rate stays
+
+Scenario: Time on a task is taken back (R19-11)
+  Given a time entry with own words and the time of two tasks
+  When the time of one task is taken back
+  Then its name goes out of the text, unless other time of the task still needs it
+  And the own words stay
+
+Scenario: Work without a report when a name is removed (R21-7)
+  Given a person who left and has approved billable time in no approved service report
+  When an administrator opens the page to remove the name
+  Then the page says how many entries that are
+  And removing the name takes a reason
+```
+
+The rule for the rate follows the one for joined entries (BL-038): a rate set by hand is never carried onto other minutes. A client is not billed more than was agreed, and the approver sets the rate again where it was meant for all minutes.

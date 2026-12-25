@@ -117,6 +117,10 @@ final class Timesheets implements TimeBooking
             if ($entry === null) {
                 return TimeEntry::query()->create([...$values, 'user_id' => $user->id, 'project_id' => $package['project_id'], 'work_package_id' => $workPackageId, 'work_date' => $date]);
             }
+            if ($minutes > $entry->duration_minutes) {
+                // A rate set by hand was given for the minutes that were there, never for those that come later (BL-171).
+                event(new TimeEntryDropped($entry->id, 'grown'));
+            }
             $entry->update($values);
 
             return $entry;
@@ -175,9 +179,9 @@ final class Timesheets implements TimeBooking
         return $this->addTo($user, $workPackageId, $date, $minutes, $description, $jobRoleId)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
     }
 
-    public function take(User $user, string $entryId, int $minutes): void
+    public function take(User $user, string $entryId, int $minutes, array $texts = []): void
     {
-        DB::transaction(function () use ($user, $entryId, $minutes): void {
+        DB::transaction(function () use ($user, $entryId, $minutes, $texts): void {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereKey($entryId)->lockForUpdate()->first();
             if ($entry !== null && ! in_array($entry->status, TimeEntry::EDITABLE, true)) {
@@ -191,10 +195,30 @@ final class Timesheets implements TimeBooking
                     event(new TimeEntryDropped($entry->id, 'emptied'));
                     $entry->delete();
                 } else {
-                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->job_role_id, $entry->work_date->toDateString(), $left)]);
+                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->job_role_id, $entry->work_date->toDateString(), $left), 'description' => self::without($entry->description, $texts)]);
                 }
             }
         }, 3);
+    }
+
+    /**
+     * The texts of a cell without the first of these that stands there word for word; what the person wrote over stays.
+     *
+     * @param  list<string>  $texts
+     */
+    private static function without(?string $description, array $texts): ?string
+    {
+        $all = "; {$description}; ";
+        foreach ($texts as $text) {
+            $at = strpos($all, "; {$text}; ");
+            if ($at !== false) {
+                $left = trim(substr_replace($all, '; ', $at, strlen("; {$text}; ")), '; ');
+
+                return $left === '' ? null : $left;
+            }
+        }
+
+        return $description;
     }
 
     /** Submit the drafts and rejected entries of the week that holds the date. */

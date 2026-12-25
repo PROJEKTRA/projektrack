@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "trimestre",
     "validation.attributes.week": "semana",
     "validation.attributes.part": "parte",
-    "validation.attributes.with_amounts": "con importes"
+    "validation.attributes.with_amounts": "con importes",
+    "privacy.unreported": "{count, plural, one {# registro de tiempo facturable aprobado no está en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} many {# de registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»} other {# registros de tiempo facturables aprobados no están en ningún informe de servicio aprobado; un informe posterior mostrará «Antiguo miembro»}}"
 }

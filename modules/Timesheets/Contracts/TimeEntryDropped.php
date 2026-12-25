@@ -9,15 +9,15 @@ namespace Modules\Timesheets\Contracts;
 
 /**
  * An entry that was not approved yet is gone or holds other minutes now: emptied
- * by its owner (`emptied`), joined into another entry of its cell (`merged`), or
- * the entry the cell was joined into (`joined`). Raised inside the transaction,
- * before the entry is deleted, so what other modules keep for the entry (a rate
+ * by its owner (`emptied`), joined into another entry of its cell (`merged`), the
+ * entry the cell was joined into (`joined`), or one that got more minutes
+ * (`grown`). Raised inside the transaction, before the entry is changed, so what other modules keep for the entry (a rate
  * of its own, BL-038) goes with it and is never carried onto other minutes.
  */
 final readonly class TimeEntryDropped
 {
     /**
-     * @param  'emptied'|'merged'|'joined'  $cause
+     * @param  'emptied'|'merged'|'joined'|'grown'  $cause
      * @param  string|null  $into  the entry that holds its minutes now, when it was merged
      */
     public function __construct(

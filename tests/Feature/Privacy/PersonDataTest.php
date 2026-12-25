@@ -48,6 +48,7 @@ use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\RecurringBooking;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
@@ -470,4 +471,22 @@ it('knows every table that names a person (S-1765)', function () {
         }
     }
     expect($unknown)->toBe([]);
+});
+
+it('says which approved time no client got a report of before the name is removed (S-1781, R21-7)', function () {
+    $open = fn (): array => array_column(app(PeopleData::class)->open($this->amra), 'text');
+    expect(implode(' ', $open()))->not->toContain('service report');
+    app(TenantModules::class)->enable('service_reports');
+    app()->forgetScopedInstances();
+    app()->setLocale('en');
+    expect($open())->toContain('1 approved billable time entry is in no approved service report; a report made later shows "Former person"');
+    // It does not stand in the way: the name can go with a reason.
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    expect(app(PeopleData::class)->state($this->amra))->not->toBe('open');
+
+    $report = ['project_id' => $this->entry->project_id, 'number' => 'SR-1', 'version' => 1, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31', 'locale' => 'en', 'with_amounts' => false, 'snapshot' => '{}', 'content_hash' => 'x', 'entries' => json_encode([$this->entry->id]), 'created_by' => $this->admin->id];
+    $made = ServiceReport::query()->create($report);
+    expect(implode(' ', $open()))->toContain('service report');
+    $made->forceFill(['approved_at' => now(), 'approved_by' => $this->admin->id])->save();
+    expect(implode(' ', $open()))->not->toContain('service report');
 });

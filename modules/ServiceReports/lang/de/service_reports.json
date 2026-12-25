@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "Quartal",
     "validation.attributes.week": "Woche",
     "validation.attributes.part": "Teil",
-    "validation.attributes.with_amounts": "Mit Beträgen"
+    "validation.attributes.with_amounts": "Mit Beträgen",
+    "privacy.unreported": "{count, plural, one {# genehmigter abrechenbarer Zeiteintrag steht in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“} other {# genehmigte abrechenbare Zeiteinträge stehen in keinem freigegebenen Leistungsnachweis; ein späterer Nachweis zeigt „Ehemalige Person“}}"
 }

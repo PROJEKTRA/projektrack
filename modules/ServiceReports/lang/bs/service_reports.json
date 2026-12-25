@@ -123,5 +123,6 @@
     "validation.attributes.quarter": "kvartal",
     "validation.attributes.week": "sedmica",
     "validation.attributes.part": "dio",
-    "validation.attributes.with_amounts": "prikaz s iznosima"
+    "validation.attributes.with_amounts": "prikaz s iznosima",
+    "privacy.unreported": "{count, plural, one {# odobreni obračunski unos vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} few {# odobrena obračunska unosa vremena nisu ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“} other {# odobrenih obračunskih unosa vremena nije ni u jednom odobrenom servisnom izvještaju; izvještaj napravljen kasnije pokazuje „Bivša osoba“}}"
 }

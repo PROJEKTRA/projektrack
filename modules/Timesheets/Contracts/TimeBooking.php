@@ -36,7 +36,9 @@ interface TimeBooking
     /**
      * Take minutes of the person back out of an entry.
      *
+     * @param  list<string>  $texts  what was added to its description with them: the first that is still there goes too
+     *
      * @throws ValidationException when the entry is submitted or approved
      */
-    public function take(User $user, string $entryId, int $minutes): void;
+    public function take(User $user, string $entryId, int $minutes, array $texts = []): void;
 }
