@@ -52,7 +52,7 @@
     "did.wait": "Espera hasta {time}",
     "did.webhook": "Enviado a {name}",
     "direction.in": "Entrante",
-    "direction.in_hint": "Recibe una dirección. Otro sistema envía a ella el título, el texto, el remitente y el enlace, y una regla continúa a partir de ahí.",
+    "direction.in_hint": "Recibe una dirección. Otro sistema envía a ella title, text, from y link, y una regla continúa a partir de ahí.",
     "direction.out": "Saliente",
     "direction.out_hint": "Las reglas envían a esta dirección. El secreto firma cada mensaje en la cabecera X-Signature.",
     "do.approve": "Solicitar una aprobación",

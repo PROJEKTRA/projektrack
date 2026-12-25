@@ -1264,7 +1264,7 @@
     "external_sharing.unknown": "غير معروف",
     "external_sharing.type.quote": "عرض سعر",
     "external_sharing.type.report_signoff": "اعتماد تقرير خدمة",
-    "external_sharing.revoke": "إلغاء",
+    "external_sharing.revoke": "إلغاء الرابط",
     "external_sharing.revoke_all": "إلغاء الكل",
     "external_sharing.confirm_one": "هل تريد إلغاء هذا الرابط؟ لن يتمكن الشخص من فتحه بعد ذلك.",
     "external_sharing.confirm_all": "{count, plural, zero {لا توجد روابط لإلغائها.} one {هل تريد إلغاء رابط واحد؟} two {هل تريد إلغاء رابطين؟} few {هل تريد إلغاء # روابط؟} many {هل تريد إلغاء # رابطًا؟} other {هل تريد إلغاء # رابط؟}} لن يتمكن الأشخاص من فتحها بعد ذلك.",

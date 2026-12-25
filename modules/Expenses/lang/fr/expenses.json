@@ -14,7 +14,7 @@
     "approvals.reference": "Référence du paiement (facultatif)",
     "approvals.reject": "Rejeter",
     "approvals.title": "Valider les dépenses",
-    "approvals.undo": "Annuler le remboursement",
+    "approvals.undo": "Retirer la marque « remboursée »",
     "approvals.undo_help": "Le retrait de cette marque nécessite un motif. Il est inscrit dans le journal.",
     "billed.mileage": "{type} {date}, {quantity} km : {description}",
     "billed.mileage_mi": "{type} {date}, {quantity} mi : {description}",

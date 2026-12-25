@@ -716,7 +716,7 @@
     "stock.kind.receipt": "Réception de marchandises",
     "stock.kind.correction": "Correction",
     "stock.kind.delivery": "Bon de livraison",
-    "stock.kind.delivery_reversal": "Bon de livraison repris",
+    "stock.kind.delivery_reversal": "Bon de livraison annulé",
     "stock.quantity": "Quantité",
     "stock.correction_help": "Une correction peut être négative, par exemple -2.",
     "stock.reason": "Motif",

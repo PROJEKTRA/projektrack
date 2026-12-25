@@ -35,7 +35,7 @@
     "field.next": "Prochaine relance",
     "field.number": "Facture",
     "field.open": "Reste à payer",
-    "field.pay_until": "À payer avant le",
+    "field.pay_until": "À payer au plus tard le",
     "field.reason": "Motif",
     "field.total": "Total",
     "field.until": "Jusqu’au (facultatif)",

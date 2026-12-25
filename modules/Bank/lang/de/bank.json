@@ -110,7 +110,6 @@
     "transfer.reference": "Auslagenerstattung",
     "transfer.count": "{count, plural, one {# Auslage} other {# Auslagen}}",
     "transfer.changed": "Konto in den letzten 7 Tagen geändert: bitte prüfen",
-    "transfer.again": "Eine ausgewählte Person steht schon in einer früheren Überweisungsdatei. Prüfen Sie den Hinweis und laden Sie erneut herunter.",
     "transfer.filed": "In einer Überweisungsdatei vom {day}",
     "transfer.again": "Eine offene Ausgabe einer gewählten Person steht schon in einer früheren Überweisungsdatei und ist nicht als bezahlt markiert. Prüfen Sie bei der Bank, dass sie nicht schon gezahlt ist, bevor Sie eine neue Datei erstellen.",
     "statements.file": "Originaldatei",

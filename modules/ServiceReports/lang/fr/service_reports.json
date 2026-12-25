@@ -65,7 +65,7 @@
     "generated_open": "Rapport {number} généré. {count, plural, one {# saisie de la période n’est pas validée et n’est pas incluse.} many {# saisies de la période ne sont pas validées et ne sont pas incluses.} other {# saisies de la période ne sont pas validées et ne sont pas incluses.}}",
     "group_by.package": "Une ligne par lot de travail et par tarif",
     "group_by.role": "Une ligne par fonction et par tarif",
-    "invoice": "Facturer",
+    "invoice": "Facture",
     "invoice_confirm": "Un brouillon de facture est créé à partir du rapport {number}, dans la devise du projet et la langue du client. Le temps du rapport est réservé par le brouillon jusqu’à la suppression de celui-ci.",
     "module_description": "Justification du travail à partir du temps validé.",
     "module_name": "Rapports d’intervention",

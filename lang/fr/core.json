@@ -651,7 +651,7 @@
     "sso.connected": "Compte associé",
     "sso.connected_notice": "Un compte de {provider} peut désormais se connecter en votre nom. Si vous n’êtes pas à l’origine de cette action, dissociez-le et changez votre mot de passe.",
     "sso.taken": "Ce compte est déjà associé à une autre personne.",
-    "sso.nobody": "Aucun compte ici ne correspond à cette connexion. Connectez-vous avec votre mot de passe et associez-le sous Paramètres > Comptes connectés, ou adressez-vous à votre administrateur.",
+    "sso.nobody": "Aucun compte ici ne correspond à cette connexion. Connectez-vous avec votre mot de passe et associez le compte sous Paramètres > Comptes connectés, ou adressez-vous à votre administrateur.",
     "sso.unreachable": "L’autre service ne répond pas. Connectez-vous avec votre mot de passe ou réessayez plus tard.",
     "sso.failed": "La connexion a échoué. Veuillez réessayer.",
     "sso.with": "Se connecter avec {name}",

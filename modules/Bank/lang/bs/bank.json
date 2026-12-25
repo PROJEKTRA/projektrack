@@ -110,7 +110,6 @@
     "transfer.reference": "Povrat troškova",
     "transfer.count": "{count, plural, one {# trošak} few {# troška} other {# troškova}}",
     "transfer.changed": "Račun promijenjen u zadnjih 7 dana: provjerite ga",
-    "transfer.again": "Neko od odabranih već je u ranijoj datoteci za plaćanje. Provjerite upozorenje i preuzmite ponovo.",
     "transfer.filed": "U datoteci za plaćanje od {day}",
     "transfer.again": "Otvoreni trošak odabrane osobe već je u ranijoj datoteci za plaćanje i nije označen kao plaćen. Prije nove datoteke provjerite u banci da nije već isplaćen.",
     "statements.file": "Originalna datoteka",

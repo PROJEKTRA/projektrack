@@ -14,7 +14,7 @@
     "approvals.reference": "Referencia del pago (opcional)",
     "approvals.reject": "Rechazar",
     "approvals.title": "Aprobar gastos",
-    "approvals.undo": "Deshacer el reembolso",
+    "approvals.undo": "Quitar la marca de reembolsado",
     "approvals.undo_help": "Para quitar la marca se necesita un motivo. Se escribe en el registro.",
     "billed.mileage": "{type} {date}, {quantity} km: {description}",
     "billed.mileage_mi": "{type} {date}, {quantity} mi: {description}",

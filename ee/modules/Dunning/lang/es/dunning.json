@@ -20,7 +20,7 @@
     "document.total": "Total a pagar",
     "empty": "No hay ninguna factura vencida.",
     "errors.changed": "Una de estas facturas ha cambiado entretanto. Revise la lista e inténtelo de nuevo.",
-    "errors.open_changed": "Se ha pagado o abonado algo desde que se emitió este recordatorio, por lo que indica un importe incorrecto. Emita en su lugar el siguiente recordatorio.",
+    "errors.open_changed": "Se ha registrado un pago o una nota de crédito desde que se emitió este recordatorio, por lo que indica un importe incorrecto. Emita en su lugar el siguiente recordatorio.",
     "errors.fee": "Introduzca un importe adecuado a la moneda.",
     "errors.held": "Los recordatorios de la factura {number} están en espera. Reactívelos primero.",
     "errors.no_rate": "No se conoce ningún tipo de cambio de {from} a {to} para hoy.",

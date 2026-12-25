@@ -168,7 +168,7 @@
     "document_us.tax_on": "ضريبة المبيعات {rate} % على {net}",
     "document_us.vat_id": "رقم ضريبة المبيعات",
     "document_us.tax_number": "EIN",
-    "document.terms": "شروط الدفع: {days, plural, =0 {مستحقة عند الاستلام} zero {مستحقة عند الاستلام} one {صافي يوم واحد} two {صافي يومين} few {صافي # أيام} many {صافي # يومًا} other {صافي # يوم}}.",
+    "document.terms": "شروط الدفع: {days, plural, =0 {مستحقة عند الاستلام} zero {مستحقة عند الاستلام} one {الدفع خلال يوم واحد} two {الدفع خلال يومين} few {الدفع خلال # أيام} many {الدفع خلال # يومًا} other {الدفع خلال # يوم}}.",
     "document.ship_to": "الشحن إلى",
     "document.po_number": "أمر الشراء",
     "document.position": "رقم",

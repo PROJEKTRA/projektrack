@@ -66,7 +66,7 @@
     "settings.redact_help": "تُستبدل أسماء المستخدمين وعناوين البريد الإلكتروني وأرقام الهواتف وأرقام IBAN برموز بديلة، ثم تُعاد إلى الإجابة. قد تبقى في النص أسماء لا يعرفها التطبيق.",
     "settings.user_day_requests": "الحد الأقصى للاستدعاءات يوميًا لكل شخص",
     "settings.user_month_cost": "الحد الأقصى للتكلفة شهريًا لكل شخص ({currency})",
-    "status.accepted": "تم اعتماده",
+    "status.accepted": "تم الأخذ به",
     "status.done": "تمت الإجابة",
     "status.failed": "فشل",
     "status.rejected": "تم تجاهله",

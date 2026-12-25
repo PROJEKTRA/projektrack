@@ -571,6 +571,22 @@ export function checkIcons(
 
 // ------------------------------------------------------------------- brand
 
+/** An identifier written twice in a file: JSON keeps the last text and drops the first without a word. */
+export function checkDoubleKeys(file: string, text: string): Problem[] {
+    const seen = new Set<string>();
+
+    return text.split('\n').flatMap((line, index) => {
+        const key = /^\s*"((?:[^"\\]|\\.)*)"\s*:/.exec(line)?.[1];
+        if (key === undefined || !seen.has(key)) {
+            seen.add(key ?? '');
+
+            return [];
+        }
+
+        return [{ file, line: index + 1, message: `"${key}" is there twice` }];
+    });
+}
+
 /** Names that only config/brand.php and config/licensor.php may contain (S-0911). */
 const BRAND_NAMES = /\b(Projektrack|PROJEKTRA)\b/;
 

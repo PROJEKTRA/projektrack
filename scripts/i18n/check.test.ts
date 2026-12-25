@@ -10,6 +10,7 @@ import {
     checkBrandNames,
     checkCatalogs,
     checkDirections,
+    checkDoubleKeys,
     checkIcons,
     checkRefusedLocales,
     checkUsage,
@@ -310,6 +311,26 @@ describe('icons turned twice', () => {
             ]);
         }
         expect(checkIcons('d.vue', turned('rotate-90'), registry)).toEqual([]);
+    });
+});
+
+describe('identifiers written twice', () => {
+    it('fails on the second one, with file and line', () => {
+        expect(
+            checkDoubleKeys(
+                'lang/en/core.json',
+                '{\n  "a": "One",\n  "b": "Two",\n  "a": "Three"\n}',
+            ),
+        ).toEqual([
+            {
+                file: 'lang/en/core.json',
+                line: 4,
+                message: expect.stringContaining('"a"'),
+            },
+        ]);
+        expect(
+            checkDoubleKeys('a.json', '{\n  "a": "One",\n  "b": "a"\n}'),
+        ).toEqual([]);
     });
 });
 
