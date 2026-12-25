@@ -18,6 +18,22 @@ What a person feels every day comes first, then what an administrator sets up, t
 
 Decided by the owner on 25.12.2026: what was to be the release candidate of 1.0 is 0.23. 1.0 is the complete version, with every change and repair; the releases 0.24, 0.25 and so on bring what is still missing, in order. When all of it is done, the next release is 1.0, also if that is earlier than planned.
 
+The same day the owner widened the scope: 1.0 also takes in what the PRD marks 1.1, 1.2, 1.3 and 2.0, and the size of the work decides how many releases there are before it.
+
+| Release | Theme                    | Requirements                                                                                                                                                    |
+| ------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.24    | Findings and repairs     | Every open finding of the QA reports, the low risks of the threat models (BL-182), open rests in `docs/backlog.md` that need nobody outside                     |
+| 0.25    | Rest of 1.0              | What is missing of the requirements marked 0.9 to 1.0                                                                                                           |
+| 0.26    | Service desk             | PRD-SD-01 to PRD-SD-04, PRD-SD-08: portal, e-mail to ticket, SLA, queues, processes                                                                             |
+| 0.27    | Service desk, automation | PRD-SD-06, 07, 09, 10, PRD-AI-10, PRD-AI-11, PRD-ABS-05, PRD-ONB-06, PRD-CRM-05, PRD-US-04, templates of rules and workflows for service                        |
+| 0.28    | Controlling, resources   | PRD-CTL-01 to PRD-CTL-07, PRD-GANTT-03, 04, 05, 07, PRD-ABS-07, PRD-AI-12                                                                                       |
+| 0.29    | Products                 | PRD-PM-01 to PRD-PM-05, roadmap views of PRD-VIEW-01                                                                                                            |
+| 0.30    | Knowledge and exchange   | PRD-KB-01 to PRD-KB-06, PRD-SD-05, PRD-AI-13, PRD-REP-12, PRD-INT-03, 04, 05, PRD-INV-13 (interface for transmission), PRD-INV-19 (booking batch), PRD-GANTT-08 |
+| 0.31    | Agents and extensions    | PRD-AI-14, PRD-AI-17, PRD-KB-07, PRD-CORE-11 (public kit), PRD-LIC-12, PRD-INV-09 (adapter), PRD-INT-07                                                         |
+| 1.0     | „Bosanski ljiljan“       | All of the above done, tested and reviewed, and what needs somebody outside                                                                                     |
+
+A theme that is too large is split, and the numbers go on.
+
 Each release is planned in detail, with user stories, when its turn comes.
 
 ## Needs the owner or somebody outside
