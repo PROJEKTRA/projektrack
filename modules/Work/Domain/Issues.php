@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -329,6 +330,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }
 
@@ -606,6 +608,9 @@ final class Issues
             }
         }
         $issue->unsetRelation('labels');
+        if ($has->count() !== count($wanted) || array_diff_key($wanted, $has->all()) !== []) {
+            DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
+        }
     }
 
     private function follow(Issue $issue, string $userId): void

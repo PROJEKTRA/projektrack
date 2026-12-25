@@ -40,7 +40,6 @@ use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTimes;
-use Modules\Work\Domain\IssueType;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\WorkProject;
@@ -79,13 +78,16 @@ class IssueController extends Controller
         }
         $project = $request->string('project')->toString();
         $projects = $access->projects($user);
-        $known = in_array($project, array_column($projects, 'id'), true);
+        $all = array_column($projects, 'id');
+        $known = in_array($project, $all, true);
+        // Of the projects already read: a company can have hundreds, and the page asks for three rights.
+        $may = fn (string $permission): array => ($ids = $access->projectIds($user, $permission)) === null ? $all : array_values(array_intersect($all, $ids));
 
         return Inertia::render('Work::Tasks', [
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
-            'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
+            'creatable' => $may('work.create'), 'editable' => $may('work.edit'), 'bulk' => $may('work.bulk_edit') !== [],
             'view' => $over, 'month' => $month, 'today' => $today,
-            'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
+            'moves' => isset($list['moves']) ? (object) $list['moves'] : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, ...Filters::LOOK, 'pql', 'kept']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
@@ -373,7 +375,7 @@ class IssueController extends Controller
     /**
      * The tasks due in a month and the days around it, or all that have days.
      *
-     * @return array{data: list<Row>, page: int, pages: int, total: int}
+     * @return array{data: list<Row>, page: int, pages: int, total: int, moves?: array<string, array<string, string>>}
      *
      * @throws PqlError
      */
@@ -384,7 +386,7 @@ class IssueController extends Controller
         match ($view) {
             'calendar' => $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()]),
             // As the board of a project: no epics, and what was done long ago is gone.
-            'board' => $query->whereNotIn('issue_type_id', array_column(array_filter(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->level > 0), 'id'))
+            'board' => app(IssueTypes::class)->ofLevels($query, -1, 0)
                 ->where(fn (Builder $q) => app(Boards::class)->stillShown($q)),
             default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
         };
@@ -398,7 +400,7 @@ class IssueController extends Controller
             $found = $query->limit(self::OVER_TIME)->get();
         }
 
-        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total];
+        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total, ...($view === 'board' ? ['moves' => $reader->moves($found, $user)] : [])];
     }
 
     /**
@@ -432,7 +434,8 @@ class IssueController extends Controller
             default => $query->orderBy($column, $way),
         };
 
-        return $query->orderBy('id');
+        // The way of the index on updated_at, so that not all tasks are sorted for one page.
+        return $query->orderBy('id', $column === 'updated_at' ? $way : 'asc');
     }
 
     public static function create(Request $request, string $project, Access $access, Issues $issues, User $user): Issue

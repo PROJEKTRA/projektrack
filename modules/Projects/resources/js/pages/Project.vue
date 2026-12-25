@@ -476,7 +476,7 @@ const contractValues = computed(() =>
                     <Link
                         v-if="origin"
                         :href="origin.href"
-                        class="text-primary underline-offset-4 hover:underline"
+                        class="text-link underline-offset-4 hover:underline"
                         >{{
                             $t('projects:origin', { number: origin.label })
                         }}</Link

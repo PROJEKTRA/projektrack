@@ -54,7 +54,7 @@ class PayeeAccountController extends Controller
     {
         $request->validate(['holder' => ['required', 'string', 'max:70'], 'iban' => ['required', 'string', 'max:42'], 'user_id' => ['nullable', 'string', 'size:26']]);
         $by = $this->currentUser($request);
-        $target = $request->filled('user_id') ? User::query()->findOrFail($request->string('user_id')->toString()) : $by;
+        $target = $request->filled('user_id') ? User::query()->whereNull('anonymized_at')->findOrFail($request->string('user_id')->toString()) : $by;
         $accounts->set($target, $request->string('holder')->toString(), $request->string('iban')->toString(), $by);
 
         return response()->json(['account' => $accounts->masked($target)]);

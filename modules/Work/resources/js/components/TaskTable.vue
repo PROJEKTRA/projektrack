@@ -221,7 +221,7 @@ function move(r: Row, status: string): void {
                         </td>
                         <td class="p-3 wrap-anywhere">
                             <Link
-                                class="font-medium text-primary underline-offset-4 hover:underline"
+                                class="font-medium text-link underline-offset-4 hover:underline"
                                 :href="IssueController.show.url(r.id)"
                                 data-task-link
                                 :data-peek="r.id"

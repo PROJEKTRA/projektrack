@@ -47,6 +47,7 @@ class BuildDocs extends Command
         File::deleteDirectory($out);
         File::ensureDirectoryExists($out);
         File::copy(resource_path('css/docs.css'), "{$out}/docs.css");
+        File::copy(resource_path('js/docs-search.js'), "{$out}/docs-search.js");
         $screens = $this->option('screens');
         if (is_string($screens) && is_dir($screens)) {
             File::copyDirectory($screens, "{$out}/screens");
@@ -55,14 +56,17 @@ class BuildDocs extends Command
         $product = config()->string('brand.name');
         foreach (self::LOCALES as $locale => $language) {
             app()->setLocale($locale);
-            $pages = [];
+            $pages = $cards = [];
             foreach ($help->guides($locale, $product) as $guide) {
-                $html = '';
+                $card = $this->markdown(base_path("docs/cards/{$locale}/{$guide['key']}.md"));
+                $cards[] = ['file' => "card-{$guide['key']}", 'group' => 'cards', ...$card];
+                $html = "<p><a href=\"card-{$guide['key']}.html\">".e($card['title']).'</a></p>';
                 foreach ($guide['topics'] as $i => $topic) {
                     $html .= '<h2 id="c'.($i + 1).'">'.e($topic['title']).'</h2>'.$topic['html'].$this->pictures($out, $locale, $topic['pages'], $topic['title']);
                 }
                 $pages[] = ['file' => $guide['key'], 'title' => $guide['title'], 'group' => 'guides', 'html' => $html];
             }
+            $pages = [...$pages, ...$cards];
             foreach (self::OPERATION as $name) {
                 $file = is_file(base_path("docs/admin/{$locale}/{$name}.md")) ? base_path("docs/admin/{$locale}/{$name}.md") : base_path("docs/admin/{$name}.md");
                 $pages[] = ['file' => $name, 'group' => 'operation', ...$this->markdown($file)];
@@ -72,19 +76,24 @@ class BuildDocs extends Command
             usort($releases, fn (string $a, string $b): int => version_compare($b, $a));
             foreach ($releases as $release) {
                 $file = resource_path("release-notes/{$release}/{$locale}.md");
-                $notes .= $this->markdown(is_file($file) ? $file : resource_path("release-notes/{$release}/en.md"))['html'];
+                $note = $this->markdown(is_file($file) ? $file : resource_path("release-notes/{$release}/en.md"));
+                // One chapter for each release: their headings are the same every time.
+                $id = 'v'.str_replace('.', '-', $release);
+                $notes .= "<h2 id=\"{$id}\">".e($note['title']).'</h2>'.preg_replace_callback('/<(\/?)h([23])( id=")?/', fn (array $m): string => "<{$m[1]}h".((int) $m[2] + 1).(isset($m[3]) ? "{$m[3]}{$id}-" : ''), $note['html']);
             }
             $pages[] = ['file' => 'release-notes', 'title' => $strings->get('core:docs.notes'), 'group' => 'development', 'html' => $notes];
             $pages[] = ['file' => 'api', 'title' => $strings->get('core:docs.api'), 'group' => 'development', 'html' => $this->api($strings)];
 
             $index = '';
-            foreach (['guides', 'operation', 'development'] as $group) {
+            foreach (['guides', 'cards', 'operation', 'development'] as $group) {
                 $index .= '<h2>'.e($strings->get("core:docs.{$group}")).'</h2><ul>';
                 foreach (array_filter($pages, fn (array $p): bool => $p['group'] === $group) as $page) {
                     $index .= '<li><a href="'.e($page['file']).'.html">'.e($page['title']).'</a></li>';
                 }
                 $index .= '</ul>';
             }
+            File::ensureDirectoryExists("{$out}/{$locale}");
+            File::put("{$out}/{$locale}/search-index.js", 'window.docsIndex = '.json_encode(array_merge(...array_map($this->chapters(...), $pages)), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).";\n");
             foreach ([['file' => 'index', 'title' => $strings->get('core:docs.title'), 'html' => $index], ...$pages] as $page) {
                 $this->write("{$out}/{$locale}/{$page['file']}.html", ['locale' => $locale, 'title' => $page['title'], 'html' => $page['html'], 'version' => $version, 'languages' => self::LOCALES, 'file' => $page['file'], 'base' => '../']);
             }
@@ -128,6 +137,24 @@ class BuildDocs extends Command
         $html = (string) preg_replace_callback('/<h([23])>(.*?)<\/h\1>/', fn (array $m): string => "<h{$m[1]} id=\"".e(Str::slug(strip_tags($m[2])))."\">{$m[2]}</h{$m[1]}>", $html);
 
         return ['title' => $title[1] ?? basename($file, '.md'), 'html' => (string) preg_replace('/href="(?:\.\.\/)*([a-z-]+)\.md(#[^"]*)?"/', 'href="$1.html$2"', $html)];
+    }
+
+    /**
+     * The chapters of a page for the search (S-1771): address, page, title and words.
+     *
+     * @param  array{file: string, title: string, html: string, ...}  $page
+     * @return list<array{string, string, string, string}>
+     */
+    private function chapters(array $page): array
+    {
+        $words = fn (string $html): string => trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $html)))));
+        $parts = preg_split('/<h2 id="([^"]*)">(.*?)<\/h2>/s', $page['html'], -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        $chapters = [["{$page['file']}.html", $page['title'], $page['title'], $words($parts[0] ?? '')]];
+        for ($i = 1; $i + 2 < count($parts); $i += 3) {
+            $chapters[] = ["{$page['file']}.html#".html_entity_decode($parts[$i]), $page['title'], $words($parts[$i + 1]), $words($parts[$i + 2])];
+        }
+
+        return $chapters;
     }
 
     /** @param list<string> $pages */

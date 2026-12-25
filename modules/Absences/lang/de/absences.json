@@ -270,5 +270,6 @@
     "validation.attributes.carry_cap": "Höchstzahl übertragener Tage",
     "validation.attributes.rule": "Überstundenregel",
     "validation.attributes.second_step": "Bestätigung der Genehmigungen",
-    "validation.attributes.vacation_days": "Urlaubstage im Jahr"
+    "validation.attributes.vacation_days": "Urlaubstage im Jahr",
+    "privacy.open": "{count, plural, one {# Abwesenheit wartet auf eine Antwort} other {# Abwesenheiten warten auf eine Antwort}}"
 }

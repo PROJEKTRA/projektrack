@@ -15,4 +15,10 @@ return [
         'company' => env('DATA_RESET_COMPANY', ''),
     ],
 
+    /*
+     * S-1769: the operator's e-mail address or https page for reports of security problems, shown in
+     * /.well-known/security.txt. Empty: that address is not found.
+     */
+    'security_contact' => env('SECURITY_CONTACT', ''),
+
 ];

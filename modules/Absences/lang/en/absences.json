@@ -270,5 +270,6 @@
     "validation.attributes.carry_cap": "most days carried over",
     "validation.attributes.rule": "overtime rule",
     "validation.attributes.second_step": "confirmation of approvals",
-    "validation.attributes.vacation_days": "vacation days per year"
+    "validation.attributes.vacation_days": "vacation days per year",
+    "privacy.open": "{count, plural, one {# absence waits for an answer} other {# absences wait for an answer}}"
 }

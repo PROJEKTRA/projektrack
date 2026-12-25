@@ -156,5 +156,6 @@
     "try_conditions": "Uslovi se u ovoj probi ne provjeravaju.",
     "not_set": "Nije zadano",
     "hidden_conditions": "Ovo pravilo ima uslove o onome što ne smijete vidjeti. Zato se ne prikazuju ni oni ni pokretanja, a pravilo ne možete mijenjati.",
-    "errors.hidden_conditions": "Ovo pravilo ima uslove o onome što ne smijete vidjeti, zato ga ne možete mijenjati."
+    "errors.hidden_conditions": "Ovo pravilo ima uslove o onome što ne smijete vidjeti, zato ga ne možete mijenjati.",
+    "privacy.open": "{count, plural, one {# pravilo koje spominje osobu još čeka} few {# pravila koja spominju osobu još čekaju} other {# pravila koja spominju osobu još čeka}}"
 }

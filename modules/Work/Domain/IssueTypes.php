@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\I18n\Strings;
 use App\Models\User;
 use App\Support\Lists;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,18 @@ final class IssueTypes
         }
 
         return $this->types;
+    }
+
+    /**
+     * Only the tasks of these levels. Nearly all tasks are of them: the condition is written so that the database
+     * does not go by the index on the type and fetch each task alone, which takes ten times as long (S-1768).
+     *
+     * @param  Builder<Issue>  $issues
+     * @return Builder<Issue>
+     */
+    public function ofLevels(Builder $issues, int ...$levels): Builder
+    {
+        return $issues->whereIn(DB::raw("coalesce(issue_type_id, '')"), array_column(array_filter($this->all(), fn (IssueType $t): bool => in_array($t->level, $levels, true)), 'id'));
     }
 
     /** @return list<IssueType> types a new task of the project can have */

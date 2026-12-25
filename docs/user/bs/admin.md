@@ -23,6 +23,18 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
 
+<!-- help: admin/PersonData -->
+## Podaci osobe i osoba koja je otišla
+
+Otvorite **Korisnici** i pored osobe izaberite **Podaci**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`), svoju lozinku i kod.
+
+1. Neko pita šta o njemu čuvate? Izaberite **Preuzmi datoteku**. ZIP sadrži po jednu čitljivu datoteku za svako područje: račun, vrijeme, odsustva, troškovi, zadaci i drugo. Sadrži i napomene odsustava i bankovni račun, zato ga dajte samo toj osobi. U njemu su i podaci isključenih modula.
+2. Neko je otišao, a želite zadržati samo ono što traži zakon? Prvo deaktivirajte osobu. Stranica zatim navodi šta se briše, šta ostaje bez imena i šta ostaje kako je izdano.
+3. Nešto je još otvoreno, na primjer vrijeme koje nije odobreno ili trošak koji nije vraćen? Stranica to navodi. Prvo to završite.
+4. Upišite ime osobe i izaberite **Ukloni ime zauvijek**. Liste zatim pokazuju "Bivša osoba" i broj. Sati se i dalje računaju u projektima, izvještajima i fakturama.
+
+To se ne može poništiti. Izdate fakture, odobreni servisni izvještaji i potpisi ostaju kakvi jesu, s imenom koje je na njima odštampano. Ime može stajati i u tekstovima koje su napisali drugi, i u sigurnosnim kopijama dok ih ne zamijene novije. Imena se čuvaju 10 godina, do kraja kalendarske godine nakon odlaska; broj godina mijenjate u **Postavke**. Ranije uklanjanje traži razlog koji ostaje u reviziji. Pitajte svog računovođu koliko dugo vaša država traži ime uz radno vrijeme i troškove.
+
 <!-- help: admin/Settings -->
 ## Postavke
 
@@ -49,7 +61,7 @@ Zaštićene stranice traže kod iz aplikacije za autentifikaciju ili rezervni ko
 3. Upišite **Banku**, **IBAN** i **BIC**.
 4. Za e-fakture popunite **Kontakt osoba (e-fakture)**, **Telefon (e-fakture)** i **E-mail (e-fakture)**.
 5. Neka računovođa provjeri zakonske napomene. Tek tada uključite **Zakonske napomene potvrdio računovođa**. Bez toga se ne može izdati faktura s napomenom, na primjer prijenos porezne obaveze.
-6. Izaberite **Sačuvaj**. Brojevi faktura se dodjeljuju bez praznina po godini; nema ništa za podesiti.
+6. Izaberite **Sačuvaj**. Brojevi faktura se dodjeljuju bez praznina po godini. Prefiks, prvi broj i oblik možete podesiti ovdje.
 
 <!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Jezici i brend
@@ -91,7 +103,7 @@ Da jedna osoba odlučuje za drugu, pod **Odsustva > Dani odmora i praznici** > *
 
 Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
 
-Pod **Odsustva > Radno vrijeme** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.
+Pod **Odsustva > Radni sati (plan)** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.
 
 ## Ponude
 
@@ -104,7 +116,7 @@ Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cos
 ## Troškovi
 
 1. Uključite **Troškovi** u **Administracija > Moduli**.
-2. Otvorite **Troškovi** > **Stope** i dodajte koliko vrijedi kilometar i dan na putu. Bez stope ih niko ne može unijeti. Za novi iznos završite staru stopu i dodajte novu; troškovi zadržavaju stopu svog dana. Stopa unesena greškom može se obrisati dok je nijedan trošak ne koristi.
+2. Otvorite **Troškovi** > **Naknade** i dodajte koliko vrijedi kilometar i dan na putu. Bez naknade ih niko ne može unijeti. Za novi iznos završite staru naknadu i dodajte novu; troškovi zadržavaju naknadu svog dana. Naknada unesena greškom može se obrisati dok je nijedan trošak ne koristi.
 
 Projektrack ne poznaje zakonske iznose. Pitajte svog računovođu koje dnevnice i kilometraža su neoporezive.
 

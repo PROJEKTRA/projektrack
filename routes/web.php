@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\ModuleController;
+use App\Http\Controllers\Admin\PersonDataController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
@@ -155,6 +156,14 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
         Route::post('revoke', 'revokeAll')->middleware('throttle:10,1')->name('revoke_all');
         Route::post('{link}/revoke', 'revoke')->whereUlid('link')->middleware('throttle:30,1')->name('revoke');
     });
+
+// The data of a person: as a file, and the name removed after they left (S-1765, S-1766).
+Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/users/{user}')->whereUlid('user')->name('admin.users.')->controller(PersonDataController::class)->group(function () {
+    Route::get('data', 'show')->name('data');
+    // A form post, so a link on another site cannot start an export (SEC-34).
+    Route::post('data', 'export')->middleware(['throttle:10,1', KeepFlash::class])->name('data.export');
+    Route::post('anonymize', 'anonymize')->middleware(['sensitive:users', 'throttle:10,1'])->name('anonymize');
+});
 
 // Admin > Security > Audit (BL-004): browse and check the audit log; the export needs its own permission.
 Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audit.')->controller(AuditController::class)->group(function () {

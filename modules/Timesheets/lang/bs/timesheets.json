@@ -189,5 +189,8 @@
     "submit_hint": "Upišite sate da pošaljete sedmicu.",
     "timer.forgot_link": "Zaboravili ste zaustaviti?",
     "recurring.no_packages": "Ponavljajuće knjiženje traži radni paket na kojem možete knjižiti vrijeme.",
-    "periods.lock_hint": "U ovom mjesecu nema vremena, pa nema šta zaključati."
+    "periods.lock_hint": "U ovom mjesecu nema vremena, pa nema šta zaključati.",
+    "privacy.open": "{count, plural, one {# unos vremena čeka odobrenje} few {# unosa vremena čekaju odobrenje} other {# unosa vremena čeka odobrenje}}",
+    "privacy.left": "{count, plural, one {# unos vremena nije poslan ili je vraćen; ostaje i računa se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture} few {# unosa vremena nisu poslana ili su vraćena; ostaju i računaju se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture} other {# unosa vremena nije poslano ili je vraćeno; ostaju i računaju se u prekovremene i sate za obračun plata, ali ne u izvještaje i fakture}}",
+    "privacy.timer": "Štoperica još radi; njeno vrijeme se briše"
 }

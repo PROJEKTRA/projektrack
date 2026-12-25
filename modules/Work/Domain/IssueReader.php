@@ -15,6 +15,8 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
@@ -133,11 +135,21 @@ final class IssueReader
     {
         $list = collect($issues);
         $people = $this->names($list->pluck('assignee_id')->all());
-        $projects = $this->projects->projects(Lists::strings($list->pluck('project_id')->unique()));
-        $labels = [];
-        foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->get() as $label) {
-            $labels[$label->issue_id][] = $label->name;
+        $ids = Lists::strings($list->pluck('project_id')->unique());
+        $projects = $this->projects->projects($ids);
+        // All short names at once; key() would ask for each project alone.
+        foreach (WorkProject::query()->whereIn('project_id', array_diff($ids, array_keys($this->keys)))->get() as $project) {
+            $this->keys[$project->project_id] = $project->key;
         }
+        $labels = [];
+        foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->toBase()->get(['issue_id', 'name']) as $label) {
+            $line = (array) $label;
+            if (is_string($line['issue_id']) && is_string($line['name'])) {
+                $labels[$line['issue_id']][] = $line['name'];
+            }
+        }
+        // As the database writes a day; a date object for each would take a tenth of the time of a full board.
+        $day = fn (Issue $i, string $field): ?string => is_string($value = $i->getAttributes()[$field] ?? null) ? substr($value, 0, 10) : null;
         $checks = [];
         foreach (IssueCheck::query()->whereIn('issue_id', $list->pluck('id'))->selectRaw('issue_id, count(*) as total, sum(case when done = ? then 1 else 0 end) as ticked', [true])->groupBy('issue_id')->toBase()->get() as $sum) {
             $line = (array) $sum;
@@ -145,16 +157,19 @@ final class IssueReader
                 $checks[$line['issue_id']] = ['done' => is_numeric($line['ticked']) ? (int) $line['ticked'] : 0, 'total' => is_numeric($line['total']) ? (int) $line['total'] : 0];
             }
         }
-        $rows = [];
+        $rows = $names = $states = [];
         foreach ($list as $i) {
-            $type = $this->types->find($i->issue_type_id);
+            // Each read of a field of a model costs: a full backlog has two thousand rows.
+            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$i->id, $i->project_id, $i->issue_type_id, $i->workflow_id, $i->status, $i->assignee_id];
+            $type = $this->types->find($typeId);
+            $column = "{$workflowId}.{$status}";
             $rows[] = [
-                'id' => $i->id, 'key' => $this->key($i), 'title' => $i->title, 'project_id' => $i->project_id, 'project' => $projects[$i->project_id]['name'] ?? '',
-                'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
-                'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
-                'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
-                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $i->start_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
-                'labels' => $labels[$i->id] ?? [], 'checks' => $checks[$i->id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
+                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $i->title, 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
+                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
+                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category, 'column' => $column,
+                'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
+                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
+                'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
             ];
         }
 
@@ -238,7 +253,8 @@ final class IssueReader
             'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
             'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
-            'labels' => Lists::strings(IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')),
+            // Kept for a while, as every page of the project asks for it; a new label is there at once (Issues::setLabels).
+            'labels' => Lists::strings(Cache::remember(self::labelsKey($projectId), 600, fn (): array => IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')->all())),
             'priorities' => Issue::PRIORITIES,
             'fields' => array_map(fn (CustomField $f): array => ['id' => $f->id, 'name' => $f->name, 'kind' => $f->kind, 'required' => $f->required, 'options' => $f->options ?? [], 'type_ids' => $f->type_ids], $this->fields->asked($projectId)),
         ];
@@ -257,6 +273,11 @@ final class IssueReader
         return array_values($found);
     }
 
+    public static function labelsKey(string $projectId): string
+    {
+        return "work.labels.{$projectId}";
+    }
+
     /** @return array<string, mixed> cards by rank; done ones of the last two weeks, on a Scrum board those of the sprint */
     public function board(string $projectId, User $user): array
     {
@@ -264,7 +285,7 @@ final class IssueReader
         $sprint = $kind === 'scrum' ? Sprint::query()->where('project_id', $projectId)->where('state', 'active')->first() : null;
         $cards = [];
         if ($kind === 'kanban' || $sprint !== null) {
-            $query = Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id'))->orderBy('rank');
+            $query = $this->types->ofLevels(Issue::query()->where('project_id', $projectId), -1, 0)->orderBy('rank');
             $sprint !== null
                 // Sub-tasks go with the task they are a part of.
                 ? $query->where(fn (Builder $q) => $q->where('sprint_id', $sprint->id)->orWhereIn('parent_id', Issue::query()->where('sprint_id', $sprint->id)->select('id')))
@@ -287,9 +308,8 @@ final class IssueReader
     /** @return array<string, mixed> */
     public function backlog(string $projectId, User $user): array
     {
-        $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level === 0), 'id');
         $sprints = Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get();
-        $rows = $this->rows(Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work)
+        $rows = $this->rows($this->types->ofLevels(Issue::query()->where('project_id', $projectId), 0)
             ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get());
 
         $team = $this->memberships->membersOf([$projectId]);
@@ -374,13 +394,12 @@ final class IssueReader
      * Per task, the status a person can give it in each other column of a
      * board over several workflows (BL-091).
      *
-     * @param  list<string>  $ids
+     * @param  Collection<int, Issue>  $issues
      * @return array<string, array<string, string>>
      */
-    public function moves(array $ids, User $user): array
+    public function moves(Collection $issues, User $user): array
     {
         $moves = $may = [];
-        $issues = Issue::query()->whereIn('id', $ids)->get();
         // Only a workflow with a step for other eyes asks who was there before.
         $last = $this->issues->lastSteps(Lists::strings($issues->filter(fn (Issue $i): bool => array_any($this->workflow($i)->transitions, fn (array $t): bool => $t['other']))->pluck('id')));
         foreach ($issues as $issue) {

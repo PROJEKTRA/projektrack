@@ -94,7 +94,7 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 
 **Tim** prikazuje kalendar tima, po jedan mjesec. Izaberite **Tri mjeseca** da vidite cijelo tromjesečje odjednom, a **Jedan mjesec** da se vratite.
 
-**Radno vrijeme** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
+**Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
 <!-- help: Expenses::Expenses -->
 ## Unesite troškove

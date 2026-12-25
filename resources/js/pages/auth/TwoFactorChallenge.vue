@@ -74,6 +74,9 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                         <InputOTP
                             id="otp"
                             v-model="code"
+                            :aria-label="
+                                $t('core:auth.two_factor_challenge.code_title')
+                            "
                             :maxlength="6"
                             :disabled="processing"
                             autofocus

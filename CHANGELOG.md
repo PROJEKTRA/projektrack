@@ -6,6 +6,28 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.21.0] „Đul“ - 2026-12-25
+
+### Added
+
+- Data protection: everything stored about a person as a ZIP with one readable file for each area, also for modules that are switched off (S-1765). Screen and API.
+- Data protection: the name of a person who left is removed for good. The page says first what is deleted, what stays without the name and what stays as issued, and names what is still open. Hours, expenses and tasks still count under "Former person" and a number. While the name has to be kept (setting, 10 years by default) or something was left unfinished, a reason is asked for, and the audit log keeps it (S-1766). Screen and API.
+- API: scope `core:privacy` for the data and the name of people. Like the scope that issues documents, it needs a code, lasts 30 days at most and is not for apps (S-1765).
+- Every page is checked in the tests for names of fields and buttons, contrast in light and dark, and structure (S-1767).
+- The performance budget holds with 50,000 tasks beside 100,000 time entries, 10,000 of them in one project (S-1768).
+- `SECURITY.md` says where to report a security problem. An installation gives its own address at `/.well-known/security.txt` when `SECURITY_CONTACT` is set, without product or version (S-1769).
+- Help: tours through tasks, workflows and rules, and a card of one page (A4) for each role in the documentation (S-1770).
+- Documentation website: search in all chapters, also without the marks of letters. It works from a folder, sends nothing and is not needed to read (S-1771).
+
+### Fixed
+
+- Links are readable on every background, also in the dark view and with the brand colour of a company (S-1767).
+- The password of a shared link and the code of the second step have a name for screen readers, and the board leaves out no level of headings (S-1767).
+- Tasks: lists, boards, calendar, timeline and reports are several times faster with many tasks and projects, and so are other pages that look at many projects at once. A label that is new or removed is offered or gone at once. Tasks changed at the same moment now stand with the newest first (S-1768).
+- Data protection: says that time never handed in still counts in overtime and in the hours for payroll, and that a draft of a service report keeps the old name until it is approved or made again (S-1766).
+- Service reports: when one report cannot be read, the ZIP that was begun does not stay in the temporary folder of the server.
+- Guides: names of menus and buttons are those on the screen.
+
 ## [0.20.0] „Zumbul“ - 2026-12-25
 
 ### Added

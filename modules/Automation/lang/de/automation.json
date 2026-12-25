@@ -156,5 +156,6 @@
     "try_conditions": "Die Bedingungen werden in dieser Probe nicht geprüft.",
     "not_set": "Nicht gesetzt",
     "hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen. Deshalb werden sie und die Läufe nicht gezeigt, und Sie können die Regel nicht ändern.",
-    "errors.hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen, deshalb können Sie sie nicht ändern."
+    "errors.hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen, deshalb können Sie sie nicht ändern.",
+    "privacy.open": "{count, plural, one {# Lauf einer Regel, der die Person nennt, wartet noch} other {# Läufe von Regeln, die die Person nennen, warten noch}}"
 }

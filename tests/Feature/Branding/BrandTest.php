@@ -161,7 +161,11 @@ it('keeps buttons in any brand color visible in light and dark mode (BL-024)', f
         ->and(Brand::contrast($m[1], Brand::LIGHT_SURFACE))->toBeGreaterThanOrEqual(3.0)
         ->and(Brand::contrast($m[3], Brand::DARK_SURFACE))->toBeGreaterThanOrEqual(3.0)
         ->and(Brand::contrast($m[2], $m[1]))->toBeGreaterThanOrEqual(4.5)
-        ->and(Brand::contrast($m[4], $m[3]))->toBeGreaterThanOrEqual(4.5);
+        ->and(Brand::contrast($m[4], $m[3]))->toBeGreaterThanOrEqual(4.5)
+        // A link is text: more contrast than a button (S-1767).
+        ->and(preg_match_all('/--link:(#[0-9a-f]{6})/', $css, $links))->toBe(2)
+        ->and(Brand::contrast($links[1][0], Brand::LIGHT_SURFACE))->toBeGreaterThanOrEqual(4.5)
+        ->and(Brand::contrast($links[1][1], Brand::DARK_SURFACE))->toBeGreaterThanOrEqual(4.5);
     // A color that can be seen stays exactly as the tenant chose it.
     if ($light !== null) {
         expect($m[1])->toBe($light);

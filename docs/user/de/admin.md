@@ -25,6 +25,18 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
 
+<!-- help: admin/PersonData -->
+## Daten einer Person, und eine Person, die gegangen ist
+
+Öffnen Sie **Benutzer** und wählen Sie neben der Person **Daten**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`), Ihr Passwort und Ihren Code.
+
+1. Jemand fragt, was Sie über ihn speichern? Wählen Sie **Datei herunterladen**. Das ZIP enthält je Bereich eine lesbare Datei: Konto, Zeiten, Abwesenheiten, Auslagen, Aufgaben und mehr. Es enthält auch Notizen zu Abwesenheiten und die Bankverbindung; geben Sie es nur dieser Person. Daten ausgeschalteter Module sind ebenfalls darin.
+2. Jemand ist gegangen, und Sie möchten nur behalten, was das Gesetz verlangt? Deaktivieren Sie die Person zuerst. Dann zeigt die Seite, was gelöscht wird, was ohne Namen bleibt und was wie ausgestellt bleibt.
+3. Etwas ist noch offen, etwa nicht freigegebene Zeit oder eine nicht erstattete Auslage? Die Seite nennt es. Schließen Sie es zuerst ab.
+4. Geben Sie den Namen der Person ein und wählen Sie **Namen endgültig entfernen**. Listen zeigen dann "Ehemalige Person" und eine Nummer. Die Stunden zählen weiter in Projekten, Berichten und Rechnungen.
+
+Das lässt sich nicht rückgängig machen. Ausgestellte Rechnungen, genehmigte Leistungsnachweise und Unterschriften bleiben, wie sie sind, mit dem darauf gedruckten Namen. Der Name kann auch in Texten anderer stehen und in Sicherungen, bis neuere sie ersetzen. Namen werden 10 Jahre aufbewahrt, bis zum Ende des Kalenderjahres nach dem Austritt; die Zahl der Jahre ändern Sie in **Einstellungen**. Früher entfernen Sie einen Namen nur mit einer Begründung, die im Audit-Log bleibt. Fragen Sie Ihre Buchhaltung, wie lange Ihr Land den Namen an Arbeitszeiten und Auslagen verlangt.
+
 <!-- help: admin/Settings -->
 ## Einstellungen
 
@@ -51,7 +63,7 @@ Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wie
 3. Geben Sie **Bank**, **IBAN** und **BIC** ein.
 4. Füllen Sie für E-Rechnungen **Ansprechpartner (E-Rechnungen)**, **Telefon (E-Rechnungen)** und **E-Mail (E-Rechnungen)** aus.
 5. Lassen Sie die rechtlichen Hinweise steuerlich prüfen. Schalten Sie erst dann **Rechtliche Hinweise vom Steuerberater bestätigt** ein. Ohne das lässt sich keine Rechnung mit Hinweis ausstellen, zum Beispiel bei Steuerschuldumkehr.
-6. Wählen Sie **Speichern**. Rechnungsnummern laufen je Jahr lückenlos; einzurichten ist nichts.
+6. Wählen Sie **Speichern**. Rechnungsnummern laufen je Jahr lückenlos. Präfix, erste Nummer und Format können Sie hier einstellen.
 
 <!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Sprachen und Marke
@@ -93,7 +105,7 @@ Soll eine Person für eine andere entscheiden, wählen Sie unter **Abwesenheiten
 
 Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
 
-Unter **Abwesenheiten > Arbeitszeit** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest.
+Unter **Abwesenheiten > Arbeitszeit (Plan)** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest.
 
 ## Angebote
 

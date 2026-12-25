@@ -156,5 +156,7 @@
     "payee.saved": "The account is saved.",
     "payee.removed": "The account is removed.",
     "payee.link": "Account for paying back",
-    "dashboard.upload": "Upload receipt"
+    "dashboard.upload": "Upload receipt",
+    "privacy.open": "{count, plural, one {# expense waits for approval or payment} other {# expenses wait for approval or payment}}",
+    "privacy.left": "{count, plural, one {# expense was not handed in or was refused; it stays and is not paid} other {# expenses were not handed in or were refused; they stay and are not paid}}"
 }

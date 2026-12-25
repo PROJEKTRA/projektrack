@@ -575,6 +575,7 @@ const named = (list: Named[]) =>
             v-else
             class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden"
             role="search"
+            data-test="task-filters"
             @submit.prevent="search"
             @keydown.enter.prevent="search"
         >
@@ -811,7 +812,7 @@ const named = (list: Named[]) =>
                 <a
                     v-for="f in ['xlsx', 'csv']"
                     :key="f"
-                    class="text-primary underline-offset-4 hover:underline print:hidden"
+                    class="inline-flex min-h-6 items-center text-link underline-offset-4 hover:underline print:hidden"
                     :href="
                         SearchController.export.url({
                             query: { ...query(), format: f },

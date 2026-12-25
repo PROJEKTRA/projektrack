@@ -162,7 +162,7 @@ function usageLine(link: OutsideLink): string {
             </ul>
             <Link
                 :href="SettingsController.index()"
-                class="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                class="text-sm font-medium text-link underline-offset-4 hover:underline"
                 >{{ $t('core:external_sharing.domains_change') }}</Link
             >
         </section>

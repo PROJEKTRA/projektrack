@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { TOURS } from './tour';
 
@@ -18,8 +18,16 @@ it('points only at elements that exist, with texts that exist', () => {
             const folder = `modules/${module}/resources/js`;
             const source =
                 readFileSync(`${folder}/pages/${page}.vue`, 'utf8') +
-                (module === 'Timesheets'
-                    ? readFileSync(`${folder}/components/TimerBar.vue`, 'utf8')
+                (existsSync(`${folder}/components`)
+                    ? readdirSync(`${folder}/components`)
+                          .filter((name) => name.endsWith('.vue'))
+                          .map((name) =>
+                              readFileSync(
+                                  `${folder}/components/${name}`,
+                                  'utf8',
+                              ),
+                          )
+                          .join('')
                     : '');
             const name = /"(.+)"/.exec(step.target)?.[1] ?? '?';
             expect(source).toMatch(

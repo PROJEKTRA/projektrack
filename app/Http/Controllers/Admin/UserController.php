@@ -76,6 +76,7 @@ class UserController extends Controller
             'users' => $page->through(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
+                'anonymous' => $u->anonymized_at !== null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
                 'locked_seconds' => $throttle->accountLock($u->email),
                 'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
@@ -186,7 +187,7 @@ class UserController extends Controller
     {
         $actor = $this->currentUser($request);
         $person = User::query()->findOrFail($user);
-        abort_if($person->id === $actor->id || $person->user_type === UserType::Portal, 403);
+        abort_if($person->id === $actor->id || $person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
         if ($request->has('email')) {
             // As sign-in compares it.
             $request->merge(['email' => Str::lower(trim($request->string('email')->toString()))]);
@@ -242,6 +243,7 @@ class UserController extends Controller
             return;
         }
         DB::transaction(function () use ($person, $changed, $actor, $audit): void {
+            abort_if(User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail()->anonymized_at !== null, 403);
             $person->save();
             $audit->record('users.updated', $person, ['fields' => $changed], $actor);
         });
@@ -376,6 +378,8 @@ class UserController extends Controller
 
         DB::transaction(function () use ($person, $audit, $actor): void {
             $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            // Made anonymous at the same moment: nobody comes back from that (S-1766).
+            abort_if($locked->anonymized_at !== null, 403);
             if ($locked->deactivated_at === null) {
                 return;
             }

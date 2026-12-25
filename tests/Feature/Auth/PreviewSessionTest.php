@@ -122,7 +122,7 @@ it('covers every live preview, every proposal of AI and what pages ask for on th
     $covered = collect(Route::getRoutes())->filter(fn ($route): bool => in_array(KeepFlash::class, $route->gatherMiddleware(), true))->map->uri()->unique()->sort()->values()->all();
 
     expect($covered)->toEqualCanonicalizing([
-        'admin/audit/export', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'tasks/words',
+        'admin/audit/export', 'admin/users/{user}/data', 'ai/requests/{asked}', 'help', 'me/tour', 'search', 'strings/signed-in/{chain}/{version}.json', 'tasks/words',
         'command-window/proposal', 'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'projects/{project}/status-reports/{report}/suggest',
         'quotes/{quote}/draft-preview', 'quotes/{quote}/proposal', 'service-reports/draft-preview', 'timesheets/improve',
     ]);

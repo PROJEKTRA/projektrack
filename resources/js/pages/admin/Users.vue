@@ -7,6 +7,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
+import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -26,6 +27,8 @@ type Person = {
     two_factor: boolean;
     portal: boolean;
     active: boolean;
+    /** The name was removed after the person left (S-1766). */
+    anonymous: boolean;
     /** Seconds left of a sign-in lock after failed attempts; 0 when none. */
     locked_seconds: number;
     /** An invitation that was not used yet (BL-071). */
@@ -54,6 +57,9 @@ defineOptions({
 const page = usePage();
 const mayAudit = computed(() =>
     (page.props.auth.permissions ?? []).includes('core.audit.view'),
+);
+const mayData = computed(() =>
+    (page.props.auth.permissions ?? []).includes('core.data_requests.manage'),
 );
 
 const open = ref(false);
@@ -272,7 +278,13 @@ function submit(): void {
                                 v-if="!u.active"
                                 variant="outline"
                                 class="ms-2"
-                                >{{ $t('core:users.inactive') }}</Badge
+                                >{{
+                                    $t(
+                                        u.anonymous
+                                            ? 'core:users.anonymous'
+                                            : 'core:users.inactive',
+                                    )
+                                }}</Badge
                             >
                             <Badge
                                 v-if="u.locked_seconds > 0"
@@ -359,6 +371,7 @@ function submit(): void {
                             <Button
                                 v-if="
                                     !u.portal &&
+                                    !u.anonymous &&
                                     u.id !== $page.props.auth.user.id
                                 "
                                 size="sm"
@@ -403,7 +416,23 @@ function submit(): void {
                                 @click="askResetTwoFactor(u)"
                                 >{{ $t('core:users.reset_two_factor') }}</Button
                             >
-                            <template v-if="u.id !== $page.props.auth.user.id">
+                            <Button
+                                v-if="mayData"
+                                as-child
+                                size="sm"
+                                variant="ghost"
+                                data-test="person-data"
+                                ><Link
+                                    :href="PersonDataController.show(u.id)"
+                                    >{{ $t('core:privacy.button') }}</Link
+                                ></Button
+                            >
+                            <template
+                                v-if="
+                                    !u.anonymous &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                            >
                                 <Button
                                     size="sm"
                                     variant="ghost"

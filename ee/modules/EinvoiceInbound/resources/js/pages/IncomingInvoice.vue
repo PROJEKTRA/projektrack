@@ -347,13 +347,13 @@ const rejection = useForm({ reason: '' });
             <p v-for="p in invoice.problems" :key="p">
                 <Link
                     v-if="p === 'twin' && invoice.twin"
-                    class="text-primary underline-offset-4 hover:underline"
+                    class="text-link underline-offset-4 hover:underline"
                     :href="IncomingInvoiceController.show.url(invoice.twin)"
                     >{{ $t('einvoice_inbound:problem.twin') }}</Link
                 >
                 <Link
                     v-else-if="p === 'twin_paid' && invoice.twin_paid"
-                    class="text-primary underline-offset-4 hover:underline"
+                    class="text-link underline-offset-4 hover:underline"
                     data-test="twin-paid"
                     :href="
                         IncomingInvoiceController.show.url(invoice.twin_paid.id)

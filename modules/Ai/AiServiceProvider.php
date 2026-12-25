@@ -9,8 +9,10 @@ namespace Modules\Ai;
 
 use App\Ai\Gateway;
 use App\DataReset\DataAreas;
+use App\Privacy\PersonalRecords;
 use Illuminate\Support\ServiceProvider;
 use Modules\Ai\Domain\AiGateway;
+use Modules\Ai\Domain\PersonalCalls;
 
 /**
  * AI with the own provider of the company (PRD 5.16, ADR-0009). Off until an
@@ -20,6 +22,7 @@ class AiServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalCalls::class], PersonalRecords::TAG);
         $this->app->bind(Gateway::class, AiGateway::class);
     }
 

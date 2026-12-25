@@ -158,12 +158,13 @@ final class Sprints
         if ($sprint->started_at === null || $sprint->start_date === null) {
             return [];
         }
-        $moved = IssueEvent::query()->where('field', 'sprint_id')->where(fn ($q) => $q->where('old_value', $sprint->id)->orWhere('new_value', $sprint->id))->select('issue_id');
+        // Who left before the start was in no day of it.
+        $moved = IssueEvent::query()->where('field', 'sprint_id')->where('occurred_at', '>=', $sprint->started_at)->where(fn ($q) => $q->where('old_value', $sprint->id)->orWhere('new_value', $sprint->id))->distinct()->pluck('issue_id');
         $state = [];
-        foreach ($this->counted(Issue::query()->where('project_id', $sprint->project_id)->where(fn ($q) => $q->where('sprint_id', $sprint->id)->orWhereIn('id', $moved))->get()->all()) as $issue) {
+        foreach ($this->counted(Issue::query()->where('project_id', $sprint->project_id)->where(fn ($q) => $q->where('sprint_id', $sprint->id)->orWhereIn('id', $moved))->get(['id', 'issue_type_id', 'sprint_id', 'points', 'status_category'])->all()) as $issue) {
             $state[$issue->id] = ['sprint_id' => $issue->sprint_id, 'points' => $issue->points, 'status_category' => $issue->status_category];
         }
-        $events = IssueEvent::query()->whereIn('issue_id', array_keys($state))->whereIn('field', self::FIELDS)->where('occurred_at', '>=', $sprint->started_at)->orderByDesc('occurred_at')->orderByDesc('id')->get()->all();
+        $events = IssueEvent::query()->whereIn('issue_id', array_keys($state))->whereIn('field', self::FIELDS)->where('occurred_at', '>=', $sprint->started_at)->orderByDesc('occurred_at')->orderByDesc('id')->get(['issue_id', 'field', 'old_value', 'occurred_at'])->all();
         $zone = $this->tenant->current()->timezone;
         $first = $sprint->start_date->toDateString();
         $days = [];

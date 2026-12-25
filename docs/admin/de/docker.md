@@ -88,6 +88,10 @@ Warnung: Setzen Sie `COMPOSE_PROJECT_NAME` in der `.env` der zweiten Instanz vor
 
 Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
 
+## Meldung von Sicherheitsproblemen
+
+Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte. Führen Sie im Docker-Stack danach erneut `docker compose up -d` aus.
+
 ## Zustandsprüfung
 
 `GET /health` antwortet nur den Adressen in `HEALTH_ALLOWED_IPS` mit `OK` (Vorgabe: der Container selbst). Ergänzen Sie die Adresse Ihres Überwachungshosts, durch Komma getrennt, und führen Sie `docker compose up -d` erneut aus. Der Container `app` meldet seinen Zustand selbst an Docker.

@@ -33,7 +33,7 @@ defineOptions({
     >
         <div class="space-y-6">
             <div class="grid gap-2">
-                <Label html-for="password">{{
+                <Label for="password">{{
                     $t('core:shared_links.unlock.password_label')
                 }}</Label>
                 <PasswordInput

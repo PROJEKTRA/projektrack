@@ -25,7 +25,8 @@ final readonly class ChangeableUsers
     public function find(User $actor, string $id): User
     {
         $person = User::query()->findOrFail($id);
-        abort_if($person->id === $actor->id, 403);
+        // Nobody comes back from being anonymous (S-1766).
+        abort_if($person->id === $actor->id || $person->anonymized_at !== null, 403);
         $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
         abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
         abort_if(! $this->covers($actor, $person), 403);

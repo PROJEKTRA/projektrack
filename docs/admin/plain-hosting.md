@@ -129,6 +129,10 @@ Every night `php artisan projektrack:invoices:check` looks for gaps and doubles 
 
 Where the module Bank is used, `php artisan projektrack:cash:check` checks the cash book every night as well: no number of the book is missing and every sealed month still says what was sealed. Run it by hand with the same command. A finding is critical and shows in the doctor; never fill a gap by hand, restore from a backup.
 
+## Reports of security problems
+
+Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one.
+
 ## Virus scan of uploads (optional)
 
 Uploads are not scanned until you name a ClamAV daemon. Plain hosting rarely allows one on the same machine; use a daemon you run yourself, on this host or on another one you trust.

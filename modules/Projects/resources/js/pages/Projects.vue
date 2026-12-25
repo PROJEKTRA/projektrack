@@ -230,7 +230,7 @@ function applyFilter(): void {
                             <ColorDot :of="project.id" />
                             <Link
                                 :href="ProjectController.show(project.id)"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="text-link underline-offset-4 hover:underline"
                                 dir="auto"
                                 >{{ project.name }}</Link
                             >

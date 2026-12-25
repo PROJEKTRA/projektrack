@@ -366,3 +366,154 @@ Scenario: On a tablet
 Scenario: Workflows without positions
   Then they are laid out by themselves as before
 ```
+
+# 0.21 Ready to be checked
+
+Basis: the code of 0.20 and `docs/security/security-baseline.md` sections 10 and 13 were read on 25.12.2026. Order: S-1765, S-1766, S-1767, S-1768, S-1769, S-1770, S-1771. If the release gets too big, S-1770 and S-1771 move to 0.22.
+
+## S-1765 The data of a person as a file
+
+User story: As an administrator, I want to give a person everything Projektrack holds about them as one file, so that I can answer a request for access in minutes and not in days.
+
+What exists: nothing. Each module holds its own part: account, roles, projects, time, absences, expenses, tasks, AI calls.
+
+Each module says itself which data it holds about a person, by a contract; no module reads the tables of another.
+
+```gherkin
+Scenario: One file for one person
+  Given Amra has booked time, asked for a vacation and written a comment
+  When an administrator with the right for data protection exports her data
+  Then a ZIP holds one readable JSON file for each area, with the days, texts and amounts about her
+  And the audit log says who exported whose data and when, without the data
+
+Scenario: Nothing about others
+  Then the file names no other person, except where Amra wrote the name herself
+  And it holds no password, key, recovery code or token
+
+Scenario: Without the right, or of another company
+  Then the export is refused, and a person of another company is not found
+
+Scenario: A module is switched off
+  Then its data is still in the file, since it is still stored
+```
+
+## S-1766 A person who left is made anonymous
+
+User story: As an administrator, I want to remove who a former employee was, so that we keep only what the law asks us to keep.
+
+What exists: a person can be deactivated, and deleted only while nothing is tied to them.
+
+What stays, and why, is shown before: time, invoices, service reports and the audit log belong to the accounts of the company and stay, with "Former person" and a number in place of the name. Issued documents are never changed: a name printed on them stays there. Texts the software wrote with the name (what a rule did, a question for approval, who asked a client for a signature) get the new name.
+
+Added after the finance and security reviews of 25.12.2026: the years a name is kept are a setting (10 by default, 0 switches it off), records of wages and expenses need a name for that long. The API has a scope of its own, `core:privacy`, for 30 days at most and never for apps.
+
+```gherkin
+Scenario: What happens is said first
+  Given Amra is deactivated
+  When an administrator opens "Make anonymous"
+  Then the page lists what is deleted, what stays without a name and what stays as issued
+  And it asks for the name of the person before it goes on
+
+Scenario: Afterwards
+  Then the name, e-mail address, sign-in, bank account, notes of absences and settings of Amra are gone
+  And her hours still count in projects, reports and invoices
+  And lists show "Former person 7"
+  And nobody can sign in or be found under the old address
+
+Scenario: Not while something is open
+  Given Amra has handed in time that is not approved, or an expense that is not paid back
+  Then it is refused, and the page says what is open
+
+Scenario: What only the person could have finished
+  Given Amra left with drafts of time or expenses that nobody else can hand in
+  Then the page lists them, and it goes on with a reason
+
+Scenario: The name still has to be kept
+  Given the company keeps names for 10 years after somebody left, and Amra left last month
+  Then the page says until when, and it goes on only with a reason
+  And the audit log keeps the day and the reason, and a reason that holds the name is refused
+
+Scenario: Not for somebody who still works here
+  Given Emir is active
+  Then it is not offered, and the API refuses it
+
+Scenario: It cannot be taken back
+  Then no page, API or audit entry leads from "Former person 7" to Amra
+```
+
+## S-1767 Every page is checked for accessibility
+
+User story: As a person who works with a keyboard or a screen reader, I want every page to be checked with each change, so that nothing I need gets lost again.
+
+What exists: single checks (size of what can be tapped, no sideways scrolling). The check uses what the browser of the tests brings along, without a new library: names of fields and buttons from its accessibility tree, and the colours it paints for the contrast.
+
+```gherkin
+Scenario: Something without a name
+  Given a button on a page has a picture only and no name
+  When the tests run
+  Then they fail and say the page and the place
+
+Scenario: Too little contrast
+  Then a text below 4.5 to 1 (3 to 1 when large) fails, in light and in dark
+
+Scenario: Structure
+  Then each page has one main area, one first heading, no heading level left out and a language
+```
+
+## S-1768 Fast with 50,000 tasks
+
+User story: As a team with years of tasks, I want lists and boards to open as fast as on the first day.
+
+```gherkin
+Scenario: Lists, board and search
+  Given a company with 100,000 time entries and 50,000 tasks, 10,000 of them in one project
+  Then the list, a filter, the search by words, the board, the calendar and the timeline answer within 300 ms (p95)
+```
+
+## S-1769 Where to report a security problem
+
+User story: As somebody who found a security problem, I want to know where to report it, so that it is repaired before it is used.
+
+```gherkin
+Scenario: In the repository
+  Then SECURITY.md says which versions are supported, where to report, what to say and when an answer comes
+
+Scenario: On an installation, only when wanted
+  Given the operator set an address for reports
+  Then /.well-known/security.txt gives this address and until when it holds, and neither product nor version
+  Given no address is set
+  Then the address answers "not found", as any other
+```
+
+## S-1770 Tours for tasks, workflows and rules, and a card for each role
+
+User story: As somebody new, I want to be led once through tasks, and to have the most important steps on one page, so that I need no training.
+
+```gherkin
+Scenario: Tour of the tasks
+  When I open the help on the page of the tasks
+  Then a tour leads me from a new task over the board to the timer
+  And a step whose button I may not see is left out
+
+Scenario: Quick reference card
+  When I open the guide of my role on the documentation website
+  Then a card of one page (A4) with the most important steps and keys can be printed
+```
+
+## S-1771 Search in the documentation
+
+User story: As an administrator, I want to search the documentation website, so that I find a setting without knowing the page.
+
+```gherkin
+Scenario: Search without a server
+  When I type "backup" on the documentation website
+  Then I see the chapters that hold the word, with the page they stand on
+  And nothing is sent anywhere
+
+Scenario: Letters without their marks
+  When I type "racun"
+  Then chapters with "račun" are found
+
+Scenario: Without JavaScript
+  Then the website works as before, without the field
+```

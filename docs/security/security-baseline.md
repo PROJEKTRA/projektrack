@@ -15,7 +15,7 @@ Principles: secure by design and by default; deny by default; no control depends
 
 ### 1.1 Control map
 
-Not yet in place in 0.9, whatever a row below says (review of 24.11.2026): the named test files under `tests/Security/` (other tests cover the topics in part), architecture tests, the route-enumerating cross-tenant suite, passkeys, `SafeHttpClient`, field encryption with key rotation, external audit checkpoints and triggers on plain hosting (the anchor of 8.2 is in place), the license checker, the pull request template, the ASVS mapping, the threat models per module and `SECURITY.md`. ZAP runs an active scan on every pull request instead of a nightly one.
+Not yet in place in 0.9, whatever a row below says (review of 24.11.2026): the named test files under `tests/Security/` (other tests cover the topics in part), architecture tests, the route-enumerating cross-tenant suite, passkeys, `SafeHttpClient`, field encryption with key rotation, external audit checkpoints and triggers on plain hosting (the anchor of 8.2 is in place), the license checker, the pull request template, the ASVS mapping, and the threat models per module. ZAP runs an active scan on every pull request instead of a nightly one.
 
 Legend for enforcement: **Pest** = feature or architecture test in `tests/Security/`, **Arch** = Pest architecture test or PHPStan custom rule, **Semgrep** = rule in `.semgrep/`, **ZAP** = DAST job, **Crawl** = no-index crawl test, **Gate** = mandatory review step in the pull request template.
 
@@ -261,8 +261,8 @@ Logins (success, failure, lockout, 2FA changes), sessions revoked, permission an
 
 ## 10. Privacy: GDPR and CCPA/CPRA tooling
 
-- **Data subject requests**: Admin > Privacy > Requests handles access, export (JSON plus attachments in a ZIP), rectification, restriction, erasure and objection. CCPA/CPRA "know", "delete" and "correct" requests use the same tools.
-- **Erasure respecting retention**: personal data is anonymized where legal retention applies (invoices, accounting records, approved times for GoBD: 10 years in Germany; country packs define retention), deleted elsewhere. The tool shows which records are retained and why.
+- **Data subject requests**: built in 0.21 for users: Admin > Users > Data exports everything as JSON files in a ZIP (attachments by name) and removes the name of a person who left (S-1765, S-1766); a list of requests with deadlines, and contacts of clients (BL-176), are open. CCPA/CPRA "know", "delete" and "correct" requests use the same tools.
+- **Erasure respecting retention**: personal data is anonymized where legal retention applies (invoices, accounting records, approved times for GoBD: 10 years in Germany; country packs define retention), deleted elsewhere. The tool shows which records are retained and why, until when the name has to be kept (setting, 10 years by default), and asks for a reason before that.
 - **Retention policies** per data category and tenant, executed by a scheduled job with an audit trail.
 - **Records of processing** template and data processing agreement template for operators (`docs/admin/privacy.md`, open item for 0.9 hardening).
 - **No telemetry** without explicit opt-in; no external calls by default.
@@ -302,10 +302,10 @@ AI is optional and **off by default** (decision C-04, ADR-0009). With AI disable
 
 ## 13. Incident response and disclosure
 
-- **`SECURITY.md`** in the repository: supported versions, how to report (dedicated security mailbox at the product domain, encrypted reporting option), what to include, response times, safe harbor for good-faith research, no bug bounty at launch.
-- **`security.txt`**: PROJEKTRA publishes RFC 9116 `security.txt` on the product website and company website. Instances serve `/.well-known/security.txt` only with the operator's own contact when configured, without product name or version, with `Expires`, and with no-index headers; otherwise 404.
+- **`SECURITY.md`** in the repository (in place since 0.21, S-1769; the mailbox of its own is open, until then the contact on projektra.net): supported versions, how to report (dedicated security mailbox at the product domain and encrypted reporting are open), what to include, response times, safe harbor for good-faith research, no bug bounty at launch.
+- **`security.txt`**: PROJEKTRA publishes RFC 9116 `security.txt` on the product website and company website. Instances serve `/.well-known/security.txt` only with the operator's own contact when configured (`SECURITY_CONTACT`), without product name or version, with `Expires`, and with no-index headers; otherwise 404.
 - **Response targets**: acknowledge within 3 business days, triage within 7 days, fix critical within 7 days and high within 30 days of triage, coordinated disclosure within 90 days.
-- **Advisories**: published as repository security advisories with CVE IDs where applicable; shown in Admin > Updates on every instance with severity and affected versions; patch releases eligible for automatic updates.
+- **Advisories**: published as repository security advisories with CVE IDs where applicable; to be shown in Admin on every instance with severity and affected versions; patch releases eligible for automatic updates.
 - **Incident handling** (PROJEKTRA-operated profiles): severity classification, incident commander, evidence preservation (audit log export with checkpoints), customer notification, GDPR 72-hour notification support, NIS2 early warning within 24 hours and notification within 72 hours where PROJEKTRA or the customer is in scope, post-incident review within 10 business days.
 
 ## 14. Threat modeling

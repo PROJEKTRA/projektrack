@@ -33,6 +33,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Signoff\Domain\AnswerNotice;
+use Modules\Signoff\Domain\PersonalSignoffs;
 use Modules\Signoff\Domain\RequestMail;
 use Modules\Signoff\Domain\SendRequest;
 use Modules\Signoff\Domain\SignoffDelivery;
@@ -198,6 +199,9 @@ it('ends every link when the request is withdrawn, and can ask again', function 
     $this->get($again)->assertOk();
     $this->get($path)->assertNotFound();
     expect(SignoffEvent::query()->orderBy('id')->pluck('kind')->all())->toBe(['requested', 'withdrawn', 'requested']);
+    // The person finds the own steps in the file of their data (S-1765).
+    $person = User::query()->findOrFail(SignoffEvent::query()->whereNotNull('user_id')->firstOrFail()->user_id);
+    expect(array_column(app(PersonalSignoffs::class)->export($person)['approvals'], 'what'))->toBe(['requested', 'withdrawn', 'requested']);
 });
 
 it('lets project leads ask only for their projects, without the address of the customer', function () {

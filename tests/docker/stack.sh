@@ -73,6 +73,7 @@ sed -i -e 's/^MAIL_SCHEME=.*/MAIL_SCHEME=smtp/' -e 's/^MAIL_HOST=.*/MAIL_HOST=ma
     -e 's/^MAIL_FROM_ADDRESS=.*/MAIL_FROM_ADDRESS=noreply@example.test/' -e 's/^MAIL_FROM_NAME=.*/MAIL_FROM_NAME=Projektrack/' \
     -e 's/^MAIL_REQUIRE_TLS=.*/MAIL_REQUIRE_TLS=false/' .env
 echo 'CADDY_GLOBAL_OPTIONS=local_certs' >> .env
+echo 'SECURITY_CONTACT=security@example.test' >> .env
 check '.env is readable by the owner only' test "$(stat -c %a .env)" = 600
 check 'backup key is readable by the owner only' test "$(stat -c %a backup-identity.txt)" = 600
 for key in DB_PASSWORD DB_MIGRATOR_PASSWORD REDIS_PASSWORD BACKUP_HMAC_KEY; do
@@ -127,7 +128,8 @@ check 'static file: no Via header' no_header via "${static_headers}"
 check 'robots.txt disallows everything' bash -c 'curl -sk --resolve "$1:443:127.0.0.1" "https://$1/robots.txt" | grep -q "^Disallow: /$"' _ "${DOMAIN}"
 check 'asset manifest is not served' test "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/build/manifest.json")" = 404
 
-for path in /index.php /x.php /.env /.git/config; do
+check 'security.txt names the address of the operator' bash -c 'curl -sk --resolve "$1:443:127.0.0.1" "https://$1/.well-known/security.txt" | grep -q "^Contact: mailto:security@example.test$"' _ "${DOMAIN}"
+for path in /.well-known/other /index.php /x.php /.env /.git/config; do
     check "${path}: 404" test "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}${path}")" = 404
     check "${path}: body names no server" body_without_nginx "${path}"
 done

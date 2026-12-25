@@ -13,6 +13,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
+use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +36,7 @@ use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\OwnDay;
+use Modules\Work\Domain\PersonalTasks;
 use Modules\Work\Domain\Sprints;
 use Modules\Work\Domain\TaskFinder;
 use Modules\Work\Domain\TasksInPlan;
@@ -49,6 +51,7 @@ class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalTasks::class], PersonalRecords::TAG);
         $this->app->bindIf(Availability::class, EverybodyHere::class);
         $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
         $this->app->bind(TaskChoices::class, TaskFinder::class);

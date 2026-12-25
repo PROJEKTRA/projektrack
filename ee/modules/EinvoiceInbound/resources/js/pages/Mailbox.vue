@@ -171,7 +171,7 @@ function save(): void {
                 <p v-for="(r, i) in m.results ?? []" :key="i">
                     <Link
                         v-if="r.invoice"
-                        class="text-primary underline-offset-4 hover:underline"
+                        class="text-link underline-offset-4 hover:underline"
                         :href="IncomingInvoiceController.show.url(r.invoice)"
                         ><bdi>{{ r.file }}</bdi></Link
                     >

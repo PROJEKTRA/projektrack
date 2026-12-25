@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\GlobalSearchController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PersonDataController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserLockController;
@@ -86,6 +87,12 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.users.manage', 'throttle:30,1'])
             ->whereUlid('user')
             ->name('users.unlock');
+
+        // S-1765, S-1766: the data of a person as a file, and the name removed after they left.
+        Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {
+            Route::get('data', [PersonDataController::class, 'export'])->name('data');
+            Route::post('anonymize', [PersonDataController::class, 'anonymize'])->name('anonymize');
+        });
 
         // BL-071: the modules of the tenant, as Admin > Modules.
         Route::get('modules', [ModuleApiController::class, 'index'])

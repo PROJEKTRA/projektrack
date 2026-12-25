@@ -374,7 +374,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             >
                                 <Link
                                     :href="ProjectController.show(row.id)"
-                                    class="text-primary underline-offset-4 hover:underline"
+                                    class="text-link underline-offset-4 hover:underline"
                                     dir="auto"
                                     >{{ row.name }}</Link
                                 >

@@ -1636,6 +1636,17 @@ it('makes one report per project of a period and gives them out as one ZIP (PRD-
     $zip->close();
     unlink($file);
 
+    // One that cannot be read: what is already packed does not stay in the folder of the server (0.21, review).
+    $kept = ServiceReport::query()->where('project_id', $second->id)->toBase();
+    $snapshot = (clone $kept)->value('snapshot');
+    (clone $kept)->update(['snapshot' => '[]']);
+    $files = fn (): array => glob(sys_get_temp_dir().'/rep*') ?: [];
+    $before = $files();
+    expect(fn () => app(ReportBatch::class)->zip('2026-10-01', '2026-10-31', 'csv', $this->controller))->toThrow(Throwable::class);
+    gc_collect_cycles();
+    expect(array_diff($files(), $before))->toBe([]);
+    (clone $kept)->update(['snapshot' => $snapshot]);
+
     // A lead gets and makes only those of the own project.
     $lead = srMember('project_lead', 'project_lead');
     expect(array_map(fn (ServiceReport $r): string => $r->project_id, app(ReportBatch::class)->of('2026-10-01', '2026-10-31', $lead)))->not->toContain($second->id);

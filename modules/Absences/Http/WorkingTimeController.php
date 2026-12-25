@@ -45,14 +45,14 @@ class WorkingTimeController extends Controller
 
     public function update(Request $request, string $person, WorkingTimes $times): RedirectResponse
     {
-        self::set($request, User::query()->findOrFail($person), $this->currentUser($request), $times);
+        self::set($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times);
 
         return to_route('absences.working_time.index', ['person' => $person]);
     }
 
     public function adjust(Request $request, string $person, WorkingTimes $times): RedirectResponse
     {
-        $row = self::addAdjustment($request, User::query()->findOrFail($person), $this->currentUser($request), $times);
+        $row = self::addAdjustment($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times);
 
         return to_route('absences.working_time.index', ['person' => $person, 'year' => $row->day->year]);
     }

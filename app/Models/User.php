@@ -55,6 +55,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $deactivated_at
  * @property bool $must_change_password
  * @property Carbon|null $tour_seen_at
+ * @property Carbon|null $anonymized_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -207,6 +208,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'deactivated_at' => 'datetime',
             'must_change_password' => 'boolean',
             'tour_seen_at' => 'datetime',
+            'anonymized_at' => 'datetime',
         ];
     }
 }

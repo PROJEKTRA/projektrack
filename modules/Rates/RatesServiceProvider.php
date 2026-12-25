@@ -10,6 +10,7 @@ namespace Modules\Rates;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Privacy\PersonalRecords;
 use App\Users\UserLinks;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,7 @@ use Modules\Rates\Domain\EntryRatesByHand;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\PackageRules;
 use Modules\Rates\Domain\PackageValues;
+use Modules\Rates\Domain\PersonalRates;
 use Modules\Rates\Domain\ProjectRoles;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -43,6 +45,7 @@ class RatesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalRates::class], PersonalRecords::TAG);
         $this->app->bind(TimeValues::class, StoredValues::class);
         $this->app->bind(RatesSetByHand::class, EntryRatesByHand::class);
         $this->app->bind(BookingRoles::class, ProjectRoles::class);

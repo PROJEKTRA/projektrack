@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
@@ -31,9 +32,14 @@ use Modules\Expenses\Domain\Expense;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Quotes\Domain\QuoteLink;
+use Modules\Quotes\Domain\Quotes;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
 use RuntimeException;
 
 /**
@@ -121,6 +127,10 @@ class E2eSeeder extends Seeder
         'workflow' => ['email' => 'e2e-workflow@example.test', 'secret' => 'WORKFLOWDRAWINGA', 'locale' => 'bs'],
         // The timeline of tasks with a finger (tests/e2e/work.spec.ts).
         'gantt' => ['email' => 'e2e-gantt@example.test', 'secret' => 'GANTTWITHAFINGER', 'locale' => 'bs'],
+        // Every page checked for accessibility (tests/e2e/accessibility.spec.ts, S-1767).
+        'access' => ['email' => 'e2e-access@example.test', 'secret' => 'ACCESSIBLEPAGESA', 'locale' => 'bs'],
+        'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
+        'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
@@ -128,6 +138,9 @@ class E2eSeeder extends Seeder
 
     /** The configuration of the browser test server, relative to the installation (tests/e2e/serve.ts); ignored by Git. */
     private const string CONFIG_CACHE = 'database/e2e.sqlite.config';
+
+    /** Two links to a quote for the accessibility check (S-1767), the second one with a password. */
+    public const array SHARED = ['shl_e2eopen'.'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'shl_e2elock'.'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'];
 
     /** Plain recovery codes (synthetic) of the user whose phone is lost (BL-077) and of the one who confirms twice (S-1712). */
     public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
@@ -168,7 +181,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),
@@ -229,6 +242,20 @@ class E2eSeeder extends Seeder
             ProjectMember::query()->create(['project_id' => $roles->id, 'user_id' => $users['taskrole']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
             foreach (['E2E Consultant', 'E2E Trainer'] as $name) {
                 ProjectJobRole::query()->create(['project_id' => $roles->id, 'user_id' => $users['taskrole']->id, 'job_role_id' => JobRole::query()->create(['name' => $name])->id]);
+            }
+
+            // Somebody who left: their data and their name (S-1765, S-1766).
+            User::factory()->create(['name' => 'E2E Leaver', 'email' => 'e2e-leaver@example.test', 'locale' => 'bs', 'deactivated_at' => now()]);
+
+            // A task, so the board, the calendar and the timeline are not empty (S-1767).
+            app(Issues::class)->create($project->id, ['title' => 'Seeded task', 'issue_type_id' => array_find(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->standard === 'task')->id ?? '', 'start_date' => now()->toDateString(), 'due_date' => now()->toDateString()], [], $users['access']);
+
+            // A quote the customer opens behind a link.
+            $quote = app(Quotes::class)->create($customer->id, 'Seeded quote', $users['access']);
+            app(Quotes::class)->save($quote, ['title' => 'Seeded quote', 'valid_until' => now()->addDays(30)->toDateString(), 'discount_ppm' => 0, 'intro' => 'Hello', 'closing' => null, 'lines' => [['id' => null, 'kind' => 'item', 'job_role_id' => null, 'description' => 'Consulting', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'unit_cost' => null, 'discount_ppm' => 0, 'rate_class' => 'standard', 'choice' => 'included']]], $users['access'], true);
+            $sent = app(Quotes::class)->send($quote, [], $users['access']);
+            foreach (self::SHARED as $i => $token) {
+                app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
             }
 
             $this->business();

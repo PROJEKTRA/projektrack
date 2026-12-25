@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $trigger
  * @property string|null $current_version_id
  * @property CarbonInterface|null $next_run_at
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['name', 'project_id', 'owner_id', 'enabled', 'paused', 'trigger', 'current_version_id', 'next_run_at'])]
 class Rule extends Model

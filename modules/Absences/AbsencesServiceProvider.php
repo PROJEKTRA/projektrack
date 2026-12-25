@@ -11,11 +11,13 @@ use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Privacy\PersonalRecords;
 use Illuminate\Support\ServiceProvider;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
+use Modules\Absences\Domain\PersonalAbsences;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\DaysOff;
@@ -30,6 +32,7 @@ class AbsencesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalAbsences::class], PersonalRecords::TAG);
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);

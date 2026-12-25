@@ -142,7 +142,7 @@ function find(status: string): void {
                         <td class="px-4 py-3 font-medium">
                             <Link
                                 :href="CompanyController.show(company.id)"
-                                class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
+                                class="inline-flex min-h-6 items-center text-link underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 dir="auto"
                                 >{{ company.name }}</Link
                             >

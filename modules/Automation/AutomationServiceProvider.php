@@ -15,6 +15,7 @@ use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\PersonalRecords;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Automation\Domain\BasicSteps;
 use Modules\Automation\Domain\Engine;
+use Modules\Automation\Domain\PersonalRules;
 use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\RulesInTemplate;
 use Modules\Automation\Domain\WaitingRuns;
@@ -34,6 +36,7 @@ class AutomationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PersonalRules::class], PersonalRecords::TAG);
         $this->app->tag([WaitingRuns::class], QueuedMails::TAG);
     }
 
