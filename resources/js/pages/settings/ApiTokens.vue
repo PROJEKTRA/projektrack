@@ -82,8 +82,10 @@ function focusName(): void {
     document.getElementById('token-name')?.focus();
 }
 
-// Issuing documents needs the second factor (BL-076).
-const issues = computed(() => form.scopes.some((s) => s.endsWith(':issue')));
+// Issuing documents and the data of people need the second factor (BL-076, S-1765).
+const issues = computed(() =>
+    form.scopes.some((s) => s === 'core:privacy' || s.endsWith(':issue')),
+);
 
 function create(): void {
     form.post(ApiTokenController.store.url(), {

@@ -89,7 +89,7 @@ Route::prefix('v1')
             ->name('users.unlock');
 
         // S-1765, S-1766: the data of a person as a file, and the name removed after they left.
-        Route::middleware(['scope:core:admin', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {
+        Route::middleware(['scope:core:privacy', 'permission:core.data_requests.manage', 'throttle:10,1'])->prefix('users/{user}')->whereUlid('user')->name('users.')->group(function () {
             Route::get('data', [PersonDataController::class, 'export'])->name('data');
             Route::post('anonymize', [PersonDataController::class, 'anonymize'])->name('anonymize');
         });

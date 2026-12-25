@@ -32,6 +32,7 @@ final readonly class PersonalExpenses implements PersonalRecords
             'expenses' => array_values($expenses->map(fn (Expense $e): array => [
                 'day' => $e->spent_on->toDateString(), 'kind' => $e->type, 'text' => $e->description, 'amount' => Amount::decimal($e->amount_minor, $e->currency), 'tax' => Amount::decimal($e->tax_minor, $e->currency), 'currency' => $e->currency,
                 'project' => isset($projects[$e->project_id]) ? "{$projects[$e->project_id]['number']} {$projects[$e->project_id]['name']}" : null, 'state' => $e->status, 'returned_because' => $e->reject_reason, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(),
+                'quantity' => $e->quantity, 'rate' => $e->unit_rate, 'approved' => $e->approved_at?->toIso8601ZuluString(), 'payment' => $e->payment?->reference, 'has_receipt' => $e->receipt_id !== null,
             ])->all()),
             'bank_account' => array_values(PayeeAccount::query()->where('user_id', $person->id)->get()->map(fn (PayeeAccount $a): array => ['holder' => $a->holder, 'iban' => $a->iban()])->all()),
         ];
@@ -39,12 +40,21 @@ final readonly class PersonalExpenses implements PersonalRecords
 
     public function open(User $person): array
     {
-        $count = Expense::query()->where('user_id', $person->id)->where(fn ($q) => $q->where('status', '!=', 'approved')->orWhereDoesntHave('payment'))->count();
+        $mine = Expense::query()->where('user_id', $person->id);
+        $open = [];
+        foreach ([
+            ['open', true, (clone $mine)->where(fn ($q) => $q->where('status', 'submitted')->orWhere(fn ($q) => $q->where('status', 'approved')->whereDoesntHave('payment')))->count()],
+            ['left', false, (clone $mine)->whereIn('status', Expense::EDITABLE)->count()],
+        ] as [$what, $waits, $count]) {
+            if ($count > 0) {
+                $open[] = ['text' => __("expenses:privacy.{$what}", ['count' => $count]), 'waits' => $waits];
+            }
+        }
 
-        return $count === 0 ? [] : [__('expenses:privacy.open', ['count' => $count])];
+        return $open;
     }
 
-    public function forget(User $person): void
+    public function forget(User $person, string $former): void
     {
         PayeeAccount::query()->where('user_id', $person->id)->delete();
     }

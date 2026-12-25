@@ -55147,8 +55147,8 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Make a deactivated user anonymous for good: name, address, sign-in, bank account and notes of absences are removed, time and documents stay. \"name\" is the present name of the user, to confirm. 422 while the user is active, has open time, absences or expenses, or the name differs; 403 for the own account and nobody holding a permission the token user lacks. Audited as privacy.anonymized.",
-                "x-scope": "core:admin",
+                "summary": "Make a deactivated user anonymous for good: name, address, sign-in, bank account and notes of absences are removed, time and documents stay. \"name\" is the present name of the user, to confirm. 422 while the user is active, has time, absences or expenses that wait for a decision or payment, or the name differs. \"reason\" is needed (422) while the company keeps names (setting person_name_years) or the person left something unfinished; it stays in the audit log and must not hold the name; 403 for the own account and nobody holding a permission the token user lacks. Audited as privacy.anonymized.",
+                "x-scope": "core:privacy",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -55247,6 +55247,13 @@
                                     "name": {
                                         "type": "string",
                                         "maxLength": 200
+                                    },
+                                    "reason": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
                                     }
                                 }
                             }
@@ -55262,7 +55269,7 @@
                     "core"
                 ],
                 "summary": "Everything stored about a user as a ZIP (application/zip) with one JSON file for each area, for a request for access. It holds health data (kinds and notes of absences) and the bank account; no secrets and no names of other users. Audited as privacy.exported.",
-                "x-scope": "core:admin",
+                "x-scope": "core:privacy",
                 "responses": {
                     "200": {
                         "description": "Success",

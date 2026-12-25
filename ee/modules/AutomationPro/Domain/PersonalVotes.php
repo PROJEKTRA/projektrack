@@ -8,6 +8,7 @@
 namespace Modules\AutomationPro\Domain;
 
 use App\Models\User;
+use App\Privacy\Mentions;
 use App\Privacy\PersonalRecords;
 
 /** Answers of a person to approvals of rules (S-1765, S-1766). They stay without the name. */
@@ -28,5 +29,11 @@ final class PersonalVotes implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person): void {}
+    /** The question itself can name the person, such as the one about an absence. */
+    public function forget(User $person, string $former): void
+    {
+        Approval::query()->lazyById(200)
+            ->filter(fn (Approval $a): bool => Mentions::in("{$a->subject}\n{$a->detail}", $person))
+            ->each(fn (Approval $a) => $a->update(['subject' => Mentions::replace($a->subject, $person, $former), 'detail' => $a->detail === null ? null : Mentions::replace($a->detail, $person, $former)]));
+    }
 }

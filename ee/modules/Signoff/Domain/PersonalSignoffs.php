@@ -10,7 +10,7 @@ namespace Modules\Signoff\Domain;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
 
-/** What a person did with the approval of a report (S-1765, S-1766). Evidence: it stays as it was signed. */
+/** What a person did with the approval of a report (S-1765, S-1766). What a client signed stays. */
 final class PersonalSignoffs implements PersonalRecords
 {
     public function area(): string
@@ -28,5 +28,9 @@ final class PersonalSignoffs implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person): void {}
+    /** Past the model, which refuses every change: what the client signed stays, only who of the company asked loses the name. */
+    public function forget(User $person, string $former): void
+    {
+        SignoffEvent::query()->where('user_id', $person->id)->whereIn('kind', ['requested', 'withdrawn'])->toBase()->update(['name' => $former]);
+    }
 }

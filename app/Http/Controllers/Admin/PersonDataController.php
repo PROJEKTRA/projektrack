@@ -24,7 +24,10 @@ class PersonDataController extends Controller
     {
         $person = User::query()->findOrFail($user);
 
-        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $person->anonymized_at === null && $person->deactivated_at !== null ? $data->open($person) : []]);
+        $open = $person->anonymized_at === null && $person->deactivated_at !== null ? $data->open($person) : [];
+        $texts = fn (bool $waits): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits), 'text');
+
+        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $texts(true), 'left' => $texts(false), 'keptUntil' => $data->keptUntil($person), 'reason' => $data->reason($person)]);
     }
 
     public function export(Request $request, string $user, PeopleData $data): HttpResponse
@@ -38,8 +41,8 @@ class PersonDataController extends Controller
     {
         $actor = $this->currentUser($request);
         $person = $users->find($actor, $user);
-        $request->validate(['name' => ['required', 'string', 'max:200']]);
-        $data->anonymize($person, $request->string('name')->toString(), $actor);
+        $request->validate(['name' => ['required', 'string', 'max:200'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $data->anonymize($person, $request->string('name')->toString(), $request->string('reason')->toString(), $actor);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:privacy.done')]);
 
         return to_route('admin.users.index');

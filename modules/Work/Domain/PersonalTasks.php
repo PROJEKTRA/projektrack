@@ -48,7 +48,7 @@ final readonly class PersonalTasks implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person): void
+    public function forget(User $person, string $former): void
     {
         IssueWatcher::query()->where('user_id', $person->id)->delete();
         WorkFilterTile::query()->where('user_id', $person->id)->delete();

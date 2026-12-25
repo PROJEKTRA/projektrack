@@ -28,7 +28,7 @@ final class OauthApps
      */
     public function scopes(): array
     {
-        return array_filter($this->scopes->all(), fn (string $scope): bool => $scope !== 'core:admin' && ! str_ends_with($scope, ':issue'), ARRAY_FILTER_USE_KEY);
+        return array_filter($this->scopes->all(), fn (string $scope): bool => ! in_array($scope, ['core:admin', 'core:privacy'], true) && ! str_ends_with($scope, ':issue'), ARRAY_FILTER_USE_KEY);
     }
 
     /**

@@ -85,7 +85,7 @@ class AllowanceController extends Controller
 
     public function update(Request $request, string $person, AuditLog $audit): RedirectResponse
     {
-        $year = self::save($request, User::query()->findOrFail($person), $this->currentUser($request), $audit);
+        $year = self::save($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $audit);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.saved')]);
 
         return to_route('absences.manage', ['year' => $year]);

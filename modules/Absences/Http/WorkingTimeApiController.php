@@ -37,12 +37,12 @@ class WorkingTimeApiController extends Controller
     #[ApiOperation(summary: 'Set the working time of a person from a day on, in minutes from Monday to Sunday.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['valid_from', 'minutes'], 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]], tag: 'absences')]
     public function update(Request $request, string $person, WorkingTimes $times): JsonResponse
     {
-        return response()->json(['id' => WorkingTimeController::set($request, User::query()->findOrFail($person), $this->currentUser($request), $times)->id]);
+        return response()->json(['id' => WorkingTimeController::set($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times)->id]);
     }
 
     #[ApiOperation(summary: 'Add overtime to a person or take it away (negative minutes), with a reason. It stays; a mistake gets an entry the other way round.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['day', 'minutes', 'reason'], 'properties' => ['day' => self::DATE, 'minutes' => ['type' => 'integer'], 'reason' => ['type' => 'string', 'maxLength' => 500]]], tag: 'absences')]
     public function adjust(Request $request, string $person, WorkingTimes $times): JsonResponse
     {
-        return response()->json(['id' => WorkingTimeController::addAdjustment($request, User::query()->findOrFail($person), $this->currentUser($request), $times)->id], 201);
+        return response()->json(['id' => WorkingTimeController::addAdjustment($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times)->id], 201);
     }
 }

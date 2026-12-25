@@ -28,5 +28,5 @@ final class PersonalCalls implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person): void {}
+    public function forget(User $person, string $former): void {}
 }

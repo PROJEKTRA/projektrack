@@ -243,6 +243,7 @@ class UserController extends Controller
             return;
         }
         DB::transaction(function () use ($person, $changed, $actor, $audit): void {
+            abort_if(User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail()->anonymized_at !== null, 403);
             $person->save();
             $audit->record('users.updated', $person, ['fields' => $changed], $actor);
         });
@@ -377,6 +378,8 @@ class UserController extends Controller
 
         DB::transaction(function () use ($person, $audit, $actor): void {
             $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            // Made anonymous at the same moment: nobody comes back from that (S-1766).
+            abort_if($locked->anonymized_at !== null, 403);
             if ($locked->deactivated_at === null) {
                 return;
             }

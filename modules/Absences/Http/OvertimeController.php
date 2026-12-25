@@ -75,7 +75,7 @@ class OvertimeController extends Controller
 
     private static function set(Request $request, string $person, User $actor, Overtime $overtime): PayStatus
     {
-        $user = User::query()->findOrFail($person);
+        $user = User::query()->whereNull('anonymized_at')->findOrFail($person);
         AllowanceController::refuseOwn($user, $actor, 'status');
         $request->validate(['valid_from' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], 'status' => ['required', Rule::in(PayStatus::STATUSES)], 'rule' => ['nullable', Rule::in(OvertimeLaw::RULES)]]);
 

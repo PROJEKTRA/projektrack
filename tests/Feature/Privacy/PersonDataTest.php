@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Integrations\OauthApps;
 use App\Models\ApiToken;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
@@ -15,19 +16,27 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\Mentions;
+use App\Privacy\PeopleData;
+use App\Privacy\PersonalRecords;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Allowance;
+use Modules\Absences\Domain\Overtime;
 use Modules\Absences\Domain\PayStatus;
 use Modules\Absences\Domain\TimeAdjustment;
 use Modules\Absences\Domain\UserRegion;
 use Modules\Absences\Domain\WorkingTime;
+use Modules\Absences\Domain\WorkingTimes;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Automation\Domain\Rule;
+use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\Vote;
 use Modules\Crm\Domain\Company;
@@ -38,8 +47,12 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Domain\ServiceReport;
+use Modules\Signoff\Domain\SignoffEvent;
+use Modules\Signoff\Domain\SignoffRequest;
 use Modules\Timesheets\Domain\RecurringBooking;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
@@ -117,7 +130,7 @@ it('gives everything about a person as one file, without secrets and without oth
         ->and($files['account.json']['api_tokens'][0]['name'])->toBe('My script')
         ->and($files['timesheets.json']['time'][0])->toMatchArray(['day' => '2026-12-01', 'minutes' => 90, 'project' => 'P-1 Website', 'work_package' => '1 Design', 'text' => 'Drafted the start page'])
         ->and($files['absences.json']['absences'][0])->toMatchArray(['kind' => 'vacation', 'from' => '2026-12-14', 'note' => 'Wedding of my sister', 'answer' => 'Enjoy'])
-        ->and($files['expenses.json']['expenses'][0])->toMatchArray(['amount' => '23.40', 'currency' => 'BAM', 'paid_back_on' => '2026-12-05'])
+        ->and($files['expenses.json']['expenses'][0])->toMatchArray(['amount' => '23.40', 'currency' => 'BAM', 'paid_back_on' => '2026-12-05', 'payment' => 'Batch 7', 'has_receipt' => false])
         ->and($files['expenses.json']['bank_account'][0]['iban'])->toBe('BA391290079401028494')
         ->and($files['work.json']['comments'][0]['text'])->toBe('The colours are ready')
         ->and($files['projects.json']['projects'][0]['project'])->toBe('P-1 Website');
@@ -144,6 +157,7 @@ it('has also the smaller records of a person in the file, and forgets what tells
     WorkFilter::query()->create(['owner_id' => $id, 'name' => 'Team', 'query' => '', 'shared' => true]);
     RateRule::query()->create(['kind' => 'cost', 'scope' => 'user', 'scope_id' => $id, 'rate' => '20', 'currency' => 'BAM', 'valid_from' => '2026-01-01']);
     Rule::query()->create(['name' => 'Remind me', 'owner_id' => $id, 'enabled' => true, 'trigger' => 'work.issue_created']);
+    ProjectJobRole::query()->create(['user_id' => $id, 'project_id' => $this->entry->project_id, 'job_role_id' => JobRole::query()->sole()->id]);
     Vote::query()->create(['user_id' => $id, 'approved' => true, 'comment' => 'Fine', 'decided_at' => now(), 'approval_id' => Approval::query()->create(['subject' => 'Holiday sale', 'asked_by' => $this->admin->id, 'everybody' => false, 'status' => 'approved', 'due_at' => now()])->id]);
 
     peopleAdmin();
@@ -158,19 +172,22 @@ it('has also the smaller records of a person in the file, and forgets what tells
         ->and($files['work.json']['time'][0])->toMatchArray(['minutes' => 20, 'text' => 'Contrast'])
         ->and(array_column($files['work.json']['filters'], 'name'))->toBe(['Mine', 'Team'])
         ->and($files['rates.json']['job_roles'][0]['role'])->toBe('Designer')
-        ->and($files['rates.json']['rates'][0])->toMatchArray(['kind' => 'cost', 'currency' => 'BAM'])
+        ->and($files['rates.json']['rates'][0])->toMatchArray(['kind' => 'cost', 'rate_per_hour' => '20.0000', 'currency' => 'BAM'])
+        ->and($files['rates.json']['job_roles_in_projects'][0])->toMatchArray(['project' => 'P-1 Website', 'role' => 'Designer'])
+        ->and($files['projects.json']['projects'][0]['role'])->not->toBeNull()
+        ->and($files['account.json']['log'][0]['at'])->toEndWith('Z')
         ->and($files['ai.json']['calls'][0]['kinds_of_data'])->toBe(['texts'])
         ->and($files['automation.json']['rules'][0]['name'])->toBe('Remind me')
         ->and($files['approvals.json']['answers'][0]['text'])->toBe('Fine')
         ->and($files)->toHaveKey('signoff.json');
 
     $this->amra->forceFill(['deactivated_at' => now()])->save();
-    $this->post("/admin/users/{$id}/anonymize", ['name' => 'Amra Hodžić'])->assertSessionHasNoErrors();
-    expect(Timer::query()->count() + PayStatus::query()->count() + UserRegion::query()->count() + IssueWatcher::query()->where('user_id', $id)->count())->toBe(0)
+    $this->post("/admin/users/{$id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'The person asked for it'])->assertSessionHasNoErrors();
+    expect(Timer::query()->count() + IssueWatcher::query()->where('user_id', $id)->count())->toBe(0)
         ->and(TimeAdjustment::query()->sole()->reason)->toBe('-')
         ->and(WorkFilter::query()->pluck('name')->all())->toBe(['Team'])
         // What the accounts rest on stays.
-        ->and(Allowance::query()->count() + WorkingTime::query()->count() + RateRule::query()->where('scope', 'user')->count() + UserJobRole::query()->count())->toBe(4);
+        ->and(Allowance::query()->count() + WorkingTime::query()->count() + RateRule::query()->where('scope', 'user')->count() + UserJobRole::query()->count() + PayStatus::query()->count() + UserRegion::query()->count())->toBe(6);
 });
 
 it('gives the data only with the right and never of another company (S-1765)', function () {
@@ -195,7 +212,7 @@ it('makes a person who left anonymous and keeps the accounts (S-1766)', function
     $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Somebody else'])->assertSessionHasErrors('name');
     expect($this->amra->refresh()->name)->toBe('Amra Hodžić');
 
-    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'amra hodžić '])->assertSessionHasNoErrors()->assertRedirect('/admin/users');
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'amra hodžić ', 'reason' => 'The person asked for it'])->assertSessionHasNoErrors()->assertRedirect('/admin/users');
 
     $this->amra->refresh();
     expect($this->amra->name)->toBe('Bivša osoba 1')
@@ -226,19 +243,156 @@ it('makes a person who left anonymous and keeps the accounts (S-1766)', function
 it('cannot be taken back, and nobody can write to an anonymous person any more (S-1766)', function () {
     $this->amra->forceFill(['deactivated_at' => now()])->save();
     peopleAdmin();
-    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić'])->assertSessionHasNoErrors();
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'The person asked for it'])->assertSessionHasNoErrors();
     $this->post("/admin/users/{$this->amra->id}/reactivate")->assertForbidden();
     $this->put("/admin/users/{$this->amra->id}", ['name' => 'Amra', 'email' => 'amra@example.test', 'roles' => []])->assertForbidden();
     $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Bivša osoba 1'])->assertForbidden();
     $this->get("/admin/users/{$this->amra->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('state', 'anonymous'));
+    foreach (["/absences/working-time/{$this->amra->id}", "/absences/overtime/{$this->amra->id}", "/absences/people/{$this->amra->id}"] as $url) {
+        $this->put($url, [])->assertNotFound();
+    }
+    $this->post("/absences/working-time/{$this->amra->id}/adjustments", [])->assertNotFound();
     $this->get('/admin/users')->assertInertia(fn (AssertableInertia $p) => $p->where('users.data', fn ($rows): bool => collect($rows)->firstWhere('id', $this->amra->id)['anonymous'] === true));
 
     // The next one gets the next number.
     $next = User::factory()->create(['name' => 'Second Person']);
     $next->forceFill(['deactivated_at' => now()])->save();
-    $this->post("/admin/users/{$next->id}/anonymize", ['name' => 'Second Person'])->assertSessionHasNoErrors();
+    $this->post("/admin/users/{$next->id}/anonymize", ['name' => 'Second Person', 'reason' => 'Asked for it'])->assertSessionHasNoErrors();
     expect($next->refresh()->name)->toBe('Bivša osoba 2');
 });
+
+it('leaves the hours owed and the hours for payroll as they were (S-1766)', function () {
+    app(Settings::class)->save('absences', [...app(Settings::class)->values('absences'), 'region' => 'ba_fbih'], $this->admin);
+    UserRegion::query()->create(['user_id' => $this->amra->id, 'region' => 'de_by']);
+    WorkingTime::query()->create(['user_id' => $this->amra->id, 'valid_from' => '2026-01-01', 'minutes' => [480, 480, 480, 480, 480, 0, 0]]);
+    PayStatus::query()->create(['user_id' => $this->amra->id, 'valid_from' => '2026-01-01', 'status' => 'nonexempt', 'rule' => 'us']);
+    $figures = fn (): array => [app(WorkingTimes::class)->year($this->amra->id, 2026), array_map(fn (array $w): array => array_diff_key($w, ['name' => 1]), app(Overtime::class)->weeks('2026-11-30', '2026-12-06'))];
+    $before = $figures();
+    expect($before[1])->toHaveCount(1);
+
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    peopleAdmin();
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'Asked for it'])->assertSessionHasNoErrors();
+    expect($figures())->toEqual($before);
+});
+
+it('keeps the name for the years of the company, and earlier removes it only for a reason (S-1766)', function () {
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    peopleAdmin();
+    $url = "/admin/users/{$this->amra->id}/anonymize";
+    $this->get("/admin/users/{$this->amra->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('state', 'ready')->where('keptUntil', '2036-12-31'));
+    $this->post($url, ['name' => 'Amra Hodžić', 'reason' => ' '])->assertSessionHasErrors('reason');
+    // What stays in the audit log must not say who it was.
+    $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Mrs. hodžić asked'])->assertSessionHasErrors('reason');
+    expect($this->amra->refresh()->anonymized_at)->toBeNull();
+
+    $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Asked in writing'])->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'privacy.anonymized')->sole()->context)->toContain('2036-12-31')->toContain('Asked in writing');
+});
+
+it('needs no reason once the years are over, or where the company keeps no names (S-1766)', function (int $years, string $left) {
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'person_name_years' => $years], $this->admin);
+    $this->amra->forceFill(['deactivated_at' => $left])->save();
+    peopleAdmin();
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić'])->assertSessionHasNoErrors();
+    expect($this->amra->refresh()->anonymized_at)->not->toBeNull();
+})->with([[0, '2026-12-27'], [2, '2023-12-31 12:00:00']]);
+
+it('does not wait for what only the person could have finished, but says so (S-1766)', function () {
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'person_name_years' => 0], $this->admin);
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    TimeEntry::query()->whereKey($this->entry->id)->toBase()->update(['status' => 'rejected']);
+    ExpensePayment::query()->delete();
+    Expense::query()->toBase()->update(['status' => 'rejected']);
+    Timer::query()->create(['user_id' => $this->amra->id, 'work_package_id' => $this->entry->work_package_id, 'started_at' => now()]);
+    peopleAdmin();
+    $this->get("/admin/users/{$this->amra->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('state', 'ready')->where('open', [])->has('left', 3));
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić'])->assertSessionHasErrors('reason');
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'Left without a word'])->assertSessionHasNoErrors();
+    expect($this->entry->refresh()->status)->toBe('rejected')->and(Expense::query()->count())->toBe(1);
+});
+
+it('leaves nothing on the disk when an area cannot be read (S-1765)', function () {
+    $broken = new class implements PersonalRecords
+    {
+        public function area(): string
+        {
+            return 'broken';
+        }
+
+        public function export(User $person): array
+        {
+            throw new RuntimeException('Cannot be read.');
+        }
+
+        public function open(User $person): array
+        {
+            return [];
+        }
+
+        public function forget(User $person, string $former): void {}
+    };
+    app()->instance('broken', $broken);
+    app()->tag('broken', PersonalRecords::TAG);
+    $files = fn (): array => glob(sys_get_temp_dir().'/per*') ?: [];
+    $before = $files();
+    expect(fn () => app(PeopleData::class)->export($this->amra, $this->admin))->toThrow(RuntimeException::class);
+    gc_collect_cycles();
+    expect(array_diff($files(), $before))->toBe([])->and(AuditEntry::query()->where('action', 'privacy.exported')->count())->toBe(0);
+});
+
+/*
+ * What the software wrote down with the name goes too. Reads every text of the database, so a new
+ * table with a copy of a name fails here; what stays on purpose has to be named.
+ */
+it('leaves the name nowhere in the database but where it has to stay (S-1766)', function () {
+    $rule = Rule::query()->create(['name' => 'Tell', 'owner_id' => $this->admin->id, 'enabled' => true, 'trigger' => 'work.issue_created']);
+    $run = Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'done', 'item' => 'Vacation of Amra Hodžić', 'log' => [['do' => 'notify', 'what' => 'Told: Amra Hodžić', 'ok' => true]], 'finished_at' => now()]);
+    Approval::query()->create(['subject' => 'May amra hodžić go?', 'detail' => 'Ask amra@example.test', 'asked_by' => $this->admin->id, 'everybody' => false, 'status' => 'approved', 'due_at' => now()]);
+    $report = ServiceReport::query()->create(['number' => 'SR-2026-0001', 'version' => 1, 'project_id' => $this->entry->project_id, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31', 'locale' => 'en', 'with_amounts' => false, 'snapshot' => '{}', 'content_hash' => str_repeat('a', 64), 'created_by' => $this->admin->id]);
+    $request = SignoffRequest::query()->create(['report_id' => $report->id, 'status' => 'open', 'requested_by' => $this->amra->id]);
+    SignoffEvent::query()->create(['signoff_request_id' => $request->id, 'kind' => 'requested', 'name' => 'Amra Hodžić', 'user_id' => $this->amra->id, 'content_hash' => str_repeat('a', 64), 'occurred_at' => now()]);
+    AppNotification::query()->create(['user_id' => $this->admin->id, 'type' => 'x', 'data' => ['message' => 'core:audit.title', 'args' => ['name' => 'Amra Hodžićka']]]);
+
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    peopleAdmin();
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'Asked for it'])->assertSessionHasNoErrors();
+
+    expect($run->refresh()->item)->toBe('Vacation of Bivša osoba 1')->and($run->log[0]['what'])->toBe('Told: Bivša osoba 1')
+        // Somebody else with a longer name is not meant.
+        ->and(AppNotification::query()->count())->toBe(1);
+    $found = [];
+    foreach (Schema::getTables() as $table) {
+        foreach (DB::table($table['name'])->get() as $row) {
+            foreach ((array) $row as $column => $value) {
+                $text = is_string($value) ? (json_validate($value) ? json_encode(json_decode($value), JSON_UNESCAPED_UNICODE) : $value) : '';
+                if (preg_match('/amra hodžić(?!\p{L})|amra@example/iu', $text) === 1) {
+                    $found[] = "{$table['name']}.{$column}";
+                }
+            }
+        }
+    }
+    expect($found)->toBe([]);
+    $this->get("/admin/users/{$this->amra->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('reason', 'Asked for it'));
+});
+
+it('waits for a rule that still holds the name (S-1766)', function () {
+    app(TenantModules::class)->enable('automation');
+    $rule = Rule::query()->create(['name' => 'Tell', 'owner_id' => $this->admin->id, 'enabled' => true, 'trigger' => 'work.issue_created']);
+    Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'waiting', 'item' => 'x', 'log' => [], 'state' => ['facts' => ['absence.person' => 'Amra Hodžić']]]);
+    $this->amra->forceFill(['deactivated_at' => now()])->save();
+    peopleAdmin();
+    $this->get("/admin/users/{$this->amra->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('state', 'open')->has('open', 1));
+
+    // With the module off the run never goes on, so it holds up nobody and ends here.
+    app(TenantModules::class)->disable('automation');
+    $this->post("/admin/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'Asked for it'])->assertSessionHasNoErrors();
+    expect(Run::query()->sole())->status->toBe('stopped')->state->toBeNull();
+});
+
+it('takes no reason that tells who it was, also without marks or with an ending (S-1766)', function (string $reason, bool $tells) {
+    expect(Mentions::hinted($reason, new User(['name' => 'Ana Hodžić-Kovač', 'email' => 'ana.h@example.test'])))->toBe($tells);
+})->with([['Zahtjev gospođe Hodzic', true], ['Molba Hodžićeve', true], ['kovač je tražila', true], ['Ana asked', true], ['Analysis of the accountant', false], ['Asked in writing', false], ['Kovačevićeva firma', false], ['Mail of ANA.H@example.test', true]]);
 
 it('refuses while something is open, and for who still works here (S-1766)', function () {
     peopleAdmin();
@@ -258,16 +412,30 @@ it('refuses while something is open, and for who still works here (S-1766)', fun
 });
 
 it('does both over the API with the scope and the right (S-1765, S-1766)', function () {
-    $secret = app(ApiTokens::class)->create($this->admin, 'privacy', ['core:admin'], 30)['secret'];
+    $secret = app(ApiTokens::class)->create($this->admin, 'privacy', ['core:privacy'], 365);
+    // Like issuing documents: short lived, and nothing an app or an older token has (S-1765).
+    expect($secret['token']->expires_at->diffInDays(now(), true))->toBeLessThanOrEqual(30)
+        ->and(app(OauthApps::class)->scopes())->not->toHaveKey('core:privacy');
+    $secret = $secret['secret'];
     $answer = $this->withToken($secret)->get("/api/v1/users/{$this->amra->id}/data")->assertOk();
     expect(personFile((string) $answer->getContent()))->toHaveKey('account.json');
     $this->postJson("/api/v1/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić'])->assertUnprocessable();
     $this->amra->forceFill(['deactivated_at' => now()])->save();
-    $this->postJson("/api/v1/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić'])->assertOk()->assertExactJson(['id' => $this->amra->id, 'name' => 'Bivša osoba 1']);
+    $this->postJson("/api/v1/users/{$this->amra->id}/anonymize", ['name' => 'Amra Hodžić', 'reason' => 'The person asked for it'])->assertOk()->assertExactJson(['id' => $this->amra->id, 'name' => 'Bivša osoba 1']);
 
     auth()->forgetGuards();
-    $read = app(ApiTokens::class)->create($this->admin, 'other', ['projects:read'], 30)['secret'];
+    $read = app(ApiTokens::class)->create($this->admin, 'other', ['core:admin'], 30)['secret'];
     $this->withToken($read)->getJson("/api/v1/users/{$this->amra->id}/data")->assertForbidden();
+
+    // The scope alone is not enough, and nobody reaches into another company.
+    $employee = User::factory()->create(['locale' => 'en']);
+    $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), fn (): User => User::factory()->create(['deactivated_at' => now()]));
+    foreach ([[$employee, $this->amra, 403], [$this->admin, $foreign, 404]] as [$who, $about, $status]) {
+        auth()->forgetGuards();
+        $token = app(ApiTokens::class)->create($who, 'x', ['core:privacy'], 30)['secret'];
+        $this->withToken($token)->getJson("/api/v1/users/{$about->id}/data")->assertStatus($status);
+        $this->withToken($token)->postJson("/api/v1/users/{$about->id}/anonymize", ['name' => $about->name, 'reason' => 'x'])->assertStatus($status);
+    }
 });
 
 /*

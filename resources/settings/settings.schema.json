@@ -63,6 +63,14 @@
             "x-label": "core:admin_settings.shared_link_log_months.label",
             "x-help": "core:admin_settings.shared_link_log_months.help"
         },
+        "person_name_years": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 50,
+            "x-label": "core:admin_settings.person_name_years.label",
+            "x-help": "core:admin_settings.person_name_years.help"
+        },
         "external_share_domains": {
             "type": ["string", "null"],
             "default": null,

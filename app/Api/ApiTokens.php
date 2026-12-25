@@ -28,10 +28,14 @@ final class ApiTokens
 
     public function __construct(private readonly AuditLog $audit) {}
 
-    /** @param  list<string>  $scopes */
+    /**
+     * Issue documents, or hand out and remove the data of people (S-1765): what the pages ask a fresh code for.
+     *
+     * @param  list<string>  $scopes
+     */
     public static function mayIssue(array $scopes): bool
     {
-        return array_filter($scopes, fn (string $s): bool => str_ends_with($s, ':issue')) !== [];
+        return array_filter($scopes, fn (string $s): bool => $s === 'core:privacy' || str_ends_with($s, ':issue')) !== [];
     }
 
     /**

@@ -11,6 +11,7 @@ import UserController from '@/actions/App/Http/Controllers/Admin/UserController'
 import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { postDownload } from '@/lib/requestJson';
 
@@ -23,6 +24,12 @@ const props = defineProps<{
     state: 'anonymous' | 'active' | 'open' | 'ready';
     /** What has to be finished first, as sentences. */
     open: string[];
+    /** What the person did not finish; it takes a reason. */
+    left: string[];
+    /** The company keeps the name until this day. */
+    keptUntil: string | null;
+    /** Why the name was removed, once it is. */
+    reason: string | null;
 }>();
 
 defineOptions({
@@ -38,7 +45,7 @@ defineOptions({
 });
 
 const exporting = ref(false);
-const form = useForm({ name: '' });
+const form = useForm({ name: '', reason: '' });
 
 // A form post with the CSRF token, never a link (SEC-34).
 async function download(): Promise<void> {
@@ -89,6 +96,7 @@ function anonymize(): void {
                 data-test="person-anonymous"
             >
                 {{ $t('core:privacy.anonymous') }}
+                <bdi v-if="reason">{{ reason }}</bdi>
             </p>
             <template v-else>
                 <dl class="space-y-2 text-sm">
@@ -124,6 +132,38 @@ function anonymize(): void {
                     class="max-w-md space-y-3"
                     @submit.prevent="anonymize"
                 >
+                    <p class="text-sm">{{ $t('core:privacy.reports') }}</p>
+                    <div
+                        v-if="left.length > 0"
+                        class="text-sm"
+                        data-test="person-left"
+                    >
+                        <p class="font-medium">{{ $t('core:privacy.left') }}</p>
+                        <ul class="list-disc ps-5">
+                            <li v-for="text in left" :key="text">{{ text }}</li>
+                        </ul>
+                    </div>
+                    <p
+                        v-if="keptUntil"
+                        class="text-sm font-medium"
+                        data-test="person-kept"
+                    >
+                        {{
+                            $t('core:privacy.kept', {
+                                date: formatDay(keptUntil),
+                            })
+                        }}
+                    </p>
+                    <TextField
+                        v-if="keptUntil || left.length > 0"
+                        v-model="form.reason"
+                        name="reason"
+                        autocomplete="off"
+                        :label="$t('core:privacy.reason')"
+                        :errors="form.errors"
+                        :maxlength="500"
+                        required
+                    />
                     <TextField
                         v-model="form.name"
                         name="name"

@@ -8,8 +8,12 @@
 namespace App\Privacy;
 
 use App\Audit\AuditLog;
+use App\Models\AuditEntry;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -19,19 +23,24 @@ use ZipArchive;
 /** The data of a person as a file (S-1765), and a person who left made anonymous (S-1766). */
 final readonly class PeopleData
 {
-    public function __construct(private AuditLog $audit, private TenantContext $tenant) {}
+    public function __construct(private AuditLog $audit, private TenantContext $tenant, private Settings $settings) {}
 
     /** A ZIP with one JSON file for each area. */
     public function export(User $person, User $by): string
     {
+        // All of it before the archive is opened: one left open by an error would be written after the file is gone.
+        $files = [];
+        foreach ($this->areas() as $records) {
+            $files[$records->area().'.json'] = json_encode($records->export($person), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        }
         $path = (string) tempnam(sys_get_temp_dir(), 'person');
         try {
             $zip = new ZipArchive;
             if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
                 throw new RuntimeException('The file of the person cannot be written.');
             }
-            foreach ($this->areas() as $records) {
-                $zip->addFromString($records->area().'.json', json_encode($records->export($person), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            foreach ($files as $name => $content) {
+                $zip->addFromString($name, $content);
             }
             if (! $zip->close()) {
                 throw new RuntimeException('The file of the person cannot be written.');
@@ -51,12 +60,12 @@ final readonly class PeopleData
         return match (true) {
             $person->anonymized_at !== null => 'anonymous',
             $person->deactivated_at === null => 'active',
-            $this->open($person) !== [] => 'open',
+            array_filter($this->open($person), fn (array $o): bool => $o['waits']) !== [] => 'open',
             default => 'ready',
         };
     }
 
-    /** @return list<string> */
+    /** @return list<array{text: string, waits: bool}> */
     public function open(User $person): array
     {
         $open = [];
@@ -68,35 +77,82 @@ final readonly class PeopleData
     }
 
     /**
-     * The name goes, the accounts stay. The name typed in confirms that the right person is meant.
+     * The last day the name has to be kept: years after the person left, to the end of the calendar year.
+     * Records of wages and expenses are only good with a name (accounting and labour law). Null: the time is over.
      */
-    public function anonymize(User $person, string $name, User $by): User
+    public function keptUntil(User $person): ?string
     {
-        return DB::transaction(function () use ($person, $name, $by): User {
-            $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
-            $state = $this->state($locked);
-            abort_if($state === 'anonymous', 403);
-            if ($state !== 'ready') {
-                throw ValidationException::withMessages(['name' => __("core:privacy.not_{$state}")]);
-            }
-            if (Str::lower(trim($name)) !== Str::lower(trim($locked->name))) {
-                throw ValidationException::withMessages(['name' => __('core:privacy.wrong_name')]);
-            }
-            foreach ($this->areas() as $records) {
-                $records->forget($locked);
-            }
-            $number = User::query()->whereNotNull('anonymized_at')->count() + 1;
-            $locked->forceFill([
-                'name' => __('core:privacy.former', ['number' => $number], $this->tenant->current()->default_locale),
-                'email' => 'former-'.$number.'@anonymous.invalid', 'email_verified_at' => null,
-                'password' => Str::random(64), 'remember_token' => null, 'must_change_password' => false,
-                'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
-                'locale' => null, 'format_locale' => null, 'timezone' => null, 'tour_seen_at' => null, 'anonymized_at' => now(),
-            ])->save();
-            $this->audit->record('privacy.anonymized', $locked, [], $by);
+        $years = $this->settings->get('core.person_name_years');
+        $zone = $this->tenant->current()->timezone;
+        if ($person->deactivated_at === null || ! is_int($years) || $years === 0) {
+            return null;
+        }
+        $last = CarbonImmutable::instance($person->deactivated_at)->setTimezone($zone)->addYearsNoOverflow($years)->endOfYear();
 
-            return $locked;
-        });
+        return $last->isPast() ? null : $last->toDateString();
+    }
+
+    /**
+     * The name goes, the accounts stay. The name typed in confirms that the right person is meant. Before the
+     * time is over, or with something the person left unfinished, a reason is needed; the audit log keeps it.
+     */
+    public function anonymize(User $person, string $name, ?string $reason, User $by): User
+    {
+        // One at a time, so two people never get the same number.
+        $lock = Cache::lock("privacy.anonymize:{$person->tenant_id}", 300);
+        $lock->block(10);
+        try {
+            return DB::transaction(fn (): User => $this->remove($person, $name, trim((string) $reason), $by));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function remove(User $person, string $name, string $reason, User $by): User
+    {
+        $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+        $state = $this->state($locked);
+        abort_if($state === 'anonymous', 403);
+        if ($state !== 'ready') {
+            throw ValidationException::withMessages(['name' => __("core:privacy.not_{$state}")]);
+        }
+        if (Str::lower(trim($name)) !== Str::lower(trim($locked->name))) {
+            throw ValidationException::withMessages(['name' => __('core:privacy.wrong_name')]);
+        }
+        $until = $this->keptUntil($locked);
+        if ($reason === '' && ($until !== null || $this->open($locked) !== [])) {
+            throw ValidationException::withMessages(['reason' => __('core:privacy.reason_needed')]);
+        }
+        // The reason stays in the audit log for good, so it must not hold what is removed.
+        if (Mentions::hinted($reason, $locked)) {
+            throw ValidationException::withMessages(['reason' => __('core:privacy.reason_name')]);
+        }
+        $number = User::query()->whereNotNull('anonymized_at')->count() + 1;
+        $former = __('core:privacy.former', ['number' => $number], $this->tenant->current()->default_locale);
+        foreach ($this->areas() as $records) {
+            $records->forget($locked, $former);
+        }
+        $locked->forceFill([
+            'name' => $former,
+            'email' => 'former-'.$number.'@anonymous.invalid', 'email_verified_at' => null,
+            'password' => Str::random(64), 'remember_token' => null, 'must_change_password' => false,
+            'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
+            'locale' => null, 'format_locale' => null, 'timezone' => null, 'tour_seen_at' => null, 'anonymized_at' => now(),
+        ])->save();
+        $this->audit->record('privacy.anonymized', $locked, ['kept_until' => $until, 'reason' => $reason === '' ? null : $reason], $by);
+
+        return $locked;
+    }
+
+    /** Why the name was removed before the time was over; only for whoever may remove names. */
+    public function reason(User $person): ?string
+    {
+        if ($person->anonymized_at === null) {
+            return null;
+        }
+        $context = json_decode(AuditEntry::query()->where('action', 'privacy.anonymized')->where('subject_id', $person->id)->first()->context ?? '', true);
+
+        return is_array($context) && is_string($context['reason'] ?? null) ? $context['reason'] : null;
     }
 
     /** @return iterable<PersonalRecords> */

@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Models\SharedLink;
 use App\Models\StoredFile;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /** The account itself: who the person is, how they sign in and what they were told. */
@@ -49,7 +50,7 @@ final readonly class AccountRecords implements PersonalRecords
             'choice_of_notices' => array_values(NotificationPreference::query()->where('user_id', $person->id)->get()->map(fn (NotificationPreference $n): array => ['kind' => $n->type, 'by' => $n->channel, 'how_often' => $n->frequency])->all()),
             // What the person did, and what was done to the account. The address of the network only for the own actions.
             'log' => array_values(AuditEntry::query()->where(fn ($q) => $q->where('actor_id', $person->id)->orWhere(fn ($q) => $q->where('subject_type', 'users')->where('subject_id', $person->id)))->orderBy('seq')->toBase()->get(['occurred_at', 'action', 'actor_id', 'ip_address'])
-                ->map(fn (object $e): array => ['at' => $e->occurred_at ?? null, 'what' => $e->action ?? null, 'address' => ($e->actor_id ?? null) === $person->id ? ($e->ip_address ?? null) : null])->all()),
+                ->map(fn (object $e): array => ['at' => is_string($e->occurred_at ?? null) ? CarbonImmutable::parse($e->occurred_at, 'UTC')->toIso8601ZuluString() : null, 'what' => $e->action ?? null, 'address' => ($e->actor_id ?? null) === $person->id ? ($e->ip_address ?? null) : null])->all()),
         ];
     }
 
@@ -58,7 +59,7 @@ final readonly class AccountRecords implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person): void
+    public function forget(User $person, string $former): void
     {
         $this->sessions->endAll($person);
         foreach ($person->roles()->get() as $role) {
@@ -72,7 +73,7 @@ final readonly class AccountRecords implements PersonalRecords
         AppNotification::query()->where('user_id', $person->id)->delete();
         // What others were told about the person holds the name as text.
         AppNotification::query()->select(['id', 'tenant_id', 'data'])->lazyById(500)
-            ->filter(fn (AppNotification $n): bool => str_contains(implode("\n", array_map(strval(...), $n->data['args'] ?? [])), $person->name))
+            ->filter(fn (AppNotification $n): bool => Mentions::in(implode("\n", array_map(strval(...), $n->data['args'] ?? [])), $person))
             ->each(fn (AppNotification $n) => $n->delete());
     }
 }

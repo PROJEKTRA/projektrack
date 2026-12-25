@@ -23,6 +23,7 @@ final class ApiScopes
         'core:read' => 'core:api_tokens.scopes.core_read',
         'core:write' => 'core:api_tokens.scopes.core_write',
         'core:admin' => 'core:api_tokens.scopes.core_admin',
+        'core:privacy' => 'core:api_tokens.scopes.core_privacy',
     ];
 
     public function __construct(

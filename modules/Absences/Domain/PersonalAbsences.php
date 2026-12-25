@@ -37,15 +37,14 @@ final class PersonalAbsences implements PersonalRecords
     {
         $count = AbsenceRequest::query()->where('user_id', $person->id)->where('status', 'requested')->count();
 
-        return $count === 0 ? [] : [__('absences:privacy.open', ['count' => $count])];
+        return $count === 0 ? [] : [['text' => __('absences:privacy.open', ['count' => $count]), 'waits' => true]];
     }
 
-    public function forget(User $person): void
+    public function forget(User $person, string $former): void
     {
         AbsenceRequest::query()->where('user_id', $person->id)->update(['note' => null, 'decision_note' => null]);
         // Past the model, which refuses every change: day and minutes stay as they are, only the text about the person goes.
         TimeAdjustment::query()->where('user_id', $person->id)->toBase()->update(['reason' => Crypt::encryptString('-')]);
-        PayStatus::query()->where('user_id', $person->id)->delete();
-        UserRegion::query()->where('user_id', $person->id)->delete();
+        // Pay status and region of holidays stay: hours owed, surcharges and the hours for payroll are computed from them.
     }
 }
