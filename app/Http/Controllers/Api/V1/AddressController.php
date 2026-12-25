@@ -51,14 +51,6 @@ class AddressController extends Controller
         return response()->json(['id' => $addresses->check($address, $this->currentUser($request))->id]);
     }
 
-    #[ApiOperation(summary: 'Make a proved address the main one: links in mails use it.', scope: 'core:admin', permission: 'core.settings.manage', status: 204)]
-    public function primary(Request $request, Addresses $addresses, string $address): Response
-    {
-        $addresses->makePrimary($address, $this->currentUser($request));
-
-        return response()->noContent();
-    }
-
     #[ApiOperation(summary: 'Remove an address, or one that is only entered. Not the main one, and not the one of this request.', scope: 'core:admin', permission: 'core.settings.manage', status: 204)]
     public function destroy(Request $request, Addresses $addresses, string $address): Response
     {

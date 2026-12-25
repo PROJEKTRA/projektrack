@@ -141,6 +141,8 @@ Administratoren können den Arbeitsbereich unter einer Adresse der eigenen Domai
 
 Auf einfachem Webspace fügen Sie die Domain in der Verwaltung Ihres Anbieters als weitere Domain desselben Ordners hinzu, mit Zertifikat, vor oder nach der Prüfung. In `.env` ist nichts zu setzen. Mit einem eigenen Webserver, der Zertifikate bei Bedarf holt, setzen Sie `CERTIFICATE_KEY` auf ein Geheimnis und lassen ihn `/certificate?key=<Geheimnis>&domain=<Adresse>` fragen: 200 heißt Ja, 404 heißt Nein.
 
+Hat die Domain einer Adresse den Besitzer gewechselt, kann der neue Besitzer sie nicht eintragen. Geben Sie sie mit `php artisan projektrack:tenant:release-address projects.example.com` frei.
+
 ## Firmen registrieren sich selbst (optional)
 
 Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
@@ -158,6 +160,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
+Er schreibt an höchstens 50 Adressen am Tag, im Namen Ihrer Installation, damit kein Fremder über Ihren Mailserver Spam versendet. Am Tag öffnen höchstens 20 Arbeitsbereiche (`SIGNUP_PER_DAY`); die Systemprüfung meldet, wenn die Grenze erreicht ist.
 
 ## Virenprüfung von Uploads (optional)
 

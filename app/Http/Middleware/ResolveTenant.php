@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\CertificateController;
 use App\Tenancy\SignUps;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
@@ -21,16 +22,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveTenant
 {
-    /** Paths that work without a tenant (load balancer health check, the web server asking about an address). */
-    private const array TENANTLESS_PATHS = ['health', 'certificate'];
-
     public function __construct(private readonly TenantResolver $resolver, private readonly TenantContext $context) {}
 
     public function handle(Request $request, Closure $next): Response
     {
         // The sign-up has no tenant yet; nothing else is answered at its address (S-1776).
         $signUp = SignUps::at($request->getHost()) && $request->is('signup', 'signup/*', 'strings/*');
-        if (! $signUp && ! in_array($request->path(), self::TENANTLESS_PATHS, true)) {
+        // Nor do the health check of a load balancer and the web server asking about an address.
+        $tenantless = $request->is('health') || ($request->is('certificate') && CertificateController::knows($request));
+        if (! $signUp && ! $tenantless) {
             $tenant = $this->resolver->forHost($request->getHost());
 
             if ($tenant === null) {

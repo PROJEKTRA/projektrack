@@ -163,17 +163,17 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
 // A company opens its workspace by itself (S-1776): only at the domain of the sign-up, see ResolveTenant.
 Route::middleware(['access:public', SignUpHost::class])->prefix('signup')->controller(SignUpController::class)->group(function () {
     Route::get('/', 'create')->middleware('throttle:60,1')->name('signup');
-    Route::post('/', 'store')->middleware('throttle:10,60')->name('signup.store');
+    Route::post('/', 'store')->middleware('throttle:sign-up')->name('signup.store');
     Route::get('{signUp}/{token}', 'show')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:60,1')->name('signup.confirm');
-    Route::post('{signUp}/{token}', 'confirm')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:10,60')->name('signup.open');
+    Route::post('{signUp}/{token}', 'confirm')->whereUlid('signUp')->whereAlphaNumeric('token')->middleware('throttle:sign-up')->name('signup.open');
 });
 
 // Admin > Address (S-1777): links in mails lead to the main address, so it asks for a fresh password.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/addresses')->name('admin.addresses.')->controller(AddressController::class)->whereUlid('address')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
-    Route::post('{address}/check', 'check')->middleware('throttle:20,1')->name('check');
-    Route::post('{address}/primary', 'primary')->middleware('throttle:20,1')->name('primary');
+    Route::post('{address}/check', 'check')->middleware('throttle:5,1')->name('check');
+    Route::post('{address}/primary', 'primary')->middleware(['sensitive:addresses', 'throttle:20,1'])->name('primary');
     Route::delete('{address}', 'destroy')->middleware('throttle:20,1')->name('destroy');
 });
 

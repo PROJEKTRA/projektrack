@@ -34,6 +34,12 @@ final class TenantUrls
             return null;
         }
 
+        return $this->at($host);
+    }
+
+    /** https://<host>, with the scheme and port of the instance. */
+    public function at(string $host): string
+    {
         $app = config()->string('app.url');
         $scheme = parse_url($app, PHP_URL_SCHEME) ?: 'https';
         // A port in APP_URL (development) applies to every host of the instance.

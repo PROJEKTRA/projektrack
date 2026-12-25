@@ -10,12 +10,45 @@ namespace App\Tenancy;
 use App\Authorization\UserType;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
-/** How many people a workspace holds: the free plan of a sign-up (S-1776). */
+/** How many people a workspace holds, and how many mails it sends: the free plan of a sign-up (S-1776). */
 final class PlanLimit
 {
+    /** To how many addresses it may write in a day, so no stranger sends spam with the mail server of the operator. */
+    public const int MAILS_A_DAY = 50;
+
     public function __construct(private readonly TenantContext $tenants) {}
+
+    /** Whether nobody pays for this workspace: a company opened it by itself. */
+    public function free(): bool
+    {
+        return $this->tenants->has() && $this->tenants->current()->max_users !== null;
+    }
+
+    /**
+     * Before a person sends something, so they are told instead of a mail that never leaves.
+     *
+     * @throws ValidationException
+     */
+    public function ensureMails(string $field, int $count = 1): void
+    {
+        if ($this->free() && RateLimiter::remaining($this->mailKey(), self::MAILS_A_DAY) < $count) {
+            throw ValidationException::withMessages([$field => __('core:users.mails_full', ['count' => self::MAILS_A_DAY])]);
+        }
+    }
+
+    /** Counts a mail that is about to leave, whoever wrote it; false when it may not. */
+    public function countMail(int $addresses): bool
+    {
+        return ! $this->free() || RateLimiter::increment($this->mailKey(), 86_400, $addresses) <= self::MAILS_A_DAY;
+    }
+
+    private function mailKey(): string
+    {
+        return "free-mail:{$this->tenants->id()}";
+    }
 
     /**
      * Call it in the transaction that adds a person: the lock keeps two from taking the last place.

@@ -82,7 +82,7 @@
     "api_tokens.never_used": "لم يُستخدم قط",
     "api_tokens.revoke": "إلغاء الرمز",
     "api_tokens.revoked": "تم إلغاء الرمز.",
-    "api_tokens.scopes.core_admin": "قراءة بيانات الإدارة التي يحق لك إدارتها",
+    "api_tokens.scopes.core_admin": "عرض بيانات الإدارة التي يحق لك إدارتها وتغييرها",
     "api_tokens.scopes.core_read": "قراءة ملفك الشخصي وإشعاراتك وملفاتك",
     "api_tokens.scopes.core_write": "تغيير الإشعارات ورفع الملفات",
     "api_tokens.scopes_label": "الوصول المسموح به",
@@ -1449,5 +1449,10 @@
     "sign_up.mail_opened.subject": "مساحة العمل الخاصة بك مفتوحة",
     "sign_up.mail_opened.body": "هذا هو عنوانها. احتفظ بهذه الرسالة: لا يكشف العنوان شيئًا عن شركتك، لذا لا يمكن لأحد تخمينه.",
     "sign_up.mail_opened.action": "تسجيل الدخول",
-    "sign_up.mail_opened.password": "إذا لم تعيّن كلمة مرور بعد، فاختر هناك «هل نسيت كلمة المرور؟»."
+    "sign_up.mail_opened.password": "إذا لم تعيّن كلمة مرور بعد، فاختر هناك «هل نسيت كلمة المرور؟».",
+    "users.mails_full": "عدد العناوين التي تراسلها باقتك يوميًا: {count}. حاول مجددًا غدًا أو اطلب المزيد ممن يدير هذا التثبيت.",
+    "doctor.sign_up_full.title": "ما زال هناك متسع لشركات أخرى اليوم",
+    "doctor.sign_up_host.title": "نطاق التسجيل ليس عنوانًا لمساحة عمل",
+    "doctor.sign_up_full.fix": "بلغ التسجيل حدّ اليوم، وتُرفض الشركات الأخرى حتى الغد. إن كانت حقيقية فارفع قيمة SIGNUP_PER_DAY في ملف .env.",
+    "doctor.sign_up_host.fix": "في هذا النطاق تجيب صفحة التسجيل بدلًا من مساحة العمل، ويحصل المسجّلون هناك على أخطاء. اختر نطاقًا مستقلًا لـ SIGNUP_DOMAIN في ملف .env."
 }

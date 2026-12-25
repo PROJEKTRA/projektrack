@@ -65,6 +65,6 @@ class SignUpController extends Controller
         $target = $signUps->confirm($signUp, $token);
 
         // To the address of the new workspace: another host, so the browser leaves this page.
-        return $target === null ? back() : Inertia::location($target);
+        return $target === null ? to_route('signup.confirm', [$signUp, $token]) : Inertia::location($target);
     }
 }

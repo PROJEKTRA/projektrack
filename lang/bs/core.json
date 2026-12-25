@@ -82,7 +82,7 @@
     "api_tokens.never_used": "nikad korišten",
     "api_tokens.revoke": "Opozovi",
     "api_tokens.revoked": "Token je opozvan.",
-    "api_tokens.scopes.core_admin": "Čitanje administrativnih podataka kojima upravljate",
+    "api_tokens.scopes.core_admin": "Uvid u administrativne podatke kojima upravljate i njihova izmjena",
     "api_tokens.scopes.core_read": "Čitanje profila, obavijesti i datoteka",
     "api_tokens.scopes.core_write": "Izmjena obavijesti i učitavanje datoteka",
     "api_tokens.scopes_label": "Dozvoljeni pristup",
@@ -1449,5 +1449,10 @@
     "sign_up.mail_opened.subject": "Vaš radni prostor je otvoren",
     "sign_up.mail_opened.body": "Ovo je njegova adresa. Sačuvajte ovu poruku: adresa ne govori ništa o vašoj firmi, pa je niko ne može pogoditi.",
     "sign_up.mail_opened.action": "Prijava",
-    "sign_up.mail_opened.password": "Ako još niste postavili lozinku, tamo izaberite „Zaboravili ste lozinku?“."
+    "sign_up.mail_opened.password": "Ako još niste postavili lozinku, tamo izaberite „Zaboravili ste lozinku?“.",
+    "users.mails_full": "Vaš plan šalje poruke na {count} adresa dnevno. Pokušajte ponovo sutra ili zatražite više od onoga ko vodi ovu instalaciju.",
+    "doctor.sign_up_full.title": "Danas ima mjesta za još firmi",
+    "doctor.sign_up_host.title": "Domena za registraciju nije adresa radnog prostora",
+    "doctor.sign_up_full.fix": "Dnevno ograničenje registracija je dostignuto i nove firme se odbijaju do sutra. Ako su stvarne, povećajte SIGNUP_PER_DAY u .env.",
+    "doctor.sign_up_host.fix": "Na ovoj domeni odgovara registracija umjesto radnog prostora, a prijavljene osobe dobijaju greške. Za SIGNUP_DOMAIN u .env izaberite zasebnu domenu."
 }

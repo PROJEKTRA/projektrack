@@ -29,6 +29,13 @@ final class SignUps
     /** Mails to one address in a day, so nobody can fill the mailbox of somebody else. */
     private const int MAILS = 3;
 
+    /** Mails for each workspace the day has room for. */
+    private const int MAILS_EACH = 10;
+
+    private const string MAILED = 'sign-ups:mailed';
+
+    private const string OPENED = 'sign-ups:opened';
+
     /** Where the first zone of the country by the alphabet is not that of most people; Kosovo has none of its own. */
     private const array ZONES = [
         'AU' => 'Australia/Sydney', 'BR' => 'America/Sao_Paulo', 'CA' => 'America/Toronto', 'CL' => 'America/Santiago', 'CY' => 'Asia/Nicosia', 'ES' => 'Europe/Madrid',
@@ -59,11 +66,28 @@ final class SignUps
      */
     public function request(array $data): void
     {
-        RateLimiter::attempt('sign-up:'.hash('sha256', $data['email']), self::MAILS, function () use ($data): void {
-            $token = Str::random(64);
-            $signUp = SignUp::query()->create([...$data, 'token' => hash('sha256', $token), 'accepted' => self::texts()]);
-            Notification::route('mail', $data['email'])->notify(new SignUpLink(route('signup.confirm', [$signUp->id, $token, 'language' => $data['locale']]), $data['locale']));
-        }, 86400);
+        // All that stands behind a plus is the same mailbox. Counted before it is checked, so parallel requests cannot all pass.
+        $mailbox = hash('sha256', (string) preg_replace('/\+.*(?=@)/', '', $data['email']));
+        if (RateLimiter::increment("sign-up:{$mailbox}", 86_400) > self::MAILS || RateLimiter::increment(self::MAILED, 86_400) > self::MAILS_EACH * self::perDay()) {
+            return;
+        }
+        $token = Str::random(64);
+        $signUp = SignUp::query()->create([...$data, 'token' => hash('sha256', $token), 'accepted' => self::texts()]);
+        // The address of the settings, not that of the request: a port in it would lead somewhere else.
+        $root = $this->urls->at(config()->string('projektrack.sign_up.domain'));
+        Notification::route('mail', $data['email'])->notify(new SignUpLink($root.route('signup.confirm', [$signUp->id, $token, 'language' => $data['locale']], false), $data['locale']));
+    }
+
+    /** Workspaces in a day over the whole instance: each needs room and usually a certificate. */
+    private static function perDay(): int
+    {
+        return config()->integer('projektrack.sign_up.per_day', 20);
+    }
+
+    /** Whether somebody was turned away today, or the next one will be. */
+    public static function full(): bool
+    {
+        return RateLimiter::tooManyAttempts(self::OPENED, self::perDay()) || RateLimiter::tooManyAttempts(self::MAILED, self::MAILS_EACH * self::perDay());
     }
 
     /** The request of a link, while it is valid. */
@@ -84,6 +108,8 @@ final class SignUps
             if ($signUp === null) {
                 return null;
             }
+            // The link stays valid; tomorrow there is room again.
+            abort_if(RateLimiter::increment(self::OPENED, 86_400) > self::perDay(), 429);
             $tenant = $this->workspaces->open([
                 'slug' => $label = $this->label(),
                 'name' => $signUp->company,

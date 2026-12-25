@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -445,6 +446,7 @@ class QuoteController extends Controller
         abort_if($save && ! $user->can('crm.contacts.manage'), 403);
         $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
 
+        app(PlanLimit::class)->ensureMails('recipients', $count);
         // Counted before it is checked, so parallel requests cannot all pass; given back when nothing is sent.
         if ($count > 0 && RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
             RateLimiter::decrement($key, 86_400, $count);

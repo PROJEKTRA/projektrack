@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Tenancy\DnsText;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantUrls;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 
 /*
@@ -179,6 +181,53 @@ it('does the same over the API', function () {
     $call(['core:admin'])->postJson("/api/v1/addresses/{$id}/check")->assertUnprocessable()->assertJsonValidationErrors('address');
     $this->dns->entries['_verify.projects.my-company.example'] = [$claim->proof()];
     $domain = $call(['core:admin'])->postJson("/api/v1/addresses/{$id}/check")->assertOk()->json('id');
-    $call(['core:admin'])->postJson("/api/v1/addresses/{$domain}/primary")->assertNoContent();
-    $call(['core:admin'])->deleteJson("/api/v1/addresses/{$domain}")->assertUnprocessable();
+    // Links in mails lead to the main address: only a person with a fresh password changes it.
+    $call(['core:admin'])->postJson("/api/v1/addresses/{$domain}/primary")->assertNotFound();
+    $call(['core:admin'])->deleteJson("/api/v1/addresses/{$domain}")->assertNoContent();
+});
+
+// Security review of S-1777.
+
+it('asks for the password again before the main address changes', function () {
+    $main = TenantDomain::query()->sole();
+    $this->answersConfirmations = false;
+    $this->flushSession()->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->post("/admin/addresses/{$main->id}/primary")->assertRedirect(route('password.confirm'));
+});
+
+it('looks for one entry at a time, and proves ten addresses a day at most', function () {
+    $claim = addressClaim('projects.my-company.example');
+    $lock = Cache::lock("address-check:{$this->tenant->id}", 60);
+    expect($lock->get())->toBeTrue();
+    $this->post("/admin/addresses/{$claim->id}/check")->assertStatus(429);
+    $lock->release();
+    RateLimiter::increment("address-proved:{$this->tenant->id}", 86_400, 10);
+    $this->post("/admin/addresses/{$claim->id}/check")->assertStatus(429);
+    expect(TenantDomain::query()->count())->toBe(1);
+});
+
+it('tells browsers about other hosts of a domain only at the address of the installation', function () {
+    config(['app.url' => 'https://localhost']);
+    expect($this->get('https://localhost/login')->headers->get('Strict-Transport-Security'))->toContain('includeSubDomains');
+    TenantDomain::query()->create(['host' => 'my-company.example', 'verified_at' => now()]);
+    expect($this->get('https://my-company.example/login')->headers->get('Strict-Transport-Security'))->toBe('max-age=31536000');
+});
+
+it('answers the question about certificates like any unknown path', function () {
+    $body = fn (string $url): string => (string) $this->get($url)->assertNotFound()->getContent();
+    expect($body('http://unknown.example/certificate'))->toBe($body('http://unknown.example/x'));
+    config(['projektrack.certificate_key' => 'synthetic-key']);
+    expect($body('http://unknown.example/certificate?key=x&domain=localhost'))->toBe($body('http://unknown.example/x'));
+});
+
+it('lets the operator free an address whose domain changed hands', function () {
+    TenantDomain::query()->where('host', 'localhost')->update(['is_primary' => false]);
+    TenantDomain::query()->create(['host' => 'my-company.example', 'kind' => 'custom', 'is_primary' => true, 'verified_at' => now()]);
+    $this->artisan('projektrack:tenant:release-address', ['host' => 'nobody.example'])->assertFailed();
+    $this->artisan('projektrack:tenant:release-address', ['host' => 'my-company.example'])->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(TenantDomain::query()->sole()->only(['host', 'is_primary']))->toBe(['host' => 'localhost', 'is_primary' => true])
+        ->and(AuditEntry::query()->where('action', 'tenant.address_removed')->sole()->contextData())->toBe(['host' => 'my-company.example']);
+    // The last one stays: the workspace would be lost.
+    $this->artisan('projektrack:tenant:release-address', ['host' => 'localhost'])->assertFailed();
 });

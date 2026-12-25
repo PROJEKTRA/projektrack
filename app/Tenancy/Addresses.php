@@ -11,7 +11,9 @@ use App\Audit\AuditLog;
 use App\Models\TenantDomain;
 use App\Models\TenantDomainClaim;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -76,9 +78,20 @@ final class Addresses
     public function check(string $id, User $actor): TenantDomain
     {
         $claim = TenantDomainClaim::query()->findOrFail($id);
-        if (! in_array($claim->proof(), $this->dns->at($claim->entry()), true)) {
+        // One at a time: a name server that never answers holds a process.
+        $lock = Cache::lock("address-check:{$claim->tenant_id}", 60);
+        abort_unless($lock->get() === true, 429);
+        try {
+            $entries = $this->dns->at($claim->entry());
+        } finally {
+            $lock->release();
+        }
+        if (! in_array($claim->proof(), $entries, true)) {
             throw ValidationException::withMessages(['address' => __('core:addresses.error_not_found', ['host' => $claim->host])]);
         }
+
+        // Each may cost a certificate of the operator.
+        abort_if(RateLimiter::increment("address-proved:{$claim->tenant_id}", 86_400) > self::LIMIT, 429);
 
         return DB::transaction(function () use ($claim, $actor): TenantDomain {
             // Two that prove the same address at once: the unique host lets one through, the other can check again.

@@ -9,7 +9,6 @@ namespace App\Licensing;
 
 use App\Authorization\UserType;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What operator administrators are told about the license; nothing is locked by it.
@@ -57,8 +56,7 @@ final class LicenseWarning
             return ['message' => $message, 'args' => []];
         }
         foreach ([[UserType::Full, $license->fullSeats], [UserType::Light, $license->lightSeats]] as [$type, $seats]) {
-            // Deactivated users are not billed (BL-029, BL-033).
-            $used = DB::table('users')->where('user_type', $type->value)->whereNull('deactivated_at')->count();
+            $used = app(LicenseSeats::class)->used($type);
             if ($used > $seats) {
                 return ['message' => 'core:license.warning.seats', 'args' => ['used' => $used, 'seats' => $seats]];
             }

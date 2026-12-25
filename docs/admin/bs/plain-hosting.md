@@ -141,6 +141,8 @@ Administrator može otvarati radni prostor na adresi vlastite domene organizacij
 
 Na običnom hostingu dodajte domenu u panelu svog provajdera kao dodatnu domenu istog foldera, s certifikatom, prije ili poslije provjere. U `.env` ne treba ništa postaviti. Ako imate vlastiti web server koji certifikate pribavlja po potrebi, postavite `CERTIFICATE_KEY` na tajnu i neka pita `/certificate?key=<tajna>&domain=<adresa>`: 200 znači da, 404 znači ne.
 
+Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `php artisan projektrack:tenant:release-address projects.example.com`.
+
 ## Firme se registruju same (opcionalno)
 
 Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
@@ -158,6 +160,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
+Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
 
 ## Skeniranje otpremljenih datoteka na viruse (opcionalno)
 

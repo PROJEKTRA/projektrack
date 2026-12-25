@@ -48,7 +48,9 @@ class SetSecurityHeaders
         }
 
         if ($request->isSecure()) {
-            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            // At the own domain of an organization (S-1777) its other hosts are not ours to decide about.
+            $own = $request->getHost() !== parse_url(config()->string('app.url'), PHP_URL_HOST);
+            $headers->set('Strict-Transport-Security', 'max-age=31536000'.($own ? '' : '; includeSubDomains'));
         }
 
         // Do not reveal the platform (S-0986): PHP adds X-Powered-By below the response object.

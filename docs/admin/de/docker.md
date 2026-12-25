@@ -105,6 +105,8 @@ Die Antwort ist nur für eine nachgewiesene Adresse eines aktiven Arbeitsbereich
 
 Hinter einem gemeinsamen Edge-Proxy führen Sie beide Schritte für die Instanz aus und folgen dann den Zeilen am Anfang von `deploy/edge/sites/own-addresses.caddy.example`. Pro Edge-Proxy kann eine Instanz eigene Adressen haben.
 
+Hat die Domain einer Adresse den Besitzer gewechselt, kann der neue Besitzer sie nicht eintragen. Geben Sie sie mit `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com` frei.
+
 ## Firmen registrieren sich selbst (optional)
 
 Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
@@ -122,6 +124,8 @@ docker compose exec app php artisan projektrack:tenant:people abc123.start.examp
 ```
 
 `all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
+Er schreibt an höchstens 50 Adressen am Tag, im Namen Ihrer Installation, damit kein Fremder über Ihren Mailserver Spam versendet. Am Tag öffnen höchstens 20 Arbeitsbereiche (`SIGNUP_PER_DAY`); die Systemprüfung meldet, wenn die Grenze erreicht ist.
 
 ## Zustandsprüfung
 

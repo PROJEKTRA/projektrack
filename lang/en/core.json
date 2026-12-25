@@ -82,7 +82,7 @@
     "api_tokens.never_used": "never used",
     "api_tokens.revoke": "Revoke",
     "api_tokens.revoked": "Token revoked.",
-    "api_tokens.scopes.core_admin": "Read administration data you may manage",
+    "api_tokens.scopes.core_admin": "See and change administration data you may manage",
     "api_tokens.scopes.core_read": "Read your profile, notifications and files",
     "api_tokens.scopes.core_write": "Change notifications and upload files",
     "api_tokens.scopes_label": "Allowed access",
@@ -1449,5 +1449,10 @@
     "sign_up.mail_opened.subject": "Your workspace is open",
     "sign_up.mail_opened.body": "This is its address. Keep this mail: the address tells nothing about your company, so nobody can guess it.",
     "sign_up.mail_opened.action": "Sign in",
-    "sign_up.mail_opened.password": "If you have not set a password yet, choose \"Forgot your password?\" there."
+    "sign_up.mail_opened.password": "If you have not set a password yet, choose \"Forgot your password?\" there.",
+    "users.mails_full": "Your plan writes to {count} addresses a day. Try again tomorrow or ask whoever runs this installation for more.",
+    "doctor.sign_up_full.title": "There is room for more companies today",
+    "doctor.sign_up_host.title": "The sign-up domain is no address of a workspace",
+    "doctor.sign_up_full.fix": "Today’s limit for sign-ups is reached, and further companies are turned away until tomorrow. If they are real, raise SIGNUP_PER_DAY in .env.",
+    "doctor.sign_up_host.fix": "At this domain the sign-up answers instead of the workspace, and people signed in there get errors. Choose a domain of its own for SIGNUP_DOMAIN in .env."
 }

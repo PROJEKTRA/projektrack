@@ -12,6 +12,7 @@ use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Tenancy\SignUps;
+use App\Tenancy\TenantResolver;
 use App\Tenancy\TenantUrls;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\Factory;
@@ -93,6 +94,9 @@ final class Doctor
         // Companies open workspaces themselves (S-1776): they have to accept the terms and the data processing agreement.
         if (config()->string('projektrack.sign_up.domain', '') !== '') {
             $findings[] = new Finding('sign_up_texts', Finding::WARNING, count(SignUps::texts()) === 2);
+            $findings[] = new Finding('sign_up_full', Finding::WARNING, ! SignUps::full());
+            // There the sign-up answers instead of the workspace.
+            $findings[] = new Finding('sign_up_host', Finding::WARNING, app(TenantResolver::class)->forHost(config()->string('projektrack.sign_up.domain')) === null);
         }
         $queue = $this->queue();
         if ($queue !== null) {

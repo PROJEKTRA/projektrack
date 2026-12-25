@@ -412,6 +412,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         ->sort()->values()->all();
 
     $expected = [
+        'admin.addresses.primary',
         'admin.data_reset.preview', 'admin.data_reset.show',
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',

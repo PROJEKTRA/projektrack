@@ -105,6 +105,8 @@ Odgovor je potvrdan samo za dokazanu adresu aktivnog radnog prostora; bez tajne 
 
 Iza zajedničkog edge proxyja uradite oba koraka za instancu, a zatim slijedite upute na vrhu datoteke `deploy/edge/sites/own-addresses.caddy.example`. Vlastite adrese može imati jedna instanca po edge proxyju.
 
+Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
+
 ## Firme se registruju same (opcionalno)
 
 Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
@@ -122,6 +124,8 @@ docker compose exec app php artisan projektrack:tenant:people abc123.start.examp
 ```
 
 `all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+
+Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
 
 ## Provjera stanja
 

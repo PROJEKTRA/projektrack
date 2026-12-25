@@ -141,6 +141,8 @@ An administrator can open the workspace at an address of the organization's own 
 
 On plain hosting add the domain in the panel of your provider as a further domain of the same folder, with its certificate, before or after the check. Nothing has to be set in `.env`. With a web server of your own that gets certificates on demand, set `CERTIFICATE_KEY` to a secret and let it ask `/certificate?key=<secret>&domain=<address>`: 200 means yes, 404 means no.
 
+When the domain of an address changed hands, its new owner cannot enter it. Free it with `php artisan projektrack:tenant:release-address projects.example.com`.
+
 ## Companies sign up by themselves (optional)
 
 Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
@@ -158,6 +160,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
+
+It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
 ## Virus scan of uploads (optional)
 

@@ -82,7 +82,7 @@
     "api_tokens.never_used": "nunca usado",
     "api_tokens.revoke": "Revocar",
     "api_tokens.revoked": "Token revocado.",
-    "api_tokens.scopes.core_admin": "Leer los datos de administración que puede gestionar",
+    "api_tokens.scopes.core_admin": "Ver y cambiar los datos de administración que puede gestionar",
     "api_tokens.scopes.core_read": "Leer su perfil, sus notificaciones y sus archivos",
     "api_tokens.scopes.core_write": "Modificar notificaciones y cargar archivos",
     "api_tokens.scopes_label": "Acceso permitido",
@@ -1449,5 +1449,10 @@
     "sign_up.mail_opened.subject": "Su espacio de trabajo está abierto",
     "sign_up.mail_opened.body": "Esta es su dirección. Conserve este correo: la dirección no revela nada sobre su empresa, así que nadie puede adivinarla.",
     "sign_up.mail_opened.action": "Iniciar sesión",
-    "sign_up.mail_opened.password": "Si todavía no ha definido una contraseña, elija allí «¿Ha olvidado su contraseña?»."
+    "sign_up.mail_opened.password": "Si todavía no ha definido una contraseña, elija allí «¿Ha olvidado su contraseña?».",
+    "users.mails_full": "Su plan escribe a {count} direcciones al día. Inténtelo de nuevo mañana o pida más a quien gestiona esta instalación.",
+    "doctor.sign_up_full.title": "Hoy queda sitio para más empresas",
+    "doctor.sign_up_host.title": "El dominio de registro no es la dirección de un espacio de trabajo",
+    "doctor.sign_up_full.fix": "Se ha alcanzado el límite de registros de hoy y se rechazan más empresas hasta mañana. Si son reales, aumente SIGNUP_PER_DAY en .env.",
+    "doctor.sign_up_host.fix": "En este dominio responde el registro en lugar del espacio de trabajo, y quienes han iniciado sesión allí reciben errores. Elija un dominio propio para SIGNUP_DOMAIN en .env."
 }

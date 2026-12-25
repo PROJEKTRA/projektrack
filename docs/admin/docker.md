@@ -105,6 +105,8 @@ The answer is yes only for a proved address of an active workspace; without the 
 
 Behind a shared edge proxy do both steps for the instance, then follow the steps at the top of `deploy/edge/sites/own-addresses.caddy.example`. One instance per edge proxy can have own addresses.
 
+When the domain of an address changed hands, its new owner cannot enter it. Free it with `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
+
 ## Companies sign up by themselves (optional)
 
 Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
@@ -122,6 +124,8 @@ docker compose exec app php artisan projektrack:tenant:people abc123.start.examp
 ```
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
+
+It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
 ## Health check
 

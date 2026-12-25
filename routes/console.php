@@ -34,6 +34,7 @@ use App\Licensing\Trial;
 use App\Models\SignUp;
 use App\Models\StoredFile;
 use App\Models\Tenant;
+use App\Models\TenantDomain;
 use App\Models\User;
 use App\Modules\EditionNotLicensed;
 use App\Modules\ModuleRegistry;
@@ -43,9 +44,11 @@ use App\Release\ReleaseVerifier;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
+use App\Tenancy\TenantScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
@@ -409,6 +412,34 @@ Artisan::command('projektrack:tenant:people {host : An address of the workspace}
 
     return 0;
 })->purpose('Change how many people a workspace holds');
+
+// S-1777: a domain that changed hands. Its new owner cannot enter it while another workspace has it.
+Artisan::command('projektrack:tenant:release-address {host : An own address of a workspace}', function () {
+    $host = $this->argument('host');
+    $address = is_string($host) ? TenantDomain::withoutGlobalScope(TenantScope::class)->where('host', strtolower($host))->first() : null;
+    $tenant = $address === null ? null : Tenant::query()->findOrFail($address->tenant_id);
+    $released = $tenant !== null && app(TenantContext::class)->run($tenant, fn (): bool => DB::transaction(function () use ($address): bool {
+        $others = TenantDomain::query()->lockForUpdate()->whereKeyNot($address->id)->orderBy('created_at')->get();
+        if ($others->isEmpty()) {
+            return false;
+        }
+        $address->delete();
+        if ($address->is_primary) {
+            $others->first()->update(['is_primary' => true]);
+        }
+        app(AuditLog::class)->record('tenant.address_removed', null, ['host' => $address->host]);
+
+        return true;
+    }));
+    if (! $released) {
+        $this->error('No workspace has this address, or it is the only one of the workspace.');
+
+        return 1;
+    }
+    $this->info("{$address->host} is free.");
+
+    return 0;
+})->purpose('Free an own address of a workspace whose domain changed hands');
 
 // BL-015: uses of shared links hold shortened addresses, so they are kept only as long as the tenant chose.
 Artisan::command('projektrack:shared-links:prune', function (TenantContext $context) {

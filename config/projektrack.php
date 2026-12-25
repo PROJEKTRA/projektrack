@@ -34,6 +34,8 @@ return [
     'sign_up' => [
         'domain' => env('SIGNUP_DOMAIN', ''),
         'people' => (int) env('SIGNUP_PEOPLE', 3),
+        // Workspaces opened in a day over the whole installation, and ten times as many mails.
+        'per_day' => (int) env('SIGNUP_PER_DAY', 20),
         // Pages with the terms and the data processing agreement. The person must accept what is named here.
         'terms_url' => env('SIGNUP_TERMS_URL', ''),
         'processing_url' => env('SIGNUP_PROCESSING_URL', ''),

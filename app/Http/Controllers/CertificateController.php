@@ -19,12 +19,19 @@ use Illuminate\Http\Response;
  */
 final class CertificateController extends Controller
 {
-    public function __invoke(Request $request, TenantResolver $tenants): Response
+    /** Whether the web server asks; for anybody else this address does not exist. */
+    public static function knows(Request $request): bool
     {
         $key = config()->string('projektrack.certificate_key', '');
-        $asked = [$request->query('key'), $request->query('domain')];
-        abort_unless($key !== '' && is_string($asked[0]) && hash_equals($key, $asked[0]) && is_string($asked[1])
-            && (SignUps::at($asked[1]) || $tenants->forHost($asked[1]) !== null), 404);
+        $asked = $request->query('key');
+
+        return $key !== '' && is_string($asked) && hash_equals($key, $asked);
+    }
+
+    public function __invoke(Request $request, TenantResolver $tenants): Response
+    {
+        $domain = $request->query('domain');
+        abort_unless(self::knows($request) && is_string($domain) && (SignUps::at($domain) || $tenants->forHost($domain) !== null), 404);
 
         return response('OK', 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }

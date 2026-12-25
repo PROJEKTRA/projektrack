@@ -8,6 +8,7 @@
 namespace Modules\Ai\Domain;
 
 use App\Support\PublicAddress;
+use App\Tenancy\PlanLimit;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -103,9 +104,12 @@ class ModelClient
         return ['text' => trim($text), 'in' => $in, 'out' => $out];
     }
 
-    /** One of the servers in the own network the operator named. */
+    /** One of the servers in the own network the operator named; not for companies nobody knows (S-1776). */
     private static function internal(string $url): bool
     {
+        if (app(PlanLimit::class)->free()) {
+            return false;
+        }
         $parts = parse_url($url);
         if (! is_array($parts) || ! isset($parts['scheme'], $parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
             return false;

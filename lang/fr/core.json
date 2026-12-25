@@ -82,7 +82,7 @@
     "api_tokens.never_used": "jamais utilisé",
     "api_tokens.revoke": "Révoquer",
     "api_tokens.revoked": "Jeton révoqué.",
-    "api_tokens.scopes.core_admin": "Lire les données d’administration que vous pouvez gérer",
+    "api_tokens.scopes.core_admin": "Voir et modifier les données d’administration que vous pouvez gérer",
     "api_tokens.scopes.core_read": "Lire votre profil, vos notifications et vos fichiers",
     "api_tokens.scopes.core_write": "Modifier les notifications et importer des fichiers",
     "api_tokens.scopes_label": "Accès autorisé",
@@ -1449,5 +1449,10 @@
     "sign_up.mail_opened.subject": "Votre espace de travail est ouvert",
     "sign_up.mail_opened.body": "Voici son adresse. Conservez cet e-mail : l’adresse ne révèle rien sur votre entreprise, personne ne peut donc la deviner.",
     "sign_up.mail_opened.action": "Se connecter",
-    "sign_up.mail_opened.password": "Si vous n’avez pas encore défini de mot de passe, choisissez-y « Mot de passe oublié ? »."
+    "sign_up.mail_opened.password": "Si vous n’avez pas encore défini de mot de passe, choisissez-y « Mot de passe oublié ? ».",
+    "users.mails_full": "Votre formule écrit à {count} adresses par jour. Réessayez demain ou demandez-en plus à la personne qui gère cette installation.",
+    "doctor.sign_up_full.title": "Il reste de la place pour d’autres entreprises aujourd’hui",
+    "doctor.sign_up_host.title": "Le domaine d’inscription n’est pas l’adresse d’un espace de travail",
+    "doctor.sign_up_full.fix": "La limite d’inscriptions du jour est atteinte et les entreprises suivantes sont refusées jusqu’à demain. Si elles sont réelles, augmentez SIGNUP_PER_DAY dans .env.",
+    "doctor.sign_up_host.fix": "À ce domaine, l’inscription répond à la place de l’espace de travail et les personnes connectées y obtiennent des erreurs. Choisissez un domaine distinct pour SIGNUP_DOMAIN dans .env."
 }

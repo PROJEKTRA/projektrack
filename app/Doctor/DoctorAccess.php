@@ -46,6 +46,9 @@ final readonly class DoctorAccess
             return Tenant::query()->where('slug', $slug)->first();
         }
 
-        return Tenant::query()->count() === 1 ? Tenant::query()->first() : null;
+        // A workspace a stranger opened (S-1776) is never the operator's.
+        $own = Tenant::query()->whereNull('max_users')->limit(2)->get();
+
+        return $own->count() === 1 ? $own->first() : null;
     }
 }
