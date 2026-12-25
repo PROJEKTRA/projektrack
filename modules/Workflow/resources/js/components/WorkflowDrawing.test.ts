@@ -106,3 +106,26 @@ it('moves with the arrow keys, and not at all when nothing may be changed', asyn
     expect(shut.emitted('place')).toBeUndefined();
     expect(shut.find('[data-test="edge-todo"]').exists()).toBe(false);
 });
+
+it('gives each of the most statuses a place of its own at the first move (S-1764, review)', async () => {
+    const page = mount(WorkflowDrawing, {
+        props: {
+            statuses: Array.from({ length: 30 }, (_, i) => ({
+                key: `s${i}`,
+                name: `s${i}`,
+                category: 'todo',
+            })),
+            transitions: [],
+            editable: true,
+        },
+        global: { mocks: { $t: (id: string) => id } },
+    });
+    await page
+        .find('[data-test="box-s0"]')
+        .trigger('keydown', { key: 'ArrowDown' });
+    const places = page.emitted('place')?.at(-1)?.[0] as Record<
+        string,
+        { x: number }
+    >;
+    expect(new Set(Object.values(places).map((p) => p.x)).size).toBe(30);
+});

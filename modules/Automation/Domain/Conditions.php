@@ -10,9 +10,11 @@ namespace Modules\Automation\Domain;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Happened;
+use App\Domain\Money\Amount;
 use App\Models\User;
 use App\Support\Lists;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Brick\Money\Money;
 use Illuminate\Validation\ValidationException;
 
@@ -80,7 +82,9 @@ final readonly class Conditions
             if ($value === '') {
                 self::refuse("conditions.{$i}.value", 'missing');
             }
-            if (preg_match('/^\d{1,9}(\.\d{1,2})?\z/', $value) !== 1) {
+            $currency = $row['currency'] ?? null;
+            $known = $field['kind'] !== 'number' && is_string($currency) && in_array($currency, $options, true);
+            if (preg_match(Amount::pattern($known ? $currency : null), $value) !== 1) {
                 self::refuse("conditions.{$i}.value", 'decimal');
             }
             if ($field['kind'] === 'number') {
@@ -88,8 +92,7 @@ final readonly class Conditions
 
                 continue;
             }
-            $currency = $row['currency'] ?? null;
-            if (! is_string($currency) || ! in_array($currency, $options, true)) {
+            if (! $known) {
                 self::refuse("conditions.{$i}.currency", 'choice');
             }
             $checked[] = ['field' => $field['key'], 'op' => $op, 'value' => (string) Money::of($value, $currency)->getAmount(), 'currency' => $currency];
@@ -120,7 +123,9 @@ final readonly class Conditions
                 return is_array($is) && array_is_list($is) && (array_intersect($c['value'], $is) !== []) === ($c['op'] === 'is');
             }
             if (is_int($is)) {
-                $than = BigDecimal::of($is)->compareTo(BigDecimal::of($c['value'])->multipliedBy($field['unit'] ?? 1));
+                $limit = BigDecimal::of($c['value'])->multipliedBy($field['unit'] ?? 1);
+                // Hours in hundredths stand for whole minutes: 7.67 is 7:40.
+                $than = BigDecimal::of($is)->compareTo(($field['unit'] ?? 1) === 60 ? $limit->toScale(0, RoundingMode::HalfUp) : $limit);
             } elseif (isset($is['minor'], $c['currency']) && $is['currency'] === $c['currency']) {
                 // Amounts of two currencies are not compared.
                 $than = $is['minor'] <=> Money::of($c['value'], $c['currency'])->getMinorAmount()->toInt();

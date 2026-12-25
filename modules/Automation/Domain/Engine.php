@@ -71,12 +71,18 @@ final class Engine
     public function happened(Happened $happened): void
     {
         $chain = $this->causation->rules();
-        $projects = [...($happened->projectId === null ? [] : [$happened->projectId]), ...array_keys($happened->parts)];
+        $projects = self::touched($happened);
         $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
             ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', $projects))->orderBy('id')->get();
         foreach ($rules as $rule) {
             RunRule::dispatch($this->tenant->id(), $rule->id, $happened, $chain);
         }
+    }
+
+    /** @return list<string> the projects whose rules hear of it */
+    private static function touched(Happened $happened): array
+    {
+        return [...($happened->projectId === null ? [] : [$happened->projectId]), ...array_keys($happened->parts)];
     }
 
     /** @param list<string> $chain rules that led here */
@@ -89,6 +95,10 @@ final class Engine
         }
         $version = $this->rules->version($rule);
         if (! self::fits($version->content['on'], $trigger, $happened)) {
+            return null;
+        }
+        // The rule may have been moved since: a project the event does not touch is told nothing of it.
+        if ($rule->project_id !== null && ! in_array($rule->project_id, self::touched($happened), true)) {
             return null;
         }
         $happened = $happened->in($rule->project_id);
@@ -293,7 +303,7 @@ final class Engine
                     // A condition is never put together from texts.
                     $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
                 }
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name);
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null);
             } catch (Throwable $e) {
                 return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }

@@ -30,7 +30,7 @@ class RuleApiController extends Controller
 
     private const array CONTENT = ['name' => self::TEXT, 'project_id' => self::NULLABLE, 'trigger' => self::TEXT, 'on' => self::FREE, 'query' => self::TEXT, 'conditions' => self::CONDITIONS, 'steps' => self::STEPS];
 
-    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE]];
+    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE, 'hidden' => ['type' => 'boolean', 'description' => 'The conditions ask for what the user may not know: they are left out, and so are the runs.']]];
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
 
@@ -56,7 +56,7 @@ class RuleApiController extends Controller
     #[ApiOperation(summary: 'A rule as it is now.', scope: 'automation:read', permission: 'automation.view', response: self::RULE, tag: 'automation')]
     public function show(Request $request, string $rule, Rules $rules): JsonResponse
     {
-        return response()->json(RuleController::details($rules->find($rule, $this->currentUser($request)), $rules));
+        return response()->json(RuleController::details($rules->find($rule, $this->currentUser($request)), $rules, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'The last 50 runs of a rule.', scope: 'automation:read', permission: 'automation.logs.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'status' => ['type' => 'string', 'enum' => ['done', 'failed', 'skipped', 'stopped', 'waiting', 'running']], 'item' => self::NULLABLE, 'person' => self::NULLABLE, 'version' => ['type' => 'integer'], 'at' => self::TEXT, 'resume_at' => self::NULLABLE, 'log' => self::LOG]]]]], tag: 'automation')]
@@ -76,7 +76,7 @@ class RuleApiController extends Controller
     #[ApiOperation(summary: 'Change a rule; the user becomes its owner. "version" is the one you started from.', scope: 'automation:write', permission: 'automation.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['name', 'trigger', 'steps', 'version'], 'properties' => [...self::CONTENT, 'version' => ['type' => 'integer']]], tag: 'automation')]
     public function update(Request $request, string $rule, Rules $rules): JsonResponse
     {
-        return response()->json(RuleController::details(RuleController::save($request, $rule, $rules, $this->currentUser($request)), $rules));
+        return response()->json(RuleController::details(RuleController::save($request, $rule, $rules, $this->currentUser($request)), $rules, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Switch a rule on or off. On also ends a pause and makes the user its owner.', scope: 'automation:write', permission: 'automation.manage', response: self::ID, request: ['type' => 'object', 'required' => ['enabled'], 'properties' => ['enabled' => ['type' => 'boolean']]], tag: 'automation')]

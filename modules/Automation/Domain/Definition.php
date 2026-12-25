@@ -11,6 +11,7 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -49,6 +50,23 @@ final class Definition
         }
 
         return $found;
+    }
+
+    /**
+     * Whether a person may know what the conditions of a rule ask: who does not may neither read them nor the
+     * runs, because "done" would answer them.
+     *
+     * @param  Content  $content
+     */
+    public function knows(array $content, User $user, ?string $projectId): bool
+    {
+        $asked = array_column($content['conditions'] ?? [], 'field');
+        if ($asked === []) {
+            return true;
+        }
+        $trigger = array_find($this->triggers($user, $projectId), fn (array $t): bool => $t['key'] === $content['trigger']);
+
+        return $trigger !== null && array_diff($asked, array_column($this->conditions->fields($trigger, $user, $projectId), 'key')) === [];
     }
 
     /** @return Trigger|null */
@@ -180,6 +198,13 @@ final class Definition
                 'text' => $this->text($value, 255, $trigger, $at),
                 default => $this->text($value, 5000, $trigger, $at),
             };
+            $range = $setting['range'] ?? null;
+            if ($range !== null) {
+                $number = BigDecimal::of(str_replace(',', '.', $value));
+                if ($number->isLessThan($range['min']) || $number->isGreaterThan($range['max']) || $number->strippedOfTrailingZeros()->getScale() > $range['digits']) {
+                    throw ValidationException::withMessages([$at => __($range['error'])]);
+                }
+            }
             $values[$setting['key']] = $value;
         }
 

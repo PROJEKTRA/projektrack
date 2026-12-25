@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { t } from '@/i18n/strings';
+
 export type Option = { value: string; text: string };
 
 /** One input of a trigger or a step. */
@@ -84,6 +86,8 @@ export type Rule = {
     paused: string | null;
     version: number;
     next_run: string | null;
+    /** The conditions ask for what the person may not know. */
+    hidden: boolean;
     trigger: string;
     on: Values;
     query: string;
@@ -100,3 +104,11 @@ export function blank(settings: Setting[]): Values {
         ]),
     );
 }
+
+/** The options, and what is ticked although it is not offered any more, so that it can be unticked. */
+export const withGone = (options: Option[], ticked: string[]): Option[] => [
+    ...options,
+    ...ticked
+        .filter((v) => !options.some((o) => o.value === v))
+        .map((value) => ({ value, text: t('automation:gone') })),
+];

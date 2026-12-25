@@ -333,7 +333,7 @@ it('leaves out what the project does not use, says so, and changes nothing when 
     $elsewhere = autoProject('P-00077', 'Elsewhere');
     $field = autoField('Origin', 'text', ['project_ids' => [$elsewhere->id]]);
     autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'high', "field:{$field->id}" => 'Customer', 'sprint' => 'active']]]);
-    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'estimate' => '-1']]]);
+    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'start_in' => '5', 'due_in' => '2']]]);
     autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ["field:{$field->id}" => 'Customer']]]);
     $issue = autoIssue('Here');
     autoWork();
@@ -358,4 +358,22 @@ it('takes the work package of a rule along in a template (S-1761)', function () 
     app(RulesInTemplate::class)->apply($data, $next->id, ['p1' => "package:{$there->id}"], $tools, $this->admin);
     $rule = Rule::query()->where('project_id', $next->id)->sole();
     expect(app(Rules::class)->version($rule)->content['steps'][0]['settings']['work_package'])->toBe($there->id);
+});
+
+it('refuses an estimate and points out of range when a rule is saved (S-1761, review)', function () {
+    foreach ([['estimate' => '-1'], ['estimate' => '0'], ['estimate' => '100001'], ['points' => '1,25'], ['points' => '-1'], ['points' => '10000']] as $wrong) {
+        $this->actingAs($this->lead)->post('/automation', ['name' => 'X', 'project_id' => $this->project->id, 'trigger' => 'work.created', 'steps' => [['do' => 'work.edit', 'settings' => $wrong]]])->assertSessionHasErrors('steps.0.settings.'.array_key_first($wrong));
+    }
+});
+
+it('does nothing for an owner who still sees the task but may not change it any more (S-1761)', function () {
+    Notification::fake();
+    autoRule($this->lead, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low']]], ['project_id' => $this->project->id]);
+    foreach ([...Role::query()->get(), ...ProjectRole::query()->get()] as $role) {
+        $role instanceof Role ? app(RoleManager::class)->revokePermissions($role, ['work.edit']) : app(RoleManager::class)->revokeInProject($role, ['work.edit']);
+    }
+    app()->forgetScopedInstances();
+    $issue = autoIssue('Seen');
+    autoWork();
+    expect($issue->refresh()->priority)->not->toBe('low')->and(Run::query()->sole()->status)->toBe('failed');
 });

@@ -9,6 +9,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import { withGone } from '../types';
 import type { Condition, Field } from '../types';
 
 /** Conditions of a rule on something without a query: field, comparison, value (S-1760). */
@@ -119,7 +120,10 @@ const comparisons = (c: Condition) =>
                         class="grid max-h-44 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2"
                     >
                         <label
-                            v-for="o in fieldOf(c)?.options ?? []"
+                            v-for="o in withGone(
+                                fieldOf(c)?.options ?? [],
+                                listOf(c),
+                            )"
                             :key="o.value"
                             class="flex items-center gap-2 text-sm pointer-coarse:min-h-10"
                         >

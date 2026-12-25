@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\Rules;
@@ -159,6 +160,46 @@ it('runs the rules of a project for weeks with time on it, with its hours alone'
     expect($texts)->toBe(['All 4:00', 'Hours 1:30', 'All 4:00']);
 });
 
+it('judges the hours of the whole week, also when it is handed in in parts (S-1760, review)', function () {
+    conditionJoin($this->website, $this->worker);
+    $package = app(WorkBreakdown::class)->add($this->website, ['name' => 'Work', 'billable' => true], null);
+    conditionRule('timesheets.submitted', [['field' => 'hours', 'op' => 'min', 'value' => '10']], null, 'All {{week.hours}}');
+    conditionRule('timesheets.submitted', [['field' => 'hours', 'op' => 'below', 'value' => '8']], $this->website, 'Few {{week.hours}}');
+    $hand = function (string $day, int $minutes) use ($package): void {
+        app(Timesheets::class)->book($this->worker, $package->id, $day, $minutes, null);
+        app(Timesheets::class)->submitWeek($this->worker, '2026-10-20');
+    };
+    $hand('2026-10-20', 480);
+    expect(conditionRuns())->toBe(['skipped', 'skipped']);
+    // The rest of the week: ten hours in all, although only two were handed in now.
+    $hand('2026-10-21', 120);
+    expect(conditionRuns())->toBe(['done', 'skipped']);
+    expect(Notification::sent($this->admin, RuleNotice::class)->map(fn (RuleNotice $n): string => $n->arguments()['text'])->all())->toBe(['All 10:00']);
+});
+
+it('takes hours in hundredths as the whole minutes they stand for (S-1760, review)', function () {
+    conditionRule('timesheets.submitted', [['field' => 'hours', 'op' => 'min', 'value' => '7.67']]);
+    conditionRule('absences.requested', [['field' => 'days', 'op' => 'min', 'value' => '2.2']]);
+    foreach ([460, 459] as $minutes) {
+        event(new Happened('timesheets.submitted', null, null, $this->worker->id, [], [], ['hours' => $minutes]));
+    }
+    expect(conditionRuns())->toBe(['done', 'skipped']);
+    // Two days are not 2.2 days.
+    event(new Happened('absences.requested', null, null, $this->worker->id, [], [], ['days' => 4]));
+    expect(conditionRuns())->toBe(['skipped']);
+});
+
+it('asks for an amount in the decimals of its currency (S-1760, review)', function () {
+    app(TenantContext::class)->current()->update(['base_currency' => 'JPY']);
+    app()->forgetScopedInstances();
+    $save = fn (string $value) => fn () => conditionRule('invoices.finalized', [['field' => 'amount', 'op' => 'min', 'value' => $value, 'currency' => 'JPY']]);
+    expect($save('1250.5'))->toThrow(ValidationException::class);
+    expect(app(Rules::class)->version($save('1250')())->content['conditions'][0]['value'])->toBe('1250');
+    app(TenantContext::class)->current()->update(['base_currency' => 'KWD']);
+    app()->forgetScopedInstances();
+    expect(fn () => conditionRule('invoices.finalized', [['field' => 'amount', 'op' => 'min', 'value' => '5000.000', 'currency' => 'KWD']]))->not->toThrow(ValidationException::class);
+});
+
 it('runs rules on absences by their days and for the projects of the person', function () {
     conditionJoin($this->website, $this->worker);
     conditionRule('absences.requested', [['field' => 'days', 'op' => 'min', 'value' => '2.5']]);
@@ -226,7 +267,8 @@ it('tells no other system and no template more than before', function () {
     expect($body)->toContain('"details":{}')->toContain($this->website->id)->not->toContain('500000')->not->toContain($this->company->id);
 
     app(Rules::class)->save(null, 'Amount', $this->website->id, conditionContent('invoices.finalized', [['field' => 'amount', 'op' => 'min', 'value' => '1', 'currency' => 'BAM']]), null, $this->admin);
-    app(Rules::class)->save(null, 'Client', $this->website->id, conditionContent('invoices.finalized', [['field' => 'customer', 'op' => 'is', 'value' => [$this->company->id]]]), null, $this->admin);
+    // Offered to rules of the company only; one that was moved into a project keeps it.
+    app(Rules::class)->save(null, 'Client', null, conditionContent('invoices.finalized', [['field' => 'customer', 'op' => 'is', 'value' => [$this->company->id]]]), null, $this->admin)->update(['project_id' => $this->website->id]);
     app(Rules::class)->save(null, 'Hours', $this->website->id, conditionContent('timesheets.submitted', [['field' => 'hours', 'op' => 'min', 'value' => '1']]), null, $this->admin);
     $refs = [];
     expect(array_column(app(RulesInTemplate::class)->take($this->website->id, $refs, new TemplateTools('2026-12-01', ['en']), $this->admin)['rules'], 'name'))->toBe(['Hours']);
@@ -236,4 +278,57 @@ it('reads what was queued before the update', function () {
     $old = 'O:23:"App\\Automation\\Happened":6:{s:7:"trigger";s:18:"invoices.finalized";s:6:"itemId";N;s:9:"projectId";N;s:7:"actorId";N;s:5:"facts";a:0:{}s:6:"values";a:0:{}}';
     $happened = unserialize($old, ['allowed_classes' => [Happened::class]]);
     expect($happened->data)->toBe([])->and($happened->parts)->toBe([])->and(unserialize(serialize(new Happened('x', data: ['days' => 3])))->data)->toBe(['days' => 3]);
+});
+
+it('tells neither conditions nor runs to who may not know what they ask (S-1760, review)', function () {
+    $lead = conditionUser('project_lead');
+    conditionJoin($this->website, $lead, 'project_lead');
+    conditionJoin($this->website, $this->worker);
+    $rule = conditionRule('absences.requested', [['field' => 'type', 'op' => 'is', 'value' => ['sick']]], $this->website);
+    $open = conditionRule('timesheets.submitted', [['field' => 'hours', 'op' => 'min', 'value' => '1']], $this->website);
+    $this->actingAs($this->worker)->post('/absences', ['type' => 'sick', 'start_date' => '2026-11-09', 'end_date' => '2026-11-09'])->assertSessionHasNoErrors();
+    $tenant = app(TenantContext::class)->current();
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
+    app(TenantContext::class)->set($tenant);
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('done');
+
+    $this->actingAs($this->admin)->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('runs', 1)->has('rule.conditions', 1)->where('rule.hidden', false));
+    $page = $this->actingAs($lead)->get("/automation/{$rule->id}")->assertOk();
+    $page->assertInertia(fn (AssertableInertia $p) => $p->where('runs', null)->where('rule.conditions', [])->where('rule.hidden', true));
+    expect($page->getContent())->not->toContain('sick');
+    $row = collect($this->get('/automation')->inertiaProps('rules'))->firstWhere('id', $rule->id);
+    expect($row['last_run'])->toBeNull()->and($row['last_status'])->toBeNull();
+    // Saving without them would make a rule for every absence of it.
+    $this->put("/automation/{$rule->id}", ['name' => 'Mine', 'project_id' => $this->website->id, 'version' => 1, ...conditionContent('timesheets.submitted', [])])->assertSessionHasErrors('conditions');
+    // A rule whose conditions the person may know is shown as before.
+    $this->get("/automation/{$open->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('runs', [])->has('rule.conditions', 1)->where('rule.hidden', false));
+});
+
+it('tells a rule nothing when it was moved to a project the event does not touch (S-1760, review)', function () {
+    $rule = conditionRule('timesheets.submitted', [], $this->website, 'Hours {{week.hours}}');
+    $said = new Happened('timesheets.submitted', null, null, $this->worker->id, [], ['week.hours' => '40:00'], ['hours' => 2400, 'project' => [$this->website->id]], [$this->website->id => ['data' => ['hours' => 60], 'values' => ['week.hours' => '1:00']]]);
+    expect(app(Engine::class)->run($rule->id, $said, [])?->status)->toBe('done');
+    $rule->update(['project_id' => $this->shop->id]);
+    expect(app(Engine::class)->run($rule->id, $said, []))->toBeNull();
+});
+
+it('offers clients only to who may see them, and not to a rule of one project (S-1760, review)', function () {
+    $keys = fn (?string $project): array => array_column(app(InvoiceAutomation::class)->fields('invoices.finalized', $this->admin, $project), 'key');
+    expect($keys(null))->toBe(['amount', 'open', 'customer', 'project'])->and($keys($this->website->id))->toBe(['amount', 'open']);
+    foreach (Role::query()->get() as $role) {
+        app(RoleManager::class)->revokePermissions($role, ['crm.view']);
+    }
+    app()->forgetScopedInstances();
+    expect($keys(null))->toBe(['amount', 'open', 'project']);
+});
+
+it('keeps the conditions of a rule when a program does not send them (S-1760, review)', function () {
+    $rule = conditionRule('invoices.finalized', [['field' => 'amount', 'op' => 'min', 'value' => '5000', 'currency' => 'BAM']]);
+    $asked = fn (): array => app(Rules::class)->version($rule->refresh())->content['conditions'];
+    $sent = conditionContent('invoices.finalized', []);
+    $put = fn (int $version, array $body) => $this->actingAs($this->admin)->put("/automation/{$rule->id}", ['name' => 'X', 'project_id' => null, 'version' => $version, ...$body])->assertSessionHasNoErrors();
+    $put(1, array_diff_key($sent, ['conditions' => 1]));
+    expect($asked())->toHaveCount(1);
+    $put(2, $sent);
+    expect($asked())->toBe([]);
 });

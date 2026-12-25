@@ -8,6 +8,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { withGone } from '../types';
 import type { Action, Setting, Step, Trigger, Values } from '../types';
 import QueryField from './QueryField.vue';
 import StepList from './StepList.vue';
@@ -27,6 +28,7 @@ const values = defineModel<Values>({ required: true });
 const text = (key: string) => String(values.value[key] ?? '');
 const list = (key: string) =>
     (Array.isArray(values.value[key]) ? values.value[key] : []) as string[];
+const ticks = (s: Setting) => withGone(s.options ?? [], list(s.key));
 
 function toggle(key: string, value: string, on: boolean): void {
     values.value[key] = on
@@ -103,7 +105,7 @@ function choices(s: Setting) {
                 class="grid max-h-44 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2"
             >
                 <label
-                    v-for="o in s.options ?? []"
+                    v-for="o in ticks(s)"
                     :key="o.value"
                     class="flex items-center gap-2 text-sm"
                 >

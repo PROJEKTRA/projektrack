@@ -132,7 +132,7 @@
     "validation.attributes.steps": "Schritte",
     "validation.attributes.trigger": "Auslöser",
     "validation.attributes.item": "Eintrag",
-    "field.amount": "Betrag",
+    "field.amount": "Betrag (brutto)",
     "field.open": "Offener Betrag",
     "field.customer": "Kunde",
     "field.project": "Projekt",
@@ -151,8 +151,10 @@
     "condition_currency": "Währung",
     "add_condition": "Bedingung hinzufügen",
     "remove_condition": "Bedingung {n} entfernen",
-    "conditions_hint": "Alle Bedingungen müssen zutreffen. Ohne Bedingung läuft die Regel immer.",
+    "conditions_hint": "Alle Bedingungen müssen zutreffen. Ohne Bedingung läuft die Regel immer. Ein Betrag wird nur mit Rechnungen in derselben Währung verglichen; legen Sie je Währung eine Regel an.",
     "validation.attributes.conditions": "Bedingungen",
     "try_conditions": "Die Bedingungen werden in dieser Probe nicht geprüft.",
-    "not_set": "Nicht gesetzt"
+    "not_set": "Nicht gesetzt",
+    "hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen. Deshalb werden sie und die Läufe nicht gezeigt, und Sie können die Regel nicht ändern.",
+    "errors.hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen, deshalb können Sie sie nicht ändern."
 }

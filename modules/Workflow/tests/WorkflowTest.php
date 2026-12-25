@@ -185,7 +185,7 @@ it('opens an older version and brings it back as a new one, names that ship in e
     $items = wfItems(['todo' => 1, 'extra' => 2]);
 
     $older = $this->get("/workflows/{$id}?version=1")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('older.version', 1)->where('workflow.version', 2))->inertiaProps('older');
-    expect($older['statuses'])->toEqual($one['statuses'])->and($older['transitions'])->toEqual($one['transitions'])
+    expect($older['statuses'])->toEqual(array_map(fn (array $s): array => [...$s, 'x' => null, 'y' => null], $one['statuses']))->and($older['transitions'])->toEqual($one['transitions'])
         // Looking changes nothing.
         ->and(WorkflowVersion::query()->count())->toBe(2);
     $this->get("/workflows/{$id}?version=3")->assertNotFound();
@@ -228,4 +228,50 @@ it('keeps where a status stands in the drawing, and only a place that is one (S-
     $put([], 2)->assertSessionHasNoErrors();
     app()->forgetScopedInstances();
     expect(app(Workflows::class)->find($id)->statuses[1])->toMatchArray(['x' => 120, 'y' => 40]);
+});
+
+it('knows which statuses are reached only past a second person (S-1762, review)', function () {
+    $step = fn (string $from, string $to, bool $other = false): array => ['key' => "{$from}-{$to}", 'name' => 'x', 'from' => [$from], 'to' => $to, 'who' => 'anyone', 'roles' => [], 'other' => $other, 'require' => [], 'assign' => 'keep', 'tell' => []];
+    $statuses = array_map(fn (string $k): array => ['key' => $k, 'name' => $k, 'category' => 'todo'], ['a', 'b', 'c', 'd', 'alone']);
+    $checked = fn (array $steps): array => array_values(array_filter(['a', 'b', 'c', 'd', 'alone'], fn (string $s): bool => new Workflow('w', 'W', $statuses, $steps)->checked($s)));
+    expect($checked([$step('a', 'b'), $step('b', 'c', true), $step('c', 'd')]))->toBe(['c', 'd', 'alone'])
+        ->and($checked([$step('a', 'b'), $step('b', 'c', true), $step('c', 'd'), $step('a', 'd')]))->toBe(['c', 'alone'])
+        ->and($checked([$step('a', 'b'), $step('b', 'c')]))->toBe([]);
+});
+
+it('keeps each part of a step a program leaves out, and finds no version of an impossible number (S-1762, review)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id;
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $put = fn (int $version, array $change) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => $props['statuses'], 'transitions' => array_map(fn (array $t): array => [...array_diff_key($t, ['roles' => 1, 'other' => 1, 'tell' => 1]), ...$change], $props['transitions'])])->assertSessionHasNoErrors();
+    $put(1, ['who' => 'role', 'roles' => [$role], 'other' => true, 'tell' => ['reporter']]);
+    $put(2, ['who' => 'role', 'tell' => ['lead']]);
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->transitions[0])->toMatchArray(['roles' => [$role], 'other' => true, 'tell' => ['lead']]);
+    foreach (['99999999999', '99999999999999999999999'] as $no) {
+        $this->get("/workflows/{$id}?version={$no}")->assertNotFound();
+    }
+});
+
+it('names own fields and roles to a viewer only as far as the workflow uses them (S-1762, review)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    wfItems(['todo' => 1]);
+    $all = $this->get("/workflows/{$id}")->inertiaProps('options');
+    expect($all['needs'])->toHaveCount(1)->and(count($all['roles']))->toBeGreaterThan(1);
+    $viewer = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($viewer, Role::query()->where('key', 'project_lead')->firstOrFail());
+    app()->forgetScopedInstances();
+    $seen = $this->actingAs($viewer)->get("/workflows/{$id}")->assertOk()->inertiaProps('options');
+    expect($seen['needs'])->toBe([])->and($seen['roles'])->toBe([]);
+});
+
+it('brings a version without places back without them (S-1763, review)', function () {
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $one = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $place = fn (array $s, int $i): array => [...$s, 'x' => $i * 300, 'y' => 40];
+    $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => 1, 'statuses' => array_map($place, $one['statuses'], array_keys($one['statuses'])), 'transitions' => $one['transitions']])->assertSessionHasNoErrors();
+    $older = $this->get("/workflows/{$id}?version=1")->inertiaProps('older');
+    expect($older['statuses'][0])->toMatchArray(['x' => null, 'y' => null]);
+    $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => 2, 'statuses' => $older['statuses'], 'transitions' => $older['transitions']])->assertSessionHasNoErrors();
+    expect(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 3)->sole()->content)->toEqual(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 1)->sole()->content);
 });

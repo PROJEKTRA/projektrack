@@ -14,9 +14,9 @@
     "errors.form": "Odgovor modela nije upotrebljiv. Pokušajte ponovo ili izaberite drugi model.",
     "errors.key": "\"{name}\" odbija ključ.",
     "errors.key_again": "Za drugi server ponovo unesite ključ.",
-    "errors.limit": "Ograničenje upotrebe AI je dostignuto. Administrator ga može promijeniti.",
-    "errors.limit_person": "Vaše vlastito ograničenje upotrebe AI je dostignuto. Administrator ga može promijeniti.",
-    "errors.limit_use": "Ograničenje za namjenu „{name}“ je dostignuto. Administrator ga može promijeniti.",
+    "errors.limit": "Ograničenje upotrebe AI za {span, select, day {danas} other {ovaj mjesec}} je dostignuto. Administrator ga može promijeniti.",
+    "errors.limit_person": "Vaše vlastito ograničenje upotrebe AI za {span, select, day {danas} other {ovaj mjesec}} je dostignuto. Administrator ga može promijeniti.",
+    "errors.limit_use": "Ograničenje za upotrebu „{name}“ za {span, select, day {danas} other {ovaj mjesec}} je dostignuto. Administrator ga može promijeniti.",
     "errors.long": "Tekst ima više od {limit} znakova.",
     "errors.model": "\"{name}\" ne poznaje ovaj model ili adresu.",
     "errors.nothing": "Nema teksta koji se smije poslati.",
@@ -38,7 +38,7 @@
     "provider.edit_title": "Uredi model",
     "provider.empty": "Još nema modela",
     "provider.empty_hint": "Dodajte model pružaoca s kojim imate ugovor ili model na vlastitom serveru.",
-    "provider.help": "Adresu, naziv modela i cijene naći ćete kod pružaoca. Ključ se čuva šifrovan i više se ne prikazuje.",
+    "provider.help": "Adresu, naziv modela i cijene naći ćete kod pružaoca. Ključ se čuva šifrovan i više se ne prikazuje. Bez cijena trošak je 0 i ograničenja troška ne djeluju.",
     "provider.input_price": "Cijena za milion ulaznih tokena ({currency})",
     "provider.key": "Ključ",
     "provider.key_keep": "Novi ključ (prazno: ostaje stari)",
@@ -106,5 +106,6 @@
     "validation.attributes.provider_id": "pružalac",
     "validation.attributes.redact": "sakrivanje ličnih podataka",
     "validation.attributes.user_day_requests": "dnevno ograničenje zahtjeva po osobi",
-    "validation.attributes.user_month_cost": "mjesečno ograničenje troška po osobi"
+    "validation.attributes.user_month_cost": "mjesečno ograničenje troška po osobi",
+    "usage.rounded": "Svaki red se zaokružuje naviše na najmanju jedinicu valute. Pozivi pravila se ne računaju u ograničenje osobe."
 }

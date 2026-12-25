@@ -8,8 +8,8 @@ export type Status = {
     name: string;
     category: string;
     /** Where it stands in the drawing, when somebody placed it. */
-    x?: number;
-    y?: number;
+    x?: number | null;
+    y?: number | null;
 };
 
 type Box = Status & { x: number; y: number; everywhere: boolean };
@@ -41,15 +41,19 @@ export function waysOut(
     );
 }
 
-/** A key that is not taken yet, made once and kept when the name changes. */
+/**
+ * A key made once and kept when the name changes. From the clock, so that no
+ * older version has it for something else.
+ */
 export function freeKey(prefix: string, taken: string[]): string {
-    let n = taken.length + 1;
+    let n = Date.now();
+    const key = () => `${prefix}_${n.toString(36)}`;
 
-    while (taken.includes(`${prefix}_${n}`)) {
+    while (taken.includes(key())) {
         n++;
     }
 
-    return `${prefix}_${n}`;
+    return key();
 }
 
 const WIDTH = 150;
@@ -83,6 +87,8 @@ function line(a: Box, b: Box): string {
     return `M${point(from)} L${point(to)}`;
 }
 
+const has = (s: Status): s is Status & { x: number } => typeof s.x === 'number';
+
 /** Statuses that were placed by hand; one without a place stands to the right of all. */
 function placed(
     statuses: Status[],
@@ -90,7 +96,7 @@ function placed(
     everywhere: Set<string>,
 ) {
     let next = Math.max(
-        ...statuses.map((s) => (s.x === undefined ? 0 : s.x + WIDTH + GAP)),
+        ...statuses.map((s) => (has(s) ? s.x + WIDTH + GAP : 0)),
     );
     const boxes = statuses.map((s): Box => {
         const box = {
@@ -99,7 +105,7 @@ function placed(
             y: s.y ?? 0,
             everywhere: everywhere.has(s.key),
         };
-        next += s.x === undefined ? WIDTH + GAP : 0;
+        next += has(s) ? 0 : WIDTH + GAP;
 
         return box;
     });
@@ -141,7 +147,7 @@ export function layout(statuses: Status[], transitions: Transition[]) {
         transitions.filter((x) => x.from.length === 0).map((x) => x.to),
     );
 
-    if (statuses.some((s) => s.x !== undefined)) {
+    if (statuses.some(has)) {
         return placed(statuses, transitions, everywhere);
     }
 

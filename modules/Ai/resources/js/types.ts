@@ -45,6 +45,8 @@ export type Sum = {
     requests: number;
     tokens: number;
     cost_minor: number;
+    /** Asked by rules in the name of the person. */
+    rule: boolean;
 };
 
 export type Call = {

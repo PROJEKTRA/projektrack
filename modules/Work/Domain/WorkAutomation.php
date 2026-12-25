@@ -302,7 +302,8 @@ final class WorkAutomation extends AutomationSource
 
         return [
             self::setting('priority', 'choice', false, $priorities), self::setting('start_in', 'number', false), self::setting('due_in', 'number', false),
-            self::setting('estimate', 'decimal', false), self::setting('points', 'decimal', false),
+            [...self::setting('estimate', 'decimal', false), 'range' => ['min' => '0.01', 'max' => '100000', 'digits' => 4, 'error' => 'work:errors.auto_estimate']],
+            [...self::setting('points', 'decimal', false), 'range' => ['min' => '0', 'max' => '9999', 'digits' => 1, 'error' => 'work:errors.auto_points']],
             self::setting('sprint', 'choice', false, [['value' => 'active', 'text' => (string) __('work:auto.sprint_active')]]),
             ...($packages === [] ? [] : [self::setting('work_package', 'choice', false, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['code']} {$p['name']}"], $packages))]),
             self::setting('reporter', 'choice', false, [$actor, ...$people]), self::setting('add_labels', 'text', false), self::setting('remove_labels', 'text', false),

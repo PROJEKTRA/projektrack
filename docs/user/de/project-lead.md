@@ -154,7 +154,7 @@ Hat der Administrator die KI für Statusberichte eingeschaltet, hat ein Entwurf 
 Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.
 
 1. Wählen Sie, was die Regel auslöst, zum Beispiel "Ein Vorgang wechselt den Status", und für welches Projekt. Regeln für die ganze Firma legen Administratoren an.
-2. Unter **Nur wenn** steht eine Bedingung in der Sprache der Vorgangssuche, zum Beispiel `priorität = hoch`. Leer heißt für alle. Bei Rechnungen, Abwesenheiten und Zeiten wählen Sie die Bedingungen aus einer Liste, zum Beispiel „Betrag ist mindestens 5000 BAM“. Alle müssen zutreffen.
+2. Unter **Nur wenn** steht eine Bedingung in der Sprache der Vorgangssuche, zum Beispiel `priorität = hoch`. Leer heißt für alle. Bei Rechnungen, Abwesenheiten und Zeiten wählen Sie die Bedingungen aus einer Liste, zum Beispiel „Betrag (brutto) ist mindestens 5000 BAM“. Alle müssen zutreffen. Beträge werden nur in derselben Währung verglichen, legen Sie also je Währung eine Regel an. Stunden sind alle eingereichten Stunden der Woche, auch wenn sie in Teilen eingereicht wird.
 3. Fügen Sie Schritte hinzu: zuweisen, Status ändern, kommentieren, Vorgang anlegen, jemanden benachrichtigen. Wörter wie `{{task.key}}` füllen sich selbst. Felder setzen oder leeren Sie mit dem Schritt „Felder des Vorgangs ändern“, auch die eigenen der Firma. Ein Feld, das ein Projekt nicht verwendet, wird ausgelassen und im Protokoll genannt.
 4. **Ausprobieren** zeigt, was die Regel mit einem Vorgang tun würde, ohne es zu tun.
 5. Speichern und einschalten.

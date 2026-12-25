@@ -11,6 +11,7 @@ use App\Ai\UseCase;
 use App\Ai\UseCases;
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Domain\Money\Amount;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Lists;
@@ -37,7 +38,7 @@ use Modules\Ai\Domain\UseCaseSetting;
 /**
  * Admin > AI: switch, providers, what they are used for, and the usage.
  *
- * @phpstan-type Sum array{use_case: string, model: string, person: string, requests: int, tokens: int, cost_minor: int}
+ * @phpstan-type Sum array{use_case: string, model: string, person: string, requests: int, tokens: int, cost_minor: int, rule: bool}
  */
 class AiController extends Controller
 {
@@ -76,7 +77,7 @@ class AiController extends Controller
         $user = $this->currentUser($request);
         $settings = AiSetting::current();
         $request->validate([
-            'enabled' => ['required', 'boolean'], 'redact' => ['required', 'boolean'], 'month_cost' => ['nullable', 'string', self::AMOUNT], 'user_month_cost' => ['nullable', 'string', self::AMOUNT],
+            'enabled' => ['required', 'boolean'], 'redact' => ['required', 'boolean'], 'month_cost' => ['nullable', 'string', 'regex:'.Amount::pattern($tenant->current()->base_currency)], 'user_month_cost' => ['nullable', 'string', 'regex:'.Amount::pattern($tenant->current()->base_currency)],
             'day_requests' => ['nullable', 'integer', 'min:1', 'max:100000'], 'user_day_requests' => ['nullable', 'integer', 'min:1', 'max:100000'],
             // Switching on sends data to somebody else: said every time, not once and forgotten.
             'confirmed' => [Rule::requiredIf($request->boolean('enabled') && ! $settings->enabled), 'nullable', ...($request->boolean('enabled') && ! $settings->enabled ? ['accepted'] : [])],
@@ -138,7 +139,7 @@ class AiController extends Controller
         $on = $request->boolean('enabled');
         $request->validate([
             'enabled' => ['required', 'boolean'], 'provider_id' => ['nullable', Rule::requiredIf($on), Rule::in(Provider::query()->pluck('id')->all())],
-            'categories' => ['present', 'array'], 'categories.*' => [Rule::in([...$case->required, ...$case->optional])], 'day_requests' => ['nullable', 'integer', 'min:1', 'max:100000'], 'month_cost' => ['nullable', 'string', self::AMOUNT],
+            'categories' => ['present', 'array'], 'categories.*' => [Rule::in([...$case->required, ...$case->optional])], 'day_requests' => ['nullable', 'integer', 'min:1', 'max:100000'], 'month_cost' => ['nullable', 'string', 'regex:'.Amount::pattern($tenant->current()->base_currency)],
         ]);
         $categories = array_values(array_unique(Lists::strings($request->array('categories'))));
         if ($on && array_diff($case->required, $categories) !== []) {
@@ -152,7 +153,7 @@ class AiController extends Controller
         return $this->saved();
     }
 
-    #[ApiOperation(summary: 'Calls to AI models in a month ("month" as YYYY-MM, the running one by default) by use, model and person, with their cost in the base currency', scope: 'ai:read', permission: 'ai.settings.manage', response: ['currency' => 'string', 'month' => 'string', 'data' => [['use_case' => 'string', 'model' => 'string', 'person' => 'string', 'requests' => 'integer', 'tokens' => 'integer', 'cost_minor' => 'integer']]], tag: 'ai')]
+    #[ApiOperation(summary: 'Calls to AI models in a month ("month" as YYYY-MM, the running one by default) by use, model and person, those of rules apart (they do not count for the limit of the person), with their cost in the base currency', scope: 'ai:read', permission: 'ai.settings.manage', response: ['currency' => 'string', 'month' => 'string', 'data' => [['use_case' => 'string', 'model' => 'string', 'person' => 'string', 'requests' => 'integer', 'tokens' => 'integer', 'cost_minor' => 'integer', 'rule' => 'boolean']]], tag: 'ai')]
     public function usage(Request $request, TenantContext $tenant): JsonResponse
     {
         $month = self::month($request, $tenant);
@@ -160,15 +161,13 @@ class AiController extends Controller
         return response()->json(['currency' => $tenant->current()->base_currency, 'month' => $month, 'data' => self::sums($month, $tenant)]);
     }
 
-    private const string AMOUNT = 'regex:/^\d{1,9}([.,]\d{1,2})?\z/';
-
     /** @return array<string, mixed> */
     private static function provider(Request $request, TenantContext $tenant, ?Provider $old): array
     {
         $request->validate([
             'name' => ['required', 'string', 'max:120'], 'kind' => ['required', Rule::in(Provider::KINDS)], 'model' => ['required', 'string', 'max:120'], 'api_key' => ['nullable', 'string', 'max:500'],
             'url' => ['required', 'string', 'max:500', fn (string $a, mixed $v, \Closure $fail) => is_string($v) && ModelClient::allows($v) ? null : $fail(__('ai:errors.url'))],
-            'input_price' => ['nullable', 'string', self::AMOUNT], 'output_price' => ['nullable', 'string', self::AMOUNT],
+            'input_price' => ['nullable', 'string', 'regex:'.Amount::pattern($tenant->current()->base_currency)], 'output_price' => ['nullable', 'string', 'regex:'.Amount::pattern($tenant->current()->base_currency)],
         ]);
         $url = $request->string('url')->toString();
         $key = $request->string('api_key')->toString();
@@ -221,8 +220,8 @@ class AiController extends Controller
         $names = User::query()->pluck('name', 'id');
 
         return array_values(self::within($month, $tenant)
-            ->selectRaw('use_case, model, user_id, count(*) as requests, sum(tokens_in) + sum(tokens_out) as tokens, sum(cost_micro) as cost')
-            ->groupBy('use_case', 'model', 'user_id')->orderBy('use_case')->orderBy('model')->orderBy('user_id')->toBase()->get()
+            ->selectRaw('use_case, model, user_id, case when rule_id is null then 0 else 1 end as by_rule, count(*) as requests, sum(tokens_in) + sum(tokens_out) as tokens, sum(cost_micro) as cost')
+            ->groupBy('use_case', 'model', 'user_id')->groupByRaw('case when rule_id is null then 0 else 1 end')->orderBy('use_case')->orderBy('model')->orderBy('user_id')->orderBy('by_rule')->toBase()->get()
             ->map(fn (\stdClass $r): array => self::sum((array) $r, $names->all()))->all());
     }
 
@@ -236,7 +235,7 @@ class AiController extends Controller
         $text = fn (string $key): string => is_scalar($row[$key] ?? null) ? (string) $row[$key] : '';
         $name = $names[$text('user_id')] ?? '';
 
-        return ['use_case' => $text('use_case'), 'model' => $text('model'), 'person' => is_string($name) ? $name : '', 'requests' => (int) $text('requests'), 'tokens' => (int) $text('tokens'), 'cost_minor' => self::minor((int) $text('cost'))];
+        return ['use_case' => $text('use_case'), 'model' => $text('model'), 'person' => is_string($name) ? $name : '', 'requests' => (int) $text('requests'), 'tokens' => (int) $text('tokens'), 'cost_minor' => self::minor((int) $text('cost')), 'rule' => $text('by_rule') === '1'];
     }
 
     private function saved(): RedirectResponse

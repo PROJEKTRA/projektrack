@@ -68,6 +68,24 @@ final readonly class Workflow
         return array_values(array_filter($this->transitions, fn (array $t): bool => $t['to'] !== $status && ($t['from'] === [] || in_array($status, $t['from'], true))));
     }
 
+    /** Whether a status is reached only past a step for other eyes. */
+    public function checked(string $status): bool
+    {
+        if (! array_any($this->transitions, fn (array $t): bool => $t['other'])) {
+            return false;
+        }
+        $free = [$this->initial()['key']];
+        for ($i = 0; isset($free[$i]); $i++) {
+            foreach ($this->from($free[$i]) as $way) {
+                if (! $way['other'] && ! in_array($way['to'], $free, true)) {
+                    $free[] = $way['to'];
+                }
+            }
+        }
+
+        return ! in_array($status, $free, true);
+    }
+
     /**
      * The ways out of a status for a person. "before" says that the person took the step before:
      * a transition for other eyes is then closed, also to who manages the project.

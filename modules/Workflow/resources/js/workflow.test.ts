@@ -2,7 +2,7 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { boxAt, freeKey, layout, waysOut } from './workflow';
 import type { Transition } from './workflow';
 
@@ -40,8 +40,14 @@ it('offers only the ways a role may take', () => {
 });
 
 it('finds a key nobody uses', () => {
-    expect(freeKey('status', [])).toBe('status_1');
-    expect(freeKey('status', ['x', 'status_2', 'status_3'])).toBe('status_4');
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const first = freeKey('status', []);
+    expect(first).toMatch(/^status_[a-z0-9]{8}$/);
+    expect(freeKey('status', [first])).not.toBe(first);
+    // Not one that an older version had, although the current one does not know it any more.
+    vi.advanceTimersByTime(1000);
+    expect(freeKey('status', [])).not.toBe(first);
+    vi.useRealTimers();
 });
 
 it('draws ways between neighbours and leaves out broken ones', () => {

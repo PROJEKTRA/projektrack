@@ -24,9 +24,11 @@ use LogicException;
  * @property string|null $old_value
  * @property string|null $new_value
  * @property string|null $rule name of the rule that made the change
+ * @property string|null $started_by who pressed the button of that rule
+ * @property bool $taken false for a status nobody chose: it followed from another workflow
  * @property CarbonInterface $occurred_at
  */
-#[Fillable(['issue_id', 'actor_id', 'field', 'old_value', 'new_value', 'rule', 'occurred_at'])]
+#[Fillable(['issue_id', 'actor_id', 'field', 'old_value', 'new_value', 'rule', 'started_by', 'taken', 'occurred_at'])]
 class IssueEvent extends Model
 {
     use BelongsToTenant, HasUlids;

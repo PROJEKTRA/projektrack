@@ -6,15 +6,15 @@ Status: in progress, not yet published.
 
 ## What is new in 0.20
 
-| Area       | Content                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------- |
-| Workflows  | A step can be kept for the reporter, for people with a role, or for somebody other than who took the last step |
-| Workflows  | A step can ask for a description, a start date, a sprint, a label, booked time or an own field                 |
-| Workflows  | A step can tell the reporter, the assignee, the project lead or people with a role                             |
-| Workflows  | Open an older version and bring it back; move statuses in the drawing and draw transitions                     |
-| Automation | Rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM"               |
-| Automation | The step that changes a task can set and empty all its fields; the history of the task names the rule          |
-| AI         | Limits for the cost of a month, for each person and for each use                                               |
+| Area       | Content                                                                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflows  | A step can be kept for the reporter, for people with a role, or for somebody other than who took the last step                                              |
+| Workflows  | A step can ask for a description, a start date, a sprint, a label, booked time or an own field                                                              |
+| Workflows  | A step can tell the reporter, the assignee, the project lead or people with a role                                                                          |
+| Workflows  | Open an older version and bring it back; move statuses in the drawing and draw transitions                                                                  |
+| Automation | Rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM"                                                            |
+| Automation | The step that changes a task sets dates, estimate, points, sprint, work package, labels and own fields and empties most of them; the history names the rule |
+| AI         | Limits for the cost of a month, for each person and for each use                                                                                            |
 
 ## Before you update
 

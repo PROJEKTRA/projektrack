@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Authorization\Permissions;
 use App\Automation\AutomationSource;
 use App\Automation\Happened;
 use App\Domain\Money\Currencies;
@@ -20,7 +21,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 /** What invoices bring to rules. No step changes an invoice. */
 final class InvoiceAutomation extends AutomationSource
 {
-    public function __construct(private readonly CompanyDirectory $companies, private readonly Formats $formats, private readonly TenantContext $tenant, private readonly ProjectDirectory $projects) {}
+    public function __construct(private readonly CompanyDirectory $companies, private readonly Formats $formats, private readonly TenantContext $tenant, private readonly ProjectDirectory $projects, private readonly Permissions $permissions) {}
 
     public function triggers(): array
     {
@@ -34,7 +35,7 @@ final class InvoiceAutomation extends AutomationSource
         return [
             ['key' => 'amount', 'label' => 'automation:field.amount', 'kind' => 'money', 'options' => $currencies],
             ['key' => 'open', 'label' => 'automation:field.open', 'kind' => 'money', 'options' => $currencies],
-            ['key' => 'customer', 'label' => 'automation:field.customer', 'kind' => 'choices', 'options' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $this->companies->choices())],
+            ...($projectId === null && $this->permissions->allows($user, 'crm.view') ? [['key' => 'customer', 'label' => 'automation:field.customer', 'kind' => 'choices', 'options' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $this->companies->choices())]] : []),
             ...($projectId === null ? [['key' => 'project', 'label' => 'automation:field.project', 'kind' => 'choices', 'options' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $this->projects->all())]] : []),
         ];
     }

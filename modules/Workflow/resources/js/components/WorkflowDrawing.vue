@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 const GRID = 10;
 /** The server takes no place beyond. */
-const FAR = 5000;
+const FAR = 7000;
 const drawing = computed(() => layout(props.statuses, props.transitions));
 const arrow = useId();
 const help = useId();
@@ -173,7 +173,8 @@ function nudge(e: KeyboardEvent, key: string): void {
         <p v-if="editable" :id="help" class="text-sm text-muted-foreground">
             {{ $t('workflow:drawing_help') }}
         </p>
-        <div class="overflow-x-auto rounded-lg border p-4">
+        <!-- The drawing grows to the right, also in a language that is written to the left. -->
+        <div class="overflow-x-auto rounded-lg border p-4" dir="ltr">
             <svg
                 ref="svg"
                 :viewBox="`${view.x} ${view.y} ${view.width} ${view.height}`"

@@ -70,7 +70,8 @@ final class Definitions implements Workflows
     /** The workflow as it was published with a number. */
     public function version(string $id, int $no): ?Workflow
     {
-        $definition = WorkflowDefinition::query()->find($id);
+        // The column holds 32 bits; a larger number is an error to some databases.
+        $definition = $no > 2 ** 31 - 1 ? null : WorkflowDefinition::query()->find($id);
         $version = $definition === null ? null : WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', $no)->first();
 
         return $definition === null || $version === null ? null : $this->readable($definition, $version);

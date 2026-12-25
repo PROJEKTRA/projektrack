@@ -20,6 +20,8 @@ final class Causation
 
     private ?string $rule = null;
 
+    private ?string $starter = null;
+
     /** @return list<string> ids, the first one first */
     public function rules(): array
     {
@@ -32,6 +34,12 @@ final class Causation
         return $this->rule;
     }
 
+    /** Who pressed the button of that rule; null when it ran by itself. */
+    public function starter(): ?string
+    {
+        return $this->starter;
+    }
+
     /**
      * @template T
      *
@@ -39,14 +47,14 @@ final class Causation
      * @param  Closure(): T  $callback
      * @return T
      */
-    public function within(array $rules, Closure $callback, ?string $rule = null): mixed
+    public function within(array $rules, Closure $callback, ?string $rule = null, ?string $starter = null): mixed
     {
-        [$before, $named] = [$this->rules, $this->rule];
-        [$this->rules, $this->rule] = [$rules, $rule];
+        [$before, $named, $by] = [$this->rules, $this->rule, $this->starter];
+        [$this->rules, $this->rule, $this->starter] = [$rules, $rule, $starter];
         try {
             return $callback();
         } finally {
-            [$this->rules, $this->rule] = [$before, $named];
+            [$this->rules, $this->rule, $this->starter] = [$before, $named, $by];
         }
     }
 }

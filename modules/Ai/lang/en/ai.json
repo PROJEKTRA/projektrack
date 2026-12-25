@@ -14,9 +14,9 @@
     "errors.form": "The answer of the model cannot be used. Try again or choose another model.",
     "errors.key": "\"{name}\" refuses the key.",
     "errors.key_again": "Enter the key again for another server.",
-    "errors.limit": "The limit for the use of AI is reached. An administrator can change it.",
-    "errors.limit_person": "Your own limit for the use of AI is reached. An administrator can change it.",
-    "errors.limit_use": "The limit for the use \"{name}\" is reached. An administrator can change it.",
+    "errors.limit": "The limit for the use of AI for {span, select, day {today} other {this month}} is reached. An administrator can change it.",
+    "errors.limit_person": "Your own limit for the use of AI for {span, select, day {today} other {this month}} is reached. An administrator can change it.",
+    "errors.limit_use": "The limit for the use \"{name}\" for {span, select, day {today} other {this month}} is reached. An administrator can change it.",
     "errors.long": "The text has more than {limit} characters.",
     "errors.model": "\"{name}\" does not know this model or address.",
     "errors.nothing": "There is no text that may be sent.",
@@ -38,7 +38,7 @@
     "provider.edit_title": "Edit the model",
     "provider.empty": "No models yet",
     "provider.empty_hint": "Add a model of a provider you have a contract with, or one on your own server.",
-    "provider.help": "You find the address, the name of the model and the prices at the provider. The key is kept encrypted and never shown again.",
+    "provider.help": "You find the address, the name of the model and the prices at the provider. The key is kept encrypted and never shown again. Without prices the cost is 0 and limits of cost do not work.",
     "provider.input_price": "Price of a million input tokens ({currency})",
     "provider.key": "Key",
     "provider.key_keep": "New key (empty: the old one stays)",
@@ -106,5 +106,6 @@
     "validation.attributes.provider_id": "provider",
     "validation.attributes.redact": "hiding of personal data",
     "validation.attributes.user_day_requests": "daily request limit per person",
-    "validation.attributes.user_month_cost": "monthly cost limit per person"
+    "validation.attributes.user_month_cost": "monthly cost limit per person",
+    "usage.rounded": "Each row is rounded up to the smallest unit of the currency. Calls of rules do not count for the limit of the person."
 }

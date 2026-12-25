@@ -2182,7 +2182,7 @@
                 "tags": [
                     "ai"
                 ],
-                "summary": "Calls to AI models in a month (\"month\" as YYYY-MM, the running one by default) by use, model and person, with their cost in the base currency",
+                "summary": "Calls to AI models in a month (\"month\" as YYYY-MM, the running one by default) by use, model and person, those of rules apart (they do not count for the limit of the person), with their cost in the base currency",
                 "x-scope": "ai:read",
                 "responses": {
                     "200": {
@@ -2199,7 +2199,8 @@
                                             "person": "string",
                                             "requests": "integer",
                                             "tokens": "integer",
-                                            "cost_minor": "integer"
+                                            "cost_minor": "integer",
+                                            "rule": "boolean"
                                         }
                                     ]
                                 }
@@ -3520,6 +3521,10 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "hidden": {
+                                            "type": "boolean",
+                                            "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
                                         }
                                     }
                                 }
@@ -3705,6 +3710,10 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "hidden": {
+                                            "type": "boolean",
+                                            "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
                                         }
                                     }
                                 }
@@ -55460,11 +55469,17 @@
                                                         ]
                                                     },
                                                     "x": {
-                                                        "type": "integer",
-                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
                                                     },
                                                     "y": {
-                                                        "type": "integer"
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -55671,11 +55686,17 @@
                                                         ]
                                                     },
                                                     "x": {
-                                                        "type": "integer",
-                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
                                                     },
                                                     "y": {
-                                                        "type": "integer"
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -55879,11 +55900,17 @@
                                                     ]
                                                 },
                                                 "x": {
-                                                    "type": "integer",
-                                                    "description": "Place in the drawing, when it was given one by hand."
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Place in the drawing, when it was given one by hand; null takes it away."
                                                 },
                                                 "y": {
-                                                    "type": "integer"
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 }
                                             }
                                         }
@@ -56106,11 +56133,17 @@
                                                         ]
                                                     },
                                                     "x": {
-                                                        "type": "integer",
-                                                        "description": "Place in the drawing, when it was given one by hand."
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
                                                     },
                                                     "y": {
-                                                        "type": "integer"
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }

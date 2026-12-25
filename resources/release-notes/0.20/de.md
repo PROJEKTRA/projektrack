@@ -6,15 +6,15 @@ Mit 0.20 achtet die Software auf die Arbeitsweise: Regeln sehen auf Beträge und
 
 ## Neu in 0.20
 
-| Bereich         | Inhalt                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Workflows       | Ein Schritt kann nur für die meldende Person, für Personen mit einer Rolle oder für jemand anderen als beim Schritt davor sein |
-| Workflows       | Ein Schritt kann eine Beschreibung, ein Startdatum, einen Sprint, ein Label, gebuchte Zeit oder ein eigenes Feld verlangen     |
-| Workflows       | Ein Schritt kann die meldende oder zugewiesene Person, die Projektleitung oder Personen mit einer Rolle benachrichtigen        |
-| Workflows       | Frühere Versionen öffnen und wiederherstellen; Status im Diagramm verschieben und Übergänge zeichnen                           |
-| Automatisierung | Regeln zu Rechnungen, Abwesenheiten und Zeit haben Bedingungen, zum Beispiel "Betrag ist mindestens 5.000 BAM"                 |
-| Automatisierung | Der Schritt, der eine Aufgabe ändert, setzt und leert alle ihre Felder; der Verlauf nennt die Regel                            |
-| KI              | Grenzen für die Kosten im Monat, je Person und je Verwendung                                                                   |
+| Bereich         | Inhalt                                                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflows       | Ein Schritt kann nur für die meldende Person, für Personen mit einer Rolle oder für jemand anderen als beim Schritt davor sein                                             |
+| Workflows       | Ein Schritt kann eine Beschreibung, ein Startdatum, einen Sprint, ein Label, gebuchte Zeit oder ein eigenes Feld verlangen                                                 |
+| Workflows       | Ein Schritt kann die meldende oder zugewiesene Person, die Projektleitung oder Personen mit einer Rolle benachrichtigen                                                    |
+| Workflows       | Frühere Versionen öffnen und wiederherstellen; Status im Diagramm verschieben und Übergänge zeichnen                                                                       |
+| Automatisierung | Regeln zu Rechnungen, Abwesenheiten und Zeit haben Bedingungen, zum Beispiel "Betrag ist mindestens 5.000 BAM"                                                             |
+| Automatisierung | Der Schritt, der einen Vorgang ändert, setzt Termine, Schätzung, Punkte, Sprint, Arbeitspaket, Labels und eigene Felder und leert die meisten; der Verlauf nennt die Regel |
+| KI              | Grenzen für die Kosten im Monat, je Person und je Verwendung                                                                                                               |
 
 ## Vor der Aktualisierung
 

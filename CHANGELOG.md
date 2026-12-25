@@ -8,10 +8,10 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
-- AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached, and the report sums the month that was chosen (S-1759).
-- Automation: rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM" or "client is one of". The kind of an absence can be asked for only by those who may see reasons (S-1760). Screen and API.
+- AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached and for which time, and the report sums the month that was chosen and shows calls of rules apart. What a rule asks no longer counts for the limits of its owner, only for the company and the use (S-1759).
+- Automation: rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM" or "client is one of". The kind of an absence can be asked for only by those who may see reasons; who may not know what a rule asks sees neither its conditions nor its runs (S-1760). Screen and API.
 - Automation: the step that changes a task can set start and due date, estimate, points, active sprint, work package, reporter, labels and the company's own fields, and can empty them. A field that the project does not use is left out and named in the log. The history of a task names the rule (S-1761).
-- Workflows: a step can be kept for the reporter, for people with a role or for somebody other than the person who took the step before. It can ask for a description, a start date, a sprint, a label, booked time or an own field, and can tell people. Workflows from before work as they did (S-1762). Screen and API.
+- Workflows: a step can be kept for the reporter, for people with a role or for somebody other than the person who took the step before. It can ask for a description, a start date, a sprint, a label, booked time or an own field, and can tell people. A step of a rule counts as one of its owner and of who pressed its button, and a change of the type does not get around the check. Workflows from before work as they did (S-1762). Screen and API.
 - Workflows: an older version can be opened and brought back as a proposal that is published as a new version (S-1763). Screen and API.
 - Workflows: statuses are moved in the drawing with the mouse, a finger or the arrow keys, and a transition is drawn from one status to another. The lists stay (S-1764).
 

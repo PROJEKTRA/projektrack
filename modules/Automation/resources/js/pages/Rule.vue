@@ -47,6 +47,9 @@ const props = defineProps<{
     }[];
 }>();
 
+/** Saving without the conditions a person may not know would lose them. */
+const canChange = computed(() => props.canManage && !props.rule?.hidden);
+
 defineOptions({
     layout: (page: { rule: Rule | null }) => ({
         breadcrumbs: [
@@ -271,8 +274,12 @@ async function tryIt(): Promise<void> {
             </ul>
         </section>
 
+        <p v-if="rule?.hidden" class="text-sm text-muted-foreground">
+            {{ $t('automation:hidden_conditions') }}
+        </p>
+
         <form class="space-y-8" @submit.prevent="save">
-            <fieldset :disabled="!canManage" class="space-y-8">
+            <fieldset :disabled="!canChange" class="space-y-8">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <TextField
                         v-model="form.name"
@@ -340,7 +347,7 @@ async function tryIt(): Promise<void> {
                             :errors="errors"
                             :trigger="trigger"
                             :actions="offered.actions"
-                            :disabled="!canManage"
+                            :disabled="!canChange"
                         />
                     </div>
                 </section>
@@ -381,7 +388,7 @@ async function tryIt(): Promise<void> {
                         v-model="form.conditions"
                         :fields="trigger.fields"
                         :errors="errors"
-                        :disabled="!canManage"
+                        :disabled="!canChange"
                     />
                 </section>
 
@@ -399,13 +406,13 @@ async function tryIt(): Promise<void> {
                         :errors="errors"
                         :trigger="trigger"
                         :actions="offered.actions"
-                        :disabled="!canManage"
+                        :disabled="!canChange"
                     />
                 </section>
             </fieldset>
             <InputError :message="errors.version" />
             <Button
-                v-if="canManage"
+                v-if="canChange"
                 type="submit"
                 :disabled="saving"
                 data-test="save-rule"
@@ -414,7 +421,7 @@ async function tryIt(): Promise<void> {
         </form>
 
         <section
-            v-if="canManage && trigger"
+            v-if="canChange && trigger"
             class="space-y-4 rounded-lg border p-4"
             aria-labelledby="try"
         >

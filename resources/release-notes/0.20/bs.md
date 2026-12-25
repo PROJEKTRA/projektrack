@@ -6,15 +6,15 @@ Stanje: u izradi, još nije objavljeno.
 
 ## Šta je novo u 0.20
 
-| Oblast         | Sadržaj                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Tokovi rada    | Korak može biti samo za onoga ko je prijavio, za osobe s ulogom ili za nekog drugog od osobe iz prethodnog koraka |
-| Tokovi rada    | Korak može tražiti opis, datum početka, sprint, oznaku, upisano vrijeme ili vlastito polje                        |
-| Tokovi rada    | Korak može obavijestiti onoga ko je prijavio, izvršioca, voditelja projekta ili osobe s ulogom                    |
-| Tokovi rada    | Otvorite raniju verziju i vratite je; pomjerajte statuse na dijagramu i crtajte prelaze                           |
-| Automatizacija | Pravila za račune, odsustva i vrijeme imaju uslove, npr. "iznos je najmanje 5.000 KM"                             |
-| Automatizacija | Korak koji mijenja zadatak može postaviti i isprazniti sva njegova polja; historija zadatka navodi pravilo        |
-| AI             | Ograničenja mjesečnog troška, za svaku osobu i za svaku upotrebu                                                  |
+| Oblast         | Sadržaj                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tokovi rada    | Korak može biti samo za onoga ko je prijavio, za osobe s ulogom ili za nekog drugog od osobe iz prethodnog koraka                                        |
+| Tokovi rada    | Korak može tražiti opis, datum početka, sprint, oznaku, upisano vrijeme ili vlastito polje                                                               |
+| Tokovi rada    | Korak može obavijestiti onoga ko je prijavio, izvršioca, voditelja projekta ili osobe s ulogom                                                           |
+| Tokovi rada    | Otvorite raniju verziju i vratite je; pomjerajte statuse na dijagramu i crtajte prelaze                                                                  |
+| Automatizacija | Pravila za račune, odsustva i vrijeme imaju uslove, npr. "iznos je najmanje 5.000 KM"                                                                    |
+| Automatizacija | Korak koji mijenja zadatak postavlja datume, procjenu, bodove, sprint, radni paket, oznake i vlastita polja, a većinu i prazni; historija navodi pravilo |
+| AI             | Ograničenja mjesečnog troška, za svaku osobu i za svaku upotrebu                                                                                         |
 
 ## Prije ažuriranja
 

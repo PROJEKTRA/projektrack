@@ -69,7 +69,7 @@ class RuleController extends Controller
         $model = $rules->find($rule, $user);
 
         return Inertia::render('Automation::Rule', [
-            'rule' => self::details($model, $rules), 'runs' => self::log($model, $user), 'projects' => self::projects($rules, $user, $model), 'everywhere' => $rules->projects($user, 'automation.manage') === null,
+            'rule' => self::details($model, $rules, $user), 'runs' => self::log($model, $user), 'projects' => self::projects($rules, $user, $model), 'everywhere' => $rules->projects($user, 'automation.manage') === null,
             'choices' => self::offered($definition, $user, $model->project_id), 'canManage' => self::manages($rules, $user, $model),
         ]);
     }
@@ -193,7 +193,7 @@ class RuleController extends Controller
         $names = User::query()->whereIn('id', $found->pluck('owner_id')->unique()->values())->pluck('name', 'id');
 
         return array_values($found->map(function (Rule $r) use ($definition, $rules, $user, $projects, $names): array {
-            $last = Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first();
+            $last = $definition->knows($rules->version($r)->content, $user, $r->project_id) ? Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first() : null;
 
             return [
                 'id' => $r->id, 'name' => $r->name, 'project' => $r->project_id === null ? null : $projects[$r->project_id]['name'] ?? '', 'owner' => $names[$r->owner_id] ?? '', 'enabled' => $r->enabled, 'paused' => $r->paused,
@@ -203,17 +203,18 @@ class RuleController extends Controller
     }
 
     /** @return array<string, mixed> */
-    public static function details(Rule $rule, Rules $rules): array
+    public static function details(Rule $rule, Rules $rules, User $user): array
     {
         $version = $rules->version($rule);
+        $hidden = ! app(Definition::class)->knows($version->content, $user, $rule->project_id);
 
-        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content];
+        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden];
     }
 
     /** @return list<array<string, mixed>>|null the last runs; null for who may not see them */
     public static function log(Rule $rule, User $user): ?array
     {
-        if (! app(Permissions::class)->allows($user, 'automation.logs.view', $rule->project_id)) {
+        if (! app(Permissions::class)->allows($user, 'automation.logs.view', $rule->project_id) || ! app(Definition::class)->knows(app(Rules::class)->version($rule)->content, $user, $rule->project_id)) {
             return null;
         }
         $runs = Run::query()->where('automation_rule_id', $rule->id)->latest('id')->limit(self::RUNS)->get();
@@ -237,7 +238,7 @@ class RuleController extends Controller
     /** @return array<array-key, mixed> */
     private static function content(Request $request): array
     {
-        return ['trigger' => $request->input('trigger'), 'on' => $request->input('on'), 'query' => $request->input('query'), 'conditions' => $request->input('conditions'), 'steps' => $request->input('steps')];
+        return ['trigger' => $request->input('trigger'), 'on' => $request->input('on'), 'query' => $request->input('query'), ...($request->exists('conditions') ? ['conditions' => $request->input('conditions')] : []), 'steps' => $request->input('steps')];
     }
 
     private static function manages(Rules $rules, User $user, Rule $rule): bool

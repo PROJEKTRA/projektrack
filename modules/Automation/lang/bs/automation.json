@@ -132,7 +132,7 @@
     "validation.attributes.steps": "koraci",
     "validation.attributes.trigger": "okidač",
     "validation.attributes.item": "stavka",
-    "field.amount": "Iznos",
+    "field.amount": "Iznos (bruto)",
     "field.open": "Otvoreni iznos",
     "field.customer": "Klijent",
     "field.project": "Projekat",
@@ -151,8 +151,10 @@
     "condition_currency": "Valuta",
     "add_condition": "Dodaj uslov",
     "remove_condition": "Ukloni uslov {n}",
-    "conditions_hint": "Svi uslovi moraju biti ispunjeni. Bez uslova pravilo se uvijek pokreće.",
+    "conditions_hint": "Svi uslovi moraju biti ispunjeni. Bez uslova pravilo se uvijek pokreće. Iznos se poredi samo s računima u istoj valuti; za svaku valutu napravite posebno pravilo.",
     "validation.attributes.conditions": "uslovi",
     "try_conditions": "Uslovi se u ovoj probi ne provjeravaju.",
-    "not_set": "Nije zadano"
+    "not_set": "Nije zadano",
+    "hidden_conditions": "Ovo pravilo ima uslove o onome što ne smijete vidjeti. Zato se ne prikazuju ni oni ni pokretanja, a pravilo ne možete mijenjati.",
+    "errors.hidden_conditions": "Ovo pravilo ima uslove o onome što ne smijete vidjeti, zato ga ne možete mijenjati."
 }

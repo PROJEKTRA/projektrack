@@ -50,6 +50,22 @@ const now = (wrapper: ReturnType<typeof list>) =>
     wrapper.props('modelValue') as Condition[];
 
 describe('ConditionList', () => {
+    it('shows a choice that is gone, so that it can be unticked', async () => {
+        const wrapper = list([
+            { field: 'project', op: 'is', value: ['a', 'archived'] },
+        ]);
+        const boxes = wrapper.findAll<HTMLInputElement>(
+            'input[type="checkbox"]',
+        );
+        expect(boxes.map((b) => b.element.checked)).toEqual([
+            true,
+            false,
+            true,
+        ]);
+        await boxes[2]?.setValue(false);
+        expect(now(wrapper)[0]?.value).toEqual(['a']);
+    });
+
     it('starts with an amount in the first currency and changes with the field', async () => {
         const wrapper = list([]);
         await wrapper.get('[data-test="add-condition"]').trigger('click');

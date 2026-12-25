@@ -14,9 +14,9 @@
     "errors.form": "Die Antwort des Modells ist nicht verwendbar. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     "errors.key": "\"{name}\" lehnt den Schlüssel ab.",
     "errors.key_again": "Geben Sie den Schlüssel für einen anderen Server neu ein.",
-    "errors.limit": "Die Grenze für die Nutzung von KI ist erreicht. Ein Administrator kann sie ändern.",
-    "errors.limit_person": "Ihre eigene Grenze für die Nutzung von KI ist erreicht. Ein Administrator kann sie ändern.",
-    "errors.limit_use": "Die Grenze für die Verwendung „{name}“ ist erreicht. Ein Administrator kann sie ändern.",
+    "errors.limit": "Die Grenze für die Nutzung von KI für {span, select, day {heute} other {diesen Monat}} ist erreicht. Ein Administrator kann sie ändern.",
+    "errors.limit_person": "Ihre eigene Grenze für die Nutzung von KI für {span, select, day {heute} other {diesen Monat}} ist erreicht. Ein Administrator kann sie ändern.",
+    "errors.limit_use": "Die Grenze für die Verwendung „{name}“ für {span, select, day {heute} other {diesen Monat}} ist erreicht. Ein Administrator kann sie ändern.",
     "errors.long": "Der Text hat mehr als {limit} Zeichen.",
     "errors.model": "\"{name}\" kennt dieses Modell oder diese Adresse nicht.",
     "errors.nothing": "Es gibt keinen Text, der gesendet werden darf.",
@@ -38,7 +38,7 @@
     "provider.edit_title": "Modell bearbeiten",
     "provider.empty": "Noch keine Modelle",
     "provider.empty_hint": "Fügen Sie ein Modell eines Anbieters hinzu, mit dem Sie einen Vertrag haben, oder eines auf dem eigenen Server.",
-    "provider.help": "Adresse, Modellname und Preise finden Sie beim Anbieter. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+    "provider.help": "Adresse, Modellname und Preise finden Sie beim Anbieter. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt. Ohne Preise sind die Kosten 0, und Grenzen für die Kosten wirken nicht.",
     "provider.input_price": "Preis für eine Million Eingabe-Token ({currency})",
     "provider.key": "Schlüssel",
     "provider.key_keep": "Neuer Schlüssel (leer: der alte bleibt)",
@@ -106,5 +106,6 @@
     "validation.attributes.provider_id": "Anbieter",
     "validation.attributes.redact": "Verbergen persönlicher Daten",
     "validation.attributes.user_day_requests": "Tageslimit für Anfragen pro Person",
-    "validation.attributes.user_month_cost": "Kostenlimit pro Monat und Person"
+    "validation.attributes.user_month_cost": "Kostenlimit pro Monat und Person",
+    "usage.rounded": "Jede Zeile ist auf die kleinste Einheit der Währung aufgerundet. Aufrufe von Regeln zählen nicht für die Grenze der Person."
 }

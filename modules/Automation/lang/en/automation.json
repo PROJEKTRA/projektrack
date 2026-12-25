@@ -132,7 +132,7 @@
     "validation.attributes.steps": "steps",
     "validation.attributes.trigger": "trigger",
     "validation.attributes.item": "entry",
-    "field.amount": "Amount",
+    "field.amount": "Amount (gross)",
     "field.open": "Open amount",
     "field.customer": "Client",
     "field.project": "Project",
@@ -151,8 +151,10 @@
     "condition_currency": "Currency",
     "add_condition": "Add a condition",
     "remove_condition": "Remove condition {n}",
-    "conditions_hint": "All conditions must hold. Without one the rule always runs.",
+    "conditions_hint": "All conditions must hold. Without one the rule always runs. An amount is compared only with invoices in the same currency; make one rule for each currency.",
     "try_conditions": "The conditions are not checked in this trial.",
     "validation.attributes.conditions": "conditions",
-    "not_set": "Not set"
+    "not_set": "Not set",
+    "hidden_conditions": "This rule has conditions about things you may not see. They and its runs are therefore not shown, and you cannot change it.",
+    "errors.hidden_conditions": "This rule has conditions about things you may not see, so you cannot change it."
 }

@@ -24,6 +24,9 @@ final class Access
     /** @var array<string, list<string>|null> by user and permission; null is every project */
     private array $projects = [];
 
+    /** @var array<string, list<string>> */
+    private array $roles = [];
+
     public function __construct(private readonly Permissions $permissions, private readonly ProjectMemberships $memberships, private readonly ProjectDirectory $directory) {}
 
     /** @return list<string>|null null for every project */
@@ -98,7 +101,8 @@ final class Access
     /** @return list<string> ids of the roles a person has in a project */
     public function roles(User $user, string $projectId): array
     {
-        return $this->memberships->projectRoleIds($user, $projectId);
+        // Asked for every card of a board.
+        return $this->roles["{$user->id}|{$projectId}"] ??= $this->memberships->projectRoleIds($user, $projectId);
     }
 
     /**

@@ -31,7 +31,7 @@ class WorkflowController extends Controller
     private const string KEY = 'regex:/^[a-z0-9_]{1,40}\z/';
 
     /** How far a status may stand from the corner of the drawing. */
-    private const int DRAWING = 5000;
+    private const int DRAWING = 7000;
 
     public function index(Request $request, Definitions $definitions, WorkflowItems $items): Response
     {
@@ -51,16 +51,22 @@ class WorkflowController extends Controller
     {
         $details = self::details($workflow, $definitions, $items);
         $no = $request->query('version');
+        $design = $this->currentUser($request)->can('workflow.design');
+        $older = $no === null || $no === (string) $details['version'] ? null : self::version($workflow, is_string($no) && ctype_digit($no) ? (int) $no : 0, $definitions);
+        // Who only looks learns the names of what this workflow uses, not of all there is.
+        $used = json_encode([$details['transitions'], $older['transitions'] ?? []], JSON_THROW_ON_ERROR);
+        $shown = fn (string $value): bool => $design || str_contains($used, $value);
+        $needs = array_filter($items->needs(), $shown, ARRAY_FILTER_USE_KEY);
 
         return Inertia::render('Workflow::Workflow', [
             'workflow' => $details,
-            'older' => $no === null || $no === (string) $details['version'] ? null : self::version($workflow, is_string($no) && ctype_digit($no) ? (int) $no : 0, $definitions),
+            'older' => $older,
             'options' => [
                 'categories' => Workflow::CATEGORIES, 'who' => Workflow::WHO, 'require' => Workflow::REQUIRE, 'assign' => Workflow::ASSIGN, 'tell' => Workflow::TELL,
-                'needs' => array_map(fn (string $key, string $name): array => ['value' => $key, 'text' => $name], array_keys($items->needs()), array_values($items->needs())),
-                'roles' => array_values(ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $r->name_string === null ? $r->key : __($r->name_string)])->all()),
+                'needs' => array_map(fn (string $key, string $name): array => ['value' => $key, 'text' => $name], array_keys($needs), array_values($needs)),
+                'roles' => array_values(ProjectRole::query()->orderBy('id')->get()->filter(fn (ProjectRole $r): bool => $shown($r->id))->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $r->name_string === null ? $r->key : __($r->name_string)])->all()),
             ],
-            'canDesign' => $this->currentUser($request)->can('workflow.design'),
+            'canDesign' => $design,
         ]);
     }
 
@@ -95,16 +101,18 @@ class WorkflowController extends Controller
         $current = WorkflowVersion::query()->findOrFail($definition->current_version_id)->content;
         // What a program does not send, because it does not know it, stays as it is.
         foreach (['statuses' => ['x', 'y'], 'transitions' => ['roles', 'other', 'tell']] as $list => $parts) {
+            // A place in the drawing is one thing, the parts of a step are three.
+            $keeps = fn (array $row): bool => $list === 'transitions' || array_intersect_key($row, array_flip($parts)) === [];
             $known = array_column($current[$list], null, 'key');
             if (is_array($given = $request->input($list))) {
-                $request->merge([$list => array_map(fn (mixed $row): mixed => is_array($row) && is_string($row['key'] ?? null) && array_intersect_key($row, array_flip($parts)) === [] ? $row + array_intersect_key($known[$row['key']] ?? [], array_flip($parts)) : $row, $given)]);
+                $request->merge([$list => array_map(fn (mixed $row): mixed => is_array($row) && is_string($row['key'] ?? null) && $keeps($row) ? $row + array_intersect_key($known[$row['key']] ?? [], array_flip($parts)) : $row, $given)]);
             }
         }
         $roles = Lists::strings(ProjectRole::query()->pluck('id'));
         $request->validate([
             'name' => ['required', 'string', 'max:120'], 'version' => ['required', 'integer', 'min:1'],
             'statuses' => ['required', 'list', 'max:30'], 'statuses.*.key' => ['required', 'string', self::KEY], 'statuses.*.name' => ['required', 'string', 'max:60'], 'statuses.*.category' => ['required', Rule::in(Workflow::CATEGORIES)],
-            'statuses.*.x' => ['required_with:statuses.*.y', 'integer', 'between:0,'.self::DRAWING], 'statuses.*.y' => ['required_with:statuses.*.x', 'integer', 'between:0,'.self::DRAWING],
+            'statuses.*.x' => ['nullable', 'required_with:statuses.*.y', 'integer', 'between:0,'.self::DRAWING], 'statuses.*.y' => ['nullable', 'required_with:statuses.*.x', 'integer', 'between:0,'.self::DRAWING],
             'transitions' => ['present', 'list', 'max:100'], 'transitions.*.key' => ['required', 'string', self::KEY], 'transitions.*.name' => ['required', 'string', 'max:60'], 'transitions.*.from' => ['present', 'list', 'max:30'], 'transitions.*.from.*' => ['string', self::KEY],
             'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in([...Workflow::REQUIRE, ...array_keys(app(WorkflowItems::class)->needs())])], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
             'transitions.*.roles' => ['required_if:transitions.*.who,role', 'list', 'max:30'], 'transitions.*.roles.*' => [Rule::in($roles)], 'transitions.*.other' => ['sometimes', 'boolean'],
@@ -162,7 +170,8 @@ class WorkflowController extends Controller
     {
         $workflow = $definitions->version($id, $no) ?? abort(404);
 
-        return ['id' => $workflow->id, 'version' => $no, 'statuses' => $workflow->statuses, 'transitions' => $workflow->transitions];
+        // Said even when there is none: published again, a status then loses the place it has now.
+        return ['id' => $workflow->id, 'version' => $no, 'statuses' => array_map(fn (array $s): array => ['x' => null, 'y' => null, ...$s], $workflow->statuses), 'transitions' => $workflow->transitions];
     }
 
     /** @return array{id: string, name: string, statuses: list<mixed>, transitions: list<mixed>, version: int, items: object, in_use: bool, own: bool, versions: list<mixed>} */

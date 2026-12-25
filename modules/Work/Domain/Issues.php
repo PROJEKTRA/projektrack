@@ -174,7 +174,7 @@ final class Issues
             }
             $touched = [...$changed, ...($has === $had ? [] : ['labels']), ...array_map(fn (string $f): string => "field:{$f}", array_keys($fields))];
             foreach ($changed as $field) {
-                $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor);
+                $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor, $field !== 'status');
             }
             $issue->lock_version++;
             $issue->save();
@@ -458,7 +458,7 @@ final class Issues
     /**
      * What a person is to a task, for the steps of its workflow.
      *
-     * @param  array<string, string|null>  $last  of lastSteps()
+     * @param  array<string, list<string>>  $last  of lastSteps()
      * @return array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
      */
     public function person(Issue $issue, User $user, array $last): array
@@ -467,19 +467,20 @@ final class Issues
             'assignee' => $issue->assignee_id === $user->id, 'reporter' => $issue->reporter_id === $user->id,
             'lead' => $this->access->leads($user, $issue->project_id), 'roles' => $this->access->roles($user, $issue->project_id),
             // A rule acts in the name of its author, but nobody looked.
-            'before' => ($last[$issue->id] ?? null) === $user->id || app(Causation::class)->rule() !== null,
+            'before' => in_array($user->id, $last[$issue->id] ?? [], true) || app(Causation::class)->rule() !== null,
         ];
     }
 
     /**
      * @param  array<array-key, string>  $ids
-     * @return array<string, string|null> the person who took the last step of each task, at first who made it; steps of rules do not count
+     * @return array<string, list<string>> who took the last step of each task, at first who made it. A rule is no
+     *                                     second person: its owner and who pressed its button come on top of the person before
      */
     public function lastSteps(array $ids): array
     {
         $last = [];
-        foreach (IssueEvent::query()->whereIn('issue_id', $ids)->whereIn('field', ['created', 'status'])->whereNull('rule')->orderBy('id')->get() as $event) {
-            $last[$event->issue_id] = $event->actor_id;
+        foreach (IssueEvent::query()->whereIn('issue_id', $ids)->whereIn('field', ['created', 'status'])->where('taken', true)->orderBy('id')->get() as $event) {
+            $last[$event->issue_id] = array_values(array_filter([...($event->rule === null ? [] : $last[$event->issue_id] ?? []), $event->actor_id, $event->started_by]));
         }
 
         return $last;
@@ -505,9 +506,10 @@ final class Issues
         ];
     }
 
-    public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor): void
+    public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor, bool $taken = true): void
     {
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => app(Causation::class)->rule(), 'occurred_at' => now()]);
+        $cause = app(Causation::class);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'taken' => $taken, 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue
@@ -572,6 +574,10 @@ final class Issues
             return;
         }
         $status = $workflow->status($issue->status) ?? IssuesOnWorkflows::like($workflow, $issue->status_category);
+        // Where a second person has to look, a task from a workflow without that check starts anew.
+        if ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true) {
+            $status = $workflow->initial();
+        }
         $issue->fill(['workflow_id' => $workflow->id, 'status' => $status['key'], 'status_category' => $status['category'], 'resolved_at' => $status['category'] === 'done' ? ($issue->resolved_at ?? now()) : null]);
     }
 

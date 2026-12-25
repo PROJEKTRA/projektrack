@@ -132,9 +132,9 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
 1. Open **Workflows**. The shipped ones cannot be deleted; **New workflow** makes your own from a template.
 2. Change statuses and steps and choose **Publish**. Where you remove a status with tasks in it, choose the status that takes them over. Tasks always follow the published version.
    - **Who**: everyone, the assignee, the reporter, people with a chosen role in the project, or only the project lead. The project lead may take every step.
-   - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts.
+   - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts. For a step of a rule, its owner and who pressed its button count as well. A task that gets another type starts anew when its status would need this check. Who may change workflows, or choose them for a project, can also change the check; the audit log keeps it.
    - **Needs first**: what the task must have, for example a description, booked time or an own field. A field that is not asked for in the task does not hold up the step.
-   - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task.
+   - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task. The person who takes the step gets none.
 
    Under **Versions** you open an earlier version. **Restore** puts it into the form as a proposal; only when you choose **Publish** does it become a new version. Earlier versions stay.
 
@@ -162,7 +162,7 @@ Nothing goes to an AI provider until you want it to. Everything works without AI
 
 1. Switch **AI** on in **Admin** > **Modules** and open **AI**. Confirm your password.
 2. Choose **Add a model**. Enter the address, the name of the model, your key and the prices of your provider. The key is never shown again. A model in your own network is allowed by the operator of the server first: `AI_INTERNAL_ORIGINS` in `.env`.
-3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed, for the company and for each person. Each use can have limits of its own. What a rule asks counts for the company and the use, not for a person.
+3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed, for the company and for each person. Each use can have limits of its own. Enter the prices of the provider: without them the cost is 0 and limits of cost do not work. What a rule asks counts for the company and the use, not for a person.
 4. Under **What it is used for** switch on what you need, with its model and the data that may be sent. **Try it** asks the model for one word.
 
 **Hide personal data before sending** replaces names of users, e-mail addresses, phone numbers and IBANs. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.

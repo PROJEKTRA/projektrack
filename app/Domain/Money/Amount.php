@@ -22,6 +22,17 @@ final class Amount
     /** The largest value, line or total in minor units; sums of many stay far below the integer limit. */
     public const int MAX_MINOR = 1_000_000_000_000;
 
+    /**
+     * What a person may type as an amount: no more decimals than the currency has, so that nothing is
+     * rounded without a word; without a currency at most two.
+     */
+    public static function pattern(?string $currency): string
+    {
+        $digits = $currency === null ? 2 : Currency::of($currency)->getDefaultFractionDigits();
+
+        return '/^\d{1,9}'.($digits === 0 ? '' : "([.,]\d{1,{$digits}})?").'\z/';
+    }
+
     /** Quantity times unit price, in minor units. */
     public static function line(string $quantity, string $unitPrice, string $currency): int
     {

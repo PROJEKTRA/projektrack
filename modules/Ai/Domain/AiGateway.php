@@ -72,7 +72,7 @@ final class AiGateway implements Gateway
             self::refuse('long', ['limit' => self::MAX_INPUT]);
         }
 
-        $request = $this->reserve($user, $case, $setting, $provider, array_keys($data), hash('sha256', $input), $rule);
+        $request = $this->reserve($user, $case, $setting, $provider, array_keys($data), $input, $rule);
         $started = hrtime(true);
         try {
             $answer = $this->client->complete($provider, self::system($case, $locale ?? $user->preferredLocale()), $input);
@@ -103,7 +103,7 @@ final class AiGateway implements Gateway
             self::refuse('off');
         }
         $input = 'Answer with the word OK.';
-        $request = $this->reserve($user, null, null, $provider, [], hash('sha256', $input), null);
+        $request = $this->reserve($user, null, null, $provider, [], $input, null);
         $started = hrtime(true);
         try {
             $answer = $this->client->complete($provider, $input, $input);
@@ -126,31 +126,39 @@ final class AiGateway implements Gateway
 
     /**
      * Count the call before it is made, one after the other, so that many at
-     * once do not slip past a limit. The cost is only known afterwards: the
-     * last call of a month can go a little over.
+     * once do not slip past a limit. The cost is only known afterwards: until
+     * then the most it can be counts, a token being at least one byte, so only
+     * the last call of a month can go a little over.
      *
      * @param  list<string>  $categories
      */
-    private function reserve(User $user, ?UseCase $case, ?UseCaseSetting $setting, Provider $provider, array $categories, string $hash, ?string $rule): AiRequest
+    private function reserve(User $user, ?UseCase $case, ?UseCaseSetting $setting, Provider $provider, array $categories, string $sent, ?string $rule): AiRequest
     {
-        return DB::transaction(function () use ($user, $case, $setting, $provider, $categories, $hash, $rule): AiRequest {
+        return DB::transaction(function () use ($user, $case, $setting, $provider, $categories, $sent, $rule): AiRequest {
             $limits = AiSetting::query()->lockForUpdate()->firstOrFail();
             $today = AiRequest::query()->where('created_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->utc());
             $month = AiRequest::query()->where('created_at', '>=', now($this->tenant->current()->timezone)->startOfMonth()->utc());
-            $reached = fn (Builder $calls, ?int $requests, Builder $costs, ?int $cost): bool => ($requests !== null && $calls->count() >= $requests) || ($cost !== null && (int) $costs->sum('cost_micro') >= $cost * 1_000_000);
-            if ($reached(clone $today, $limits->day_requests, clone $month, $limits->month_cost)) {
-                self::refuse('limit');
+            $reached = fn (Builder $calls, ?int $requests, Builder $costs, ?int $cost): ?string => match (true) {
+                $cost !== null && (int) $costs->sum('cost_micro') >= $cost * 1_000_000 => 'month',
+                $requests !== null && $calls->count() >= $requests => 'day',
+                default => null,
+            };
+            $span = $reached(clone $today, $limits->day_requests, clone $month, $limits->month_cost);
+            if ($span !== null) {
+                self::refuse('limit', ['span' => $span]);
             }
             // What a rule asks is not the person's own: it counts for the company and the use.
             $own = fn (Builder $q): Builder => (clone $q)->where('user_id', $user->id)->whereNull('rule_id');
-            if ($rule === null && $reached($own($today), $limits->user_day_requests, $own($month), $limits->user_month_cost)) {
-                self::refuse('limit_person');
+            $span = $rule === null ? $reached($own($today), $limits->user_day_requests, $own($month), $limits->user_month_cost) : null;
+            if ($span !== null) {
+                self::refuse('limit_person', ['span' => $span]);
             }
-            if ($case !== null && $setting !== null && $reached((clone $today)->where('use_case', $case->key), $setting->day_requests, (clone $month)->where('use_case', $case->key), $setting->month_cost)) {
-                self::refuse('limit_use', ['name' => __($case->label())]);
+            $span = $case === null || $setting === null ? null : $reached((clone $today)->where('use_case', $case->key), $setting->day_requests, (clone $month)->where('use_case', $case->key), $setting->month_cost);
+            if ($case !== null && $span !== null) {
+                self::refuse('limit_use', ['name' => __($case->label()), 'span' => $span]);
             }
 
-            return AiRequest::query()->create(['user_id' => $user->id, 'rule_id' => $rule, 'use_case' => $case->key ?? 'ai.try', 'provider' => $provider->name, 'model' => $provider->model, 'categories' => $categories, 'status' => 'running', 'input_hash' => $hash]);
+            return AiRequest::query()->create(['user_id' => $user->id, 'rule_id' => $rule, 'use_case' => $case->key ?? 'ai.try', 'provider' => $provider->name, 'model' => $provider->model, 'categories' => $categories, 'status' => 'running', 'input_hash' => hash('sha256', $sent), 'cost_micro' => strlen($sent) * $provider->input_price + ModelClient::MAX_TOKENS * $provider->output_price]);
         }, 3);
     }
 
