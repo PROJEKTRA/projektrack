@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -606,6 +607,7 @@ final class Issues
             }
         }
         $issue->unsetRelation('labels');
+        DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
     }
 
     private function follow(Issue $issue, string $userId): void

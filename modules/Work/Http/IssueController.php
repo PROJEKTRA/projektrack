@@ -84,7 +84,7 @@ class IssueController extends Controller
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
             'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
             'view' => $over, 'month' => $month, 'today' => $today,
-            'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
+            'moves' => isset($list['moves']) ? (object) $list['moves'] : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, ...Filters::LOOK, 'pql', 'kept']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
@@ -372,7 +372,7 @@ class IssueController extends Controller
     /**
      * The tasks due in a month and the days around it, or all that have days.
      *
-     * @return array{data: list<Row>, page: int, pages: int, total: int}
+     * @return array{data: list<Row>, page: int, pages: int, total: int, moves?: array<string, array<string, string>>}
      *
      * @throws PqlError
      */
@@ -397,7 +397,7 @@ class IssueController extends Controller
             $found = $query->limit(self::OVER_TIME)->get();
         }
 
-        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total];
+        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total, ...($view === 'board' ? ['moves' => $reader->moves($found, $user)] : [])];
     }
 
     /**

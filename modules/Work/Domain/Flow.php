@@ -39,28 +39,30 @@ final class Flow
 
         $done = Issue::query()->where('project_id', $projectId)->where('status_category', 'done')->where('resolved_at', '>=', $first->utc())->get(['id', 'no', 'title', 'issue_type_id', 'created_at', 'resolved_at']);
         $started = [];
-        foreach (IssueEvent::query()->whereIn('issue_id', $done->modelKeys())->where('field', 'status_category')->where('new_value', 'in_progress')->orderBy('occurred_at')->get() as $event) {
-            $started[$event->issue_id] ??= $event->occurred_at;
+        foreach (IssueEvent::query()->whereIn('issue_id', $done->modelKeys())->where('field', 'status_category')->where('new_value', 'in_progress')->toBase()->groupBy('issue_id')->selectRaw('issue_id, min(occurred_at) as moment')->pluck('moment', 'issue_id') as $id => $moment) {
+            $started[$id] = is_string($moment) ? CarbonImmutable::parse($moment, 'UTC')->getTimestamp() : null;
         }
 
         $key = WorkProject::query()->where('project_id', $projectId)->first()->key ?? '';
-        $lead = $cycle = $count = $points = [];
+        $lead = $cycle = $count = $points = $weekOf = [];
         foreach ($done as $issue) {
             $type = $this->types->find($issue->issue_type_id);
             // An epic is a heading over work, not work.
             if ($issue->resolved_at === null || $type === null || $type->level > 0) {
                 continue;
             }
-            $resolved = CarbonImmutable::instance($issue->resolved_at)->setTimezone($zone);
-            $weeks[Week::first($resolved->startOfDay())->toDateString()]++;
+            $resolved = $issue->resolved_at->getTimestamp();
+            $day = $issue->resolved_at->setTimezone($zone)->toDateString();
+            // Hundreds are done on one day; its week is asked for once.
+            $weeks[$weekOf[$day] ??= Week::first(CarbonImmutable::parse($day, $zone))->toDateString()]++;
             $name = $this->types->name($type);
             $count[$name] = ($count[$name] ?? 0) + 1;
-            $lead[$name][] = $days = $issue->created_at->diffInSeconds($issue->resolved_at) / 86400;
-            $worked = isset($started[$issue->id]) ? $started[$issue->id]->diffInSeconds($issue->resolved_at) / 86400 : null;
+            $lead[$name][] = $days = ($resolved - $issue->created_at->getTimestamp()) / 86400;
+            $worked = isset($started[$issue->id]) ? ($resolved - $started[$issue->id]) / 86400 : null;
             if ($worked !== null) {
                 $cycle[$name][] = $worked;
             }
-            $points[] = ['key' => "{$key}-{$issue->no}", 'title' => $issue->title, 'day' => $resolved->toDateString(), 'lead_days' => round($days, 1), 'cycle_days' => $worked === null ? null : round($worked, 1)];
+            $points[] = ['key' => "{$key}-{$issue->no}", 'title' => $issue->title, 'day' => $day, 'lead_days' => round($days, 1), 'cycle_days' => $worked === null ? null : round($worked, 1)];
         }
         ksort($count);
         usort($points, fn (array $a, array $b): int => [$a['day'], $a['key']] <=> [$b['day'], $b['key']]);
@@ -100,11 +102,16 @@ final class Flow
         }
         foreach ($rows($mine()->select(['id', 'status_category', 'created_at'])->toBase()) as $issue) {
             $steps = $later[$issue['id'] ?? ''] ?? [];
-            foreach ($stages as $i => $stage) {
-                if (($issue['created_at'] ?? '') > $stage['until']) {
+            // Steps and weeks both go forward, so each step is looked at once.
+            $next = 0;
+            foreach ($stages as $i => ['until' => $until]) {
+                if (($issue['created_at'] ?? '') > $until) {
                     continue;
                 }
-                $at = array_find($steps, fn (array $s): bool => $s[0] > $stage['until'])[1] ?? $issue['status_category'] ?? '';
+                while (isset($steps[$next]) && $steps[$next][0] <= $until) {
+                    $next++;
+                }
+                $at = $steps[$next][1] ?? $issue['status_category'] ?? '';
                 match ($at) {
                     'done' => $stages[$i]['done']++,
                     'in_progress' => $stages[$i]['in_progress']++,
