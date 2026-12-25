@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.22.0] „Lala“ - 2026-12-25
+
 ### Added
 
 - French, Spanish, Arabic and Persian as a preview: translated by machine, not yet checked, and offered to people only after the organization activates them (S-1773). They are never the language of the organization or of documents to customers. A language of the same code that an organization made itself stays its own.
