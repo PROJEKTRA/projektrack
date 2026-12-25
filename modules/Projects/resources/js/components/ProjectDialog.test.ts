@@ -82,6 +82,7 @@ const template = {
     tasks: 0,
     rules: 0,
     days: 0,
+    team: [],
 };
 
 function show(withTemplate: boolean) {

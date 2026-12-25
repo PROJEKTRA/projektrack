@@ -100,6 +100,7 @@ function page(packages: PackageData[]): VueWrapper {
     return mount(Project, {
         props: {
             project,
+            kickoff: { closed: false, points: [] },
             form: {
                 companies: [],
                 billingModels: [],

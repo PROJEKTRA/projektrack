@@ -14,25 +14,53 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
-import type { ProjectDetails, ProjectFormMeta, TemplateCard } from '../types';
+import type {
+    Option,
+    ProjectDetails,
+    ProjectFormMeta,
+    TemplateCard,
+} from '../types';
 
 const props = defineProps<{
     meta: ProjectFormMeta;
     project?: ProjectDetails;
     /** What a new project is made from. */
     template?: TemplateCard;
+    /** The project a new one takes its plan and tasks from (S-1804). */
+    copyOf?: ProjectDetails;
+    /** Who can be chosen for the places of the template. */
+    people?: Option[];
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
+/** Each place of the template on its own: a role asked for twice is two of them. */
+const places = computed(() =>
+    (props.people?.length ? (props.template?.team ?? []) : []).flatMap(
+        ({ role, name, count }) =>
+            Array.from({ length: count }, (_, i) => ({
+                role,
+                label: count > 1 ? `${name} ${i + 1}` : name,
+            })),
+    ),
+);
+
 function values() {
     const p = props.project;
+    const from = props.copyOf;
 
     return {
-        name: p?.name ?? '',
-        company_id: p?.company_id ?? props.meta.companies[0]?.value ?? '',
+        name:
+            p?.name ??
+            (from ? t('projects:copy_name', { name: from.name }) : ''),
+        company_id:
+            p?.company_id ??
+            from?.company_id ??
+            props.meta.companies[0]?.value ??
+            '',
         status: p?.status ?? 'active',
         billing_model:
             p?.billing_model ??
+            from?.billing_model ??
             props.template?.billing_model ??
             'time_and_material',
         start_date: p?.start_date ?? null,
@@ -41,7 +69,7 @@ function values() {
             p?.budget_minutes == null ? '' : formatHours(p.budget_minutes),
         budget_minor:
             p?.budget_minor == null ? '' : (p.budget_minor / 100).toFixed(2),
-        currency: p?.currency ?? props.meta.currency,
+        currency: p?.currency ?? from?.currency ?? props.meta.currency,
         amber_percent: p?.amber_percent ?? 90,
         // Own fields (BL-052): what stands in them, text as typed.
         fields: Object.fromEntries(
@@ -50,12 +78,22 @@ function values() {
                 p?.fields?.[f.id] ?? '',
             ]),
         ),
+        // One entry for each person the template asks for; empty stays open.
+        team: places.value.map(() => ''),
     };
 }
 
 const form = useForm(values());
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
+);
+
+/** The places that stay open are left out, so a refusal names no field of its own. */
+const teamError = computed(
+    () =>
+        Object.entries(errors.value).find(([key]) =>
+            key.startsWith('team'),
+        )?.[1],
 );
 
 watch(open, (shown) => {
@@ -68,9 +106,23 @@ watch(open, (shown) => {
 
 function submit(): void {
     const request = form.transform(
-        ({ budget_minutes, budget_minor, status, fields, ...rest }) => ({
+        ({ budget_minutes, budget_minor, status, fields, team, ...rest }) => ({
             ...rest,
             fields,
+            ...(places.value.length > 0
+                ? {
+                      team: team.flatMap((user_id, i) =>
+                          user_id === ''
+                              ? []
+                              : [
+                                    {
+                                        user_id,
+                                        project_role_id: places.value[i].role,
+                                    },
+                                ],
+                      ),
+                  }
+                : {}),
             ...(props.project ? { status } : {}),
             // An unreadable value is sent as it is, so the server refuses it.
             // The hour budget of an existing project only from those who may see it,
@@ -97,9 +149,11 @@ function submit(): void {
         request.put(ProjectController.update.url(props.project.id), then);
     } else {
         request.post(
-            props.template
-                ? TemplateController.start.url(props.template.key)
-                : ProjectController.store.url(),
+            props.copyOf
+                ? TemplateController.copy.url(props.copyOf.id)
+                : props.template
+                  ? TemplateController.start.url(props.template.key)
+                  : ProjectController.store.url(),
             then,
         );
     }
@@ -119,8 +173,24 @@ function minor(text: string): number | string | null {
 <template>
     <FormDialog
         v-model:open="open"
-        :title="$t(project ? 'projects:edit_title' : 'projects:new')"
-        :description="project ? undefined : $t('projects:dialog_description')"
+        :title="
+            $t(
+                project
+                    ? 'projects:edit_title'
+                    : copyOf
+                      ? 'projects:copy'
+                      : 'projects:new',
+            )
+        "
+        :description="
+            project
+                ? undefined
+                : $t(
+                      copyOf
+                          ? 'projects:copy_hint'
+                          : 'projects:dialog_description',
+                  )
+        "
         :save="$t('projects:save')"
         :processing="form.processing"
         @submit="submit"
@@ -233,5 +303,24 @@ function minor(text: string): number | string | null {
             />
         </template>
         <InputError class="sm:col-span-2" :message="errors.fields" />
+        <fieldset v-if="places.length > 0" class="space-y-4">
+            <legend class="font-medium">{{ $t('projects:team.title') }}</legend>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('projects:team.hint') }}
+            </p>
+            <SelectField
+                v-for="(place, i) in places"
+                :key="`${place.role}-${i}`"
+                v-model="form.team[i]"
+                :name="`team.${i}`"
+                :label="place.label"
+                :errors="errors"
+                :options="[
+                    { value: '', text: t('projects:team.open') },
+                    ...(people ?? []),
+                ]"
+            />
+            <InputError :message="teamError" />
+        </fieldset>
     </FormDialog>
 </template>

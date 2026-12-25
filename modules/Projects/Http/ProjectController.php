@@ -20,6 +20,7 @@ use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\KickoffList;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\Projects;
@@ -58,8 +59,9 @@ class ProjectController extends Controller
             'project' => $view->details($model, $user),
             'origin' => $origin->of($model->id, $user),
             'form' => self::form($user, $companies, $tenant, $model),
+            'kickoff' => app(KickoffList::class)->read($model),
             // Leavers are not offered (BL-071).
-            'users' => $mayMembers ? User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],
+            'users' => $mayMembers ? self::people() : [],
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
             'contractTypes' => Contract::TYPES,
             'categories' => WorkPackage::CATEGORIES,
@@ -90,6 +92,12 @@ class ProjectController extends Controller
         return to_route('projects.show', $project);
     }
 
+    /** @return list<array{value: string, text: string}> who can join a project */
+    public static function people(): array
+    {
+        return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+    }
+
     /** @return array<string, mixed> */
     public static function form(User $user, CompanyDirectory $companies, TenantContext $tenant, ?Project $project): array
     {
@@ -109,6 +117,7 @@ class ProjectController extends Controller
             'fields' => ProjectFields::meta(app(ProjectFields::class)->visible($user, $project)),
             'can' => [
                 'edit' => $edit,
+                'copy' => $project !== null && $edit && $user->can('projects.create'),
                 // The own fields of projects (BL-052) are a setting of the company.
                 'fields' => $user->can('core.settings.manage'),
                 'money' => $user->can('projects.budget.view', $on),

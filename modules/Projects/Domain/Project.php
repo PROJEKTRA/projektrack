@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $budget_minor
  * @property string $currency
  * @property int $amber_percent
+ * @property CarbonInterface|null $checks_closed_at
  */
 #[Fillable(['number', 'name', 'company_id', 'status', 'billing_model', 'start_date', 'end_date', 'budget_minutes', 'budget_minor', 'currency', 'amber_percent'])]
 class Project extends Model implements ProjectScoped
@@ -61,6 +62,6 @@ class Project extends Model implements ProjectScoped
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'budget_minutes' => 'integer', 'budget_minor' => 'integer', 'amber_percent' => 'integer'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'budget_minutes' => 'integer', 'budget_minor' => 'integer', 'amber_percent' => 'integer', 'checks_closed_at' => 'datetime'];
     }
 }

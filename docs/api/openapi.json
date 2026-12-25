@@ -9178,6 +9178,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "delivery_channel": {
+                                            "type": "string",
+                                            "enum": [
+                                                "email",
+                                                "portal",
+                                                "paper"
+                                            ]
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -9317,6 +9325,14 @@
                                         "type": [
                                             "string",
                                             "null"
+                                        ]
+                                    },
+                                    "delivery_channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "email",
+                                            "portal",
+                                            "paper"
                                         ]
                                     },
                                     "tax": {
@@ -9864,6 +9880,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "delivery_channel": {
+                                            "type": "string",
+                                            "enum": [
+                                                "email",
+                                                "portal",
+                                                "paper"
+                                            ]
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -10021,6 +10045,14 @@
                                             "type": [
                                                 "string",
                                                 "null"
+                                            ]
+                                        },
+                                        "delivery_channel": {
+                                            "type": "string",
+                                            "enum": [
+                                                "email",
+                                                "portal",
+                                                "paper"
                                             ]
                                         },
                                         "tax": {
@@ -10182,6 +10214,14 @@
                                         "type": [
                                             "string",
                                             "null"
+                                        ]
+                                    },
+                                    "delivery_channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "email",
+                                            "portal",
+                                            "paper"
                                         ]
                                     },
                                     "tax": {
@@ -29521,6 +29561,132 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/handover": {
+            "post": {
+                "operationId": "api.v1.invoices.handover",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Note that an issued document was handed over in a portal of the customer or on paper: the day (not before the issue, not in the future) and a reference. Nothing is sent; drafts are refused (422).",
+                "x-scope": "invoices:issue",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "delivered_on"
+                                    ],
+                                    "properties": {
+                                        "delivered_on": {
+                                            "type": "string",
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.finalize",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "channel",
+                                    "delivered_on"
+                                ],
+                                "properties": {
+                                    "channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "portal",
+                                            "paper"
+                                        ]
+                                    },
+                                    "delivered_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/{invoice}/note": {
             "put": {
                 "operationId": "api.v1.invoices.note",
@@ -34323,7 +34489,8 @@
                                                     "milestones",
                                                     "tasks",
                                                     "rules",
-                                                    "days"
+                                                    "days",
+                                                    "team"
                                                 ]
                                             }
                                         }
@@ -34667,7 +34834,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Start a project from a template. Days of the template count from \"start_date\", without it from today.",
+                "summary": "Start a project from a template. Days of the template count from \"start_date\", without it from today. \"team\" names people for its places; each takes the right over members in the new project.",
                 "x-scope": "projects:write",
                 "responses": {
                     "201": {
@@ -34795,6 +34962,25 @@
                                             "type": "string"
                                         },
                                         "description": "The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start."
+                                    },
+                                    "team": {
+                                        "type": "array",
+                                        "maxItems": 50,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "user_id",
+                                                "project_role_id"
+                                            ],
+                                            "properties": {
+                                                "user_id": {
+                                                    "type": "string"
+                                                },
+                                                "project_role_id": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -35095,6 +35281,148 @@
                 ]
             }
         },
+        "/api/v1/projects/{project}/copy": {
+            "post": {
+                "operationId": "api.v1.projects.templates.copy",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Copy a project: packages, milestones, dependencies, tasks, workflows, board columns, rules and the list of its start, with days counted from \"start_date\" (without it from today). People, booked time, expenses, documents, comments, files and amounts are not copied. It also takes the right projects.create.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "company_id",
+                                    "billing_model",
+                                    "currency"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "company_id": {
+                                        "type": "string"
+                                    },
+                                    "billing_model": {
+                                        "type": "string"
+                                    },
+                                    "currency": {
+                                        "type": "string"
+                                    },
+                                    "start_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{project}/history": {
             "get": {
                 "operationId": "api.v1.projects.history",
@@ -35273,6 +35601,579 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/projects/{project}/kickoff": {
+            "get": {
+                "operationId": "api.v1.projects.kickoff.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The list of what must be settled at the start of a project. A project from before 0.26 has none (\"points\" is empty).",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "closed",
+                                        "points"
+                                    ],
+                                    "properties": {
+                                        "closed": {
+                                            "type": "boolean"
+                                        },
+                                        "points": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "text",
+                                                    "done_at",
+                                                    "done_by"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "done_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the person."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.view,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.projects.kickoff.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set the whole list: points in their order, with \"id\" for those that stay. A point left out is removed; what was ticked stays ticked. At most 30.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "closed",
+                                        "points"
+                                    ],
+                                    "properties": {
+                                        "closed": {
+                                            "type": "boolean"
+                                        },
+                                        "points": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "text",
+                                                    "done_at",
+                                                    "done_by"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "done_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the person."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "points"
+                                ],
+                                "properties": {
+                                    "points": {
+                                        "type": "array",
+                                        "maxItems": 30,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "text"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "text": {
+                                                    "type": "string",
+                                                    "maxLength": 191
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/kickoff/closed": {
+            "put": {
+                "operationId": "api.v1.projects.kickoff.close",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Close the list, or open it again.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "closed",
+                                        "points"
+                                    ],
+                                    "properties": {
+                                        "closed": {
+                                            "type": "boolean"
+                                        },
+                                        "points": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "text",
+                                                    "done_at",
+                                                    "done_by"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "done_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the person."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "closed"
+                                ],
+                                "properties": {
+                                    "closed": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/kickoff/points/{point}": {
+            "put": {
+                "operationId": "api.v1.projects.kickoff.tick",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Tick a point of the list or take the tick away.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "closed",
+                                        "points"
+                                    ],
+                                    "properties": {
+                                        "closed": {
+                                            "type": "boolean"
+                                        },
+                                        "points": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "text",
+                                                    "done_at",
+                                                    "done_by"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "done_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the person."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "point",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "done"
+                                ],
+                                "properties": {
+                                    "done": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/projects/{project}/plan": {
@@ -38096,7 +38997,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns and rules, without people, customers, booked time or amounts.",
+                "summary": "Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, the list of its start and how many people of each role it has, without people, customers, booked time or amounts.",
                 "x-scope": "projects:write",
                 "responses": {
                     "201": {

@@ -36,17 +36,17 @@ class PasskeyController extends Controller
         return back();
     }
 
-    public function update(Request $request, string $passkey): RedirectResponse
+    public function update(Request $request, string $key): RedirectResponse
     {
-        $this->own($request, $passkey)->update(['name' => $this->name($request)]);
+        $this->own($request, $key)->update(['name' => $this->name($request)]);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:passkeys.renamed')]);
 
         return back();
     }
 
-    public function destroy(Request $request, string $passkey): RedirectResponse
+    public function destroy(Request $request, string $key): RedirectResponse
     {
-        $own = $this->own($request, $passkey);
+        $own = $this->own($request, $key);
         $own->delete();
         $user = $this->currentUser($request);
         $this->audit->record('auth.passkey_removed', $user, ['name' => $own->name, 'address' => $own->address], $user);
@@ -55,9 +55,9 @@ class PasskeyController extends Controller
         return back();
     }
 
-    private function own(Request $request, string $passkey): UserPasskey
+    private function own(Request $request, string $key): UserPasskey
     {
-        return UserPasskey::query()->where('user_id', $this->currentUser($request)->id)->findOrFail($passkey);
+        return UserPasskey::query()->where('user_id', $this->currentUser($request)->id)->findOrFail($key);
     }
 
     private function name(Request $request): string

@@ -17,7 +17,7 @@ final class SoftPasskey
     /** Whether the device checked the person: finger, face or PIN. */
     public bool $checked = true;
 
-    public string $origin = 'http://localhost';
+    public string $origin;
 
     private readonly \OpenSSLAsymmetricKey $key;
 
@@ -27,10 +27,14 @@ final class SoftPasskey
 
     public function __construct()
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        // PHP on Windows looks for a settings file of OpenSSL that is not there; an empty one does.
+        $settings = (string) tempnam(sys_get_temp_dir(), 'ssl');
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1', 'config' => $settings]);
+        unlink($settings);
         assert($key !== false);
         $this->key = $key;
         $this->id = random_bytes(32);
+        $this->origin = url('');
     }
 
     /**

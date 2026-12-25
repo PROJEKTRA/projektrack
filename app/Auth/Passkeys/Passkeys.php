@@ -102,6 +102,8 @@ final class Passkeys
         // Signing in names nobody: which passkeys there are is not told to a stranger.
         $options = app(GenerateVerificationOptions::class)($user);
         $this->keep($request->session(), $for, $user, $options);
+        // Asked beside what the person does: a notice or refusal stays for the next page.
+        $request->session()->reflash();
 
         return WebAuthn::toBrowserArray($options);
     }

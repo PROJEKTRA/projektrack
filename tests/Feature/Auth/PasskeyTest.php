@@ -58,7 +58,7 @@ it('registers a passkey and signs in with it, without password and code', functi
     pkOut();
     $before = session()->getId();
     $options = pkAsked();
-    expect($options)->not->toHaveKey('allowCredentials')->and($options['userVerification'])->toBe('required');
+    expect($options['allowCredentials'] ?? [])->toBe([])->and($options['userVerification'])->toBe('required');
     $this->post('/passkey', ['credential' => $device->get($options)])->assertSessionHasNoErrors()->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs($user);
     expect(session()->getId())->not->toBe($before)->and($passkey->refresh()->last_used_at)->not->toBeNull();
@@ -218,3 +218,25 @@ it('forgets the passkeys when an administrator resets the second factor after a 
     event(new TwoFactorReset($user->tenant_id, $user->id, null));
     expect(UserPasskey::query()->count())->toBe(0);
 });
+
+it('keeps the question where an installation keeps the session, and what the page still has to say', function (string $url, bool $signedIn) {
+    config(['session.driver' => 'database']);
+    app()->forgetScopedInstances();
+    if ($signedIn) {
+        $this->actingAs(User::factory()->create());
+    }
+    $this->get($signedIn ? '/user/confirm-password' : '/login')->assertOk();
+    $id = session()->getId();
+    $this->withCredentials()->withCookie(config('session.cookie'), $id);
+    session()->flash('status', 'still to be shown');
+    session()->save();
+    $this->postJson($url)->assertOk();
+
+    // What storage holds, past the copy the request has in memory.
+    $stored = clone session()->driver();
+    $stored->flush();
+    $stored->setId($id);
+    $stored->start();
+    expect($stored->get('passkey.question'))->toHaveKeys(['for', 'options'])->and($stored->get('status'))->toBe('still to be shown')
+        ->and($stored->get('_flash.new'))->toBe([])->and($stored->get('_flash.old'))->toContain('status');
+})->with([['/passkey/options', false], ['/user/confirm-passkey/options', true]]);

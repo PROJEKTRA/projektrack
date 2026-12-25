@@ -66,12 +66,12 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         Route::put('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'update'])->name('two-factor.new-app.update');
     });
 
-    // Own passkeys (S-1802): making one asks each time, since it opens the account from then on.
+    // Own passkeys (S-1802): making one asks each time, since it opens the account from then on. The library binds {passkey} itself.
     Route::middleware([RequirePassword::class, 'throttle:30,1'])->prefix('settings/passkeys')->name('passkeys.')->controller(PasskeyController::class)->group(function () {
         Route::post('start', 'start')->middleware('sensitive:passkeys')->name('start');
         Route::post('/', 'store')->name('store');
-        Route::put('{passkey}', 'update')->whereUlid('passkey')->name('update');
-        Route::delete('{passkey}', 'destroy')->whereUlid('passkey')->name('destroy');
+        Route::put('{key}', 'update')->whereUlid('key')->name('update');
+        Route::delete('{key}', 'destroy')->whereUlid('key')->name('destroy');
     });
 
     // Personal access tokens for the REST API (S-0913).

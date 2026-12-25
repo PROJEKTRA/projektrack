@@ -8,9 +8,11 @@
 namespace Modules\Projects\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\Permissions;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
@@ -21,10 +23,11 @@ use Modules\Projects\Contracts\TemplateTools;
 /**
  * The gallery of project templates (PRD-TPL-01, PRD-PROJ-08): shipped ones
  * and those of the company, as portable JSON. A template holds packages,
- * milestones, dependencies and what other modules add; never people,
- * customers, hours booked or amounts.
+ * milestones, dependencies, how many people of each role it needs, the list
+ * of its start and what other modules add; never people, customers, hours
+ * booked or amounts.
  *
- * @phpstan-type Card array{key: string, own: bool, name: string, description: string, category: string, billing_model: string, packages: list<string>, milestones: int, tasks: int, rules: int, days: int}
+ * @phpstan-type Card array{key: string, own: bool, name: string, description: string, category: string, billing_model: string, packages: list<string>, milestones: int, tasks: int, rules: int, days: int, team: list<array{role: string, name: string, count: int}>}
  */
 final class Templates
 {
@@ -36,7 +39,13 @@ final class Templates
 
     private const int MAX_ROWS = 300;
 
+    /** People a template can ask for. */
+    private const int MAX_TEAM = 50;
+
     private const array CATEGORIES = ['customer', 'team', 'product', 'business', 'own'];
+
+    /** @var list<ProjectRole>|null */
+    private ?array $roles = null;
 
     public function __construct(
         private readonly Projects $projects,
@@ -44,6 +53,9 @@ final class Templates
         private readonly Plan $plan,
         private readonly TemplateParts $parts,
         private readonly ProjectFields $fields,
+        private readonly Members $members,
+        private readonly KickoffList $kickoff,
+        private readonly Permissions $permissions,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
     ) {}
@@ -71,16 +83,60 @@ final class Templates
     /**
      * @param  array<string, mixed>  $values  of the new project, checked
      * @param  mixed  $fields  the own fields of the company (BL-104), by field id, as the form sends them: checked here, before anything is made
+     * @param  list<array{user_id: string, project_role_id: string}>  $team  people chosen for the places of the template (S-1806)
      */
-    public function start(string $key, array $values, User $actor, mixed $fields = null): Project
+    public function start(string $key, array $values, User $actor, mixed $fields = null, array $team = []): Project
     {
-        $payload = $this->payload($key);
+        return DB::transaction(function () use ($key, $values, $actor, $fields, $team): Project {
+            $project = $this->make($this->payload($key), $values, $actor, $fields);
+            // Whoever starts a project leads it; it still takes the right over members to add others.
+            abort_unless($team === [] || $this->permissions->allows($actor, 'projects.members.manage', $project->id), 403);
+            foreach ($team as $i => $person) {
+                $this->members->join($project, $person['user_id'], $person['project_role_id'], $actor, "team.{$i}.user_id");
+            }
+
+            return $project;
+        });
+    }
+
+    /**
+     * A new project with the plan and tasks of another one, by the same way as a template that is kept nowhere (S-1804).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function copy(Project $source, array $values, User $actor, mixed $fields = null): Project
+    {
+        return DB::transaction(function () use ($source, $values, $actor, $fields): Project {
+            // As a file would hold it, so both ways read the same.
+            /** @var array<array-key, mixed> $payload */
+            $payload = json_decode((string) json_encode($this->contentOf($source, $source->name, null, $actor)), true, flags: JSON_THROW_ON_ERROR);
+            $project = $this->make($payload, $values, $actor, $fields);
+            $this->audit->record('projects.project.copied', $project, ['number' => $project->number, 'from' => $source->number], $actor);
+
+            return $project;
+        });
+    }
+
+    /** Whether the actor, who leads what they start, may choose people for it. */
+    public function mayChoosePeople(User $actor): bool
+    {
+        return $this->permissions->allows($actor, 'projects.members.manage')
+            || in_array('projects.members.manage', ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->permissionKeys(), true);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $payload
+     * @param  array<string, mixed>  $values
+     */
+    private function make(array $payload, array $values, User $actor, mixed $fields): Project
+    {
         $custom = $this->fields->readForStart($fields, $actor);
         $tools = $this->tools(is_string($values['start_date'] ?? null) ? $values['start_date'] : null, $actor);
         $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
 
         return DB::transaction(function () use ($payload, $values, $actor, $tools, $lead, $custom): Project {
-            $project = $this->projects->create($values, $actor, $lead->id, $custom);
+            $points = array_values(array_filter(array_map(fn (array $row): ?string => $tools->text($row['text'] ?? null, 191), TemplateTools::rows($payload['kickoff'] ?? null, KickoffList::MAX)), is_string(...)));
+            $project = $this->projects->create($values, $actor, $lead->id, $custom, $points);
             $refs = [];
             foreach (TemplateTools::rows($payload['packages'] ?? null, self::MAX_ROWS) as $row) {
                 $name = $tools->text($row['name'] ?? null, 191);
@@ -131,6 +187,12 @@ final class Templates
     /** Make a template of a project. */
     public function keepFrom(Project $project, string $name, ?string $description, User $actor): ProjectTemplate
     {
+        return $this->store($this->contentOf($project, $name, $description, $actor), $actor);
+    }
+
+    /** @return array<string, mixed> what a template of the project holds */
+    private function contentOf(Project $project, string $name, ?string $description, User $actor): array
+    {
         $read = $this->plan->read($project, $actor, false);
         $days = array_filter([$project->start_date?->toDateString(), ...array_column($read['items'], 'from')], is_string(...));
         $tools = $this->tools($days === [] ? null : min($days), $actor);
@@ -160,10 +222,15 @@ final class Templates
             }
         }
 
-        return $this->store([
+        $roles = ProjectRole::query()->get()->keyBy('id');
+        $team = array_values(ProjectMember::query()->where('project_id', $project->id)->whereNull('left_on')->get()->groupBy('project_role_id')
+            ->map(fn (Collection $members, string $role): array => ['role' => $roles->get($role)->key ?? '', 'name' => $roles->get($role)?->label() ?? '', 'count' => $members->count()])->sortBy('role')->all());
+
+        return [
             'format' => self::FORMAT, 'name' => $name, 'description' => $description ?? '', 'category' => 'own', 'billing_model' => $project->billing_model,
             'packages' => $packages, 'milestones' => $milestones, 'links' => $links, 'parts' => (object) $parts,
-        ], $actor);
+            'team' => $team, 'kickoff' => array_map(fn (string $text): array => ['text' => $text], $this->kickoff->texts($project)),
+        ];
     }
 
     /** A template from a file. What is in it is read with care when a project is made, not here. */
@@ -178,7 +245,7 @@ final class Templates
             throw ValidationException::withMessages(['file' => __('projects:errors.template_file')]);
         }
 
-        return $this->store(array_intersect_key($payload, array_flip(['format', 'name', 'description', 'category', 'billing_model', 'packages', 'milestones', 'links', 'parts'])), $actor);
+        return $this->store(array_intersect_key($payload, array_flip(['format', 'name', 'description', 'category', 'billing_model', 'packages', 'milestones', 'links', 'parts', 'team', 'kickoff'])), $actor);
     }
 
     public function delete(string $id, User $actor): void
@@ -227,7 +294,34 @@ final class Templates
             'packages' => array_values(array_filter(array_map(fn (array $p): ?string => $tools->text($p['name'] ?? null, 191), $packages), is_string(...))),
             'milestones' => count(TemplateTools::rows($payload['milestones'] ?? null, self::MAX_ROWS)), 'tasks' => count(TemplateTools::rows($work['tasks'] ?? null, self::MAX_ROWS)),
             'rules' => count(TemplateTools::rows($automation['rules'] ?? null, self::MAX_ROWS)), 'days' => $ends === [] ? 0 : max($ends) + 1,
+            'team' => $this->places($payload, $tools),
         ];
+    }
+
+    /**
+     * The places of a template by the roles this company has. Whoever starts the project takes one of its leads.
+     *
+     * @param  array<array-key, mixed>  $payload
+     * @return list<array{role: string, name: string, count: int}>
+     */
+    private function places(array $payload, TemplateTools $tools): array
+    {
+        $rows = TemplateTools::rows($payload['team'] ?? null, self::MAX_TEAM);
+        $this->roles ??= $rows === [] ? null : array_values(ProjectRole::query()->orderBy('id')->get()->all());
+        $places = [];
+        $left = self::MAX_TEAM;
+        foreach ($rows as $row) {
+            $name = $tools->text($row['name'] ?? null, 191);
+            // An own role of another company is known here only by its name.
+            $role = array_find($this->roles ?? [], fn (ProjectRole $r): bool => $r->is_system ? $r->key === ($row['role'] ?? null) : $r->label() === $name);
+            $count = is_int($row['count'] ?? null) ? min($row['count'], $left) - ($role?->key === 'project_lead' ? 1 : 0) : 0;
+            if ($role !== null && $count > 0 && ! isset($places[$role->id])) {
+                $places[$role->id] = ['role' => $role->id, 'name' => $role->label(), 'count' => $count];
+                $left -= $count;
+            }
+        }
+
+        return array_values($places);
     }
 
     private function tools(?string $first, User $user): TemplateTools

@@ -190,6 +190,7 @@ export type ProjectFormMeta = {
     fields?: CustomField[];
     can: {
         edit: boolean;
+        copy?: boolean;
         fields?: boolean;
         money: boolean;
         members: boolean;
@@ -219,4 +220,17 @@ export type TemplateCard = {
     rules: number;
     /** Length in working days. */
     days: number;
+    /** People it asks for, by role (S-1806). */
+    team: { role: string; name: string; count: number }[];
+};
+
+/** What must be settled at the start of a project (S-1805). */
+export type Kickoff = {
+    closed: boolean;
+    points: {
+        id: string;
+        text: string;
+        done_at: string | null;
+        done_by: string | null;
+    }[];
 };

@@ -111,7 +111,7 @@ it('asks before it saves the same supplier and number again, and asks anew for a
     forms[0].errors.twin = 'There is one already';
     await nextTick();
     expect(page.get('[data-test="manual-twin"]').text()).toContain('already');
-    expect(page.get('form button').text()).toBe(
+    expect(page.get('form > button').text()).toBe(
         'einvoice_inbound:manual.save_anyway',
     );
     await page.get('form').trigger('submit');

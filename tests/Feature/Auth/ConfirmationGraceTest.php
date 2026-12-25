@@ -426,6 +426,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'crm.companies.prospect.destroy',
         'expenses.payee.forget', 'expenses.payee.save',
         'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
+        'passkeys.start',
         'sso.connect',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.

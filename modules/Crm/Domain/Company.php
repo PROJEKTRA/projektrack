@@ -41,6 +41,9 @@ class Company extends Model
 {
     use BelongsToTenant, HasUlids;
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['delivery_channel' => 'email'];
+
     public const array KINDS = ['customer', 'prospect', 'partner', 'supplier'];
 
     public const array STATUSES = ['active', 'archived'];

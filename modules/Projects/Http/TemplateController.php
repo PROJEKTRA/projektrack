@@ -32,16 +32,38 @@ class TemplateController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return Inertia::render('Projects::Templates', ['templates' => $templates->cards($user), 'form' => ProjectController::form($user, $companies, $tenant, null)]);
+        return Inertia::render('Projects::Templates', [
+            'templates' => $templates->cards($user), 'form' => ProjectController::form($user, $companies, $tenant, null),
+            // Who can be chosen for the places of a template (S-1806).
+            'people' => $templates->mayChoosePeople($user) ? ProjectController::people() : [],
+        ]);
     }
 
     public function start(Request $request, string $template, ProjectInput $input, Templates $templates): RedirectResponse
     {
         $user = $this->currentUser($request);
-        $project = $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'));
+        $project = $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'), self::team($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         return to_route('projects.show', $project->id);
+    }
+
+    public function copy(Request $request, string $project, ProjectInput $input, Templates $templates): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $copy = $templates->copy(Project::query()->findOrFail($project), $input->validate($request, $user, null), $user, $request->input('fields'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:copied')]);
+
+        return to_route('projects.show', $copy->id);
+    }
+
+    /** @return list<array{user_id: string, project_role_id: string}> the people chosen for the places of a template; a place can stay open */
+    public static function team(Request $request): array
+    {
+        /** @var array{team?: list<array{user_id: string, project_role_id: string}>} $data */
+        $data = $request->validate(['team' => ['sometimes', 'list', 'max:50'], 'team.*' => ['array:user_id,project_role_id'], 'team.*.user_id' => ['required', 'ulid'], 'team.*.project_role_id' => ['required', 'ulid']]);
+
+        return $data['team'] ?? [];
     }
 
     public function import(Request $request, Templates $templates): RedirectResponse

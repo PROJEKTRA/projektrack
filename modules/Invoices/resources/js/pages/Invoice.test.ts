@@ -13,6 +13,11 @@ import Invoice from './Invoice.vue';
 
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
     formatDay: (v: string) => v,
     formatMoney: (v: number) => String(v),
     formatNumber: (v: number) => String(v),

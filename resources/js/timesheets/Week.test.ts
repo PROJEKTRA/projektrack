@@ -41,7 +41,14 @@ vi.mock('@inertiajs/vue3', async () => {
     };
 });
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
-vi.mock('@/i18n/formats', () => ({ formatDay: (date: string) => date }));
+vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
+    formatDay: (date: string) => date,
+}));
 vi.mock('@/lib/requestJson', () => ({ requestJson: vi.fn() }));
 
 type Entry = {

@@ -16,7 +16,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Modules\Projects\Domain\Members;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -29,18 +28,7 @@ class MemberController extends Controller
         $actor = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
         $request->validate(['user_id' => ['required', 'ulid'], 'project_role_id' => ['required', 'ulid']]);
-        $user = User::query()->findOrFail($request->string('user_id')->toString());
-        $role = ProjectRole::query()->findOrFail($request->string('project_role_id')->toString());
-        abort_unless($members->mayGive($actor, $model->id, $role), 403);
-
-        // A leaver joins no project (BL-071).
-        if ($user->deactivated_at !== null) {
-            throw ValidationException::withMessages(['user_id' => __('projects:errors.member_inactive')]);
-        }
-        if (ProjectMember::query()->where('project_id', $model->id)->where('user_id', $user->id)->where('project_role_id', $role->id)->exists()) {
-            throw ValidationException::withMessages(['user_id' => __('projects:errors.member_exists')]);
-        }
-        $members->add($model, $user, $role, $actor);
+        $members->join($model, $request->string('user_id')->toString(), $request->string('project_role_id')->toString(), $actor);
 
         return to_route('projects.show', $project);
     }

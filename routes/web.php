@@ -319,14 +319,14 @@ Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.
     Route::get('{provider}/callback', 'callback')->whereUlid('provider')->name('callback');
     Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
 });
-// Sign-in and confirmation with a passkey (S-1802).
+// Sign-in and confirmation with a passkey (S-1802). The questions are kept in the session, so none of these is KeepFlash.
 Route::controller(PasskeyController::class)->name('passkey.')->group(function () {
     Route::middleware(['access:public', 'guest', 'throttle:login'])->group(function () {
-        Route::post('passkey/options', 'options')->middleware(KeepFlash::class)->name('options');
+        Route::post('passkey/options', 'options')->name('options');
         Route::post('passkey', 'store')->name('store');
     });
     Route::middleware(['auth', 'access:self', 'throttle:20,1'])->group(function () {
-        Route::post('user/confirm-passkey/options', 'confirmOptions')->middleware(KeepFlash::class)->name('confirm.options');
+        Route::post('user/confirm-passkey/options', 'confirmOptions')->name('confirm.options');
         Route::post('user/confirm-passkey', 'confirm')->name('confirm');
     });
 });

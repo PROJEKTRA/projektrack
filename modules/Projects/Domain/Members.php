@@ -27,6 +27,22 @@ final class Members
         return array_diff($role->permissionKeys(), $this->permissions->ofRoles($actor, $projectId)) === [];
     }
 
+    /** Adds a person somebody chose, with everything that can stand against it; the refusal belongs to that field. */
+    public function join(Project $project, string $personId, string $roleId, User $actor, string $field = 'user_id'): void
+    {
+        $person = User::query()->findOrFail($personId);
+        $role = ProjectRole::query()->findOrFail($roleId);
+        abort_unless($this->mayGive($actor, $project->id, $role), 403);
+        // A leaver joins no project (BL-071).
+        if ($person->deactivated_at !== null) {
+            throw ValidationException::withMessages([$field => __('projects:errors.member_inactive')]);
+        }
+        if (ProjectMember::query()->where('project_id', $project->id)->where('user_id', $person->id)->where('project_role_id', $role->id)->exists()) {
+            throw ValidationException::withMessages([$field => __('projects:errors.member_exists')]);
+        }
+        $this->add($project, $person, $role, $actor);
+    }
+
     public function add(Project $project, User $person, ProjectRole $role, User $actor): void
     {
         DB::transaction(function () use ($project, $person, $role, $actor): void {

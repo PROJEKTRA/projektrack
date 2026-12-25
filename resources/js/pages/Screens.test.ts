@@ -79,6 +79,11 @@ vi.mock('@inertiajs/vue3', async () => {
 });
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
     formatDate: (value: string) => value,
     formatDateTime: (value: string) => value,
     formatDay: (value: string) => value,
