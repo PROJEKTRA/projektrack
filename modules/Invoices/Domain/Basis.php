@@ -20,9 +20,9 @@ final class Basis implements DocumentBasis
 {
     public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes, private readonly Pdf $pdf) {}
 
-    public function seller(): array
+    public function seller(?string $on = null): array
     {
-        return $this->seller->data();
+        return $this->seller->data($on);
     }
 
     public function colors(string $document = 'invoices'): array
@@ -75,7 +75,7 @@ final class Basis implements DocumentBasis
         if ($customer === null) {
             return null;
         }
-        $seller = $this->seller->data();
+        $seller = $this->seller->data($date);
         $place = $seller['country'] === 'US' ? $this->salesTaxes->at($address, $companyId, $date) : null;
         $decided = [];
         $notices = [];

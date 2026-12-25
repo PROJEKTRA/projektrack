@@ -311,7 +311,9 @@ final readonly class RoleAdministration
     /** A name of the company never looks like a shipped role, in any language. */
     private function notShipped(string $attribute, mixed $name, Closure $fail): void
     {
-        $name = Str::lower(trim(is_string($name) ? $name : ''));
+        // Signs that show nothing or only a gap do not make another name.
+        $name = (string) preg_replace(['/[\x{3164}\x{2800}\x{115F}\x{1160}\x{FFA0}\x{FE00}-\x{FE0F}]/u', '/[\s\p{Z}]+/u'], ['', ' '], is_string($name) ? $name : '');
+        $name = Str::lower(trim($name));
         foreach (Role::query()->whereNotNull('name_string')->pluck('name_string') as $label) {
             foreach ($this->locales->known() as $locale) {
                 if (is_string($label) && Str::lower(__($label, [], $locale)) === $name) {

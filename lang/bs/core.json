@@ -1564,7 +1564,17 @@
     "preview.role": "Program vidite kao uloga {name}.",
     "preview.role_hint": "Ništa se ne može mijenjati. Sama uloga nije ni u jednom projektu: za to pogledajte kao osoba.",
     "preview.person": "Program vidite kao {name}.",
-    "preview.person_hint": "Ništa se ne može mijenjati. Sati, odsustva i poruke ostaju vaši: tuđi se nikad ne prikazuju.",
+    "preview.person_hint": "Ništa se ne može mijenjati. Stranice o vama, kao sati i poruke, ostaju vaše. Odobravanja prikazuju ono što i inače smijete vidjeti.",
     "preview.end": "Završi pregled",
-    "preview.refused": "Ništa nije promijenjeno: samo gledate. Prvo završite pregled."
+    "preview.refused": "Ništa nije promijenjeno: samo gledate. Prvo završite pregled.",
+    "dashboard.step.basics": "Provjerite državu, valutu i jezik",
+    "basics.title": "Osnovni podaci firme",
+    "basics.description": "Od prvog dana određuju kako se prikazuju i računaju datumi, iznosi i porezi.",
+    "basics.currency": "Valuta firme",
+    "basics.suggested": "Valuta i vremenska zona sada odgovaraju državi. Provjerite ih, pa sačuvajte.",
+    "basics.later": "Kasnije",
+    "basics.country_fixed": "Ne može se više mijenjati: dokumenti su već napisani s porezima ove države.",
+    "basics.currency_fixed": "Ne može se više mijenjati: u programu već ima iznosa. U drugoj valuti bi bili pogrešni.",
+    "basics.counts_from": "{field} važi od",
+    "basics.counts_from_help": "Prvi dan novog odgovora. Za usluge prije njega važi stari."
 }

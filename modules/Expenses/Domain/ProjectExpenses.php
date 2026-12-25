@@ -81,7 +81,7 @@ final class ProjectExpenses implements BillableExpenses
             return [
                 'id' => $e->id, 'date' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '',
                 'description' => mb_substr($this->strings->get('expenses:billed.'.($e->quantity === null ? 'other' : $e->type.($e->type === 'mileage' && $seller['country'] === 'US' ? '_mi' : '')), $args, $locale), 0, 500),
-                'net_minor' => $e->amount_minor - (self::refunded($e, $seller) ? $e->tax_minor : 0), 'currency' => $e->currency,
+                'net_minor' => $e->amount_minor - (self::refunded($e, $this->basis->seller($e->spent_on->toDateString())) ? $e->tax_minor : 0), 'currency' => $e->currency,
             ];
         })->all());
     }
@@ -91,7 +91,7 @@ final class ProjectExpenses implements BillableExpenses
      * Only a registered company, only tax of its own country, which the currency of the receipt
      * stands for, and in Bosnia and Herzegovina not for hotels and meals.
      *
-     * @param  array{country: string, vat_status: string, ...}  $seller
+     * @param  array{country: string, vat_status: string, ...}  $seller  on the day of the expense
      */
     public static function refunded(Expense $expense, array $seller): bool
     {

@@ -6,48 +6,48 @@ Order: value for a small company that starts using the program. Size: S is one p
 
 ## Release 0.25
 
-| Story  | What a person can do                              | Requirement                    | Priority | Size | Builds on                                                              |
-| ------ | ------------------------------------------------- | ------------------------------ | -------- | ---- | ---------------------------------------------------------------------- |
-| S-1787 | Set the basics of the company on one page         | PRD-ONB-01                     | Must     | M    | `SetupController`, `SettingsSchema`, `settings.schema.json`            |
-| S-1788 | Set holidays and the usual working week           | PRD-ONB-01                     | Must     | M    | `WorkCalendar`, `WorkingTimes`, `Holidays` (Absences)                  |
-| S-1789 | Invite somebody together with their projects      | PRD-ONB-07                     | Must     | M    | `UserController`, `InvitationLink`, `MemberController`                 |
-| S-1790 | Check name, language and time zone at first sign-in | PRD-ONB-08                   | Must     | S    | `ProfileController`, `EnsureTwoFactorEnrolled`, `welcome.ts`           |
-| S-1791 | See the tax case while entering a client          | PRD-ONB-04, PRD-CRM-02         | Must     | S    | `TaxEngine`, `Basis::tax()`, `CompanyDialog.vue`                       |
-| S-1792 | Find invoices, quotes and contacts by the search  | PRD-CORE-08                    | Must     | M    | `GlobalSearch`, `SearchSource`, `InvoiceFilter`, `QuoteFilter`         |
-| S-1793 | Manage users by the API                           | BL-071, QA-52                  | Must     | M    | `UserController`, `RoleController` of the API                          |
-| S-1794 | Bring back a deleted task                         | PRD-NFR-UX-04, BL-111 (part)   | Must     | S    | `Issues::delete()`, `Issues::prune()`                                  |
-| S-1795 | Import clients from a spreadsheet file            | PRD-ONB-05                     | Should   | S    | `CompanyCsv`, `CompanyImport`, `ImportDialog.vue`                      |
-| S-1796 | Be kept from choosing a common password           | BL-007                         | Should   | S    | `NotCommonPassword`, `common-passwords.txt`                            |
-| S-1797 | Keep the names of restricted own fields closed    | BL-104 (rest)                  | Should   | S    | `ProjectFieldController`, `History`                                    |
-| S-1798 | Start with sample data and remove it again        | PRD-ONB-02                     | Should   | M    | `SetupController`, `DemoData` (names only), `DataAreas`                |
-| S-1799 | Check a VAT number at the public register         | PRD-CRM-02                     | Should   | M    | `VatId`, `PublicAddress`, `data-model.md` (`vat_id_validations`)       |
-| S-1800 | See the total while entering invoice lines        | BL-126 (part)                  | Should   | S    | `LinesEditor.vue`, `Basis`, draft preview of quotes                    |
-| S-1801 | Invite many people from a CSV file                | PRD-ONB-07                     | Should   | M    | S-1789, `CompanyImport` (steps of an import)                           |
+| Story  | What a person can do                                | Requirement                  | Priority | Size | Builds on                                                        |
+| ------ | --------------------------------------------------- | ---------------------------- | -------- | ---- | ---------------------------------------------------------------- |
+| S-1787 | Set the basics of the company on one page           | PRD-ONB-01                   | Must     | M    | `SetupController`, `SettingsSchema`, `settings.schema.json`      |
+| S-1788 | Set holidays and the usual working week             | PRD-ONB-01                   | Must     | M    | `WorkCalendar`, `WorkingTimes`, `Holidays` (Absences)            |
+| S-1789 | Invite somebody together with their projects        | PRD-ONB-07                   | Must     | M    | `UserController`, `InvitationLink`, `MemberController`           |
+| S-1790 | Check name, language and time zone at first sign-in | PRD-ONB-08                   | Must     | S    | `ProfileController`, `EnsureTwoFactorEnrolled`, `welcome.ts`     |
+| S-1791 | See the tax case while entering a client            | PRD-ONB-04, PRD-CRM-02       | Must     | S    | `TaxEngine`, `Basis::tax()`, `CompanyDialog.vue`                 |
+| S-1792 | Find invoices, quotes and contacts by the search    | PRD-CORE-08                  | Must     | M    | `GlobalSearch`, `SearchSource`, `InvoiceFilter`, `QuoteFilter`   |
+| S-1793 | Manage users by the API                             | BL-071, QA-52                | Must     | M    | `UserController`, `RoleController` of the API                    |
+| S-1794 | Bring back a deleted task                           | PRD-NFR-UX-04, BL-111 (part) | Must     | S    | `Issues::delete()`, `Issues::prune()`                            |
+| S-1795 | Import clients from a spreadsheet file              | PRD-ONB-05                   | Should   | S    | `CompanyCsv`, `CompanyImport`, `ImportDialog.vue`                |
+| S-1796 | Be kept from choosing a common password             | BL-007                       | Should   | S    | `NotCommonPassword`, `common-passwords.txt`                      |
+| S-1797 | Keep the names of restricted own fields closed      | BL-104 (rest)                | Should   | S    | `ProjectFieldController`, `History`                              |
+| S-1798 | Start with sample data and remove it again          | PRD-ONB-02                   | Should   | M    | `SetupController`, `DemoData` (names only), `DataAreas`          |
+| S-1799 | Check a VAT number at the public register           | PRD-CRM-02                   | Should   | M    | `VatId`, `PublicAddress`, `data-model.md` (`vat_id_validations`) |
+| S-1800 | See the total while entering invoice lines          | BL-126 (part)                | Should   | S    | `LinesEditor.vue`, `Basis`, draft preview of quotes              |
+| S-1801 | Invite many people from a CSV file                  | PRD-ONB-07                   | Should   | M    | S-1789, `CompanyImport` (steps of an import)                     |
 
 ## The next number
 
-| Story  | What a person can do                              | Requirement                    | Priority | Size | Builds on                                                              |
-| ------ | ------------------------------------------------- | ------------------------------ | -------- | ---- | ---------------------------------------------------------------------- |
-| S-1802 | Sign in with a passkey                            | PRD-ONB-08, PRD-SEC-03         | Should   | L    | S-0905, `FortifyServiceProvider`, `ConfirmIdentity`                    |
-| S-1803 | Say how a client gets invoices                    | PRD-CRM-03                     | Should   | S    | `CompanyDialog.vue`, `SendInvoice`, `CompanyImport::FIELDS`            |
-| S-1804 | Copy a project                                    | PRD-ONB-10                     | Should   | S    | `Templates::keepFrom()`, `Templates::start()`                          |
-| S-1805 | Work through a kickoff checklist                  | PRD-ONB-10                     | Should   | M    | `Templates`, `Checks` (as a pattern)                                   |
-| S-1806 | Keep the roles of a team in a template            | PRD-PROJ-08                    | Should   | M    | `Templates`, `JobRoleCatalog`, `MemberController`                      |
-| S-1807 | Enter dates in the own format and calendar        | BL-179, BL-126 (part)          | Should   | L    | `Formats`, `TextField.vue`                                             |
-| S-1808 | Save a board view with its rows and cards         | PRD-VIEW-01                    | Could    | S    | `Filters::LOOK`, `board.ts`, `BoardController::shareView()`            |
-| S-1809 | Save views of the portfolio, invoices and quotes  | PRD-VIEW-01, BL-053 (rest)     | Could    | M    | `Filters`, `ListFilters.vue`, `PortfolioView`                          |
-| S-1810 | See what happened in the own projects             | BL-105                         | Could    | M    | `History`, `Dashboard`, `Dashboard.vue`                                |
-| S-1811 | Use own fields on work packages                   | BL-052 (part)                  | Could    | M    | `ProjectFields`, `ProjectFieldController`                              |
-| S-1812 | Use own fields on contracts                       | BL-052 (part)                  | Could    | M    | S-1811                                                                 |
-| S-1813 | Note skills and languages of a person             | PRD-ONB-07                     | Could    | M    | `UserController`, `Users.vue`                                          |
-| S-1814 | See the keys of every page                        | PRD-HELP-03                    | Could    | S    | `ShortcutHelp.vue`, `shortcuts.ts`                                     |
-| S-1815 | Read a hint at an advanced field                  | PRD-HELP-03                    | Could    | M    | `TextField.vue`, `SelectField.vue`                                     |
-| S-1816 | Choose a compact display                          | PRD-NFR-UX-07                  | Could    | M    | `Appearance.vue`, `HandleAppearance`, `tokens.css`                     |
-| S-1817 | Read the help without a network                   | PRD-HELP-01                    | Could    | S    | `HelpPanel.vue`, `HelpLibrary`, `offline.ts`                           |
-| S-1818 | Follow a tutorial on the documentation website    | PRD-HELP-05                    | Could    | M    | `BuildDocs`, `docs/user`                                               |
-| S-1819 | Read how to build on the program                  | PRD-HELP-05                    | Could    | S    | `BuildDocs`, `docs/architecture`, `docs/api/openapi.json`              |
-| S-1820 | See the company logo clearly on the sidebar       | BL-024 (rest)                  | Could    | S    | `AppLogo.vue`, `BrandController`, `Brand`                              |
-| S-1821 | Read Arabic words well inside other languages     | BL-025 (rest)                  | Could    | S    | `tokens.css`, `accessibility.spec.ts`                                  |
+| Story  | What a person can do                             | Requirement                | Priority | Size | Builds on                                                   |
+| ------ | ------------------------------------------------ | -------------------------- | -------- | ---- | ----------------------------------------------------------- |
+| S-1802 | Sign in with a passkey                           | PRD-ONB-08, PRD-SEC-03     | Should   | L    | S-0905, `FortifyServiceProvider`, `ConfirmIdentity`         |
+| S-1803 | Say how a client gets invoices                   | PRD-CRM-03                 | Should   | S    | `CompanyDialog.vue`, `SendInvoice`, `CompanyImport::FIELDS` |
+| S-1804 | Copy a project                                   | PRD-ONB-10                 | Should   | S    | `Templates::keepFrom()`, `Templates::start()`               |
+| S-1805 | Work through a kickoff checklist                 | PRD-ONB-10                 | Should   | M    | `Templates`, `Checks` (as a pattern)                        |
+| S-1806 | Keep the roles of a team in a template           | PRD-PROJ-08                | Should   | M    | `Templates`, `JobRoleCatalog`, `MemberController`           |
+| S-1807 | Enter dates in the own format and calendar       | BL-179, BL-126 (part)      | Should   | L    | `Formats`, `TextField.vue`                                  |
+| S-1808 | Save a board view with its rows and cards        | PRD-VIEW-01                | Could    | S    | `Filters::LOOK`, `board.ts`, `BoardController::shareView()` |
+| S-1809 | Save views of the portfolio, invoices and quotes | PRD-VIEW-01, BL-053 (rest) | Could    | M    | `Filters`, `ListFilters.vue`, `PortfolioView`               |
+| S-1810 | See what happened in the own projects            | BL-105                     | Could    | M    | `History`, `Dashboard`, `Dashboard.vue`                     |
+| S-1811 | Use own fields on work packages                  | BL-052 (part)              | Could    | M    | `ProjectFields`, `ProjectFieldController`                   |
+| S-1812 | Use own fields on contracts                      | BL-052 (part)              | Could    | M    | S-1811                                                      |
+| S-1813 | Note skills and languages of a person            | PRD-ONB-07                 | Could    | M    | `UserController`, `Users.vue`                               |
+| S-1814 | See the keys of every page                       | PRD-HELP-03                | Could    | S    | `ShortcutHelp.vue`, `shortcuts.ts`                          |
+| S-1815 | Read a hint at an advanced field                 | PRD-HELP-03                | Could    | M    | `TextField.vue`, `SelectField.vue`                          |
+| S-1816 | Choose a compact display                         | PRD-NFR-UX-07              | Could    | M    | `Appearance.vue`, `HandleAppearance`, `tokens.css`          |
+| S-1817 | Read the help without a network                  | PRD-HELP-01                | Could    | S    | `HelpPanel.vue`, `HelpLibrary`, `offline.ts`                |
+| S-1818 | Follow a tutorial on the documentation website   | PRD-HELP-05                | Could    | M    | `BuildDocs`, `docs/user`                                    |
+| S-1819 | Read how to build on the program                 | PRD-HELP-05                | Could    | S    | `BuildDocs`, `docs/architecture`, `docs/api/openapi.json`   |
+| S-1820 | See the company logo clearly on the sidebar      | BL-024 (rest)              | Could    | S    | `AppLogo.vue`, `BrandController`, `Brand`                   |
+| S-1821 | Read Arabic words well inside other languages    | BL-025 (rest)              | Could    | S    | `tokens.css`, `accessibility.spec.ts`                       |
 
 ## Proposed cut
 
@@ -201,7 +201,7 @@ Scenario: Audit
 
 The module of projects adds the choice by a contract; the core never reads its tables. If projects are switched off, the choice is not there.
 
-Not in this story: rate, leave and working time in the same window (they stay links next to the person); invitations by a company directory (0.27, sign-in).
+Not in this story: rate, leave and working time in the same window (they stay links next to the person); invitations by a company directory (0.28, sign-in).
 
 ## S-1790 Name, language and time zone at the first sign-in
 
@@ -238,7 +238,7 @@ Scenario: No way around the second factor
 
 The page saves by the same way as the profile page. Everybody changes only themselves, so no right is needed.
 
-Not in this story: passkeys (S-1802), a picture of the person (to be added to the backlog), a shorter start for people from outside (0.29, PRD-ONB-06).
+Not in this story: passkeys (S-1802), a picture of the person (to be added to the backlog), a shorter start for people from outside (0.30, PRD-ONB-06).
 
 ## S-1791 See the tax case while entering a client
 
@@ -309,7 +309,7 @@ Scenario: By the API
   Then the answer has no invoices
 ```
 
-Not in this story: search inside the text of documents and attachments (0.32), incoming invoices and expenses (to be added to the backlog when somebody asks).
+Not in this story: search inside the text of documents and attachments (0.33), incoming invoices and expenses (to be added to the backlog when somebody asks).
 
 ## S-1793 Manage users by the API
 
@@ -648,7 +648,7 @@ Scenario: The same file again
 
 At most 200 rows. By the API the list is one call with the same trial run; the scope is `core:people`.
 
-Not in this story: projects in the file (chosen in the single invitation), spreadsheet files (after S-1795 the same reader can be used), a company directory (0.27).
+Not in this story: projects in the file (chosen in the single invitation), spreadsheet files (after S-1795 the same reader can be used), a company directory (0.28).
 
 ## S-1802 Sign in with a passkey
 
@@ -687,7 +687,7 @@ Scenario: Audit
 
 An independent security review is needed (sign-in, highest level).
 
-Not in this story: forcing passkeys for everybody (to be added to the backlog), sign-in by a company directory (0.27).
+Not in this story: forcing passkeys for everybody (to be added to the backlog), sign-in by a company directory (0.28).
 
 ## S-1803 Say how a client gets invoices
 
@@ -718,7 +718,7 @@ Scenario: Import
 
 Finance review is needed (what counts as delivered).
 
-Not in this story: sending to a network or a portal by the program (0.32, PRD-INV-13).
+Not in this story: sending to a network or a portal by the program (0.33, PRD-INV-13).
 
 ## S-1804 Copy a project
 
@@ -814,7 +814,7 @@ Scenario: Export and import
 
 Decided: a template never holds people, because people leave and a file goes to other companies.
 
-Not in this story: suggestions by free time or skills (0.30), a wiki in the template (0.32).
+Not in this story: suggestions by free time or skills (0.31), a wiki in the template (0.33).
 
 ## S-1807 Enter dates in the own format and calendar
 
@@ -878,7 +878,7 @@ Scenario: Views from before
 
 The right is work.view in the project, as for saved views today; only who made a view changes or removes it.
 
-Not in this story: new kinds of rows (roadmaps in 0.31).
+Not in this story: new kinds of rows (roadmaps in 0.32).
 
 ## S-1809 Save views of the portfolio, invoices and quotes
 
@@ -1018,7 +1018,7 @@ Scenario: The person sees it
   And they are removed when the person is made anonymous
 ```
 
-Not in this story: levels and proofs of a skill (to be added to the backlog), skills in the planning of people (0.30).
+Not in this story: levels and proofs of a skill (to be added to the backlog), skills in the planning of people (0.31).
 
 ## S-1814 See the keys of every page
 
@@ -1185,7 +1185,7 @@ Scenario: Always right
 
 English only, like the description of the API.
 
-Not in this story: a public kit for extensions (0.33, PRD-CORE-11).
+Not in this story: a public kit for extensions (0.34, PRD-CORE-11).
 
 ## S-1820 See the company logo clearly on the sidebar
 
@@ -1248,7 +1248,7 @@ Not in this story: fonts for further scripts (stay in BL-025).
 
 ## Not planned here, and where it goes
 
-- Calendar feed of absences (BL-126): 0.32, with the other calendars, after a security decision.
-- Invitations by a company directory: 0.27. Contacts of clients as users: 0.28 and 0.29.
+- Calendar feed of absences (BL-126): 0.33, with the other calendars, after a security decision.
+- Invitations by a company directory: 0.28. Contacts of clients as users: 0.29 and 0.30.
 - Rest of BL-111, such as tasks by e-mail, several people on a task and import of tasks: stays in the backlog.
 - Tax labels for Bosnia and Herzegovina, videos and a check by native speakers: need somebody outside.

@@ -747,5 +747,11 @@
     "rights.tax_legal_notice_override": "Modifier les mentions légales des factures",
     "rights.tax_legal_notice_override_help": "Modifier les textes que la loi exige sur les factures. Un texte erroné peut rendre une facture non valable. Nécessite aussi « Modifier les langues et les textes ».",
     "rights.sales_tax_manage": "Gérer la sales tax des États-Unis",
-    "rights.sales_tax_manage_help": "Tenir à jour les taux de la sales tax par État et par lieu. Utile seulement pour les ventes aux États-Unis. Nécessite aussi « Voir les factures »."
+    "rights.sales_tax_manage_help": "Tenir à jour les taux de la sales tax par État et par lieu. Utile seulement pour les ventes aux États-Unis. Nécessite aussi « Voir les factures ».",
+    "basics.vat_status_until": "Avant le {date} : {status}",
+    "errors.vat_status_from": "Indiquez à partir de quel jour le nouveau statut de TVA s’applique, dans Première configuration > Informations de base de l’entreprise. Les prestations antérieures gardent l’ancien.",
+    "errors.vat_status_order": "Ce jour précède le dernier changement du statut de TVA. Choisissez ce jour-là ou un jour ultérieur.",
+    "errors.vat_status_country": "Ce statut de TVA n’existe pas dans le pays de l’entreprise.",
+    "errors.country_classes": "Ce pays ne connaît pas la catégorie de taxe de ces articles. Modifiez-les d’abord : {names}",
+    "problem.vat_status_split": "Le statut de TVA de l’entreprise change pendant la période de prestation. Établissez une facture jusqu’à ce jour et une autre à partir de celui-ci."
 }

@@ -10,11 +10,16 @@ Release notes for users: `resources/release-notes/`.
 
 - Admin > Roles: what every role may do, each right with a name, an explanation and a hint why it is risky; all roles side by side; rights given and taken; own roles as a copy of another; the roles in projects (S-1785). REST: `/api/v1/roles`, `/api/v1/project-roles`, with the new scope `core:people` (tokens of 30 days at most).
 - The roles service agent and product owner, also in existing companies (S-1785).
+- Basics of the company: country, currency, language, time zone and VAT status on one page, the first step of the guided setup (S-1787). REST: `/api/v1/company`.
 - View as a role or a person: menus, pages and projects as they see them, nothing can be changed, and own data stays own (S-1786).
 
 ### Changed
 
 - Holders of the administrator role reach every person, also one with a right the administrator role has lost (S-1785).
+
+### Fixed
+
+- The VAT status of the company counts from a day. Until now a change in the middle of the year also changed the tax of services from before it, so an invoice written later could show a tax it must not show, or miss one (S-1787). Expenses and incoming invoices follow the same day.
 
 ## [0.24.0] „Jorgovan“ - 2026-12-25
 

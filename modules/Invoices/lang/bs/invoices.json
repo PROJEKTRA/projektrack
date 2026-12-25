@@ -755,5 +755,11 @@
     "rights.tax_legal_notice_override": "Izmjena zakonskih napomena na fakturama",
     "rights.tax_legal_notice_override_help": "Izmjena tekstova koje zakon traži na fakturi. Pogrešan tekst može fakturu učiniti nevažećom. Potrebno je i pravo „Izmjena jezika i tekstova“.",
     "rights.sales_tax_manage": "Upravljanje porezom na promet (SAD)",
-    "rights.sales_tax_manage_help": "Vođenje stopa poreza na promet u SAD po državi i mjestu. Potrebno samo za prodaju u Sjedinjenim Državama. Potrebno je i pravo „Pregled faktura“."
+    "rights.sales_tax_manage_help": "Vođenje stopa poreza na promet u SAD po državi i mjestu. Potrebno samo za prodaju u Sjedinjenim Državama. Potrebno je i pravo „Pregled faktura“.",
+    "basics.vat_status_until": "Prije {date}: {status}",
+    "errors.vat_status_from": "Recite od kojeg dana važi novi PDV status, u Prvo podešavanje > Osnovni podaci firme. Za usluge prije tog dana važi stari.",
+    "errors.vat_status_order": "Dan je prije posljednje promjene PDV statusa. Izaberite taj dan ili kasniji.",
+    "errors.vat_status_country": "Ovaj PDV status ne postoji u državi firme.",
+    "errors.country_classes": "Ta država ne poznaje poresku klasu ovih stavki. Prvo ih promijenite: {names}",
+    "problem.vat_status_split": "PDV status firme se mijenja unutar perioda usluge. Napišite jedan račun do tog dana i jedan od njega."
 }

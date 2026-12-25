@@ -33,8 +33,10 @@ final class Preview
     public function end(Session $session, User $actor): Role|User|null
     {
         $subject = $this->subject($session);
-        if ($session->pull(self::KEY) !== null) {
-            $this->audit->record('roles.preview.ended', $subject, [], $actor);
+        $kept = $session->pull(self::KEY);
+        if (is_array($kept)) {
+            // A role or person that is gone is still named by its id.
+            $this->audit->record('roles.preview.ended', $subject ?? [$kept['kind'] === 'role' ? 'roles' : 'users', is_string($kept['id'] ?? null) ? $kept['id'] : null], [], $actor);
         }
 
         return $subject;

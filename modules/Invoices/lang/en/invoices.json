@@ -755,5 +755,11 @@
     "rights.tax_legal_notice_override": "Change legal notices on invoices",
     "rights.tax_legal_notice_override_help": "Change the texts the law requires on invoices. A wrong text can make an invoice invalid. Also needs \"Change languages and texts\".",
     "rights.sales_tax_manage": "Manage US sales tax",
-    "rights.sales_tax_manage_help": "Keep the rates of US sales tax by state and place. Only needed for sales in the United States. Also needs \"View invoices\"."
+    "rights.sales_tax_manage_help": "Keep the rates of US sales tax by state and place. Only needed for sales in the United States. Also needs \"View invoices\".",
+    "basics.vat_status_until": "Before {date}: {status}",
+    "errors.vat_status_from": "Say from which day the new VAT status counts, in First setup > Basics of the company. Services before that day keep the old one.",
+    "errors.vat_status_order": "The day lies before the last change of the VAT status. Choose that day or a later one.",
+    "errors.vat_status_country": "This VAT status does not exist in the country of the company.",
+    "errors.country_classes": "That country does not know the tax class of these items. Change them first: {names}",
+    "problem.vat_status_split": "The VAT status of the company changes inside the service period. Write one invoice up to that day and one from it."
 }

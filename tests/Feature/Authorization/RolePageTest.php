@@ -253,7 +253,7 @@ it('copies only rights the page shows (security review of S-1785)', function () 
 it('refuses names that look like a shipped role or hide something (security review of S-1785)', function (string $name) {
     $this->post(route('admin.roles.store'), ['from' => shipped('employee')->id, 'name' => $name])->assertSessionHasErrors('name');
     expect(Role::query()->whereNotNull('name')->exists())->toBeFalse();
-})->with(['Employee', ' administrator', 'Zaposlenik', "Train\u{200B}ee", "Trainee\u{202E}", "Two\nlines"]);
+})->with(['Employee', ' administrator', 'Zaposlenik', "Train\u{200B}ee", "Trainee\u{202E}", "Two\nlines", "Administrator\u{3164}", "Service\u{00A0} agent"]);
 
 it('leaves the administrator able to manage somebody with a right the administrator role lost (security review of S-1785)', function () {
     app(TenantModules::class)->enable('expenses');

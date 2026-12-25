@@ -8,6 +8,7 @@
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
+use App\Http\Controllers\Api\V1\CompanyBasicsController;
 use App\Http\Controllers\Api\V1\ContactDataController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
@@ -49,6 +50,12 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->where('component', '[a-z][a-z0-9_]{1,40}')
             ->name('settings.show');
+
+        // S-1787: the first questions about the company.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('company')->name('company.')->controller(CompanyBasicsController::class)->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::patch('/', 'update')->name('update');
+        });
 
         // PRD-INT-02, PRD-INT-06: what connects the company with other systems.
         Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('connections')->name('connections.')->controller(IntegrationController::class)->group(function () {

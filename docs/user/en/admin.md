@@ -28,12 +28,12 @@ Approval and service reports come with the project role, not with the role here.
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
 
-Open **Roles and rights**. Every role says what it is for, how many people have it and whether it asks for a second factor. **All roles beside each other** shows the rights as a table.
+Open **Roles and rights**. Every role says what it is for, how many people have it and whether it asks for a second factor. **All roles side by side** shows the rights as a table.
 
 1. Open a role. Every right has an explanation, and a mark beside it says why it is sensitive, such as **Money** or **Leaves the company**. Rights that open rates, costs and amounts come first.
 2. Tick or untick rights. The bar at the bottom shows what you give and what you take. **Save changes** counts from the next click of everybody with this role.
 3. Need something else? Choose **Copy**, enter a name and change the rights. You can delete an own role once nobody has it. The roles that came with the program stay.
-4. **View as** shows the program the way this role sees it. The same button stands in **Users** beside every person; then the projects of that person count too. While you look, nothing can be changed. Hours, absences and messages stay your own: those of others are never shown. **End preview** brings your rights back.
+4. **View as** shows the program the way this role sees it. The same button stands in **Users** beside every person; then the projects of that person count too. While you look, nothing can be changed. Pages about yourself, such as hours, absences and messages, stay your own. Approvals show what you may see anyway. **End preview** brings your rights back.
 
 You can only give a right you hold yourself. An administrator can give any. The roles in projects are on the same page and count only in the project where somebody has them. The audit log keeps who changed what, and who looked as whom.
 
@@ -316,10 +316,14 @@ Open **Projects** > **Own fields**. You need the right to change the settings.
 
 People fill in the fields in the form of the project, and may change them when they may change the project. A field you remove disappears from every project together with its values. Each change to the fields and to their values is in the audit log, with the name of the field and never its value.
 
-<!-- help: admin/Setup -->
+<!-- help: admin/Setup admin/Basics -->
 ## Guided setup
 
 In a new company it opens by itself, once, when an administrator first reaches the **Dashboard**. Later, on the **Dashboard**, under **Getting started**, choose **Guided setup**. It lists the steps of the first setup in order and shows what is done. Choose **Open** to do a step on its own page, or **Skip this step**; a skipped step counts for the whole company. Come back whenever you like: the link stays while a step is open.
+
+The first step is **Basics of the company**: country, currency, language, time zone and VAT status on one page. When you change the country, currency and time zone follow by themselves; nothing is kept before you choose **Save**. The currency is fixed as soon as there are amounts, the country as soon as a document with taxes was issued. The page then says why.
+
+When the VAT status changes and documents already exist, enter the first day of the new one. Services before that day are taxed by the old status, also when you write the invoice later. If the status changes inside a service period, write two invoices. To correct a wrong day, set the old status again for the same day, then enter it anew.
 
 <!-- help: admin/DataReset -->
 ## Data reset (preview)

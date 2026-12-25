@@ -107,6 +107,15 @@ it('keeps the rights of apps and the duty of a second factor as they are', funct
     $this->getJson(route('api.v1.roles.index'), ['Authorization' => "Bearer {$secret}"])->assertOk();
 });
 
+it('refuses links that act, such as the file for the bank and the return from a sign-in provider', function (string $route, array $parameters) {
+    $this->post(route('preview.role', previewRole('controller')->id));
+
+    $this->get(route($route, $parameters))->assertForbidden();
+    expect(AuditEntry::query()->where('action', 'bank.transfer_file_made')->exists())->toBeFalse();
+})->with([
+    ['bank.accounts.transfer', ['account' => '01kkkkkkkkkkkkkkkkkkkkkkkk']], ['sso.callback', ['provider' => '01kkkkkkkkkkkkkkkkkkkkkkkk']],
+]);
+
 it('ends by itself when the role, the person or the right to look is gone', function (string $gone) {
     $person = previewPerson('employee');
     $own = Role::query()->create(['key' => 'own', 'name' => 'Own'])->refresh();
@@ -119,7 +128,8 @@ it('ends by itself when the role, the person or the right to look is gone', func
     app(Permissions::class)->flush();
 
     $this->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page->where('preview', null));
-    expect(AuditEntry::query()->where('action', 'roles.preview.ended')->count())->toBe(1);
+    // What is gone is still named.
+    expect(AuditEntry::query()->where('action', 'roles.preview.ended')->sole()->subject_id)->toBe($gone === 'person' ? $person->id : $own->id);
 })->with(['person', 'role', 'right']);
 
 it('is only for who manages roles, and only inside the company', function () {

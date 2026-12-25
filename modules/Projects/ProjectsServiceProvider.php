@@ -21,6 +21,7 @@ use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
+use App\Settings\CompanyBasics;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -68,6 +69,7 @@ use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
+use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Contracts\JobRoleUse;
 
 /**
@@ -142,6 +144,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
         $this->app->make(ProjectDates::class)->add('projects', fn (User $viewer, array $ids, string $from, string $to): array => array_values(Milestone::query()->whereIn('project_id', $ids)->where('status', 'open')->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)->orderBy('due_date')->limit(50)->get()
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
+        // S-1787: amounts of the company, so its currency stays.
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists());
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }

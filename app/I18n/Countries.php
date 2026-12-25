@@ -7,6 +7,8 @@
 
 namespace App\I18n;
 
+use DateTimeZone;
+
 /**
  * Country codes a user picks from: the ISO 3166-1 alpha-2 codes plus XK
  * (Kosovo, user-assigned and used by the EU). Same list as
@@ -53,6 +55,26 @@ final class Countries
     public const array NAMES = [
         'PS' => ['bs' => 'Palestina', 'en' => 'Palestine', 'de' => 'Palästina', 'fr' => 'Palestine', 'es' => 'Palestina', 'ar' => 'فلسطين', 'fa' => 'فلسطین'],
     ];
+
+    /** Where the first zone of the country by the alphabet is not that of most people; Kosovo has none of its own. */
+    private const array ZONES = [
+        'AU' => 'Australia/Sydney', 'BR' => 'America/Sao_Paulo', 'CA' => 'America/Toronto', 'CL' => 'America/Santiago', 'CY' => 'Asia/Nicosia', 'ES' => 'Europe/Madrid',
+        'GL' => 'America/Nuuk', 'MN' => 'Asia/Ulaanbaatar', 'MX' => 'America/Mexico_City', 'PF' => 'Pacific/Tahiti', 'PG' => 'Pacific/Port_Moresby', 'PT' => 'Europe/Lisbon',
+        'RU' => 'Europe/Moscow', 'US' => 'America/New_York', 'UZ' => 'Asia/Tashkent', 'XK' => 'Europe/Belgrade',
+    ];
+
+    /** The currency a company there starts with, one of those offered. */
+    public static function currency(string $code): string
+    {
+        return match ($code) {
+            'BA' => 'BAM', 'US' => 'USD', default => 'EUR'
+        };
+    }
+
+    public static function timezone(string $code): string
+    {
+        return self::ZONES[$code] ?? DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $code)[0] ?? 'UTC';
+    }
 
     public static function isCountry(string $code): bool
     {

@@ -755,5 +755,11 @@
     "rights.tax_legal_notice_override": "Rechtliche Hinweise auf Rechnungen ändern",
     "rights.tax_legal_notice_override_help": "Die Texte ändern, die das Gesetz auf Rechnungen verlangt. Ein falscher Text kann eine Rechnung ungültig machen. Braucht auch „Sprachen und Texte anpassen“.",
     "rights.sales_tax_manage": "Sales Tax der USA verwalten",
-    "rights.sales_tax_manage_help": "Die Sätze der Sales Tax nach Bundesstaat und Ort pflegen. Nur für Verkäufe in den USA nötig. Braucht auch „Rechnungen ansehen“."
+    "rights.sales_tax_manage_help": "Die Sätze der Sales Tax nach Bundesstaat und Ort pflegen. Nur für Verkäufe in den USA nötig. Braucht auch „Rechnungen ansehen“.",
+    "basics.vat_status_until": "Vor dem {date}: {status}",
+    "errors.vat_status_from": "Geben Sie an, ab welchem Tag der neue Umsatzsteuer-Status gilt, unter Ersteinrichtung > Grunddaten der Firma. Für Leistungen davor gilt der alte.",
+    "errors.vat_status_order": "Der Tag liegt vor der letzten Änderung des Umsatzsteuer-Status. Wählen Sie diesen Tag oder einen späteren.",
+    "errors.vat_status_country": "Diesen Umsatzsteuer-Status gibt es im Land der Firma nicht.",
+    "errors.country_classes": "Dieses Land kennt die Steuerklasse dieser Posten nicht. Ändern Sie sie zuerst: {names}",
+    "problem.vat_status_split": "Der Umsatzsteuer-Status der Firma ändert sich im Leistungszeitraum. Schreiben Sie eine Rechnung bis zu diesem Tag und eine ab ihm."
 }

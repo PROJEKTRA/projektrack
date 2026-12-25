@@ -1564,7 +1564,17 @@
     "preview.role": "Ve el programa como el rol {name}.",
     "preview.role_hint": "No se puede cambiar nada. Un rol por sí solo no está en ningún proyecto: para eso, elija una persona.",
     "preview.person": "Ve el programa como {name}.",
-    "preview.person_hint": "No se puede cambiar nada. Las horas, ausencias y mensajes siguen siendo los suyos: los de la persona nunca se muestran.",
+    "preview.person_hint": "No se puede cambiar nada. Las páginas sobre usted, como sus horas y mensajes, siguen siendo las suyas. Las aprobaciones muestran lo que usted ya puede ver.",
     "preview.end": "Terminar la vista previa",
-    "preview.refused": "No se ha cambiado nada: solo está mirando. Termine primero la vista previa."
+    "preview.refused": "No se ha cambiado nada: solo está mirando. Termine primero la vista previa.",
+    "dashboard.step.basics": "Comprobar país, moneda e idioma",
+    "basics.title": "Datos básicos de la empresa",
+    "basics.description": "Determinan desde el primer día cómo se muestran y calculan fechas, importes e impuestos.",
+    "basics.currency": "Moneda de la empresa",
+    "basics.suggested": "La moneda y la zona horaria ahora corresponden al país. Compruébelas y guarde.",
+    "basics.later": "Más tarde",
+    "basics.country_fixed": "Fijo: ya se han emitido documentos con los impuestos de este país.",
+    "basics.currency_fixed": "Fija: ya hay importes en el programa. En otra moneda serían incorrectos.",
+    "basics.counts_from": "{field}: válido desde",
+    "basics.counts_from_help": "El primer día de la nueva respuesta. Los servicios anteriores conservan la antigua."
 }

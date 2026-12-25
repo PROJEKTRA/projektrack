@@ -7,13 +7,13 @@
 
 namespace App\Tenancy;
 
+use App\I18n\Countries;
 use App\Models\SignUp;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Models\User;
 use App\Notifications\SignUpLink;
 use App\Notifications\WorkspaceOpened;
-use DateTimeZone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -35,13 +35,6 @@ final class SignUps
     private const string MAILED = 'sign-ups:mailed';
 
     private const string OPENED = 'sign-ups:opened';
-
-    /** Where the first zone of the country by the alphabet is not that of most people; Kosovo has none of its own. */
-    private const array ZONES = [
-        'AU' => 'Australia/Sydney', 'BR' => 'America/Sao_Paulo', 'CA' => 'America/Toronto', 'CL' => 'America/Santiago', 'CY' => 'Asia/Nicosia', 'ES' => 'Europe/Madrid',
-        'GL' => 'America/Nuuk', 'MN' => 'Asia/Ulaanbaatar', 'MX' => 'America/Mexico_City', 'PF' => 'Pacific/Tahiti', 'PG' => 'Pacific/Port_Moresby', 'PT' => 'Europe/Lisbon',
-        'RU' => 'Europe/Moscow', 'US' => 'America/New_York', 'UZ' => 'Asia/Tashkent', 'XK' => 'Europe/Belgrade',
-    ];
 
     public function __construct(private readonly Workspaces $workspaces, private readonly TenantContext $context, private readonly TenantUrls $urls) {}
 
@@ -118,10 +111,8 @@ final class SignUps
                 'admin_name' => $signUp->name,
                 'locale' => $signUp->locale,
                 'country' => $signUp->country,
-                'currency' => match ($signUp->country) {
-                    'BA' => 'BAM', 'US' => 'USD', default => 'EUR'
-                },
-                'timezone' => $this->timezone($signUp->country),
+                'currency' => Countries::currency($signUp->country),
+                'timezone' => Countries::timezone($signUp->country),
             ], ['by' => 'sign_up', ...$signUp->accepted], config()->integer('projektrack.sign_up.people', 3));
             $signUp->delete();
 
@@ -142,10 +133,5 @@ final class SignUps
         } while (Tenant::query()->where('slug', $label)->exists() || TenantDomain::withoutGlobalScope(TenantScope::class)->where('host', 'like', $label.'.%')->exists());
 
         return $label;
-    }
-
-    private function timezone(string $country): string
-    {
-        return self::ZONES[$country] ?? DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $country)[0] ?? 'UTC';
     }
 }

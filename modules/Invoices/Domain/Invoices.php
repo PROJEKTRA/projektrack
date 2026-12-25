@@ -66,6 +66,7 @@ final class Invoices
         private readonly TimeValues $values,
         private readonly TaxEngine $tax,
         private readonly Seller $seller,
+        private readonly VatStatus $vat,
         private readonly Numbers $numbers,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
@@ -639,8 +640,8 @@ final class Invoices
      */
     public function preview(Invoice $invoice): array
     {
-        $seller = $this->seller->data();
         $date = $invoice->service_to->toDateString();
+        $seller = $this->seller->data($date);
         $company = $this->companies->billing($invoice->company_id, $date);
         // A draft follows the language the customer gets documents in now (BL-035).
         $locale = $invoice->isDraft() && is_string($company['document_locale'] ?? null) ? $company['document_locale'] : $invoice->locale;
@@ -672,6 +673,10 @@ final class Invoices
         // The report shows what the client signed, in its language; a new draft is needed for another one.
         if ($invoice->service_report_id !== null && $locale !== $invoice->locale) {
             $problems[] = 'report_language';
+        }
+        // No single tax fits a period in which the VAT status of the company changes (S-1787).
+        if ($invoice->isDraft() && $this->vat->changesWithin($invoice->service_from->toDateString(), $date)) {
+            $problems[] = 'vat_status_split';
         }
         if ($this->prefixesShared()) {
             $problems[] = 'number_prefix';
@@ -851,7 +856,7 @@ final class Invoices
         if ($tax !== null && $address !== null && $tax['country_code'] !== $address['country_code']) {
             $warnings[] = 'tax_country_differs';
         }
-        $seller = $this->seller->data();
+        $seller = $this->seller->data($invoice->service_to->toDateString());
         if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered') {
             [$turnover, $complete] = $this->turnoverInBam();
             // This draft on top of it, at the rate of today.
@@ -1010,7 +1015,7 @@ final class Invoices
                 ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
             ];
         }
-        $seller = $this->seller->data();
+        $seller = $this->seller->data($locked->service_to->toDateString());
         $notices = $this->noticesOf($preview['notices'], $seller['country'], $locked->locale)
             ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]);
 
@@ -1454,8 +1459,8 @@ final class Invoices
     /** @return list<string> what the rules decide for the lines, or why they refuse */
     private function originalCases(Invoice $invoice): array
     {
-        $seller = $this->seller->data();
         $date = $invoice->service_to->toDateString();
+        $seller = $this->seller->data($date);
         $company = $this->companies->billing($invoice->company_id, $date);
         $tax = $company['tax'] ?? null;
         $place = $seller['country'] === 'US' ? $this->salesTaxes->at($invoice->ship_to ?? $company['address'] ?? null, $invoice->company_id, $date) : null;

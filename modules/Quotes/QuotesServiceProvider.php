@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
+use App\Settings\CompanyBasics;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
@@ -35,6 +36,7 @@ use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
+use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
 use Modules\Quotes\Domain\QuoteRoleHistory;
@@ -88,6 +90,10 @@ class QuotesServiceProvider extends ServiceProvider
         })->purpose('Tell about quotes that run out soon');
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:quotes:reminders')->dailyAt('04:40')->withoutOverlapping(30));
         $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(QuoteLink::class)));
+        // S-1787: amounts of the company, so its currency stays.
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Quote::query()->exists());
+        // A quote that left the draft shows the taxes of the country.
+        $this->app->make(CompanyBasics::class)->lock('country', fn (): bool => QuoteVersion::query()->where('status', '!=', 'draft')->exists());
         $this->app->make(Dashboard::class)->add('quotes', fn (User $user): array => $user->can('quotes.view') ? [[
             'label' => 'quotes:dashboard.open',
             'value' => (string) QuoteVersion::query()->where('status', 'sent')->whereDate('valid_until', '>=', $this->app->make(Quotes::class)->today())

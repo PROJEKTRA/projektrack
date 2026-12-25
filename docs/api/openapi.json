@@ -7247,6 +7247,289 @@
                 }
             }
         },
+        "/api/v1/company": {
+            "get": {
+                "operationId": "api.v1.company.show",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The basics of the company, and what of them can no longer be changed.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "values",
+                                        "locked"
+                                    ],
+                                    "properties": {
+                                        "values": {
+                                            "type": "object",
+                                            "properties": {
+                                                "country": {
+                                                    "type": "string",
+                                                    "minLength": 2,
+                                                    "maxLength": 2
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "minLength": 3,
+                                                    "maxLength": 3
+                                                },
+                                                "default_locale": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "vat_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "registered",
+                                                        "small_business",
+                                                        "not_registered"
+                                                    ],
+                                                    "description": "Only while the module of invoices is switched on."
+                                                },
+                                                "vat_status_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one."
+                                                }
+                                            }
+                                        },
+                                        "locked": {
+                                            "type": "object",
+                                            "description": "Why country or currency can no longer be changed, null while they can.",
+                                            "properties": {
+                                                "country": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "patch": {
+                "operationId": "api.v1.company.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change basics of the company; what is left out stays as it is.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "values",
+                                        "locked"
+                                    ],
+                                    "properties": {
+                                        "values": {
+                                            "type": "object",
+                                            "properties": {
+                                                "country": {
+                                                    "type": "string",
+                                                    "minLength": 2,
+                                                    "maxLength": 2
+                                                },
+                                                "currency": {
+                                                    "type": "string",
+                                                    "minLength": 3,
+                                                    "maxLength": 3
+                                                },
+                                                "default_locale": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "vat_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "registered",
+                                                        "small_business",
+                                                        "not_registered"
+                                                    ],
+                                                    "description": "Only while the module of invoices is switched on."
+                                                },
+                                                "vat_status_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one."
+                                                }
+                                            }
+                                        },
+                                        "locked": {
+                                            "type": "object",
+                                            "description": "Why country or currency can no longer be changed, null while they can.",
+                                            "properties": {
+                                                "country": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "country": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 2
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 3
+                                    },
+                                    "default_locale": {
+                                        "type": "string"
+                                    },
+                                    "timezone": {
+                                        "type": "string"
+                                    },
+                                    "vat_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "registered",
+                                            "small_business",
+                                            "not_registered"
+                                        ],
+                                        "description": "Only while the module of invoices is switched on."
+                                    },
+                                    "vat_status_from": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date",
+                                        "description": "First day of another VAT status; needed once documents exist. Services before it keep the old one."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/connections": {
             "get": {
                 "operationId": "api.v1.connections.index",

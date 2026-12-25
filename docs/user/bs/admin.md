@@ -18,7 +18,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 | Kontroler | Klijenti, ugovori, cijene, zaključenje mjeseca, fakture |
 | Voditelj projekata | Kreiranje projekata, klijenti (pregled) i njihovi kontakti |
 | Zaposlenik | Knjiženje vlastitog vremena |
-| Serviser | Zadaci svih projekata, vlastito vrijeme, klijenti (pregled) |
+| Servisni agent | Zadaci svih projekata, vlastito vrijeme, klijenti (pregled) |
 | Vlasnik proizvoda | Planiranje zadataka u svim projektima, vlastito vrijeme |
 | Vanjski saradnik | Knjiženje vlastitog vremena |
 | Porezni savjetnik (samo čitanje) | Vanjski porezni savjetnik: fakture, njihov izvoz i izvodi otvorenih stavki, banka s prilozima i blagajnom te primljene e-fakture. Ne pravi i ne mijenja ništa. Troškovi zaposlenika nisu uključeni. Osoba se broji kao puni korisnik |
@@ -33,7 +33,7 @@ Otvorite **Uloge i prava**. Svaka uloga pokazuje čemu služi, koliko ljudi je i
 1. Otvorite ulogu. Svako pravo ima objašnjenje, a oznaka pored njega kaže zašto je osjetljivo, na primjer **Novac** ili **Izlazi iz firme**. Prava koja otvaraju cijene, troškove i iznose stoje prva.
 2. Označite ili uklonite prava. Traka na dnu pokazuje šta dajete, a šta oduzimate. **Sačuvaj izmjene** važi od sljedećeg klika svih s tom ulogom.
 3. Treba vam nešto drugo? Izaberite **Kopiraj**, upišite naziv i promijenite prava. Vlastitu ulogu brišete kada je niko više nema. Uloge koje su došle s programom ostaju.
-4. **Pogledaj kao** pokazuje program onako kako ga vidi ta uloga. Isto dugme stoji u **Korisnici** pored svake osobe i tada važe i njeni projekti. Dok gledate, ništa se ne može promijeniti. Sati, odsustva i poruke ostaju vaši: tuđi se nikad ne prikazuju. **Završi pregled** vraća vaša prava.
+4. **Pogledaj kao** pokazuje program onako kako ga vidi ta uloga. Isto dugme stoji u **Korisnici** pored svake osobe i tada važe i njeni projekti. Dok gledate, ništa se ne može promijeniti. Stranice o vama, kao sati, odsustva i poruke, ostaju vaše. Odobravanja prikazuju ono što i inače smijete vidjeti. **Završi pregled** vraća vaša prava.
 
 Možete dati samo pravo koje imate i sami. Administrator može dati svako. Uloge u projektima su na istoj stranici i važe samo u projektu u kojem ih neko ima. Šta je ko promijenio i ko je gledao kao ko, stoji u revizijskom zapisniku.
 
@@ -316,10 +316,14 @@ Otvorite **Projekti** > **Vlastita polja**. Potrebno vam je pravo za izmjenu pos
 
 Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati projekat. Polje koje uklonite nestaje iz svih projekata zajedno sa vrijednostima. Svaka izmjena polja i njihovih vrijednosti upisuje se u revizijski zapisnik, s nazivom polja, nikad s vrijednošću.
 
-<!-- help: admin/Setup -->
+<!-- help: admin/Setup admin/Basics -->
 ## Vođeno podešavanje
 
 U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nadzornu ploču**. Kasnije na **Nadzornoj ploči** pod **Prvi koraci** odaberite **Vođeno podešavanje**. Prikazuje korake prvog podešavanja redom i šta je urađeno. Sa **Otvori** korak radite na njegovoj stranici, a **Preskoči korak** ga izostavlja; to vrijedi za cijelu firmu. Vratite se kad god želite: link ostaje dok je neki korak otvoren.
+
+Prvi korak su **Osnovni podaci firme**: država, valuta, jezik, vremenska zona i PDV status na jednoj stranici. Kad promijenite državu, valuta i vremenska zona se same usklade; ništa se ne čuva prije **Sačuvaj**. Valuta ostaje ista čim u programu ima iznosa, a država čim je izdat neki dokument s porezom. Stranica tada kaže zašto.
+
+Kad se PDV status promijeni, a dokumenti već postoje, upišite prvi dan novog statusa. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, napišite dva računa. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
 
 <!-- help: admin/DataReset -->
 ## Brisanje podataka (pregled)

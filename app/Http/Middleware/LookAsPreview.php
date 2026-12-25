@@ -23,8 +23,8 @@ final class LookAsPreview
     /** Ending it, signing out, and the password that opens the administration. */
     private const array MAY_CHANGE = ['preview.destroy', 'logout', 'password.confirm.store'];
 
-    /** Links that act: they join an account or let an app in. */
-    private const array ACTING_LINKS = ['sso.connect', 'oauth.authorize', 'verification.verify'];
+    /** Links that act: they join an account, let an app in, or make a file for the bank. */
+    private const array ACTING_LINKS = ['sso.connect', 'sso.callback', 'oauth.authorize', 'verification.verify', 'bank.accounts.transfer'];
 
     public function __construct(private readonly Preview $preview) {}
 

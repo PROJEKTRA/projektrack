@@ -1564,7 +1564,17 @@
     "preview.role": "Vous voyez le programme comme le rôle {name}.",
     "preview.role_hint": "Rien ne peut être modifié. Un rôle seul ne fait partie d’aucun projet : pour cela, choisissez une personne.",
     "preview.person": "Vous voyez le programme comme {name}.",
-    "preview.person_hint": "Rien ne peut être modifié. Les heures, absences et messages restent les vôtres : ceux de la personne ne sont jamais affichés.",
+    "preview.person_hint": "Rien ne peut être modifié. Les pages qui vous concernent, comme vos heures et messages, restent les vôtres. Les approbations montrent ce que vous pouvez voir de toute façon.",
     "preview.end": "Terminer l’aperçu",
-    "preview.refused": "Rien n’a été modifié : vous ne faites que regarder. Terminez d’abord l’aperçu."
+    "preview.refused": "Rien n’a été modifié : vous ne faites que regarder. Terminez d’abord l’aperçu.",
+    "dashboard.step.basics": "Vérifier le pays, la devise et la langue",
+    "basics.title": "Informations de base de l’entreprise",
+    "basics.description": "Elles déterminent dès le premier jour la présentation et le calcul des dates, des montants et des taxes.",
+    "basics.currency": "Devise de l’entreprise",
+    "basics.suggested": "La devise et le fuseau horaire correspondent maintenant au pays. Vérifiez-les, puis enregistrez.",
+    "basics.later": "Plus tard",
+    "basics.country_fixed": "Fixé : des documents ont déjà été établis avec les taxes de ce pays.",
+    "basics.currency_fixed": "Fixée : le programme contient déjà des montants. Ils seraient faux dans une autre devise.",
+    "basics.counts_from": "{field} : valable à partir du",
+    "basics.counts_from_help": "Le premier jour de la nouvelle réponse. Les prestations antérieures gardent l’ancienne."
 }

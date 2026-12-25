@@ -16,6 +16,8 @@ use App\Documents\NumberSequence;
 use App\I18n\Formats;
 use App\Models\User;
 use App\Privacy\ContactRecords;
+use App\Settings\CompanyBasics;
+use App\Settings\CountryChanging;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
@@ -43,6 +45,7 @@ use Modules\Invoices\Domain\BankPayments;
 use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\CatalogReader;
+use Modules\Invoices\Domain\CheckCountry;
 use Modules\Invoices\Domain\CheckNumbering;
 use Modules\Invoices\Domain\CheckSellerData;
 use Modules\Invoices\Domain\ContactInvoices;
@@ -52,6 +55,7 @@ use Modules\Invoices\Domain\ExpenseInvoices;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceAutomation;
 use Modules\Invoices\Domain\KeepLayoutVersion;
+use Modules\Invoices\Domain\KeepVatStatus;
 use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NoQuotes;
@@ -59,10 +63,12 @@ use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\Receivables;
+use Modules\Invoices\Domain\RecurringInvoice;
 use Modules\Invoices\Domain\ReportLinks;
 use Modules\Invoices\Domain\SavedTextReader;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\Stock;
+use Modules\Invoices\Domain\VatStatus;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\ServiceReports\Contracts\ReportInvoices;
@@ -75,6 +81,8 @@ class InvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
+        // Keeps the changes for one request.
+        $this->app->scoped(VatStatus::class);
         $this->app->bind(DocumentBasis::class, Basis::class);
         $this->app->bind(SavedTexts::class, SavedTextReader::class);
         $this->app->bind(CatalogItems::class, CatalogReader::class);
@@ -106,6 +114,18 @@ class InvoicesServiceProvider extends ServiceProvider
         // After the checks: nothing is kept of a refused save.
         Event::listen(SettingsSaving::class, KeepLayoutVersion::class);
         $this->app->make(Automations::class)->add('invoices', InvoiceAutomation::class);
+        // S-1787: the first questions of the company, and what was built on their answers.
+        $basics = $this->app->make(CompanyBasics::class);
+        $basics->ask('invoices', 'vat_status', function (): ?string {
+            $latest = $this->app->make(VatStatus::class)->latest();
+
+            return $latest === null ? null : (string) __('invoices:basics.vat_status_until', ['date' => $this->app->make(Formats::class)->current()->day($latest['from']), 'status' => __("invoices:settings.{$latest['before']}")]);
+        });
+        $basics->lock('currency', fn (): bool => Invoice::query()->exists() || RecurringInvoice::query()->exists());
+        $basics->lock('country', fn (): bool => Invoice::query()->whereNotNull('number')->exists());
+        Event::listen(CountryChanging::class, CheckCountry::class);
+        // The last to hear of new settings: it writes down the day.
+        Event::listen(SettingsSaving::class, KeepVatStatus::class);
         // Seller data first: without them no invoice can be issued (BL-071).
         $this->app->make(Dashboard::class)->step('invoices', 'invoices:dashboard.seller_step', fn (): string => route('admin.settings.index', absolute: false), fn (): bool => $this->app->make(Seller::class)->complete());
         $this->app->make(Dashboard::class)->step('invoices', 'invoices:dashboard.step', fn (): string => route('invoices.index', absolute: false), fn (): bool => Invoice::query()->where('status', 'finalized')->exists());

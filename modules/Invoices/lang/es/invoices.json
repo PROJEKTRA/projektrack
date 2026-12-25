@@ -747,5 +747,11 @@
     "rights.tax_legal_notice_override": "Cambiar avisos legales de facturas",
     "rights.tax_legal_notice_override_help": "Cambiar los textos que la ley exige en las facturas. Un texto erróneo puede invalidar una factura. También requiere «Cambiar idiomas y textos».",
     "rights.sales_tax_manage": "Gestionar el impuesto sobre las ventas",
-    "rights.sales_tax_manage_help": "Mantener los tipos del impuesto sobre las ventas de EE. UU. por estado y lugar. Solo hace falta para ventas en Estados Unidos. También requiere «Ver facturas»."
+    "rights.sales_tax_manage_help": "Mantener los tipos del impuesto sobre las ventas de EE. UU. por estado y lugar. Solo hace falta para ventas en Estados Unidos. También requiere «Ver facturas».",
+    "basics.vat_status_until": "Antes del {date}: {status}",
+    "errors.vat_status_from": "Indique desde qué día cuenta el nuevo estado de IVA, en Primera configuración > Datos básicos de la empresa. Los servicios anteriores conservan el antiguo.",
+    "errors.vat_status_order": "El día es anterior al último cambio del estado de IVA. Elija ese día o uno posterior.",
+    "errors.vat_status_country": "Este estado de IVA no existe en el país de la empresa.",
+    "errors.country_classes": "Ese país no conoce la clase de impuesto de estos conceptos. Cámbielos primero: {names}",
+    "problem.vat_status_split": "El estado de IVA de la empresa cambia dentro del período de servicio. Emita una factura hasta ese día y otra desde él."
 }

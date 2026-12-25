@@ -129,16 +129,17 @@ final class Settings
 
     /**
      * Validate and store the settings of one component; returns the names of
-     * the changed settings.
+     * the changed settings. A setting left out is cleared; with $only it stays as it is.
      *
      * @param  array<string, mixed>  $input
      * @return list<string>
      *
      * @throws ValidationException
      */
-    public function save(string $component, array $input, User $actor): array
+    public function save(string $component, array $input, User $actor, bool $only = false, ?string $from = null): array
     {
-        $definitions = $this->definitions()[$component] ?? throw new InvalidArgumentException("Unknown component {$component}.");
+        $all = $this->definitions()[$component] ?? throw new InvalidArgumentException("Unknown component {$component}.");
+        $definitions = $only ? array_values(array_filter($all, fn (SettingDefinition $definition): bool => array_key_exists($definition->name, $input))) : $all;
         $rules = [];
 
         foreach ($definitions as $definition) {
@@ -147,7 +148,7 @@ final class Settings
 
         $valid = Validator::make($input, $rules)->validate();
         // What the group will hold after this save: a field left out is cleared, as below. Secrets are not passed on.
-        event(new SettingsSaving($component, array_map(fn (SettingDefinition $definition): mixed => $definition->cast($valid[$definition->name] ?? null), array_column(array_filter($definitions, fn (SettingDefinition $definition): bool => ! $definition->secret), null, 'name'))));
+        event(new SettingsSaving($component, array_map(fn (SettingDefinition $definition): mixed => in_array($definition, $definitions, true) ? $definition->cast($valid[$definition->name] ?? null) : $this->get($definition->key()), array_column(array_filter($all, fn (SettingDefinition $definition): bool => ! $definition->secret), null, 'name')), $actor, $from));
         $changed = [];
 
         $changes = [];

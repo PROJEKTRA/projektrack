@@ -1564,7 +1564,17 @@
     "preview.role": "You see the program as the role {name}.",
     "preview.role_hint": "Nothing can be changed. A role alone is in no project: for that, view as a person.",
     "preview.person": "You see the program as {name}.",
-    "preview.person_hint": "Nothing can be changed. Your own hours, absences and messages stay yours: those of the person are never shown.",
+    "preview.person_hint": "Nothing can be changed. Pages about yourself, such as your hours and messages, stay your own. Approvals show what you may see anyway.",
     "preview.end": "End preview",
-    "preview.refused": "Nothing was changed: you are only looking. End the preview first."
+    "preview.refused": "Nothing was changed: you are only looking. End the preview first.",
+    "dashboard.step.basics": "Check country, currency and language",
+    "basics.title": "Basics of the company",
+    "basics.description": "They decide how dates, amounts and taxes look and count from the first day.",
+    "basics.currency": "Currency of the company",
+    "basics.suggested": "Currency and time zone now fit the country. Check them, then save.",
+    "basics.later": "Later",
+    "basics.country_fixed": "Fixed: documents were already written with the taxes of this country.",
+    "basics.currency_fixed": "Fixed: there are already amounts in the program. In another currency they would be wrong.",
+    "basics.counts_from": "{field} counts from",
+    "basics.counts_from_help": "The first day of the new answer. Services before it keep the old one."
 }

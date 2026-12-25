@@ -20,7 +20,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 | Controller | Kunden, Verträge, Sätze, Monatsabschluss, Rechnungen |
 | Projektleiter | Projekte anlegen, Kunden (Ansicht) und deren Kontakte |
 | Mitarbeiter | Eigene Zeit buchen |
-| Servicemitarbeiter | Aufgaben aller Projekte, eigene Zeit, Kunden (Ansicht) |
+| Serviceagent | Aufgaben aller Projekte, eigene Zeit, Kunden (Ansicht) |
 | Product Owner | Aufgaben in allen Projekten planen, eigene Zeit |
 | Extern | Eigene Zeit buchen |
 | Steuerberater (nur lesen) | Ein externer Steuerberater: Rechnungen, ihr Export und Kontoauszüge der Kunden, die Bank mit Belegen und Kassenbuch sowie empfangene E-Rechnungen. Legt nichts an und ändert nichts. Auslagen der Mitarbeiter sind nicht enthalten. Die Person zählt als Vollbenutzer |
@@ -35,9 +35,9 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 1. Öffnen Sie eine Rolle. Jedes Recht hat eine Erklärung, und ein Hinweis daneben sagt, warum es heikel ist, etwa **Geld** oder **Verlässt die Firma**. Rechte, die Sätze, Kosten und Beträge öffnen, stehen zuerst.
 2. Setzen oder entfernen Sie Rechte. Die Leiste unten zeigt, was Sie geben und was Sie nehmen. **Änderungen speichern** gilt ab dem nächsten Klick aller mit dieser Rolle.
 3. Sie brauchen etwas anderes? Wählen Sie **Kopieren**, geben Sie einen Namen ein und ändern Sie die Rechte. Eine eigene Rolle löschen Sie, sobald niemand sie mehr hat. Die mitgelieferten Rollen bleiben.
-4. **Ansehen als** zeigt das Programm so, wie diese Rolle es sieht. Dieselbe Schaltfläche steht unter **Benutzer** neben jeder Person; dann zählen auch deren Projekte. Solange Sie ansehen, lässt sich nichts ändern. Stunden, Abwesenheiten und Nachrichten bleiben Ihre eigenen: Die anderer werden nie gezeigt. **Vorschau beenden** bringt Ihre Rechte zurück.
+4. **Ansehen als** zeigt das Programm so, wie diese Rolle es sieht. Dieselbe Schaltfläche steht unter **Benutzer** neben jeder Person; dann zählen auch deren Projekte. Solange Sie ansehen, lässt sich nichts ändern. Seiten über Sie selbst, etwa Stunden, Abwesenheiten und Nachrichten, bleiben Ihre eigenen. Genehmigungen zeigen, was Sie ohnehin sehen dürfen. **Vorschau beenden** bringt Ihre Rechte zurück.
 
-Sie können nur ein Recht geben, das Sie selbst haben. Ein Administrator kann jedes geben. Die Rollen in Projekten stehen auf derselben Seite und gelten nur in dem Projekt, in dem jemand sie hat. Das Audit-Log behält, wer was geändert und wer wie wer angesehen hat.
+Sie können nur ein Recht geben, das Sie selbst haben. Ein Administrator kann jedes geben. Die Rollen in Projekten stehen auf derselben Seite und gelten nur in dem Projekt, in dem jemand sie hat. Das Prüfprotokoll behält, wer was geändert und wer wie wer angesehen hat.
 
 Programme verwenden `/api/v1/roles` und `/api/v1/project-roles` mit einem Token für den Bereich `core:people`. Ein solches Token gilt höchstens 30 Tage.
 
@@ -318,10 +318,14 @@ Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausges
 
 Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen geändert werden, die das Projekt ändern dürfen. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Jede Änderung der Felder und ihrer Werte steht im Prüfprotokoll, mit dem Namen des Feldes und nie mit dem Wert.
 
-<!-- help: admin/Setup -->
+<!-- help: admin/Setup admin/Basics -->
 ## Geführte Einrichtung
 
 In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator erstmals das **Dashboard** erreicht. Später wählen Sie auf dem **Dashboard** unter **Erste Schritte** die **Geführte Einrichtung**. Sie zeigt die Schritte der Ersteinrichtung der Reihe nach und was erledigt ist. Mit **Öffnen** erledigen Sie einen Schritt auf seiner eigenen Seite, mit **Schritt überspringen** lassen Sie ihn aus; das gilt für die ganze Firma. Kommen Sie jederzeit zurück: Der Link bleibt, solange ein Schritt offen ist.
+
+Der erste Schritt sind die **Grunddaten der Firma**: Land, Währung, Sprache, Zeitzone und USt-Status auf einer Seite. Wenn Sie das Land ändern, passen sich Währung und Zeitzone an; vor **Speichern** wird nichts übernommen. Die Währung steht fest, sobald es Beträge gibt, das Land, sobald ein Dokument mit Steuern ausgestellt ist. Die Seite sagt dann, warum.
+
+Ändert sich der USt-Status und gibt es schon Dokumente, geben Sie den ersten Tag des neuen an. Leistungen davor werden nach dem alten Status besteuert, auch wenn Sie die Rechnung später schreiben. Ändert er sich mitten im Leistungszeitraum, schreiben Sie zwei Rechnungen. Einen falschen Tag berichtigen Sie, indem Sie für denselben Tag den alten Status wieder setzen und ihn dann neu eingeben.
 
 <!-- help: admin/DataReset -->
 ## Daten zurücksetzen (Vorschau)

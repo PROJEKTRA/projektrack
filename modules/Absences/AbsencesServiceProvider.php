@@ -12,6 +12,8 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Settings\CountryChanging;
+use App\Settings\Settings;
 use App\Users\PersonReturned;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +52,14 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(WorkingTimes::class)->returned($event));
         $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
+        // S-1787: the holidays of another country do not count here.
+        Event::listen(CountryChanging::class, function (CountryChanging $changing): void {
+            $settings = $this->app->make(Settings::class);
+            $region = isset($settings->definitions()['absences']) ? $settings->get('absences.region') : null;
+            if (is_string($region) && ! str_starts_with($region, strtolower($changing->country).'_')) {
+                $settings->save('absences', ['region' => 'none'], $changing->actor, only: true);
+            }
+        });
         $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
             $cards = [];
             if ($user->can('absences.request')) {

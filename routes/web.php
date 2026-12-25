@@ -29,6 +29,7 @@ use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
+use App\Http\Controllers\CompanyBasicsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\GettingStartedController;
@@ -78,6 +79,11 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
 // S-1713: the guided first setup, for who may set the company up.
 Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])->group(function () {
     Route::get('setup', SetupController::class)->name('setup');
+    // S-1787: they decide the taxes on documents, so they ask for a fresh password like the settings.
+    Route::middleware(RequirePassword::class)->controller(CompanyBasicsController::class)->group(function () {
+        Route::get('setup/basics', 'edit')->name('setup.basics');
+        Route::put('setup/basics', 'update')->name('setup.basics.update');
+    });
 });
 
 // Skip a step of "Getting started" for the tenant, or undo that (S-0936): tenant admins only.

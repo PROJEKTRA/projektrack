@@ -19,7 +19,7 @@ class SetupController extends Controller
 {
     /** The order of a first setup; a step not named here comes after. */
     private const array ORDER = [
-        'invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step', 'rates:dashboard.step',
+        'core:dashboard.step.basics', 'invoices:dashboard.seller_step', 'core:dashboard.step.brand', 'invoices:dashboard.numbering_step', 'rates:dashboard.step',
         'core:dashboard.step.team', 'crm:dashboard.step', 'projects:dashboard.step', 'invoices:dashboard.legal_step',
     ];
 

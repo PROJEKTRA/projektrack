@@ -1564,7 +1564,17 @@
     "preview.role": "Sie sehen das Programm wie die Rolle {name}.",
     "preview.role_hint": "Es lässt sich nichts ändern. Eine Rolle allein ist in keinem Projekt: Sehen Sie dafür das Programm wie eine Person an.",
     "preview.person": "Sie sehen das Programm wie {name}.",
-    "preview.person_hint": "Es lässt sich nichts ändern. Stunden, Abwesenheiten und Nachrichten bleiben Ihre eigenen: Die der Person werden nie gezeigt.",
+    "preview.person_hint": "Es lässt sich nichts ändern. Seiten über Sie selbst, etwa Stunden und Nachrichten, bleiben Ihre eigenen. Genehmigungen zeigen, was Sie ohnehin sehen dürfen.",
     "preview.end": "Vorschau beenden",
-    "preview.refused": "Es wurde nichts geändert: Sie sehen nur zu. Beenden Sie zuerst die Vorschau."
+    "preview.refused": "Es wurde nichts geändert: Sie sehen nur zu. Beenden Sie zuerst die Vorschau.",
+    "dashboard.step.basics": "Land, Währung und Sprache prüfen",
+    "basics.title": "Grunddaten der Firma",
+    "basics.description": "Sie legen vom ersten Tag an fest, wie Daten, Beträge und Steuern aussehen und zählen.",
+    "basics.currency": "Währung der Firma",
+    "basics.suggested": "Währung und Zeitzone passen jetzt zum Land. Bitte prüfen und dann speichern.",
+    "basics.later": "Später",
+    "basics.country_fixed": "Steht fest: Es wurden schon Dokumente mit den Steuern dieses Landes geschrieben.",
+    "basics.currency_fixed": "Steht fest: Es gibt schon Beträge im Programm. In einer anderen Währung wären sie falsch.",
+    "basics.counts_from": "{field} gilt ab",
+    "basics.counts_from_help": "Der erste Tag der neuen Antwort. Für Leistungen davor gilt die alte."
 }

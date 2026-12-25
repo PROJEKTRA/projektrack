@@ -67,7 +67,7 @@ Scenario: Look as a role
 Scenario: Look as a person
   When the administrator starts the preview of a person
   Then the rights and projects of this person count
-  But pages about oneself keep showing the administrator's own data: a preview never opens the hours, absences or messages of somebody else
+  But pages about oneself keep showing the administrator's own data: a preview never opens the own week, absences or messages of somebody else; approval and team pages show what the administrator may see anyway
 
 Scenario: Only looking
   Given a preview

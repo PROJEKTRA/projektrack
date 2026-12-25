@@ -17,6 +17,7 @@ use App\Models\BrandProfile;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
+use App\Settings\CompanyBasics;
 use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -40,6 +41,7 @@ class ModuleServiceProvider extends ServiceProvider
 
         $this->app->singleton(Dashboard::class, function (): Dashboard {
             $dashboard = new Dashboard;
+            $dashboard->step('core', 'core:dashboard.step.basics', fn (): string => route('setup.basics', absolute: false), fn (): bool => $this->app->make(CompanyBasics::class)->checked());
             $dashboard->step('core', 'core:dashboard.step.team', fn (): string => route('admin.users.index', absolute: false), fn (): bool => User::query()->count() > 1);
             $dashboard->step('core', 'core:dashboard.step.brand', fn (): string => route('admin.brand.edit', absolute: false), fn (): bool => BrandProfile::query()->exists());
 
@@ -47,6 +49,7 @@ class ModuleServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(UserLinks::class);
+        $this->app->singleton(CompanyBasics::class);
         $this->app->singleton(Automations::class);
         $this->app->singleton(UseCases::class);
         // The AI module takes its place (ADR-0009).
