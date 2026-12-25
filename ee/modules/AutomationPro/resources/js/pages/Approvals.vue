@@ -18,7 +18,7 @@ import { t } from '@/i18n/strings';
 type Approval = {
     id: string;
     subject: string;
-    /** What AI wrote for the steps after the approval. */
+    /** What AI wrote, and what is sent after a yes. */
     detail: string | null;
     link: string | null;
     status: string;
@@ -106,7 +106,7 @@ function decide(id: string, approved: boolean): void {
                 </div>
                 <div v-if="a.detail" class="rounded-md border p-3 text-sm">
                     <p class="mb-1 text-muted-foreground">
-                        {{ $t('automation_pro:ai.written') }}
+                        {{ $t('automation_pro:approvals.detail') }}
                     </p>
                     <p dir="auto" class="break-words whitespace-pre-wrap">
                         {{ a.detail }}

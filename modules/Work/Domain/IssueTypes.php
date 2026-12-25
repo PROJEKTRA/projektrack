@@ -135,6 +135,11 @@ final class IssueTypes
         DB::transaction(function () use ($projectId, $typeId, $enabled, $workflowId, $actor): void {
             $type = IssueType::query()->findOrFail($typeId);
             $workflowId = $workflowId === $type->workflow_id ? null : $workflowId;
+            $now = $this->workflowOf($type, $projectId);
+            // Who leads a project is not the one to take the check by a second person out of it.
+            if ($now->id !== ($workflowId ?? $type->workflow_id) && array_any($now->transitions, fn (array $t): bool => $t['other']) && ! $actor->can('work.issue_types.manage')) {
+                throw ValidationException::withMessages(['workflow_id' => __('work:errors.workflow_checked')]);
+            }
             if ($enabled && $workflowId === null) {
                 IssueTypeProject::query()->where('project_id', $projectId)->where('issue_type_id', $typeId)->delete();
             } else {

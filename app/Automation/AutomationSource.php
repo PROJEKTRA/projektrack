@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * Keys are kept in the rules of companies, so they never change.
  *
  * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, range?: array{min: string, max: string, digits: int, error: string}}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
  * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
@@ -74,6 +74,12 @@ abstract class AutomationSource
 
     /** @return list<string> steps whose texts leave the company or move money: what AI wrote needs a person first */
     public function outward(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> steps that ask a person: they get as "sends" what the steps in their part for yes would send */
+    public function asks(): array
     {
         return [];
     }

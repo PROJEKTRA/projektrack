@@ -153,5 +153,10 @@
     "weekday.5": "الجمعة",
     "weekday.6": "السبت",
     "weekday.7": "الأحد",
-    "validation.attributes.approved": "الاعتماد"
+    "validation.attributes.approved": "الاعتماد",
+    "approvals.detail": "تحقق من هذا قبل الاعتماد. بعد الموافقة يُستخدم أو يُرسل كما هو هنا.",
+    "connections.signed": "يجب توقيع الاستدعاءات",
+    "connections.signed_hint": "عندئذ لا يكفي العنوان وحده. يرسل النظام الآخر مع كل استدعاء الترويسة X-Signature المنشأة بمفتاح تحصل عليه الآن.",
+    "connections.key": "مفتاح التوقيع:",
+    "connections.is_signed": "موقّع"
 }

@@ -153,5 +153,10 @@
     "weekday.5": "Vendredi",
     "weekday.6": "Samedi",
     "weekday.7": "Dimanche",
-    "validation.attributes.approved": "validation"
+    "validation.attributes.approved": "validation",
+    "approvals.detail": "Vérifiez ceci avant de valider. Après un oui, ce contenu est utilisé ou envoyé tel quel.",
+    "connections.signed": "Les appels doivent être signés",
+    "connections.signed_hint": "L’adresse seule ne suffit alors plus. L’autre système envoie à chaque appel l’en-tête X-Signature, créé avec une clé que vous recevez maintenant.",
+    "connections.key": "Clé pour la signature :",
+    "connections.is_signed": "Signé"
 }

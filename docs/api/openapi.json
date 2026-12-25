@@ -3299,6 +3299,7 @@
                                             "name": "string",
                                             "direction": "string",
                                             "url": "string|null",
+                                            "signed": "boolean",
                                             "used_at": "string|null"
                                         }
                                     ]
@@ -3344,7 +3345,7 @@
                 "tags": [
                     "Automation"
                 ],
-                "summary": "Add a connection; the answer holds its secret, or the address to call, once",
+                "summary": "Add a connection; the answer holds its secret, or the address to call, once. With signed, calls to us need the header X-Signature made with the key",
                 "x-scope": "automation_pro:write",
                 "responses": {
                     "201": {
@@ -3353,7 +3354,8 @@
                             "application/json": {
                                 "schema": {
                                     "id": "string",
-                                    "secret": "string"
+                                    "secret": "string",
+                                    "key": "string|null"
                                 }
                             }
                         }
@@ -3407,7 +3409,8 @@
                             "schema": {
                                 "name": "string",
                                 "direction": "string",
-                                "url": "string|null"
+                                "url": "string|null",
+                                "signed": "boolean"
                             }
                         }
                     }

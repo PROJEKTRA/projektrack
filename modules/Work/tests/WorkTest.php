@@ -1659,6 +1659,24 @@ it('does not pass the check of a second person by a change of the type (S-1762, 
     expect($other->refresh()->status)->toBe('doing')->and(workWays($other, $this->member))->not->toContain('Done')->and(workWays($other, $this->lead))->toContain('Done');
 });
 
+it('lets only who manages types take a check by a second person out of a project (BL-174, WFL-1)', function () {
+    $task = workIssue('Switch');
+    workStep($task, 'done', ['other' => true]);
+    $admin = User::query()->where('name', 'Admin')->sole();
+    $this->actingAs($admin)->post('/workflows', ['name' => 'Free', 'template' => 'simple'])->assertRedirect();
+    $free = WorkflowDefinition::query()->where('name', 'Free')->sole()->id;
+    app()->forgetScopedInstances();
+    $save = fn (User $by, ?string $workflow) => $this->actingAs($by)->put("/tasks/projects/{$this->project->id}/settings", ['key' => 'CARO', 'types' => [['id' => workType('task'), 'enabled' => true, 'workflow_id' => $workflow]]]);
+    $save($this->lead, $free)->assertSessionHasErrors('types.0.workflow_id');
+    expect($task->refresh()->workflow_id)->not->toBe($free);
+    // What stays as it is does not count, and a check may be added by the lead.
+    $save($this->lead, null)->assertSessionHasNoErrors();
+    $save($admin, $free)->assertSessionHasNoErrors();
+    expect($task->refresh()->workflow_id)->toBe($free);
+    $save($this->lead, null)->assertSessionHasNoErrors();
+    expect($task->refresh()->workflow_id)->not->toBe($free);
+});
+
 it('asks the database no more often for tasks of more projects, the ones changed last first (S-1768)', function () {
     $admin = workUser('admin', 'Adm In');
     $first = workIssue('Project one');

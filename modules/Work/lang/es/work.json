@@ -583,5 +583,6 @@
     "need.start_date": "una fecha de inicio",
     "need.sprint": "un sprint",
     "need.label": "una etiqueta",
-    "need.time": "horas registradas"
+    "need.time": "horas registradas",
+    "errors.workflow_checked": "Este flujo de trabajo incluye una comprobación por una segunda persona. Solo un administrador puede sustituirlo."
 }

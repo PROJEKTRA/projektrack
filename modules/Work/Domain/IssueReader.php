@@ -33,6 +33,12 @@ use Modules\Workflow\Contracts\Workflows;
  */
 final class IssueReader
 {
+    /** What a row of a list needs. The description can be long, and the backlog has two thousand rows (BL-181). */
+    private const array LISTED = [
+        'id', 'project_id', 'no', 'title', 'issue_type_id', 'workflow_id', 'status', 'status_category', 'parent_id', 'priority', 'assignee_id',
+        'sprint_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'updated_at', 'lock_version',
+    ];
+
     /** @var array<string, string> project id => short name */
     private array $keys = [];
 
@@ -150,6 +156,8 @@ final class IssueReader
         }
         // As the database writes a day; a date object for each would take a tenth of the time of a full board.
         $day = fn (Issue $i, string $field): ?string => is_string($value = $i->getAttributes()[$field] ?? null) ? substr($value, 0, 10) : null;
+        // The same as toIso8601String(), times are stored in UTC.
+        $time = fn (Issue $i): string => is_string($value = $i->getAttributes()['updated_at'] ?? null) ? str_replace(' ', 'T', substr($value, 0, 19)).'+00:00' : $i->updated_at->toIso8601String();
         $checks = [];
         foreach (IssueCheck::query()->whereIn('issue_id', $list->pluck('id'))->selectRaw('issue_id, count(*) as total, sum(case when done = ? then 1 else 0 end) as ticked', [true])->groupBy('issue_id')->toBase()->get() as $sum) {
             $line = (array) $sum;
@@ -169,7 +177,7 @@ final class IssueReader
                 'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category, 'column' => $column,
                 'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
-                'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
+                'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $time($i), 'version' => $i->lock_version,
             ];
         }
 
@@ -310,7 +318,7 @@ final class IssueReader
     {
         $sprints = Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get();
         $rows = $this->rows($this->types->ofLevels(Issue::query()->where('project_id', $projectId), 0)
-            ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get());
+            ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get(self::LISTED));
 
         $team = $this->memberships->membersOf([$projectId]);
 

@@ -13,6 +13,7 @@ use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Causation;
 use App\Automation\Happened;
+use App\DataReset\DataAreas;
 use App\I18n\Formats;
 use App\I18n\TenantLanguages;
 use App\Models\User;
@@ -20,6 +21,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Traits\Localizable;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -30,7 +32,8 @@ use Throwable;
  * the rule and checked like anything this person does.
  *
  * Rules do not set off themselves, neither directly nor through others, and a
- * chain ends after a few rules. A rule that runs too often is paused.
+ * chain ends after a few rules. A rule that runs too often is paused; at the
+ * limit of the company only the runs stop, or one person could stop all rules.
  *
  * @phpstan-import-type Step from AutomationSource
  * @phpstan-import-type Trigger from AutomationSource
@@ -72,6 +75,9 @@ final class Engine
     public function happened(Happened $happened): void
     {
         $chain = $this->causation->rules();
+        if ($this->causation->unread()) {
+            $happened = self::with($happened, ['ai.unread' => '1']);
+        }
         $projects = self::touched($happened);
         $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
             ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', $projects))->orderBy('id')->get();
@@ -114,10 +120,13 @@ final class Engine
             if (count($chain) >= self::MAX_CHAIN) {
                 return $this->close($run, 'stopped', [self::entry('', (string) __('automation:run.chain', ['limit' => self::MAX_CHAIN]), false)]);
             }
-            $counted = Run::query()->where('status', '!=', 'skipped');
-            if ((clone $counted)->where('automation_rule_id', $rule->id)->where('created_at', '>=', now()->subHour())->count() >= self::RULE_PER_HOUR
-                || $counted->where('created_at', '>=', now()->subDay())->count() >= self::TENANT_PER_DAY) {
+            if (Run::query()->where('status', '!=', 'skipped')->where('automation_rule_id', $rule->id)->where('created_at', '>=', now()->subHour())->count() >= self::RULE_PER_HOUR) {
                 return $this->pause($rule, $run, 'limit');
+            }
+            if (Run::query()->whereNotIn('status', ['skipped', 'stopped'])->where('created_at', '>=', now()->subDay())->count() >= self::TENANT_PER_DAY) {
+                $this->full();
+
+                return $this->close($run, 'stopped', [self::entry('', (string) __('automation:run.company_limit', ['limit' => self::TENANT_PER_DAY]), false)]);
             }
             try {
                 $run->item = $this->label($trigger, $happened, $owner);
@@ -130,7 +139,7 @@ final class Engine
             }
 
             // What only the conditions needed is not kept with a run that waits.
-            $told = new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, $happened->values);
+            $told = self::with($happened, []);
 
             return $this->go($rule, $run, $version->content['steps'], $told, $chain, $owner);
         });
@@ -153,8 +162,9 @@ final class Engine
         }
         $run = Run::query()->findOrFail($runId);
         $rule = Rule::query()->findOrFail($run->automation_rule_id);
-        $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
         $state = $run->state ?? [];
+        // The steps are those of who owned the rule when it began: nobody lends them their rights by taking the rule over.
+        $owner = User::query()->whereNull('deactivated_at')->find(is_string($state['owner'] ?? null) ? $state['owner'] : $rule->owner_id);
         $happened = isset($state['happened']) && is_string($state['happened']) ? unserialize($state['happened'], ['allowed_classes' => [Happened::class]]) : null;
         if (! $rule->enabled || $rule->paused !== null || $owner === null || ! $happened instanceof Happened) {
             $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __('automation:run.off'), false)]);
@@ -269,7 +279,7 @@ final class Engine
         $trigger = $this->definition->trigger($rule->trigger) ?? throw new \LogicException('A running rule has a trigger.');
         $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false);
         if ($result['resume_at'] !== null) {
-            $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'wake' => $result['wake'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain]])->save();
+            $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'wake' => $result['wake'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain, 'owner' => $owner->id]])->save();
 
             return $run;
         }
@@ -298,20 +308,42 @@ final class Engine
                 $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values) : $happened;
                 // Read anew for every step: the one before may have changed the item.
                 $values = $this->values($rule, $trigger, $at, $owner);
-                $settings = $step['settings'];
-                if (($values['ai.checked'] ?? '') !== '1' && in_array($step['do'], $source->outward(), true) && array_any($settings, fn (mixed $s): bool => is_string($s) && preg_match('/\{\{\s*ai\.answer\s*\}\}/', $s) === 1)) {
+                $outward = in_array($step['do'], $source->outward(), true);
+                $words = array_merge(...array_values(array_map(fn (mixed $s): array => is_string($s) ? Definition::used($s) : [], $step['settings'])));
+                $written = ($values['ai.checked'] ?? '') !== '1' && in_array('ai.answer', $words, true);
+                // Words of an item can be those of AI too, where a rule wrote them there and nobody has read them.
+                $unread = ($values['ai.checked'] ?? '') !== '1' && (($values['ai.unread'] ?? '') === '1' || (isset($step['item']) && ($values['ai.used'] ?? '') === '1'));
+                if ($outward && ($written || ($unread && array_diff($words, Definition::WORDS) !== []))) {
                     throw ValidationException::withMessages(['do' => __('automation:errors.unchecked')]);
                 }
-                foreach ($settings as $key => $value) {
-                    // A condition is never put together from texts.
-                    $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
+                if ($outward && ($values['ai.checked'] ?? '') === '1') {
+                    $values = [...$values, ...self::asked($values, $step['item'] ?? '')];
                 }
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null);
+                $settings = self::filled($step['settings'], $values);
+                $asks = in_array($step['do'], $source->asks(), true);
+                if ($asks) {
+                    $settings['sends'] = $this->sends(is_array($settings['then'] ?? null) ? $settings['then'] : [], $values, $at, $owner);
+                }
+                $spread = $written && ($values['ai.free'] ?? '') === '1';
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread || $unread);
+                $leaves = [...($spread ? ['ai.used' => '1'] : []), ...$done->values];
+                if ($asks && $done->wake !== null) {
+                    // What is sent after a yes is what was shown with the question.
+                    foreach (array_diff_key($values, array_filter($values, fn (string $w): bool => preg_match('/^(ai|asked)\./', $w) === 1, ARRAY_FILTER_USE_KEY)) as $word => $value) {
+                        $leaves["asked.{$word}"] = $value;
+                    }
+                    $leaves['asked.of'] = $step['item'] ?? '';
+                } elseif (! $outward && $steps !== [] && isset($values['asked.of'])) {
+                    // What the rule itself has changed since then counts as it is now.
+                    foreach (array_diff_assoc($this->values($rule, $trigger, $at, $owner), $values) as $word => $value) {
+                        $leaves["asked.{$word}"] = $value;
+                    }
+                }
             } catch (Throwable $e) {
                 return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }
             $log[] = self::entry($step['do'], $done->what, true);
-            $happened = $done->values === [] ? $happened : new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$done->values]);
+            $happened = $leaves === [] ? $happened : self::with($happened, $leaves);
             $steps = [...(isset($step['item']) ? array_map(fn (array $s): array => ['item' => $step['item'], ...$s], $done->next) : $done->next), ...$steps];
             if ($done->resumeAt !== null && ! $trial) {
                 return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake];
@@ -319,6 +351,83 @@ final class Engine
         }
 
         return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null, 'wake' => null];
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @param  array<string, string>  $values
+     * @return array<string, mixed>
+     */
+    private static function filled(array $settings, array $values): array
+    {
+        foreach ($settings as $key => $value) {
+            // A condition is never put together from texts, nor what AI is asked to do.
+            if (is_string($value) && $key !== 'query' && $key !== 'about') {
+                // One word is one address: who sends the word does not make a list of it.
+                $settings[$key] = Definition::fill($value, $key === 'to' ? array_map(fn (string $v): string => explode(',', $v)[0], $values) : $values);
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * What steps would send, for who is asked about it.
+     *
+     * @param  array<mixed>  $steps
+     * @param  array<string, string>|null  $values  null inside a part for other items: their words are not known yet
+     * @return list<string>
+     */
+    private function sends(array $steps, ?array $values, Happened $at, User $owner): array
+    {
+        $texts = [];
+        foreach ($steps as $step) {
+            $do = is_array($step) && is_string($step['do'] ?? null) ? $step['do'] : '';
+            /** @var array<string, mixed> $settings */
+            $settings = is_array($step) && is_array($step['settings'] ?? null) ? $step['settings'] : [];
+            $source = $this->automations->source(explode('.', $do)[0]);
+            if ($source !== null && in_array($do, $source->outward(), true)) {
+                $settings = $values === null ? $settings : self::filled($settings, $values);
+                try {
+                    $what = $source->act($do, $settings, $at, $owner, true)->what;
+                } catch (Throwable) {
+                    // It would fail as it stands; the texts say enough.
+                    $what = '';
+                }
+                $texts[] = implode("\n", array_filter([$what, ...array_values(array_diff_key($settings, ['to' => 1, 'target' => 1, 'customer' => 1]))], fn (mixed $t): bool => is_string($t) && $t !== ''));
+
+                continue;
+            }
+            foreach (['then', 'else', 'steps'] as $part) {
+                array_push($texts, ...$this->sends(is_array($settings[$part] ?? null) ? $settings[$part] : [], $part === 'steps' ? null : $values, $at, $owner));
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @return array<string, string> the words as they were when a person was asked about this item
+     */
+    private static function asked(array $values, string $item): array
+    {
+        $words = [];
+        if (($values['asked.of'] ?? null) === $item) {
+            foreach ($values as $word => $value) {
+                if (str_starts_with($word, 'asked.')) {
+                    $words[substr($word, 6)] = $value;
+                }
+            }
+        }
+
+        return $words;
+    }
+
+    /** @param array<string, string> $values words to add */
+    private static function with(Happened $happened, array $values): Happened
+    {
+        return new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$values]);
     }
 
     /**
@@ -374,6 +483,20 @@ final class Engine
         $this->tell($rule, 'paused');
 
         return $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __("automation:run.{$why}"), false)]);
+    }
+
+    /** The administrators hear once a day that the rules of the company stand still. */
+    private function full(): void
+    {
+        if (Cache::add("automation-full:{$this->tenant->id()}", true, now()->addDay())) {
+            foreach (User::query()->whereNull('deactivated_at')->whereIn('id', DataAreas::administrators())->get() as $user) {
+                try {
+                    $user->notify(new RuleNotice('automation.trouble', 'automation:notice.company_limit', ['limit' => self::TENANT_PER_DAY], '/automation'));
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        }
     }
 
     /** @param list<Entry> $log */

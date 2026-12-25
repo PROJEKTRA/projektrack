@@ -152,7 +152,7 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
 2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
    - **Ko**: svako, izvršilac, onaj ko je prijavio zadatak, osobe s odabranom ulogom na projektu ili samo voditelj projekta. Voditelj projekta može svaki korak.
-   - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili ih birati za projekat, može promijeniti i ovu provjeru; to ostaje u zapisniku.
+   - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili tipove zadataka, može promijeniti i ovu provjeru; to ostaje u zapisniku. Voditelj projekta ne može umjesto toka s ovom provjerom izabrati drugi.
    - **Prvo je potrebno**: šta zadatak mora imati, npr. opis, upisano vrijeme ili vlastito polje. Polje koje se za taj zadatak ne traži ne sprečava korak.
    - **Obavijesti**: ko dobija obavijest o koraku. Svako dobija jednu, i samo ko smije vidjeti zadatak. Ko uradi korak, ne dobija je.
 
@@ -171,9 +171,9 @@ Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o 
 Uz modul Napredna automatizacija otvorite **Veze**.
 
 - **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
-- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima.
+- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima. Uz **Pozivi moraju biti potpisani** jednom dobijate i ključ: svaki poziv tada treba zaglavlje `X-Signature`, napravljeno kao za odlazne pozive, staro najviše 5 minuta, i svako važi jednom.
 
-Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.
+Bez potpisa pravilo može pokrenuti svako ko ima adresu. Ako adresa procuri, izbrišite vezu i napravite novu.
 
 <!-- help: Ai::Ai -->
 ## AI

@@ -583,5 +583,6 @@
     "need.start_date": "datum početka",
     "need.sprint": "sprint",
     "need.label": "oznaka",
-    "need.time": "upisano vrijeme"
+    "need.time": "upisano vrijeme",
+    "errors.workflow_checked": "Ovaj tok rada ima provjeru druge osobe. Zamijeniti ga može samo administrator."
 }

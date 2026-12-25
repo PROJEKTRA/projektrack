@@ -583,5 +583,6 @@
     "need.start_date": "a start date",
     "need.sprint": "a sprint",
     "need.label": "a label",
-    "need.time": "booked time"
+    "need.time": "booked time",
+    "errors.workflow_checked": "This workflow has a check by a second person. Only an administrator can replace it."
 }

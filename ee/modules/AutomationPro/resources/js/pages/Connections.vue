@@ -21,6 +21,7 @@ type Connection = {
     name: string;
     direction: 'in' | 'out';
     url: string | null;
+    signed: boolean;
     used_at: string | null;
 };
 
@@ -43,11 +44,11 @@ const secret = computed(
     () =>
         (
             page.flash as {
-                secret?: { id: string; text: string };
+                secret?: { id: string; text: string; key: string | null };
             }
         ).secret,
 );
-const form = useForm({ name: '', direction: 'out', url: '' });
+const form = useForm({ name: '', direction: 'out', url: '', signed: false });
 
 function add(): void {
     form.post(ConnectionController.store.url(), {
@@ -90,6 +91,10 @@ function remove(connection: Connection): void {
             <p class="break-all">
                 <code dir="ltr">{{ secret.text }}</code>
             </p>
+            <p v-if="secret.key" class="break-all">
+                {{ $t('automation_pro:connections.key') }}
+                <code dir="ltr">{{ secret.key }}</code>
+            </p>
         </div>
 
         <form
@@ -129,6 +134,21 @@ function remove(connection: Connection): void {
             <p class="text-sm text-muted-foreground sm:col-span-2">
                 {{ $t(`automation_pro:direction.${form.direction}_hint`) }}
             </p>
+            <div v-if="form.direction === 'in'" class="sm:col-span-2">
+                <label class="flex min-h-9 items-center gap-2 text-sm">
+                    <input
+                        v-model="form.signed"
+                        type="checkbox"
+                        name="signed"
+                        class="size-4 accent-primary"
+                        aria-describedby="signed-hint"
+                    />
+                    {{ $t('automation_pro:connections.signed') }}
+                </label>
+                <p id="signed-hint" class="text-sm text-muted-foreground">
+                    {{ $t('automation_pro:connections.signed_hint') }}
+                </p>
+            </div>
             <div class="sm:col-span-2">
                 <Button
                     type="submit"
@@ -155,6 +175,9 @@ function remove(connection: Connection): void {
                         <bdi class="font-medium">{{ c.name }}</bdi>
                         <Badge variant="secondary">{{
                             $t(`automation_pro:direction.${c.direction}`)
+                        }}</Badge>
+                        <Badge v-if="c.signed" variant="outline">{{
+                            $t('automation_pro:connections.is_signed')
                         }}</Badge>
                     </p>
                     <p

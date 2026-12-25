@@ -97,7 +97,7 @@ final class Rules
             $rule->fill(['name' => $name, 'project_id' => $projectId, 'owner_id' => $actor->id, 'trigger' => $content['trigger'], 'paused' => null, 'next_run_at' => $this->next($content['trigger'], $content['on'])])->save();
             $version = RuleVersion::query()->create(['automation_rule_id' => $rule->id, 'version_no' => $no, 'content' => $content, 'created_by' => $actor->id]);
             $rule->update(['current_version_id' => $version->id]);
-            $this->audit->record('automation.rule_saved', $rule, ['name' => $name, 'version' => $no, 'owner_before' => $from], $actor);
+            $this->audit->record('automation.rule_saved', $rule, ['name' => $name, 'version' => $no, 'owner_before' => $from, 'steps' => self::kinds($content['steps'])], $actor);
 
             return $rule;
         }, 3);
@@ -116,8 +116,24 @@ final class Rules
 
     public function delete(Rule $rule, User $actor): void
     {
-        $this->audit->record('automation.rule_deleted', $rule, ['name' => $rule->name], $actor);
+        $this->audit->record('automation.rule_deleted', $rule, ['name' => $rule->name, 'steps' => self::kinds($this->version($rule)->content['steps'])], $actor);
         $rule->delete();
+    }
+
+    /**
+     * @param  array<mixed>  $steps
+     * @return list<string> the kinds of steps, also of those inside others
+     */
+    private static function kinds(array $steps): array
+    {
+        $kinds = [];
+        array_walk_recursive($steps, function (mixed $value, int|string $key) use (&$kinds): void {
+            if ($key === 'do' && is_string($value)) {
+                $kinds[$value] = $value;
+            }
+        });
+
+        return array_values($kinds);
     }
 
     /** @param array<string, mixed> $on */

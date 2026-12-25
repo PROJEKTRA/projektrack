@@ -157,5 +157,8 @@
     "not_set": "Not set",
     "hidden_conditions": "This rule has conditions about things you may not see. They and its runs are therefore not shown, and you cannot change it.",
     "errors.hidden_conditions": "This rule has conditions about things you may not see, so you cannot change it.",
-    "privacy.open": "{count, plural, one {# run of a rule that names the person still waits} other {# runs of rules that name the person still wait}}"
+    "privacy.open": "{count, plural, one {# run of a rule that names the person still waits} other {# runs of rules that name the person still wait}}",
+    "errors.no_words": "This text is an instruction. Words such as the title of a task cannot be filled in here.",
+    "run.company_limit": "Stopped: the rules of the company took more than {limit} runs in a day. The rule stays on.",
+    "notice.company_limit": "The rules of the company ran more than {limit} times in a day. They stand still until there are fewer."
 }

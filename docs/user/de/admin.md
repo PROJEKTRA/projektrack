@@ -154,7 +154,7 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
 1. Öffnen Sie **Workflows**. Die mitgelieferten lassen sich nicht löschen; **Neuer Workflow** legt einen eigenen aus einer Vorlage an.
 2. Ändern Sie Status und Übergänge und wählen Sie **Veröffentlichen**. Entfernen Sie einen Status, in dem Vorgänge stehen, wählen Sie den Status, der sie übernimmt. Vorgänge folgen immer der veröffentlichten Version.
    - **Wer**: alle, die zugewiesene Person, die meldende Person, Personen mit gewählter Rolle im Projekt oder nur die Projektleitung. Die Projektleitung darf jeden Schritt machen.
-   - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat. Bei einem Schritt einer Regel zählen auch ihr Besitzer und wer ihre Schaltfläche gedrückt hat. Ein Vorgang, der einen anderen Typ bekommt, beginnt von vorn, wenn sein Status diese Prüfung verlangt. Wer Workflows ändern oder für ein Projekt wählen darf, kann auch die Prüfung ändern; das steht im Protokoll.
+   - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat. Bei einem Schritt einer Regel zählen auch ihr Besitzer und wer ihre Schaltfläche gedrückt hat. Ein Vorgang, der einen anderen Typ bekommt, beginnt von vorn, wenn sein Status diese Prüfung verlangt. Wer Workflows oder die Typen von Vorgängen ändern darf, kann auch die Prüfung ändern; das steht im Protokoll. Die Projektleitung kann statt eines Workflows mit dieser Prüfung keinen anderen wählen.
    - **Braucht zuerst**: was der Vorgang haben muss, zum Beispiel eine Beschreibung, gebuchte Zeit oder ein eigenes Feld. Ein Feld, das bei diesem Vorgang nicht abgefragt wird, hält den Schritt nicht auf.
    - **Benachrichtigen**: wer eine Nachricht über den Schritt bekommt. Jede Person bekommt eine, und nur wer den Vorgang sehen darf. Wer den Schritt macht, bekommt keine.
 
@@ -173,9 +173,9 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 
 - **Ausgehend**: Geben Sie eine https-Adresse ein. Regeln können dorthin senden. Das Geheimnis erscheint einmal; der Empfänger prüft damit die Kopfzeile `X-Signature`: `t=<Zeit>,v1=<HMAC-SHA256 von "<Zeit>.<Inhalt>">`.
-- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt.
+- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt. Mit **Aufrufe müssen signiert sein** bekommen Sie einmal auch einen Schlüssel: Jeder Aufruf braucht dann die Kopfzeile `X-Signature`, gebildet wie bei ausgehenden Aufrufen, höchstens 5 Minuten alt, und jede zählt einmal.
 
-Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
+Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
 
 <!-- help: Ai::Ai -->
 ## KI

@@ -583,5 +583,6 @@
     "need.start_date": "ein Startdatum",
     "need.sprint": "ein Sprint",
     "need.label": "ein Label",
-    "need.time": "gebuchte Zeit"
+    "need.time": "gebuchte Zeit",
+    "errors.workflow_checked": "Dieser Ablauf hat eine Prüfung durch eine zweite Person. Nur die Administration kann ihn ersetzen."
 }

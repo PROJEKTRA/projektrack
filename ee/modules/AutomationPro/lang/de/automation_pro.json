@@ -153,5 +153,10 @@
     "weekday.5": "Freitag",
     "weekday.6": "Samstag",
     "weekday.7": "Sonntag",
-    "validation.attributes.approved": "Freigabe"
+    "validation.attributes.approved": "Freigabe",
+    "approvals.detail": "Prüfen Sie das vor der Freigabe. Nach einem Ja wird es so verwendet oder gesendet, wie es hier steht.",
+    "connections.signed": "Aufrufe müssen signiert sein",
+    "connections.signed_hint": "Die Adresse allein genügt dann nicht. Das andere System sendet mit jedem Aufruf die Kopfzeile X-Signature, erstellt mit einem Schlüssel, den Sie jetzt erhalten.",
+    "connections.key": "Schlüssel für die Signatur:",
+    "connections.is_signed": "Signiert"
 }

@@ -22,6 +22,8 @@ final class Causation
 
     private ?string $starter = null;
 
+    private bool $unread = false;
+
     /** @return list<string> ids, the first one first */
     public function rules(): array
     {
@@ -40,6 +42,12 @@ final class Causation
         return $this->starter;
     }
 
+    /** Whether the step writes words of AI that no person has read, or follows from such a step (AUT-3). */
+    public function unread(): bool
+    {
+        return $this->unread;
+    }
+
     /**
      * @template T
      *
@@ -47,14 +55,14 @@ final class Causation
      * @param  Closure(): T  $callback
      * @return T
      */
-    public function within(array $rules, Closure $callback, ?string $rule = null, ?string $starter = null): mixed
+    public function within(array $rules, Closure $callback, ?string $rule = null, ?string $starter = null, bool $unread = false): mixed
     {
-        [$before, $named, $by] = [$this->rules, $this->rule, $this->starter];
-        [$this->rules, $this->rule, $this->starter] = [$rules, $rule, $starter];
+        [$before, $named, $by, $free] = [$this->rules, $this->rule, $this->starter, $this->unread];
+        [$this->rules, $this->rule, $this->starter, $this->unread] = [$rules, $rule, $starter, $unread];
         try {
             return $callback();
         } finally {
-            [$this->rules, $this->rule, $this->starter] = [$before, $named, $by];
+            [$this->rules, $this->rule, $this->starter, $this->unread] = [$before, $named, $by, $free];
         }
     }
 }

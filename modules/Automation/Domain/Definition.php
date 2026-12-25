@@ -195,7 +195,7 @@ final class Definition
                 'number' => preg_match('/^-?\d{1,4}\z/', $value) === 1 ?: self::refuse($at, 'number'),
                 'decimal' => preg_match('/^-?\d{1,14}([.,]\d{1,4})?\z/', $value) === 1 ?: self::refuse($at, 'decimal'),
                 'query' => $this->query($value, $trigger, $user, $projectId, $at),
-                'text' => $this->text($value, 255, $trigger, $at),
+                'text' => $this->text($value, 255, $trigger, $at, $setting['words'] ?? true),
                 default => $this->text($value, 5000, $trigger, $at),
             };
             $range = $setting['range'] ?? null;
@@ -225,16 +225,27 @@ final class Definition
     }
 
     /** @param Trigger $trigger */
-    private function text(string $text, int $limit, array $trigger, string $path): void
+    private function text(string $text, int $limit, array $trigger, string $path, bool $words = true): void
     {
         if (mb_strlen($text) > $limit) {
             self::refuse($path, 'long', ['limit' => $limit]);
         }
-        preg_match_all(self::WORD, $text, $found);
-        $unknown = array_diff($found[1], $this->words($trigger));
+        $used = self::used($text);
+        if (! $words && $used !== []) {
+            self::refuse($path, 'no_words');
+        }
+        $unknown = array_diff($used, $this->words($trigger));
         if ($unknown !== []) {
             self::refuse($path, 'word', ['word' => (string) reset($unknown)]);
         }
+    }
+
+    /** @return list<string> the words a text fills in */
+    public static function used(string $text): array
+    {
+        preg_match_all(self::WORD, $text, $found);
+
+        return $found[1];
     }
 
     /** @param array<string, string> $values */
