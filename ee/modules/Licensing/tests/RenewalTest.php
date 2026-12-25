@@ -15,6 +15,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -67,7 +68,11 @@ function asSeller(): mixed
 
 function settleLast(): Invoice
 {
-    $invoice = app(Invoices::class)->finalizeUnseen(Invoice::query()->where('status', 'draft')->sole(), test()->admin);
+    $invoice = Invoice::query()->where('status', 'draft')->sole();
+    // The vendor sits in Bosnia and Herzegovina: a person enters the fiscal receipt number.
+    $invoice->update(['fiscal_reference' => 'BF-TEST']);
+    app(Invoices::class)->finalizeUnseen($invoice, test()->admin);
+    $invoice->refresh();
     app(Invoices::class)->pay($invoice, now()->toDateString(), $invoice->gross_minor, null, test()->admin);
 
     return $invoice->refresh();
@@ -219,6 +224,13 @@ function sellOnline(): void
     Http::fake(['api.polar.sh/v1/checkouts/' => Http::response(['url' => 'https://polar.sh/checkout/synthetic'], 201)]);
 }
 
+/** The jobs that sign and mail, also where the queue is a table; they leave no tenant behind. */
+function runLicenseJobs(): void
+{
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
+    app(TenantContext::class)->set(test()->admin->tenant()->firstOrFail());
+}
+
 /** @param array<string, mixed> $data */
 function providerSays(string $type, array $data, string $id = 'msg_1', ?string $key = null, ?int $at = null): TestResponse
 {
@@ -227,8 +239,7 @@ function providerSays(string $type, array $data, string $id = 'msg_1', ?string $
     $signature = base64_encode(hash_hmac('sha256', "{$id}.{$at}.{$body}", $key ?? 'synthetic-secret-of-the-test', true));
 
     $response = test()->call('POST', '/licensing/payments', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_WEBHOOK_ID' => $id, 'HTTP_WEBHOOK_TIMESTAMP' => (string) $at, 'HTTP_WEBHOOK_SIGNATURE' => 'v1,bm90aGluZw== v1,'.$signature], (string) $body);
-    // A job that ran at once leaves no tenant behind.
-    app(TenantContext::class)->set(test()->admin->tenant()->firstOrFail());
+    runLicenseJobs();
 
     return $response;
 }
@@ -298,7 +309,7 @@ it('sells a license online, signs it here and mails it, once per message', funct
     providerSays('order.refunded', providerOrder(), 'msg_4')->assertStatus(202);
     expect($order->refresh()->status)->toBe('review')->and($state())->toBe('checking');
     asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
-    app(TenantContext::class)->set($this->tenant);
+    runLicenseJobs();
     expect([$order->refresh()->status, $order->serial])->toBe(['active', 3]);
     asSeller()->get("/licensing/orders/{$order->id}")->assertOk();
     asSeller()->get('/licensing')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('orders.0.company', 'Beispiel GmbH'));
