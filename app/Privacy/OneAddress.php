@@ -29,6 +29,14 @@ final class OneAddress
     {
         $query->whereRaw("lower({$column}) = ?", [$email])->orderBy('id');
 
-        return $query->get()->filter(fn (Model $row): bool => is_string($value = $row->getAttribute($column)) && mb_strtolower($value) === $email)->values();
+        $rows = [];
+        foreach ($query->get() as $row) {
+            $value = $row->getAttribute($column);
+            if (is_string($value) && mb_strtolower($value) === $email) {
+                $rows[] = $row;
+            }
+        }
+
+        return new Collection($rows);
     }
 }

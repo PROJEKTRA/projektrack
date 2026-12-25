@@ -18,6 +18,6 @@ Status: finished on 25.12.2026, not yet published.
 ## Before you update
 
 - Make a backup first. Issued documents stay as they are.
-- The first night after the update removes for good every task and comment that was deleted more than 90 days ago. Restore what you still need before you update.
-- Every role that manages rules gets the new right to let rules send. Take it away where it is not wanted.
+- The first night after the update removes for good every task and comment that was deleted more than 90 days ago. After that they are only in the backup.
+- Every role that manages rules gets the new right to let rules send. Check who has these roles. Taking single rights away comes with the screen for roles in 0.25.
 - If you come from 0.16, also read the notes of 0.17 to 0.23 below: this update holds all of them.

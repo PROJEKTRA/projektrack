@@ -38,6 +38,7 @@ Release notes for users: `resources/release-notes/`.
 - A rule could set a start after the due date and failed only when it ran; it is refused when it is saved (S-1782).
 - The gallery of templates read whole templates to show their numbers, and the backlog sent every field of every task (S-1782, S-1784).
 - With Arabic or Persian digits some counts, points and days were in Western ones (S-1784).
+- Apps with the scope for administration or data protection could, over the API, do what asks a person for a fresh confirmation on the page: take or remove the data of a person, switch modules, change connections and addresses. They may not any more.
 - The file with the data of an employee held the name and the words of a client who had answered a request for approval (S-1783).
 
 ## [0.23.0] „Karanfil“ - 2026-12-25

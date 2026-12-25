@@ -55,9 +55,16 @@ final class GuardApiRequest
 
     public static function needsPerson(Route $route): bool
     {
-        $page = Routes::getRoutes()->getByName(substr((string) $route->getName(), strlen('api.v1.')));
+        $name = substr((string) $route->getName(), strlen('api.v1.'));
+        // Pages of the administration have a name of their own; everything of the connections is on one page.
+        foreach ([$name, "admin.{$name}", ...(str_starts_with($name, 'connections.') ? ['admin.integrations.index'] : [])] as $candidate) {
+            $page = Routes::getRoutes()->getByName($candidate);
+            if ($page !== null && in_array(RequirePassword::class, $page->gatherMiddleware(), true)) {
+                return true;
+            }
+        }
 
-        return $page !== null && in_array(RequirePassword::class, $page->gatherMiddleware(), true);
+        return false;
     }
 
     public static function declaresScope(Route $route): bool

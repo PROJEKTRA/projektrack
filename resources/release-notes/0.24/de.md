@@ -18,6 +18,6 @@ Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
 ## Vor der Aktualisierung
 
 - Erstellen Sie zuerst eine Sicherung. Ausgestellte Dokumente bleiben unverändert.
-- In der ersten Nacht nach der Aktualisierung werden alle Aufgaben und Kommentare endgültig entfernt, die vor mehr als 90 Tagen gelöscht wurden. Stellen Sie vorher wieder her, was Sie noch brauchen.
-- Jede Rolle, die Regeln verwaltet, erhält das neue Recht, Regeln senden zu lassen. Entziehen Sie es, wo es nicht erwünscht ist.
+- In der ersten Nacht nach der Aktualisierung werden alle Aufgaben und Kommentare endgültig entfernt, die vor mehr als 90 Tagen gelöscht wurden. Danach stehen sie nur noch in der Sicherung.
+- Jede Rolle, die Regeln verwaltet, erhält das neue Recht, Regeln senden zu lassen. Prüfen Sie, wer diese Rollen hat. Einzelne Rechte zu entziehen kommt mit der Ansicht der Rollen in 0.25.
 - Wenn Sie von 0.16 kommen, lesen Sie auch die Hinweise zu 0.17 bis 0.23 weiter unten: Diese Aktualisierung enthält alle.

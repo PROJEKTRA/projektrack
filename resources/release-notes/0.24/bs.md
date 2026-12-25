@@ -18,6 +18,6 @@ Stanje: završeno 25.12.2026, još nije objavljeno.
 ## Prije ažuriranja
 
 - Prvo napravite sigurnosnu kopiju. Izdati dokumenti ostaju kakvi jesu.
-- Prve noći nakon ažuriranja zauvijek se uklanjaju svi zadaci i komentari obrisani prije više od 90 dana. Šta vam još treba, vratite prije ažuriranja.
-- Svaka uloga koja upravlja pravilima dobija novo pravo da pravila šalju. Oduzmite ga gdje nije poželjno.
+- Prve noći nakon ažuriranja zauvijek se uklanjaju svi zadaci i komentari obrisani prije više od 90 dana. Poslije su samo još u sigurnosnoj kopiji.
+- Svaka uloga koja upravlja pravilima dobija novo pravo da pravila šalju. Provjerite ko te uloge ima. Pojedinačno oduzimanje prava dolazi s ekranom uloga u 0.25.
 - Ako prelazite sa 0.16, pročitajte i napomene za 0.17 do 0.23 ispod: ovo ažuriranje sadrži sve.
