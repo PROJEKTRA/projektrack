@@ -73,13 +73,13 @@ final class Pdf
 
     /**
      * Whether the language has every text of the document, so no other language slips in.
-     * A preview has none: nobody has read its texts (S-1773).
+     * A preview or a copy of one has none: nobody has read the texts (S-1773).
      *
      * @param  list<string>  $prefixes
      */
     public function speaks(array $prefixes, string $locale): bool
     {
-        return ! in_array($locale, app(TenantLanguages::class)->locales()->preview, true)
+        return ! app(TenantLanguages::class)->locales()->isDraft($locale)
             && count($this->labels($prefixes, $locale)) === count($this->labels($prefixes, 'en'));
     }
 

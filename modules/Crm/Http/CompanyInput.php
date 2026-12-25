@@ -73,7 +73,7 @@ final class CompanyInput
             'legal_name' => $text(191),
             'kind' => ['required', Rule::in(Company::KINDS)],
             'status' => ['sometimes', Rule::in(Company::STATUSES)],
-            'document_locale' => ['required', 'string', Rule::in($this->locales->available())],
+            'document_locale' => ['required', 'string', Rule::in($this->locales->reviewed())],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute])),
                 Rule::in(Currencies::allowed($this->tenant->current()->base_currency, $storedCurrency))],
             'payment_days' => ['required', 'integer', 'between:0,365'],

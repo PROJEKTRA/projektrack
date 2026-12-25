@@ -18,6 +18,7 @@ use App\Files\FileStore;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -1121,6 +1122,19 @@ it('downloads an approved report as a PDF with a name from the number and the pe
     $next->seal($admin->id, []);
     $name = (string) $this->get("/projects/{$project->id}/status-reports/{$next->id}/pdf")->assertOk()->headers->get('Content-Disposition');
     expect($name)->toBe('attachment; filename="status-report-P-00001-2026-11-01-2026-11-30-v2.pdf"')->and($name)->not->toContain('GG')->not->toContain('Supplier');
+});
+
+it('makes the PDF in a language somebody has read and with Gregorian dates, whoever downloads it (S-1773, review)', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    app(TenantLanguages::class)->setActive('fa', true, $admin);
+    $admin->update(['locale' => 'fa', 'format_locale' => 'fa-IR-u-ca-persian']);
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin);
+    $report->seal($admin->id, []);
+
+    [$html, $data] = psrPdfHtml($report);
+    expect($data['dir'])->toBe('ltr')->and($html)->toContain(app(Formats::class)->for(null)->day('2026-11-30'))->not->toContain('۱۴۰۵');
 });
 
 it('does not make a PDF of a draft', function () {

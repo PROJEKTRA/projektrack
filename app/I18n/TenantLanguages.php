@@ -58,6 +58,33 @@ final class TenantLanguages
         private readonly Cache $cache,
     ) {}
 
+    /**
+     * The language for what leaves the organization or goes into its books: $locale, unless nobody has read
+     * its texts (S-1773); then the language of the organization.
+     */
+    public function official(?string $locale = null): string
+    {
+        $locales = $this->locales();
+        foreach ([$locale, $this->tenants->has() ? $this->tenants->current()->default_locale : null] as $candidate) {
+            if ($candidate !== null && ! $locales->isDraft($candidate)) {
+                return Locales::normalize($candidate);
+            }
+        }
+
+        return $locales->default;
+    }
+
+    /** The shipped text; none for a language the organization made itself, also when one with its code is shipped. */
+    public function shipped(string $locale, string $identifier): ?string
+    {
+        return $this->isOwn($locale) ? null : $this->catalog->message($locale, $identifier);
+    }
+
+    private function isOwn(string $locale): bool
+    {
+        return $this->tenants->has() && ($this->rows()[$locale]->is_custom ?? false);
+    }
+
     /** The locales as the current tenant sees them; the instance view without a tenant. */
     public function locales(): Locales
     {
@@ -282,14 +309,15 @@ final class TenantLanguages
 
         $locales = $this->locales();
         $source = $this->catalog->messages($locales->source);
-        $chain = $locales->chain($from);
+        // Also what is not offered yet can be copied.
+        $chain = array_values(array_unique([$from, ...$locales->chain($from)]));
         $now = now();
 
         $rows = [];
         foreach ($source as $identifier => $sourceMessage) {
             $message = null;
             foreach ($chain as $candidate) {
-                $message = $this->overrides($candidate)[$identifier] ?? $this->catalog->message($candidate, $identifier);
+                $message = $this->overrides($candidate)[$identifier] ?? $this->shipped($candidate, $identifier);
                 if ($message !== null) {
                     break;
                 }
@@ -465,7 +493,7 @@ final class TenantLanguages
         $locale = $this->knownLocale($locale);
         $locales = $this->locales();
         $source = $this->catalog->messages($locales->source);
-        $own = [...$this->catalog->messages($locale), ...$this->overrides($locale)];
+        $own = [...($this->isOwn($locale) ? [] : $this->catalog->messages($locale)), ...$this->overrides($locale)];
 
         return [
             'format' => self::FORMAT,
@@ -495,7 +523,8 @@ final class TenantLanguages
             'locale' => $locale,
             'direction' => $this->base->direction($locale),
             'is_custom' => false,
-            'is_active' => true,
+            // A new text does not offer a preview to people.
+            'is_active' => $this->locales()->isAvailable($locale),
             'revision' => 0,
         ]);
 

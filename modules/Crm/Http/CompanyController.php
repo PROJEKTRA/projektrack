@@ -94,7 +94,7 @@ class CompanyController extends Controller
             'kinds' => Company::KINDS,
             'taxStatuses' => CompanyTaxProfile::STATUSES,
             'einvoiceFormats' => Company::EINVOICE_FORMATS,
-            'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->available()),
+            'locales' => array_map(fn (string $locale): array => ['code' => $locale, 'name' => locale_get_display_name($locale, $locale) ?: $locale], $locales->reviewed()),
             'defaults' => ['country' => $home->country_code, 'currency' => $home->base_currency, 'locale' => $home->default_locale, 'payment_days' => app(Settings::class)->get('crm.payment_days')],
             'can' => [
                 'manage' => $user->can('crm.manage'),

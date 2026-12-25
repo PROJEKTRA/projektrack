@@ -51,6 +51,15 @@ final class Formats
         return new RegionalFormat($locale, $timezone, self::datePattern($locale));
     }
 
+    /** What a person downloads and passes on: their format, but Gregorian and not of a language nobody has read (S-1773). */
+    public function forDocuments(User $user): RegionalFormat
+    {
+        $format = $this->for($user);
+        $draft = $user->format_locale === null && $user->locale !== null && app(TenantLanguages::class)->locales()->isDraft($user->locale);
+
+        return $draft || str_contains($format->locale, '-ca-') ? $this->for(null) : $format;
+    }
+
     /** The usual regional format of a language. */
     public static function defaultFor(string $language): string
     {

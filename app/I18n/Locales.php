@@ -46,7 +46,7 @@ final class Locales
      * @param  bool  $pseudo  offer the pseudo-locales xx and xx-rtl (S-0917)
      * @param  list<string>  $disabled  known but not offered (deactivated by the tenant)
      * @param  array<string, string>  $parents  copied locale => locale it was copied from
-     * @param  list<string>  $preview  drafts; one that is in $available is none
+     * @param  list<string>  $preview  drafts; one that is in $available is offered, but stays a draft
      * @param  list<string>  $activated  drafts the tenant offers
      */
     public function __construct(
@@ -63,13 +63,13 @@ final class Locales
     ) {
         $this->refused = array_map(self::normalize(...), $refused);
         $this->rtl = array_values(array_unique(array_map(self::normalize(...), $rtl)));
-        $this->preview = array_values(array_diff(array_map(self::normalize(...), $preview), array_map(self::normalize(...), [...$available, $default, $source])));
+        $this->preview = array_values(array_diff(array_map(self::normalize(...), $preview), array_map(self::normalize(...), [$default, $source])));
         $this->known = array_values(array_unique(array_filter(
             array_map(self::normalize(...), [...$available, $default, $source, ...$this->preview, ...($pseudo ? Pseudo::LOCALES : [])]),
             fn (string $locale): bool => ! $this->isRefused($locale),
         )));
 
-        $disabled = [...array_map(self::normalize(...), $disabled), ...array_diff($this->preview, array_map(self::normalize(...), $activated))];
+        $disabled = [...array_map(self::normalize(...), $disabled), ...array_diff($this->preview, array_map(self::normalize(...), [...$available, ...$activated]))];
         $this->available = array_values(array_filter($this->known, fn (string $locale): bool => ! in_array($locale, $disabled, true)));
 
         $normalized = [];
@@ -103,7 +103,7 @@ final class Locales
         }
 
         return new self(
-            [...array_diff($this->known, $this->preview), ...array_keys($custom)],
+            [...array_diff($this->known, array_diff($this->preview, $this->available)), ...array_keys($custom)],
             $this->default,
             $this->source,
             $rtl,
@@ -111,7 +111,8 @@ final class Locales
             false,
             $disabled,
             $parents,
-            $this->preview,
+            // What an organization made itself is its own, also under the code of a draft.
+            array_values(array_diff($this->preview, array_keys($custom))),
             $activated,
         );
     }
@@ -134,6 +135,22 @@ final class Locales
     public function reviewed(): array
     {
         return array_values(array_diff($this->available, $this->preview));
+    }
+
+    /** Whether nobody has read the texts: a draft, or a copy made from one. */
+    public function isDraft(string $locale): bool
+    {
+        $seen = [];
+        $at = self::normalize($locale);
+        while ($at !== null && ! in_array($at, $seen, true)) {
+            if (in_array($at, $this->preview, true)) {
+                return true;
+            }
+            $seen[] = $at;
+            $at = $this->parentOf($at);
+        }
+
+        return false;
     }
 
     public function isAvailable(?string $locale): bool

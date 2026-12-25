@@ -9,6 +9,7 @@ namespace Modules\Projects\Http;
 
 use App\Http\Controllers\Controller;
 use App\I18n\Formats;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -91,7 +92,7 @@ class PlanController extends Controller
         $user = $this->currentUser($request);
         $request->validate(['paper' => ['required', Rule::in(array_keys(PlanSheet::PAPERS))], 'landscape' => ['required', 'boolean']]);
         ['items' => $items, 'links' => $links] = $plan->read($model, $user);
-        $bytes = $sheet->pdf($model->name, $items, $links, $request->string('paper')->toString(), $request->boolean('landscape'), $this->today(), app()->getLocale(), $formats->for($user)->locale);
+        $bytes = $sheet->pdf($model->name, $items, $links, $request->string('paper')->toString(), $request->boolean('landscape'), $this->today(), app(TenantLanguages::class)->official(app()->getLocale()), $formats->forDocuments($user)->locale);
         $name = Str::slug($model->number.' '.$model->name).'.pdf';
 
         return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\"", 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);

@@ -117,7 +117,7 @@ final class ProSteps extends AutomationSource
             ]),
             ...($this->ai->offered($user) ? [self::action('ai', null, [
                 self::setting('way', 'choice', true, array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation_pro:ai.way.{$w}")], AiStep::WAYS)), self::setting('text', 'long', true),
-                self::setting('about', 'text', false), self::setting('language', 'choice', false, array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $this->languages->locales()->available())),
+                self::setting('about', 'text', false), self::setting('language', 'choice', false, array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $this->languages->locales()->reviewed())),
             ])] : []),
             self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)]),
             ...($targets === [] ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),

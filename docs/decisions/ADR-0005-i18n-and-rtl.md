@@ -10,15 +10,15 @@ Internationalization is part of the foundation of Release 0.9 (sprint L1), not a
 
 Shipped locales:
 
-| Locale | Language | Direction | 0.9 status | 1.0 status |
-|---|---|---|---|---|
-| `bs` | Bosnian, Latin script (assumption A-08), **default locale** | LTR | 100 % | 100 % |
-| `en` | English, **technical source language** | LTR | 100 % | 100 % |
-| `de` | German | LTR | 100 % | 100 % |
-| `fr` | French | LTR | machine-prefilled, "preview" | 100 % |
-| `es` | Spanish (neutral international) | LTR | machine-prefilled, "preview" | 100 % |
-| `ar` | Arabic | RTL | machine-prefilled, "preview"; RTL layout working | 100 %, RTL exports |
-| `fa` | Farsi / Persian | RTL | machine-prefilled, "preview"; RTL layout working | 100 %, RTL exports |
+| Locale | Language                                                    | Direction | 0.9 status                                       | 1.0 status         |
+| ------ | ----------------------------------------------------------- | --------- | ------------------------------------------------ | ------------------ |
+| `bs`   | Bosnian, Latin script (assumption A-08), **default locale** | LTR       | 100 %                                            | 100 %              |
+| `en`   | English, **technical source language**                      | LTR       | 100 %                                            | 100 %              |
+| `de`   | German                                                      | LTR       | 100 %                                            | 100 %              |
+| `fr`   | French                                                      | LTR       | machine-prefilled, "preview"                     | 100 %              |
+| `es`   | Spanish (neutral international)                             | LTR       | machine-prefilled, "preview"                     | 100 %              |
+| `ar`   | Arabic                                                      | RTL       | machine-prefilled, "preview"; RTL layout working | 100 %, RTL exports |
+| `fa`   | Farsi / Persian                                             | RTL       | machine-prefilled, "preview"; RTL layout working | 100 %, RTL exports |
 
 **Hebrew is out of scope:** no `he` (or legacy `iw`) locale is shipped, offered, listed or accepted by the language pack installer.
 
@@ -39,9 +39,9 @@ Regional formats (dates, numbers, currency, paper size, first day of week) are c
 
 - All values are [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) (version 1 syntax): named arguments, `plural`, `select` (including gender), `selectordinal`, `number` and `date` skeletons.
 - Example `timesheets:hours_booked`:
-  - en: `{count, plural, one {# hour booked} other {# hours booked}}`
-  - bs: `{count, plural, one {# sat evidentiran} few {# sata evidentirana} other {# sati evidentirano}}`
-  - ar: `{count, plural, zero {لا ساعات} one {ساعة واحدة} two {ساعتان} few {# ساعات} many {# ساعة} other {# ساعة}}`
+    - en: `{count, plural, one {# hour booked} other {# hours booked}}`
+    - bs: `{count, plural, one {# sat evidentiran} few {# sata evidentirana} other {# sati evidentirano}}`
+    - ar: `{count, plural, zero {لا ساعات} one {ساعة واحدة} two {ساعتان} few {# ساعات} many {# ساعة} other {# ساعة}}`
 - **Plural categories follow [CLDR plural rules](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html):** `bs` has one, few, other (1 sat, 2 sata, 5 sati; 21 sat, 22 sata, 25 sati; fractional values use the `v`/`f` operands); `ar` has zero, one, two, few, many, other; `fa` has one, other; `de`, `en` one, other; `fr` one, many, other; `es` one, many, other.
 - A CI check parses every message and fails if a plural message lacks a category required by the locale, or uses an argument not declared in the `en` source.
 
@@ -90,9 +90,9 @@ Documents (quotes, invoices, service reports, emails to customers) use the **cus
 - `<html lang dir>` set server-side from the effective locale; content blocks with their own language (wiki pages, customer documents, user content) get their own `lang` and `dir`.
 - **Logical properties only:** Tailwind 4 logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`, `text-end`, `border-s`, `border-e`, `rounded-s`, `rounded-e`, `float-start`, `float-end`) and CSS logical properties (`margin-inline-start`, `inset-inline-end`, `border-start-start-radius`).
 - **Lint rules (CI gate):**
-  - Stylelint with a logical-properties rule (for example [stylelint-use-logical](https://github.com/csstools/stylelint-use-logical), **verify at scaffold** that it supports the pinned Stylelint major) rejecting `left`, `right`, `margin-left`, `padding-right`, `border-left`, `text-align: left/right` and similar in CSS and `<style>` blocks.
-  - A custom ESLint rule (and a grep-based check for Blade and PHP templates) rejecting physical Tailwind classes: `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l`, `border-r`, `rounded-l`, `rounded-r`, `float-left`, `float-right`, `space-x-` without `rtl:` handling, `scroll-ml`, `scroll-pr`.
-  - Exceptions need an inline comment `i18n-physical-ok: <reason>` (for example canvas coordinates in the Gantt chart, which use a direction-aware helper instead).
+    - Stylelint with a logical-properties rule (for example [stylelint-use-logical](https://github.com/csstools/stylelint-use-logical), **verify at scaffold** that it supports the pinned Stylelint major) rejecting `left`, `right`, `margin-left`, `padding-right`, `border-left`, `text-align: left/right` and similar in CSS and `<style>` blocks.
+    - A custom ESLint rule (and a grep-based check for Blade and PHP templates) rejecting physical Tailwind classes: `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l`, `border-r`, `rounded-l`, `rounded-r`, `float-left`, `float-right`, `space-x-` without `rtl:` handling, `scroll-ml`, `scroll-pr`.
+    - Exceptions need an inline comment `i18n-physical-ok: <reason>` (for example canvas coordinates in the Gantt chart, which use a direction-aware helper instead).
 - **Icons:** directional icons (arrows, chevrons, undo/redo, progress, "next") use the `Icon` component with `mirror` (adds `rtl:-scale-x-100`); non-directional icons (clock, search, play, checkmarks) never mirror. The icon registry marks each icon as directional or not.
 - **Components:** Reka UI primitives read `dir` from a `ConfigProvider` at the app root, so menus, popovers, sliders and keyboard navigation (arrow keys) follow the direction. The timesheet grid maps ArrowLeft/ArrowRight to logical previous/next day according to `dir`.
 - **Charts:** time axes mirror in RTL where meaningful (Gantt, timelines); value axes stay; legends follow reading order.
@@ -100,20 +100,20 @@ Documents (quotes, invoices, service reports, emails to customers) use the **cus
 ### 8. Bidirectional text isolation
 
 - Mixed-direction content (ticket keys like `PTK-123`, amounts, email addresses, URLs, code, names in Latin script inside Arabic text) is isolated:
-  - In Vue: a `<Bidi>` component rendering `<bdi>` (or `dir="auto"` for block content), used by default for user-generated values in tables, lists and chips.
-  - In ICU messages: arguments are wrapped in Unicode isolates (FSI U+2068 ... PDI U+2069) by the formatter when the target locale is RTL, so translators do not have to handle it.
-  - Inputs for free text use `dir="auto"`; inputs for structured data (IBAN, VAT ID, email, numbers) use `dir="ltr"` with logical alignment.
-  - CSS `unicode-bidi: isolate` on amount and identifier cells.
+    - In Vue: a `<Bidi>` component rendering `<bdi>` (or `dir="auto"` for block content), used by default for user-generated values in tables, lists and chips.
+    - In ICU messages: arguments are wrapped in Unicode isolates (FSI U+2068 ... PDI U+2069) by the formatter when the target locale is RTL, so translators do not have to handle it.
+    - Inputs for free text use `dir="auto"`; inputs for structured data (IBAN, VAT ID, email, numbers) use `dir="ltr"` with logical alignment.
+    - CSS `unicode-bidi: isolate` on amount and identifier cells.
 - Algorithm reference: [Unicode Bidirectional Algorithm, UAX #9](https://www.unicode.org/reports/tr9/).
 
 ### 9. Fonts (self-hosted, no CDN)
 
-| Use | Font | License | Coverage |
-|---|---|---|---|
-| Headings, display | Mona Sans | SIL OFL 1.1 | Latin incl. Bosnian diacritics (č ć đ š ž), verify Latin Extended-A at scaffold |
-| UI and body | Golos Text | SIL OFL 1.1 | Latin, Cyrillic |
-| Arabic | Noto Naskh Arabic | SIL OFL 1.1 | Arabic |
-| Farsi | Vazirmatn | SIL OFL 1.1 | Arabic script with Persian forms |
+| Use               | Font              | License     | Coverage                                                                        |
+| ----------------- | ----------------- | ----------- | ------------------------------------------------------------------------------- |
+| Headings, display | Mona Sans         | SIL OFL 1.1 | Latin incl. Bosnian diacritics (č ć đ š ž), verify Latin Extended-A at scaffold |
+| UI and body       | Golos Text        | SIL OFL 1.1 | Latin, Cyrillic                                                                 |
+| Arabic            | Noto Naskh Arabic | SIL OFL 1.1 | Arabic                                                                          |
+| Farsi             | Vazirmatn         | SIL OFL 1.1 | Arabic script with Persian forms                                                |
 
 - WOFF2 files are subsetted at build time per script (Latin, Latin Extended, Arabic) and served from the application with `unicode-range`, so LTR users never download Arabic glyphs.
 - Font stacks per locale: `bs/en/de/fr/es`: Golos Text; `ar`: Noto Naskh Arabic, then Golos Text for Latin runs; `fa`: Vazirmatn, then Golos Text.
@@ -124,9 +124,9 @@ Documents (quotes, invoices, service reports, emails to customers) use the **cus
 
 - Storage is always Gregorian dates and UTC timestamps; work dates are local dates in the tenant time zone.
 - Display options per user: Gregorian (default), **Solar Hijri (Jalali)** for `fa`, **Hijri (Umm al-Qura)** for `ar`.
-  - PHP: `IntlDateFormatter` with locale `fa_IR@calendar=persian` or `ar_SA@calendar=islamic-umalqura`.
-  - Browser: `Intl.DateTimeFormat` with `calendar: 'persian'` or `'islamic-umalqura'`.
-  - Date pickers: Reka UI date components use [@internationalized/date](https://react-spectrum.adobe.com/internationalized/date/), which provides `PersianCalendar` and `IslamicUmalquraCalendar`; values are converted to Gregorian `CalendarDate` before submit.
+    - PHP: `IntlDateFormatter` with locale `fa_IR@calendar=persian` or `ar_SA@calendar=islamic-umalqura`.
+    - Browser: `Intl.DateTimeFormat` with `calendar: 'persian'` or `'islamic-umalqura'`.
+    - Date pickers: Reka UI date components use [@internationalized/date](https://react-spectrum.adobe.com/internationalized/date/), which provides `PersianCalendar` and `IslamicUmalquraCalendar`; values are converted to Gregorian `CalendarDate` before submit.
 - Financial documents show the Gregorian date; an alternate calendar date may be added as a second line per template.
 - First day of week, weekend days and holiday calendars come from the regional settings, not from the language.
 
@@ -187,7 +187,7 @@ The build fails if:
 - **Resolution:** `Strings::resolve()` reads the tenant's overrides for each chain locale before the shipped strings. Overrides per tenant and locale are cached under the language `revision`, which every import increments. The bundle version includes the tenant and each locale's revision. The bundle route serves a tenant's own languages only on that tenant's host.
 - **Import:** all or nothing. Every message must belong to an `en` identifier, be valid ICU for the target locale, have at most 5000 characters and use only arguments the `en` message declares (`App\I18n\MessageArguments`; the browser formatter refuses unknown arguments). Up to 20 reasons are listed. Imported strings count as translated. Import into an included language is refused; customizing included languages string by string is S-0918.
 - **Audit:** `languages.activated`, `languages.deactivated` (with the number of affected users), `languages.copied`, `languages.imported`; context holds locales and counts only.
-- **Not covered yet:** instance-wide languages and overrides (`scope` = instance), XLIFF and signed language packs. Preview languages are built (S-1773): `i18n.preview` names them, a tenant switches them on, and `Locales::reviewed()` leaves them out wherever a language writes in the name of the organization. The files of a preview hold no legal notice, and no invoice, quote or order is written in it (`Pdf::speaks()`).
+- **Not covered yet:** instance-wide languages and overrides (`scope` = instance), XLIFF and signed language packs. Preview languages are built (S-1773): `i18n.preview` names them, a tenant switches them on, and `Locales::reviewed()` leaves them out wherever a language writes in the name of the organization. The files of a preview hold no legal notice, and no invoice, quote or order is written in it (`Pdf::speaks()`). Everything else that leaves the organization or goes into its books takes `TenantLanguages::official()`: a preview, or a copy of one, gives way to the language of the organization, also where `I18N_LOCALES` offers it to people. `Formats::forDocuments()` keeps the calendar of a person out of files that are passed on.
 
 ## Implementation notes (S-0918 string editor, 18.11.2026)
 
@@ -238,11 +238,13 @@ The build fails if:
 ## Consequences
 
 **Positive**
+
 - One string system for UI, emails, exports and API messages, overridable per instance and tenant, translatable by the community.
 - RTL works from 0.9 because layout is logical from the first component.
 - CLDR-correct plurals in Bosnian and Arabic.
 
 **Negative and risks**
+
 - ext-intl becomes a hard requirement on shared hosting (widely available, but must be checked by the installer).
 - ICU version differences between server and browser may produce small formatting differences; mitigated by the parity test and the documented minimum ICU version.
 - Logical-only CSS requires discipline from all contributors; lint rules carry the burden.

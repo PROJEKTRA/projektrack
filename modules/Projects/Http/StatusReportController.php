@@ -11,6 +11,7 @@ use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\I18n\Formats;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -124,7 +125,7 @@ class StatusReportController extends Controller
         abort_unless($row->status === 'approved', 404);
         $audit->record('projects.status_report.exported', $row, ['project_id' => $model->id, 'period_from' => $row->period_from->toDateString(), 'period_to' => $row->period_to->toDateString(), 'version' => $row->version, 'as' => 'pdf'], $user);
 
-        return response($pdf->render($model, $row, app()->getLocale(), $formats->for($user)->locale), 200, [
+        return response($pdf->render($model, $row, app(TenantLanguages::class)->official(app()->getLocale()), $formats->forDocuments($user)->locale), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.StatusReportPdf::fileName($model, $row).'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

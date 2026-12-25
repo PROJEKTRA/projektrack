@@ -67,7 +67,7 @@ class CreateTenant extends Command
             'domain' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/'],
             'admin_email' => ['required', 'string', 'max:254', 'email:rfc'],
             'admin_name' => ['required', 'string', 'max:200'],
-            'locale' => ['required', 'string', fn (string $attribute, mixed $value, \Closure $fail) => $locales->isAvailable(is_string($value) ? $value : null) || $fail('Unknown or unavailable locale.')],
+            'locale' => ['required', 'string', fn (string $attribute, mixed $value, \Closure $fail) => (is_string($value) && in_array(Locales::normalize($value), $locales->reviewed(), true)) || $fail('Unknown or unavailable locale.')],
             'country' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/'],
             'timezone' => ['required', 'string', 'timezone:all'],

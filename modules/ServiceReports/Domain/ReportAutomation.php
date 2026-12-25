@@ -70,7 +70,7 @@ final class ReportAutomation extends AutomationSource
             return parent::act($action, $settings, $happened, $as, $trial);
         }
         [$from, $to] = $this->period($settings['period'] ?? null);
-        $format = $this->formats->for($as);
+        $format = $this->formats->for(null);
         $period = $format->day($from).' - '.$format->day($to);
         if ($trial) {
             return new Done((string) __('service_reports:auto.would', ['period' => $period]), values: ['reports.count' => '0', 'reports.period' => $period]);

@@ -536,7 +536,7 @@ Scenario: Solar Hijri calendar
 
 Scenario: Hijri calendar with Western digits
   Given I choose "Arabic (Saudi Arabia), Hijri calendar, Western digits"
-  Then 1 November 2026 is shown as 21/05/1448 and an amount as 1,234.50
+  Then 1 November 2026 is shown as 21/05/1448 with the sign of the calendar (هـ) and an amount as 1,234.50
 
 Scenario: Gregorian unless chosen
   Given my regional format is "Persian (Iran)"

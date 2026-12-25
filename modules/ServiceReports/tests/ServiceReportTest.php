@@ -307,7 +307,7 @@ it('produces a PDF with header, entries, totals and signature fields, never inde
 });
 
 it('lays out the PDF of an Arabic report right to left', function () {
-    $this->company->update(['document_locale' => 'ar']);
+    srArabic();
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     [, $data, $pdf] = srHtml(srReport());
     expect([$data['dir'], $data['end']])->toBe(['rtl', 'left'])->and($pdf)->toStartWith('%PDF-');
@@ -462,7 +462,7 @@ it('shows the hours of a correction as negative hours in the workbook, not as ##
 it('turns the sheet right to left for an Arabic report only', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     $english = srSheet(srReport());
-    $this->company->update(['document_locale' => 'ar']);
+    srArabic();
     $arabic = srSheet(srReport());
     expect([$english->getRightToLeft(), $arabic->getRightToLeft()])->toBe([false, true]);
 });
@@ -1139,10 +1139,10 @@ it('shows the amount per work package and rate as the basis of the rounding in t
  * documents (QA-13, ADR-0005 section 8).
  */
 
-/** Arabic offered, as on an installation with I18N_LOCALES=bs,en,de,ar, and the client's document language. */
+/** Arabic as a language somebody has read, and the client's document language. */
 function srArabic(): void
 {
-    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar'], 'i18n.preview' => []]);
     app()->forgetInstance(Locales::class);
     app()->forgetScopedInstances();
     test()->company->update(['document_locale' => 'ar']);
@@ -1912,4 +1912,13 @@ it('takes the legal name when a report that is not approved yet is generated aga
     [$html] = srHtml($again);
     expect($again->content()['seller'])->toBe('Synthetic Seller GmbH')->and($html)->not->toContain(e($this->tenant->name))
         ->and(app(Reports::class)->approve($again, $this->controller)->approved_at)->not->toBeNull();
+});
+
+it('writes to a client in no language that nobody has read, also where the operator offers it to people (S-1773, review)', function () {
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    app()->forgetInstance(Locales::class);
+    app()->forgetScopedInstances();
+    $this->company->update(['document_locale' => 'ar']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    expect(srHtml(srReport())[1]['dir'])->toBe('ltr');
 });

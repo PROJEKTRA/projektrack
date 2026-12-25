@@ -78,7 +78,7 @@ class QuoteController extends Controller
             // Who may write down somebody who is no customer yet (GS-01).
             'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
                 'country' => $tenant->current()->country_code, 'locale' => $tenant->current()->default_locale,
-                'locales' => array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $locales->available()),
+                'locales' => array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $locales->reviewed()),
             ] : null,
         ]);
     }

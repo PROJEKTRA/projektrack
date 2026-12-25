@@ -6,11 +6,13 @@
  */
 
 use App\Authorization\RoleManager;
+use App\I18n\TenantLanguages;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\Transfers;
@@ -203,4 +205,12 @@ it('warns on the screen, without blocking, about people whose open expenses were
     $this->travelTo('2026-11-25 09:00:00');
     trApproved($this->anna, 500);
     expect($filed()['Anna Synthetic'])->toBeNull();
+});
+
+it('names the payment in the language of the company, not of who makes the file (S-1773, review)', function () {
+    trApproved($this->anna, 10050);
+    app(TenantLanguages::class)->setActive('ar', true, $this->controller);
+    app()->setLocale('ar');
+    $reference = __('bank:transfer.reference', [], app(TenantLanguages::class)->official());
+    expect(app(Transfers::class)->make($this->account, [$this->anna->id], '2026-11-21', $this->controller)['content'])->toContain('<Ustrd>'.Str::ascii($reference).'</Ustrd>');
 });

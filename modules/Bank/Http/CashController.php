@@ -10,6 +10,7 @@ namespace Modules\Bank\Http;
 use App\Audit\AuditLog;
 use App\Documents\Pdf;
 use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Support\TextTable;
 use Brick\Math\Exception\RoundingNecessaryException;
@@ -96,7 +97,7 @@ class CashController extends Controller
         if ($format === 'csv') {
             $response = TextTable::response($name, 'csv', ...self::table($report));
         } else {
-            $bytes = $pdf->render('bank::cash', ['report' => $report], app()->getLocale(), $name, watermark: $report['sealed'] ? null : (string) __('bank:cash.not_sealed'));
+            $bytes = $pdf->render('bank::cash', ['report' => $report], $locale = app(TenantLanguages::class)->official(app()->getLocale()), $name, watermark: $report['sealed'] ? null : (string) __('bank:cash.not_sealed', [], $locale));
             $response = new HttpResponse($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}.pdf\"", 'Cache-Control' => 'private, no-store']);
         }
         $audit->record('bank.cash_exported', null, ['month' => $month, 'format' => $format, 'hash' => $report['hash']], $by);
@@ -119,7 +120,8 @@ class CashController extends Controller
      */
     private static function table(array $report): array
     {
-        $text = fn (string $id): string => (string) __("bank:cash.{$id}");
+        $locale = app(TenantLanguages::class)->official(app()->getLocale());
+        $text = fn (string $id): string => (string) __("bank:cash.{$id}", [], $locale);
         $amount = fn (int $minor): string => BankController::amount($minor, $report['currency']);
         $head = array_map($text, ['col.number', 'col.day', 'col.description', 'col.document_no', 'col.in', 'col.out', 'col.balance', 'col.currency', 'col.reverses', 'col.reason']);
         $sum = fn (string $label, int $minor): array => ['', '', $label, '', '', '', $amount($minor), $report['currency'], '', ''];

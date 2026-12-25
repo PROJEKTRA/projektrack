@@ -13,6 +13,7 @@ use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxEngine;
+use App\I18n\TenantLanguages;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\Settings\Settings;
@@ -145,7 +146,7 @@ final class Quotes
             $from = $locked->latest();
             $companyId ??= $locked->company_id;
             $title = $locked->title;
-            if ($companyId !== $locked->company_id && $title === $this->titleFor($locked->company_id)) {
+            if ($companyId !== $locked->company_id && in_array($title, [$this->titleFor($locked->company_id), $this->titleFor($locked->company_id, app()->getLocale())], true)) {
                 // The default title names the customer.
                 $title = $this->titleFor($companyId);
             }
@@ -169,12 +170,13 @@ final class Quotes
         }, 3);
     }
 
-    /** The title a quote gets when none is entered. */
-    public function titleFor(string $companyId): string
+    /** The title a quote gets when none is entered, in the language of the customer: it is printed on the quote. */
+    public function titleFor(string $companyId, ?string $locale = null): string
     {
+        $locale ??= app(TenantLanguages::class)->official($this->companies->billing($companyId, $this->today())['document_locale'] ?? null);
         $name = $this->companies->names([$companyId])[$companyId] ?? '';
 
-        return mb_substr(__('quotes:new_for', ['name' => $name]), 0, 191);
+        return mb_substr(__('quotes:new_for', ['name' => $name], $locale), 0, 191);
     }
 
     /**
