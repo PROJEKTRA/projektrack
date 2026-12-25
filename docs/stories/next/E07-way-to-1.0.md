@@ -584,3 +584,171 @@ Scenario: Update from an earlier version
   Given an operator has set the languages of the installation (`I18N_LOCALES`)
   Then the languages people use before the update are the same after it
 ```
+
+## S-1774 Try Business for 30 days
+
+Status 25.12.2026: built, before the reviews (PRD-LIC-10).
+
+Persona: an administrator who runs the Community edition and wonders whether Business is worth it.
+
+User story: As an administrator, I want to try all Business functions for 30 days, so that I can decide with my own data, without writing to anybody.
+
+```gherkin
+Scenario: Starting the trial
+  Given an installation without a license that has Business modules
+  When I choose "Try Business for 30 days" under Admin > License
+  Then the Business functions work at once, and nothing is sent to anybody
+  And the page says until which day
+
+Scenario: Once per installation
+  Given the trial has ended, or the installation had a license
+  Then no trial is offered
+
+Scenario: After the end
+  Then the Business functions can be read and no longer changed, and no data is lost
+  And a clock turned back does not prolong the trial
+```
+
+Decided: the installer offers it with `projektrack:install --trial`. A license that is installed counts instead of the trial.
+
+Not in this story: a trial of the Enterprise edition, or a longer one.
+
+## S-1775 Licenses are sold, renewed and bought online
+
+Status 25.12.2026: built, before the reviews (PRD-LIC-08, PRD-LIC-09, PRD-LIC-11). Selling online needs an account with a payment provider, final prices and terms, which only the owner can bring.
+
+Persona: the licensor, and a customer who needs two more users today.
+
+User story: As the licensor, I want added users, the next term and purchases to need as little of my work as possible, so that a customer never waits for me; as a customer, I want to order without a phone call.
+
+```gherkin
+Scenario: More users in the middle of a term
+  Given a paid license of 10 users with 182 of 365 days left
+  When two users are added
+  Then an invoice draft asks for the days that are left, and the users count once it is paid
+
+Scenario: The next term
+  Given a license that renews
+  Then the licensor is told 60, 30 and 7 days before the end
+  And the invoice draft for the next term is made at the agreed price, and a person issues it
+
+Scenario: Bought online
+  Given the licensor has set up a payment provider and a plan with its product
+  When a customer pays
+  Then the license is signed and mailed once, however often the provider repeats its message
+  And a payment of another amount, a refund or a second license waits for a person
+
+Scenario: Nothing set up
+  Then the page for buying does not exist
+```
+
+Decided: the payment provider sells in its own name and writes the invoice with the tax (merchant of record), behind an adapter. The licensor's own invoices stay the way for everybody who buys directly. The key that signs is on the instance only when the operator puts it there.
+
+Not in this story: online activation with a code and the license portal (C-11), partners.
+
+## S-1776 A company signs up by itself
+
+Status 25.12.2026: planned.
+
+Persona: the owner of a company with three people who wants to begin today.
+
+User story: As somebody who has heard of the program, I want to open a workspace for my company myself, so that I can start within minutes, without installing anything or talking to anybody.
+
+```gherkin
+Scenario: Signing up
+  Given an instance whose operator has switched sign-up on
+  When I enter the name of my company, my name, my e-mail address, my country and my language
+  Then I get a mail with a link, and nothing has been created yet
+  When I open the link and confirm
+  Then my workspace exists at an address of its own that tells nothing about my company
+  And I set my password, and the setup guide opens
+
+Scenario: Nobody learns who is a customer
+  When I sign up with an address that is already used here
+  Then the page says the same as always
+
+Scenario: Sign-up is off
+  Given the operator has not switched it on
+  Then the page answers 404, like an address that does not exist
+
+Scenario: The free plan ends at three people
+  Given a workspace opened by sign-up with three active people
+  When I invite a fourth
+  Then the page says how many people the plan holds, and nobody is invited
+
+Scenario: Robots
+  When a form is filled in by a program, or one address asks again and again
+  Then no mail is sent, and nobody outside is asked who it was
+```
+
+Decided: off by default, set by the operator with the address below which workspaces are opened. A request that nobody confirms is deleted after 24 hours. No captcha of another company, no tracking, no index. Country decides currency, time zone and the first tax settings, and all of them can be changed in the setup guide. The number of people is kept on the workspace, so the operator can raise it with one command.
+
+Not in this story: paying for a workspace, moving one between regions, choosing a readable address (S-1777 covers an own one), several instances in different regions.
+
+Needs the owner: the domain and its wildcard certificate, the server, terms and the data processing agreement that a person accepts when signing up. Until the texts exist, sign-up asks for the consent only when the operator has entered their addresses, and says in the system check that they are missing.
+
+## S-1777 An own address for the workspace
+
+Status 25.12.2026: planned (NFR-WL-02).
+
+Persona: an administrator who wants the program at `projects.my-company.example`.
+
+User story: As an administrator, I want to use an address of my own domain, so that my people and my customers see our name.
+
+```gherkin
+Scenario: Proving that the domain is ours
+  Given I have entered "projects.my-company.example" under Admin > Address
+  Then the page shows the two entries I must make at my domain provider, each to copy
+  And the address does not open the workspace yet
+
+Scenario: Verified
+  Given the entries are made
+  When I choose "Check now"
+  Then the address opens my workspace, and I can make it the main one
+  And links in mails use the main address
+
+Scenario: An address of somebody else
+  Given another workspace has entered the same address and has not proved it
+  Then I can still prove it, and it is mine
+  And one that is proved cannot be entered again by anybody
+
+Scenario: Removing
+  When I remove an address that is not the main one
+  Then it answers like an unknown one at once
+  And the last address of a workspace cannot be removed
+
+Scenario: Certificates
+  Given the web server asks whether it may get a certificate for an address
+  Then the answer is yes only for a proved address of an active workspace
+```
+
+Decided: the proof is a TXT entry with a random value, because it says nothing about who asks. Only the operator's web server can ask for certificates. On plain hosting the certificate comes from the panel of the provider, and the page says so.
+
+Not in this story: mail in the name of the own domain (SPF, DKIM), an own address for single shared links.
+
+## S-1778 The Community edition as a repository of its own
+
+Status 25.12.2026: planned (C-02).
+
+Persona: a developer who wants to read, run and improve the Community edition.
+
+User story: As a developer, I want the source of the Community edition with nothing missing, so that I can build it, run its tests and propose changes.
+
+```gherkin
+Scenario: The source stands on its own
+  Given the source made for the Community repository
+  Then it holds nothing of the commercial editions, no plan of the company and no address of a server
+  And it installs, builds and passes its own tests
+
+Scenario: Nothing slips out
+  When a file of the commercial editions, or a text that names one of its classes, is in it
+  Then no source is made
+
+Scenario: Every release
+  When a release is approved
+  Then the source of the same version can be made with one command
+```
+
+Decided: the source is made from a tag as one commit per release, without the history before 1.0. The history holds commercial code and stays private. Contributions need an agreement (CLA) whose text the owner decides; until then the file for contributors says that changes cannot be taken yet.
+
+Not in this story: creating the public repository, and publishing. Both are done by the owner.
