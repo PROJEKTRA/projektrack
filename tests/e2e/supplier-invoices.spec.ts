@@ -166,7 +166,7 @@ test('a supplier invoice typed by hand is paid by the bank payment that names it
     await panel.locator('[name="reference"]').selectOption('3: Zweck');
     await panel.locator('[name="counterparty"]').selectOption('4: Name');
     await page.getByTestId('csv-go').tap();
-    const rows = page.getByTestId('transactions').locator('tbody tr');
+    const rows = page.getByTestId('transactions').locator('tbody');
     await expect(rows).toHaveCount(2);
     const bill = page.getByTestId('bill');
     await expect(bill).toHaveCount(1);

@@ -52,8 +52,8 @@ final class Templates
     public function cards(User $user): array
     {
         $cards = [];
-        foreach (ProjectTemplate::query()->orderByDesc('id')->get() as $own) {
-            $cards[] = $this->card($own->id, $own->payload, true, $user);
+        foreach (ProjectTemplate::query()->orderByDesc('id')->get(['id', 'tenant_id', 'outline']) as $own) {
+            $cards[] = $this->card($own->id, $own->outline, true, $user);
         }
         foreach (['fixed_price', 'time_material', 'retainer', 'website', 'lms', 'rollout', 'service_desk', 'scrum', 'kanban', 'product_roadmap', 'event', 'onboarding', 'marketing'] as $key) {
             $cards[] = $this->card($key, self::shipped($key) ?? [], false, $user);
@@ -198,7 +198,7 @@ final class Templates
         }
 
         return DB::transaction(function () use ($payload, $actor): ProjectTemplate {
-            $template = ProjectTemplate::query()->create(['payload' => $payload]);
+            $template = ProjectTemplate::query()->create(['payload' => $payload, 'outline' => ProjectTemplate::outlineOf($payload)]);
             $this->audit->record('projects.template.saved', $template, ['name' => $this->tools(null, $actor)->text($payload['name'] ?? null, 191)], $actor);
 
             return $template;

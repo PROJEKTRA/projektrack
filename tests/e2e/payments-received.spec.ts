@@ -83,7 +83,7 @@ test('a payment received is booked only after the confirmation, taken back and s
     await panel.locator('[name="reference"]').selectOption('3: Zweck');
     await panel.locator('[name="counterparty"]').selectOption('4: Name');
     await page.getByTestId('csv-go').tap();
-    const rows = page.getByTestId('transactions').locator('tbody tr');
+    const rows = page.getByTestId('transactions').locator('tbody');
     await expect(rows).toHaveCount(2);
     const full = rows.filter({ hasText: number });
     const part = rows.filter({ hasText: 'Akontacija' });

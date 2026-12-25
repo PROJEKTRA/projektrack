@@ -193,6 +193,13 @@ final class WorkAutomation extends AutomationSource
         return "/tasks/{$itemId}";
     }
 
+    public function wrong(string $action, array $settings): ?array
+    {
+        $day = fn (string $key): ?int => is_string($settings[$key] ?? null) && $settings[$key] !== '' ? (int) $settings[$key] : null;
+
+        return $action === 'work.edit' && $day('start_in') !== null && $day('due_in') !== null && $day('due_in') < $day('start_in') ? ['due_in', (string) __('work:errors.due_before_start')] : null;
+    }
+
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
     {
         $text = fn (string $key): string => is_string($settings[$key] ?? null) ? trim($settings[$key]) : '';

@@ -152,3 +152,29 @@ Scenario: Work without a report when a name is removed (R21-7)
 ```
 
 The rule for the rate follows the one for joined entries (BL-038): a rate set by hand is never carried onto other minutes. A client is not billed more than was agreed, and the approver sets the rate again where it was meant for all minutes.
+
+## S-1782 Small findings left open by earlier releases
+
+Persona: anybody who works with it every day.
+
+User story: As a user, I want the small things that were found and put off to be right, so that I can trust what a page says.
+
+Findings: R18-20 (BL-170), R19-17 (BL-173), R20-27 (BL-175), R21-30 (BL-177).
+
+```gherkin
+Scenario: A proposal at the bank on a tablet held upright (BL-170)
+  Given a payment with a proposal and a screen 768 px wide
+  Then the proposal and its button stand below the payment, without moving the table sideways
+
+Scenario: The gallery of templates (BL-173)
+  Given many large templates of the company
+  Then the gallery reads only names and numbers, never the whole templates
+
+Scenario: A rule with dates that cannot be (BL-175)
+  When somebody saves a step that sets the due date before the start
+  Then it is refused at the field
+
+Scenario: The balance of hours of somebody who left (BL-177)
+  Given a person who left on the 4th
+  Then the hours to work end with that day, and later settlements still count
+```

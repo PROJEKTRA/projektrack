@@ -10,6 +10,7 @@ namespace Modules\Absences\Domain;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Which days a person works: the days of the own working time, else Monday to
@@ -96,6 +97,12 @@ final class WorkCalendar
     /** Today where the company is. */
     public function today(): string
     {
-        return now($this->tenant->current()->timezone)->toDateString();
+        return $this->dayOf(now());
+    }
+
+    /** The day a moment falls on for the company. */
+    public function dayOf(CarbonInterface $moment): string
+    {
+        return CarbonImmutable::instance($moment)->setTimezone($this->tenant->current()->timezone)->toDateString();
     }
 }

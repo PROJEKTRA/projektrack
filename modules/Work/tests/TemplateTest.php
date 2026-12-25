@@ -24,6 +24,7 @@ use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\PlanDependency;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectTemplate;
+use Modules\Projects\Domain\Templates;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Issue;
@@ -215,4 +216,21 @@ it('is for those who may create projects, and answers the API', function () {
     $this->postJson("/api/v1/projects/{$project}/template", ['name' => 'Again'])->assertCreated();
     expect($this->getJson('/api/v1/projects/templates')->assertOk()->json('data'))->toHaveCount(15);
     $this->deleteJson("/api/v1/projects/templates/{$id}")->assertNoContent();
+});
+
+it('shows the gallery from an outline, without reading whole templates (S-1782, BL-173)', function () {
+    $payload = ['format' => 'projektrack.template', 'name' => 'Big', 'description' => 'Much', 'category' => 'own', 'billing_model' => 'fixed_price', 'packages' => [['name' => 'One', 'end' => 4, 'goal' => 'Long text']], 'milestones' => [['name' => 'M', 'day' => 9]], 'links' => [],
+        'parts' => ['work' => ['tasks' => [['title' => 'A'], ['title' => 'B'], 'odd']], 'automation' => ['rules' => [['name' => 'R']]]]];
+    $outline = ProjectTemplate::outlineOf($payload);
+    expect(json_encode($outline))->not->toContain('Long text')->not->toContain('title');
+    $template = ProjectTemplate::query()->create(['payload' => $payload, 'outline' => $outline]);
+    DB::enableQueryLog();
+    $card = app(Templates::class)->cards($this->admin)[0];
+    expect($card)->toMatchArray(['key' => $template->id, 'own' => true, 'name' => 'Big', 'billing_model' => 'fixed_price', 'packages' => ['One'], 'milestones' => 1, 'tasks' => 2, 'days' => 10])
+        ->and(implode(' ', array_column(DB::getQueryLog(), 'query')))->toContain('outline')->not->toContain('payload')->not->toContain('select * from "project_templates"');
+    // Templates from before get their outline when it is updated.
+    $file = base_path('modules/Projects/Database/Migrations/2026_12_31_110000_add_outline_to_project_templates.php');
+    (require $file)->down();
+    (require $file)->up();
+    expect(ProjectTemplate::query()->findOrFail($template->id)->outline)->toEqual($outline);
 });

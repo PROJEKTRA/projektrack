@@ -337,9 +337,9 @@ it('leaves out what the project does not use, says so, and changes nothing when 
     $elsewhere = autoProject('P-00077', 'Elsewhere');
     $field = autoField('Origin', 'text', ['project_ids' => [$elsewhere->id]]);
     autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'high', "field:{$field->id}" => 'Customer', 'sprint' => 'active']]]);
-    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'start_in' => '5', 'due_in' => '2']]]);
+    autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'start_in' => '5']]]);
     autoRule($this->admin, 'work.created', [['do' => 'work.edit', 'settings' => ["field:{$field->id}" => 'Customer']]]);
-    $issue = autoIssue('Here');
+    $issue = autoIssue('Here', ['due_date' => now()->addDays(2)->toDateString()]);
     autoWork();
     $runs = Run::query()->orderBy('automation_rule_id')->get();
     expect($issue->refresh()->priority)->toBe('high')->and($runs->pluck('status')->all())->toBe(['done', 'failed', 'failed'])
@@ -471,4 +471,13 @@ it('tells the people of a task only while they may see it (S-1779, AUT-9)', func
     autoWork();
     Notification::assertSentTo($this->admin, RuleNotice::class);
     Notification::assertNotSentTo($this->member, RuleNotice::class);
+});
+
+it('refuses a step that sets the end before the start, when it is saved (S-1782, BL-175)', function () {
+    $save = fn (string $start, string $due) => $this->actingAs($this->admin)->post('/automation', ['name' => "Dates {$start} {$due}", 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'work.edit', 'settings' => ['start_in' => $start, 'due_in' => $due]]]]);
+    $save('5', '2')->assertSessionHasErrors(['steps.0.settings.due_in' => 'The end is before the start.']);
+    $save('-1', '-2')->assertSessionHasErrors('steps.0.settings.due_in');
+    $save('2', '2')->assertSessionHasNoErrors();
+    $save('', '2')->assertSessionHasNoErrors();
+    $save('0', '')->assertSessionHasNoErrors();
 });

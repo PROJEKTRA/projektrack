@@ -11,8 +11,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\TimeAdjustment;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -123,4 +125,20 @@ it('counts an adjustment from its day on', function () {
     expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'])->toBe(-480);
     $this->travelTo('2027-01-01 09:00:00');
     expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['months'][1]['adjusted'])->toBe(-2400);
+});
+
+it('ends the hours to work on the day a person left, and still counts what is paid out later (S-1782, BL-177)', function () {
+    $this->travelTo('2026-11-20 09:00:00');
+    app(WorkingTimes::class)->set($this->employee, '2026-11-02', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    $balance = fn (): int => app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'];
+    // Late in the evening of the 4th in Sarajevo, still the 4th there.
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    app(TenantContext::class)->set($this->tenant->fresh());
+    expect($balance())->toBe(-14 * 480);
+    $this->employee->forceFill(['deactivated_at' => '2026-11-04 22:30:00'])->save();
+    expect($balance())->toBe(-3 * 480);
+    TimeAdjustment::query()->create(['user_id' => $this->employee->id, 'day' => '2026-11-10', 'minutes' => 1440, 'reason' => 'Settled', 'created_by' => $this->controller->id]);
+    expect($balance())->toBe(0);
+    $this->travelTo('2027-02-01 09:00:00');
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(0);
 });

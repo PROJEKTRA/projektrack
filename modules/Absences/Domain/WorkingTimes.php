@@ -37,7 +37,9 @@ final class WorkingTimes
         $times = WorkingTime::of($userId);
         $adjustments = TimeAdjustment::query()->where('user_id', $userId)->whereDate('day', '<=', min("{$year}-12-31", $this->calendar->today()))->orderBy('day')->get();
         $start = $times === [] ? null : $times[0]->valid_from->toDateString();
-        $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString());
+        // Nobody has hours to work after the day they left (BL-177).
+        $left = User::query()->find($userId)?->deactivated_at;
+        $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString(), $left === null ? '9999-12-31' : $this->calendar->dayOf($left));
 
         $sums = [];
         foreach ($adjustments as $adjustment) {

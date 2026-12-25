@@ -152,6 +152,17 @@ abstract class AutomationSource
     }
 
     /**
+     * What does not fit together in the settings of a step, asked when the rule is saved.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array{0: string, 1: string}|null setting and message
+     */
+    public function wrong(string $action, array $settings): ?array
+    {
+        return null;
+    }
+
+    /**
      * Take a step, or only say what it would do. What is not allowed or not
      * possible is an exception, as everywhere.
      *

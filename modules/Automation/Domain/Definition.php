@@ -147,7 +147,12 @@ final class Definition
             }
             $do = is_array($step) && is_string($step['do'] ?? null) ? $step['do'] : '';
             $action = array_find($actions, fn (array $a): bool => $a['key'] === $do && ($a['items'] === null || $a['items'] === $trigger['items'])) ?? self::refuse("{$path}.{$i}.do", 'action');
-            $steps[] = ['do' => $do, 'settings' => $this->settings($action['settings'], is_array($step) ? $step['settings'] ?? [] : [], "{$path}.{$i}.settings", $trigger, $actions, $user, $projectId, $depth)];
+            $settings = $this->settings($action['settings'], is_array($step) ? $step['settings'] ?? [] : [], "{$path}.{$i}.settings", $trigger, $actions, $user, $projectId, $depth);
+            $wrong = $this->automations->source(explode('.', $do)[0])?->wrong($do, $settings);
+            if ($wrong !== null) {
+                throw ValidationException::withMessages(["{$path}.{$i}.settings.{$wrong[0]}" => $wrong[1]]);
+            }
+            $steps[] = ['do' => $do, 'settings' => $settings];
         }
 
         return $steps;
