@@ -101,6 +101,8 @@ export type Details = Row & {
     history: {
         at: string;
         by: string;
+        /** Name of the rule that made the change, on behalf of the person. */
+        rule: string | null;
         field: string;
         name: string | null;
         old: string | null;

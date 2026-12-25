@@ -24,9 +24,11 @@ use Modules\Workflow\Contracts\Workflows;
  * gone in the same transaction, so there is never an item without a status.
  *
  * @phpstan-import-type Status from Workflow
- * @phpstan-import-type Transition from Workflow
  *
- * @phpstan-type Content array{statuses: list<Status>, transitions: list<Transition>}
+ * Versions from before 0.20 have no roles, other and tell; they mean none.
+ *
+ * @phpstan-type Kept array{key: string, name: string, from: list<string>, to: string, who: string, require: list<string>, assign: string, roles?: list<string>, other?: bool, tell?: list<string>}
+ * @phpstan-type Content array{statuses: list<Status>, transitions: list<Kept>}
  */
 final class Definitions implements Workflows
 {
@@ -63,6 +65,16 @@ final class Definitions implements Workflows
         }
 
         return $this->read[$key];
+    }
+
+    /** The workflow as it was published with a number. */
+    public function version(string $id, int $no): ?Workflow
+    {
+        // The column holds 32 bits; a larger number is an error to some databases.
+        $definition = $no > 2 ** 31 - 1 ? null : WorkflowDefinition::query()->find($id);
+        $version = $definition === null ? null : WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', $no)->first();
+
+        return $definition === null || $version === null ? null : $this->readable($definition, $version);
     }
 
     public function standard(string $template): Workflow
@@ -200,7 +212,7 @@ final class Definitions implements Workflows
             $definition->id,
             $this->word($definition->name),
             array_map(fn (array $s): array => [...$s, 'name' => $this->word($s['name'])], $version->content['statuses']),
-            array_map(fn (array $t): array => [...$t, 'name' => $this->word($t['name'])], $version->content['transitions']),
+            array_map(fn (array $t): array => ['roles' => [], 'other' => false, 'tell' => [], ...$t, 'name' => $this->word($t['name'])], $version->content['transitions']),
         );
     }
 

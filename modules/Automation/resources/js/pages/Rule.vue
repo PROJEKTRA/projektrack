@@ -16,12 +16,21 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { requestJson } from '@/lib/requestJson';
+import ConditionList from '../components/ConditionList.vue';
 import QueryField from '../components/QueryField.vue';
 import RunLog from '../components/RunLog.vue';
 import SettingFields from '../components/SettingFields.vue';
 import StepList from '../components/StepList.vue';
 import { blank } from '../types';
-import type { Choices, Entry, Rule, Run, Step, Values } from '../types';
+import type {
+    Choices,
+    Condition,
+    Entry,
+    Rule,
+    Run,
+    Step,
+    Values,
+} from '../types';
 
 const props = defineProps<{
     rule: Rule | null;
@@ -37,6 +46,9 @@ const props = defineProps<{
         content: Pick<Rule, 'trigger' | 'on' | 'query' | 'steps'>;
     }[];
 }>();
+
+/** Saving without the conditions a person may not know would lose them. */
+const canChange = computed(() => props.canManage && !props.rule?.hidden);
 
 defineOptions({
     layout: (page: { rule: Rule | null }) => ({
@@ -61,6 +73,9 @@ const form = reactive({
     trigger: props.rule?.trigger ?? '',
     on: { ...props.rule?.on } as Values,
     query: props.rule?.query ?? '',
+    conditions: JSON.parse(
+        JSON.stringify(props.rule?.conditions ?? []),
+    ) as Condition[],
     steps: JSON.parse(JSON.stringify(props.rule?.steps ?? [])) as Step[],
 });
 const errors = ref<Record<string, string | undefined>>({});
@@ -88,6 +103,9 @@ function start(key: string): void {
     const before = trigger.value?.items;
     form.trigger = key;
     form.on = blank(trigger.value?.settings ?? []);
+    form.conditions = form.conditions.filter((c) =>
+        trigger.value?.fields.some((f) => f.key === c.field),
+    );
 
     // Steps on an item need one.
     if (trigger.value?.items !== before) {
@@ -115,6 +133,7 @@ function take(template: NonNullable<typeof props.templates>[number]): void {
         ...(Array.isArray(content.on) ? {} : content.on),
     };
     form.query = content.query;
+    form.conditions = [];
     form.steps = content.steps;
 }
 
@@ -255,8 +274,12 @@ async function tryIt(): Promise<void> {
             </ul>
         </section>
 
+        <p v-if="rule?.hidden" class="text-sm text-muted-foreground">
+            {{ $t('automation:hidden_conditions') }}
+        </p>
+
         <form class="space-y-8" @submit.prevent="save">
-            <fieldset :disabled="!canManage" class="space-y-8">
+            <fieldset :disabled="!canChange" class="space-y-8">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <TextField
                         v-model="form.name"
@@ -324,7 +347,7 @@ async function tryIt(): Promise<void> {
                             :errors="errors"
                             :trigger="trigger"
                             :actions="offered.actions"
-                            :disabled="!canManage"
+                            :disabled="!canChange"
                         />
                     </div>
                 </section>
@@ -344,6 +367,30 @@ async function tryIt(): Promise<void> {
                         :error="errors.query"
                     />
                 </section>
+                <section
+                    v-else-if="
+                        trigger &&
+                        (trigger.fields.length > 0 ||
+                            form.conditions.length > 0)
+                    "
+                    class="space-y-4"
+                    aria-labelledby="only"
+                >
+                    <div>
+                        <h2 id="only" class="text-lg font-medium">
+                            {{ $t('automation:only') }}
+                        </h2>
+                        <p class="text-sm text-muted-foreground">
+                            {{ $t('automation:conditions_hint') }}
+                        </p>
+                    </div>
+                    <ConditionList
+                        v-model="form.conditions"
+                        :fields="trigger.fields"
+                        :errors="errors"
+                        :disabled="!canChange"
+                    />
+                </section>
 
                 <section
                     v-if="trigger"
@@ -359,13 +406,13 @@ async function tryIt(): Promise<void> {
                         :errors="errors"
                         :trigger="trigger"
                         :actions="offered.actions"
-                        :disabled="!canManage"
+                        :disabled="!canChange"
                     />
                 </section>
             </fieldset>
             <InputError :message="errors.version" />
             <Button
-                v-if="canManage"
+                v-if="canChange"
                 type="submit"
                 :disabled="saving"
                 data-test="save-rule"
@@ -374,7 +421,7 @@ async function tryIt(): Promise<void> {
         </form>
 
         <section
-            v-if="canManage && trigger"
+            v-if="canChange && trigger"
             class="space-y-4 rounded-lg border p-4"
             aria-labelledby="try"
         >
@@ -384,6 +431,9 @@ async function tryIt(): Promise<void> {
                 </h2>
                 <p class="text-sm text-muted-foreground">
                     {{ $t('automation:try_hint') }}
+                    <template v-if="form.conditions.length > 0">{{
+                        $t('automation:try_conditions')
+                    }}</template>
                 </p>
             </div>
             <form

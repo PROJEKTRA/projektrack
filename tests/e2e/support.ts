@@ -5,7 +5,7 @@
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { E2E_ENV } from '../../playwright.config';
 
 /** Synthetic users of database/seeders/E2eSeeder.php. */
@@ -55,6 +55,11 @@ export const USERS = {
     audit: {
         email: 'e2e-audit@example.test',
         secret: 'MFSWS5DJNZTSA5DF',
+        locale: 'bs',
+    },
+    gantt: {
+        email: 'e2e-gantt@example.test',
+        secret: 'GANTTWITHAFINGER',
         locale: 'bs',
     },
     work: {
@@ -227,6 +232,11 @@ export const USERS = {
     paymentin: {
         email: 'e2e-paymentin@example.test',
         secret: 'PAYMENTSRECEIVED',
+        locale: 'bs',
+    },
+    workflow: {
+        email: 'e2e-workflow@example.test',
+        secret: 'WORKFLOWDRAWINGA',
         locale: 'bs',
     },
     delivery: {
@@ -413,4 +423,15 @@ export async function confirmOnPage(page: Page, who: TestUser): Promise<void> {
         .fill(totp(USERS[who].secret, Date.now() + 30_000));
     await page.getByTestId('confirm-again-submit').click();
     await expect(page.getByTestId('confirm-again')).toHaveCount(0);
+}
+
+/** A finger on a page of a touch screen; without a point it is lifted. */
+export async function fingerOn(context: BrowserContext, page: Page) {
+    const session = await context.newCDPSession(page);
+
+    return (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+        session.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+        });
 }

@@ -14,6 +14,8 @@ use App\I18n\Formats;
 use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -35,6 +37,9 @@ final class WorkAutomation extends AutomationSource
     /** Fields whose change can start a rule, with their labels. */
     private const array FIELDS = ['title' => 'title', 'description' => 'description', 'issue_type_id' => 'issue_type', 'priority' => 'priority', 'assignee_id' => 'assignee', 'labels' => 'label', 'sprint_id' => 'sprint', 'work_package_id' => 'work_package', 'points' => 'points', 'estimate_minutes' => 'estimate', 'start_date' => 'start_date', 'due_date' => 'due_date', 'parent_id' => 'parent'];
 
+    /** Fields a rule can empty, with their columns. */
+    private const array EMPTIED = ['start_date' => 'start_date', 'due_date' => 'due_date', 'estimate' => 'estimate_minutes', 'points' => 'points', 'sprint' => 'sprint_id', 'work_package' => 'work_package_id'];
+
     public function __construct(
         private readonly Issues $issues,
         private readonly IssueReader $reader,
@@ -44,6 +49,7 @@ final class WorkAutomation extends AutomationSource
         private readonly Workflows $workflows,
         private readonly ProjectDirectory $projects,
         private readonly Formats $formats,
+        private readonly Fields $fields,
         private readonly TenantContext $tenant,
     ) {}
 
@@ -77,7 +83,7 @@ final class WorkAutomation extends AutomationSource
         return [
             self::action('assign', true, [self::setting('who', 'choice', true, [['value' => 'nobody', 'text' => (string) __('work:auto.who.nobody')], ['value' => 'actor', 'text' => (string) __('work:auto.who.actor')], ['value' => 'reporter', 'text' => (string) __('work:auto.who.reporter')], ...$people])]),
             self::action('move', true, [self::setting('status', 'choice', true, $this->statuses())]),
-            self::action('edit', true, [self::setting('priority', 'choice', false, $priorities), self::setting('due_in', 'number', false), self::setting('add_labels', 'text', false), self::setting('remove_labels', 'text', false)]),
+            self::action('edit', true, $this->editable($projectId, $priorities, $people)),
             self::action('comment', true, [self::setting('text', 'long', true)]),
             self::action('subtask', true, [self::setting('title', 'text', true)]),
             self::action('watch', true, [self::setting('person', 'choice', true, $people)]),
@@ -192,7 +198,7 @@ final class WorkAutomation extends AutomationSource
         return match ($action) {
             'work.assign' => $this->assign($item, $text('who'), $happened, $as, $trial),
             'work.move' => $this->move($item, $text('status'), $as, $trial),
-            'work.edit' => $this->edit($item, $text('priority'), $text('due_in'), $text('add_labels'), $text('remove_labels'), $as, $trial),
+            'work.edit' => $this->edit($item, $settings, $happened, $as, $trial),
             'work.comment' => $this->comment($item, $text('text'), $as, $trial),
             'work.subtask' => $this->subtask($item, $text('title'), $as, $trial),
             'work.clone' => $this->copy($item, $text('link'), $as, $trial),
@@ -267,30 +273,144 @@ final class WorkAutomation extends AutomationSource
         return new Done((string) __('work:auto.did.move', ['status' => $name]));
     }
 
-    private function edit(string $item, string $priority, string $dueIn, string $add, string $remove, User $as, bool $trial): Done
+    /**
+     * What a rule can set on a task: its fields, and those the company added (S-1761).
+     *
+     * @param  list<Option>  $priorities
+     * @param  list<Option>  $people
+     * @return list<Setting>
+     */
+    private function editable(?string $projectId, array $priorities, array $people): array
+    {
+        $actor = ['value' => 'actor', 'text' => (string) __('work:auto.who.actor')];
+        $packages = $projectId === null ? [] : $this->projects->outline([$projectId])[$projectId]['packages'] ?? [];
+        $own = $empty = [];
+        foreach ($projectId === null ? array_filter($this->fields->all(), fn (CustomField $f): bool => $f->active) : $this->fields->asked($projectId) as $field) {
+            [$kind, $options] = match ($field->kind) {
+                'number' => ['decimal', []],
+                'date' => ['number', []],
+                'select', 'multi_select' => [$field->kind === 'select' ? 'choice' : 'choices', array_values(array_map(fn (array $o): array => ['value' => $o['id'], 'text' => $o['name']], array_filter($field->options ?? [], fn (array $o): bool => $o['active'])))],
+                'user' => ['choice', $people],
+                default => ['text', []],
+            };
+            $name = $field->kind === 'date' ? (string) __('work:auto.set.own_date', ['name' => $field->name]) : $field->name;
+            $own[] = [...self::setting("field:{$field->id}", $kind, false, $options), 'name' => $name];
+            if (! $field->required) {
+                $empty[] = ['value' => "field:{$field->id}", 'text' => $field->name];
+            }
+        }
+
+        return [
+            self::setting('priority', 'choice', false, $priorities), self::setting('start_in', 'number', false), self::setting('due_in', 'number', false),
+            [...self::setting('estimate', 'decimal', false), 'range' => ['min' => '0.01', 'max' => '100000', 'digits' => 4, 'error' => 'work:errors.auto_estimate']],
+            [...self::setting('points', 'decimal', false), 'range' => ['min' => '0', 'max' => '9999', 'digits' => 1, 'error' => 'work:errors.auto_points']],
+            self::setting('sprint', 'choice', false, [['value' => 'active', 'text' => (string) __('work:auto.sprint_active')]]),
+            ...($packages === [] ? [] : [self::setting('work_package', 'choice', false, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['code']} {$p['name']}"], $packages))]),
+            self::setting('reporter', 'choice', false, [$actor, ...$people]), self::setting('add_labels', 'text', false), self::setting('remove_labels', 'text', false),
+            ...$own,
+            self::setting('clear', 'choices', false, [...array_map(fn (string $f): array => ['value' => $f, 'text' => (string) __("work:field.{$f}")], array_keys(self::EMPTIED)), ...$empty]),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    private function edit(string $item, array $settings, Happened $happened, User $as, bool $trial): Done
     {
         $issue = $this->access->issue($item, $as, 'work.edit');
-        $values = [];
-        $did = [];
-        if ($priority !== '') {
-            $values['priority'] = $priority;
-            $did[] = __('work:field.priority').': '.__("work:priority.{$priority}");
+        $text = fn (string $key): string => is_string($settings[$key] ?? null) ? trim($settings[$key]) : '';
+        $day = fn (string $in): string => CarbonImmutable::now($this->tenant->current()->timezone)->addDays((int) $in)->toDateString();
+        $say = fn (string $key, string $what): string => __("work:field.{$key}").": {$what}";
+        $values = $own = $did = $left = [];
+        // Emptied first: what is set as well stays set.
+        foreach (Lists::strings(is_array($settings['clear'] ?? null) ? $settings['clear'] : []) as $field) {
+            if (isset(self::EMPTIED[$field])) {
+                $values[self::EMPTIED[$field]] = null;
+                $did[$field] = $say($field, (string) __('work:auto.emptied'));
+            } else {
+                $own[substr($field, 6)] = null;
+            }
         }
-        if ($dueIn !== '') {
-            $values['due_date'] = CarbonImmutable::now($this->tenant->current()->timezone)->addDays((int) $dueIn)->toDateString();
-            $did[] = __('work:field.due_date').': '.$this->formats->for($as)->day($values['due_date']);
+        if ($text('priority') !== '') {
+            $values['priority'] = $text('priority');
+            $did['priority'] = $say('priority', (string) __("work:priority.{$text('priority')}"));
+        }
+        foreach (['start_in' => 'start_date', 'due_in' => 'due_date'] as $key => $field) {
+            if ($text($key) !== '') {
+                $values[$field] = $day($text($key));
+                $did[$field] = $say($field, $this->formats->for($as)->day($values[$field]));
+            }
+        }
+        foreach (['estimate', 'points'] as $field) {
+            if ($text($field) !== '') {
+                $number = BigDecimal::of(str_replace(',', '.', $text($field)));
+                $minutes = $field === 'estimate' ? $number->multipliedBy(60)->toScale(0, RoundingMode::HalfUp)->toInt() : 0;
+                if ($field === 'estimate' ? $minutes < 1 || $minutes > 6000000 : $number->isNegative() || $number->isGreaterThan(9999) || $number->strippedOfTrailingZeros()->getScale() > 1) {
+                    throw ValidationException::withMessages([$field => __("work:errors.auto_{$field}")]);
+                }
+                $values[self::EMPTIED[$field]] = $field === 'estimate' ? $minutes : (string) $number;
+                $did[$field] = $say($field, $text($field));
+            }
+        }
+        if ($text('sprint') !== '') {
+            $sprint = Sprint::query()->where('project_id', $issue->project_id)->where('state', 'active')->first();
+            if ($sprint === null) {
+                $left[] = (string) __('work:field.sprint');
+            } else {
+                $values['sprint_id'] = $sprint->id;
+                $did['sprint'] = $say('sprint', $sprint->name);
+            }
+        }
+        if ($text('work_package') !== '') {
+            $values['work_package_id'] = $text('work_package');
+            $did['work_package'] = $say('work_package', $this->projects->workPackages([$text('work_package')])[$text('work_package')]['name'] ?? '');
+        }
+        if ($text('reporter') !== '') {
+            $id = $text('reporter') === 'actor' ? $happened->actorId : $text('reporter');
+            $name = $id === null ? null : $this->access->people($issue->project_id)[$id] ?? null;
+            if ($name === null) {
+                throw ValidationException::withMessages(['reporter_id' => __('work:errors.person')]);
+            }
+            $values['reporter_id'] = $id;
+            $did['reporter'] = $say('reporter', $name);
         }
         $labels = null;
         $names = fn (string $list): array => array_values(array_filter(array_map(fn (string $l): string => mb_strtolower(trim($l)), explode(',', $list)), fn (string $l): bool => $l !== ''));
-        if ($add !== '' || $remove !== '') {
-            $labels = array_values(array_unique([...array_diff(Lists::strings($issue->labels()->pluck('name')), $names($remove)), ...$names($add)]));
-            $did[] = __('work:field.label').': '.implode(', ', $labels);
+        if ($text('add_labels') !== '' || $text('remove_labels') !== '') {
+            $labels = array_values(array_unique([...array_diff(Lists::strings($issue->labels()->pluck('name')), $names($text('remove_labels'))), ...$names($text('add_labels'))]));
+            $did['label'] = $say('label', implode(', ', $labels));
         }
-        if ($did === []) {
-            throw ValidationException::withMessages(['priority' => __('work:errors.bulk_nothing')]);
+        foreach ($settings as $key => $value) {
+            if (str_starts_with($key, 'field:') && $value !== '' && $value !== []) {
+                $own[substr($key, 6)] = $value;
+            }
+        }
+        $asked = array_column($this->fields->asked($issue->project_id, $issue->issue_type_id), null, 'id');
+        foreach ($own as $id => $value) {
+            $field = $asked[$id] ?? null;
+            if ($field === null) {
+                $left[] = $this->fields->find($id)->name ?? '';
+                unset($own[$id]);
+
+                continue;
+            }
+            if ($field->kind === 'date' && is_string($value)) {
+                $own[$id] = $value = $day($value);
+            }
+            $did[] = "{$field->name}: ".match (true) {
+                $value === null => __('work:auto.emptied'),
+                $field->kind === 'date' && is_string($value) => $this->formats->for($as)->day($value),
+                default => $this->fields->text($field, implode(',', Lists::strings((array) $value))),
+            };
+        }
+        if ($left !== []) {
+            $did[] = (string) __('work:auto.left_out', ['what' => implode(', ', $left)]);
+        }
+        if ($values === [] && $own === [] && $labels === null) {
+            throw ValidationException::withMessages(['priority' => $left === [] ? __('work:errors.bulk_nothing') : end($did)]);
         }
         if (! $trial) {
-            $this->issues->change($item, $values, $labels, null, $as);
+            $this->issues->change($item, $values, $labels, null, $as, $own);
         }
 
         return new Done((string) __('work:auto.did.edit', ['what' => implode('; ', $did)]));
@@ -358,7 +478,7 @@ final class WorkAutomation extends AutomationSource
     }
 
     /**
-     * @param  'text'|'long'|'number'|'choice'  $kind
+     * @param  'text'|'long'|'number'|'decimal'|'choice'|'choices'  $kind
      * @param  list<Option>  $options
      * @return Setting
      */

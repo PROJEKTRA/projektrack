@@ -133,6 +133,14 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
 
 1. Öffnen Sie **Workflows**. Die mitgelieferten lassen sich nicht löschen; **Neuer Workflow** legt einen eigenen aus einer Vorlage an.
 2. Ändern Sie Status und Übergänge und wählen Sie **Veröffentlichen**. Entfernen Sie einen Status, in dem Vorgänge stehen, wählen Sie den Status, der sie übernimmt. Vorgänge folgen immer der veröffentlichten Version.
+   - **Wer**: alle, die zugewiesene Person, die meldende Person, Personen mit gewählter Rolle im Projekt oder nur die Projektleitung. Die Projektleitung darf jeden Schritt machen.
+   - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat. Bei einem Schritt einer Regel zählen auch ihr Besitzer und wer ihre Schaltfläche gedrückt hat. Ein Vorgang, der einen anderen Typ bekommt, beginnt von vorn, wenn sein Status diese Prüfung verlangt. Wer Workflows ändern oder für ein Projekt wählen darf, kann auch die Prüfung ändern; das steht im Protokoll.
+   - **Braucht zuerst**: was der Vorgang haben muss, zum Beispiel eine Beschreibung, gebuchte Zeit oder ein eigenes Feld. Ein Feld, das bei diesem Vorgang nicht abgefragt wird, hält den Schritt nicht auf.
+   - **Benachrichtigen**: wer eine Nachricht über den Schritt bekommt. Jede Person bekommt eine, und nur wer den Vorgang sehen darf. Wer den Schritt macht, bekommt keine.
+
+   Unter **Versionen** öffnen Sie eine frühere Version. **Wiederherstellen** übernimmt sie als Vorschlag ins Formular; erst mit **Veröffentlichen** wird sie zur neuen Version. Frühere Versionen bleiben.
+
+   Im **Diagramm** verschieben Sie einen Status mit der Maus, dem Finger oder den Pfeiltasten. Ziehen Sie vom Kreis am Rand eines Status zu einem anderen, um einen Übergang anzulegen; den Namen geben Sie in der Liste ein. Die Anordnung wird beim Veröffentlichen gespeichert.
 3. Öffnen Sie **Vorgänge** > **Vorgangstypen** und wählen Sie den Workflow jedes Typs. Mit einem anderen Workflow wechseln alle Vorgänge des Typs dorthin: in den Status gleichen Namens, sonst in den ersten derselben Gruppe.
 
 Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.
@@ -156,7 +164,7 @@ Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktionier
 
 1. Schalten Sie unter **Verwaltung** > **Module** **KI** ein und öffnen Sie **KI**. Bestätigen Sie Ihr Passwort.
 2. Wählen Sie **Modell hinzufügen**. Geben Sie Adresse, Modellname, Ihren Schlüssel und die Preise Ihres Anbieters ein. Der Schlüssel wird nie wieder angezeigt. Ein Modell im eigenen Netz gibt zuerst der Betreiber des Servers frei: `AI_INTERNAL_ORIGINS` in `.env`.
-3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind.
+3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind, für die Firma und für jede Person. Jede Verwendung kann eigene Grenzen haben. Geben Sie die Preise des Anbieters ein: Ohne sie sind die Kosten 0, und Grenzen für die Kosten wirken nicht. Was eine Regel fragt, zählt für die Firma und die Verwendung, nicht für eine Person.
 4. Schalten Sie unter **Wofür sie verwendet wird** ein, was Sie brauchen, mit Modell und den Daten, die gesendet werden dürfen. **Ausprobieren** fragt das Modell nach einem Wort.
 
 **Persönliche Daten vor dem Senden verbergen** ersetzt Namen von Benutzern, E-Mail-Adressen, Telefonnummern und IBANs. Ein Name, den Projektrack nicht kennt, bleibt im Text. Erlauben Sie deshalb nur Daten, die Sie weitergeben dürfen, und prüfen Sie, ob Sie einen Vertrag zur Auftragsverarbeitung brauchen.

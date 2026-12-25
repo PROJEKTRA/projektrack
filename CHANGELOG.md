@@ -6,6 +6,24 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.20.0] „Zumbul“ - 2026-12-25
+
+### Added
+
+- AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached and for which time, and the report sums the month that was chosen and shows calls of rules apart. What a rule asks no longer counts for the limits of its owner, only for the company and the use (S-1759).
+- Automation: rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM" or "client is one of". The kind of an absence can be asked for only by those who may see reasons; who may not know what a rule asks sees neither its conditions nor its runs (S-1760). Screen and API.
+- Automation: the step that changes a task can set start and due date, estimate, points, active sprint, work package, reporter, labels and the company's own fields, and can empty them. A field that the project does not use is left out and named in the log. The history of a task names the rule (S-1761).
+- Workflows: a step can be kept for the reporter, for people with a role or for somebody other than the person who took the step before. It can ask for a description, a start date, a sprint, a label, booked time or an own field, and can tell people. A step of a rule counts as one of its owner and of who pressed its button, and a change of the type does not get around the check. Workflows from before work as they did (S-1762). Screen and API.
+- Workflows: an older version can be opened and brought back as a proposal that is published as a new version (S-1763). Screen and API.
+- Workflows: statuses are moved in the drawing with the mouse, a finger or the arrow keys, and a transition is drawn from one status to another. The lists stay (S-1764).
+
+### Fixed
+
+- Timeline of tasks and projects: on a tablet a bar follows the finger to the end instead of stopping after the first day, the points that link two tasks are visible, and held sideways the columns of dates no longer push the timeline aside.
+- Automation: the hours of a week that is handed in in parts are those of the whole week, not only of the last part (S-1760).
+- Automation and workflows: a program that sends a rule without its conditions, or a step without its new parts, leaves them as they are (S-1760, S-1762).
+- Automation: a rule of a project on absences or time could be saved but never ran. It now runs for people of the project and for weeks with time on it, and is told the hours of that project only (S-1760).
+
 ## [0.19.0] „Behar“ - 2026-12-24
 
 ### Added

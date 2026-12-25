@@ -22,10 +22,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $accepted_at
  * @property bool $redact
  * @property int|null $month_cost minor units of the base currency
+ * @property int|null $user_month_cost the same for one person, without what rules asked
  * @property int|null $day_requests
  * @property int|null $user_day_requests
  */
-#[Fillable(['enabled', 'accepted_by', 'accepted_at', 'redact', 'month_cost', 'day_requests', 'user_day_requests'])]
+#[Fillable(['enabled', 'accepted_by', 'accepted_at', 'redact', 'month_cost', 'user_month_cost', 'day_requests', 'user_day_requests'])]
 class AiSetting extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -37,6 +38,6 @@ class AiSetting extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'accepted_at' => 'datetime', 'redact' => 'boolean', 'month_cost' => 'integer', 'day_requests' => 'integer', 'user_day_requests' => 'integer'];
+        return ['enabled' => 'boolean', 'accepted_at' => 'datetime', 'redact' => 'boolean', 'month_cost' => 'integer', 'user_month_cost' => 'integer', 'day_requests' => 'integer', 'user_day_requests' => 'integer'];
     }
 }

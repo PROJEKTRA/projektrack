@@ -396,8 +396,8 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
         $path = $route->uri();
         $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
-            // Words, no ids: the file format of a report download, what a plan entry is, what AI is used for.
-            $value = ['format' => 'pdf', 'projects.type' => 'package', 'use' => 'timesheets.texts'][$parameter === 'type' ? "{$key}.type" : $parameter] ?? test()->ids["{$key}.{$parameter}"] ?? null;
+            // No ids: the file format of a report download, what a plan entry is, what AI is used for, the number of a version of a workflow.
+            $value = ['format' => 'pdf', 'projects.type' => 'package', 'use' => 'timesheets.texts', 'workflow.version' => '1'][in_array($parameter, ['type', 'version'], true) ? "{$key}.{$parameter}" : $parameter] ?? test()->ids["{$key}.{$parameter}"] ?? null;
             if ($value === null) {
                 expect(test()->ids)->toHaveKey($parameter);
                 $value = test()->ids[$parameter];

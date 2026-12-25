@@ -23,7 +23,8 @@ class ModelClient
     private const int SECONDS = 60;
 
     /** Enough for a quote with many lines, and for models that think before they answer. */
-    private const int MAX_TOKENS = 8000;
+    /** The longest answer asked for. */
+    public const int MAX_TOKENS = 8000;
 
     public function __construct(private readonly PublicAddress $public) {}
 

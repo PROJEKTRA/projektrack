@@ -72,6 +72,13 @@ final class Rules
     {
         $old = $id === null ? null : $this->find($id, $actor, 'automation.manage');
         abort_unless($this->permissions->allows($actor, 'automation.manage', $projectId), 403);
+        if ($old !== null && ! $this->definition->knows($this->version($old)->content, $actor, $old->project_id)) {
+            throw ValidationException::withMessages(['conditions' => __('automation:errors.hidden_conditions')]);
+        }
+        if ($old !== null && ! array_key_exists('conditions', $content) && ($content['trigger'] ?? null) === $old->trigger) {
+            // A program that does not know conditions does not take them away.
+            $content['conditions'] = $this->version($old)->content['conditions'] ?? [];
+        }
         $content = $this->definition->check($content, $actor, $projectId);
 
         return DB::transaction(function () use ($old, $name, $projectId, $content, $seen, $actor): Rule {

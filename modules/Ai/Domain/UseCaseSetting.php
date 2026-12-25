@@ -22,8 +22,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $provider_id
  * @property list<string> $categories
  * @property int|null $day_requests
+ * @property int|null $month_cost minor units of the base currency
  */
-#[Fillable(['use_case', 'enabled', 'provider_id', 'categories', 'day_requests'])]
+#[Fillable(['use_case', 'enabled', 'provider_id', 'categories', 'day_requests', 'month_cost'])]
 class UseCaseSetting extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -32,6 +33,6 @@ class UseCaseSetting extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'categories' => 'array', 'day_requests' => 'integer'];
+        return ['enabled' => 'boolean', 'categories' => 'array', 'day_requests' => 'integer', 'month_cost' => 'integer'];
     }
 }

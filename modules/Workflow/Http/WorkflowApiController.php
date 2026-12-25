@@ -21,11 +21,14 @@ class WorkflowApiController extends Controller
 
     private const array KEYS = ['type' => 'array', 'items' => ['type' => 'string']];
 
-    private const array STATUSES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'category'], 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => Workflow::CATEGORIES]]]];
+    private const array STATUSES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'category'], 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => Workflow::CATEGORIES], 'x' => ['type' => ['integer', 'null'], 'description' => 'Place in the drawing, when it was given one by hand; null takes it away.'], 'y' => ['type' => ['integer', 'null']]]]];
 
     private const array TRANSITIONS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'from', 'to', 'who', 'require', 'assign'], 'properties' => [
         'key' => self::TEXT, 'name' => self::TEXT, 'from' => self::KEYS, 'to' => self::TEXT, 'who' => ['type' => 'string', 'enum' => Workflow::WHO],
-        'require' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => Workflow::REQUIRE]], 'assign' => ['type' => 'string', 'enum' => Workflow::ASSIGN],
+        'require' => [...self::KEYS, 'description' => 'What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or "field:{id}" for an own field.'], 'assign' => ['type' => 'string', 'enum' => Workflow::ASSIGN],
+        'roles' => [...self::KEYS, 'description' => 'Ids of roles in the project, with "who" = "role". Left out when publishing, it stays as it is, as do "other" and "tell".'],
+        'other' => ['type' => 'boolean', 'description' => 'Not for the person who took the step before.'],
+        'tell' => [...self::KEYS, 'description' => 'Who is told: assignee, reporter, lead, or "role:{id}".'],
     ]]];
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
@@ -42,6 +45,12 @@ class WorkflowApiController extends Controller
     public function show(string $workflow, Definitions $definitions, WorkflowItems $items): JsonResponse
     {
         return response()->json(WorkflowController::details($workflow, $definitions, $items));
+    }
+
+    #[ApiOperation(summary: 'A version as it was published. To bring it back, publish its statuses and transitions with "version" of the current one.', scope: 'workflow:read', permission: 'workflow.view', response: ['type' => 'object', 'required' => ['id', 'version', 'statuses', 'transitions'], 'properties' => ['id' => self::TEXT, 'version' => ['type' => 'integer'], 'statuses' => self::STATUSES, 'transitions' => self::TRANSITIONS]], tag: 'workflow')]
+    public function version(string $workflow, string $version, Definitions $definitions): JsonResponse
+    {
+        return response()->json(WorkflowController::version($workflow, (int) $version, $definitions));
     }
 
     #[ApiOperation(summary: 'Make a workflow from a shipped template.', scope: 'workflow:write', permission: 'workflow.design', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['name', 'template'], 'properties' => ['name' => self::TEXT, 'template' => ['type' => 'string', 'enum' => ['simple', 'kanban', 'scrum', 'software', 'content']]]], tag: 'workflow')]

@@ -7,6 +7,7 @@ export type Settings = {
     enabled: boolean;
     redact: boolean;
     month_cost: string;
+    user_month_cost: string;
     day_requests: number | null;
     user_day_requests: number | null;
     accepted_at: string | null;
@@ -34,6 +35,7 @@ export type Use = {
     provider_id: string;
     categories: string[];
     day_requests: number | null;
+    month_cost: string;
 };
 
 export type Sum = {
@@ -43,6 +45,8 @@ export type Sum = {
     requests: number;
     tokens: number;
     cost_minor: number;
+    /** Asked by rules in the name of the person. */
+    rule: boolean;
 };
 
 export type Call = {

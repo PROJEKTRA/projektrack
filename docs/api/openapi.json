@@ -2182,7 +2182,7 @@
                 "tags": [
                     "ai"
                 ],
-                "summary": "Calls to AI models in a month (\"month\" as YYYY-MM, the running one by default) by use, model and person, with their cost in the base currency",
+                "summary": "Calls to AI models in a month (\"month\" as YYYY-MM, the running one by default) by use, model and person, those of rules apart (they do not count for the limit of the person), with their cost in the base currency",
                 "x-scope": "ai:read",
                 "responses": {
                     "200": {
@@ -2199,7 +2199,8 @@
                                             "person": "string",
                                             "requests": "integer",
                                             "tokens": "integer",
-                                            "cost_minor": "integer"
+                                            "cost_minor": "integer",
+                                            "rule": "boolean"
                                         }
                                     ]
                                 }
@@ -2850,6 +2851,48 @@
                                     "query": {
                                         "type": "string"
                                     },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
                                     "steps": {
                                         "type": "array",
                                         "items": {
@@ -3280,6 +3323,48 @@
                                     "query": {
                                         "type": "string"
                                     },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
                                     "steps": {
                                         "type": "array",
                                         "items": {
@@ -3355,6 +3440,48 @@
                                         "query": {
                                             "type": "string"
                                         },
+                                        "conditions": {
+                                            "type": "array",
+                                            "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "field",
+                                                    "op",
+                                                    "value"
+                                                ],
+                                                "properties": {
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "op": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "min",
+                                                            "below",
+                                                            "is",
+                                                            "not"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "steps": {
                                             "type": "array",
                                             "items": {
@@ -3394,6 +3521,10 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "hidden": {
+                                            "type": "boolean",
+                                            "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
                                         }
                                     }
                                 }
@@ -3498,6 +3629,48 @@
                                         "query": {
                                             "type": "string"
                                         },
+                                        "conditions": {
+                                            "type": "array",
+                                            "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "field",
+                                                    "op",
+                                                    "value"
+                                                ],
+                                                "properties": {
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "op": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "min",
+                                                            "below",
+                                                            "is",
+                                                            "not"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "steps": {
                                             "type": "array",
                                             "items": {
@@ -3537,6 +3710,10 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "hidden": {
+                                            "type": "boolean",
+                                            "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
                                         }
                                     }
                                 }
@@ -3636,6 +3813,48 @@
                                     },
                                     "query": {
                                         "type": "string"
+                                    },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
                                     },
                                     "steps": {
                                         "type": "array",
@@ -44836,6 +45055,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -48471,6 +48697,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -49287,6 +49520,13 @@
                                                     },
                                                     "by": {
                                                         "type": "string"
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
                                                     },
                                                     "field": {
                                                         "type": "string"
@@ -50806,6 +51046,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -52097,6 +52344,13 @@
                                                     "by": {
                                                         "type": "string"
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
                                                     "field": {
                                                         "type": "string"
                                                     },
@@ -52949,6 +53203,13 @@
                                                     },
                                                     "by": {
                                                         "type": "string"
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
                                                     },
                                                     "field": {
                                                         "type": "string"
@@ -55206,6 +55467,19 @@
                                                             "in_progress",
                                                             "done"
                                                         ]
+                                                    },
+                                                    "x": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
+                                                    },
+                                                    "y": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -55244,22 +55518,17 @@
                                                         "enum": [
                                                             "anyone",
                                                             "assignee",
+                                                            "reporter",
+                                                            "role",
                                                             "lead"
                                                         ]
                                                     },
                                                     "require": {
                                                         "type": "array",
                                                         "items": {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "assignee",
-                                                                "estimate",
-                                                                "due_date",
-                                                                "work_package",
-                                                                "comment",
-                                                                "children_done"
-                                                            ]
-                                                        }
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -55269,6 +55538,24 @@
                                                             "reporter",
                                                             "none"
                                                         ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                     }
                                                 }
                                             }
@@ -55397,6 +55684,19 @@
                                                             "in_progress",
                                                             "done"
                                                         ]
+                                                    },
+                                                    "x": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
+                                                    },
+                                                    "y": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -55435,22 +55735,17 @@
                                                         "enum": [
                                                             "anyone",
                                                             "assignee",
+                                                            "reporter",
+                                                            "role",
                                                             "lead"
                                                         ]
                                                     },
                                                     "require": {
                                                         "type": "array",
                                                         "items": {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "assignee",
-                                                                "estimate",
-                                                                "due_date",
-                                                                "work_package",
-                                                                "comment",
-                                                                "children_done"
-                                                            ]
-                                                        }
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -55460,6 +55755,24 @@
                                                             "reporter",
                                                             "none"
                                                         ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                     }
                                                 }
                                             }
@@ -55585,6 +55898,19 @@
                                                         "in_progress",
                                                         "done"
                                                     ]
+                                                },
+                                                "x": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Place in the drawing, when it was given one by hand; null takes it away."
+                                                },
+                                                "y": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 }
                                             }
                                         }
@@ -55623,22 +55949,17 @@
                                                     "enum": [
                                                         "anyone",
                                                         "assignee",
+                                                        "reporter",
+                                                        "role",
                                                         "lead"
                                                     ]
                                                 },
                                                 "require": {
                                                     "type": "array",
                                                     "items": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "assignee",
-                                                            "estimate",
-                                                            "due_date",
-                                                            "work_package",
-                                                            "comment",
-                                                            "children_done"
-                                                        ]
-                                                    }
+                                                        "type": "string"
+                                                    },
+                                                    "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                 },
                                                 "assign": {
                                                     "type": "string",
@@ -55648,6 +55969,24 @@
                                                         "reporter",
                                                         "none"
                                                     ]
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                },
+                                                "other": {
+                                                    "type": "boolean",
+                                                    "description": "Not for the person who took the step before."
+                                                },
+                                                "tell": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                 }
                                             }
                                         }
@@ -55732,6 +56071,217 @@
                 "parameters": [
                     {
                         "name": "workflow",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/workflows/{workflow}/versions/{version}": {
+            "get": {
+                "operationId": "api.v1.workflow.version",
+                "tags": [
+                    "workflow"
+                ],
+                "summary": "A version as it was published. To bring it back, publish its statuses and transitions with \"version\" of the current one.",
+                "x-scope": "workflow:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "version",
+                                        "statuses",
+                                        "transitions"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "statuses": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "category"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "todo",
+                                                            "in_progress",
+                                                            "done"
+                                                        ]
+                                                    },
+                                                    "x": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Place in the drawing, when it was given one by hand; null takes it away."
+                                                    },
+                                                    "y": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "transitions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "from",
+                                                    "to",
+                                                    "who",
+                                                    "require",
+                                                    "assign"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "to": {
+                                                        "type": "string"
+                                                    },
+                                                    "who": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "anyone",
+                                                            "assignee",
+                                                            "reporter",
+                                                            "role",
+                                                            "lead"
+                                                        ]
+                                                    },
+                                                    "require": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                    },
+                                                    "assign": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "keep",
+                                                            "actor",
+                                                            "reporter",
+                                                            "none"
+                                                        ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "workflow.view",
+                "parameters": [
+                    {
+                        "name": "workflow",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
                         "in": "path",
                         "required": true,
                         "schema": {

@@ -4,7 +4,7 @@
  */
 import { devices, expect, test } from '@playwright/test';
 import type { BrowserContextOptions } from '@playwright/test';
-import { signIn } from './support';
+import { fingerOn, signIn } from './support';
 
 // BL-098: a card dragged into another row takes what that row stands for.
 test('a card dragged into another row takes the priority of that row', async ({
@@ -280,4 +280,66 @@ test('the panel of a task takes a priority and a due date', async ({
     await page.keyboard.press('Escape');
     await page.getByRole('link', { name: /Without a date/ }).click();
     await expect(date).toHaveValue('');
+});
+
+// A bar of the timeline follows the finger, on a tablet upright and held sideways.
+test('a task is moved in the timeline with a finger', async ({
+    browser,
+    page,
+}) => {
+    test.slow();
+    await signIn(page, 'gantt');
+    await page.goto('/projects');
+    await page.getByTestId('new-project').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[name="name"]').fill('Finger plan');
+    await dialog.locator('[name="budget_minutes"]').fill('60');
+    await page.getByTestId('dialog-save').click();
+    await expect(page).toHaveURL(/\/projects\/[0-9a-z]{26}$/i);
+    const project = page.url().split('/').pop();
+    await page.goto(`/tasks?project=${project}`);
+    await page.getByRole('button', { name: 'Novi zadatak' }).first().click();
+    await dialog.locator('[name="title"]').fill('Follow me');
+    await dialog
+        .locator('[name="due_date"]')
+        .fill(new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+    await page.getByTestId('dialog-save').click();
+    await expect(page.getByRole('link', { name: /Follow me/ })).toBeVisible();
+
+    for (const viewport of [
+        { width: 768, height: 1024 },
+        { width: 1024, height: 768 },
+    ]) {
+        const context = await browser.newContext({
+            viewport,
+            hasTouch: true,
+            isMobile: true,
+            storageState: await page.context().storageState(),
+        });
+        const tablet = await context.newPage();
+        await tablet.goto(`/tasks?project=${project}&view=timeline`);
+        const finger = await fingerOn(context, tablet);
+        const bar = tablet.locator('[data-test^="bar-"] rect').first();
+        // The names stay at the left edge and would cover it.
+        await bar.evaluate((el) =>
+            el.scrollIntoView({ block: 'nearest', inline: 'end' }),
+        );
+        const from = (await bar.boundingBox())!;
+        const x = from.x + from.width / 2;
+        const y = from.y + from.height / 2;
+        const moved = tablet.waitForResponse(
+            (r) => r.request().method() === 'PATCH',
+            { timeout: 15_000 },
+        );
+        await finger('touchStart', x, y);
+        for (const by of [15, 40, 70, 100]) {
+            await finger('touchMove', x - by, y + by / 10);
+        }
+        await finger('touchEnd');
+        await moved;
+        await expect
+            .poll(async () => from.x - (await bar.boundingBox())!.x)
+            .toBeGreaterThan(60);
+        await context.close();
+    }
 });

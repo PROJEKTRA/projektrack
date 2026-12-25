@@ -20,11 +20,13 @@ use Illuminate\Validation\ValidationException;
  * Keys are kept in the rules of companies, so they never change.
  *
  * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, kind: 'text'|'long'|'number'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
+ * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
+ * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string}
  * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
- * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}}
+ * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}}
  */
 abstract class AutomationSource
 {
@@ -36,6 +38,18 @@ abstract class AutomationSource
      * @return list<Trigger>
      */
     public function triggers(): array
+    {
+        return [];
+    }
+
+    /**
+     * What a rule on this trigger can ask for besides a query (S-1760), of what `Happened::$data` says. Only fields
+     * the person may know, asked again whenever a rule runs. "unit" is how many of the numbers in the data make one;
+     * the options of an amount are its currencies.
+     *
+     * @return list<Field>
+     */
+    public function fields(string $trigger, User $user, ?string $projectId): array
     {
         return [];
     }

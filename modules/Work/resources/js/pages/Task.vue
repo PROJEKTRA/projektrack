@@ -845,6 +845,10 @@ function value(field: string, text: string | null): string {
                             }}</bdi>&ensp;<bdi>{{
                                 h.by || $t('work:system')
                             }}</bdi
+                            ><template v-if="h.rule"
+                                >&ensp;<bdi>{{
+                                    $t('work:by_rule', { rule: h.rule })
+                                }}</bdi></template
                             >&ensp;<span class="text-muted-foreground">{{
                                 h.name ?? $t(`work:changed.${h.field}`)
                             }}</span>
@@ -896,7 +900,14 @@ function value(field: string, text: string | null): string {
                             {{
                                 $t('work:errors.missing', {
                                     what: w.missing
-                                        .map((m) => $t(`work:need.${m}`))
+                                        .map((m) =>
+                                            m.startsWith('field:')
+                                                ? (issue.fields.find(
+                                                      (f) =>
+                                                          f.id === m.slice(6),
+                                                  )?.name ?? '')
+                                                : $t(`work:need.${m}`),
+                                        )
                                         .join(', '),
                                 })
                             }}

@@ -24,6 +24,9 @@ final class Access
     /** @var array<string, list<string>|null> by user and permission; null is every project */
     private array $projects = [];
 
+    /** @var array<string, list<string>> */
+    private array $roles = [];
+
     public function __construct(private readonly Permissions $permissions, private readonly ProjectMemberships $memberships, private readonly ProjectDirectory $directory) {}
 
     /** @return list<string>|null null for every project */
@@ -93,6 +96,22 @@ final class Access
     public function leads(User $user, string $projectId): bool
     {
         return $this->permissions->allows($user, 'projects.manage', $projectId);
+    }
+
+    /** @return list<string> ids of the roles a person has in a project */
+    public function roles(User $user, string $projectId): array
+    {
+        // Asked for every card of a board.
+        return $this->roles["{$user->id}|{$projectId}"] ??= $this->memberships->projectRoleIds($user, $projectId);
+    }
+
+    /**
+     * @param  list<string>  $roleIds
+     * @return list<string> people with one of the roles in the project
+     */
+    public function holding(string $projectId, array $roleIds): array
+    {
+        return $roleIds === [] ? [] : $this->memberships->holding($projectId, $roleIds);
     }
 
     /**

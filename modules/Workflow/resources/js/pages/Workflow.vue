@@ -3,8 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { computed, ref, useId } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, nextTick, ref } from 'vue';
 import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -13,7 +13,8 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { freeKey, layout, waysOut } from '../workflow';
+import WorkflowDrawing from '../components/WorkflowDrawing.vue';
+import { freeKey, waysOut } from '../workflow';
 import type { Status, Transition } from '../workflow';
 
 const props = defineProps<{
@@ -32,11 +33,20 @@ const props = defineProps<{
             published_by: string | null;
         }[];
     };
+    /** The version that was opened, when it is not the current one. */
+    older: {
+        version: number;
+        statuses: Status[];
+        transitions: Transition[];
+    } | null;
     options: {
         categories: string[];
         who: string[];
         require: string[];
         assign: string[];
+        tell: string[];
+        needs: { value: string; text: string }[];
+        roles: { value: string; text: string }[];
     };
     canDesign: boolean;
 }>();
@@ -53,17 +63,35 @@ defineOptions({
     }),
 });
 
+const copy = (of: { statuses: Status[]; transitions: Transition[] }) => ({
+    statuses: of.statuses.map((s) => ({ ...s })),
+    transitions: of.transitions.map((x) => ({
+        ...x,
+        from: [...x.from],
+        roles: [...x.roles],
+        require: [...x.require],
+        tell: [...x.tell],
+    })),
+});
 const form = useForm({
     name: props.workflow.name,
     version: props.workflow.version,
-    statuses: props.workflow.statuses.map((s) => ({ ...s })),
-    transitions: props.workflow.transitions.map((x) => ({
-        ...x,
-        from: [...x.from],
-        require: [...x.require],
-    })),
+    ...copy(props.older ?? props.workflow),
     replace: {} as Record<string, string>,
 });
+const looking = ref(props.older !== null);
+const editable = computed(() => props.canDesign && !looking.value);
+
+/** The older version becomes a proposal; nothing changes before it is published. */
+function restore(): void {
+    looking.value = false;
+    form.defaults(copy(props.workflow));
+
+    // The form compares only when something in it changes.
+    if (props.older) {
+        Object.assign(form, copy(props.older));
+    }
+}
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -75,6 +103,18 @@ const statusChoices = computed(() =>
 );
 const words = (prefix: string, list: string[]) =>
     list.map((x) => ({ value: x, text: t(`workflow:${prefix}.${x}`) }));
+const needs = [
+    ...words('require', props.options.require),
+    ...props.options.needs,
+];
+const told = [
+    ...words('tell', props.options.tell),
+    ...props.options.roles.map((r) => ({
+        value: `role:${r.value}`,
+        text: r.text,
+    })),
+];
+const need = (key: string) => needs.find((n) => n.value === key)?.text ?? key;
 const gone = computed(() =>
     props.workflow.statuses.filter(
         (s) =>
@@ -111,19 +151,48 @@ function moveStatus(i: number, by: number): void {
     }
 }
 
-function addTransition(): void {
+function addTransition(
+    from = form.statuses[0]?.key,
+    to = form.statuses.at(-1)?.key ?? '',
+): void {
     form.transitions.push({
         key: freeKey(
             'transition',
             form.transitions.map((x) => x.key),
         ),
         name: '',
-        from: form.statuses[0] ? [form.statuses[0].key] : [],
-        to: form.statuses.at(-1)?.key ?? '',
+        from: from === undefined ? [] : [from],
+        to,
         who: 'anyone',
+        roles: [],
+        other: false,
         require: [],
         assign: 'keep',
+        tell: [],
     });
+}
+
+function place(places: Record<string, { x: number; y: number }>): void {
+    for (const s of form.statuses) {
+        Object.assign(s, places[s.key]);
+    }
+}
+
+/** A step that was drawn: it stands in the list, where its name is given. */
+async function connect(from: string, to: string): Promise<void> {
+    let at = form.transitions.findIndex(
+        (x) => x.to === to && x.from.includes(from),
+    );
+
+    if (at === -1) {
+        addTransition(from, to);
+        at = form.transitions.length - 1;
+    }
+
+    await nextTick();
+    document
+        .querySelector<HTMLElement>(`[name="transitions.${at}.name"]`)
+        ?.focus();
 }
 
 function toggle(list: string[], value: string): void {
@@ -146,9 +215,6 @@ function publish(): void {
         },
     });
 }
-
-const drawing = computed(() => layout(form.statuses, form.transitions));
-const arrow = useId();
 
 const role = ref('anyone');
 const at = ref<string | null>(null);
@@ -180,6 +246,7 @@ const removal = useForm({});
                     >{{ $t('workflow:delete') }}</Button
                 >
                 <Button
+                    v-if="editable"
                     :disabled="form.processing || !form.isDirty"
                     data-test="publish-workflow"
                     @click="publish"
@@ -188,8 +255,28 @@ const removal = useForm({});
             </div>
         </div>
         <InputError :message="anyError" />
+        <div
+            v-if="looking && older"
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-lg border bg-muted p-3 text-sm"
+        >
+            <p class="grow">
+                {{ $t('workflow:older', { version: older.version }) }}
+            </p>
+            <Button variant="ghost" as-child
+                ><Link :href="WorkflowController.show(workflow.id)">{{
+                    $t('workflow:to_current')
+                }}</Link></Button
+            >
+            <Button
+                v-if="canDesign"
+                data-test="restore-version"
+                @click="restore"
+                >{{ $t('workflow:restore') }}</Button
+            >
+        </div>
 
-        <section v-if="gone.length" class="grid max-w-xl gap-4">
+        <section v-if="editable && gone.length" class="grid max-w-xl gap-4">
             <SelectField
                 v-for="s in gone"
                 :key="s.key"
@@ -204,67 +291,13 @@ const removal = useForm({});
 
         <section class="space-y-2">
             <h2 class="font-medium">{{ $t('workflow:diagram') }}</h2>
-            <div class="overflow-x-auto rounded-lg border p-4">
-                <svg
-                    :viewBox="`-4 ${-drawing.top - 8} ${drawing.width + 8} ${drawing.boxHeight + 2 * drawing.top + 16}`"
-                    :width="drawing.width + 8"
-                    :height="drawing.boxHeight + 2 * drawing.top + 16"
-                    aria-hidden="true"
-                >
-                    <defs>
-                        <marker
-                            :id="arrow"
-                            viewBox="0 0 8 8"
-                            refX="6"
-                            refY="4"
-                            markerWidth="7"
-                            markerHeight="7"
-                            orient="auto"
-                        >
-                            <path
-                                d="M0 0 L8 4 L0 8 z"
-                                class="fill-muted-foreground"
-                            />
-                        </marker>
-                    </defs>
-                    <path
-                        v-for="a in drawing.arcs"
-                        :key="a.key"
-                        :d="a.path"
-                        class="fill-none stroke-muted-foreground"
-                        :marker-end="`url(#${arrow})`"
-                    />
-                    <g v-for="b in drawing.boxes" :key="b.key">
-                        <rect
-                            :x="b.x"
-                            y="0"
-                            :width="drawing.boxWidth"
-                            :height="drawing.boxHeight"
-                            rx="8"
-                            :class="
-                                b.category === 'done'
-                                    ? 'fill-primary/20 stroke-primary'
-                                    : b.category === 'in_progress'
-                                      ? 'fill-accent stroke-border'
-                                      : 'fill-muted stroke-border'
-                            "
-                            :stroke-dasharray="b.everywhere ? '4 3' : undefined"
-                        />
-                        <text
-                            :x="b.x + drawing.boxWidth / 2"
-                            :y="drawing.boxHeight / 2 + 5"
-                            text-anchor="middle"
-                            class="fill-foreground text-sm"
-                        >
-                            {{
-                                b.name.length > 19
-                                    ? `${b.name.slice(0, 18)}…`
-                                    : b.name
-                            }}
-                        </text>
-                    </g>
-                </svg>
-            </div>
+            <WorkflowDrawing
+                :statuses="form.statuses"
+                :transitions="form.transitions"
+                :editable="editable"
+                @place="place"
+                @connect="connect"
+            />
         </section>
 
         <section class="space-y-2">
@@ -272,7 +305,11 @@ const removal = useForm({});
             <p class="text-sm text-muted-foreground">
                 {{ $t('workflow:statuses_help') }}
             </p>
-            <fieldset :disabled="!canDesign" class="space-y-2">
+            <fieldset
+                :disabled="!editable"
+                class="space-y-2"
+                data-test="statuses"
+            >
                 <div
                     v-for="(s, i) in form.statuses"
                     :key="s.key"
@@ -329,7 +366,7 @@ const removal = useForm({});
                     </div>
                 </div>
                 <Button
-                    v-if="canDesign"
+                    v-if="editable"
                     type="button"
                     variant="secondary"
                     data-test="add-status"
@@ -341,7 +378,11 @@ const removal = useForm({});
 
         <section class="space-y-2">
             <h2 class="font-medium">{{ $t('workflow:transitions') }}</h2>
-            <fieldset :disabled="!canDesign" class="space-y-2">
+            <fieldset
+                :disabled="!editable"
+                class="space-y-2"
+                data-test="transitions"
+            >
                 <div
                     v-for="(x, i) in form.transitions"
                     :key="x.key"
@@ -411,27 +452,76 @@ const removal = useForm({});
                             /><bdi>{{ s.name }}</bdi></label
                         >
                     </fieldset>
+                    <fieldset
+                        v-if="x.who === 'role'"
+                        class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+                    >
+                        <legend class="text-muted-foreground">
+                            {{ $t('workflow:field.roles') }}
+                        </legend>
+                        <label
+                            v-for="r in options.roles"
+                            :key="r.value"
+                            class="flex items-center gap-1.5"
+                            ><input
+                                type="checkbox"
+                                :checked="x.roles.includes(r.value)"
+                                @change="toggle(x.roles, r.value)"
+                            /><bdi>{{ r.text }}</bdi></label
+                        >
+                    </fieldset>
+                    <div class="text-sm">
+                        <label class="flex items-center gap-1.5"
+                            ><input
+                                v-model="x.other"
+                                type="checkbox"
+                                :name="`transitions.${i}.other`"
+                                :aria-describedby="`other-help-${x.key}`"
+                            />{{ $t('workflow:other') }}</label
+                        >
+                        <p
+                            :id="`other-help-${x.key}`"
+                            class="text-muted-foreground"
+                        >
+                            {{ $t('workflow:other_help') }}
+                        </p>
+                    </div>
                     <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         <legend class="text-muted-foreground">
                             {{ $t('workflow:field.require') }}
                         </legend>
                         <label
-                            v-for="r in options.require"
-                            :key="r"
+                            v-for="n in needs"
+                            :key="n.value"
                             class="flex items-center gap-1.5"
                             ><input
                                 type="checkbox"
-                                :checked="x.require.includes(r)"
-                                @change="toggle(x.require, r)"
-                            />{{ $t(`workflow:require.${r}`) }}</label
+                                :checked="x.require.includes(n.value)"
+                                @change="toggle(x.require, n.value)"
+                            /><bdi>{{ n.text }}</bdi></label
+                        >
+                    </fieldset>
+                    <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        <legend class="text-muted-foreground">
+                            {{ $t('workflow:field.tell') }}
+                        </legend>
+                        <label
+                            v-for="p in told"
+                            :key="p.value"
+                            class="flex items-center gap-1.5"
+                            ><input
+                                type="checkbox"
+                                :checked="x.tell.includes(p.value)"
+                                @change="toggle(x.tell, p.value)"
+                            /><bdi>{{ p.text }}</bdi></label
                         >
                     </fieldset>
                 </div>
                 <Button
-                    v-if="canDesign"
+                    v-if="editable"
                     type="button"
                     variant="secondary"
-                    @click="addTransition"
+                    @click="addTransition()"
                     >{{ $t('workflow:add_transition') }}</Button
                 >
             </fieldset>
@@ -469,18 +559,19 @@ const removal = useForm({});
                 }}</Button>
             </div>
             <ul
-                v-if="ways.some((x) => x.require.length)"
+                v-if="ways.some((x) => x.require.length || x.other)"
                 class="text-sm text-muted-foreground"
             >
                 <li
-                    v-for="x in ways.filter((w) => w.require.length)"
+                    v-for="x in ways.filter((w) => w.require.length || w.other)"
                     :key="x.key"
                 >
                     <bdi>{{ x.name }}</bdi>:
                     {{
-                        x.require
-                            .map((r) => $t(`workflow:require.${r}`))
-                            .join(', ')
+                        [
+                            ...x.require.map(need),
+                            ...(x.other ? [$t('workflow:other')] : []),
+                        ].join(', ')
                     }}
                 </li>
             </ul>
@@ -500,6 +591,22 @@ const removal = useForm({});
                               version: v.version,
                           })
                 }}
+                <Link
+                    v-if="v.version !== workflow.version"
+                    :href="
+                        WorkflowController.show(workflow.id, {
+                            query: { version: v.version },
+                        })
+                    "
+                    class="ms-2 underline"
+                    :aria-label="
+                        $t('workflow:open_version', { version: v.version })
+                    "
+                    >{{ $t('workflow:open') }}</Link
+                >
+                <span v-else class="ms-2 text-muted-foreground">{{
+                    $t('workflow:current')
+                }}</span>
             </p>
         </section>
     </div>

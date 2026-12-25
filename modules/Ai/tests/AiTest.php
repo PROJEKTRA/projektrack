@@ -11,10 +11,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\AiSetting;
@@ -166,6 +169,91 @@ it('stops at the limits of the person, the company and the month', function () {
     expect($ask($this->worker)->text)->toBe('Fine.');
 });
 
+it('stops at the cost of a month for one person and for one use, and says which it was (S-1759)', function () {
+    aiOn();
+    app()->setLocale('en');
+    AiSetting::query()->firstOrFail()->update(['month_cost' => null, 'day_requests' => null, 'user_day_requests' => null, 'user_month_cost' => 500]);
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Fine.'))]);
+    $ask = fn (User $user, ?string $rule = null) => app(Gateway::class)->ask($user, 'timesheets.improve', ['texts' => 'x'], rule: $rule);
+    $why = function (User $user) use ($ask): ?string {
+        try {
+            $ask($user);
+        } catch (ValidationException $e) {
+            return $e->errors()['ai'][0];
+        }
+
+        return null;
+    };
+    // What a rule of the person asked is not the person's own.
+    $ask($this->worker, (string) Str::ulid());
+    AiRequest::query()->sole()->update(['cost_micro' => 900 * 1_000_000]);
+    expect($why($this->worker))->toBeNull();
+    AiRequest::query()->whereNull('rule_id')->sole()->update(['cost_micro' => 500 * 1_000_000]);
+    $sent = AiRequest::query()->count();
+    expect($why($this->worker))->toBe('Your own limit for the use of AI for this month is reached. An administrator can change it.')
+        ->and(AiRequest::query()->count())->toBe($sent)
+        ->and($why($this->admin))->toBeNull();
+    // A use has a limit of its own, for all people and rules together.
+    AiSetting::query()->firstOrFail()->update(['user_month_cost' => null]);
+    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => 1400]);
+    expect($why($this->admin))->toBe('The limit for the use "Propose a clearer text" for this month is reached. An administrator can change it.');
+    // The other uses go on: the call is made (its answer here is no form, so it is refused afterwards).
+    app(TenantModules::class)->enable('projects');
+    UseCaseSetting::query()->create(['use_case' => 'projects.status_report', 'enabled' => true, 'provider_id' => UseCaseSetting::query()->firstOrFail()->provider_id, 'categories' => ['hours', 'texts']]);
+    rescue(fn () => app(Gateway::class)->ask($this->admin, 'projects.status_report', ['hours' => '1:00', 'texts' => 'x']), report: false);
+    expect(AiRequest::query()->where('use_case', 'projects.status_report')->count())->toBe(1);
+    UseCaseSetting::query()->where('use_case', 'timesheets.improve')->firstOrFail()->update(['month_cost' => null]);
+    expect($why($this->admin))->toBeNull();
+    // A new month counts anew.
+    UseCaseSetting::query()->where('use_case', 'timesheets.improve')->firstOrFail()->update(['month_cost' => 1400]);
+    $this->travelTo('2027-01-02 09:00:00');
+    expect($why($this->worker))->toBeNull();
+});
+
+it('sets the limits of a person and a use, and sums the month that was chosen (S-1759)', function () {
+    $provider = aiOn();
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->put('/admin/ai', ['enabled' => true, 'redact' => true, 'month_cost' => '20', 'user_month_cost' => '2,50'])->assertSessionHasNoErrors();
+    $use = ['enabled' => true, 'provider_id' => $provider->id, 'categories' => ['texts']];
+    $this->put('/admin/ai/uses/timesheets.improve', [...$use, 'month_cost' => '1.234'])->assertSessionHasErrors('month_cost');
+    $this->put('/admin/ai/uses/timesheets.improve', [...$use, 'month_cost' => '4'])->assertSessionHasNoErrors();
+    expect(AiSetting::current()->user_month_cost)->toBe(250)->and(UseCaseSetting::query()->sole()->month_cost)->toBe(400);
+    foreach (['2026-11-10 09:00:00' => 700, '2026-12-01 08:00:00' => 30] as $at => $cost) {
+        AiRequest::query()->forceCreate(['user_id' => $this->worker->id, 'use_case' => 'timesheets.improve', 'provider' => 'Model A', 'model' => 'model-a', 'categories' => ['texts'], 'status' => 'done', 'input_hash' => 'x', 'cost_micro' => $cost * 1_000_000, 'created_at' => $at]);
+    }
+    $this->get('/admin/ai?month=2026-11')->assertInertia(fn (AssertableInertia $p) => $p->where('spent', 700)->where('settings.user_month_cost', '2.50')->has('uses', fn (AssertableInertia $u) => $u->etc()));
+    $this->get('/admin/ai')->assertInertia(fn (AssertableInertia $p) => $p->where('spent', 30)
+        ->where('uses', fn ($uses): bool => collect($uses)->firstWhere('key', 'timesheets.improve')['month_cost'] === '4.00'));
+});
+
+it('shows what a rule of a person cost apart from their own calls, by the month of the company (S-1759, review)', function () {
+    aiOn();
+    app()->setLocale('en');
+    app(TenantContext::class)->current()->update(['timezone' => 'Europe/Sarajevo']);
+    $this->travelTo('2026-12-05 09:00:00');
+    foreach ([['2026-11-30 22:30:00', 700, null], ['2026-11-30 23:30:00', 30, null], ['2026-12-02 08:00:00', 900, (string) Str::ulid()]] as [$at, $cost, $rule]) {
+        AiRequest::query()->forceCreate(['user_id' => $this->worker->id, 'rule_id' => $rule, 'use_case' => 'timesheets.improve', 'provider' => 'Model A', 'model' => 'model-a', 'categories' => ['texts'], 'status' => 'done', 'input_hash' => 'x', 'cost_micro' => $cost * 1_000_000, 'created_at' => $at]);
+    }
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $rows = fn (string $month): array => array_map(fn (array $r): array => [$r['rule'], $r['cost_minor']], $this->get("/admin/ai?month={$month}")->assertOk()->inertiaProps('usage'));
+    expect($rows('2026-11'))->toBe([[false, 700]])->and($rows('2026-12'))->toBe([[false, 30], [true, 900]]);
+    // The limit of the person looks at the first row alone.
+    AiSetting::query()->firstOrFail()->update(['month_cost' => null, 'user_month_cost' => 700]);
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Fine.'))]);
+    expect(app(Gateway::class)->ask($this->worker, 'timesheets.improve', ['texts' => 'x']))->not->toBeNull();
+});
+
+it('takes prices and limits in the decimals of the currency (S-1759, review)', function () {
+    app(TenantContext::class)->current()->update(['base_currency' => 'JPY']);
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $save = ['name' => 'Model B', 'kind' => 'chat', 'url' => 'https://api.example.com/v1', 'model' => 'b', 'api_key' => 'k', 'output_price' => '10'];
+    // Rounded without a word it would be no price at all.
+    $this->post('/admin/ai/providers', [...$save, 'input_price' => '0,27'])->assertSessionHasErrors('input_price');
+    $this->put('/admin/ai', ['enabled' => false, 'redact' => true, 'month_cost' => '2,50'])->assertSessionHasErrors('month_cost');
+    $this->post('/admin/ai/providers', [...$save, 'input_price' => '27'])->assertSessionHasNoErrors();
+    expect(Provider::query()->sole()->input_price)->toBe(27);
+});
+
 it('keeps keys to itself and reaches only public servers and those the operator named', function () {
     $this->actingAs($this->admin)->get('/admin/ai')->assertRedirect('/user/confirm-password');
     $this->withSession(['auth.password_confirmed_at' => time()]);
@@ -242,4 +330,31 @@ it('has tables of its own for every company', function () {
     foreach (['ai_settings', 'ai_providers', 'ai_use_cases', 'ai_requests'] as $table) {
         expect(Schema::hasColumn($table, 'tenant_id'))->toBeTrue();
     }
+});
+
+it('counts the most a call can cost while it runs, so that many at once do not pass a limit (S-1759, review)', function () {
+    $provider = aiOn();
+    $provider->update(['input_price' => 100, 'output_price' => 1000]);
+    AiSetting::query()->firstOrFail()->update(['month_cost' => null, 'day_requests' => null, 'user_day_requests' => null, 'user_month_cost' => 5]);
+    $ask = fn () => app(Gateway::class)->ask($this->worker, 'timesheets.improve', ['texts' => 'x']);
+    $second = null;
+    Http::fake(['api.example.com/*' => function () use ($ask, &$second) {
+        if ($second === null) {
+            $second = 'answered';
+            try {
+                // A second call while the first one is under way.
+                $ask();
+            } catch (ValidationException) {
+                $second = 'refused';
+            }
+        }
+
+        return Http::response(aiChat('Fine.'));
+    }]);
+    $ask();
+    expect($second)->toBe('refused')->and(AiRequest::query()->count())->toBe(1);
+    // Afterwards the real cost counts.
+    expect(AiRequest::query()->sole()->cost_micro)->toBeLessThan(5 * 1_000_000);
+    $ask();
+    expect(AiRequest::query()->count())->toBe(2);
 });

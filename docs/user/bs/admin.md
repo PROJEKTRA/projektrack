@@ -131,6 +131,14 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 
 1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
 2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
+   - **Ko**: svako, izvršilac, onaj ko je prijavio zadatak, osobe s odabranom ulogom na projektu ili samo voditelj projekta. Voditelj projekta može svaki korak.
+   - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili ih birati za projekat, može promijeniti i ovu provjeru; to ostaje u zapisniku.
+   - **Prvo je potrebno**: šta zadatak mora imati, npr. opis, upisano vrijeme ili vlastito polje. Polje koje se za taj zadatak ne traži ne sprečava korak.
+   - **Obavijesti**: ko dobija obavijest o koraku. Svako dobija jednu, i samo ko smije vidjeti zadatak. Ko uradi korak, ne dobija je.
+
+   Pod **Verzije** otvarate raniju verziju. **Vrati** je stavlja u obrazac kao prijedlog; tek kada izaberete **Objavi**, postaje nova verzija. Ranije verzije ostaju.
+
+   U **Dijagramu** status pomjerate mišem, prstom ili tipkama sa strelicama. Povucite od kružića na rubu jednog statusa do drugog da dodate prelaz; naziv mu dajete u listi. Raspored se čuva kada objavite.
 3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
 
 Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.
@@ -154,7 +162,7 @@ Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
 
 1. Pod **Administracija** > **Moduli** uključite **AI** i otvorite **AI**. Potvrdite lozinku.
 2. Izaberite **Dodaj model**. Unesite adresu, naziv modela, svoj ključ i cijene svog pružaoca. Ključ se više ne prikazuje. Model u vlastitoj mreži prvo dopušta onaj ko održava server: `AI_INTERNAL_ORIGINS` u `.env`.
-3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten.
+3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten, za firmu i za svaku osobu. Svaka namjena može imati svoja ograničenja. Unesite cijene pružaoca: bez njih je trošak 0 i ograničenja troška ne djeluju. Ono što pita pravilo računa se firmi i namjeni, a ne osobi.
 4. Pod **Za šta se koristi** uključite ono što trebate, s modelom i podacima koji se smiju slati. **Isprobaj** traži od modela jednu riječ.
 
 **Sakrij lične podatke prije slanja** zamjenjuje imena korisnika, e-mail adrese, telefone i IBAN. Ime koje Projektrack ne poznaje ostaje u tekstu, zato dopustite samo podatke koje smijete prenijeti i provjerite treba li vam ugovor o obradi podataka.

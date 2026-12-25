@@ -11,6 +11,7 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,8 +22,9 @@ use Illuminate\Validation\ValidationException;
  * @phpstan-import-type Action from AutomationSource
  * @phpstan-import-type Setting from AutomationSource
  * @phpstan-import-type Step from AutomationSource
+ * @phpstan-import-type Condition from AutomationSource
  *
- * @phpstan-type Content array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}
+ * @phpstan-type Content array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}
  */
 final class Definition
 {
@@ -37,7 +39,7 @@ final class Definition
 
     private int $count = 0;
 
-    public function __construct(private readonly Automations $automations, private readonly Permissions $permissions) {}
+    public function __construct(private readonly Automations $automations, private readonly Permissions $permissions, private readonly Conditions $conditions) {}
 
     /** @return list<Trigger> those the person may use */
     public function triggers(User $user, ?string $projectId): array
@@ -48,6 +50,23 @@ final class Definition
         }
 
         return $found;
+    }
+
+    /**
+     * Whether a person may know what the conditions of a rule ask: who does not may neither read them nor the
+     * runs, because "done" would answer them.
+     *
+     * @param  Content  $content
+     */
+    public function knows(array $content, User $user, ?string $projectId): bool
+    {
+        $asked = array_column($content['conditions'] ?? [], 'field');
+        if ($asked === []) {
+            return true;
+        }
+        $trigger = array_find($this->triggers($user, $projectId), fn (array $t): bool => $t['key'] === $content['trigger']);
+
+        return $trigger !== null && array_diff($asked, array_column($this->conditions->fields($trigger, $user, $projectId), 'key')) === [];
     }
 
     /** @return Trigger|null */
@@ -98,13 +117,14 @@ final class Definition
         } else {
             $this->query($query, $trigger, $user, $projectId, 'query');
         }
+        $conditions = $this->conditions->check($given['conditions'] ?? [], $trigger, $user, $projectId);
         $on = $this->settings($trigger['settings'], $given['on'] ?? [], 'on', $trigger, [], $user, $projectId, 1);
         $steps = $this->steps($given['steps'] ?? null, 'steps', $trigger, $this->actions($user, $projectId), $user, $projectId, 1);
         if ($steps === []) {
             self::refuse('steps', 'no_steps');
         }
 
-        return ['trigger' => $key, 'on' => $on, 'query' => $query, 'steps' => $steps];
+        return ['trigger' => $key, 'on' => $on, 'query' => $query, 'conditions' => $conditions, 'steps' => $steps];
     }
 
     /**
@@ -173,10 +193,18 @@ final class Definition
             match ($setting['kind']) {
                 'choice' => in_array($value, array_column($setting['options'] ?? [], 'value'), true) ?: self::refuse($at, 'choice'),
                 'number' => preg_match('/^-?\d{1,4}\z/', $value) === 1 ?: self::refuse($at, 'number'),
+                'decimal' => preg_match('/^-?\d{1,14}([.,]\d{1,4})?\z/', $value) === 1 ?: self::refuse($at, 'decimal'),
                 'query' => $this->query($value, $trigger, $user, $projectId, $at),
                 'text' => $this->text($value, 255, $trigger, $at),
                 default => $this->text($value, 5000, $trigger, $at),
             };
+            $range = $setting['range'] ?? null;
+            if ($range !== null) {
+                $number = BigDecimal::of(str_replace(',', '.', $value));
+                if ($number->isLessThan($range['min']) || $number->isGreaterThan($range['max']) || $number->strippedOfTrailingZeros()->getScale() > $range['digits']) {
+                    throw ValidationException::withMessages([$at => __($range['error'])]);
+                }
+            }
             $values[$setting['key']] = $value;
         }
 

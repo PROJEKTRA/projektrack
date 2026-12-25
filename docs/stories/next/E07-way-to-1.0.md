@@ -175,7 +175,7 @@ Basis: the code of 0.19 was read for each point on 24.12.2026. Order: S-1759, S-
 
 ## S-1759 Limits for the cost of AI per person and per use
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to limit what AI costs in a month for each person and for each use, so that one person or one use does not spend the budget of all.
 
@@ -211,7 +211,7 @@ Scenario: An earlier month is looked at
 
 ## S-1760 Conditions for rules on invoices, absences and time
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator or a project lead, I want a rule on an invoice, an absence or a week of time to run only when a condition holds, so that people are told only what matters.
 
@@ -262,7 +262,7 @@ Scenario: Something is missing
 
 ## S-1761 Rules set more fields of a task
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As a project lead, I want a rule to set every field of a task I could set myself, so that a routine needs no hand.
 
@@ -288,7 +288,7 @@ Scenario: The owner may not change it
 
 ## S-1762 Conditions, checks and notices of a step in a workflow
 
-Status 24.12.2026: written.
+Status 25.12.2026: built. Before the first step, the person who made the task counts as the one who took it.
 
 User story: As an administrator, I want to say who may take a step, what a task must have for it and who is told, so that the way of working is kept without reminding people.
 
@@ -318,7 +318,7 @@ Scenario: Workflows kept before the update
 
 ## S-1763 Look at and restore an older version of a workflow
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to open an older version of a workflow and bring it back, so that a change that did not work out is undone safely.
 
@@ -342,7 +342,7 @@ Scenario: Names that ship
 
 ## S-1764 Draw a workflow by hand
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to move statuses in the drawing and draw a step from one to the other, so that I see the way of working while I change it.
 

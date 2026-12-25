@@ -8,12 +8,13 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { withGone } from '../types';
 import type { Action, Setting, Step, Trigger, Values } from '../types';
 import QueryField from './QueryField.vue';
 import StepList from './StepList.vue';
 
 /** The inputs of a trigger or a step, as the module describes them. */
-defineProps<{
+const props = defineProps<{
     settings: Setting[];
     /** Where they stand in the rule, as errors name it. */
     path: string;
@@ -27,6 +28,7 @@ const values = defineModel<Values>({ required: true });
 const text = (key: string) => String(values.value[key] ?? '');
 const list = (key: string) =>
     (Array.isArray(values.value[key]) ? values.value[key] : []) as string[];
+const ticks = (s: Setting) => withGone(s.options ?? [], list(s.key));
 
 function toggle(key: string, value: string, on: boolean): void {
     values.value[key] = on
@@ -46,7 +48,11 @@ function choices(s: Setting) {
                       value: '',
                       text: s.required
                           ? t('automation:choose')
-                          : t('automation:any'),
+                          : t(
+                                props.path === 'on'
+                                    ? 'automation:any'
+                                    : 'automation:not_set',
+                            ),
                   },
               ]),
         ...options,
@@ -64,7 +70,7 @@ function choices(s: Setting) {
             v-if="s.kind === 'choice'"
             :model-value="text(s.key)"
             :name="`${path}.${s.key}`"
-            :label="$t(s.label)"
+            :label="s.name ?? $t(s.label)"
             :errors="errors"
             :options="choices(s)"
             @update:model-value="values[s.key] = $event"
@@ -74,7 +80,17 @@ function choices(s: Setting) {
             :model-value="text(s.key)"
             type="number"
             :name="`${path}.${s.key}`"
-            :label="$t(s.label)"
+            :label="s.name ?? $t(s.label)"
+            :errors="errors"
+            @update:model-value="values[s.key] = String($event ?? '')"
+        />
+        <TextField
+            v-else-if="s.kind === 'decimal'"
+            :model-value="text(s.key)"
+            inputmode="decimal"
+            :maxlength="20"
+            :name="`${path}.${s.key}`"
+            :label="s.name ?? $t(s.label)"
             :errors="errors"
             @update:model-value="values[s.key] = String($event ?? '')"
         />
@@ -83,13 +99,13 @@ function choices(s: Setting) {
             class="grid content-start gap-1.5 sm:col-span-2"
         >
             <legend class="mb-1.5 text-sm font-medium">
-                {{ $t(s.label) }}
+                {{ s.name ?? $t(s.label) }}
             </legend>
             <div
                 class="grid max-h-44 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2"
             >
                 <label
-                    v-for="o in s.options ?? []"
+                    v-for="o in ticks(s)"
                     :key="o.value"
                     class="flex items-center gap-2 text-sm"
                 >
@@ -114,7 +130,7 @@ function choices(s: Setting) {
             v-else-if="s.kind === 'steps'"
             class="space-y-2 border-s-2 ps-4 sm:col-span-2"
         >
-            <p class="text-sm font-medium">{{ $t(s.label) }}</p>
+            <p class="text-sm font-medium">{{ s.name ?? $t(s.label) }}</p>
             <StepList
                 :model-value="(values[s.key] ?? []) as Step[]"
                 :path="`${path}.${s.key}`"
@@ -130,12 +146,12 @@ function choices(s: Setting) {
             class="sm:col-span-2"
             :model-value="text(s.key)"
             :items="trigger.items"
-            :label="$t(s.label)"
+            :label="s.name ?? $t(s.label)"
             :error="errors[`${path}.${s.key}`]"
             @update:model-value="values[s.key] = $event"
         />
         <div v-else class="grid gap-1.5 sm:col-span-2">
-            <Label :for="`${path}.${s.key}`">{{ $t(s.label) }}</Label>
+            <Label :for="`${path}.${s.key}`">{{ s.name ?? $t(s.label) }}</Label>
             <textarea
                 :id="`${path}.${s.key}`"
                 :value="text(s.key)"

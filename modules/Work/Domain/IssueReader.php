@@ -170,7 +170,7 @@ final class IssueReader
         $sprint = $issue->sprint_id === null ? null : Sprint::query()->find($issue->sprint_id);
         $workflow = $this->workflow($issue);
         $present = $this->issues->present($issue);
-        $ways = $may('work.transition') ? $workflow->available($issue->status, $issue->assignee_id === $user->id, $this->access->leads($user, $issue->project_id)) : [];
+        $ways = $may('work.transition') ? $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))) : [];
         $links = IssueLink::query()->where('source_id', $issue->id)->orWhere('target_id', $issue->id)->orderBy('id')->get();
         $others = $this->access->visible(Issue::query()->whereIn('id', $links->flatMap(fn (IssueLink $l): array => [$l->source_id, $l->target_id])->unique()->values()), $user)->get();
         $others = array_column($this->rows($others), null, 'id');
@@ -358,7 +358,7 @@ final class IssueReader
         };
 
         return array_values($events->map(function (IssueEvent $e) use ($people, $word): array {
-            $line = ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? ''];
+            $line = ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule];
             if (str_starts_with($e->field, 'field:')) {
                 $field = $this->fields->find(substr($e->field, 6));
                 $text = fn (?string $value): ?string => $value === null || $field === null ? null : $this->fields->text($field, $value);
@@ -380,14 +380,15 @@ final class IssueReader
     public function moves(array $ids, User $user): array
     {
         $moves = $may = [];
-        foreach (Issue::query()->whereIn('id', $ids)->get() as $issue) {
-            $may[$issue->project_id] ??= [$this->access->may($user, 'work.transition', $issue->project_id), $this->access->leads($user, $issue->project_id)];
-            [$transition, $leads] = $may[$issue->project_id];
-            if (! $transition) {
+        $issues = Issue::query()->whereIn('id', $ids)->get();
+        // Only a workflow with a step for other eyes asks who was there before.
+        $last = $this->issues->lastSteps(Lists::strings($issues->filter(fn (Issue $i): bool => array_any($this->workflow($i)->transitions, fn (array $t): bool => $t['other']))->pluck('id')));
+        foreach ($issues as $issue) {
+            if (! $may[$issue->project_id] ??= $this->access->may($user, 'work.transition', $issue->project_id)) {
                 continue;
             }
             $workflow = $this->workflow($issue);
-            foreach ($workflow->available($issue->status, $issue->assignee_id === $user->id, $leads) as $step) {
+            foreach ($workflow->available($issue->status, $this->issues->person($issue, $user, $last)) as $step) {
                 // The board has no field for a comment: such a step is taken on the task.
                 if (in_array('comment', $step['require'], true)) {
                     continue;

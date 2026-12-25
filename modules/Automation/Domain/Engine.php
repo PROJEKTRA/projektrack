@@ -59,6 +59,7 @@ final class Engine
     public function __construct(
         private readonly Automations $automations,
         private readonly Definition $definition,
+        private readonly Conditions $conditions,
         private readonly Rules $rules,
         private readonly Causation $causation,
         private readonly Permissions $permissions,
@@ -70,11 +71,18 @@ final class Engine
     public function happened(Happened $happened): void
     {
         $chain = $this->causation->rules();
+        $projects = self::touched($happened);
         $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
-            ->where(fn (Builder $q) => $q->whereNull('project_id')->when($happened->projectId !== null, fn (Builder $p) => $p->orWhere('project_id', $happened->projectId)))->orderBy('id')->get();
+            ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', $projects))->orderBy('id')->get();
         foreach ($rules as $rule) {
             RunRule::dispatch($this->tenant->id(), $rule->id, $happened, $chain);
         }
+    }
+
+    /** @return list<string> the projects whose rules hear of it */
+    private static function touched(Happened $happened): array
+    {
+        return [...($happened->projectId === null ? [] : [$happened->projectId]), ...array_keys($happened->parts)];
     }
 
     /** @param list<string> $chain rules that led here */
@@ -89,6 +97,11 @@ final class Engine
         if (! self::fits($version->content['on'], $trigger, $happened)) {
             return null;
         }
+        // The rule may have been moved since: a project the event does not touch is told nothing of it.
+        if ($rule->project_id !== null && ! in_array($rule->project_id, self::touched($happened), true)) {
+            return null;
+        }
+        $happened = $happened->in($rule->project_id);
         $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
         $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
         if ($owner === null) {
@@ -106,7 +119,7 @@ final class Engine
             }
             try {
                 $run->item = $this->label($trigger, $happened, $owner);
-                $holds = $this->holds($rule, $version->content, $trigger, $happened, $owner);
+                $holds = $this->holds($rule, $version->content, $trigger, $happened, $owner) && $this->conditions->hold($version->content['conditions'] ?? [], $trigger, $happened, $owner, $rule->project_id);
             } catch (Throwable $e) {
                 return $this->failed($rule, $run, [self::entry('', self::why($e), false)]);
             }
@@ -114,7 +127,10 @@ final class Engine
                 return $this->close($run, 'skipped', []);
             }
 
-            return $this->go($rule, $run, $version->content['steps'], $happened, $chain, $owner);
+            // What only the conditions needed is not kept with a run that waits.
+            $told = new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, $happened->values);
+
+            return $this->go($rule, $run, $version->content['steps'], $told, $chain, $owner);
         });
     }
 
@@ -287,7 +303,7 @@ final class Engine
                     // A condition is never put together from texts.
                     $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
                 }
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial));
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null);
             } catch (Throwable $e) {
                 return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }

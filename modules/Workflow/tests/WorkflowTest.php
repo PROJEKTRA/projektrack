@@ -6,15 +6,18 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\WorkflowItems;
 use Modules\Workflow\Contracts\Workflows;
+use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\Templates;
 use Modules\Workflow\Domain\WorkflowDefinition;
 use Modules\Workflow\Domain\WorkflowVersion;
@@ -63,6 +66,11 @@ function wfItems(array $counts): object
             return $this->counts !== [];
         }
 
+        public function needs(): array
+        {
+            return ['field:01hq3x3x3x3x3x3x3x3x3x3x3x' => 'Origin'];
+        }
+
         public function follow(string $workflowId, array $map, string $actorId): void
         {
             $this->followed = $map;
@@ -90,7 +98,7 @@ it('ships templates that are complete workflows', function (string $template) {
 it('says who may move an item where, and what it needs first', function () {
     $w = app(Workflows::class)->standard('content');
     $keys = fn (array $list): array => array_column($list, 'key');
-    expect($w->initial()['key'])->toBe('idea')->and($keys($w->available('review', true, false)))->toBe(['back'])->and($keys($w->available('review', false, true)))->toBe(['approve', 'back'])
+    expect($w->initial()['key'])->toBe('idea')->and($keys($w->available('review', wfPerson(['assignee' => true]))))->toBe(['back'])->and($keys($w->available('review', wfPerson(['lead' => true]))))->toBe(['approve', 'back'])
         ->and(Workflow::missing($w->transition('back'), ['assignee' => true]))->toBe(['comment'])->and(Workflow::missing($w->transition('back'), ['comment' => true]))->toBe([])
         // Made once, also when asked again.
         ->and(app(Workflows::class)->standard('content')->id)->toBe($w->id);
@@ -133,4 +141,137 @@ it('is closed to other roles and companies', function () {
     $this->post('/workflows', [])->assertForbidden();
     $this->actingAs(wfUser('employee'))->get('/workflows')->assertForbidden();
     app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Workflows::class)->find($id))->toBeNull());
+});
+
+/**
+ * @param  array<string, mixed>  $is
+ * @return array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
+ */
+function wfPerson(array $is): array
+{
+    return [...['assignee' => false, 'reporter' => false, 'lead' => false, 'roles' => [], 'before' => false], ...$is];
+}
+
+it('keeps who may take a step, what it needs and who is told, and nothing that does not exist (S-1762)', function () {
+    wfItems(['todo' => 1]);
+    $id = app(Workflows::class)->standard('simple')->id;
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id;
+    $props = $this->get("/workflows/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('options.needs', [['value' => 'field:01hq3x3x3x3x3x3x3x3x3x3x3x', 'text' => 'Origin']])->has('options.roles.0.text'))->inertiaProps('workflow');
+    expect($props['transitions'][0])->toMatchArray(['roles' => [], 'other' => false, 'tell' => []]);
+    $put = fn (array $change, int $version = 1) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => $props['statuses'], 'transitions' => array_map(fn (array $t): array => [...array_diff_key($t, ['roles' => 1, 'other' => 1, 'tell' => 1]), ...$change], $props['transitions'])]);
+    foreach ([['who' => 'role'], ['who' => 'role', 'roles' => []], ['who' => 'role', 'roles' => ['nobody']], ['tell' => ['everybody']], ['tell' => ['role:nobody']], ['require' => ['field:nothing']]] as $wrong) {
+        $put($wrong)->assertSessionHasErrors();
+    }
+    $set = ['who' => 'role', 'roles' => [$role], 'other' => true, 'tell' => ['lead', "role:{$role}"], 'require' => ['time', 'field:01hq3x3x3x3x3x3x3x3x3x3x3x']];
+    $put($set)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $w = app(Workflows::class)->find($id);
+    expect($w->transitions[0])->toMatchArray($set);
+    $from = $w->transitions[0]['to'] === 'todo' ? 'done' : 'todo';
+    expect($w->available($from, wfPerson([])))->toBe([])->and($w->available($from, wfPerson(['roles' => [$role]])))->not->toBe([])->and($w->available($from, wfPerson(['lead' => true])))->not->toBe([])
+        ->and($w->available($from, wfPerson(['lead' => true, 'before' => true])))->toBe([]);
+    // A program that knows nothing of the new parts does not take them away.
+    $put(['who' => 'role'], 2)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->transitions[0])->toMatchArray(['roles' => [$role], 'other' => true, 'tell' => ['lead', "role:{$role}"]]);
+});
+
+it('opens an older version and brings it back as a new one, names that ship in every language (S-1763)', function () {
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $one = $this->get("/workflows/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('older', null))->inertiaProps('workflow');
+    $two = ['name' => 'Ours', 'version' => 1, 'statuses' => [...array_map(fn (array $s): array => [...$s, 'name' => "My {$s['name']}"], $one['statuses']), ['key' => 'extra', 'name' => 'Extra', 'category' => 'done']],
+        'transitions' => [...array_map(fn (array $t): array => [...$t, 'name' => "My {$t['name']}"], $one['transitions']), ['key' => 'more', 'name' => 'More', 'from' => [], 'to' => 'extra', 'who' => 'anyone', 'require' => [], 'assign' => 'keep']]];
+    $this->put("/workflows/{$id}", $two)->assertSessionHasNoErrors();
+    $items = wfItems(['todo' => 1, 'extra' => 2]);
+
+    $older = $this->get("/workflows/{$id}?version=1")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('older.version', 1)->where('workflow.version', 2))->inertiaProps('older');
+    expect($older['statuses'])->toEqual(array_map(fn (array $s): array => [...$s, 'x' => null, 'y' => null], $one['statuses']))->and($older['transitions'])->toEqual($one['transitions'])
+        // Looking changes nothing.
+        ->and(WorkflowVersion::query()->count())->toBe(2);
+    $this->get("/workflows/{$id}?version=3")->assertNotFound();
+    $this->get("/workflows/{$id}?version=x")->assertNotFound();
+    $this->get("/workflows/{$id}?version=2")->assertInertia(fn (AssertableInertia $p) => $p->where('older', null));
+
+    // Tasks stand on a status that version 1 does not have.
+    $back = ['name' => 'Ours', 'version' => 2, 'statuses' => $older['statuses'], 'transitions' => $older['transitions']];
+    $this->put("/workflows/{$id}", $back)->assertSessionHasErrors('replace');
+    $this->put("/workflows/{$id}", [...$back, 'replace' => ['extra' => 'done']])->assertSessionHasNoErrors();
+    $versions = WorkflowVersion::query()->orderBy('version_no')->get();
+    expect($versions->pluck('version_no')->all())->toBe([1, 2, 3])->and($versions[2]->content)->toEqual(Templates::content('scrum'))->and($items->followed['extra']['status'])->toBe('done');
+    app()->setLocale('bs');
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->initial()['name'])->not->toBe($one['statuses'][0]['name'])->not->toContain('workflow:');
+});
+
+it('gives an older version by API to who may read workflows, never of another company (S-1763)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    Sanctum::actingAs($this->admin, ['workflow:read']);
+    $this->getJson("/api/v1/workflows/{$id}/versions/1")->assertOk()->assertJsonPath('version', 1)->assertJsonPath('statuses.0.key', 'todo')->assertJsonMissingPath('items');
+    $this->getJson("/api/v1/workflows/{$id}/versions/2")->assertNotFound();
+    Sanctum::actingAs(wfUser('employee'), ['workflow:read']);
+    $this->getJson("/api/v1/workflows/{$id}/versions/1")->assertForbidden();
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Definitions::class)->version($id, 1))->toBeNull());
+});
+
+it('keeps where a status stands in the drawing, and only a place that is one (S-1764)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    expect($props['statuses'][0])->not->toHaveKey('x');
+    $put = fn (array $place, int $version = 1) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => array_map(fn (array $s): array => [...$s, ...$place], $props['statuses']), 'transitions' => $props['transitions']]);
+    foreach ([['x' => -10, 'y' => 0], ['x' => 10, 'y' => 99999], ['x' => 'left', 'y' => 0], ['x' => 10]] as $wrong) {
+        $put($wrong)->assertSessionHasErrors();
+    }
+    $put(['x' => 120, 'y' => 40])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->statuses[1])->toMatchArray(['key' => 'doing', 'x' => 120, 'y' => 40]);
+    // A program that knows no places leaves them where they are.
+    $put([], 2)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->statuses[1])->toMatchArray(['x' => 120, 'y' => 40]);
+});
+
+it('knows which statuses are reached only past a second person (S-1762, review)', function () {
+    $step = fn (string $from, string $to, bool $other = false): array => ['key' => "{$from}-{$to}", 'name' => 'x', 'from' => [$from], 'to' => $to, 'who' => 'anyone', 'roles' => [], 'other' => $other, 'require' => [], 'assign' => 'keep', 'tell' => []];
+    $statuses = array_map(fn (string $k): array => ['key' => $k, 'name' => $k, 'category' => 'todo'], ['a', 'b', 'c', 'd', 'alone']);
+    $checked = fn (array $steps): array => array_values(array_filter(['a', 'b', 'c', 'd', 'alone'], fn (string $s): bool => new Workflow('w', 'W', $statuses, $steps)->checked($s)));
+    expect($checked([$step('a', 'b'), $step('b', 'c', true), $step('c', 'd')]))->toBe(['c', 'd', 'alone'])
+        ->and($checked([$step('a', 'b'), $step('b', 'c', true), $step('c', 'd'), $step('a', 'd')]))->toBe(['c', 'alone'])
+        ->and($checked([$step('a', 'b'), $step('b', 'c')]))->toBe([]);
+});
+
+it('keeps each part of a step a program leaves out, and finds no version of an impossible number (S-1762, review)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id;
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $put = fn (int $version, array $change) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => $props['statuses'], 'transitions' => array_map(fn (array $t): array => [...array_diff_key($t, ['roles' => 1, 'other' => 1, 'tell' => 1]), ...$change], $props['transitions'])])->assertSessionHasNoErrors();
+    $put(1, ['who' => 'role', 'roles' => [$role], 'other' => true, 'tell' => ['reporter']]);
+    $put(2, ['who' => 'role', 'tell' => ['lead']]);
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->transitions[0])->toMatchArray(['roles' => [$role], 'other' => true, 'tell' => ['lead']]);
+    foreach (['99999999999', '99999999999999999999999'] as $no) {
+        $this->get("/workflows/{$id}?version={$no}")->assertNotFound();
+    }
+});
+
+it('names own fields and roles to a viewer only as far as the workflow uses them (S-1762, review)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    wfItems(['todo' => 1]);
+    $all = $this->get("/workflows/{$id}")->inertiaProps('options');
+    expect($all['needs'])->toHaveCount(1)->and(count($all['roles']))->toBeGreaterThan(1);
+    $viewer = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($viewer, Role::query()->where('key', 'project_lead')->firstOrFail());
+    app()->forgetScopedInstances();
+    $seen = $this->actingAs($viewer)->get("/workflows/{$id}")->assertOk()->inertiaProps('options');
+    expect($seen['needs'])->toBe([])->and($seen['roles'])->toBe([]);
+});
+
+it('brings a version without places back without them (S-1763, review)', function () {
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $one = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $place = fn (array $s, int $i): array => [...$s, 'x' => $i * 300, 'y' => 40];
+    $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => 1, 'statuses' => array_map($place, $one['statuses'], array_keys($one['statuses'])), 'transitions' => $one['transitions']])->assertSessionHasNoErrors();
+    $older = $this->get("/workflows/{$id}?version=1")->inertiaProps('older');
+    expect($older['statuses'][0])->toMatchArray(['x' => null, 'y' => null]);
+    $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => 2, 'statuses' => $older['statuses'], 'transitions' => $older['transitions']])->assertSessionHasNoErrors();
+    expect(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 3)->sole()->content)->toEqual(WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', 1)->sole()->content);
 });

@@ -18,6 +18,7 @@ const form = useForm({
     confirmed: false,
     redact: props.settings.redact,
     month_cost: props.settings.month_cost,
+    user_month_cost: props.settings.user_month_cost,
     day_requests: props.settings.day_requests,
     user_day_requests: props.settings.user_day_requests,
 });
@@ -81,11 +82,17 @@ function save(): void {
                 }}</span>
             </span>
         </label>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2">
             <TextField
                 v-model="form.month_cost"
                 name="month_cost"
                 :label="$t('ai:settings.month_cost', { currency })"
+                :errors="form.errors"
+            />
+            <TextField
+                v-model="form.user_month_cost"
+                name="user_month_cost"
+                :label="$t('ai:settings.user_month_cost', { currency })"
                 :errors="form.errors"
             />
             <TextField

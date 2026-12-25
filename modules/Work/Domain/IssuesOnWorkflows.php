@@ -33,6 +33,16 @@ final class IssuesOnWorkflows implements WorkflowItems
             || Issue::query()->withTrashed()->where('workflow_id', $workflowId)->exists();
     }
 
+    public function needs(): array
+    {
+        $needs = [];
+        foreach (app(Fields::class)->all() as $field) {
+            $needs["field:{$field->id}"] = $field->name;
+        }
+
+        return $needs;
+    }
+
     public function follow(string $workflowId, array $map, string $actorId): void
     {
         foreach ($map as $from => $to) {
@@ -71,7 +81,7 @@ final class IssuesOnWorkflows implements WorkflowItems
             foreach ($chunk as $issue) {
                 foreach (['status' => $status, 'status_category' => $category] as $field => $value) {
                     if ($issue->getAttribute($field) !== $value) {
-                        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actorId, 'field' => $field, 'old_value' => $issue->getAttribute($field), 'new_value' => $value, 'occurred_at' => $now]);
+                        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actorId, 'field' => $field, 'old_value' => $issue->getAttribute($field), 'new_value' => $value, 'taken' => false, 'occurred_at' => $now]);
                     }
                 }
                 $issue->update(['workflow_id' => $workflowId, 'status' => $status, 'status_category' => $category, 'resolved_at' => $category === 'done' ? ($issue->resolved_at ?? $now) : null, 'lock_version' => $issue->lock_version + 1]);

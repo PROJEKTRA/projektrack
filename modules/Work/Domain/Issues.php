@@ -8,8 +8,10 @@
 namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
+use App\Automation\Causation;
 use App\Automation\Happened;
 use App\Files\FileStore;
+use App\Models\ProjectRole;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\Support\Lists;
@@ -172,7 +174,7 @@ final class Issues
             }
             $touched = [...$changed, ...($has === $had ? [] : ['labels']), ...array_map(fn (string $f): string => "field:{$f}", array_keys($fields))];
             foreach ($changed as $field) {
-                $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor);
+                $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor, $field !== 'status');
             }
             $issue->lock_version++;
             $issue->save();
@@ -203,17 +205,18 @@ final class Issues
     public function move(string $id, string $how, bool $byStatus, ?string $comment, User $actor): Issue
     {
         $assigned = null;
-        [$issue, $status] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, &$assigned): array {
+        [$issue, $status, $tell] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, &$assigned): array {
             $issue = $this->locked($id);
             $workflow = $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
-            $ways = $workflow->available($issue->status, $issue->assignee_id === $actor->id, $this->access->leads($actor, $issue->project_id));
-            $way = array_find($ways, fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
+            $person = $this->person($issue, $actor, $this->lastSteps([$issue->id]));
+            $way = array_find($workflow->available($issue->status, $person), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
             if ($way === null) {
-                throw ValidationException::withMessages(['transition' => __('work:errors.no_way')]);
+                $other = array_any($workflow->available($issue->status, [...$person, 'before' => false]), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
+                throw ValidationException::withMessages(['transition' => __($other ? 'work:errors.other_person' : 'work:errors.no_way')]);
             }
             $missing = Workflow::missing($way, $this->present($issue, $comment));
             if ($missing !== []) {
-                throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => (string) __("work:need.{$m}"), $missing))])]);
+                throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => str_starts_with($m, 'field:') ? ($this->fields->find(substr($m, 6))->name ?? '') : (string) __("work:need.{$m}"), $missing))])]);
             }
             $status = $workflow->status($way['to']) ?? throw new \LogicException('A transition leads to a status.');
             $assignee = match ($way['assign']) {
@@ -238,14 +241,14 @@ final class Issues
                 $this->follow($issue, $actor->id);
             }
 
-            return [$issue, $status];
+            return [$issue, $status, $way['tell']];
         }, 3);
         if ($assigned !== null) {
             $this->tell([$assigned], 'work.assigned', $issue, $actor);
         }
         $mentioned = $this->mentioned($comment, '', $issue->project_id);
         $this->tell($mentioned, 'work.mentioned', $issue, $actor);
-        $this->tell(array_diff($this->watchers($issue), $mentioned, [$assigned]), 'work.changed', $issue, $actor, $status['key']);
+        $this->tell(array_diff([...$this->watchers($issue), ...$this->named($issue, $tell)], $mentioned, [$assigned]), 'work.changed', $issue, $actor, $status['key']);
         event(new Happened('work.moved', $id, $issue->project_id, $actor->id, ['to' => $status['key']]));
 
         return $issue;
@@ -444,12 +447,69 @@ final class Issues
             'assignee' => $issue->assignee_id !== null, 'estimate' => $issue->estimate_minutes !== null || $issue->points !== null,
             'due_date' => $issue->due_date !== null, 'work_package' => $issue->work_package_id !== null, 'comment' => trim((string) $comment) !== '',
             'children_done' => Issue::query()->where('parent_id', $issue->id)->where('status_category', '!=', 'done')->doesntExist(),
+            'description' => trim((string) $issue->description) !== '', 'start_date' => $issue->start_date !== null, 'sprint' => $issue->sprint_id !== null,
+            'label' => $issue->labels()->exists(),
+            // As the page of the task counts it, with the time of its sub-tasks.
+            'time' => IssueTime::query()->whereIn('issue_id', Issue::query()->whereKey($issue->id)->orWhere('parent_id', $issue->id)->select('id'))->exists(),
+            ...array_reduce($this->fields->shown($issue), fn (array $own, array $f): array => [...$own, "field:{$f['id']}" => $f['values'] !== []], []),
         ];
     }
 
-    public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor): void
+    /**
+     * What a person is to a task, for the steps of its workflow.
+     *
+     * @param  array<string, list<string>>  $last  of lastSteps()
+     * @return array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
+     */
+    public function person(Issue $issue, User $user, array $last): array
     {
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'occurred_at' => now()]);
+        return [
+            'assignee' => $issue->assignee_id === $user->id, 'reporter' => $issue->reporter_id === $user->id,
+            'lead' => $this->access->leads($user, $issue->project_id), 'roles' => $this->access->roles($user, $issue->project_id),
+            // A rule acts in the name of its author, but nobody looked.
+            'before' => in_array($user->id, $last[$issue->id] ?? [], true) || app(Causation::class)->rule() !== null,
+        ];
+    }
+
+    /**
+     * @param  array<array-key, string>  $ids
+     * @return array<string, list<string>> who took the last step of each task, at first who made it. A rule is no
+     *                                     second person: its owner and who pressed its button come on top of the person before
+     */
+    public function lastSteps(array $ids): array
+    {
+        $last = [];
+        foreach (IssueEvent::query()->whereIn('issue_id', $ids)->whereIn('field', ['created', 'status'])->where('taken', true)->orderBy('id')->get() as $event) {
+            $last[$event->issue_id] = array_values(array_filter([...($event->rule === null ? [] : $last[$event->issue_id] ?? []), $event->actor_id, $event->started_by]));
+        }
+
+        return $last;
+    }
+
+    /**
+     * The people a step of the workflow tells.
+     *
+     * @param  list<string>  $tell
+     * @return list<string|null>
+     */
+    private function named(Issue $issue, array $tell): array
+    {
+        $roles = array_map(fn (string $t): string => substr($t, 5), array_values(array_filter($tell, fn (string $t): bool => str_starts_with($t, 'role:'))));
+        if (in_array('lead', $tell, true)) {
+            $roles = [...$roles, ...Lists::strings(ProjectRole::query()->where('key', 'project_lead')->pluck('id'))];
+        }
+
+        return [
+            ...$this->access->holding($issue->project_id, $roles),
+            in_array('assignee', $tell, true) ? $issue->assignee_id : null,
+            in_array('reporter', $tell, true) ? $issue->reporter_id : null,
+        ];
+    }
+
+    public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor, bool $taken = true): void
+    {
+        $cause = app(Causation::class);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'taken' => $taken, 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue
@@ -514,6 +574,10 @@ final class Issues
             return;
         }
         $status = $workflow->status($issue->status) ?? IssuesOnWorkflows::like($workflow, $issue->status_category);
+        // Where a second person has to look, a task from a workflow without that check starts anew.
+        if ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true) {
+            $status = $workflow->initial();
+        }
         $issue->fill(['workflow_id' => $workflow->id, 'status' => $status['key'], 'status_category' => $status['category'], 'resolved_at' => $status['category'] === 'done' ? ($issue->resolved_at ?? now()) : null]);
     }
 

@@ -22,5 +22,11 @@ final class NoItems implements WorkflowItems
         return false;
     }
 
+    /** @return array{} */
+    public function needs(): array
+    {
+        return [];
+    }
+
     public function follow(string $workflowId, array $map, string $actorId): void {}
 }

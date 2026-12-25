@@ -168,6 +168,7 @@ function outcome(c: Call): string {
                 :key="u.key"
                 :use="u"
                 :providers="providers"
+                :currency="currency"
             />
         </section>
 
@@ -223,6 +224,11 @@ function outcome(c: Call): string {
                             <td class="px-3 py-2">{{ useName(s.use_case) }}</td>
                             <td class="px-3 py-2">
                                 <bdi>{{ s.person }}</bdi>
+                                <span
+                                    v-if="s.rule"
+                                    class="ms-1 text-muted-foreground"
+                                    >{{ $t('ai:latest.rule') }}</span
+                                >
                             </td>
                             <td class="px-3 py-2">
                                 <bdi dir="ltr">{{ s.model }}</bdi>
@@ -242,8 +248,12 @@ function outcome(c: Call): string {
                     </tbody>
                 </table>
             </div>
-            <p v-else class="text-sm text-muted-foreground">
-                {{ $t('ai:usage.empty') }}
+            <p class="text-sm text-muted-foreground">
+                {{
+                    usage.length > 0
+                        ? $t('ai:usage.rounded')
+                        : $t('ai:usage.empty')
+                }}
             </p>
         </section>
 

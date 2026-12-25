@@ -14,21 +14,30 @@ use InvalidArgumentException;
  * starts, and the transitions between them. Names are already in the language
  * of the reader.
  *
- * @phpstan-type Status array{key: string, name: string, category: string}
- * @phpstan-type Transition array{key: string, name: string, from: list<string>, to: string, who: string, require: list<string>, assign: string}
+ * A status that was placed in the drawing by hand has "x" and "y".
+ *
+ * @phpstan-type Status array{key: string, name: string, category: string, x?: int, y?: int}
+ * @phpstan-type Transition array{key: string, name: string, from: list<string>, to: string, who: string, roles: list<string>, other: bool, require: list<string>, assign: string, tell: list<string>}
+ * @phpstan-type Person array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
  */
 final readonly class Workflow
 {
     public const array CATEGORIES = ['todo', 'in_progress', 'done'];
 
-    /** Who may take a transition: anyone who may move items, the assignee, or who manages the project. */
-    public const array WHO = ['anyone', 'assignee', 'lead'];
+    /**
+     * Who may take a transition: anyone who may move items, the assignee, the reporter, people with one of
+     * its roles in the project, or who manages the project; the last one may take each of them.
+     */
+    public const array WHO = ['anyone', 'assignee', 'reporter', 'role', 'lead'];
 
-    /** What an item needs first. */
-    public const array REQUIRE = ['assignee', 'estimate', 'due_date', 'work_package', 'comment', 'children_done'];
+    /** What an item needs first; besides these what WorkflowItems::needs() names. */
+    public const array REQUIRE = ['assignee', 'estimate', 'due_date', 'work_package', 'comment', 'children_done', 'description', 'start_date', 'sprint', 'label', 'time'];
 
     /** Who has it afterwards: nobody else, the person who moves it, its reporter, or nobody. */
     public const array ASSIGN = ['keep', 'actor', 'reporter', 'none'];
+
+    /** Who is told of the transition; besides these "role:{id}" for people with a role in the project. */
+    public const array TELL = ['assignee', 'reporter', 'lead'];
 
     /**
      * @param  list<Status>  $statuses
@@ -59,30 +68,52 @@ final readonly class Workflow
         return array_values(array_filter($this->transitions, fn (array $t): bool => $t['to'] !== $status && ($t['from'] === [] || in_array($status, $t['from'], true))));
     }
 
+    /** Whether a status is reached only past a step for other eyes. */
+    public function checked(string $status): bool
+    {
+        if (! array_any($this->transitions, fn (array $t): bool => $t['other'])) {
+            return false;
+        }
+        $free = [$this->initial()['key']];
+        for ($i = 0; isset($free[$i]); $i++) {
+            foreach ($this->from($free[$i]) as $way) {
+                if (! $way['other'] && ! in_array($way['to'], $free, true)) {
+                    $free[] = $way['to'];
+                }
+            }
+        }
+
+        return ! in_array($status, $free, true);
+    }
+
     /**
-     * The ways out of a status for a person.
+     * The ways out of a status for a person. "before" says that the person took the step before:
+     * a transition for other eyes is then closed, also to who manages the project.
      *
+     * @param  Person  $person
      * @return list<Transition>
      */
-    public function available(string $status, bool $assignee, bool $lead): array
+    public function available(string $status, array $person): array
     {
-        return array_values(array_filter($this->from($status), fn (array $t): bool => match ($t['who']) {
-            'assignee' => $assignee || $lead,
-            'lead' => $lead,
-            default => true,
-        }));
+        return array_values(array_filter($this->from($status), fn (array $t): bool => ! ($t['other'] && $person['before']) && ($person['lead'] || match ($t['who']) {
+            'anyone' => true,
+            'assignee' => $person['assignee'],
+            'reporter' => $person['reporter'],
+            'role' => array_intersect($t['roles'], $person['roles']) !== [],
+            default => false,
+        })));
     }
 
     /**
      * What is missing before a transition can be taken.
      *
      * @param  Transition  $transition
-     * @param  array<string, bool>  $present  entries of REQUIRE the item has
+     * @param  array<string, bool>  $present  entries of REQUIRE the item has; what the module names itself is missing only when it says so
      * @return list<string>
      */
     public static function missing(array $transition, array $present): array
     {
-        return array_values(array_filter($transition['require'], fn (string $need): bool => ($present[$need] ?? false) === false));
+        return array_values(array_filter($transition['require'], fn (string $need): bool => ($present[$need] ?? ! in_array($need, self::REQUIRE, true)) === false));
     }
 
     /** @return Transition */

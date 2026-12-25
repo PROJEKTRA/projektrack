@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Automation\Causation;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -17,8 +18,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
+use Modules\Automation\Domain\Rule;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -45,7 +48,9 @@ use Modules\Work\Domain\IssueNotice;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
+use Modules\Work\Domain\IssueType;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\IssueWatcher;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Work\Domain\Rank;
@@ -1427,4 +1432,187 @@ it('lets the digest ask again whether a person may still open the task of a noti
 
     expect(app(IssueGuard::class)->mayOpen($this->member, $issue->id))->toBeFalse()
         ->and(app(IssueGuard::class)->mayOpen($this->stranger, $issue->id))->toBeFalse();
+});
+
+/** @param array<string, mixed> $more  what the steps to a status ask for and do, as the page sends it */
+function workStep(Issue $task, string $to, array $more): void
+{
+    $id = Issue::query()->findOrFail($task->id)->workflow_id;
+    test()->actingAs(User::query()->where('name', 'Admin')->first() ?? workUser('admin', 'Admin'));
+    $now = test()->get("/workflows/{$id}")->assertOk()->inertiaProps('workflow');
+    $ways = array_map(fn (array $t): array => $t['to'] === $to ? [...$t, ...$more] : $t, $now['transitions']);
+    test()->put("/workflows/{$id}", ['name' => $now['name'], 'version' => $now['version'], 'statuses' => $now['statuses'], 'transitions' => $ways])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+}
+
+/** @return list<string> the statuses a person is offered on the page of a task */
+function workWays(Issue $task, User $user): array
+{
+    app()->forgetScopedInstances();
+
+    return array_column(test()->actingAs($user)->get("/tasks/{$task->id}")->assertOk()->inertiaProps('issue')['transitions'], 'to');
+}
+
+it('keeps a step for other eyes than those of the step before (S-1762)', function () {
+    $task = workIssue('Four eyes');
+    $emir = workUser('employee', 'Emir', 'project_member');
+    workStep($task, 'done', ['other' => true]);
+    // Whoever made the task took the first step.
+    expect(workWays($task, $this->lead))->toBe(['In progress'])->and(workWays($task, $this->member))->toBe(['In progress', 'Done']);
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    expect(workWays($task, $this->member))->toBe(['To do'])->and(workWays($task, $emir))->toBe(['To do', 'Done']);
+    $this->actingAs($this->member)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p->where('moves', fn ($moves) => ! isset($moves[$task->id]['done'])));
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors(['transition' => 'Somebody other than the person who took the step before has to take this one.']);
+    // A rule of somebody else is no second person.
+    $other = app(Causation::class)->within(['r'], function () use ($task, $emir): ?string {
+        try {
+            app(Issues::class)->move($task->id, 'done', true, null, $emir);
+        } catch (ValidationException $e) {
+            return $e->getMessage();
+        }
+
+        return null;
+    }, 'Rule');
+    expect($other)->toContain('Somebody other');
+    $this->actingAs($emir)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    expect($task->refresh()->status)->toBe('done');
+});
+
+it('lets the reporter or people with a role take a step (S-1762)', function () {
+    $task = workIssue('Who');
+    Issue::query()->whereKey($task->id)->update(['reporter_id' => $this->member->id]);
+    $emir = workUser('employee', 'Emir', 'project_member');
+    workStep($task, 'done', ['who' => 'reporter']);
+    expect(workWays($task, $this->member))->toContain('Done')->and(workWays($task, $emir))->not->toContain('Done')->and(workWays($task, $this->lead))->toContain('Done');
+
+    $role = ProjectRole::query()->create(['key' => 'tester', 'is_system' => false]);
+    app(RoleManager::class)->grantInProject($role, ['work.view', 'work.transition']);
+    $tester = workUser('employee', 'Tess', 'tester');
+    workStep($task, 'done', ['who' => 'role', 'roles' => [$role->id]]);
+    expect(workWays($task, $tester))->toContain('Done')->and(workWays($task, $this->member))->not->toContain('Done')->and(workWays($task, $this->lead))->toContain('Done');
+    $this->actingAs($emir)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors('transition');
+    $this->actingAs($tester)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+});
+
+it('asks for more before a step, also for an own field, and says what is missing (S-1762)', function () {
+    app(TenantModules::class)->enable('timesheets');
+    app()->forgetScopedInstances();
+    $sprint = Sprint::query()->create(['project_id' => $this->project->id, 'name' => 'S1', 'state' => 'active']);
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $admin = workUser('admin', 'Admin');
+    $save = fn (string $name, ?array $projects) => app(Fields::class)->save(null, ['name' => $name, 'kind' => 'text', 'required' => false, 'active' => true, 'options' => [], 'project_ids' => $projects, 'type_ids' => null], $admin);
+    $origin = $save('Origin', null);
+    $far = $save('Far', [workProject('P-00009', 'Far')->id]);
+    $task = workIssue('Needs', ['work_package_id' => $package->id]);
+    $part = workIssue('Needs part', ['parent_id' => $task->id], 'subtask');
+    workStep($task, 'done', ['require' => ['description', 'start_date', 'sprint', 'label', 'time', "field:{$origin->id}", "field:{$far->id}"]]);
+
+    $this->actingAs($this->lead)->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.transitions.1.missing', ['description', 'start_date', 'sprint', 'label', 'time', "field:{$origin->id}"]));
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors(['transition' => 'First needed: a description, a start date, a sprint, a label, booked time, Origin']);
+    $this->patch("/tasks/{$task->id}", ['description' => 'What', 'start_date' => '2026-12-01', 'sprint_id' => $sprint->id, 'labels' => ['a'], 'fields' => [$origin->id => 'Shop']])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors(['transition' => 'First needed: booked time']);
+    // Time of a sub-task is time of the task, as its page counts it.
+    $this->post("/tasks/{$part->id}/time", ['minutes' => 30, 'date' => '2026-12-01'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    expect($task->refresh()->status)->toBe('done');
+});
+
+it('tells the people a step names, each once and only who may see the task (S-1762)', function () {
+    $role = ProjectRole::query()->create(['key' => 'silent', 'is_system' => false]);
+    $blind = workUser('employee', 'Blind', 'silent');
+    $task = workIssue('Tell', ['assignee_id' => $this->member->id]);
+    $emir = workUser('employee', 'Emir', 'project_member');
+    workStep($task, 'doing', ['tell' => ['lead', 'reporter', "role:{$role->id}"]]);
+    workQueue();
+    Notification::fake();
+    // The lead reported the task and watches it as well.
+    $this->actingAs($emir)->post("/tasks/{$task->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    workQueue();
+    Notification::assertSentToTimes($this->lead, IssueNotice::class, 1);
+    Notification::assertNotSentTo($blind, IssueNotice::class);
+    // Somebody who does not watch hears of it as well.
+    IssueWatcher::query()->where('issue_id', $task->id)->delete();
+    workStep($task, 'done', ['tell' => ['assignee']]);
+    $this->actingAs($emir)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    workQueue();
+    Notification::assertSentToTimes($this->lead, IssueNotice::class, 1);
+    Notification::assertSentTo($this->member, IssueNotice::class, fn (IssueNotice $n): bool => $n->type() === 'work.changed' && $n->arguments()['status'] === 'Done');
+});
+
+it('counts the owner of a rule and who pressed its button as those who took its step (S-1762, review)', function () {
+    app(TenantModules::class)->enable('automation');
+    app()->forgetScopedInstances();
+    $emir = workUser('project_lead', 'Emir', 'project_member');
+    $third = workUser('employee', 'Third', 'project_member');
+    $task = workIssue('By a rule');
+    workStep($task, 'done', ['other' => true]);
+    $this->actingAs($this->lead)->post('/automation', ['name' => 'Start it', 'project_id' => $this->project->id, 'trigger' => 'work.manual', 'steps' => [['do' => 'work.move', 'settings' => ['status' => 'doing']]]])->assertSessionHasNoErrors();
+    $rule = Rule::query()->sole();
+    $this->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    $this->actingAs($emir)->post("/automation/{$rule->id}/start", ['item' => $task->id])->assertSessionHasNoErrors();
+    expect($task->refresh()->status)->toBe('doing');
+    // The lead owns the rule, Emir set it off; the third person has not touched the task.
+    expect(workWays($task, $this->lead))->not->toContain('Done')->and(workWays($task, $emir))->not->toContain('Done')->and(workWays($task, $third))->toContain('Done');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($emir, ['work:read', 'work:write']);
+    $this->postJson("/api/v1/tasks/{$task->id}/move", ['status' => 'done'])->assertStatus(422)->assertJsonValidationErrors('transition');
+});
+
+it('counts the owner of the rule that made a task, and keeps the person before a rule (S-1762, review)', function () {
+    $emir = workUser('employee', 'Emir', 'project_member');
+    $made = app(Causation::class)->within(['r'], fn (): Issue => workIssue('Made by a rule'), 'Rule');
+    workStep($made, 'done', ['other' => true]);
+    expect(workWays($made, $this->lead))->not->toContain('Done')->and(workWays($made, $emir))->toContain('Done');
+
+    $task = workIssue('Passed on');
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    app(Causation::class)->within(['r'], fn () => app(Issues::class)->move($task->id, 'todo', true, null, $this->lead), 'Rule');
+    // A rule of somebody else does not free the person who took the step before it.
+    expect(workWays($task, $this->member))->not->toContain('Done')->and(workWays($task, $this->lead))->not->toContain('Done')->and(workWays($task, $emir))->toContain('Done');
+});
+
+it('does not pass the check of a second person by a change of the type (S-1762, review)', function () {
+    $task = workIssue('Detour');
+    workStep($task, 'done', ['other' => true]);
+    $free = workType('story');
+    $checked = workType('task');
+    $admin = User::query()->where('name', 'Admin')->sole();
+    $this->actingAs($admin)->post('/workflows', ['name' => 'Free', 'template' => 'simple'])->assertRedirect();
+    $id = WorkflowDefinition::query()->where('name', 'Free')->sole()->id;
+    IssueType::query()->whereKey($free)->update(['workflow_id' => $id]);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->lead)->post("/tasks/{$task->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    $this->patch("/tasks/{$task->id}", ['issue_type_id' => $free])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    $this->patch("/tasks/{$task->id}", ['issue_type_id' => $checked])->assertSessionHasNoErrors();
+    // Nobody else looked: the task starts anew in the workflow that asks for it.
+    expect($task->refresh()->status)->toBe('todo')->and($task->resolved_at)->toBeNull();
+
+    // A status that needs no second person stays, and the change of the type is no step of anybody.
+    $other = workIssue('Under way');
+    $this->actingAs($this->member)->post("/tasks/{$other->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['issue_type_id' => $free])->assertSessionHasNoErrors();
+    $this->patch("/tasks/{$other->id}", ['issue_type_id' => $checked])->assertSessionHasNoErrors();
+    expect($other->refresh()->status)->toBe('doing')->and(workWays($other, $this->member))->not->toContain('Done')->and(workWays($other, $this->lead))->toContain('Done');
+});
+
+it('asks the database no more often for a board with more cards (0.20, review)', function () {
+    $count = function (): int {
+        app()->forgetScopedInstances();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->actingAs($this->member)->get('/tasks?view=board&project='.$this->project->id)->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    foreach (range(1, 3) as $i) {
+        workIssue("Few {$i}");
+    }
+    $count();
+    $few = $count();
+    foreach (range(1, 12) as $i) {
+        workIssue("Many {$i}");
+    }
+    expect($count())->toBe($few);
 });
