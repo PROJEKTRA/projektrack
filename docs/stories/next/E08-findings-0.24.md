@@ -151,7 +151,7 @@ Scenario: Work without a report when a name is removed (R21-7)
   And removing the name takes a reason
 ```
 
-The rule for the rate follows the one for joined entries (BL-038): a rate set by hand is never carried onto other minutes. A client is not billed more than was agreed, and the approver sets the rate again where it was meant for all minutes.
+The rule for the rate follows the one for joined entries (BL-038): a rate set by hand is never carried onto other minutes. The usual rate can be higher or lower than the one set by hand, so whoever set it is told and sets it again where it was meant for all minutes.
 
 ## S-1782 Small findings left open by earlier releases
 
@@ -176,7 +176,11 @@ Scenario: A rule with dates that cannot be (BL-175)
 
 Scenario: The balance of hours of somebody who left (BL-177)
   Given a person who left on the 4th
-  Then the hours to work end with that day, and later settlements still count
+  Then the hours to work end with that day, and later settlements and days off for overtime still count
+
+Scenario: Somebody comes back
+  Given a person who is activated again after three months
+  Then the time between counts no hours to work
 ```
 
 ## S-1783 Data of people outside the company
@@ -196,7 +200,9 @@ Scenario: The data as a file
 
 Scenario: The data removed
   When the administrator removes the person
-  Then the contact, and the address on links, status reports and quotes that led to nothing, are gone
+  Then the contact, and the address on links, status reports and quotes that led to nothing, are gone, and open links for the address end
+  And the page said before when a client would be left without anybody who gets the invoices, and when an account uses the address
+  And another address that only looks alike is never taken for this one
   And to whom invoices, reminders and open or accepted quotes went, and what was signed, stays as proof, and the page says so
 
 Scenario: Who may

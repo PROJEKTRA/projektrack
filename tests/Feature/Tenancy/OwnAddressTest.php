@@ -243,7 +243,7 @@ it('lets the operator free an address whose domain changed hands', function () {
     $this->artisan('projektrack:tenant:release-address', ['host' => 'localhost'])->assertFailed();
 });
 
-it('tells the administrators once when an own address leads to another server (S-1780, SGN-4)', function () {
+it('tells the administrators once when an own address leads to another server (S-1780, SGN-4)', function (bool $asText) {
     foreach (['good.my-company.example', 'lost.my-company.example'] as $host) {
         $this->post('http://localhost/admin/addresses/'.addressClaim($host)->id.'/check')->assertSessionHasNoErrors();
     }
@@ -256,9 +256,14 @@ it('tells the administrators once when an own address leads to another server (S
     Artisan::call('projektrack:addresses:look');
     // One look can be a name server that did not answer.
     Notification::assertNothingSent();
+    if ($asText) {
+        // A cache on another server gives a number back as text.
+        $key = 'address-lost:'.TenantDomain::query()->where('host', 'lost.my-company.example')->sole()->id;
+        Cache::put($key, (string) Cache::get($key), 3600);
+    }
     Artisan::call('projektrack:addresses:look');
     Artisan::call('projektrack:addresses:look');
     Notification::assertSentToTimes($this->admin, AddressLost::class, 1);
     Notification::assertSentTo($this->admin, AddressLost::class, fn (AddressLost $n): bool => $n->arguments() === ['host' => 'lost.my-company.example']);
     expect(TenantDomain::query()->count())->toBe($count)->and(AuditEntry::query()->where('action', 'tenant.address_lost')->count())->toBe(1);
-});
+})->with([false, true]);

@@ -19,15 +19,19 @@ final readonly class ContactData
     /** @return list<array{label: string, count: int}> areas that know the address */
     public function found(string $email): array
     {
-        $found = [];
+        return array_values(array_map(fn (array $area): array => ['label' => $area['label'], 'count' => $area['count']], $this->counts(self::exact($email))));
+    }
+
+    /** @return list<string> what stops working when the person is removed */
+    public function warnings(string $email): array
+    {
+        // An account is not touched here; its data and its name have a page of their own.
+        $warnings = OneAddress::rows(User::query()->whereNull('anonymized_at'), 'email', self::exact($email))->isEmpty() ? [] : [__('core:privacy.contact.account')];
         foreach ($this->areas() as $records) {
-            $count = array_sum(array_map(count(...), $records->export(mb_strtolower(trim($email)))));
-            if ($count > 0) {
-                $found[] = ['label' => $records->label(), 'count' => $count];
-            }
+            $warnings = $records instanceof WarnsOfRemoval ? [...$warnings, ...$records->warnings(self::exact($email))] : $warnings;
         }
 
-        return $found;
+        return $warnings;
     }
 
     /** A ZIP with one JSON file for each area. */
@@ -35,7 +39,7 @@ final readonly class ContactData
     {
         $files = [];
         foreach ($this->areas() as $records) {
-            $files[$records->area()] = $records->export(mb_strtolower(trim($email)));
+            $files[$records->area()] = $records->export(self::exact($email));
         }
         $bytes = PeopleData::zip($files);
         // Without the address: the audit log cannot forget it.
@@ -47,24 +51,52 @@ final readonly class ContactData
     /** @return list<array{label: string, count: int}> what stays */
     public function forget(string $email, User $by): array
     {
-        $before = array_sum(array_column($this->found($email), 'count'));
-        DB::transaction(function () use ($email): void {
+        $email = self::exact($email);
+        // The entry is written with the removal or not at all.
+        $left = DB::transaction(function () use ($email, $by): array {
+            $before = $this->counts($email);
             foreach ($this->areas() as $records) {
-                $records->forget(mb_strtolower(trim($email)));
+                $records->forget($email);
             }
-        });
-        $left = $this->found($email);
-        $stays = array_sum(array_column($left, 'count'));
-        $this->audit->record('privacy.contact_removed', null, ['removed' => $before - $stays, 'stays' => $stays], $by);
+            $left = $this->counts($email);
+            $areas = [];
+            foreach ($before as $area => $was) {
+                $areas[$area] = $was['count'] - ($left[$area]['count'] ?? 0);
+            }
+            $this->audit->record('privacy.contact_removed', null, ['removed' => array_sum($areas), 'stays' => array_sum(array_column($left, 'count')), 'areas' => array_filter($areas)], $by);
 
-        return $left;
+            return $left;
+        });
+
+        return array_values(array_map(fn (array $area): array => ['label' => $area['label'], 'count' => $area['count']], $left));
     }
 
-    /** @return iterable<ContactRecords> */
-    private function areas(): iterable
+    private static function exact(string $email): string
     {
-        /** @var iterable<ContactRecords> $areas */
-        $areas = app()->tagged(ContactRecords::TAG);
+        return mb_strtolower(trim($email));
+    }
+
+    /** @return array<string, array{label: string, count: int}> by area, only those that know the address */
+    private function counts(string $email): array
+    {
+        $found = [];
+        foreach ($this->areas() as $records) {
+            $count = array_sum(array_map(count(...), $records->export($email)));
+            if ($count > 0) {
+                $found[$records->area()] = ['label' => $records->label(), 'count' => $count];
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<ContactRecords> links last: the others find answers by them */
+    private function areas(): array
+    {
+        /** @var iterable<ContactRecords> $tagged */
+        $tagged = app()->tagged(ContactRecords::TAG);
+        $areas = [...$tagged];
+        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => $a instanceof ContactLinks <=> $b instanceof ContactLinks);
 
         return $areas;
     }

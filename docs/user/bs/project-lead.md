@@ -121,6 +121,10 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 
 Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
 
+Je li neko greškom upisao lozinku u zadatak? Prvo je uklonite iz samog zadatka. Zatim na stranici zadatka otvorite **Historija** i pored zapisa izaberite **Ukloni stari tekst**. To važi za naslov, opis i vlastita polja, zapis po zapis. Zapis ostaje, s osobom i vremenom; tekst je trajno uklonjen, i tamo gdje ga drugi zapisi istog polja ponavljaju. To može uraditi ko u projektu smije brisati zadatke. Revizijski zapisnik čuva da je to urađeno. Lozinku ipak promijenite: drugi su je mogli vidjeti.
+
+Izbrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov.
+
 <!-- help: Projects::Plan -->
 ## Plan kroz vrijeme
 
@@ -154,7 +158,7 @@ Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo 
 
 1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
 2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve. Za račune, odsustva i vrijeme uslove birate s liste, na primjer „Iznos (bruto) je najmanje 5000 BAM“. Svi moraju biti ispunjeni. Iznosi se porede samo u istoj valuti, zato za svaku valutu napravite posebno pravilo. Sati su svi predani sati te sedmice, i kad je predajete u dijelovima.
-3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same. Polja postavljate ili praznite korakom „Izmijeni polja zadatka“, i ona koja je dodala firma. Polje koje projekat ne koristi se izostavlja i navodi u dnevniku.
+3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same. Polja postavljate ili praznite korakom „Izmijeni polja zadatka“, i ona koja je dodala firma. Polje koje projekat ne koristi se izostavlja i navodi u dnevniku. Korak ne može postaviti rok prije početka; pravilo se ne sačuva dok se to ne uskladi. Komentar koji napiše pravilo navodi to pravilo.
 4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
 5. Sačuvajte, pa uključite.
 
@@ -162,6 +166,6 @@ Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, po
 
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 
-**Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje.
+**Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje. Koraci **Pošalji e-poštu** i **Pošalji drugom sistemu** traže posebno pravo. Ako vam se ne nude, obratite se administratoru.
 
-Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila. Bez odgovora na vrijeme važi kao ne.
+Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.

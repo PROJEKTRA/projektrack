@@ -157,5 +157,7 @@
     "roles.kept_retired": "Ya está retirada y se conserva con estos registros.",
     "errors.role_in_use": "Esta función está en uso ({use}) y no se puede eliminar. Retírela en su lugar.",
     "roles.delete_ended_note": "Una función que una persona tenía antes de esta y que terminó con esta asignación sigue finalizada.",
-    "errors.role_in_use_hidden": "La función está en uso y no se puede eliminar. Retírela en su lugar."
+    "errors.role_in_use_hidden": "La función está en uso y no se puede eliminar. Retírela en su lugar.",
+    "notice.entry_rate_ended": "La tarifa que fijó a mano para el tiempo de {person} del {date} terminó porque se añadieron minutos. Vuelve a contar la habitual; fije la suya de nuevo si era para todo.",
+    "notice.entry_rate_ended_label": "Terminó una tarifa fijada a mano"
 }

@@ -158,11 +158,12 @@ final class Addresses
             }
             // Only the second look in a row counts: the first can be a name server that did not answer.
             $looks = Cache::get("address-lost:{$domain->id}", 0);
-            if ($looks === 1) {
+            // A cache on another server gives a number back as text.
+            if (in_array($looks, [1, '1'], true)) {
                 Notification::send(User::query()->whereNull('deactivated_at')->whereIn('id', DataAreas::administrators())->get(), new AddressLost($domain->host));
                 $this->audit->record('tenant.address_lost', $domain, ['host' => $domain->host]);
             }
-            Cache::put("address-lost:{$domain->id}", $looks === 0 ? 1 : 2, now()->addYear());
+            Cache::put("address-lost:{$domain->id}", in_array($looks, [0, '0'], true) ? 1 : 2, now()->addYear());
         }
     }
 

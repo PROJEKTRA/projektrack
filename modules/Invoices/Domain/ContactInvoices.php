@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Privacy\ContactRecords;
+use App\Privacy\OneAddress;
 use App\Support\Lists;
 
 /** Invoices sent to an address (S-1783). To whom an invoice went is proof and stays as long as the invoice. */
@@ -25,7 +26,7 @@ final class ContactInvoices implements ContactRecords
 
     public function export(string $email): array
     {
-        $sent = InvoiceDelivery::query()->whereRaw('lower(recipient) = ?', [$email])->orderBy('id')->get();
+        $sent = OneAddress::rows(InvoiceDelivery::query(), 'recipient', $email);
         $numbers = Invoice::query()->whereIn('id', Lists::strings($sent->pluck('invoice_id')))->pluck('number', 'id');
 
         return ['sent' => array_values($sent->map(fn (InvoiceDelivery $d): array => ['invoice' => $numbers[$d->invoice_id] ?? null, 'at' => $d->created_at?->toIso8601ZuluString(), 'as' => $d->kind, 'status' => $d->status, 'subject' => $d->subject, 'message' => $d->message])->all())];

@@ -7,11 +7,15 @@
 
 namespace Modules\Signoff\Domain;
 
+use App\Models\SharedLink;
 use App\Privacy\ContactRecords;
+use App\Privacy\OneAddress;
+use App\Privacy\ProvenLinks;
 use App\Support\Lists;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Requests for approval sent to an address, and what was said through its link (S-1783). What a client signed is proof and stays. */
-final class ContactSignoffs implements ContactRecords
+final class ContactSignoffs implements ContactRecords, ProvenLinks
 {
     public function area(): string
     {
@@ -25,8 +29,8 @@ final class ContactSignoffs implements ContactRecords
 
     public function export(string $email): array
     {
-        $sent = SignoffDelivery::query()->whereRaw('lower(recipient) = ?', [$email])->orderBy('id')->get();
-        $said = SignoffEvent::query()->whereIn('kind', ['commented', 'approved'])->whereIn('shared_link_id', Lists::strings($sent->pluck('shared_link_id')->filter()))->orderBy('id')->get();
+        $sent = OneAddress::rows(SignoffDelivery::query(), 'recipient', $email);
+        $said = SignoffEvent::query()->whereIn('kind', ['commented', 'approved'])->whereIn('shared_link_id', [...$sent->pluck('shared_link_id')->filter()->all(), ...OneAddress::rows(SharedLink::query()->where('target_type', SignoffLink::TYPE), 'recipient', $email)->modelKeys()])->orderBy('id')->get();
 
         return [
             'requests' => array_values($sent->map(fn (SignoffDelivery $d): array => ['at' => $d->created_at?->toIso8601ZuluString(), 'status' => $d->status])->all()),
@@ -34,5 +38,20 @@ final class ContactSignoffs implements ContactRecords
         ];
     }
 
-    public function forget(string $email): void {}
+    /** Only of requests that were withdrawn before anybody answered; the rest says who was asked and what was signed. */
+    public function forget(string $email): void
+    {
+        SignoffDelivery::query()->whereKey(OneAddress::rows(SignoffDelivery::query(), 'recipient', $email)->modelKeys())->whereNotIn('signoff_request_id', self::asked())->delete();
+    }
+
+    public function proven(array $linkIds): array
+    {
+        return Lists::strings(SharedLink::query()->whereIn('id', $linkIds)->where('target_type', SignoffLink::TYPE)->whereIn('target_id', self::asked())->pluck('id'));
+    }
+
+    /** @return Builder<SignoffRequest> requests that are open or were answered */
+    private static function asked(): Builder
+    {
+        return SignoffRequest::query()->select('id')->where(fn (Builder $q) => $q->where('status', '!=', 'withdrawn')->orWhereHas('events', fn (Builder $e) => $e->whereIn('kind', ['commented', 'approved'])));
+    }
 }

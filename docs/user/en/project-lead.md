@@ -121,6 +121,10 @@ If the module **Tasks** is on, the menu shows **Tasks**.
 
 To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.
 
+Did somebody write a password into a task by mistake? Take it out of the task first. Then open **History** on the page of the task and choose **Remove the old text** beside the entry. This works for the title, the description and own fields, entry by entry. The entry stays, with who and when; the text is gone for good, also where other entries of the same field repeat it. Whoever may delete tasks in the project can do this. The audit log keeps that it was done. Change the password all the same: others may have seen it.
+
+Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title.
+
 <!-- help: Projects::Plan -->
 ## Plan over time
 
@@ -154,7 +158,7 @@ The administrator switches on the module Automation. Open **Automation > New rul
 
 1. Choose what starts the rule, for example "A task changes its status", and for which project. The whole company is for administrators.
 2. Under **Only if**, write a condition in the language of the task search, such as `priority = high and assignee is empty`. Leave it empty for all. For invoices, absences and time, choose conditions from a list instead, for example "Amount (gross) is at least 5000 BAM". All must hold. Amounts are compared only in the same currency, so make one rule for each currency. Hours are those of the whole week that stand, also when it is handed in in parts.
-3. Add steps: assign, change the status, set or empty fields, comment, create a task, tell somebody. Fields the company added are offered too; one that a project does not use is left out and named in the log. Words like `{{task.key}}` fill themselves in.
+3. Add steps: assign, change the status, set or empty fields, comment, create a task, tell somebody. Fields the company added are offered too; one that a project does not use is left out and named in the log. Words like `{{task.key}}` fill themselves in. A step cannot set the due date before the start; the rule is not saved until the two fit. A comment written by a rule names the rule.
 4. **Try it** shows what the rule would do with a task, without doing it.
 5. Save, then switch it on.
 
@@ -162,6 +166,6 @@ A rule may do only what its owner may do. Whoever saves it or switches it on bec
 
 Rules that start "By hand" appear as a button in the task.
 
-**Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing.
+**Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing. The steps **Send an e-mail** and **Send to another system** need a right of their own. If they are not offered to you, ask your administrator.
 
-If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too. No answer in time counts as no.
+If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.

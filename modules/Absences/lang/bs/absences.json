@@ -271,5 +271,6 @@
     "validation.attributes.rule": "pravilo za prekovremene",
     "validation.attributes.second_step": "potvrda odobrenja",
     "validation.attributes.vacation_days": "dani odmora u godini",
-    "privacy.open": "{count, plural, one {# zahtjev za odsustvo čeka odgovor} few {# zahtjeva za odsustvo čekaju odgovor} other {# zahtjeva za odsustvo čeka odgovor}}"
+    "privacy.open": "{count, plural, one {# zahtjev za odsustvo čeka odgovor} few {# zahtjeva za odsustvo čekaju odgovor} other {# zahtjeva za odsustvo čeka odgovor}}",
+    "time.until": "Sati za rad se računaju do {date}, dana kada je nalog zatvoren. Ako je zadnji radni dan bio drugi, promijenite prekovremene sate ručno."
 }

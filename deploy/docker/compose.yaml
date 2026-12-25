@@ -81,6 +81,8 @@ x-app-env: &app-env
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
   # Virus scan of uploads: tcp://clamav:3310 with the profile "scan", empty for none.
   UPLOAD_CLAMD: ${UPLOAD_CLAMD:-}
+  # Room for the files of a workspace that opened itself and pays nothing, in MB.
+  UPLOAD_QUOTA_FREE_MB: ${UPLOAD_QUOTA_FREE_MB:-1024}
 
 services:
   proxy:

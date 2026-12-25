@@ -35,7 +35,9 @@ class WorkingTimeController extends Controller
         return Inertia::render('Absences::WorkingTime', [
             'year' => $year,
             'person' => $person->only(['id', 'name']),
-            'people' => $manage ? User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->orderBy('id')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],
+            'people' => $manage ? User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service'])->orderByRaw('case when deactivated_at is null then 0 else 1 end')->orderBy('name')->orderBy('id')->get()
+                // Who left stays here for the settlement.
+                ->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->deactivated_at === null ? $u->name : "{$u->name} (".__('core:users.inactive').')'])->all() : [],
             ...self::figures($person, $year, $times),
             'today' => $calendar->today(),
             'canManage' => $manage,
@@ -75,6 +77,7 @@ class WorkingTimeController extends Controller
     {
         return [
             ...$times->year($person->id, $year),
+            'until' => $times->until($person),
             'times' => array_map(fn (WorkingTime $t): array => ['valid_from' => $t->valid_from->toDateString(), 'minutes' => $t->minutes], WorkingTime::of($person->id)),
             'adjustments' => array_values(TimeAdjustment::query()->where('user_id', $person->id)->whereDate('day', '>=', "{$year}-01-01")->whereDate('day', '<=', "{$year}-12-31")->orderBy('day')->orderBy('id')->get()
                 ->map(fn (TimeAdjustment $a): array => ['id' => $a->id, 'day' => $a->day->toDateString(), 'minutes' => $a->minutes, 'reason' => $a->reason])->all()),

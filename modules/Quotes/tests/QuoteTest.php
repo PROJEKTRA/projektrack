@@ -2512,26 +2512,88 @@ it('gives and removes the data of an outside person by address (S-1783, BL-176)'
     $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
     $this->get('/admin/outside-people')->assertOk();
     $this->postJson('/admin/outside-people/find', ['email' => 'nobody'])->assertUnprocessable();
-    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(8);
+    expect(array_sum(array_column($this->postJson('/admin/outside-people/find', ['email' => ' NORA@customer.test '])->assertOk()->json('found'), 'count')))->toBe(10);
 
     $path = (string) tempnam(sys_get_temp_dir(), 'contact');
     file_put_contents($path, (string) $this->post('/admin/outside-people/data', ['email' => 'nora@customer.test'])->assertOk()->getContent());
     $zip = new ZipArchive;
     $zip->open($path);
     $contacts = json_decode((string) $zip->getFromName('contacts.json'), true);
-    $sent = json_decode((string) $zip->getFromName('quotes.json'), true)['sent'];
+    ['sent' => $sent, 'answers' => $answers] = json_decode((string) $zip->getFromName('quotes.json'), true);
     $zip->close();
     unlink($path);
     expect($contacts['contacts'][0])->toMatchArray(['last_name' => 'Neu', 'phone' => '+387 33 000 000'])
         ->and(array_column($sent, 'message'))->toBe(['About open', 'About declined', 'About accepted'])
-        ->and($sent[1])->toMatchArray(['answer' => 'declined', 'name' => 'Nora Neu', 'note' => 'As agreed'])->and($sent[0])->not->toHaveKey('name');
+        ->and(array_column($answers, 'answer'))->toBe(['declined', 'accepted'])->and($answers[0])->toMatchArray(['name' => 'Nora Neu', 'note' => 'As agreed']);
 
     $this->post('/admin/outside-people/remove', ['email' => 'nora@customer.test'])->assertSessionHasNoErrors()->assertRedirect('/admin/outside-people');
-    // Open and accepted quotes stay as proof, everything else is gone; nobody else is touched.
-    expect(app(ContactData::class)->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 2]])
-        ->and(Contact::query()->where('last_name', 'Neu')->count())->toBe(0)->and(SharedLink::query()->whereNotNull('recipient')->count())->toBe(0)
+    // Open and accepted quotes stay as proof with their links, everything else is gone; nobody else is touched.
+    expect(app(ContactData::class)->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 3], ['label' => 'Shared links', 'count' => 3]])
+        ->and(Contact::query()->where('last_name', 'Neu')->count())->toBe(0)->and(SharedLink::query()->whereNotNull('recipient')->count())->toBe(3)
+        ->and(SharedLink::query()->whereNull('recipient')->sole()->revoked_at)->not->toBeNull()
         ->and($other->fresh())->not->toBeNull()
         ->and($quotes['declined']->latest()->fresh()->decided_name)->toBeNull()->and($quotes['accepted']->latest()->fresh()->decided_name)->toBe('Nora Neu');
     $audit = AuditEntry::query()->whereIn('action', ['privacy.contact_exported', 'privacy.contact_removed'])->get();
-    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 6, 'stays' => 2]);
+    expect($audit)->toHaveCount(2)->and($audit->toJson())->not->toContain('nora')->and($audit[1]->contextData())->toEqual(['removed' => 4, 'stays' => 6, 'areas' => ['contacts' => 1, 'quotes' => 2, 'links' => 1]])
+        ->and(AuditEntry::query()->where('action', 'crm.contacts.erased')->sole()->contextData())->toEqual(['companies' => [$this->company->number]]);
+});
+
+it('keeps a quote that led to something whole, and finds answers through a copied link (S-1783, review)', function () {
+    Notification::fake();
+    $quote = quoteDraft(null, ['title' => 'Two versions']);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['other@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => 'nora@customer.test'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $link = SharedLink::query()->where('recipient', 'nora@customer.test')->sole();
+    quoteDecision($quote, ['decision' => 'decline', 'name' => 'Nora Neu', 'note' => '10 % less and we sign'])->assertSessionHasNoErrors();
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['decided_link_id' => $link->id]);
+    $old = $quote->latest();
+    $new = QuoteVersion::query()->create([...$old->replicate()->only($old->getFillable()), 'version' => 2, 'status' => 'accepted', 'decided_link_id' => null]);
+    app()->setLocale('en');
+    $data = app(ContactData::class);
+    expect($data->found('nora@customer.test'))->toBe([['label' => 'Quotes', 'count' => 1], ['label' => 'Shared links', 'count' => 1]]);
+    // A version that was declined on the way to a contract is part of its story.
+    $data->forget('nora@customer.test', $this->admin);
+    expect($old->fresh()->decision_note)->toBe('10 % less and we sign')->and($link->fresh()->recipient)->toBe('nora@customer.test')->and($link->fresh()->revoked_at)->toBeNull();
+    // Without the second version it led to nothing.
+    DB::table('quote_versions')->where('id', $new->id)->update(['status' => 'declined']);
+    $data->forget('nora@customer.test', $this->admin);
+    expect($old->fresh()->decision_note)->toBeNull()->and($old->fresh()->decided_name)->toBeNull()->and($link->fresh()->recipient)->toBeNull()->and($link->fresh()->revoked_at)->not->toBeNull()
+        ->and($data->found('nora@customer.test'))->toBe([]);
+});
+
+it('keeps an unanswered quote for some time after its last day, as an acceptance may still be entered (S-1783, review)', function () {
+    Notification::fake();
+    $quote = quoteDraft(null, ['title' => 'Late']);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['nora@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $data = app(ContactData::class);
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => now()->subDays(80)->toDateString()]);
+    $data->forget('nora@customer.test', $this->admin);
+    expect(QuoteDelivery::query()->count())->toBe(1);
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => now()->subDays(100)->toDateString()]);
+    $data->forget('nora@customer.test', $this->admin);
+    expect(QuoteDelivery::query()->count())->toBe(0);
+});
+
+it('takes only exactly the address, also where the database takes a letter with a mark for one without (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Anna', 'last_name' => 'Right', 'email_normalized' => 'anna@example.test', 'invoice_recipient' => false]);
+    $data = app(ContactData::class);
+    expect($data->found('anna@exämple.test'))->toBe([]);
+    $data->forget('anna@exämple.test', $this->admin);
+    expect(Contact::query()->where('last_name', 'Right')->count())->toBe(1)->and($data->found('ANNA@example.test'))->toHaveCount(1);
+});
+
+it('says before a removal who gets no invoices any more and who has an account (S-1783, review)', function () {
+    Contact::query()->where('company_id', $this->company->id)->delete();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => true]);
+    app()->setLocale('en');
+    $warnings = fn (): array => app(ContactData::class)->warnings('nora@customer.test');
+    expect($warnings())->toHaveCount(1)->and($warnings()[0])->toContain('Nobody else gets the invoices of: '.$this->company->name);
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Second', 'last_name' => 'Person', 'email_normalized' => 'second@customer.test', 'invoice_recipient' => true]);
+    expect($warnings())->toBe([]);
+    User::factory()->create(['email' => 'nora@customer.test']);
+    expect($warnings())->toHaveCount(1)->and($warnings()[0])->toContain('with an account uses this address');
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
+        ->postJson('/admin/outside-people/find', ['email' => 'nora@customer.test'])->assertOk()->assertJsonCount(1, 'warnings');
 });

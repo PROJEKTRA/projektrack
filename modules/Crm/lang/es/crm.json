@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "número de IVA",
     "validation.attributes.first_name": "nombre de pila",
     "validation.attributes.phone": "teléfono",
-    "validation.attributes.position": "puesto"
+    "validation.attributes.position": "puesto",
+    "contacts.only_recipient": "Nadie más recibe las facturas de: {companies}. Nombre antes a alguien allí; si no, no se podrán enviar facturas ni recordatorios.",
+    "contacts.private_client": "Un particular es él mismo cliente: {companies}. Allí quedan su nombre y su dirección postal; un cliente potencial puede borrarse en su página."
 }

@@ -37,12 +37,13 @@ const email = ref('');
 /** The address the list below is about. */
 const shown = ref('');
 const found = ref<Found | null>(null);
+const warnings = ref<string[]>([]);
 const error = ref('');
 const busy = ref(false);
 
 async function find(): Promise<void> {
     busy.value = true;
-    const result = await requestJson<{ found: Found }>(
+    const result = await requestJson<{ found: Found; warnings: string[] }>(
         'POST',
         ContactDataController.find.url(),
         { email: email.value },
@@ -52,6 +53,7 @@ async function find(): Promise<void> {
         ? ''
         : (result.message ?? t('core:common.error_title'));
     found.value = result.ok ? result.data.found : null;
+    warnings.value = result.ok ? result.data.warnings : [];
     shown.value = email.value;
 }
 
@@ -147,6 +149,14 @@ function remove(): void {
                 <div class="space-y-2 border-t pt-4 text-sm">
                     <p>{{ $t('core:privacy.contact.goes') }}</p>
                     <p>{{ $t('core:privacy.contact.stays') }}</p>
+                    <p
+                        v-for="warning in warnings"
+                        :key="warning"
+                        class="font-medium text-destructive"
+                        data-test="contact-warning"
+                    >
+                        {{ warning }}
+                    </p>
                 </div>
                 <Button
                     variant="destructive"

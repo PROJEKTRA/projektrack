@@ -157,5 +157,7 @@
     "roles.kept_retired": "Već je povučena i ostaje uz ove zapise.",
     "errors.role_in_use": "Uloga se koristi ({use}) i ne može se obrisati. Umjesto toga je povucite.",
     "roles.delete_ended_note": "Uloga koju je osoba imala prije ove, a koja je ovom dodjelom završena, ostaje završena.",
-    "errors.role_in_use_hidden": "Uloga se koristi i ne može se obrisati. Umjesto toga je povucite."
+    "errors.role_in_use_hidden": "Uloga se koristi i ne može se obrisati. Umjesto toga je povucite.",
+    "notice.entry_rate_ended": "Cijena koju ste ručno postavili za vrijeme osobe {person}, dan {date}, prestala je važiti jer su dodane minute. Ponovo važi uobičajena; postavite svoju ponovo ako je bila za sve minute.",
+    "notice.entry_rate_ended_label": "Ručno postavljena cijena prestala je važiti"
 }

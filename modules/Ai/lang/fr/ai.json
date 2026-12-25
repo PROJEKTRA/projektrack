@@ -63,7 +63,7 @@
     "settings.month_cost": "Coût maximal par mois ({currency})",
     "settings.notice": "Lorsque l’IA est activée, des textes de l’application sont envoyés au fournisseur de modèle que vous choisissez, uniquement pour ce que vous activez ci-dessous et uniquement avec les données que vous marquez. Chaque appel est journalisé.",
     "settings.redact": "Masquer les données personnelles avant l’envoi",
-    "settings.redact_help": "Les noms des utilisateurs, les adresses e-mail, les numéros de téléphone et les IBAN sont remplacés par des espaces réservés et réinsérés dans la réponse. Les noms que l’application ne connaît pas peuvent rester dans le texte.",
+    "settings.redact_help": "Les noms des utilisateurs et des clients, les adresses e-mail, les numéros de téléphone et les IBAN sont remplacés par des espaces réservés et réinsérés dans la réponse. Les noms que l’application ne connaît pas peuvent rester dans le texte.",
     "settings.user_day_requests": "Nombre maximal d’appels par jour et par personne",
     "settings.user_month_cost": "Coût maximal par mois et par personne ({currency})",
     "status.accepted": "Repris",

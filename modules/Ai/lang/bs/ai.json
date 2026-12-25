@@ -63,7 +63,7 @@
     "settings.month_cost": "Najviši trošak mjesečno ({currency})",
     "settings.notice": "Kad je AI uključen, tekstovi iz aplikacije šalju se pružaocu modela koji sami izaberete, samo za ono što ispod uključite i samo s podacima koje označite. Svaki poziv se bilježi.",
     "settings.redact": "Sakrij lične podatke prije slanja",
-    "settings.redact_help": "Imena korisnika, e-mail adrese, telefoni i IBAN zamjenjuju se oznakama i vraćaju u odgovor. Imena koja aplikacija ne poznaje mogu ostati u tekstu.",
+    "settings.redact_help": "Imena korisnika i kupaca, e-mail adrese, telefoni i IBAN zamjenjuju se oznakama i vraćaju u odgovor. Imena koja aplikacija ne poznaje mogu ostati u tekstu.",
     "settings.user_day_requests": "Najviše poziva dnevno po osobi",
     "settings.user_month_cost": "Najviši trošak mjesečno po osobi ({currency})",
     "status.accepted": "Prihvaćeno",

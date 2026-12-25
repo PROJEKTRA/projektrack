@@ -125,6 +125,11 @@ Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
 
 Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php artisan up` im alten Ordner aus und lassen Sie die Domain darauf.
 
+### Bevor Sie auf 0.24 aktualisieren
+
+- **Gelöschte Vorgänge und Kommentare gehen endgültig.** Ab 0.24 werden sie 90 Tage nach dem Löschen entfernt. Der erste Lauf, in der Nacht nach der Aktualisierung, entfernt alles, was vor mehr als 90 Tagen gelöscht wurde, egal wie alt es ist. Das lässt sich nicht rückgängig machen. Braucht noch jemand einen gelöschten Vorgang oder Kommentar? Behalten Sie die Sicherung von vor der Aktualisierung; nur dort gibt es ihn noch. Vorgänge mit gebuchter Zeit behalten Nummer und Titel, verlieren aber Beschreibung, Kommentare und Dateien.
+- **Ein neues Recht bestimmt, wer Regeln nach außen senden lassen darf.** Es heißt `automation_pro.send` und gilt für die Schritte "E-Mail senden" und "An ein anderes System senden" der Erweiterten Automatisierung. Die Aktualisierung gibt es einmal jeder Rolle, die Regeln verwalten darf, damit alles weiterläuft. Standardmäßig sind das Administratoren und Projektleitungen: Prüfen Sie, dass nur Personen diese Rollen haben, die für die Firma nach außen schreiben dürfen. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
 ## Nächtliche Prüfung der Rechnungen
 
 Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Gutschriften, gezählt ab der ersten Nummer jeder Serie und jedes Jahres, und nach Nummern über der zuletzt gezogenen. Er findet auch ausgestellte Dokumente, deren Inhalt nicht mehr zum Hash passt, deren Nummer oder Beträge vom versiegelten Inhalt abweichen, und Dokumente, die das Auditprotokoll nennt, die aber fehlen oder einen anderen Hash tragen. Das Ergebnis wird in der Datenbank gehalten (Tabelle `check_results`), geht also beim Leeren des Caches nicht verloren, und erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund. Lief die Prüfung mehr als einen Tag nicht, zeigt der Doktor auch das als kritisch: Prüfen Sie, ob der Scheduler (Cron) läuft.
@@ -143,6 +148,8 @@ Auf einfachem Webspace fügen Sie die Domain in der Verwaltung Ihres Anbieters a
 
 Hat die Domain einer Adresse den Besitzer gewechselt, kann der neue Besitzer sie nicht eintragen. Geben Sie sie mit `php artisan projektrack:tenant:release-address projects.example.com` frei.
 
+Jeden Montag prüft `php artisan projektrack:addresses:look`, wohin die eigenen Adressen führen. Führt eine zweimal hintereinander woandershin, bekommen die Administratoren dieser Organisation einmal eine Nachricht. Von selbst wird nichts entfernt. Ein Schutzdienst vor der Adresse sieht genauso aus; dann ist nichts zu tun.
+
 ## Firmen registrieren sich selbst (optional)
 
 Standardmäßig aus. Ist es an, öffnet eine Firma ihren Arbeitsbereich unter `https://<Domain>/signup`. Sie bekommt eine E-Mail mit einem Link, und erst der Link öffnet den Arbeitsbereich, unter einer zufälligen Adresse unterhalb der Domain. Was niemand bestätigt, wird nach 24 Stunden gelöscht.
@@ -160,6 +167,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` statt einer Zahl hebt die Grenze auf und gibt dem Arbeitsbereich die Module Ihrer Lizenz.
+
+Solange ein solcher Arbeitsbereich eine Grenze für Personen hat, ist darin Platz für 1 GB Dateien. Für eine andere Größe setzen Sie `UPLOAD_QUOTA_FREE_MB` in `.env`, in MB (Vorgabe 1024). Jeder andere Arbeitsbereich hat Platz für 10 GB (`UPLOAD_QUOTA_TENANT_MB`, Vorgabe 10240); mehr als das bekommt auch der kleinere nie.
 
 Er schreibt an höchstens 50 Adressen am Tag, im Namen Ihrer Installation, damit kein Fremder über Ihren Mailserver Spam versendet. Am Tag öffnen höchstens 20 Arbeitsbereiche (`SIGNUP_PER_DAY`); die Systemprüfung meldet, wenn die Grenze erreicht ist.
 
@@ -186,3 +195,12 @@ Cron führt jede Minute `schedule:run` aus, und der Scheduler startet diese beid
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Leert die Notizen versandter Statusberichte nach 90 Tagen und ersetzt die Adressen, an die sie gingen, nach 365 Tagen. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Fünf Tage bevor ein gesendetes Angebot ohne Entscheidung abläuft, benachrichtigt er die Person, die es erstellt hat, und die, die es gesendet hat, einmal je Version. Ein erneuter Lauf sendet nichts doppelt. |
+
+## Geplante Befehle, neu in 0.24
+
+Auch diese beiden startet der Scheduler; jeder lässt sich auch von Hand ausführen.
+
+| Befehl | Zeit | Wirkung |
+|---|---|---|
+| `php artisan projektrack:work:prune` | täglich, 04:20 | Entfernt Vorgänge und Kommentare, die vor mehr als 90 Tagen gelöscht wurden, endgültig und mit ihren Dateien. Vorgänge mit gebuchter Zeit behalten Nummer und Titel. Läuft auch, wo das Modul Vorgänge ausgeschaltet ist. |
+| `php artisan projektrack:addresses:look` | montags, 05:10 | Prüft, ob eigene Adressen noch auf diesen Server führen, und benachrichtigt die Administratoren, wenn eine zweimal hintereinander woandershin führt. |

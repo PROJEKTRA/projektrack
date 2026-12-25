@@ -9,6 +9,7 @@ namespace Modules\Licensing;
 
 use App\DataReset\DataAreas;
 use App\Modules\TenantModules;
+use App\Privacy\ContactRecords;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +18,7 @@ use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Licensing\Console\OverdueOrders;
 use Modules\Licensing\Contracts\MerchantOfRecord;
 use Modules\Licensing\Domain\Changes;
+use Modules\Licensing\Domain\ContactOrders;
 use Modules\Licensing\Domain\Orders;
 use Modules\Licensing\Domain\Polar;
 use Modules\Licensing\Domain\ProspectOrders;
@@ -30,6 +32,7 @@ class LicensingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([ProspectOrders::class], ProspectHold::TAG);
+        $this->app->tag([ContactOrders::class], ContactRecords::TAG);
         $this->app->bind(MerchantOfRecord::class, Polar::class);
     }
 

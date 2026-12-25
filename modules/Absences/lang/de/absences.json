@@ -271,5 +271,6 @@
     "validation.attributes.rule": "Überstundenregel",
     "validation.attributes.second_step": "Bestätigung der Genehmigungen",
     "validation.attributes.vacation_days": "Urlaubstage im Jahr",
-    "privacy.open": "{count, plural, one {# Abwesenheit wartet auf eine Antwort} other {# Abwesenheiten warten auf eine Antwort}}"
+    "privacy.open": "{count, plural, one {# Abwesenheit wartet auf eine Antwort} other {# Abwesenheiten warten auf eine Antwort}}",
+    "time.until": "Sollstunden zählen bis {date}, dem Tag, an dem das Konto geschlossen wurde. War der letzte Arbeitstag ein anderer, ändern Sie die Überstunden von Hand."
 }

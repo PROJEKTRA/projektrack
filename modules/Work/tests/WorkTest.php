@@ -1896,6 +1896,17 @@ it('takes the name of the task out of the timesheet with its time (S-1781, BL-17
     expect($text())->toBe('Own words; CARO-2: Two; part 2');
     $drop($plain, $two);
     expect($text())->toBe('Own words')->and(TimeEntry::query()->sole()->duration_minutes)->toBe(60);
+    // The timer writes the title too, and the title was another one then (review).
+    $timed = $book($one, 10, 'Fixed login');
+    $other = $book($one, 5, null);
+    TimeEntry::query()->sole()->update(['description' => 'Own words; CARO-1: One; Fixed login']);
+    $drop($timed, $one);
+    expect($text())->toBe('Own words; CARO-1: One');
+    $this->actingAs($this->lead)->patch("/tasks/{$one->id}", ['title' => 'Renamed', 'version' => $one->fresh()->version])->assertSessionHasNoErrors();
+    expect($one->fresh()->title)->toBe('Renamed');
+    $this->actingAs($this->member);
+    $drop($other, $one);
+    expect($text())->toBe('Own words');
 });
 
 it('removes for good only what belongs to the company it runs for (S-1780, review)', function () {

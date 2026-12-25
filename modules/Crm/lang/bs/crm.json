@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "PDV broj",
     "validation.attributes.first_name": "ime",
     "validation.attributes.phone": "telefon",
-    "validation.attributes.position": "pozicija"
+    "validation.attributes.position": "pozicija",
+    "contacts.only_recipient": "Niko drugi ne prima račune za: {companies}. Prvo tamo odredite drugu osobu, inače se računi i opomene ne mogu poslati.",
+    "contacts.private_client": "Privatna osoba je i sama klijent: {companies}. Tamo ostaju ime i poštanska adresa; potencijalnog klijenta možete izbrisati na njegovoj stranici."
 }

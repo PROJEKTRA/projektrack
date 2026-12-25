@@ -31,11 +31,17 @@ final readonly class PersonalReports implements PersonalRecords
 
     public function open(User $person): array
     {
-        $left = $this->modules->isEnabled('service_reports') ? array_flip($this->time->billableOf($person->id)) : [];
+        $left = $this->modules->isEnabled('service_reports') ? $this->time->billableOf($person->id) : [];
         if ($left !== []) {
             foreach (ServiceReport::query()->whereNotNull('approved_at')->select(['id', 'tenant_id', 'entries'])->lazyById(200) as $report) {
                 $left = array_diff_key($left, array_flip($report->entryIds() ?? []));
             }
+            // Time corrected to nothing before any report has nothing to tell a client.
+            $sums = [];
+            foreach ($left as $entry) {
+                $sums[$entry['of']] = ($sums[$entry['of']] ?? 0) + $entry['minutes'];
+            }
+            $left = array_filter($left, fn (array $entry): bool => $sums[$entry['of']] !== 0);
         }
 
         return $left === [] ? [] : [['text' => __('service_reports:privacy.unreported', ['count' => count($left)]), 'waits' => false]];

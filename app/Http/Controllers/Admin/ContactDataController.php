@@ -26,7 +26,7 @@ class ContactDataController extends Controller
 
     public function find(Request $request, ContactData $data): JsonResponse
     {
-        return response()->json(['found' => $data->found(self::email($request))]);
+        return response()->json(['found' => $data->found($email = self::email($request)), 'warnings' => $data->warnings($email)]);
     }
 
     public function export(Request $request, ContactData $data): HttpResponse

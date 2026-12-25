@@ -157,5 +157,7 @@
     "roles.kept_retired": "Elle est déjà hors service et reste associée à ces enregistrements.",
     "errors.role_in_use": "Cette fonction est utilisée ({use}) et ne peut pas être supprimée. Mettez-la plutôt hors service.",
     "roles.delete_ended_note": "Une fonction qu’une personne exerçait avant celle-ci et qui a pris fin avec cette attribution reste terminée.",
-    "errors.role_in_use_hidden": "La fonction est utilisée et ne peut pas être supprimée. Mettez-la plutôt hors service."
+    "errors.role_in_use_hidden": "La fonction est utilisée et ne peut pas être supprimée. Mettez-la plutôt hors service.",
+    "notice.entry_rate_ended": "Le taux que vous aviez fixé à la main pour le temps de {person} du {date} a pris fin, car des minutes ont été ajoutées. Le taux habituel s’applique de nouveau ; refixez le vôtre s’il valait pour tout.",
+    "notice.entry_rate_ended_label": "Un taux fixé à la main a pris fin"
 }

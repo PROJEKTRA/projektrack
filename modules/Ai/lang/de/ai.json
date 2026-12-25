@@ -63,7 +63,7 @@
     "settings.month_cost": "Höchste Kosten pro Monat ({currency})",
     "settings.notice": "Ist KI eingeschaltet, werden Texte der Anwendung an den Anbieter gesendet, den Sie wählen, nur für das, was Sie unten einschalten, und nur mit den Daten, die Sie ankreuzen. Jeder Aufruf wird protokolliert.",
     "settings.redact": "Persönliche Daten vor dem Senden verbergen",
-    "settings.redact_help": "Namen von Benutzern, E-Mail-Adressen, Telefonnummern und IBANs werden durch Platzhalter ersetzt und in der Antwort wieder eingesetzt. Namen, die die Anwendung nicht kennt, können im Text bleiben.",
+    "settings.redact_help": "Namen von Benutzern und Kunden, E-Mail-Adressen, Telefonnummern und IBANs werden durch Platzhalter ersetzt und in der Antwort wieder eingesetzt. Namen, die die Anwendung nicht kennt, können im Text bleiben.",
     "settings.user_day_requests": "Höchstens Aufrufe pro Tag und Person",
     "settings.user_month_cost": "Höchste Kosten pro Monat und Person ({currency})",
     "status.accepted": "Übernommen",

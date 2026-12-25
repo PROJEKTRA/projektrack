@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "شناسه مالیات بر ارزش افزوده",
     "validation.attributes.first_name": "نام",
     "validation.attributes.phone": "تلفن",
-    "validation.attributes.position": "سمت"
+    "validation.attributes.position": "سمت",
+    "contacts.only_recipient": "هیچ‌کس دیگری فاکتورهای این مشتریان را دریافت نمی‌کند: {companies}. ابتدا کسی را آنجا تعیین کنید، وگرنه فاکتورها و یادآوری‌ها فرستاده نمی‌شوند.",
+    "contacts.private_client": "یک شخص حقیقی خودش مشتری است: {companies}. نام و نشانی پستی آنجا می‌ماند؛ مشتری احتمالی را می‌توان در صفحهٔ خودش پاک کرد."
 }

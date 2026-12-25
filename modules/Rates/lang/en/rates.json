@@ -157,5 +157,7 @@
     "roles.kept_retired": "It is retired already and stays with these records.",
     "errors.role_in_use": "This role is in use ({use}) and cannot be deleted. Retire it instead.",
     "roles.delete_ended_note": "A role a person held before this one and that ended with this assignment stays ended.",
-    "errors.role_in_use_hidden": "The role is in use and cannot be deleted. Retire it instead."
+    "errors.role_in_use_hidden": "The role is in use and cannot be deleted. Retire it instead.",
+    "notice.entry_rate_ended": "The rate you set by hand for the time of {person} on {date} ended, because minutes were added. The usual rate counts again; set yours again if it was meant for all of it.",
+    "notice.entry_rate_ended_label": "A rate set by hand ended"
 }

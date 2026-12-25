@@ -19,10 +19,12 @@ final readonly class TimeEntryDropped
     /**
      * @param  'emptied'|'merged'|'joined'|'grown'  $cause
      * @param  string|null  $into  the entry that holds its minutes now, when it was merged
+     * @param  array{user: string, date: string}|null  $of  whose time of which day, where the entry stays
      */
     public function __construct(
         public string $entryId,
         public string $cause,
         public ?string $into = null,
+        public ?array $of = null,
     ) {}
 }

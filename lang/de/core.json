@@ -1464,8 +1464,9 @@
     "privacy.contact.none": "Unter dieser Adresse ist nichts gespeichert.",
     "privacy.contact.found": "Unter dieser Adresse gespeichert",
     "privacy.contact.links": "Geteilte Links",
-    "privacy.contact.goes": "Entfernt werden: der Kontakt bei Kunden sowie die Adresse an geteilten Links, Statusberichten und Angeboten, die abgelehnt wurden oder nicht mehr gültig sind.",
-    "privacy.contact.stays": "Bleibt als Nachweis: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen und was unterschrieben wurde. Der Name kann auch auf Dokumenten, in Texten und in Sicherungen stehen.",
+    "privacy.contact.goes": "Entfernt werden: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde.",
+    "privacy.contact.stays": "Als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde. Der Name kann auch auf Dokumenten, in Texten und in Sicherungen stehen.",
     "privacy.contact.remove": "Endgültig entfernen",
-    "privacy.contact.done": "Alles, was nicht bleiben muss, wurde entfernt."
+    "privacy.contact.done": "Alles, was nicht bleiben muss, wurde entfernt.",
+    "privacy.contact.account": "Jemand mit einem Konto nutzt diese Adresse. Das Konto bleibt hier unberührt: Sie finden die Person unter Benutzer."
 }

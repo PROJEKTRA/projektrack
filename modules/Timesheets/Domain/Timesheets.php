@@ -119,7 +119,7 @@ final class Timesheets implements TimeBooking
             }
             if ($minutes > $entry->duration_minutes) {
                 // A rate set by hand was given for the minutes that were there, never for those that come later (BL-171).
-                event(new TimeEntryDropped($entry->id, 'grown'));
+                event(new TimeEntryDropped($entry->id, 'grown', of: ['user' => $user->name, 'date' => $date]));
             }
             $entry->update($values);
 
@@ -365,7 +365,7 @@ final class Timesheets implements TimeBooking
     private function mergeCell(TimeEntry $entry, int &$cut, bool $keepWhole = false): array
     {
         // Bookings of this person wait.
-        User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
+        $owner = User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
         // As the week shows it: time without a job stands with the main job.
         [$query, $job] = $this->ofJob($entry, $this->jobOf($entry->user_id, $this->projectOf($entry), null)[1]);
         $others = self::onContract($query->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
@@ -377,12 +377,13 @@ final class Timesheets implements TimeBooking
         }
         $minutes = $entry->duration_minutes;
         $notes = [$entry->description];
+        $of = ['user' => $owner->name, 'date' => $entry->work_date->toDateString()];
         // What other modules keep for single entries is not carried onto the joined minutes.
-        event(new TimeEntryDropped($entry->id, 'joined'));
+        event(new TimeEntryDropped($entry->id, 'joined', of: $of));
         foreach ($others as $other) {
             $minutes += $other->duration_minutes;
             $notes[] = $other->description;
-            event(new TimeEntryDropped($other->id, 'merged', $entry->id));
+            event(new TimeEntryDropped($other->id, 'merged', $entry->id, $of));
             $other->delete();
         }
         $notes = array_unique(array_filter($notes, fn (?string $n): bool => $n !== null && trim($n) !== ''));

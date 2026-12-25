@@ -9,6 +9,7 @@ namespace Modules\Absences\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use App\Users\PersonReturned;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,7 +40,8 @@ final class WorkingTimes
         $start = $times === [] ? null : $times[0]->valid_from->toDateString();
         // Nobody has hours to work after the day they left (BL-177).
         $left = User::query()->find($userId)?->deactivated_at;
-        $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString(), $left === null ? '9999-12-31' : $this->calendar->dayOf($left));
+        $left = $left === null ? '9999-12-31' : $this->calendar->dayOf($left);
+        $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString());
 
         $sums = [];
         foreach ($adjustments as $adjustment) {
@@ -48,13 +50,20 @@ final class WorkingTimes
         }
         if ($start !== null && $start <= $last) {
             $off = $this->calendar->daysOff($this->calendar->regions([$userId])[$userId], $start, $last);
-            $absences = AbsenceDay::query()->where('user_id', $userId)->whereDate('day', '>=', $start)->whereDate('day', '<=', $last)
-                ->whereHas('request', fn ($q) => $q->where('status', 'approved')->whereIn('type', AbsenceRequest::creditedTypes()))
-                ->get()->groupBy(fn (AbsenceDay $d): string => $d->day->toDateString())->map(fn ($days): int => min(2, array_sum($days->map(fn (AbsenceDay $d): int => $d->halves)->all())))->all();
+            $absences = self::halves($userId, $start, $last, AbsenceRequest::creditedTypes());
+            // The account may be closed before the last days off for overtime: those still use it up.
+            $used = $left >= $last ? [] : self::halves($userId, $left, $last, ['overtime']);
             $worked = $this->time->minutesByDay($userId, $start, $last);
             foreach (WorkCalendar::dates($start, $last) as $date) {
                 $target = isset($off[$date]) ? 0 : (WorkingTime::minutesOn($times, $date) ?? 0);
                 $month = substr($date, 0, 7);
+                if ($date > $left) {
+                    if (isset($used[$date])) {
+                        $sums[$month]['target'] = ($sums[$month]['target'] ?? 0) + intdiv($target * $used[$date], 2);
+                    }
+
+                    continue;
+                }
                 $sums[$month]['target'] = ($sums[$month]['target'] ?? 0) + $target;
                 $sums[$month]['worked'] = ($sums[$month]['worked'] ?? 0) + ($worked[$date] ?? 0);
                 $sums[$month]['absent'] = ($sums[$month]['absent'] ?? 0) + intdiv($target * ($absences[$date] ?? 0), 2);
@@ -76,6 +85,46 @@ final class WorkingTimes
         }
 
         return ['before' => $before, 'balance' => $balance, 'months' => $months];
+    }
+
+    /**
+     * Half days of approved absences by day, two at most.
+     *
+     * @param  list<string>  $types
+     * @return array<string, int>
+     */
+    private static function halves(string $userId, string $from, string $to, array $types): array
+    {
+        $halves = [];
+        foreach (AbsenceDay::query()->where('user_id', $userId)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
+            ->whereHas('request', fn ($q) => $q->where('status', 'approved')->whereIn('type', $types))->get() as $row) {
+            $day = $row->day->toDateString();
+            $halves[$day] = min(2, ($halves[$day] ?? 0) + $row->halves);
+        }
+
+        return $halves;
+    }
+
+    /** The last day hours to work are counted for, of somebody who left. */
+    public function until(User $person): ?string
+    {
+        return $person->deactivated_at === null ? null : $this->calendar->dayOf($person->deactivated_at);
+    }
+
+    /** Somebody who left is back: the days between had no hours to work, and the agreed ones count again from today. */
+    public function returned(PersonReturned $event): void
+    {
+        $today = $this->calendar->today();
+        $left = $this->calendar->dayOf($event->left);
+        // Days off for overtime after the account was closed keep using it up.
+        $used = array_keys(self::halves($event->person->id, $left, CarbonImmutable::parse($today, 'UTC')->subDay()->toDateString(), ['overtime']));
+        $from = CarbonImmutable::parse(max([$left, ...$used]), 'UTC')->addDay()->toDateString();
+        $agreed = array_values(array_filter(WorkingTime::of($event->person->id), fn (WorkingTime $t): bool => $t->valid_from->toDateString() <= $today));
+        if ($agreed === [] || $from >= $today) {
+            return;
+        }
+        $this->set($event->person, $from, array_fill(0, 7, 0), $event->by);
+        $this->set($event->person, $today, end($agreed)->minutes, $event->by);
     }
 
     /**

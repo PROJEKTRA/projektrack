@@ -480,6 +480,10 @@ it('says which approved time no client got a report of before the name is remove
     app()->forgetScopedInstances();
     app()->setLocale('en');
     expect($open())->toContain('1 approved billable time entry is in no approved service report; a report made later shows "Former person"');
+    // Corrected to nothing before any report: nothing a client has to hear of.
+    $undo = TimeEntry::query()->create([...$this->entry->replicate()->only($this->entry->getFillable()), 'corrects_id' => $this->entry->id, 'duration_minutes' => -$this->entry->duration_minutes, 'billable_minutes' => -$this->entry->billable_minutes, 'correction_reason' => 'Mistake']);
+    expect(implode(' ', $open()))->not->toContain('service report');
+    DB::table('time_entries')->where('id', $undo->id)->delete();
     // It does not stand in the way: the name can go with a reason.
     $this->amra->forceFill(['deactivated_at' => now()])->save();
     expect(app(PeopleData::class)->state($this->amra))->not->toBe('open');

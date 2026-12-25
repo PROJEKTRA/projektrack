@@ -107,6 +107,8 @@ Iza zajedničkog edge proxyja uradite oba koraka za instancu, a zatim slijedite 
 
 Ako je domena neke adrese promijenila vlasnika, novi vlasnik je ne može unijeti. Oslobodite je sa `docker compose exec app php artisan projektrack:tenant:release-address projects.example.com`.
 
+Svakog ponedjeljka `scheduler` provjerava kuda vode vlastite adrese. Ako neka dva puta zaredom vodi drugdje, administratori te organizacije dobijaju obavijest, jednom. Ništa se ne uklanja samo. Zaštitna usluga ispred adrese izgleda isto i ne traži nikakvu radnju.
+
 ## Firme se registruju same (opcionalno)
 
 Zadano je isključeno. Kada je uključeno, firma otvara svoj radni prostor na `https://<domena>/signup`. Dobija e-poruku s linkom, i tek link otvara radni prostor, na nasumičnoj adresi ispod te domene. Što niko ne potvrdi briše se nakon 24 sata.
@@ -123,7 +125,7 @@ Tako otvoren radni prostor ima mjesta za tri aktivne osobe (`SIGNUP_PEOPLE` za n
 docker compose exec app php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
-`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence.
+`all` umjesto broja uklanja ograničenje i daje radnom prostoru module vaše licence. Dok ima ograničen broj osoba, takav radni prostor ima mjesta za 1 GB datoteka; bez ograničenja 10 GB.
 
 Dnevno šalje poruke na najviše 50 adresa, u ime vaše instalacije, da stranci ne bi slali neželjenu poštu preko vašeg servera. Dnevno se otvara najviše 20 radnih prostora (`SIGNUP_PER_DAY`); provjera sistema javlja kada je ograničenje dostignuto.
 
@@ -189,6 +191,11 @@ Ako neki korak ne uspije, naredba vraća snimak, pokreće prethodnu verziju, pro
 
 Ako je nova verzija ispravna, ali se neki servis nakon toga ne pokrene, povratka više nema, jer su korisnici možda već upisali podatke; naredba to kaže.
 
+### Prije ažuriranja na 0.24
+
+- **Izbrisani zadaci i komentari trajno se uklanjaju.** Od 0.24 uklanjaju se 90 dana nakon brisanja. Prvo pokretanje, u noći nakon ažuriranja, uklanja sve što je izbrisano prije više od 90 dana, ma koliko staro bilo. To se ne može poništiti. Treba li nekome još izbrisani zadatak ili komentar? Kopirajte s hosta backup napravljen prije ažuriranja, jer se stariji folderi uklanjaju nakon 14 dana; samo tamo još postoji. Zadaci s knjiženim vremenom zadržavaju broj i naslov, ali gube opis, komentare i datoteke.
+- **Novo pravo određuje ko smije dopustiti pravilima da šalju prema van.** Zove se `automation_pro.send` i važi za korake "Pošalji e-poštu" i "Pošalji drugom sistemu" Napredne automatizacije. Ažuriranje ga jednom daje svakoj ulozi koja smije upravljati pravilima, da sve radi kao i do sada. Po zadanom su to administratori i voditelji projekata: provjerite da te uloge imaju samo osobe koje smiju pisati prema van u ime firme. Uloga kojoj se kasnije oduzme ne dobija ga ponovo.
+
 ### Kada je ažuriranje prekinuto
 
 Izlazni kod 2 znači da ni povratak nije uspio: proxy ostaje zaustavljen, a snimak se čuva. Nestanak struje ostavlja datoteku `.update-state` s prethodnim imageom. Naredba odbija dalja ažuriranja dok se to ne riješi:
@@ -237,3 +244,5 @@ Naredbe aplikacije izvršavaju se u kontejneru `app`: `docker compose exec app p
 | `projektrack:files:orphans` | Ispisuje otpremljene datoteke koje nijedan zapis ne poznaje; sa `--delete` ih uklanja. Pokreće se ručno. |
 | `projektrack:status-reports:prune` | Prazni napomene i zamjenjuje adrese poslanih izvještaja o stanju poslije 90 i 365 dana. `scheduler` je pokreće svaki dan. |
 | `projektrack:quotes:reminders` | Obavještava prije nego što poslana ponuda istekne. `scheduler` je pokreće svaki dan. |
+| `projektrack:work:prune` | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana. `scheduler` je pokreće svaki dan. |
+| `projektrack:addresses:look` | Obavještava administratore kada vlastita adresa dva puta zaredom vodi drugdje. `scheduler` je pokreće ponedjeljkom. |

@@ -25,6 +25,8 @@ const props = defineProps<{
     /** Minutes carried from the years before. */
     before: number;
     balance: number;
+    /** Who left: the last day hours to work are counted for. */
+    until: string | null;
     months: {
         month: string;
         target: number;
@@ -182,6 +184,9 @@ function saveAdjustment(): void {
             <bdi :class="balance < 0 ? 'text-destructive' : ''">{{
                 formatHours(balance)
             }}</bdi>
+        </p>
+        <p v-if="until" class="text-sm text-muted-foreground" data-test="until">
+            {{ $t('absences:time.until', { date: formatDay(until) }) }}
         </p>
 
         <section class="space-y-2">

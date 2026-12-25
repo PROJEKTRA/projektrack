@@ -317,6 +317,10 @@ final class Rates
         }
         $row->delete();
         $this->audit->record('rates.entry_rate.dropped', $row, ['entry' => $event->entryId, 'cause' => $event->cause, 'rate' => $row->rate, 'currency' => $row->currency, 'reason' => $row->reason]);
+        // Whoever agreed on the rate decides whether it was meant for all minutes; the approver sees the usual one now.
+        if ($event->of !== null) {
+            User::query()->whereNull('deactivated_at')->find($row->set_by)?->notify(new EntryRateEnded($event->of['user'], $event->of['date']));
+        }
     }
 
     /** A job role ends on a day; the past keeps its values (BL-038). */

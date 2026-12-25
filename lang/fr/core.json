@@ -1464,8 +1464,9 @@
     "privacy.contact.none": "Rien n’est conservé sous cette adresse.",
     "privacy.contact.found": "Conservé sous cette adresse",
     "privacy.contact.links": "Liens partagés",
-    "privacy.contact.goes": "Supprimés : le contact chez les clients, et l’adresse sur les liens partagés, les rapports d’état et les devis refusés ou expirés.",
-    "privacy.contact.stays": "Conservés comme preuve : à qui les factures, les relances et les devis ouverts ou acceptés ont été envoyés, et ce qui a été signé. Le nom peut aussi figurer sur des documents, dans des textes et des sauvegardes.",
+    "privacy.contact.goes": "Supprimé : le contact chez les clients, et l’adresse des liens, rapports d’avancement et devis restés sans suite.",
+    "privacy.contact.stays": "Conservé comme preuve : à qui sont allés les factures, les relances et les devis ouverts ou acceptés, avec leurs liens, à qui une validation a été demandée et ce qui a été signé. Le nom peut aussi figurer sur des documents, dans des textes et dans des sauvegardes.",
     "privacy.contact.remove": "Supprimer définitivement",
-    "privacy.contact.done": "Tout ce qui ne doit pas rester a été supprimé."
+    "privacy.contact.done": "Tout ce qui ne doit pas rester a été supprimé.",
+    "privacy.contact.account": "Une personne ayant un compte utilise cette adresse. Le compte n’est pas touché ici : vous la trouverez sous Utilisateurs."
 }

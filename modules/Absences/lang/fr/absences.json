@@ -271,5 +271,6 @@
     "validation.attributes.rule": "règle des heures supplémentaires",
     "validation.attributes.second_step": "confirmation des validations",
     "validation.attributes.vacation_days": "jours de congé par an",
-    "privacy.open": "{count, plural, one {# absence attend une réponse} many {# absences attendent une réponse} other {# absences attendent une réponse}}"
+    "privacy.open": "{count, plural, one {# absence attend une réponse} many {# absences attendent une réponse} other {# absences attendent une réponse}}",
+    "time.until": "Les heures dues comptent jusqu’au {date}, jour de fermeture du compte. Si le dernier jour travaillé était un autre, corrigez les heures supplémentaires à la main."
 }

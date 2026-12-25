@@ -142,3 +142,32 @@ it('ends the hours to work on the day a person left, and still counts what is pa
     $this->travelTo('2027-02-01 09:00:00');
     expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(0);
 });
+
+it('lets days off for overtime use it up after the account was closed (S-1782, review)', function () {
+    $this->travelTo('2026-11-20 09:00:00');
+    app(WorkingTimes::class)->set($this->employee, '2026-11-02', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    $this->actingAs($this->employee)->post('/absences', ['type' => 'overtime', 'start_date' => '2026-11-05', 'end_date' => '2026-11-06', 'half_end' => true])->assertSessionHasNoErrors();
+    AbsenceRequest::query()->sole()->update(['status' => 'approved']);
+    $this->employee->forceFill(['deactivated_at' => '2026-11-04 12:00:00'])->save();
+    // Three days nobody booked, and a day and a half taken off.
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'])->toBe(-3 * 480 - 720);
+    // Who left can be chosen for the settlement, and the page says until when it counts.
+    $this->actingAs($this->controller)->get("/absences/working-time?person={$this->employee->id}")->assertOk()
+        ->assertInertia(fn ($page) => $page->where('until', '2026-11-04')->where('people', fn ($people): bool => collect($people)->contains(fn (array $p): bool => $p['value'] === $this->employee->id && $p['text'] !== $this->employee->name)));
+});
+
+it('asks for no hours of the time somebody was away when they come back (S-1782, review)', function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    app(WorkingTimes::class)->set($this->employee, '2026-11-02', [480, 480, 480, 480, 240, 0, 0], $this->controller);
+    $admin = timePerson('admin');
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$this->employee->id}/deactivate")->assertRedirect();
+    expect($this->employee->fresh()->deactivated_at)->not->toBeNull();
+    $this->travelTo('2027-02-01 09:00:00');
+    auth()->logout();
+    $this->flushSession()->actingAs($admin->fresh())->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->post("/admin/users/{$this->employee->id}/reactivate")->assertRedirect();
+    expect($this->employee->fresh()->deactivated_at)->toBeNull();
+    // 2 to 5 November; the three months away count nothing, and the agreed hours count from the return.
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(-4 * 480);
+    $this->travelTo('2027-02-03 09:00:00');
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2027)['balance'])->toBe(-6 * 480);
+});

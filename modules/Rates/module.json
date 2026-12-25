@@ -27,6 +27,12 @@
             "rates.override_entry"
         ]
     },
+    "notifications": [
+        {
+            "type": "rates.entry_rate_ended",
+            "label_string": "rates:notice.entry_rate_ended_label"
+        }
+    ],
     "api_scopes": [
         {
             "scope": "rates:read",

@@ -157,5 +157,7 @@
     "roles.kept_retired": "Sie ist bereits stillgelegt und bleibt bei diesen Einträgen.",
     "errors.role_in_use": "Diese Rolle wird verwendet ({use}) und kann nicht gelöscht werden. Legen Sie sie stattdessen still.",
     "roles.delete_ended_note": "Eine Rolle, die eine Person vorher hatte und die mit dieser Zuordnung endete, bleibt beendet.",
-    "errors.role_in_use_hidden": "Die Rolle wird verwendet und kann nicht gelöscht werden. Ziehen Sie sie stattdessen zurück."
+    "errors.role_in_use_hidden": "Die Rolle wird verwendet und kann nicht gelöscht werden. Ziehen Sie sie stattdessen zurück.",
+    "notice.entry_rate_ended": "Der Satz, den Sie von Hand für die Zeit von {person} am {date} gesetzt haben, ist beendet, weil Minuten dazukamen. Es gilt wieder der übliche; setzen Sie Ihren neu, wenn er für alles gemeint war.",
+    "notice.entry_rate_ended_label": "Ein von Hand gesetzter Satz ist beendet"
 }

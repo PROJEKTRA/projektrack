@@ -63,7 +63,7 @@
     "settings.month_cost": "Most cost per month ({currency})",
     "settings.notice": "When AI is on, texts of the application are sent to the model provider you choose, only for what you switch on below and only with the data you mark. Every call is logged.",
     "settings.redact": "Hide personal data before sending",
-    "settings.redact_help": "Names of users, e-mail addresses, phone numbers and IBANs are replaced by placeholders and put back into the answer. Names the application does not know can stay in the text.",
+    "settings.redact_help": "Names of users and customers, e-mail addresses, phone numbers and IBANs are replaced by placeholders and put back into the answer. Names the application does not know can stay in the text.",
     "settings.user_day_requests": "Most calls per day and person",
     "settings.user_month_cost": "Most cost per month and person ({currency})",
     "status.accepted": "Taken",

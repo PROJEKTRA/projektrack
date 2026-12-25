@@ -9,6 +9,7 @@ namespace Modules\Work\Domain;
 
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -127,10 +128,14 @@ final class IssueTimes
         $key = app(IssueReader::class)->key($issue);
         $others = IssueTime::query()->where('time_entry_id', $time->time_entry_id)->where('issue_id', $time->issue_id)->whereKeyNot($time->id)->pluck('note')->all();
         if ($others !== []) {
-            return $time->note === null || in_array($time->note, $others, true) ? [] : ["{$key}: {$time->note}"];
+            // The timer writes title and note as two texts; the title is still needed.
+            return $time->note === null || in_array($time->note, $others, true) ? [] : ["{$key}: {$time->note}", $time->note];
         }
+        // The text keeps the title the task had when the time was booked.
+        $titles = array_unique([$issue->title, ...Lists::strings(IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'title')->whereNotNull('old_value')->pluck('old_value'))]);
 
-        return $time->note === null ? ["{$key}: {$issue->title}"] : ["{$key}: {$issue->title}; {$time->note}", "{$key}: {$time->note}"];
+        return $time->note === null ? array_map(fn (string $title): string => "{$key}: {$title}", array_values($titles))
+            : [...array_map(fn (string $title): string => "{$key}: {$title}; {$time->note}", array_values($titles)), "{$key}: {$time->note}"];
     }
 
     /** Somebody emptied the cell in the timesheet: nothing was worked after all. */

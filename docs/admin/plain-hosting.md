@@ -125,6 +125,11 @@ There is no automatic update on plain hosting yet.
 
 If step 4 fails: restore the database, run `php artisan up` in the old folder and keep the domain on it.
 
+### Before you update to 0.24
+
+- **Deleted tasks and comments go for good.** From 0.24 on they are removed 90 days after they were deleted. The first run, in the night after the update, removes everything that was deleted more than 90 days ago, however old it is. That cannot be undone. Does somebody still need a deleted task or comment? Keep the backup from before the update; only there it still exists. Tasks with booked time keep their number and title, but lose description, comments and files.
+- **A new right decides who may let rules send to the outside.** It is called `automation_pro.send` and covers the steps "Send an e-mail" and "Send to another system" of Advanced automation. The update gives it once to every role that may manage rules, so nothing stops working. By default these are administrators and project leads: check that only people who may write to the outside for the company hold these roles. A role it is taken from later does not get it back.
+
 ## Nightly check of invoices
 
 Every night `php artisan projektrack:invoices:check` looks for gaps and doubles in the numbers of issued invoices, cancellations and credit notes, counted from the first number of each series and year, and for numbers above the last one drawn. It also finds issued documents whose content no longer matches its hash, whose number or amounts differ from the sealed content, and documents the audit log names that are missing or carry another hash. The result is kept in the database (table `check_results`), so clearing the cache does not lose it, and shows in the doctor. A finding is critical: never fill a gap by hand; restore the missing document from a backup or document the reason. When the check has not run for more than a day, the doctor shows that as critical too: check that the scheduler (cron) runs.
@@ -143,6 +148,8 @@ On plain hosting add the domain in the panel of your provider as a further domai
 
 When the domain of an address changed hands, its new owner cannot enter it. Free it with `php artisan projektrack:tenant:release-address projects.example.com`.
 
+Every Monday `php artisan projektrack:addresses:look` checks where the own addresses lead. When one leads elsewhere at two looks in a row, the administrators of that organization get a notice, once. Nothing is removed by itself. A protection service in front of the address looks the same and needs no action.
+
 ## Companies sign up by themselves (optional)
 
 Off by default. When it is on, a company opens its workspace at `https://<domain>/signup`. It gets a mail with a link, and only the link opens the workspace, at a random address below the domain. What nobody confirms is deleted after 24 hours.
@@ -160,6 +167,8 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 ```
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
+
+As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that.
 
 It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 
@@ -186,3 +195,12 @@ Cron runs `schedule:run` every minute, and the scheduler starts these two once a
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Empties the notes of mailed status reports after 90 days and replaces the addresses they went to after 365 days. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Five days before a sent quote runs out without a decision, tells the person who created it and the one who sent it, once per version. Running it again sends nothing twice. |
+
+## Scheduled commands new in 0.24
+
+The scheduler starts these two as well; each can also be run by hand.
+
+| Command | Time | Does |
+|---|---|---|
+| `php artisan projektrack:work:prune` | daily, 04:20 | Removes tasks and comments for good that were deleted more than 90 days ago, with their files. Tasks with booked time keep number and title. Runs also where the module Tasks is switched off. |
+| `php artisan projektrack:addresses:look` | Mondays, 05:10 | Checks whether own addresses still lead to this server and tells the administrators when one leads elsewhere at two looks in a row. |

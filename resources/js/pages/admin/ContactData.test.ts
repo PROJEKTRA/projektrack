@@ -15,13 +15,14 @@ vi.mock('@inertiajs/vue3', async () => ({
 afterEach(() => vi.restoreAllMocks());
 
 it('looks an address up without writing it into a page address, and removes what was looked up (S-1783)', async () => {
-    const fetched = vi
-        .spyOn(globalThis, 'fetch')
-        .mockImplementation(() =>
-            Promise.resolve(
-                Response.json({ found: [{ label: 'Quotes', count: 2 }] }),
-            ),
-        );
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+        Promise.resolve(
+            Response.json({
+                found: [{ label: 'Quotes', count: 2 }],
+                warnings: ['Nobody else gets the invoices'],
+            }),
+        ),
+    );
     const post = vi.spyOn(router, 'post').mockImplementation(() => {});
     const page = mount(ContactData, {
         global: { mocks: { $t: (key: string) => key } },
@@ -33,6 +34,9 @@ it('looks an address up without writing it into a page address, and removes what
     expect(String(fetched.mock.calls[0][0])).not.toContain('ana');
     expect(page.find('[data-test="contact-found"]').text()).toContain(
         'Quotes2',
+    );
+    expect(page.find('[data-test="contact-warning"]').text()).toBe(
+        'Nobody else gets the invoices',
     );
     // What was typed since then is not what is removed.
     await page.find('input[name="email"]').setValue('other@example.test');

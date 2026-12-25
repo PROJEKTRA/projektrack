@@ -159,5 +159,7 @@
     "validation.attributes.vat_id": "numéro de TVA",
     "validation.attributes.first_name": "prénom",
     "validation.attributes.phone": "téléphone",
-    "validation.attributes.position": "fonction"
+    "validation.attributes.position": "fonction",
+    "contacts.only_recipient": "Personne d’autre ne reçoit les factures de : {companies}. Désignez d’abord quelqu’un, sinon factures et relances ne pourront pas être envoyées.",
+    "contacts.private_client": "Un particulier est lui-même client : {companies}. Son nom et son adresse postale y restent ; un prospect peut être effacé sur sa page."
 }

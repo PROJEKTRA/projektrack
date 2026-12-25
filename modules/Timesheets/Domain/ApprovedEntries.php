@@ -8,7 +8,6 @@
 namespace Modules\Timesheets\Domain;
 
 use App\Models\User;
-use App\Support\Lists;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -51,7 +50,8 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
 
     public function billableOf(string $userId): array
     {
-        return Lists::strings(TimeEntry::query()->where('user_id', $userId)->where('status', 'approved')->where('billable_minutes', '!=', 0)->pluck('id'));
+        return TimeEntry::query()->where('user_id', $userId)->where('status', 'approved')->where('billable_minutes', '!=', 0)->get(['id', 'tenant_id', 'corrects_id', 'billable_minutes'])
+            ->mapWithKeys(fn (TimeEntry $e): array => [$e->id => ['of' => $e->corrects_id ?? $e->id, 'minutes' => $e->billable_minutes]])->all();
     }
 
     public function sums(string $from, string $to): array
