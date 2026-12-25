@@ -1703,5 +1703,19 @@
     "keys.menu": "إظهار القائمة أو إخفاؤها",
     "keys.close": "إغلاق نافذة",
     "keys.gantt_move": "نقل الشريط المختار يومًا واحدًا",
-    "keys.gantt_end": "نقل نهايته فقط"
+    "keys.gantt_end": "نقل نهايته فقط",
+    "users.skills": "المهارات",
+    "users.languages": "اللغات",
+    "users.words": "المهارات واللغات",
+    "users.words_title": "مهارات ولغات {name}",
+    "users.words_description": "لتجد الشخص المناسب لمشروع. يرى الشخص هذه المدخلات في ملفه الشخصي.",
+    "users.words_hint": "أضف كل عنصر بمفتاح الإدخال أو بفاصلة.",
+    "users.word_remove": "إزالة {word}",
+    "users.search": "الاسم أو العنوان أو المهارة أو اللغة",
+    "users.find": "بحث",
+    "users.none_found": "لم يُعثر على أحد. جرّب كلمة أقصر.",
+    "users.more": "المزيد",
+    "settings.profile.words": "دوّنته شركتك عنك حتى يُعثر عليك لمشروع. المسؤول هو من يغيّر المدخلات.",
+    "validation.attributes.skills": "المهارات",
+    "validation.attributes.languages": "اللغات"
 }

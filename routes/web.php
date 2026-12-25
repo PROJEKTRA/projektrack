@@ -115,6 +115,8 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::post('admin/users/list', [UserController::class, 'storeList'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:10,1'])->name('admin.users.list');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users'])->name('admin.users.update');
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
+    // Skills and languages give no rights: no further confirmation (S-1813).
+    Route::put('admin/users/{user}/words', [UserController::class, 'describe'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:60,1'])->name('admin.users.words');
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.reactivate');
     // Lift a sign-in lock after failed attempts (BL-005).

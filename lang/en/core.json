@@ -1703,5 +1703,19 @@
     "keys.menu": "Show or hide the menu",
     "keys.close": "Close a window",
     "keys.gantt_move": "Move the chosen bar by a day",
-    "keys.gantt_end": "Move only its end"
+    "keys.gantt_end": "Move only its end",
+    "users.skills": "Skills",
+    "users.languages": "Languages",
+    "users.words": "Skills and languages",
+    "users.words_title": "Skills and languages of {name}",
+    "users.words_description": "So that you find the right person for a project. The person sees the entries on their profile.",
+    "users.words_hint": "Add each with Enter or a comma.",
+    "users.word_remove": "Remove {word}",
+    "users.search": "Name, address, skill or language",
+    "users.find": "Search",
+    "users.none_found": "Nobody found. Try a shorter word.",
+    "users.more": "More",
+    "settings.profile.words": "Noted about you by your company, so that you are found for a project. Your administrator changes the entries.",
+    "validation.attributes.skills": "skills",
+    "validation.attributes.languages": "languages"
 }

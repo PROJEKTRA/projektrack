@@ -1703,5 +1703,19 @@
     "keys.menu": "نمایش یا پنهان کردن منو",
     "keys.close": "بستن پنجره",
     "keys.gantt_move": "جابه‌جایی نوار انتخاب‌شده به اندازه یک روز",
-    "keys.gantt_end": "جابه‌جایی فقط پایان آن"
+    "keys.gantt_end": "جابه‌جایی فقط پایان آن",
+    "users.skills": "مهارت‌ها",
+    "users.languages": "زبان‌ها",
+    "users.words": "مهارت‌ها و زبان‌ها",
+    "users.words_title": "مهارت‌ها و زبان‌های {name}",
+    "users.words_description": "تا برای یک پروژه فرد مناسب را بیابید. آن شخص این موارد را در نمایه خود می‌بیند.",
+    "users.words_hint": "هر مورد را با کلید ورود یا ویرگول اضافه کنید.",
+    "users.word_remove": "حذف {word}",
+    "users.search": "نام، نشانی، مهارت یا زبان",
+    "users.find": "جستجو",
+    "users.none_found": "کسی پیدا نشد. واژه کوتاه‌تری را امتحان کنید.",
+    "users.more": "بیشتر",
+    "settings.profile.words": "شرکت شما این موارد را درباره شما ثبت کرده تا برای پروژه پیدا شوید. مدیر سامانه آن‌ها را تغییر می‌دهد.",
+    "validation.attributes.skills": "مهارت‌ها",
+    "validation.attributes.languages": "زبان‌ها"
 }

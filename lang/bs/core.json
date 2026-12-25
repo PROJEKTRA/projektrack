@@ -1703,5 +1703,19 @@
     "keys.menu": "Prikaži ili sakrij meni",
     "keys.close": "Zatvori prozor",
     "keys.gantt_move": "Pomjeri izabranu traku za jedan dan",
-    "keys.gantt_end": "Pomjeri samo njen kraj"
+    "keys.gantt_end": "Pomjeri samo njen kraj",
+    "users.skills": "Vještine",
+    "users.languages": "Jezici",
+    "users.words": "Vještine i jezici",
+    "users.words_title": "Vještine i jezici: {name}",
+    "users.words_description": "Da za projekat nađete pravu osobu. Osoba vidi ove unose na svom profilu.",
+    "users.words_hint": "Svaki unos dodajte tipkom Enter ili zarezom.",
+    "users.word_remove": "Ukloni: {word}",
+    "users.search": "Ime, adresa, vještina ili jezik",
+    "users.find": "Traži",
+    "users.none_found": "Niko nije pronađen. Pokušajte s kraćom riječi.",
+    "users.more": "Više",
+    "settings.profile.words": "Ovo je o vama zabilježila vaša firma, da biste bili pronađeni za projekat. Unose mijenja vaš administrator.",
+    "validation.attributes.skills": "vještine",
+    "validation.attributes.languages": "jezici"
 }

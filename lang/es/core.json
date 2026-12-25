@@ -1703,5 +1703,19 @@
     "keys.menu": "Mostrar u ocultar el menú",
     "keys.close": "Cerrar una ventana",
     "keys.gantt_move": "Mover la barra elegida un día",
-    "keys.gantt_end": "Mover solo su final"
+    "keys.gantt_end": "Mover solo su final",
+    "users.skills": "Competencias",
+    "users.languages": "Idiomas",
+    "users.words": "Competencias e idiomas",
+    "users.words_title": "Competencias e idiomas de {name}",
+    "users.words_description": "Para encontrar a la persona adecuada para un proyecto. La persona ve estos datos en su perfil.",
+    "users.words_hint": "Añada cada uno con Intro o una coma.",
+    "users.word_remove": "Quitar {word}",
+    "users.search": "Nombre, dirección, competencia o idioma",
+    "users.find": "Buscar",
+    "users.none_found": "No se encontró a nadie. Pruebe con una palabra más corta.",
+    "users.more": "Más",
+    "settings.profile.words": "Anotado sobre usted por su empresa, para encontrarle para un proyecto. Su administrador cambia los datos.",
+    "validation.attributes.skills": "competencias",
+    "validation.attributes.languages": "idiomas"
 }

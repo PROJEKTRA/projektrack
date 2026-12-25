@@ -13,6 +13,7 @@ use App\Authorization\UserType;
 use App\Branding\Brand;
 use App\I18n\Strings;
 use App\Notifications\ResetPasswordLink;
+use App\Support\Words;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
@@ -59,6 +60,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property bool $asks_profile
  * @property Carbon|null $tour_seen_at
  * @property Carbon|null $anonymized_at
+ * @property list<string> $skills
+ * @property list<string> $languages
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -213,6 +216,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'asks_profile' => 'boolean',
             'tour_seen_at' => 'datetime',
             'anonymized_at' => 'datetime',
+            'skills' => Words::class,
+            'languages' => Words::class,
         ];
     }
 }

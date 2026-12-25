@@ -25,13 +25,15 @@ class MeController extends Controller
         scope: 'core:read',
         response: [
             'type' => 'object',
-            'required' => ['id', 'name', 'email', 'locale', 'format', 'permissions', 'scopes'],
+            'required' => ['id', 'name', 'email', 'locale', 'format', 'skills', 'languages', 'permissions', 'scopes'],
             'properties' => [
                 'id' => ['type' => 'string'],
                 'name' => ['type' => 'string'],
                 'email' => ['type' => 'string', 'format' => 'email'],
                 'locale' => ['type' => ['string', 'null']],
                 'format' => ['type' => 'object', 'properties' => ['locale' => ['type' => 'string'], 'timeZone' => ['type' => 'string']]],
+                'skills' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'languages' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'permissions' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'scopes' => ['type' => 'array', 'items' => ['type' => 'string']],
             ],
@@ -49,6 +51,8 @@ class MeController extends Controller
             'email' => $user->email,
             'locale' => $user->locale,
             'format' => ['locale' => $format->locale, 'timeZone' => $format->timezone],
+            'skills' => $user->skills,
+            'languages' => $user->languages,
             'permissions' => $permissions->of($user),
             'scopes' => $token instanceof ApiToken ? $token->abilities : [],
         ]);

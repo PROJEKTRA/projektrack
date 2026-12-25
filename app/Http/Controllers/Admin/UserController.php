@@ -59,8 +59,9 @@ class UserController extends Controller
         // Invitations not used yet, open or past their 7 days (BL-071).
         $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
 
-        $page = User::query()->orderBy('name')->orderBy('id')->paginate(100);
-        $ids = array_values(array_filter($page->getCollection()->pluck('id')->all(), is_string(...)));
+        $search = $request->string('q')->trim()->limit(100, '')->toString();
+        $page = $this->people->page($search);
+        $ids = array_values(array_map(fn (User $u): string => $u->id, $page->items()));
         // The last sign-in of each person on the page, from the audit log.
         $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
             ->groupBy('actor_id')->selectRaw('actor_id, max(occurred_at) as at')->pluck('at', 'actor_id');
@@ -79,10 +80,14 @@ class UserController extends Controller
                 'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
+                'skills' => $u->skills, 'languages' => $u->languages,
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->label(), 'own' => ! $r->is_system, 'allowed' => in_array($r->id, $allowed, true)])->all(),
+            'q' => $search,
+            // Skills and languages already used, for the window that notes them (S-1813).
+            'words' => Inertia::optional(fn (): array => $this->people->words()),
             // What modules add to an invitation, such as the projects (S-1789): asked for when its window opens, as there can be many.
             'choices' => Inertia::optional(fn (): array => $choices->offers($actor)),
         ]);
@@ -141,6 +146,16 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
 
         return to_route('admin.users.index');
+    }
+
+    /** Skills and languages (S-1813). */
+    public function describe(Request $request, string $user): RedirectResponse
+    {
+        $this->people->describe($this->currentUser($request), $user, $request->all());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
+
+        // Back to the same search and page of the list.
+        return back(fallback: route('admin.users.index'));
     }
 
     /**

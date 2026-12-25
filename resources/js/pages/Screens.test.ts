@@ -253,6 +253,8 @@ describe('profile', () => {
                 timezones: [],
                 tenantTimezone: 'UTC',
                 acceptsCode: false,
+            skills: [],
+            languages: [],
             },
         });
 

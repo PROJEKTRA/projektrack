@@ -1703,5 +1703,19 @@
     "keys.menu": "Menü ein- oder ausblenden",
     "keys.close": "Ein Fenster schließen",
     "keys.gantt_move": "Den gewählten Balken um einen Tag verschieben",
-    "keys.gantt_end": "Nur sein Ende verschieben"
+    "keys.gantt_end": "Nur sein Ende verschieben",
+    "users.skills": "Fähigkeiten",
+    "users.languages": "Sprachen",
+    "users.words": "Fähigkeiten und Sprachen",
+    "users.words_title": "Fähigkeiten und Sprachen von {name}",
+    "users.words_description": "Damit Sie für ein Projekt die richtige Person finden. Die Person sieht die Einträge in ihrem Profil.",
+    "users.words_hint": "Jeden Eintrag mit der Eingabetaste oder einem Komma hinzufügen.",
+    "users.word_remove": "{word} entfernen",
+    "users.search": "Name, Adresse, Fähigkeit oder Sprache",
+    "users.find": "Suchen",
+    "users.none_found": "Niemand gefunden. Versuchen Sie ein kürzeres Wort.",
+    "users.more": "Mehr",
+    "settings.profile.words": "Von Ihrer Firma über Sie vermerkt, damit man Sie für ein Projekt findet. Ihre Administration ändert die Einträge.",
+    "validation.attributes.skills": "Fähigkeiten",
+    "validation.attributes.languages": "Sprachen"
 }

@@ -104,5 +104,6 @@ it('does the same over the API (S-1813)', function () {
     expect($this->amra->fresh()->skills)->toBe(['Laravel']);
     $this->patchJson("/api/v1/users/{$this->admin->id}", ['languages' => ['Bosanski']])->assertOk();
     $this->getJson('/api/v1/users?q=lara')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $this->amra->id);
+    app('auth')->forgetGuards();
     $this->getJson('/api/v1/me')->assertOk()->assertJson(['skills' => [], 'languages' => ['Bosanski']]);
 });
