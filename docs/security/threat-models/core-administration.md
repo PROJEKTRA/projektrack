@@ -55,4 +55,4 @@ The rights of roles and people, the accounts themselves, the basics of the compa
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model, with the repairs of the security review of 25.12.2026 | Retest open |
 | 2 | 26.12.2026 | Saved views and their tiles (S-1808, S-1809) | Findings of the security review of 26.12.2026 repaired |
-| 3 | 26.12.2026 | Spreadsheets are read by the program itself (D-01) | Findings of four rounds of the security review of 26.12.2026 repaired, retest open |
+| 3 | 26.12.2026 | Spreadsheets are read by the program itself (D-01) | Findings of four rounds of the security review of 26.12.2026 repaired, retest closed |
