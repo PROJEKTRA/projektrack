@@ -92,6 +92,7 @@ it('writes samples for the official validators', function (string $name, string 
         yield [$format.'-mixed', $format, 'DE', 'domestic', 'DE', null, [$line('2', '100'), $line('1', '50', 'reduced', 'piece'), $line('1', '-20', 'standard', 'flat')]];
         yield [$format.'-discount', $format, 'DE', 'domestic', 'DE', null, [[...$line('10', '19.99', 'standard', 'piece'), 'discount_ppm' => 100_000], $line('1', '33.33', 'reduced', 'piece')]];
         yield [$format.'-reverse', $format, 'DE', 'eu_business', 'AT', 'ATU12345678', [$line('10', '120')]];
+        yield [$format.'-outside', $format, 'DE', 'non_eu_business', 'CH', null, [$line('10', '120'), $line('1', '50', 'reduced', 'piece')]];
         yield [$format.'-small', $format, 'small', 'domestic', 'DE', null, [$line('10', '120')]];
         yield [$format.'-ba', $format, 'BA', 'eu_business', 'DE', 'DE123456789', [$line('10', '120')]];
         // A seller outside the VAT system: reverse charge without a VAT number of its own, the KM total as a note.

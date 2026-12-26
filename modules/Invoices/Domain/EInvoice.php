@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Domain\Money\Amount;
+use Brick\Math\BigDecimal;
 use Brick\Money\Currency;
 use DOMDocument;
 use DOMElement;
@@ -33,6 +34,10 @@ final class EInvoice
     private DOMDocument $xml;
 
     private string $currency = '';
+
+    private const string CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
+
+    private const string CBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
 
     public function __construct(private readonly EInvoiceRules $rules) {}
 
@@ -69,7 +74,7 @@ final class EInvoice
     public function write(array $c): string
     {
         $xml = $this->cii($c);
-        $problems = $this->problemsOf($c, $xml);
+        $problems = array_values(array_filter($this->problemsOf($c, $xml), fn (array $p): bool => $p['stops']));
         if ($problems !== []) {
             // The messages can quote the invoice, so they stay out of the log.
             throw ValidationException::withMessages(['invoice' => array_map(fn (array $p): string => $p['text'], $problems)]);
@@ -79,10 +84,10 @@ final class EInvoice
     }
 
     /**
-     * What stops the e-invoice of this content, each with the code of the rule and the field to look at (S-1824).
+     * What stops the e-invoice of this content or is only a hint, each with the code of the rule and the field to look at (S-1824).
      *
      * @param  array<array-key, mixed>  $c
-     * @return list<array{code: string, field: string, text: string}>
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
      */
     public function problems(array $c): array
     {
@@ -91,7 +96,7 @@ final class EInvoice
 
     /**
      * @param  array<array-key, mixed>  $c
-     * @return list<array{code: string, field: string, text: string}>
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
      */
     private function problemsOf(array $c, string $xml): array
     {
@@ -100,13 +105,13 @@ final class EInvoice
             // Only the place: the message can quote what stands there.
             $place = preg_match("/Element '(?:\\{[^}]*\\})?([^']+)'/", $error->message, $m) === 1 ? $m[1] : "{$error->line}";
             $code = "XSD-{$error->code}";
-            $problems["{$code}|{$place}"] = ['code' => $code, 'field' => '', 'text' => __('invoices:einvoice.unknown', ['code' => $code, 'place' => $place])];
+            $problems["{$code}|{$place}"] = ['code' => $code, 'field' => '', 'text' => __('invoices:einvoice.unknown', ['code' => $code, 'place' => $place]), 'stops' => true];
         }
         // What was issued before these rules can always be taken back: a correction repeats the data of its invoice.
         if ($problems === [] && self::text($c, 'kind') === 'invoice') {
             $other = $this->inFormat($c, $xml);
             foreach ([...$this->rules->problems($xml), ...($other === $xml ? [] : $this->rules->problems($other))] as $p) {
-                $problems[$p['key'].implode('|', $p['values'])] ??= ['code' => $p['code'], 'field' => $p['field'], 'text' => __($p['key'], $p['values'])];
+                $problems[$p['key'].implode('|', $p['values'])] ??= ['code' => $p['code'], 'field' => $p['field'], 'text' => __($p['key'], $p['values']), 'stops' => $p['stops']];
             }
         }
 
@@ -249,7 +254,33 @@ final class EInvoice
         $ubl = XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString();
         $project = self::text(self::map($c['project'] ?? null), 'number');
 
+        $ubl = self::allAdvances($ubl, array_slice(self::rows($c['advances'] ?? null), 1));
+
         return $credit && $project !== '' ? self::creditProject($ubl, $project) : $ubl;
+    }
+
+    /**
+     * The library writes the first invoice an invoice refers to; a final invoice names every down payment (BG-3).
+     *
+     * @param  list<array<array-key, mixed>>  $more
+     */
+    private static function allAdvances(string $ubl, array $more): string
+    {
+        $doc = new DOMDocument;
+        $doc->loadXML($ubl, LIBXML_NONET);
+        $first = $doc->getElementsByTagNameNS(self::CAC, 'BillingReference')->item(0);
+        if ($more === [] || $first === null) {
+            return $ubl;
+        }
+        foreach (array_reverse($more) as $advance) {
+            $reference = $doc->createElementNS(self::CAC, 'cac:BillingReference');
+            $document = $reference->appendChild($doc->createElementNS(self::CAC, 'cac:InvoiceDocumentReference'));
+            $document->appendChild($doc->createElementNS(self::CBC, 'cbc:ID'))->appendChild($doc->createTextNode(self::text($advance, 'number')));
+            $document->appendChild($doc->createElementNS(self::CBC, 'cbc:IssueDate', self::text($advance, 'date')));
+            $first->parentNode?->insertBefore($reference, $first->nextSibling);
+        }
+
+        return (string) $doc->saveXML();
     }
 
     /**
@@ -258,8 +289,7 @@ final class EInvoice
      */
     private static function creditProject(string $ubl, string $project): string
     {
-        $cac = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
-        $cbc = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
+        [$cac, $cbc] = [self::CAC, self::CBC];
         $doc = new DOMDocument;
         $doc->loadXML($ubl, LIBXML_NONET);
         $root = $doc->documentElement ?? throw new \LogicException('UBL without root');
@@ -437,6 +467,7 @@ final class EInvoice
     {
         // The amounts of the whole; what was paid before and what is left follow from it (BT-113, BT-115).
         $due = self::int($c, 'gross_minor');
+        $xrechnung = str_starts_with(self::text(self::map($c['buyer'] ?? null), 'einvoice_format'), 'xrechnung');
         $c = [...$c, ...self::map($c['before_advances'] ?? null)];
         $this->add($s, 'ram:InvoiceCurrencyCode', $this->currency);
         if (self::text($seller, 'iban') !== '') {
@@ -462,7 +493,8 @@ final class EInvoice
             if ($code !== null) {
                 $this->add($tax, 'ram:ExemptionReasonCode', $code);
             }
-            if ($category !== 'O') {
+            // Outside the tax there is no rate, but XRechnung wants one in every group (BR-DE-14).
+            if ($category !== 'O' || $xrechnung) {
                 $this->add($tax, 'ram:RateApplicablePercent', self::percent(self::int($group, 'rate_ppm')));
             }
         }
@@ -543,7 +575,10 @@ final class EInvoice
 
     private static function percent(int $ppm): string
     {
-        return Amount::decimal(intdiv($ppm, 100), 'EUR');
+        // At least two decimals, and all four of a rate such as 8.875 % (BR-CO-17).
+        $exact = BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
+
+        return (string) ($exact->getScale() < 2 ? $exact->toScale(2) : $exact);
     }
 
     /** @param array<string, string> $attributes */

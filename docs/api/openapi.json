@@ -32851,13 +32851,14 @@
                                         },
                                         "problem_details": {
                                             "type": "array",
-                                            "description": "Every problem in words, also those of the e-invoice, which \"problems\" does not name. Nothing is issued before this list is empty.",
+                                            "description": "Every problem in words, also those of the e-invoice, which \"problems\" does not name. Nothing is issued while one of them stops it.",
                                             "items": {
                                                 "type": "object",
                                                 "required": [
                                                     "code",
                                                     "field",
-                                                    "text"
+                                                    "text",
+                                                    "stops"
                                                 ],
                                                 "properties": {
                                                     "code": {
@@ -32870,6 +32871,10 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    },
+                                                    "stops": {
+                                                        "type": "boolean",
+                                                        "description": "False for a hint: the format only warns of it."
                                                     }
                                                 }
                                             }

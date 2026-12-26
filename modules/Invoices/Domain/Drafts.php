@@ -102,8 +102,9 @@ final class Drafts implements InvoiceDrafts
         return $i === null ? null : [
             'status' => $i->status, 'net_minor' => $i->net_minor, 'currency' => $i->currency, 'due_date' => $i->due_date?->toDateString(),
             'void' => $i->status === 'cancelled' || ($i->status === 'finalized' && $i->gross_minor !== 0 && $i->gross_minor + $i->credited_minor === 0 && $i->paid_minor === 0),
-            'paid' => $i->status === 'finalized' && $i->paid_minor > 0 && $i->openMinor() <= 0,
-            'settled' => $i->status === 'finalized' && $i->credited_minor === 0 && $i->paid_minor > 0 && $i->openMinor() <= 0,
+            // Nothing left to pay after the down payments is paid as well (S-1823).
+            'paid' => $i->status === 'finalized' && ($i->paid_minor > 0 || $i->gross_minor === 0) && $i->openMinor() <= 0,
+            'settled' => $i->status === 'finalized' && $i->credited_minor === 0 && ($i->paid_minor > 0 || $i->gross_minor === 0) && $i->openMinor() <= 0,
         ];
     }
 }

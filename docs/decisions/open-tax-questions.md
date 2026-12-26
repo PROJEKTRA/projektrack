@@ -140,6 +140,7 @@ Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in B
 - Turnover over the end of the year: a down payment of 30,000 KM in December and the rest of 70,000 KM in January. Today the new year holds 70,000 KM; by the day of the service it would hold 100,000 KM and reach the limit.
 - Books: is a down payment income on the day it is issued, or an advance received until the service is done? The export names it "Down payment" and keeps the income account.
 - Content: does the final invoice have to name the day of payment too, and may "tax 0.00" stand there for a seller outside the VAT system?
+- Cents: with 17 % VAT three down payments of 33.33, 33.33 and 33.34 carry 5.67 of tax each, together 17.01, while the whole of 100.00 carries 17.00. The final invoice is then one cent below zero and is refused. Which document takes the cent? To be answered and tested before down payments open for sellers in the VAT system.
 - Reminders: may fees and default interest be asked on a down payment that is not paid?
 - Germany, as the country of the customer: when does the customer owe the tax on a down payment (§ 13b UStG), and which day does the document need for it?
 

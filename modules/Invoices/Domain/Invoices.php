@@ -1647,16 +1647,17 @@ final class Invoices
 
     /**
      * What stops a draft, in words and with the field to look at (S-1824): the problems of the
-     * preview, then those of the e-invoice it would become.
+     * preview, then those of the e-invoice it would become. One that does not stop it is a hint.
      *
      * @param  array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>, advances: list<Advance>, rest: Rest|null}  $preview
-     * @return list<array{code: string, field: string, text: string}>
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
      */
     public function problems(Invoice $invoice, array $preview): array
     {
-        $problems = array_map(fn (string $p): array => ['code' => $p, 'field' => self::fieldOf($p), 'text' => __("invoices:problem.{$p}")], $preview['problems']);
+        $problems = array_map(fn (string $p): array => ['code' => $p, 'field' => self::fieldOf($p), 'text' => __("invoices:problem.{$p}"), 'stops' => true], $preview['problems']);
         $format = $this->companies->billing($invoice->company_id, $invoice->service_to->toDateString())['einvoice_format'] ?? 'pdf';
-        if ($format === 'pdf' || $preview['totals'] === null) {
+        // Without the legal texts of the language there is nothing to look at yet.
+        if ($format === 'pdf' || $preview['totals'] === null || in_array('language', $preview['problems'], true)) {
             return $problems;
         }
 

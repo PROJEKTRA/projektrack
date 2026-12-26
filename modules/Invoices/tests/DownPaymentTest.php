@@ -313,6 +313,27 @@ it('counts the supply once in the books', function () {
     expect(array_column(app(Ledger::class)->table('2026-01-01', '2026-12-31')['rows'], 1))->toBe(['Down payment', 'Invoice', 'Payment']);
 });
 
+it('names every down payment in both forms of the e-invoice, in the order they were made', function (string $format, string $path) {
+    $customer = downCustomer(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06', 'currency' => 'EUR'], 'EUR', 'DE');
+    $advances = array_map(fn (int $net): Invoice => downIssued($net, true, $customer), [300_000, 100_000, 50_000]);
+    $final = downFinal('10000', $customer);
+    downService()->takeOff($final, array_map(fn (Invoice $i): string => $i->id, $advances), $this->admin);
+    $xml = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh()->content()['xml'];
+    $x = new DOMXPath(tap(new DOMDocument, fn (DOMDocument $d) => $d->loadXML($xml)));
+    expect(array_map(fn (DOMNode $n): string => trim((string) $n->nodeValue), iterator_to_array($x->query($path), false)))->toBe(array_map(fn (Invoice $i): string => (string) $i->number, $advances));
+})->with([
+    ['xrechnung_cii', '//*[local-name()="InvoiceReferencedDocument"]/*[local-name()="IssuerAssignedID"]'],
+    ['xrechnung_ubl', '/*/*[local-name()="BillingReference"]/*[local-name()="InvoiceDocumentReference"]/*[local-name()="ID"]'],
+]);
+
+it('counts a final invoice with nothing left to pay as paid, also for other modules', function () {
+    $advance = downIssued(1_000_000);
+    $final = downFinal();
+    downService()->takeOff($final, [$advance->id], $this->admin);
+    $final = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh();
+    expect($final->gross_minor)->toBe(0)->and(app(Drafts::class)->state($final->id))->toMatchArray(['paid' => true, 'settled' => true, 'void' => false]);
+});
+
 it('works with VAT when the rules are switched on', function () {
     config(['projektrack.down_payments' => ['BA' => ['registered']]]);
     downSeller('registered');

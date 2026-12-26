@@ -192,6 +192,7 @@ class InvoiceController extends Controller
         $i = Invoice::query()->findOrFail($invoice);
         $user = $this->currentUser($request);
         $preview = $i->isDraft() ? $invoices->preview($i) : null;
+        $problems = $preview === null ? [] : $invoices->problems($i, $preview);
         $content = $i->isDraft() ? null : $i->content();
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
         $design = $i->isDraft() ? $seller->design() : [];
@@ -230,7 +231,7 @@ class InvoiceController extends Controller
                 'advances' => self::advances($i, $content),
                 'total' => $content['before_advances'] ?? (($preview['rest'] ?? null) === null ? null : ['groups' => $preview['totals']->groups ?? [], 'net_minor' => $preview['totals']?->netMinor, 'gross_minor' => $preview['totals']?->grossMinor()]),
                 'taken_off_by' => $i->taken_off_by_id === null ? null : Invoice::query()->findOrFail($i->taken_off_by_id)->only(['id', 'number']),
-                'problems' => $preview === null ? [] : self::problems($i, $invoices->problems($i, $preview), $user),
+                'problems' => self::problems($i, array_values(array_filter($problems, fn (array $p): bool => $p['stops'])), $user),
                 'notices' => $content['notices'] ?? ($preview === null ? [] : $invoices->noticeTexts($preview)),
                 'cancels' => $i->cancels_id === null ? null : Invoice::query()->findOrFail($i->cancels_id)->only(['id', 'number']),
                 'credit_notes' => Invoice::query()->where('credits_id', $i->id)->orderBy('number')->get()->map(fn (Invoice $c): array => $c->only(['id', 'number']))->all(),
@@ -238,6 +239,7 @@ class InvoiceController extends Controller
                 'override_case' => $i->override_case,
                 'seen' => $preview['seen'] ?? null,
                 'warnings' => [
+                    ...array_column(array_filter($problems, fn (array $p): bool => ! $p['stops']), 'text'),
                     ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), array_values(array_filter($preview['warnings'] ?? [], fn (string $w): bool => ! str_starts_with($w, 'advance_')))),
                     ...($i->isDraft() ? array_map(fn (array $a): string => __("invoices:warning.{$a['warning']}", ['number' => $a['number'], 'by' => $a['by']]), app(Advances::class)->left($i)) : []),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
@@ -272,7 +274,7 @@ class InvoiceController extends Controller
     /**
      * Each problem leads to where it is solved, for who may go there (S-1824).
      *
-     * @param  list<array{code: string, field: string, text: string}>  $problems
+     * @param  list<array{code: string, field: string, text: string, stops: bool}>  $problems
      * @return list<array{text: string, url: string|null, edit: bool}>
      */
     private static function problems(Invoice $i, array $problems, User $user): array

@@ -843,5 +843,6 @@
     "warning.advance_currency": "The customer has the down payment {number} in another currency. Only an invoice in that currency can take it off.",
     "warning.advance_in_draft": "Another draft takes the down payment {number} off. If it belongs to this work, take it out of that draft first; otherwise the customer pays it twice.",
     "warning.advance_held": "The invoice {by} took the down payment {number} off and was then given back in full, so the down payment is not taken off anywhere. To take it off here, record the refund, take back the credit note and cancel {by}.",
-    "warning.advance_more": "The customer already has the down payment {number}, which no invoice has taken off yet. Check that all of them together are not more than the whole."
+    "warning.advance_more": "The customer already has the down payment {number}, which no invoice has taken off yet. Check that all of them together are not more than the whole.",
+    "einvoice.outside_mixed": "An e-invoice cannot hold lines outside the tax together with others. Make an invoice for each, or choose PDF as the format of the customer."
 }

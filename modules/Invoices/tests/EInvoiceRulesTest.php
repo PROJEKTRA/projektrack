@@ -148,17 +148,55 @@ it('says each problem in words and leads to its field', function () {
     DB::table('contacts')->where('company_id', $this->customer->id)->update(['email_normalized' => 'not an address']);
 
     $problems = $this->get("/invoices/{$draft->id}")->inertiaProps('invoice.problems');
-    expect($problems)->toHaveCount(2)
-        ->and($problems[0])->toBe(['text' => __('invoices:einvoice.unit', ['line' => '1']), 'edit' => true, 'url' => null])
-        ->and($problems[1])->toBe(['text' => __('invoices:einvoice.buyer_address'), 'edit' => false, 'url' => "/crm/companies/{$this->customer->id}"]);
+    // The official rules only warn of the address, so it stops nothing here either.
+    expect($problems)->toBe([['text' => __('invoices:einvoice.unit', ['line' => '1']), 'edit' => true, 'url' => null]])
+        ->and($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->toContain(__('invoices:einvoice.buyer_address'));
 
     Sanctum::actingAs($this->admin, ['invoices:read', 'invoices:write']);
     $this->getJson("/api/v1/invoices/{$draft->id}/preview")->assertOk()->assertJsonPath('problems', [])
-        ->assertJsonPath('problem_details.0.code', 'BR-CL-23')->assertJsonPath('problem_details.0.field', 'draft.lines')
-        ->assertJsonPath('problem_details.1.field', 'buyer.email');
+        ->assertJsonPath('problem_details.0.code', 'BR-CL-23')->assertJsonPath('problem_details.0.field', 'draft.lines')->assertJsonPath('problem_details.0.stops', true)
+        ->assertJsonPath('problem_details.1.field', 'buyer.email')->assertJsonPath('problem_details.1.stops', false);
 
     expect(fn () => app(Invoices::class)->finalizeUnseen($draft, $this->admin))->toThrow(ValidationException::class, __('invoices:einvoice.unit', ['line' => '1']));
     expect($draft->refresh()->status)->toBe('draft');
+});
+
+it('issues what the official rules only warn of', function () {
+    app(Settings::class)->save('invoices', ['contact_phone' => '-'], $this->admin, only: true);
+    DB::table('contacts')->where('company_id', $this->customer->id)->update(['email_normalized' => 'office@intranet']);
+    app()->forgetScopedInstances();
+    $draft = ruleDraft();
+    expect($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->toContain(__('invoices:einvoice.seller_phone'), __('invoices:einvoice.buyer_address'))
+        ->and(app(Invoices::class)->finalizeUnseen($draft, $this->admin)->refresh()->status)->toBe('finalized');
+});
+
+it('gives what is outside the tax a rate of zero in the group of an XRechnung, as it demands one there', function (string $format, string $group, string $line) {
+    $customer = app(Companies::class)->create([
+        'company' => ['name' => 'Abroad', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06'],
+        'tax' => ['tax_status' => 'non_eu_business', 'country_code' => 'CH', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '8000', 'country_code' => 'CH'],
+        'contacts' => [['last_name' => 'Office', 'email' => 'invoice@example.test', 'invoice_recipient' => true]],
+    ], $this->admin);
+    $xml = app(Invoices::class)->finalizeUnseen(ruleDraft($customer), $this->admin)->refresh()->content()['xml'];
+    $x = new DOMXPath(tap(new DOMDocument, fn (DOMDocument $d) => $d->loadXML($xml)));
+    expect($x->query($group)->length)->toBe($format === 'zugferd' ? 0 : 1)->and($x->query($line)->length)->toBe(0)
+        ->and(app(EInvoiceRules::class)->problems($xml))->toBe([]);
+    if ($format !== 'zugferd') {
+        expect((float) $x->query($group)->item(0)->nodeValue)->toBe(0.0);
+    }
+})->with([
+    ['zugferd', '//*[local-name()="ApplicableHeaderTradeSettlement"]/*[local-name()="ApplicableTradeTax"]/*[local-name()="RateApplicablePercent"]', '//*[local-name()="SpecifiedLineTradeSettlement"]//*[local-name()="RateApplicablePercent"]'],
+    ['xrechnung_cii', '//*[local-name()="ApplicableHeaderTradeSettlement"]/*[local-name()="ApplicableTradeTax"]/*[local-name()="RateApplicablePercent"]', '//*[local-name()="SpecifiedLineTradeSettlement"]//*[local-name()="RateApplicablePercent"]'],
+    ['xrechnung_ubl', '//*[local-name()="TaxSubtotal"]/*[local-name()="TaxCategory"]/*[local-name()="Percent"]', '//*[local-name()="ClassifiedTaxCategory"]/*[local-name()="Percent"]'],
+]);
+
+it('shows a draft whose language lacks a legal text instead of failing', function () {
+    $draft = ruleDraft();
+    DB::table('company_tax_profiles')->where('company_id', $this->customer->id)->update(['tax_status' => 'non_eu_business', 'country_code' => 'CH']);
+    DB::table('companies')->where('id', $this->customer->id)->update(['document_locale' => 'zz']);
+    $draft->update(['locale' => 'zz']);
+    app()->forgetScopedInstances();
+    expect(array_column($this->get("/invoices/{$draft->id}")->assertOk()->inertiaProps('invoice.problems'), 'text'))->toContain(__('invoices:problem.language'));
 });
 
 it('leads to the settings only who may change them', function () {
@@ -193,6 +231,7 @@ it('knows each rule by its code', function (string $pattern, string $with, strin
     'gross' => ['#(<ram:GrandTotalAmount>)345.00#', '${1}345.01', 'BR-CO-15'],
     'to pay' => ['#(<ram:DuePayableAmount>)345.00#', '${1}344.00', 'BR-CO-16'],
     'tax of a group' => ['#(<ram:CalculatedAmount>)38.00#', '${1}39.50', 'BR-CO-17'],
+    'lines without their group' => ['#(<ram:SpecifiedLineTradeSettlement>.*?<ram:RateApplicablePercent>)19[.0]*#s', '${1}16.00', 'BR-S-08'],
     'net of a group' => ['#(<ram:BasisAmount>)200.00#', '${1}202.00', 'BR-S-08'],
     'full rate of zero' => ['#(<ram:RateApplicablePercent>)19[.0]*#', '${1}0', 'BR-S-05'],
     'free without a reason' => ['#<ram:CategoryCode>S(</ram:CategoryCode>(?!.*<ram:CategoryCode>))#s', '<ram:CategoryCode>AE${1}', 'BR-AE-10'],

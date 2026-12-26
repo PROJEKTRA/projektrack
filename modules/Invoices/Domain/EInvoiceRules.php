@@ -16,9 +16,10 @@ use DOMXPath;
 /**
  * The rules of EN 16931 and XRechnung an invoice of this program can break although the schema
  * takes it (ADR-0008, S-1824): sums, tax and reason for each category, codes and addresses, in
- * both ways of writing it. A rule is never stricter than the official one of the same code.
+ * both ways of writing it. A rule is never stricter than the official one of the same code: what is
+ * only a warning there does not stop an invoice here.
  *
- * @phpstan-type Problem array{code: string, field: string, key: string, values: array<string, string>}
+ * @phpstan-type Problem array{code: string, field: string, key: string, values: array<string, string>, stops: bool}
  */
 final class EInvoiceRules
 {
@@ -119,7 +120,8 @@ final class EInvoiceRules
             if ($net->multipliedBy($rate)->dividedByExact(100)->minus($this->number('group_tax', $group))->abs()->isGreaterThanOrEqualTo(1)) {
                 $problems[] = self::sum('BR-CO-17');
             }
-            if (! self::rateFits($category, $this->text('group_rate', $group))) {
+            // XRechnung wants a rate in every group (BR-DE-14), so what is outside the tax has 0 there.
+            if (! self::rateFits($category, $category === 'O' && BigDecimal::of($rate)->isZero() ? '' : $this->text('group_rate', $group))) {
                 $problems[] = self::problem("BR-{$category}-09", 'draft.lines', 'tax', ['code' => "BR-{$category}-09"]);
             }
             // Only the full and the zero rate need no reason, and may not have one.
@@ -127,9 +129,14 @@ final class EInvoiceRules
                 $problems[] = self::problem("BR-{$category}-10", 'seller.legal_texts_confirmed', 'reason', ['code' => "BR-{$category}-10"]);
             }
         }
-        // A line without its group of tax.
-        if ($nets !== []) {
-            $problems[] = self::sum('BR-CO-18');
+        // Lines without their group of tax.
+        foreach (array_keys($nets) as $key) {
+            $problems[] = self::sum('BR-'.explode('|', $key)[0].'-08');
+        }
+        // What is outside the tax stands alone on its document.
+        $categories = array_unique(array_map(fn (DOMElement $group): string => $this->text('group_category', $group), $this->nodes('group')));
+        if (count($categories) > 1 && in_array('O', $categories, true)) {
+            $problems[] = self::problem('BR-O-11', 'draft.lines', 'outside_mixed');
         }
 
         return $problems;
@@ -152,7 +159,7 @@ final class EInvoiceRules
         ])));
     }
 
-    /** @return list<Problem> addresses, telephone and account */
+    /** @return list<Problem> addresses, telephone and account: hints, as in the official rules */
     private function people(bool $xrechnung): array
     {
         // The form of BR-DE-28: letters of any language are right.
@@ -160,10 +167,10 @@ final class EInvoiceRules
         $iban = $this->text('iban');
 
         return array_values(array_filter([
-            $wrong('seller_address') ? self::problem('BR-DE-28', 'seller.contact_email', 'seller_address') : null,
-            $wrong('buyer_address') ? self::problem('BT-49', 'buyer.email', 'buyer_address') : null,
-            $xrechnung && $this->text('seller_phone') !== '' && preg_match('/(\D*\d){3}/', $this->text('seller_phone')) !== 1 ? self::problem('BR-DE-27', 'seller.contact_phone', 'seller_phone') : null,
-            $xrechnung && $iban !== '' && ! Iban::valid($iban) ? self::problem('BR-DE-19', 'seller.iban', 'iban') : null,
+            $xrechnung && $wrong('seller_address') ? self::problem('BR-DE-28', 'seller.contact_email', 'seller_address', stops: false) : null,
+            $wrong('buyer_address') ? self::problem('BT-49', 'buyer.email', 'buyer_address', stops: false) : null,
+            $xrechnung && $this->text('seller_phone') !== '' && preg_match('/(\D*\d){3}/', $this->text('seller_phone')) !== 1 ? self::problem('BR-DE-27', 'seller.contact_phone', 'seller_phone', stops: false) : null,
+            $xrechnung && $iban !== '' && ! Iban::valid($iban) ? self::problem('BR-DE-19', 'seller.iban', 'iban', stops: false) : null,
         ]));
     }
 
@@ -192,9 +199,9 @@ final class EInvoiceRules
      * @param  array<string, string>  $values
      * @return Problem
      */
-    private static function problem(string $code, string $field, string $key, array $values = []): array
+    private static function problem(string $code, string $field, string $key, array $values = [], bool $stops = true): array
     {
-        return ['code' => $code, 'field' => $field, 'key' => "invoices:einvoice.{$key}", 'values' => $values];
+        return ['code' => $code, 'field' => $field, 'key' => "invoices:einvoice.{$key}", 'values' => $values, 'stops' => $stops];
     }
 
     /** @return list<DOMElement> */
