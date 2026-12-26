@@ -57,7 +57,7 @@ final class DocumentText
     {
         $rows = null;
         if ($mime === 'application/pdf') {
-            $text = self::pdf($bytes);
+            $text = BoundedPdfParser::within(fn (): string => self::pdf($bytes));
         } elseif ($extension === 'docx') {
             $text = self::docx($bytes);
         } elseif (in_array($extension, ['csv', 'xlsx'], true)) {

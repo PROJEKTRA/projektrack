@@ -424,7 +424,7 @@ it('refuses a table of contents of a PDF with fields wider than any file (retest
     $data = (string) gzcompress("\1\0\0");
     $pdf = "%PDF-1.5\n1 0 obj\n<</Type/Catalog>>\nendobj\n";
     $pdf .= "2 0 obj\n<<{$entries}/Type/XRef/Size 3/Root 1 0 R/Filter/FlateDecode/Length ".strlen($data).">>\nstream\n{$data}\nendstream\nendobj\nstartxref\n".strlen($pdf)."\n%%EOF";
-    expect(fn () => (new EmbeddedPdfParser(new Config, 10_000_000))->parseContent($pdf))->toThrow(Error::class, 'too much work');
+    expect(fn () => (new BoundedPdfParser(new Config, 10_000_000))->parseContent($pdf))->toThrow(Error::class, 'too much work');
 })->with(['wide fields' => '/W[1 9000000000000000 1]', 'wide rows' => '/W[1 1 1]/DecodeParms<</Predictor 12/Columns 20000000>>']);
 
 // What nobody thought of ends the process: that can only be seen from outside.

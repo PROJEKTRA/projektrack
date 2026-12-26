@@ -71,7 +71,7 @@ final class InvoiceReader
      */
     public function read(string $bytes): array
     {
-        $document = $this->load(str_starts_with(ltrim(substr($bytes, 0, 1024)), '%PDF') ? EmbeddedPdfParser::within(fn (): string => $this->embedded($bytes)) : $bytes);
+        $document = $this->load(str_starts_with(ltrim(substr($bytes, 0, 1024)), '%PDF') ? BoundedPdfParser::within(fn (): string => $this->embedded($bytes)) : $bytes);
         $root = $document->documentElement;
         $this->xpath = new DOMXPath($document);
         $this->sign = 1;
