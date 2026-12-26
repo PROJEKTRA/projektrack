@@ -76,6 +76,6 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 1 | 10.12.2026 | Initial model, after the first independent review of the module | security-engineer (pending) |
 | 2 | 17.12.2026 | Booked days on the approval list (I-05) | security-engineer |
 | 3 | 25.12.2026 | Holidays and usual week of the company from a day on (S-1788) | Findings of the security review of 25.12.2026 repaired, retest open |
-| 4 | 26.12.2026 | People at work, project and year in the team calendar (S-1843, I-07) | open |
+| 4 | 26.12.2026 | People at work, project and year in the team calendar (S-1843, I-07) | security-engineer (review of 26.12.2026, no finding) |
 | 5 | 26.12.2026 | Deputies decide on time and expenses, project leads on absences (S-1844) | Findings of the security review of 26.12.2026 repaired, retest open |
 | 6 | 26.12.2026 | Carry-over for chosen people (S-1846, E-02) | Findings of the security review of 26.12.2026 repaired, retest open |

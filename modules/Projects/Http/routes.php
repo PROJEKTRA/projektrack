@@ -216,7 +216,8 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->group(function () {
         Route::put('{project}/work-packages/{package}/people', 'people')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.people');
         Route::put('{project}/work-packages/{package}/plan', 'plan')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.plan');
-        Route::post('{project}/work-packages/{package}/move', 'move')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.move');
+        // It answers the whole order, so a token also needs to read.
+        Route::post('{project}/work-packages/{package}/move', 'move')->whereUlid(['project', 'package'])->middleware(['scope:projects:read', 'permission:projects.wbs.manage,project'])->name('wbs.move');
         Route::post('{project}/work-packages/paste', [WorkPackagePasteController::class, 'store'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste');
         Route::post('{project}/work-packages/paste/undo', [WorkPackagePasteController::class, 'undo'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste_undo');
     });

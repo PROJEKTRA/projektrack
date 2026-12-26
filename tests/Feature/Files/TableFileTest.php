@@ -11,6 +11,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\MemoryDrawing;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /*
@@ -171,6 +172,54 @@ it('stops at a small file whose elements take the memory or the time outside of 
     'empty rows' => ['xl/worksheets/sheet1.xml', '<sheetData>', '<row ht="20"/>', 150_000],
     'merged cells' => ['xl/worksheets/sheet1.xml', '</sheetData>', '<mergeCell ref="A9:B9"/>', 20_000],
 ]);
+
+it('cannot be led around what it counts (second security review of 0.28, M1 to M3)', function (Closure $change, string $why) {
+    $file = $change(wideSheet(2, 2));
+    expect(strlen($file))->toBeLessThan(1_000_000);
+    $from = sheetSeconds();
+    memory_reset_peak_usage();
+    $start = memory_get_usage();
+    expect(tableError($file))->toBe($why === '' ? '' : __("core:table.{$why}"))->and(sheetSeconds() - $from)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $start)->toBeLessThan(96_000_000);
+})->with(function () {
+    $formats = fn (string $xml): string => str_replace('<cellXfs count="1">', '<cellXfs count="1">'.str_repeat('<xf/>', 20_000), $xml);
+    $columns = fn (string $before, string $open = '<cols>', string $close = '</cols>'): Closure => fn (string $file): string => sheetWith($file, 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('<sheetData>', $before.$open.str_repeat('<col min="1" max="16384" width="9"/>', 2000).$close.'<sheetData>', $xml));
+
+    return [
+        // Where nobody looks for formats: the library reads a part from wherever the book says it is.
+        'formats among the pictures' => [function (string $file) use ($formats): string {
+            $styles = '';
+            $file = sheetWith($file, 'xl/styles.xml', function (string $xml) use (&$styles, $formats): string {
+                $styles = $formats($xml);
+
+                return $xml;
+            });
+
+            return sheetWith(sheetWith($file, 'xl/media/styles.xml', fn (): string => $styles), 'xl/_rels/workbook.xml.rels', fn (string $xml): string => str_replace('Target="styles.xml"', 'Target="media/styles.xml"', $xml));
+        }, ''],
+        ...array_map(fn (string $encoding): array => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => (string) preg_replace('/encoding="[^"]*"/', "encoding=\"{$encoding}\"", $formats($xml), 1)), 'not_table'], ['8bit' => '8bit', 'HTML-ENTITIES' => 'HTML-ENTITIES', 'SJIS-win' => 'SJIS-win']),
+        'formats in UTF-16' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => "\xFF\xFE".mb_convert_encoding(str_replace('encoding="UTF-8"', 'encoding="UTF-16"', $formats($xml)), 'UTF-16LE', 'UTF-8')), 'not_table'],
+        // Each of these columns is as wide as the sheet.
+        'columns behind a comment' => [$columns('<!-- <cols></cols> -->'), ''],
+        'columns with a prefix' => [$columns('', '<a-b:cols xmlns:a-b="http://schemas.openxmlformats.org/spreadsheetml/2006/main">', '</a-b:cols >'), ''],
+        'an element of 60,000 attributes' => [fn (string $file): string => sheetWith($file, 'xl/more.xml', fn (): string => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 60_000))).'/>'), 'too_large'],
+    ];
+});
+
+it('reads a list beside pictures, comments and a second sheet', function () {
+    $file = sheetFile(function (Spreadsheet $book): void {
+        $sheet = $book->getActiveSheet();
+        $sheet->fromArray([['Name', 'Code'], ['Synthetic', '1']]);
+        $sheet->getCell('B2')->getHyperlink()->setUrl('https://customer.example');
+        $sheet->getComment('A2')->getText()->createText('For later');
+        $sheet->getColumnDimension('A')->setWidth(40);
+        $sheet->getStyle('B2')->getNumberFormat()->setFormatCode('00000');
+        $picture = new MemoryDrawing;
+        $picture->setImageResource(imagecreatetruecolor(20, 20));
+        $picture->setCoordinates('D4')->setWorksheet($sheet);
+        $book->createSheet()->setTitle('Other')->setCellValue('A1', 'x');
+    });
+    expect(TableFile::read($file, 500)['rows'])->toBe([2 => ['Synthetic', '00001']]);
+});
 
 it('reads a list with the formats, links and coloured texts of an ordinary office file', function () {
     $file = sheetFile(function (Spreadsheet $book): void {

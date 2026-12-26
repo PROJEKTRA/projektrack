@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.28.0] „Šeboj“ - 2026-12-26
+
 ### Added
 
 - Filters and saved views for the expenses to approve (person, project, only waiting ones), service reports (customer, project, status) and the team calendar (project, view), with "last month" that moves on with the day (S-1852). REST: `month`, `user_id`, `project_id` for expenses, `status`, `company_id`, `project_id`, `month` in `GET /api/v1/service-reports`; the lists `expenses`, `service_reports` and `team_calendar` in `/api/v1/views`.

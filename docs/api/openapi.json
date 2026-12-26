@@ -46098,7 +46098,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now. Right in the project: projects.wbs.manage.",
+                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now, so a token also needs projects:read. Right in the project: projects.wbs.manage.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {
