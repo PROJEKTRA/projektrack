@@ -66782,7 +66782,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Time entries of the token user between two dates (\"from\", \"to\", at most 93 days).",
+                "summary": "Time entries of the token user between two dates (\"from\", \"to\", at most 93 days); with the scope work:read also the part of each on tasks.",
                 "x-scope": "timesheets:read",
                 "responses": {
                     "200": {
@@ -66838,6 +66838,43 @@
                                                     },
                                                     "status": {
                                                         "type": "string"
+                                                    },
+                                                    "tasks": {
+                                                        "type": "array",
+                                                        "description": "Key and title are null where you do not see the task any more.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "issue_id",
+                                                                "minutes"
+                                                            ],
+                                                            "properties": {
+                                                                "issue_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "key": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "title": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "minutes": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "note": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -66885,7 +66922,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.",
+                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" (scope work:write as well) the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.",
                 "x-scope": "timesheets:write",
                 "responses": {
                     "200": {
@@ -66978,7 +67015,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "With issue_id the note on the task, at most 500 characters; left out, it stays."
+                                        "description": "With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay."
                                     },
                                     "issue_id": {
                                         "type": [
@@ -66986,6 +67023,10 @@
                                             "null"
                                         ],
                                         "description": "A task whose time counts at this work package."
+                                    },
+                                    "without_task": {
+                                        "type": "boolean",
+                                        "description": "The minutes are the time that is on no task: what the tasks have is added."
                                     },
                                     "job_role_id": {
                                         "type": [

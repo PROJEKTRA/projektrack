@@ -224,3 +224,4 @@ Rules:
 | BL-210 | Limit of turnover: a credit note to a down payment of the year before is not counted, so both years together can hold a little more than was invoiced. It warns too early, never too late. | Finance review of S-1823 | 26.12.2026 | open |
 | BL-211 | A hint when the same fiscal receipt number is entered on two invoices. | Finance review of S-1823 | 26.12.2026 | open |
 | BL-212 | A hard limit for all down payments of one quote together; today the draft warns (`advance_more`). | Finance review of S-1823 | 26.12.2026 | open |
+| BL-213 | The search for a task to add to the week reads the 50 newest matches before it looks at the work packages, so a very common word can hide a task that could be added; one more word finds it. | Review of S-1842 | 26.12.2026 | open |

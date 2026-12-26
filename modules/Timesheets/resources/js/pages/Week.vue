@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     computed,
     nextTick,
@@ -133,7 +133,8 @@ function rest(row: string, date: string): void {
         whole[of] - tasks.reduce((sum, c) => sum + (c?.[of] ?? 0), 0);
     // Less than its tasks: only in weeks from before the tasks were shown.
     const saved = Math.max(0, left('saved'));
-    const old = cells[key(row, date, REST)];
+    const at = key(row, date, REST);
+    const old = cells[at];
     cells[key(row, date, REST)] = {
         ...blank(),
         // What was typed and waits to be stored stays.
@@ -144,9 +145,11 @@ function rest(row: string, date: string): void {
                   ? formatHours(saved)
                   : '',
         saved,
-        note: whole.note,
+        // A note that is being written, and why the time before was refused, stay as well.
+        note: old && selected.value === at ? old.note : whole.note,
         fixed: left('fixed'),
         reason: whole.reason,
+        error: old?.error ?? null,
     };
 }
 
@@ -183,7 +186,8 @@ function loadTasks(): void {
         putUnder(row, { id: time.issue_id, key: time.key, title: time.title });
         const cell = cells[key(row, entry.date, time.issue_id)];
 
-        if (!isOpen(entry)) {
+        // The row changes one entry: what stands in another one that day stays beside it.
+        if (entry !== editOf(row, entry.date)) {
             cell.fixed += time.minutes;
             continue;
         }
@@ -211,6 +215,12 @@ function loadTasks(): void {
 
 const isOpen = (e: Entry) =>
     ['draft', 'rejected'].includes(e.status) && !e.correction;
+const ofCell = (row: string, date: string) =>
+    props.entries.filter(
+        (e) =>
+            rowKey(e.work_package_id, e.job_role_id) === row && e.date === date,
+    );
+const editOf = (row: string, date: string) => ofCell(row, date).find(isOpen);
 
 function load(): void {
     rows.value = [
@@ -230,12 +240,8 @@ function load(): void {
 
     for (const p of props.packages) {
         for (const day of props.days) {
-            const own = props.entries.filter(
-                (e) =>
-                    rowKey(e.work_package_id, e.job_role_id) === keyOf(p) &&
-                    e.date === day.date,
-            );
-            const edit = own.find(isOpen);
+            const own = ofCell(keyOf(p), day.date);
+            const edit = editOf(keyOf(p), day.date);
             cells[key(keyOf(p), day.date)] = {
                 text: edit ? formatHours(edit.duration_minutes) : '',
                 saved: edit?.duration_minutes ?? 0,
@@ -300,15 +306,15 @@ const cellKey = (line: Line, date: string) =>
     key(line.row, date, line.rest ? REST : line.task?.id);
 const cellOf = (line: Line, date: string) => cells[cellKey(line, date)];
 const nameOf = (line: Line): string => {
-    if (line.task) {
-        return line.task.key
-            ? `${line.task.key} ${line.task.title}`
-            : t('timesheets:tasks.hidden');
-    }
+    const task = line.task?.key
+        ? `${line.task.key} ${line.task.title}`
+        : t('timesheets:tasks.hidden');
+    const name = line.task ? task : line.p.name;
 
-    const name = line.p.role ? `${line.p.name} · ${line.p.role}` : line.p.name;
-
-    return line.rest ? `${name} · ${t('timesheets:tasks.without')}` : name;
+    // A task can stand below two job roles.
+    return [name, line.p.role, line.rest ? t('timesheets:tasks.without') : null]
+        .filter(Boolean)
+        .join(' · ');
 };
 const testOf = (line: Line, date: string) =>
     `cell-${line.task ? line.task.key : line.p.code}${line.rest ? '-rest' : ''}-${date}`;
@@ -339,8 +345,42 @@ function parse(text: string): number | null {
 
 // One after the other: what a work package has is known once the time before is stored.
 let before: Promise<void> = Promise.resolve();
-const save = (k: string, keepUndo = true): Promise<void> =>
-    (before = before.then(() => store(k, keepUndo)));
+let waiting = 0;
+// The server has other time than this page: changed in another window.
+let stale = false;
+
+function save(k: string, keepUndo = true): Promise<void> {
+    waiting++;
+
+    return (before = before
+        .then(() => store(k, keepUndo))
+        // One that fails does not hold up the next.
+        .catch(() => {
+            if (cells[k]) {
+                cells[k].busy = false;
+                cells[k].error = t('timesheets:save_failed');
+            }
+        })
+        .then(() => {
+            if (--waiting === 0 && stale) {
+                stale = false;
+                router.reload({ only: ['entries', 'tasks'] });
+            }
+        }));
+}
+
+/** The week is handed in with all of it: what was just typed is stored first. */
+async function submit(): Promise<void> {
+    await before;
+
+    if (Object.values(cells).some((c) => c.error)) {
+        return;
+    }
+
+    handIn
+        .transform(() => ({ date: props.from }))
+        .post(TimesheetController.submit.url());
+}
 
 async function store(k: string, keepUndo: boolean): Promise<void> {
     const cell = cells[k];
@@ -362,8 +402,19 @@ async function store(k: string, keepUndo: boolean): Promise<void> {
     const [row, date, task] = k.split('|');
     const whole = cells[key(row, date)];
     const tasks = (under[row] ?? []).map((i) => key(row, date, i.id));
-    const onTasks = tasks.reduce((sum, i) => sum + cells[i].saved, 0);
-    const was: Before[] = [k, ...(task || minutes > 0 ? [] : tasks)]
+    const changed = [k, ...(task || minutes > 0 ? [] : tasks)];
+    // Several notes, or a task that is gone, can not be brought back as they were.
+    const lost = changed.some((i) => {
+        const id = i.split('|')[2];
+
+        return (
+            cells[i].many ||
+            (id &&
+                id !== REST &&
+                under[row].some((o) => o.id === id && o.key === null))
+        );
+    });
+    const was: Before[] = changed
         .map((i) => ({ key: i, minutes: cells[i].saved, note: cells[i].note }))
         .filter((b, i) => i === 0 || b.minutes > 0)
         .reverse();
@@ -374,7 +425,8 @@ async function store(k: string, keepUndo: boolean): Promise<void> {
         {
             ...booked(row),
             date,
-            minutes: task === REST ? minutes + onTasks : minutes,
+            minutes,
+            ...(task === REST ? { without_task: true } : {}),
             ...(task && task !== REST ? { issue_id: task } : {}),
             ...(cell.many ? {} : { description: cell.note || null }),
         },
@@ -392,18 +444,20 @@ async function store(k: string, keepUndo: boolean): Promise<void> {
     cell.reason = null;
 
     if (keepUndo && cell.saved !== minutes) {
-        undo.value = was;
+        undo.value = lost ? null : was;
     }
 
-    const more = minutes - cell.saved;
+    const expected = whole.saved + minutes - cell.saved;
+    const entry = result.data.entry;
     cell.saved = minutes;
     cell.text = minutes === 0 ? '' : formatHours(minutes);
 
     if (task) {
-        whole.saved += more;
+        whole.saved = entry?.duration_minutes ?? 0;
         whole.text = whole.saved === 0 ? '' : formatHours(whole.saved);
-        whole.note = result.data.entry?.description ?? '';
-        whole.reason = null;
+        whole.note = entry?.description ?? '';
+        whole.reason = entry?.reject_reason ?? null;
+        stale ||= whole.saved !== expected;
     } else if (minutes === 0) {
         for (const i of tasks) {
             Object.assign(cells[i], { saved: 0, text: '', many: false });
@@ -759,7 +813,8 @@ watch(selected, async (k, was) => {
                                         ((day.off?.away || line.p.gone) &&
                                             !cellOf(line, day.date).saved) ||
                                         !bookable.includes(line.p.id) ||
-                                        line.task?.key === null
+                                        (line.task?.key === null &&
+                                            !cellOf(line, day.date).saved)
                                     "
                                     @focus="selected = cellKey(line, day.date)"
                                     @change="onChange(cellKey(line, day.date))"
@@ -889,11 +944,7 @@ watch(selected, async (k, was) => {
                 v-if="anyDraft"
                 data-test="submit-week"
                 :disabled="handIn.processing"
-                @click="
-                    handIn
-                        .transform(() => ({ date: from }))
-                        .post(TimesheetController.submit.url())
-                "
+                @click="submit"
                 >{{ $t('timesheets:submit') }}</Button
             >
             <p

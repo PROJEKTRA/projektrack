@@ -44,9 +44,12 @@ final class TasksInWeek implements TaskTimes
     public function set(User $user, string $issueId, string $workPackageId, string $date, int $minutes, string|false|null $note, ?string $jobRoleId): ?string
     {
         abort_unless($this->modules->isEnabled('work'), 404);
-        $issue = $this->access->issue($issueId, $user);
+        $issue = $this->access->visible(Issue::query(), $user)->find($issueId);
+        $seen = $issue !== null;
+        // Deleted, or in a project the person left: the time on it is still theirs to take back.
+        $issue ??= Issue::query()->withTrashed()->whereIn('id', IssueTime::query()->where('user_id', $user->id)->select('issue_id'))->find($issueId) ?? abort(404);
 
-        return $this->times->set($issue, $this->reader->key($issue), $workPackageId, $date, $minutes, $note, $user, $jobRoleId);
+        return $this->times->set($issue, $this->reader->key($issue), $workPackageId, $date, $minutes, $note, $user, $jobRoleId, $seen);
     }
 
     public function find(User $user, string $text, array $workPackageIds): array

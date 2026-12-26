@@ -633,5 +633,6 @@
     "samples.labels": "Label the furniture",
     "samples.moving": "Move",
     "samples.address": "Tell everybody the new address",
-    "errors.other_package": "The time of this task counts at another work package now. Add it there."
+    "errors.other_package": "The time of this task counts at another work package now. Add it there.",
+    "errors.not_seen": "You do not see this task any more. Its time can only become less."
 }

@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,8 @@ const emit = defineEmits<{ add: [task: Task & { work_package_id: string }] }>();
 const open = ref(false);
 const words = ref('');
 const found = ref<(Task & { work_package_id: string })[] | null>(null);
+const failed = ref(false);
+const box = useTemplateRef<HTMLElement>('box');
 let waiting: number | undefined;
 let asked = 0;
 onBeforeUnmount(() => window.clearTimeout(waiting));
@@ -33,6 +35,7 @@ async function search(): Promise<void> {
 
     // An answer to earlier words comes too late.
     if (mine === asked) {
+        failed.value = !response?.ok;
         found.value = data;
     }
 }
@@ -43,6 +46,7 @@ function show(): void {
     if (open.value) {
         words.value = '';
         void search();
+        void nextTick(() => box.value?.querySelector('input')?.focus());
     }
 }
 
@@ -54,11 +58,13 @@ function onWords(): void {
 function take(task: Task & { work_package_id: string }): void {
     emit('add', task);
     open.value = false;
+    // The keyboard goes on where it came from.
+    box.value?.querySelector('button')?.focus();
 }
 </script>
 
 <template>
-    <div class="space-y-3">
+    <div ref="box" class="space-y-3">
         <Button
             variant="outline"
             :aria-expanded="open"
@@ -75,26 +81,30 @@ function take(task: Task & { work_package_id: string }): void {
                 :errors="{}"
                 @update:model-value="onWords"
             />
-            <ul v-if="found?.length" class="divide-y">
-                <li v-for="task in found" :key="task.id">
-                    <button
-                        type="button"
-                        class="flex min-h-11 w-full items-center gap-2 px-1 text-start text-sm hover:bg-muted"
-                        :data-test="`take-${task.key}`"
-                        @click="take(task)"
-                    >
-                        <bdi class="font-medium">{{ task.key }}</bdi>
-                        <bdi>{{ task.title }}</bdi>
-                    </button>
-                </li>
-            </ul>
-            <p
-                v-else-if="found"
-                class="text-sm text-muted-foreground"
-                role="status"
-            >
-                {{ $t('timesheets:tasks.none') }}
-            </p>
+            <div aria-live="polite">
+                <ul v-if="found?.length" class="divide-y">
+                    <li v-for="task in found" :key="task.id">
+                        <button
+                            type="button"
+                            class="flex min-h-11 w-full items-center gap-2 px-1 text-start text-sm hover:bg-muted"
+                            :data-test="`take-${task.key}`"
+                            @click="take(task)"
+                        >
+                            <bdi class="font-medium">{{ task.key }}</bdi>
+                            <bdi>{{ task.title }}</bdi>
+                        </button>
+                    </li>
+                </ul>
+                <p v-else-if="found" class="text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            failed
+                                ? 'core:common.error_title'
+                                : 'timesheets:tasks.none',
+                        )
+                    }}
+                </p>
+            </div>
         </div>
     </div>
 </template>

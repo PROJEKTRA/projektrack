@@ -253,7 +253,7 @@ class TimesheetController extends Controller
         $entry = self::booked($request, $timesheets, $this->currentUser($request));
 
         return response()->json($entry === null ? ['entry' => null] : ['entry' => [
-            ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status']),
+            ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason']),
             'date' => $entry->work_date->toDateString(),
         ]]);
     }
@@ -261,9 +261,9 @@ class TimesheetController extends Controller
     /** Shared by the page and the API: time of a work package, or of one of its tasks (S-1842). */
     public static function booked(Request $request, Timesheets $timesheets, User $user): ?TimeEntry
     {
-        $request->validate(['issue_id' => ['nullable', 'ulid'], 'description' => [...($request->filled('issue_id') ? ['max:500'] : [])]]);
+        $request->validate(['issue_id' => ['nullable', 'ulid'], 'without_task' => ['boolean'], 'description' => [...($request->filled('issue_id') ? ['max:500'] : [])]]);
         if (! $request->filled('issue_id')) {
-            return $timesheets->book($user, ...self::cell($request));
+            return $request->boolean('without_task') ? $timesheets->bookRest($user, ...self::cell($request)) : $timesheets->book($user, ...self::cell($request));
         }
         $cell = self::cell($request);
         $id = app(TaskTimes::class)->set($user, $request->string('issue_id')->lower()->toString(), $cell['workPackageId'], $cell['date'], $cell['minutes'], $request->has('description') ? $cell['description'] : false, $cell['jobRoleId']);

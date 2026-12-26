@@ -136,6 +136,17 @@ final class Timesheets implements TimeBooking
         }, 3);
     }
 
+    /** Set the time of a cell that is on none of its tasks (S-1842): what the tasks have now is added to it. */
+    public function bookRest(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): ?TimeEntry
+    {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId): ?TimeEntry {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = $this->draft($user, $workPackageId, $date, $jobRoleId);
+
+            return $this->book($user, $workPackageId, $date, $minutes + ($entry === null ? 0 : app(TaskTimes::class)->within($entry)), $description, $jobRoleId);
+        }, 3);
+    }
+
     /** Whether the person is off the whole day by an approved absence (S-0998). */
     public function isAway(User $user, string $date): bool
     {
@@ -143,14 +154,14 @@ final class Timesheets implements TimeBooking
     }
 
     /** Add to the draft of a cell, for example what a timer measured or a device kept without a network ($entered). */
-    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $entered = false): ?TimeEntry
+    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $entered = false, bool $toRow = false): ?TimeEntry
     {
-        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId, $entered): ?TimeEntry {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId, $entered, $toRow): ?TimeEntry {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
             [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId, $workPackageId);
-            $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, false, $package === null ? null : $this->projects->contractOf($workPackageId));
+            $entry = $this->editable($user->id, $workPackageId, $date, $role, $main, false, $toRow ? false : ($package === null ? null : $this->projects->contractOf($workPackageId)));
             // What the cell says already is not said again; a new text stays whole, so it tells which note belongs to what.
             $said = $description !== null && str_contains("; {$entry?->description}; ", '; '.trim($description).'; ');
             $notes = array_filter([$entry?->description, $said ? null : $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
@@ -160,7 +171,7 @@ final class Timesheets implements TimeBooking
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
             }
 
-            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId, adding: true, entered: $entered);
+            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId, adding: ! $toRow, entered: $entered);
         }, 3);
     }
 
@@ -183,9 +194,9 @@ final class Timesheets implements TimeBooking
         return $jobs;
     }
 
-    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): string
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null, bool $toRow = false): string
     {
-        return $this->addTo($user, $workPackageId, $date, $minutes, $description, $jobRoleId)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
+        return $this->addTo($user, $workPackageId, $date, $minutes, $description, $jobRoleId, toRow: $toRow)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
     }
 
     public function draft(User $user, string $workPackageId, string $date, ?string $jobRoleId = null): ?string
@@ -222,7 +233,8 @@ final class Timesheets implements TimeBooking
             // Gone already, for example merged into another entry: the person sets it right in the timesheet.
             if ($entry !== null) {
                 $this->ensureOpen($entry->work_date->toDateString());
-                $left = max(0, $entry->duration_minutes - $minutes);
+                // A week from before its tasks were shown can have less than they have: the other tasks keep theirs (S-1842).
+                $left = min($entry->duration_minutes, max(0, $entry->duration_minutes - $minutes, app(TaskTimes::class)->within($entry->id) - $minutes));
                 if ($left === 0) {
                     event(new TimeEntryDropped($entry->id, 'emptied'));
                     $entry->delete();

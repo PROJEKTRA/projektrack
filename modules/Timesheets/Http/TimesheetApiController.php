@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Timesheets\Contracts\DayHints;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -34,8 +35,8 @@ class TimesheetApiController extends Controller
         'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string']],
     ];
 
-    #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days).', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY]]], tag: 'timesheets')]
-    public function index(Request $request): JsonResponse
+    #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days); with the scope work:read also the part of each on tasks.', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ENTRY, 'properties' => [...self::ENTRY['properties'], 'tasks' => ['type' => 'array', 'description' => 'Key and title are null where you do not see the task any more.', 'items' => ['type' => 'object', 'required' => ['issue_id', 'minutes'], 'properties' => ['issue_id' => ['type' => 'string'], 'key' => ['type' => ['string', 'null']], 'title' => ['type' => ['string', 'null']], 'minutes' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]]]]]]], tag: 'timesheets')]
+    public function index(Request $request, TaskTimes $tasks): JsonResponse
     {
         $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
         $last = CarbonImmutable::parse($request->string('from')->toString(), 'UTC')->addDays(93)->toDateString();
@@ -43,19 +44,28 @@ class TimesheetApiController extends Controller
         $entries = TimeEntry::query()->where('user_id', $this->currentUser($request)->id)
             ->whereDate('work_date', '>=', $request->string('from')->toString())->whereDate('work_date', '<=', $request->string('to')->toString())->orderBy('work_date')->orderBy('id')->get();
 
-        return response()->json(['data' => $entries->map($this->row(...))->all()]);
+        // Tasks have names of their own: only for an app that may read them (S-1842).
+        $user = $this->currentUser($request);
+        $onTasks = [];
+        foreach (($user->tokenCan('work:read') ? $tasks->of($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())) : null) ?? [] as $time) {
+            $onTasks[$time['entry_id']][] = ['issue_id' => $time['issue_id'], 'key' => $time['key'], 'title' => $time['title'], 'minutes' => $time['minutes'], 'note' => $time['note']];
+        }
+
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), ...(isset($onTasks[$e->id]) ? ['tasks' => $onTasks[$e->id]] : [])])->all()]);
     }
 
     #[ApiOperation(
-        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.',
+        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" (scope work:write as well) the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',
         response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']]]],
-        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
+        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'without_task' => ['type' => 'boolean', 'description' => 'The minutes are the time that is on no task: what the tasks have is added.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
         tag: 'timesheets',
     )]
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
+        // Time on a task is written on the task too, as over its own address.
+        abort_if($request->filled('issue_id') && ! $this->currentUser($request)->tokenCan('work:write'), 403);
         $entry = TimesheetController::booked($request, $timesheets, $this->currentUser($request));
 
         return response()->json(['entry' => $entry === null ? null : $this->row($entry)]);

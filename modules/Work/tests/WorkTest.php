@@ -2144,9 +2144,132 @@ it('sets time on a task over the API for who sees the task (S-1842)', function (
     $task = timedTask('One');
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
     app()->forgetScopedInstances();
-    Sanctum::actingAs($this->member->refresh(), ['timesheets:write']);
+    Sanctum::actingAs($this->member->refresh(), ['timesheets:write', 'work:write']);
     $body = ['work_package_id' => $this->package->id, 'date' => '2026-12-01', 'minutes' => 60, 'issue_id' => $task->id];
     $this->putJson('/api/v1/timesheets/entries', $body)->assertOk()->assertJsonPath('entry.duration_minutes', 60);
     expect(weekSaid()[2])->toBe(['One' => 60]);
     $this->putJson('/api/v1/timesheets/entries', [...$body, 'issue_id' => str_repeat('0', 26)])->assertNotFound();
+});
+
+/** A returned entry on the contract of before and a draft on the one of now: both can be changed (BL-114). */
+function weekTwoDrafts(Issue $first, Issue $second): void
+{
+    [$old, $new] = array_map(fn (string $no): Contract => Contract::query()->create(['project_id' => test()->project->id, 'number' => $no, 'contract_type' => 'time_and_material', 'status' => 'active']), ['V-1', 'V-2']);
+    test()->package->update(['contract_id' => $old->id]);
+    weekTask($first, 60)->assertOk();
+    app(Timesheets::class)->submitWeek(test()->member, '2026-12-01');
+    app(TenantContext::class)->set(Tenant::query()->firstOrFail());
+    $sent = TimeEntry::query()->sole();
+    test()->package->update(['contract_id' => $new->id]);
+    weekTask($second, 30)->assertOk();
+    app(Timesheets::class)->reject(test()->lead, [$sent->id], 'Split it.');
+    app(TenantContext::class)->set(Tenant::query()->firstOrFail());
+}
+
+/** @return list<array{int, int}> minutes of each entry and of the tasks in it */
+function weekEntries(): array
+{
+    app(TenantContext::class)->set(Tenant::query()->firstOrFail());
+
+    return array_values(TimeEntry::query()->orderBy('id')->get()->map(fn (TimeEntry $e): array => [$e->duration_minutes, (int) IssueTime::query()->where('time_entry_id', $e->id)->sum('minutes')])->all());
+}
+
+it('sets and never adds where two entries of a day can be changed (S-1842)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two', ['work_package_id' => $this->package->id]);
+    weekTwoDrafts($one, $two);
+    expect(weekEntries())->toBe([[60, 60], [30, 30]]);
+    // The row shows the entry booked first; the other one stands beside it, as for the work package.
+    foreach ([1, 2] as $again) {
+        weekTask($one, 80)->assertOk()->assertJsonPath('entry.duration_minutes', 80);
+        expect(weekEntries())->toBe([[80, 80], [30, 30]]);
+    }
+    weekTask($one, 20)->assertOk();
+    expect(weekEntries())->toBe([[20, 20], [30, 30]]);
+    weekTask($two, 45)->assertOk();
+    weekTask($two, 45)->assertOk();
+    expect(weekEntries())->toBe([[65, 65], [30, 30]]);
+    weekTask($two, 0)->assertOk();
+    expect(weekEntries())->toBe([[20, 20], [30, 30]]);
+});
+
+it('takes the time of one task where the day has less than its tasks, and leaves the others (S-1842)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two', ['work_package_id' => $this->package->id]);
+    weekTask($one, 90)->assertOk();
+    weekTask($two, 30)->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    // From before the tasks were shown in the week.
+    TimeEntry::query()->sole()->update(['duration_minutes' => 60]);
+    weekTask($one, 30)->assertOk()->assertJsonPath('entry.duration_minutes', 60);
+    expect(weekSaid()[2])->toBe(['One' => 30, 'Two' => 30]);
+    TimeEntry::query()->sole()->update(['duration_minutes' => 40]);
+    $this->delete("/tasks/{$one->id}/time/".IssueTime::query()->orderBy('id')->firstOrFail()->id)->assertRedirect();
+    expect(weekSaid()[0])->toBe(30)->and(weekSaid()[2])->toBe(['Two' => 30]);
+});
+
+it('keeps a new note where the time becomes less, and none where there are several (S-1842)', function () {
+    $task = timedTask('One');
+    weekTask($task, 90, ['description' => 'Login'])->assertOk();
+    weekTask($task, 60, ['description' => 'Logout'])->assertOk();
+    expect(weekSaid()[1])->toBe('CARO-1: Logout')->and(IssueTime::query()->sole()->only(['minutes', 'note']))->toBe(['minutes' => 60, 'note' => 'Logout']);
+    $this->post("/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => 30, 'note' => 'Menu'])->assertSessionHasNoErrors();
+    weekTask($task, 80, ['description' => 'X'])->assertOk();
+    weekTask($task, 50, ['description' => 'X'])->assertOk();
+    expect(weekSaid()[1])->toBe('CARO-1: Logout');
+});
+
+it('sets the time without a task as what it is, whatever the tasks have by now (S-1842)', function () {
+    $task = timedTask('One');
+    weekTask($task, 60)->assertOk();
+    $rest = fn (int $minutes) => $this->putJson('/timesheets/cells', ['work_package_id' => $this->package->id, 'date' => '2026-12-01', 'minutes' => $minutes, 'without_task' => true, 'description' => 'CARO-1: One; Mail']);
+    $rest(30)->assertOk()->assertJsonPath('entry.duration_minutes', 90);
+    weekTask($task, 150)->assertOk();
+    $rest(60)->assertOk()->assertJsonPath('entry.duration_minutes', 210);
+    $rest(0)->assertOk()->assertJsonPath('entry.duration_minutes', 150);
+    weekTask($task, 0)->assertOk();
+    $rest(45)->assertOk()->assertJsonPath('entry.duration_minutes', 45);
+    $rest(0)->assertOk()->assertJsonPath('entry', null);
+});
+
+it('lets a person take own time off a task that is gone, and nothing more (S-1842)', function () {
+    $task = timedTask('One');
+    weekTask($task, 60)->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    $task->delete();
+    weekTask($task, 90)->assertUnprocessable()->assertJsonValidationErrors('issue_id');
+    weekTask($task, 30, ['description' => 'Other'])->assertOk()->assertJsonPath('entry.duration_minutes', 30);
+    expect(IssueTime::query()->sole()->only(['minutes', 'note']))->toBe(['minutes' => 30, 'note' => null]);
+    weekTask($task, 0)->assertOk()->assertJsonPath('entry', null);
+    weekTask($task, 0)->assertNotFound();
+    // Time of somebody else on it opens nothing.
+    $this->actingAs($this->stranger)->putJson('/timesheets/cells', ['work_package_id' => $this->package->id, 'date' => '2026-12-01', 'minutes' => 0, 'issue_id' => $task->id])->assertNotFound();
+});
+
+it('asks an app for the right to write tasks before it changes time on one, and lists it for who may read them (S-1842)', function () {
+    $task = timedTask('One');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $body = ['work_package_id' => $this->package->id, 'date' => '2026-12-01', 'minutes' => 60];
+    Sanctum::actingAs($this->member->refresh(), ['timesheets:write', 'timesheets:read']);
+    $this->putJson('/api/v1/timesheets/entries', [...$body, 'issue_id' => $task->id])->assertForbidden();
+    $this->putJson('/api/v1/timesheets/entries', $body)->assertOk();
+    $this->getJson('/api/v1/timesheets/entries?from=2026-12-01&to=2026-12-01')->assertOk()->assertJsonMissingPath('data.0.tasks');
+    Sanctum::actingAs($this->member->refresh(), ['timesheets:write', 'timesheets:read', 'work:write', 'work:read']);
+    $this->putJson('/api/v1/timesheets/entries', [...$body, 'issue_id' => $task->id])->assertOk();
+    $this->getJson('/api/v1/timesheets/entries?from=2026-12-01&to=2026-12-01')->assertOk()->assertJsonPath('data.0.tasks', [['issue_id' => $task->id, 'key' => 'CARO-1', 'title' => 'One', 'minutes' => 60, 'note' => null]]);
+});
+
+it('keeps the sum after a returned day, a timer, time kept without a network and time taken back (S-1842)', function () {
+    $task = timedTask('One');
+    weekTask($task, 60)->assertOk();
+    app(Timesheets::class)->submitWeek($this->member, '2026-12-01');
+    weekTask($task, 30)->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    app(Timesheets::class)->reject($this->lead, [TimeEntry::query()->orderBy('id')->firstOrFail()->id], 'Again.');
+    expect(weekEntries())->toBe([[90, 90]]);
+    app(Timesheets::class)->addTo($this->member, $this->package->id, '2026-12-01', 15, 'Mail');
+    expect(weekEntries())->toBe([[105, 90]]);
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->orderBy('id')->firstOrFail()->id)->assertRedirect();
+    expect(weekEntries())->toBe([[45, 30]]);
 });
