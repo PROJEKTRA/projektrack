@@ -31,6 +31,7 @@ use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpensePayment;
 use Modules\Expenses\Domain\ExpenseRate;
+use Modules\Expenses\Domain\PersonalExpenses;
 use Modules\Expenses\Domain\UndoneExpensePayment;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceExpense;
@@ -825,6 +826,8 @@ it('keeps an undone payment in the records, and counts only the one that stands 
     $this->travel(1)->hours();
     undoPayBack([$expense->id], 'Again wrong')->assertSessionHasNoErrors();
     expect(array_column($row()['undone_payments'] ?? [], 'reason'))->toBe(['Again wrong', 'Transfer was returned'])
+        // The person who asks for the own data gets them too.
+        ->and(array_column(app(PersonalExpenses::class)->export(User::query()->findOrFail($expense->user_id))['expenses'][0]['payments_undone'], 'because'))->toBe(['Again wrong', 'Transfer was returned'])
         ->and(fn () => UndoneExpensePayment::query()->firstOrFail()->update(['reason' => 'Other']))->toThrow(LogicException::class)
         ->and(fn () => UndoneExpensePayment::query()->firstOrFail()->delete())->toThrow(LogicException::class);
     // The person sees whether it is paid, not the mistakes of who pays.

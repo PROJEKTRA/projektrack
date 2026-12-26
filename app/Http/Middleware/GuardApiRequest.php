@@ -53,14 +53,14 @@ final class GuardApiRequest
         return $response;
     }
 
-    /** @var array<string, string> first part of the route name => the page these routes belong to */
-    private const array ONE_PAGE = ['connections' => 'admin.integrations.index', 'company' => 'setup.basics', 'users' => 'admin.users.index'];
+    /** @var array<string, string> route name or its first part => the page these routes belong to */
+    private const array ONE_PAGE = ['projects.rounding.update' => 'admin.settings.index', 'connections' => 'admin.integrations.index', 'company' => 'setup.basics', 'users' => 'admin.users.index'];
 
     public static function needsPerson(Route $route): bool
     {
         $name = substr((string) $route->getName(), strlen('api.v1.'));
         // Pages of the administration have a name of their own; some have all their routes on one page.
-        $page = self::ONE_PAGE[explode('.', $name)[0]] ?? null;
+        $page = self::ONE_PAGE[$name] ?? self::ONE_PAGE[explode('.', $name)[0]] ?? null;
         foreach ([$name, "admin.{$name}", ...($page === null ? [] : [$page])] as $candidate) {
             $page = Routes::getRoutes()->getByName($candidate);
             if ($page !== null && in_array(RequirePassword::class, $page->gatherMiddleware(), true)) {

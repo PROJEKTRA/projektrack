@@ -214,6 +214,7 @@ class IncomingInvoiceController extends Controller
     /** Whether an expense is the same cost (S-1833); null takes the answer back. Shared with the API. */
     public static function compare(Request $request, string $id, SameCosts $same, User $user): ?bool
     {
+        IncomingInvoice::query()->findOrFail($id);
         $request->validate(['expense_id' => ['required', 'string', 'ulid'], 'same' => ['present', 'nullable', 'boolean']]);
         $answer = $request->input('same') === null ? null : $request->boolean('same');
         $same->answer($id, $request->string('expense_id')->toString(), $answer, $user);

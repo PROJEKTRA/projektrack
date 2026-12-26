@@ -23,7 +23,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:einvoice_inbound', 'permis
     Route::get('{invoice}', 'show')->whereUlid('invoice')->name('show');
     Route::get('{invoice}/original', 'original')->whereUlid('invoice')->middleware('throttle:60,1')->name('original');
     Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
-    Route::put('{invoice}/same-cost', 'sameCost')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('same_cost');
+    Route::put('{invoice}/same-cost', 'sameCost')->whereUlid('invoice')->middleware(['permission:einvoice_inbound.assign', 'throttle:60,1'])->name('same_cost');
     Route::post('{invoice}/reject', 'reject')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('reject');
 });
 
@@ -50,7 +50,7 @@ Route::prefix('api/v1/incoming-invoices')->name('api.v1.einvoice_inbound.')
             Route::post('paid', 'markPaid')->middleware(['permission:einvoice_inbound.assign', 'throttle:30,1'])->name('mark_paid');
             Route::post('{invoice}/paid/undo', 'undoPaid')->whereUlid('invoice')->middleware(['permission:einvoice_inbound.assign', 'throttle:60,1'])->name('undo_paid');
             Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
-            Route::put('{invoice}/same-cost', 'sameCost')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('same_cost');
+            Route::put('{invoice}/same-cost', 'sameCost')->whereUlid('invoice')->middleware(['permission:einvoice_inbound.assign', 'throttle:60,1'])->name('same_cost');
             Route::post('{invoice}/reject', 'reject')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('reject');
         });
     });

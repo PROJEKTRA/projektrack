@@ -32,6 +32,12 @@ Release notes for users: `resources/release-notes/`.
 - A new sales rate must be above 0 and a first or last day of a rate before the year 2100; a job role whose name differs only in case or spaces is refused with the name of the one there is. What was saved before stays (S-1831).
 - The list of time to approve shows the billed time by the rule that counts now, not by the one of the day it was booked (S-1836).
 
+### Security
+
+- The kind of an uploaded file is judged by the ending of the name it is kept under: before, a very long name could hide the ending of a program.
+- A token without `rates:read` no longer gets the hourly rates of contracts with a project.
+- The bytes of a file are deleted only when the change that deletes it is final.
+
 ## [0.26.0] „Perunika“ - 2026-12-26
 
 ### Added

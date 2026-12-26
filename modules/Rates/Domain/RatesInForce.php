@@ -7,6 +7,7 @@
 
 namespace Modules\Rates\Domain;
 
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\Lists;
@@ -84,7 +85,9 @@ final class RatesInForce implements ClientRates, ContractRates
 
     private function may(User $user): bool
     {
-        return $this->modules->isEnabled('rates') && $user->can('rates.manage') && $user->can('rates.view_sales');
+        return $this->modules->isEnabled('rates') && $user->can('rates.manage') && $user->can('rates.view_sales')
+            // A token for projects alone does not read rates through them (SEC-26).
+            && (! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan('rates:read'));
     }
 
     /** @return Collection<int, JobRole> */

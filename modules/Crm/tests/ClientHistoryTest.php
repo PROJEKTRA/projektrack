@@ -100,7 +100,7 @@ it('puts what happened in all modules in one list, the newest first, with links'
     foreach ([['to', 'sent'], ['cc', 'sent'], ['to', 'failed']] as [$kind, $status]) {
         InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => 'a@example.test', 'kind' => $kind, 'status' => $status, 'sent_by' => $this->admin->id]);
     }
-    InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => '', 'kind' => 'paper', 'status' => 'sent', 'delivered_on' => '2026-12-05', 'sent_by' => $this->admin->id]);
+    InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'recipient' => '', 'kind' => 'paper', 'status' => 'delivered', 'delivered_on' => '2026-12-05', 'sent_by' => $this->admin->id]);
     $other = hiCompany('Somebody Else');
     hiInvoice($other, 'INV-OTHER', '2026-12-05');
     hiProject($other);

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
@@ -176,6 +177,17 @@ it('counts an expense whose amount was changed after the answer', function () {
     sameAnswer($invoice, $expense, true)->assertSessionHasNoErrors();
     DB::table('expenses')->where('id', $expense->id)->update(['amount_minor' => 15_000, 'tax_minor' => 0]);
     expect(sameCosts())->toBe(10_084 + 15_000)->and(sameAsked($invoice))->toBe([[$expense->id, true]]);
+});
+
+it('hides an expense given back and changed by its owner, and still lets the answer be taken back', function () {
+    $expense = sameExpense();
+    $invoice = sameBill_();
+    sameAnswer($invoice, $expense, true)->assertSessionHasNoErrors();
+    DB::table('expenses')->where('id', $expense->id)->update(['status' => 'draft', 'approved_at' => null, 'description' => 'Private note']);
+    expect(sameAsked($invoice))->toBe([]);
+    sameAnswer($invoice, $expense, null)->assertSessionHasNoErrors();
+    expect(SameCost::query()->count())->toBe(0);
+    $this->put('/incoming-invoices/'.Str::lower((string) Str::ulid()).'/same-cost', [])->assertNotFound();
 });
 
 it('does not ask for an invoice to another company or for a credit note', function () {

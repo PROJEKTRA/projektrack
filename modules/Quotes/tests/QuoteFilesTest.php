@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\StoredFile;
 use App\Models\User;
@@ -106,6 +107,8 @@ it('adds, orders and removes files of a draft', function () {
     expect(qfNames())->toBe(['drawing.csv', 'terms.txt']);
     $this->put("/quotes/{$this->quote->id}/attachments", ['files' => [$second->id, $first->id]])->assertSessionHasNoErrors();
     expect(qfNames())->toBe(['terms.txt', 'drawing.csv']);
+    expect(AuditEntry::query()->where('action', 'like', 'quotes.file%')->orderBy('seq')->get()->map(fn (AuditEntry $e): array => [$e->action, $e->contextData()['file'] ?? null])->all())
+        ->toBe([['quotes.file_added', $first->file_id], ['quotes.file_added', $second->file_id], ['quotes.files_ordered', null]]);
     // Every file is named, no other one, none twice.
     foreach ([[$first->id], [$first->id, $first->id], [$first->id, $this->quote->id]] as $wrong) {
         $this->put("/quotes/{$this->quote->id}/attachments", ['files' => $wrong])->assertSessionHasErrors();

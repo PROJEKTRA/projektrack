@@ -121,7 +121,7 @@ class QuoteApiController extends Controller
     #[ApiOperation(summary: 'The order of the files of a draft: "files" names all of them.', scope: 'quotes:write', permission: 'quotes.create', response: self::FILES, request: ['type' => 'object', 'required' => ['files'], 'properties' => ['files' => ['type' => 'array', 'items' => ['type' => 'string']]]], tag: 'quotes', notFound: true)]
     public function orderFiles(Request $request, string $quote, QuoteFiles $files): JsonResponse
     {
-        QuoteController::arrange($request, $quote, $files);
+        QuoteController::arrange($request, $quote, $files, $this->currentUser($request));
 
         return $this->files($request, $quote);
     }

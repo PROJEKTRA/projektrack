@@ -142,7 +142,7 @@ Route::prefix('api/v1/projects/categories')->name('api.v1.projects.categories.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
     ->controller(CategoryController::class)
     ->group(function () {
-        Route::get('/', 'apiShow')->middleware('scope:projects:read')->name('show');
+        Route::get('/', 'apiShow')->middleware(['permission:projects.view,anywhere', 'scope:projects:read'])->name('show');
         Route::put('/', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
     });
 

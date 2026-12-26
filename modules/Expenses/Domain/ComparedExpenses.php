@@ -32,7 +32,8 @@ final readonly class ComparedExpenses implements ExpenseCosts
         }
         $expenses = Expense::query()->where(fn (Builder $q) => $q
             ->where(fn (Builder $q) => $q->where('status', 'approved')->where('currency', $currency)->where('amount_minor', $minor)->whereDate('spent_on', '>=', $from)->whereDate('spent_on', '<=', $to))
-            ->orWhereIn('id', $also))->orderBy('spent_on')->orderBy('id')->get(['id', 'user_id', 'spent_on', 'description', 'amount_minor', 'currency']);
+            // One given back and changed is a draft of its owner again.
+            ->orWhere(fn (Builder $q) => $q->whereIn('id', $also)->where('status', '!=', 'draft')))->orderBy('spent_on')->orderBy('id')->get(['id', 'user_id', 'spent_on', 'description', 'amount_minor', 'currency']);
         $names = User::query()->whereIn('id', $expenses->pluck('user_id')->unique()->values())->get()->keyBy('id');
 
         return array_values($expenses->map(fn (Expense $e): array => ['id' => $e->id, 'spent_on' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '', 'description' => $e->description, 'amount_minor' => $e->amount_minor, 'currency' => $e->currency])->all());

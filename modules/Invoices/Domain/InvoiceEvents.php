@@ -40,7 +40,7 @@ final readonly class InvoiceEvents implements ClientEvents
             $events[] = new ClientEvent(self::day($p->paid_on), self::text($p->created_at), 'invoices:client_event.paid', ['number' => self::text($i->number)], 'invoices.show', [self::text($i->id)], false, is_numeric($p->amount_minor) ? (int) $p->amount_minor : null, self::text($i->currency));
         }
         // One sending is one event, not one for each address in copy.
-        foreach (InvoiceDelivery::query()->whereIn('invoice_id', $issued()->select('id'))->whereNotIn('kind', ['cc', 'bcc'])->where('status', 'sent')->toBase()->get(['invoice_id', 'kind', 'delivered_on', 'created_at']) as $d) {
+        foreach (InvoiceDelivery::query()->whereIn('invoice_id', $issued()->select('id'))->whereNotIn('kind', ['cc', 'bcc'])->whereIn('status', ['sent', 'delivered'])->toBase()->get(['invoice_id', 'kind', 'delivered_on', 'created_at']) as $d) {
             [$day, $order] = ClientEvent::at($d->created_at, $zone);
             $events[] = new ClientEvent($d->delivered_on === null ? $day : self::day($d->delivered_on), $order, 'invoices:client_event.'.($d->kind === 'to' ? 'sent' : 'handed_over'), ['number' => self::text($invoices[self::text($d->invoice_id)]->number)], 'invoices.show', [self::text($d->invoice_id)]);
         }

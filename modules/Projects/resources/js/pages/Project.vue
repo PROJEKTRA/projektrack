@@ -1006,6 +1006,7 @@ const contractValues = computed(() =>
 
     <ProjectDialog v-model:open="editing" :meta="form" :project="project" />
     <ContractDialog
+        v-if="project.client_rounding"
         v-model:open="contractOpen"
         :project-id="project.id"
         :contract="contract"

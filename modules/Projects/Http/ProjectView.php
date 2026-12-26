@@ -131,8 +131,8 @@ final class ProjectView
             'company_id' => $project->company_id,
             'rate_missing' => $rateMissing,
             'currency' => $project->currency,
-            // What a contract that is "as the client" takes (S-1836).
-            'client_rounding' => app(Roundings::class)->client($project->company_id),
+            // What a contract that is "as the client" takes (S-1836), for who makes contracts.
+            'client_rounding' => $user->can('projects.contracts.manage', $project) ? app(Roundings::class)->client($project->company_id) : null,
             'amber_percent' => $project->amber_percent,
             // Own fields (BL-052): a restricted one only for those who hold projects.budget.view on this project.
             'fields' => (object) ($this->fields->values([$project->id], $this->fields->visible($user, $project))[$project->id] ?? []),

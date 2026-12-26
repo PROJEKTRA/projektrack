@@ -448,6 +448,8 @@ it('leaves what apps may do over the API as it was', function (string $name, boo
     // Pages of the administration (0.24): the data of people, modules, addresses and connections stay with a person.
     ['api.v1.users.data', true], ['api.v1.users.anonymize', true], ['api.v1.outside_people.data', true], ['api.v1.outside_people.remove', true],
     ['api.v1.modules.enable', true], ['api.v1.addresses.store', true], ['api.v1.connections.apps.store', true], ['api.v1.connections.webhooks.store', true], ['api.v1.connections.chat.set', true],
+    // The rule every approval bills by is set on the page of the settings (S-1836); the one of a customer on its page, without a confirmation.
+    ['api.v1.projects.rounding.update', true], ['api.v1.projects.rounding.client.update', false],
     ['api.v1.audit.index', false], ['api.v1.external_sharing.revoke', false],
 ]);
 
@@ -462,8 +464,6 @@ it('lets apps use only these routes of the administration and of data protection
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
         // The list of service categories (S-1829): the page asks no confirmation either.
         'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
-        // Rounding of billed time (S-1836): approved time stays, and the page asks no confirmation either.
-        'api.v1.projects.rounding.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
     ]);

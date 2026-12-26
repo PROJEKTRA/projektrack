@@ -199,7 +199,7 @@ export type ProjectDetails = ProjectRow & {
     company_id: string;
     currency: string;
     /** What a contract that is "as the client" takes (S-1836). */
-    client_rounding: { rounding: number; minimum: number };
+    client_rounding: { rounding: number; minimum: number } | null;
     amber_percent: number;
     start_date: string | null;
     end_date: string | null;

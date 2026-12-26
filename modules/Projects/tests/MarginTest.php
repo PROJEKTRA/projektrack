@@ -188,6 +188,58 @@ it('takes what was invoiced at a fixed price, less cancelled and credited, not h
         ->and(mgTotals($this->contract))->toMatchArray(['margin_from_invoices' => 0, 'margin_minor' => 0]);
 });
 
+/** As a person makes it: for the customer, naming the contract, without a project. */
+function mgFree(string $price, ?string $contract): Invoice
+{
+    $draft = app(Invoices::class)->draft(test()->company->id, '2026-11-01', '2026-11-19', [['description' => 'Milestone', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => $price, 'rate_class' => 'standard']], test()->controller);
+    app(Invoices::class)->setReferences($draft, ['contract_number' => $contract], test()->controller);
+
+    return app(Invoices::class)->finalizeUnseen($draft->refresh(), test()->controller);
+}
+
+it('counts an invoice written by hand that names the contract, with its corrections', function () {
+    mgSeller();
+    $fixed = mgContract('SOW-2', 'fixed_price');
+    mgPackage('Launch', ['contract_id' => $fixed->id]);
+    expect(mgFree('2000.00', 'SOW-2')->project_id)->toBeNull();
+    mgFree('90.00', 'OTHER');
+    mgFree('80.00', null);
+    expect(mgTotals($fixed))->toMatchArray(['invoiced_net_minor' => 200_000, 'invoices_left_out' => 0]);
+
+    // Credited in part, and the credit note taken back: all of it counts again.
+    $second = mgFree('1000.00', 'SOW-2');
+    $note = app(Invoices::class)->credit($second, [1 => 20_000], 'Less was delivered.', $this->controller);
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(280_000);
+    app(Invoices::class)->cancel($note, $this->controller, 'By mistake.');
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(300_000);
+    app(Invoices::class)->cancel($second->refresh(), $this->controller);
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(200_000);
+});
+
+it('leaves an expense passed on out, also in a credit note for it', function () {
+    mgSeller();
+    $fixed = mgContract('SOW-2', 'fixed_price');
+    mgPackage('Launch', ['contract_id' => $fixed->id]);
+    $draft = app(Invoices::class)->draft($this->company->id, '2026-11-01', '2026-11-19', array_map(fn (string $price): array => ['description' => 'Line', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => $price, 'rate_class' => 'standard'], ['1000.00', '200.00']), $this->controller);
+    $draft->update(['project_id' => $this->project->id, 'contract_number' => 'SOW-2']);
+    DB::table('invoice_lines')->where('invoice_id', $draft->id)->where('position', 2)->update(['expense_id' => (string) Str::ulid()]);
+    $invoice = app(Invoices::class)->finalizeUnseen($draft->refresh(), $this->controller);
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(100_000);
+    app(Invoices::class)->credit($invoice, [2 => 20_000], 'Paid by the customer.', $this->controller);
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(100_000);
+    app(Invoices::class)->credit($invoice->refresh(), [1 => 10_000], 'Less was delivered.', $this->controller);
+    expect(mgTotals($fixed)['invoiced_net_minor'])->toBe(90_000);
+});
+
+it('shows no margin of a package whose time is on a contract with an agreed price', function () {
+    mgCost();
+    $fixed = mgContract('SOW-2', 'fixed_price');
+    $package = mgPackage('Launch', ['contract_id' => $fixed->id]);
+    mgApproved($package, '2026-11-03', 600);
+    $package->update(['contract_id' => $this->contract->id]);
+    expect(mgRow($package)['margin_minor'])->toBeNull();
+});
+
 it('counts a down payment and its final invoice once', function () {
     mgSeller();
     config(['projektrack.down_payments' => ['DE' => ['registered']]]);

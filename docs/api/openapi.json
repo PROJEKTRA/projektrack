@@ -39360,7 +39360,10 @@
                                             }
                                         },
                                         "client_rounding": {
-                                            "type": "object",
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
                                             "properties": {
                                                 "rounding": {
                                                     "type": "integer"

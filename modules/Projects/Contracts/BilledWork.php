@@ -38,12 +38,14 @@ interface BilledWork
      * contract (S-1828): cancelled and credited amounts off, a down payment and
      * its final invoice once, without expenses passed on. An invoice belongs to
      * the contract whose number it names, or to the only contract of the project;
-     * any other one, or one in another currency, is counted in left_out.
+     * any other one, or one in another currency, is counted in left_out. One without
+     * a project belongs here when it is for the customer and names such a number.
      *
      * @param  array<string, string>  $contracts  every contract of the project, id => number
+     * @param  string  $companyId  the customer of the project
      * @return array{contracts: array<string, int>, left_out: int}
      */
-    public function invoiced(string $projectId, string $currency, array $contracts): array;
+    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array;
 
     /** Whether any invoice of the project exists, a draft or a cancelled one included. */
     public function hasInvoices(string $projectId): bool;

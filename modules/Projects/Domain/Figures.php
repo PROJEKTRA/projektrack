@@ -99,7 +99,7 @@ final class Figures
             $numbers[$contract->id] = $contract->number;
         }
         $margins = $sees['sales'] && $sees['cost'];
-        $invoiced = $margins && $sees['invoices'] && array_intersect($types, self::AGREED) !== [] ? $this->billed->invoiced($project->id, $project->currency, $numbers) : null;
+        $invoiced = $margins && $sees['invoices'] && array_intersect($types, self::AGREED) !== [] ? $this->billed->invoiced($project->id, $project->currency, $numbers, $project->company_id) : null;
 
         $rows = [];
         $sums = [];
@@ -113,7 +113,9 @@ final class Figures
             ];
             if ($margins) {
                 // An agreed price belongs to the contract as a whole, so its packages have no income of their own.
-                $timed = self::byTheHour($project, $package->contract_id === null ? null : $types[$package->contract_id] ?? '');
+                // Its time may also be booked on a contract it had before.
+                $on = array_unique([$package->contract_id ?? '', ...array_keys($value['contracts'] ?? [])]);
+                $timed = array_all($on, fn (string $id): bool => self::byTheHour($project, $id === '' ? null : $types[$id] ?? ''));
                 $row += self::margin($timed && $value['without_sales'] === 0 && $value['without_cost'] === 0 ? $value['sales_minor'] : null, $value['cost_minor'] + ($bought[$package->id] ?? 0));
             }
             $rows[$package->id] = $row;

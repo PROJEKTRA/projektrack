@@ -58,7 +58,7 @@ final readonly class QuoteFiles
             }
             $file = $this->store->store($upload, 'attachments', $actor);
             $added = QuoteFile::query()->create(['quote_version_id' => $version->id, 'file_id' => $file->id, 'position' => ($there->last()->position ?? 0) + 1]);
-            $this->audit->record('quotes.file_added', $quote, ['number' => $quote->number, 'version' => $version->version], $actor);
+            $this->audit->record('quotes.file_added', $quote, ['number' => $quote->number, 'version' => $version->version, 'file' => $file->id], $actor);
 
             return $added;
         });
@@ -69,22 +69,24 @@ final readonly class QuoteFiles
         DB::transaction(function () use ($quote, $id, $actor): void {
             $version = $this->draft($quote);
             $row = QuoteFile::query()->where('quote_version_id', $version->id)->findOrFail($id);
-            $this->audit->record('quotes.file_removed', $quote, ['number' => $quote->number, 'version' => $version->version], $actor);
+            $this->audit->record('quotes.file_removed', $quote, ['number' => $quote->number, 'version' => $version->version, 'file' => $row->file_id], $actor);
             $this->drop([$row], $actor);
         });
     }
 
     /** @param list<string> $ids every file of the draft, in the new order */
-    public function order(Quote $quote, array $ids): void
+    public function order(Quote $quote, array $ids, User $actor): void
     {
-        DB::transaction(function () use ($quote, $ids): void {
-            $there = $this->of($this->draft($quote))->keyBy('id');
+        DB::transaction(function () use ($quote, $ids, $actor): void {
+            $version = $this->draft($quote);
+            $there = $this->of($version)->keyBy('id');
             if (count($ids) !== $there->count() || array_diff($ids, $there->keys()->all()) !== []) {
                 throw ValidationException::withMessages(['files' => __('quotes:errors.changed')]);
             }
             foreach ($ids as $i => $id) {
                 $there->get($id)?->update(['position' => $i + 1]);
             }
+            $this->audit->record('quotes.files_ordered', $quote, ['number' => $quote->number, 'version' => $version->version], $actor);
         });
     }
 

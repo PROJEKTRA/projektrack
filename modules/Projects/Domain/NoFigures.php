@@ -43,7 +43,7 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
         return 0;
     }
 
-    public function invoiced(string $projectId, string $currency, array $contracts): array
+    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array
     {
         return ['contracts' => [], 'left_out' => 0];
     }

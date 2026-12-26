@@ -199,7 +199,7 @@ class QuoteController extends Controller
 
     public function orderFiles(Request $request, string $quote, QuoteFiles $files): RedirectResponse
     {
-        self::arrange($request, $quote, $files);
+        self::arrange($request, $quote, $files, $this->currentUser($request));
 
         return to_route('quotes.show', $quote);
     }
@@ -234,12 +234,12 @@ class QuoteController extends Controller
         return $files->add($model, $file, $user);
     }
 
-    public static function arrange(Request $request, string $quote, QuoteFiles $files): void
+    public static function arrange(Request $request, string $quote, QuoteFiles $files, User $user): void
     {
         $model = Quote::query()->findOrFail($quote);
         /** @var array{files: list<string>} $data */
         $data = $request->validate(['files' => ['required', 'list', 'max:'.QuoteFiles::LIMIT], 'files.*' => ['required', 'string', 'ulid', 'distinct:ignore_case']]);
-        $files->order($model, array_map(strtolower(...), $data['files']));
+        $files->order($model, array_map(strtolower(...), $data['files']), $user);
     }
 
     /** @return list<array{id: string, name: string, bytes: int, infected: bool}> */

@@ -66,6 +66,7 @@ class RoundingController extends Controller
     #[ApiOperation(summary: 'The rounding of a customer: null where it is as the company. "counts" is what holds for time without a contract that says otherwise.', scope: 'projects:read', permission: 'projects.contracts.manage', response: self::COUNTS, tag: 'projects', notFound: true)]
     public function apiClient(string $company): JsonResponse
     {
+        $company = strtolower($company);
         abort_if($this->companies->names([$company]) === [], 404);
 
         return response()->json([...$this->roundings->own($company), 'counts' => self::named($this->roundings->client($company))]);
@@ -81,6 +82,8 @@ class RoundingController extends Controller
 
     private function set(Request $request, string $company): void
     {
+        // As it is kept: a database may find it in capitals too, the rule is looked up as it is written.
+        $company = strtolower($company);
         abort_if($this->companies->names([$company]) === [], 404);
         $request->validate([
             'rounding_minutes' => ['present', 'nullable', 'integer', Rule::in(Roundings::STEPS)],

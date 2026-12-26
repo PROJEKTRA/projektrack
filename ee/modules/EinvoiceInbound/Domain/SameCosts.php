@@ -66,7 +66,9 @@ final class SameCosts implements ReplacedExpenses
             DB::transaction(function () use ($invoiceId, $expenseId, $same, $by): void {
                 $invoice = IncomingInvoice::query()->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
                 $asked = array_find($this->of($invoice, $by), fn (array $row): bool => $row['id'] === $expenseId);
-                if ($asked === null || ($same !== null && $asked['same'] !== null)) {
+                // An answer can be taken back also while its expense is not to be seen.
+                $takesBack = $same === null && SameCost::query()->where('incoming_invoice_id', $invoice->id)->where('expense_id', $expenseId)->exists();
+                if (! $takesBack && ($asked === null || ($same !== null && $asked['same'] !== null))) {
                     self::refuse('same_cost_gone');
                 }
                 SameCost::query()->where('incoming_invoice_id', $invoice->id)->where('expense_id', $expenseId)->delete();

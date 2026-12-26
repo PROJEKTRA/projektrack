@@ -935,6 +935,15 @@ it('shows the rates of a client and of a contract with where they come from, to 
     $this->get("/crm/companies/{$this->project->company_id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('rates', null));
 });
 
+it('gives the rates of a contract over the API only to a token that may read rates', function (array $scopes, bool $sees) {
+    app(Rates::class)->add('tenant', null, '70', 'EUR', '2026-01-01', $this->controller);
+    Contract::query()->create(['project_id' => $this->project->id, 'number' => 'C-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $secret = app(ApiTokens::class)->create(jobUser('admin'), 't', $scopes, 30)['secret'];
+    app('auth')->forgetGuards();
+    $contract = $this->withToken($secret)->getJson("/api/v1/projects/{$this->project->id}/figures")->assertOk()->json('contracts.0');
+    expect($contract['rates'] !== null)->toBe($sees);
+})->with(['projects alone' => [['projects:read'], false], 'projects and rates' => [['projects:read', 'rates:read'], true]]);
+
 // S-1750 The role is chosen wherever time is booked.
 
 /** @param array<string, mixed> $with */

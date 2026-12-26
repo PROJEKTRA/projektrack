@@ -74,8 +74,8 @@ final class FileStore
             throw ValidationException::withMessages([$field => __('core:files.error_type')]);
         }
 
-        // The last ending counts: "invoice.pdf.php" is a php file.
-        $extension = Str::lower(pathinfo($upload->getClientOriginalName(), PATHINFO_EXTENSION));
+        // The last ending counts: "invoice.pdf.php" is a php file. Of the name as it is kept, which is cut when it is too long.
+        $extension = Str::lower(pathinfo(self::safeName($upload->getClientOriginalName()), PATHINFO_EXTENSION));
 
         if (! in_array($extension, $types[$mime], true)) {
             throw ValidationException::withMessages([$field => __('core:files.error_extension')]);
@@ -161,7 +161,8 @@ final class FileStore
     /** Delete a file: content and record (audited without the name). */
     public function delete(StoredFile $file, ?User $actor): void
     {
-        Storage::disk($file->disk)->delete($file->storage_key);
+        // Not before the change is final: one that is taken back keeps its file.
+        DB::afterCommit(fn () => Storage::disk($file->disk)->delete($file->storage_key));
         $this->audit->record('files.deleted', $file, ['context' => $file->context], $actor);
         $file->delete();
     }

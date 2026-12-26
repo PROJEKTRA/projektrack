@@ -169,6 +169,26 @@ it('shows the approver the time by the rule that counts now', function () {
     $this->get('/timesheets/approvals')->assertInertia(fn (AssertableInertia $page) => $page->where('entries', fn ($entries) => collect($entries)->pluck('billable_minutes', 'id')[$more->id] === 30));
 });
 
+it('counts the minimum once for two entries that wait for the same work', function () {
+    roCompany(1, 60);
+    $package = roPackage($this->other);
+    $first = roSubmit($package, 20);
+    $second = roSubmit($package, 20);
+    expect($second->id)->not->toBe($first->id);
+    $this->actingAs($this->controller)->get('/timesheets/approvals')->assertInertia(fn (AssertableInertia $page) => $page->where('entries', fn ($entries) => collect($entries)->sum('billable_minutes') === 60));
+    app(Timesheets::class)->approve($this->controller, [$first->id, $second->id]);
+    expect((int) TimeEntry::query()->sum('billable_minutes'))->toBe(60);
+});
+
+it('keeps time without a contract that was approved before there were rules', function () {
+    $package = roPackage($this->other);
+    expect(roBilled($package, 35))->toBe(35);
+    // Approved before the rule was kept with it.
+    DB::table('time_entries')->update(['billable' => null, 'rounding_minutes' => null, 'minimum_minutes' => null]);
+    roCompany(15, 60);
+    expect(app(Timesheets::class)->correct($this->controller, TimeEntry::query()->firstOrFail(), 30, 'Less')->billable_minutes)->toBe(-5);
+});
+
 it('asks no more of the database for many waiting entries than for few', function () {
     roCompany(15);
     $count = function (): int {
@@ -205,6 +225,14 @@ it('makes a new contract as the client and keeps what one from before says', fun
     $this->withoutExceptionHandling()->get("/projects/{$project}")->assertInertia(fn (AssertableInertia $page) => $page
         ->where('project.client_rounding', ['rounding' => 30, 'minimum' => 45])
         ->where('project.contracts.0.rounding_minutes', null)->where('project.contracts.1.rounding_minutes', 1));
+
+    // Only for who makes contracts.
+    $role = Role::query()->create(['key' => 'ro_views', 'name' => 'Views'])->refresh();
+    app(RoleManager::class)->grant($role, ['projects.view']);
+    $viewer = User::factory()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($viewer, $role);
+    $this->actingAs($viewer)->get("/projects/{$project}")->assertInertia(fn (AssertableInertia $page) => $page->where('project.client_rounding', null));
+    $this->actingAs($this->admin);
 
     // Not sent stays, sent empty goes back to the client.
     $this->put("{$url}/{$old->id}", [...$values, 'number' => 'OLD-1'])->assertRedirect()->assertSessionHasNoErrors();
