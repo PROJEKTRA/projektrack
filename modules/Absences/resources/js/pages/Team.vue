@@ -17,12 +17,17 @@ import { t } from '@/i18n/strings';
 import type { Address, SavedViewsBar } from '@/types/savedViews';
 import ScrollCue from '@/components/ScrollCue.vue';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
+import { hoursText } from '../halves';
 
 type Absence = {
     /** Only for who may cancel it. */
     id: string | null;
     type: string;
     half: boolean;
+    /** By the hour (S-1854). */
+    minutes?: number | null;
+    from_time?: string | null;
+    to_time?: string | null;
     /** Whether a deputy can be ended, for who decides on the person. */
     deputy?: boolean;
     waiting: boolean;
@@ -40,6 +45,9 @@ type Person = {
         /** At work, only not here: no days absent. */
         elsewhere: Record<string, number> | [];
         waiting: number;
+        /** Of absences by the hour. */
+        minutes?: number;
+        waiting_minutes?: number;
     }[];
 };
 type View = 'month' | 'quarter' | 'year';
@@ -195,8 +203,14 @@ const monthLabel = (m: MonthOf): string =>
             ([type, halves]) =>
                 `${t(`absences:type.${type}`)}: ${formatPlain(halves / 2)}`,
         ),
+        ...(m.minutes
+            ? [`${t('absences:hourly')}: ${hoursText(m.minutes)}`]
+            : []),
         ...(m.waiting > 0
             ? [`${t('absences:waiting')}: ${formatPlain(m.waiting / 2)}`]
+            : []),
+        ...(m.waiting_minutes
+            ? [`${t('absences:waiting')}: ${hoursText(m.waiting_minutes)}`]
             : []),
     ].join(', ');
 
@@ -210,6 +224,7 @@ const describe = (a: Absence): string =>
     [
         t(`absences:type.${a.type}`),
         ...(a.half ? [t('absences:half')] : []),
+        ...(a.from_time ? [`${a.from_time}-${a.to_time}`] : []),
         ...(a.waiting ? [t('absences:waiting')] : []),
     ].join(', ');
 
@@ -455,9 +470,19 @@ function cancel(): void {
                                             formatPlain(total(m.elsewhere) / 2)
                                         }})</span
                                     ><span
+                                        v-if="m.minutes"
+                                        class="ms-1 text-xs"
+                                        >{{ hoursText(m.minutes) }}</span
+                                    ><span
                                         v-if="m.waiting > 0"
                                         class="ms-1 rounded-sm border border-dashed border-primary px-1"
                                         >{{ formatPlain(m.waiting / 2) }}</span
+                                    ><span
+                                        v-if="m.waiting_minutes"
+                                        class="ms-1 rounded-sm border border-dashed border-primary px-1 text-xs"
+                                        >{{
+                                            hoursText(m.waiting_minutes)
+                                        }}</span
                                     ></span
                                 ><span class="sr-only">{{
                                     monthLabel(m)
@@ -559,7 +584,11 @@ function cancel(): void {
                                     :type="a.id ? 'button' : undefined"
                                     class="flex h-full min-h-6 min-w-6 items-center justify-center rounded-sm border text-xs pointer-coarse:min-h-10 pointer-coarse:min-w-10"
                                     :class="[
-                                        a.half ? 'w-1/2' : 'w-full',
+                                        a.minutes
+                                            ? 'w-1/4'
+                                            : a.half
+                                              ? 'w-1/2'
+                                              : 'w-full',
                                         a.waiting
                                             ? 'border-dashed border-primary text-foreground'
                                             : 'border-transparent bg-primary text-primary-foreground',

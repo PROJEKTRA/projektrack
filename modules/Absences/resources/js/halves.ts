@@ -4,6 +4,7 @@
  */
 import { formatsLocale } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatHours } from '@/lib/hours';
 
 /** Half days as days: 5 is 2.5 or 2,5. */
 export function formatHalves(halves: number): string {
@@ -18,6 +19,33 @@ export function daysText(halves: number): string {
         count: halves / 2,
         shown: formatHalves(halves),
     });
+}
+
+/** Hours in words: 120 is "2:00 h". */
+export function hoursText(minutes: number): string {
+    return t('absences:hours', { hours: formatHours(minutes) });
+}
+
+/** Half days as a number, or with hours beside them in words: "2.5", "2:00 h", "2.5 days and 2:00 h". */
+export function formatAmount(
+    halves: number,
+    minutes: number | null = 0,
+): string {
+    if (!minutes) {
+        return formatHalves(halves);
+    }
+
+    return halves === 0
+        ? hoursText(minutes)
+        : t('absences:days_and_hours', {
+              days: daysText(halves),
+              hours: hoursText(minutes),
+          });
+}
+
+/** The same in a sentence: "2.5 days", "2:00 h", "2.5 days and 2:00 h". */
+export function amountText(halves: number, minutes: number | null = 0): string {
+    return minutes ? formatAmount(halves, minutes) : daysText(halves);
 }
 
 /** Days as typed (20, 2.5 or 2,5) in half days; null when it is neither. */

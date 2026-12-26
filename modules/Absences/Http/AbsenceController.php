@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\SavedViews\MovingMonth;
 use App\SavedViews\SavedViews;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\Departments;
 use Carbon\CarbonImmutable;
@@ -46,6 +47,8 @@ class AbsenceController extends Controller
             'balance' => $absences->balance($user->id, $year),
             'absences' => self::own($user, $year, $absences),
             'types' => array_keys(AbsenceRequest::TYPES),
+            // Sorts the company allows by the hour (S-1854).
+            'hourly' => app(Settings::class)->get('absences.hourly') === true ? AbsenceRequest::HOURLY : [],
             'deputies' => $absences->visibleTo($user)->whereKeyNot($user->id)->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
             'today' => $calendar->today(),
             // Only when the form asks (PRD-ABS-06).
@@ -181,7 +184,7 @@ class AbsenceController extends Controller
         return $absences->decide($user, array_map(strtolower(...), $data['ids']), $data['decision'] === 'approve', $data['reason'] ?? null);
     }
 
-    /** @return array{type: string, start_date: string, end_date: string, half_start: bool, half_end: bool, note: string|null, deputy_id: string|null} */
+    /** @return array{type: string, start_date: string, end_date: string, half_start: bool, half_end: bool, from_time: string|null, to_time: string|null, note: string|null, deputy_id: string|null} */
     public static function input(Request $request): array
     {
         $request->validate([
@@ -190,6 +193,8 @@ class AbsenceController extends Controller
             'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date', 'before:2100-01-01'],
             'half_start' => ['sometimes', 'boolean'],
             'half_end' => ['sometimes', 'boolean'],
+            'from_time' => ['nullable', 'date_format:H:i'],
+            'to_time' => ['nullable', 'date_format:H:i'],
             'note' => ['nullable', 'string', 'max:1000'],
             'deputy_id' => ['nullable', 'ulid'],
         ]);
@@ -203,6 +208,8 @@ class AbsenceController extends Controller
             'end_date' => $request->string('end_date')->toString(),
             'half_start' => $request->boolean('half_start'),
             'half_end' => $request->boolean('half_end'),
+            'from_time' => $request->filled('from_time') ? $request->string('from_time')->toString() : null,
+            'to_time' => $request->filled('to_time') ? $request->string('to_time')->toString() : null,
             'note' => $note === '' ? null : $note,
             'deputy_id' => $request->filled('deputy_id') ? $request->string('deputy_id')->lower()->toString() : null,
         ];
@@ -239,7 +246,11 @@ class AbsenceController extends Controller
             $person = $names->get($r->user_id);
             $type = $absences->typeFor($user, $r);
             // Over New Year the year with less left, so nobody approves more than there is.
-            $years = range($r->start_date->year, $r->end_date->year);
+            $least = $type !== 'vacation' ? null : min(array_map(function (int $year) use ($r, $absences, &$left): array {
+                $balance = $left[$r->user_id.$year] ??= $absences->balance($r->user_id, $year);
+
+                return [$balance['left'], $balance['minutes']['left'] ?? 0];
+            }, range($r->start_date->year, $r->end_date->year)));
 
             return [
                 ...self::row($r), 'type' => $type, 'person' => $person->name ?? '', 'first_by' => $names->get($r->first_by ?? '')?->name, 'waits_for' => $names->get($waitsFor[$r->id] ?? '')?->name,
@@ -248,9 +259,8 @@ class AbsenceController extends Controller
                 'booked' => self::bookedDays($r),
                 // The note can give the reason away: only with the type.
                 'note' => $type === 'absent' ? null : $r->note,
-                'left' => $type === 'vacation' ? min(array_map(function (int $year) use ($r, $absences, &$left): int {
-                    return $left[$r->user_id.$year] ??= $absences->balance($r->user_id, $year)['left'];
-                }, $years)) : null,
+                'left' => $least[0] ?? null,
+                'left_minutes' => $least[1] ?? 0,
             ];
         })->all());
     }
@@ -259,7 +269,7 @@ class AbsenceController extends Controller
     private static function bookedDays(AbsenceRequest $r): int
     {
         // Nobody can look into time that the company does not keep.
-        if (! app(TenantModules::class)->isEnabled('timesheets')) {
+        if ($r->minutes !== null || ! app(TenantModules::class)->isEnabled('timesheets')) {
             return 0;
         }
         [$from, $to] = [$r->start_date->toDateString(), $r->end_date->toDateString()];
@@ -278,7 +288,7 @@ class AbsenceController extends Controller
     /** @return array<string, mixed> */
     private static function row(AbsenceRequest $r): array
     {
-        return ['id' => $r->id, 'start_date' => $r->start_date->toDateString(), 'end_date' => $r->end_date->toDateString(), 'half_start' => $r->half_start, 'half_end' => $r->half_end, 'halves' => $r->halves];
+        return ['id' => $r->id, 'start_date' => $r->start_date->toDateString(), 'end_date' => $r->end_date->toDateString(), 'half_start' => $r->half_start, 'half_end' => $r->half_end, 'halves' => $r->halves, 'from_time' => $r->from_time, 'to_time' => $r->to_time, 'minutes' => $r->minutes];
     }
 
     public static function year(Request $request, WorkCalendar $calendar): int

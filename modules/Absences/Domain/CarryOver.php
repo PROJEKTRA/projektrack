@@ -19,14 +19,14 @@ use Illuminate\Validation\ValidationException;
  * Vacation left of the year before goes into a year, up to the limit of the company (PRD-US-06). Days in a request
  * nobody decided on stay out and are named, so that they can follow when the request is refused (S-1846).
  *
- * @phpstan-type Row array{id: string, name: string, carried: int, carries: int, waiting: int, done: bool, known: bool, by_hand: bool, came: string|null, overdrawn: int}
+ * @phpstan-type Row array{id: string, name: string, carried: int, carries: int, waiting: int, done: bool, known: bool, by_hand: bool, came: string|null, overdrawn: int, minutes?: array<string, int>, day_minutes?: int}
  */
 final class CarryOver
 {
     public function __construct(private readonly Absences $absences, private readonly Settings $settings, private readonly AuditLog $audit, private readonly WorkCalendar $calendar) {}
 
     /**
-     * In half days: what is carried now, what would be, and what waits. "done": the carry-over ran for the person
+     * In half days, with the minutes beside them when there are hours: what is carried now, what would be, and what waits. "done": the carry-over ran for the person
      * and nobody entered another number by hand since. "known": there is a year before to carry from; without it the
      * person came later and stays as they are. "by_hand": a number a run for everybody replaces. "came": the day the
      * person was added in the year before, when nobody said how much vacation they had there. "overdrawn": taken beyond it.
@@ -35,7 +35,18 @@ final class CarryOver
      */
     public function preview(int $year): array
     {
-        return $this->rows($this->people()->get(), $year);
+        $rows = $this->rows($this->people()->get(), $year);
+        $figures = [];
+        foreach ($rows as $row) {
+            $figures[$row['id']] = ['carried' => $row['carried'], 'carries' => $row['carries'], 'waiting' => $row['waiting'], 'overdrawn' => $row['overdrawn']];
+        }
+        $lengths = $this->absences->lengths($figures);
+
+        return array_map(function (array $row) use ($figures, $lengths): array {
+            [$id, $halves] = [$row['id'], fn (int $p): int => DayParts::split($p, $lengths[$row['id']] ?? 2)[0]];
+
+            return [...$row, 'carried' => $halves($row['carried']), 'carries' => $halves($row['carries']), 'waiting' => $halves($row['waiting']), 'overdrawn' => $halves($row['overdrawn']), ...Absences::hoursBeside($figures[$id], $lengths[$id] ?? null)];
+        }, $rows);
     }
 
     /** Before December of the year before nobody knows what will be left. */
@@ -65,6 +76,7 @@ final class CarryOver
             }
             $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
             $before = $this->absences->balances($ids, $year - 1);
+            $halves = fn (int $parts): int => intdiv($parts, DayParts::HALF);
             $entered = Allowance::query()->where('year', $year)->whereIn('user_id', $ids)->get()->keyBy('user_id');
             $people = $people->keyBy('id');
             foreach ($this->rows($people, $year) as $row) {
@@ -79,8 +91,9 @@ final class CarryOver
                 $last = Allowance::query()->firstOrNew(['user_id' => $row['id'], 'year' => $year - 1], ['carried_halves' => 0]);
                 $fixed = $last->halves === null ? ['last_halves' => $before[$row['id']]['entitled']] : [];
                 $last->fill(['halves' => $last->halves ?? $before[$row['id']]['entitled']])->save();
-                Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['carried_halves' => $row['carries'], 'carried_over' => true]);
-                $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $row['carries'], 'was' => $row['carried'], ...($row['waiting'] > 0 ? ['waiting_halves' => $row['waiting']] : []), ...$fixed], $actor);
+                Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['carried_halves' => $halves($row['carries']), 'carried_parts' => $row['carries'] % DayParts::HALF, 'carried_over' => true]);
+                $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $halves($row['carries']), 'was' => $halves($row['carried']), ...($row['waiting'] > 0 ? ['waiting_halves' => $halves($row['waiting'])] : []),
+                    ...($row['carries'] % DayParts::HALF === 0 ? [] : ['carried_part_of_a_day' => sprintf('%.4f', $row['carries'] % DayParts::HALF / DayParts::HALF / 2)]), ...$fixed], $actor);
             }
         }, 3);
     }
@@ -93,11 +106,11 @@ final class CarryOver
 
     /**
      * @param  Collection<array-key, User>  $people
-     * @return list<Row>
+     * @return list<Row> in parts of a day
      */
     private function rows(Collection $people, int $year): array
     {
-        $before = $this->absences->balances(array_values($people->map(fn (User $u): string => $u->id)->all()), $year - 1, whole: true);
+        $before = $this->absences->parts(array_values($people->map(fn (User $u): string => $u->id)->all()), $year - 1, whole: true);
         $allowances = Allowance::query()->where('year', $year)->get()->keyBy('user_id');
         $last = Allowance::query()->where('year', $year - 1)->whereNotNull('halves')->get()->keyBy('user_id');
         $cap = $this->settings->get('absences.carry_cap');
@@ -109,10 +122,11 @@ final class CarryOver
             // With a limit on earning, days nobody earned are not left either.
             $left = $known ? max(0, min($was['left'], $was['available'] ?? $was['left'])) : 0;
             $now = $allowances->get($person->id);
-            $carried = $now->carried_halves ?? 0;
+            $carried = ($now->carried_halves ?? 0) * DayParts::HALF + ($now->carried_parts ?? 0);
             $done = $now->carried_over ?? false;
             // A limit lowered later takes nothing back from who was in the run.
-            $carries = is_int($cap) ? min($left, $done ? max($cap * 2, $carried) : $cap * 2) : $left;
+            $most = is_int($cap) ? $cap * 2 * DayParts::HALF : 0;
+            $carries = is_int($cap) ? min($left, $done ? max($most, $carried) : $most) : $left;
             $rows[] = [
                 'id' => $person->id, 'name' => $person->name, 'carried' => $carried, 'carries' => $carries, 'waiting' => $was['requested'], 'done' => $done, 'known' => $known,
                 'by_hand' => $known && ! $done && $carried > 0 && $carried !== $carries,

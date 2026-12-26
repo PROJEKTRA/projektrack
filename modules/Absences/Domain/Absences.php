@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 /**
  * Asking for, deciding and cancelling absences (S-0998). The audit log never
  * names the type: who may read it need not know who is ill.
+ *
+ * @phpstan-type Balance array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int, minutes?: array<string, int>, day_minutes?: int}
  */
 final class Absences
 {
@@ -35,7 +37,7 @@ final class Absences
         private readonly AuditLog $audit,
     ) {}
 
-    /** @param array{type: string, start_date: string, end_date: string, half_start: bool, half_end: bool, note: string|null, deputy_id: string|null} $data */
+    /** @param array{type: string, start_date: string, end_date: string, half_start: bool, half_end: bool, from_time?: string|null, to_time?: string|null, note: string|null, deputy_id: string|null} $data by the hour with both times (S-1854) */
     public function request(User $user, array $data): AbsenceRequest
     {
         $deputy = $data['deputy_id'];
@@ -47,19 +49,25 @@ final class Absences
         $request = DB::transaction(function () use ($user, $data, $approvers): AbsenceRequest {
             // Two requests of one person wait for each other.
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $days = $this->days($user->id, $data);
-            $taken = AbsenceDay::query()->where('user_id', $user->id)->whereDate('day', '>=', $data['start_date'])->whereDate('day', '<=', $data['end_date'])->get()
-                ->groupBy(fn (AbsenceDay $d): string => $d->day->toDateString())->map(fn (Collection $rows): int => self::halves($rows));
-            foreach ($days as $date => $halves) {
-                if ($halves + ($taken[$date] ?? 0) > 2) {
+            [$from, $to] = [$data['from_time'] ?? null, $data['to_time'] ?? null];
+            $hours = $from === null && $to === null ? null : $this->hours($user->id, $data);
+            $days = $hours === null ? $this->days($user->id, $data) : [$data['start_date'] => 0];
+            $new = array_map(fn (int $halves): AbsenceDay => new AbsenceDay(['halves' => $halves, ...($hours ?? [])]), $days);
+            $taken = AbsenceDay::query()->where('user_id', $user->id)->whereDate('day', '>=', $data['start_date'])->whereDate('day', '<=', $data['end_date'])->get()->toBase()
+                ->groupBy(fn (AbsenceDay $d): string => $d->day->toDateString());
+            foreach ($new as $date => $day) {
+                if (DayParts::fills(($taken->get($date) ?? new Collection)->push($day))) {
                     throw ValidationException::withMessages(['start_date' => __('absences:errors.overlap')]);
                 }
             }
+            if ($hours !== null && AbsenceRequest::query()->where('user_id', $user->id)->whereIn('status', AbsenceRequest::LIVE)->whereDate('start_date', $data['start_date'])->where('from_time', '<', $to)->where('to_time', '>', $from)->exists()) {
+                throw ValidationException::withMessages(['start_date' => __('absences:errors.overlap')]);
+            }
 
             $alone = $approvers->isEmpty();
-            $request = AbsenceRequest::query()->create([...$data, 'user_id' => $user->id, 'halves' => array_sum($days), 'status' => $alone ? 'approved' : 'requested', 'decided_at' => $alone ? now() : null]);
-            foreach ($days as $date => $halves) {
-                AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => $user->id, 'day' => $date, 'halves' => $halves]);
+            $request = AbsenceRequest::query()->create([...$data, 'user_id' => $user->id, 'halves' => array_sum($days), 'minutes' => $hours['minutes'] ?? null, 'status' => $alone ? 'approved' : 'requested', 'decided_at' => $alone ? now() : null]);
+            foreach ($new as $date => $day) {
+                $day->fill(['request_id' => $request->id, 'user_id' => $user->id, 'day' => $date])->save();
             }
             $this->audit->record('absences.requested', $request, [...self::period($request), ...($alone ? ['approved_without_approver' => true] : [])], $user);
 
@@ -249,18 +257,70 @@ final class Absences
         return $request->status === 'requested' && ! AbsenceRequest::TYPES[$request->type]['private'] && ($decides ?? $this->mayDecideOn($viewer, $request->user_id)) ? $request->type : 'absent';
     }
 
-    /** @return array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int} vacation of a year in halves */
-    public function balance(string $userId, int $year): array
+    /**
+     * Vacation of a year in halves; with hours also the minutes beside them, and how long a day of the person is.
+     *
+     * @param  string|null  $on  the day whose length of a day counts for the hours; null: today
+     * @return Balance
+     */
+    public function balance(string $userId, int $year, ?string $on = null): array
     {
-        return $this->balances([$userId], $year)[$userId];
+        return $this->balances([$userId], $year, $on)[$userId];
     }
 
     /**
      * @param  list<string>  $userIds
+     * @return array<string, Balance>
+     */
+    public function balances(array $userIds, int $year, ?string $on = null): array
+    {
+        $parts = $this->parts($userIds, $year);
+        $lengths = $this->lengths($parts, $on);
+
+        $balances = [];
+        foreach ($parts as $id => $of) {
+            $halves = fn (int $p): int => DayParts::split($p, $lengths[$id] ?? 2)[0];
+            $balances[$id] = [
+                'entitled' => $halves($of['entitled']), 'carried' => $halves($of['carried']), 'approved' => $halves($of['approved']), 'requested' => $halves($of['requested']), 'left' => $halves($of['left']),
+                ...(isset($of['available']) ? ['available' => $halves($of['available'])] : []), ...self::hoursBeside($of, $lengths[$id] ?? null),
+            ];
+        }
+
+        return $balances;
+    }
+
+    /**
+     * What one day is for the people who have hours beside their days.
+     *
+     * @param  array<string, array<string, int>>  $parts  by person
+     * @return array<string, int>
+     */
+    public function lengths(array $parts, ?string $on = null): array
+    {
+        $ids = array_keys(array_filter($parts, fn (array $of): bool => array_any($of, fn (int $p): bool => $p % DayParts::HALF !== 0)));
+
+        return array_map(fn (array $times): int => DayParts::length($times, $on ?? $this->calendar->today()), $ids === [] ? [] : $this->calendar->timesOf($ids));
+    }
+
+    /**
+     * @param  array<string, int>  $parts
+     * @return array{}|array{minutes: array<string, int>, day_minutes: int}
+     */
+    public static function hoursBeside(array $parts, ?int $length): array
+    {
+        $minutes = $length === null ? [] : array_filter(array_map(fn (int $p): int => DayParts::split($p, $length)[1], $parts));
+
+        return $length === null || $minutes === [] ? [] : ['minutes' => $minutes, 'day_minutes' => $length];
+    }
+
+    /**
+     * The vacation of a year in parts of a day (DayParts), so that hours add up.
+     *
+     * @param  list<string>  $userIds
      * @param  bool  $whole  as at the end of the year, for what goes over into the next one
      * @return array<string, array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int}> "available" is what was earned so far, when vacation accrues
      */
-    public function balances(array $userIds, int $year, bool $whole = false): array
+    public function parts(array $userIds, int $year, bool $whole = false): array
     {
         $default = $this->settings->get('absences.vacation_days');
         $allowances = Allowance::query()->whereIn('user_id', $userIds)->where('year', $year)->get()->keyBy('user_id');
@@ -280,15 +340,16 @@ final class Absences
         $balances = [];
         foreach ($userIds as $id) {
             $entitled = $allowances->get($id)->halves ?? (is_int($default) ? $default * 2 : 0);
-            $carried = $allowances->get($id)->carried_halves ?? 0;
-            $sum = fn (string $status): int => self::halves($days->get($id)?->filter(fn (AbsenceDay $d): bool => $d->request->status === $status) ?? new Collection);
-            $balances[$id] = ['entitled' => $entitled, 'carried' => $carried, 'approved' => $sum('approved'), 'requested' => $sum('requested'), 'left' => $entitled + $carried - $sum('approved') - $sum('requested')];
+            $carried = ($allowances->get($id)->carried_halves ?? 0) * DayParts::HALF + ($allowances->get($id)->carried_parts ?? 0);
+            $all = $entitled * DayParts::HALF;
+            $sum = fn (string $status): int => DayParts::sum($days->get($id)?->filter(fn (AbsenceDay $d): bool => $d->request->status === $status) ?? []);
+            $balances[$id] = ['entitled' => $all, 'carried' => $carried, 'approved' => $sum('approved'), 'requested' => $sum('requested'), 'left' => $all + $carried - $sum('approved') - $sum('requested')];
             if ($accrues) {
                 $taken = [];
                 foreach ($days->get($id) ?? [] as $day) {
-                    $taken[$day->day->month] = ($taken[$day->day->month] ?? 0) + $day->halves;
+                    $taken[$day->day->month] = ($taken[$day->day->month] ?? 0) + DayParts::sum([$day]);
                 }
-                $balances[$id]['available'] = Accrual::available($carried, $entitled, $months, $taken, is_int($cap) ? $cap * 2 : null);
+                $balances[$id]['available'] = Accrual::available($carried, $entitled, $months, $taken, is_int($cap) ? $cap * 2 * DayParts::HALF : null, DayParts::HALF);
             }
         }
 
@@ -358,6 +419,41 @@ final class Absences
         }
 
         return $days;
+    }
+
+    /**
+     * The hours of a request on one day, and what the person has to work then (S-1854).
+     *
+     * @param  array{type: string, start_date: string, end_date: string, half_start: bool, half_end: bool, from_time?: string|null, to_time?: string|null, deputy_id: string|null}  $data
+     * @return array{minutes: int, day_minutes: int}
+     */
+    private function hours(string $userId, array $data): array
+    {
+        [$date, $from, $to] = [$data['start_date'], $data['from_time'] ?? null, $data['to_time'] ?? null];
+        $refuse = fn (string $field, string $why, string $hours = ''): never => throw ValidationException::withMessages([$field => __("absences:errors.{$why}", ['hours' => $hours])]);
+        match (true) {
+            $this->settings->get('absences.hourly') !== true => $refuse('from_time', 'hours_off'),
+            ! in_array($data['type'], AbsenceRequest::HOURLY, true) => $refuse('type', 'hours_type'),
+            $data['end_date'] !== $date => $refuse('end_date', 'hours_day'),
+            $data['half_start'] || $data['half_end'] => $refuse('half_start', 'hours_day'),
+            // A deputy decides for the whole day.
+            $data['deputy_id'] !== null => $refuse('deputy_id', 'hours_deputy'),
+            default => null,
+        };
+        $minutes = $from === null || $to === null ? 0 : $this->calendar->minutesBetween($date, $from, $to);
+        if ($minutes <= 0) {
+            $refuse('to_time', 'hours_order');
+        }
+        if ($this->calendar->workingDays($userId, $date, $date) === []) {
+            $refuse('end_date', 'no_working_day');
+        }
+        // Without it nobody knows which part of a day the hours are.
+        $target = WorkingTime::minutesOn($this->calendar->times($userId), $date) ?? $refuse('from_time', 'hours_unknown');
+        if ($minutes > $target) {
+            $refuse('to_time', 'hours_long', sprintf('%d:%02d', intdiv($target, 60), $target % 60));
+        }
+
+        return ['minutes' => $minutes, 'day_minutes' => $target];
     }
 
     /** @param Collection<int, AbsenceDay> $days */

@@ -25,7 +25,10 @@ use LogicException;
  * @property CarbonInterface $end_date
  * @property bool $half_start
  * @property bool $half_end
- * @property int $halves working days, in halves
+ * @property int $halves working days, in halves; 0 for hours
+ * @property string|null $from_time by the hour, on one day (S-1854)
+ * @property string|null $to_time
+ * @property int|null $minutes hours that pass between them
  * @property string $status requested, approved, rejected or cancelled
  * @property string|null $note
  * @property string|null $deputy_id
@@ -35,7 +38,7 @@ use LogicException;
  * @property CarbonInterface|null $decided_at
  * @property string|null $decision_note encrypted, as it may tell about health
  */
-#[Fillable(['user_id', 'type', 'start_date', 'end_date', 'half_start', 'half_end', 'halves', 'status', 'note', 'deputy_id', 'first_by', 'first_at', 'decided_by', 'decided_at', 'decision_note'])]
+#[Fillable(['user_id', 'type', 'start_date', 'end_date', 'half_start', 'half_end', 'halves', 'from_time', 'to_time', 'minutes', 'status', 'note', 'deputy_id', 'first_by', 'first_at', 'decided_by', 'decided_at', 'decision_note'])]
 class AbsenceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -50,6 +53,9 @@ class AbsenceRequest extends Model
         'travel' => ['vacation' => false, 'private' => false, 'works' => true],
         'remote' => ['vacation' => false, 'private' => false, 'works' => true],
     ];
+
+    /** Types a company may allow by the hour; a sick note is by the day. */
+    public const array HOURLY = ['vacation', 'personal', 'overtime'];
 
     /** @return list<string> types that count as worked; at work the person books the hours, and time off for overtime uses them up */
     public static function creditedTypes(): array
@@ -73,6 +79,6 @@ class AbsenceRequest extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'half_start' => 'boolean', 'half_end' => 'boolean', 'halves' => 'integer', 'note' => 'encrypted', 'decision_note' => 'encrypted', 'first_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'half_start' => 'boolean', 'half_end' => 'boolean', 'halves' => 'integer', 'minutes' => 'integer', 'note' => 'encrypted', 'decision_note' => 'encrypted', 'first_at' => 'datetime', 'decided_at' => 'datetime'];
     }
 }

@@ -97,6 +97,12 @@
             "x-label": "absences:settings.deputies_decide",
             "x-help": "absences:settings.deputies_decide_help"
         },
+        "hourly": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "absences:settings.hourly",
+            "x-help": "absences:settings.hourly_help"
+        },
         "accrual": {
             "type": ["string", "null"],
             "default": null,

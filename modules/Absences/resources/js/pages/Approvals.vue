@@ -14,7 +14,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import ConflictList from '../components/ConflictList.vue';
-import { formatHalves } from '../halves';
+import { formatAmount } from '../halves';
 import type { Conflict } from '../types';
 
 const props = defineProps<{
@@ -25,9 +25,14 @@ const props = defineProps<{
         start_date: string;
         end_date: string;
         halves: number;
+        /** By the hour on one day (S-1854). */
+        minutes?: number | null;
+        from_time?: string | null;
+        to_time?: string | null;
         deputy: string | null;
         note: string | null;
         left: number | null;
+        left_minutes?: number;
         first_by: string | null;
         waits_for: string | null;
         conflicts: Conflict[];
@@ -161,18 +166,31 @@ function decide(decision: string): void {
                                 <bdi>{{ formatDay(r.end_date) }}</bdi>
                             </td>
                             <td class="px-3 py-2 tabular-nums">
-                                <bdi>{{ formatHalves(r.halves) }}</bdi>
+                                <bdi>{{
+                                    formatAmount(r.halves, r.minutes)
+                                }}</bdi>
+                                <div
+                                    v-if="r.from_time"
+                                    class="text-muted-foreground"
+                                >
+                                    <bdi>{{
+                                        `${r.from_time}-${r.to_time}`
+                                    }}</bdi>
+                                </div>
                             </td>
                             <td
                                 class="px-3 py-2 tabular-nums"
                                 :class="
-                                    r.left !== null && r.left < 0
+                                    (r.left ?? 0) < 0 ||
+                                    (r.left_minutes ?? 0) < 0
                                         ? 'font-medium text-destructive'
                                         : ''
                                 "
                             >
                                 <bdi>{{
-                                    r.left === null ? '' : formatHalves(r.left)
+                                    r.left === null
+                                        ? ''
+                                        : formatAmount(r.left, r.left_minutes)
                                 }}</bdi>
                             </td>
                             <td class="px-3 py-2">

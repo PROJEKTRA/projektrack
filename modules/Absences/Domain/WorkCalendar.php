@@ -200,6 +200,14 @@ final class WorkCalendar
         return CarbonImmutable::parse($date, 'UTC')->isWeekend();
     }
 
+    /** Minutes that really pass between two times of a day where the company is, also when the clock changes. */
+    public function minutesBetween(string $date, string $from, string $to): int
+    {
+        $zone = $this->tenant->current()->timezone;
+
+        return intdiv(CarbonImmutable::parse("{$date} {$to}", $zone)->getTimestamp() - CarbonImmutable::parse("{$date} {$from}", $zone)->getTimestamp(), 60);
+    }
+
     /** Today where the company is. */
     public function today(): string
     {

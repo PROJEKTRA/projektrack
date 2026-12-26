@@ -7,16 +7,20 @@
 
 namespace Modules\Absences\Http;
 
+use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Users\Departments;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\DayParts;
 use Modules\Absences\Domain\TimeAdjustment;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTime;
@@ -57,6 +61,35 @@ class WorkingTimeController extends Controller
         self::set($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times);
 
         return to_route('absences.working_time.index', ['person' => $person]);
+    }
+
+    public function preview(Request $request, string $person, WorkingTimes $times, Absences $absences, WorkCalendar $calendar, AuditLog $audit): JsonResponse
+    {
+        return response()->json(self::previewed($request, User::query()->whereNull('anonymized_at')->findOrFail($person), $this->currentUser($request), $times, $absences, $calendar, $audit));
+    }
+
+    /**
+     * The vacation of the year before and after a change of the working time, which is taken back (S-1854).
+     *
+     * @return array{year: int, before: array{days: int, minutes: int, day_minutes: int}, after: array{days: int, minutes: int, day_minutes: int}, recounted: int} days are half days
+     */
+    public static function previewed(Request $request, User $person, User $actor, WorkingTimes $times, Absences $absences, WorkCalendar $calendar, AuditLog $audit): array
+    {
+        $request->validate(['valid_from' => ['required', 'date_format:Y-m-d']]);
+        $from = $request->string('valid_from')->toString();
+        $year = (int) substr($from, 0, 4);
+        $balance = function () use ($absences, $calendar, $person, $year, $from): array {
+            $now = $absences->balance($person->id, $year, $from);
+
+            return ['days' => $now['left'], 'minutes' => $now['minutes']['left'] ?? 0, 'day_minutes' => DayParts::length($calendar->times($person->id), $from)];
+        };
+        $before = $balance();
+
+        return $audit->rehearse(function () use ($request, $person, $actor, $times, $year, $before, $balance): array {
+            $recounted = count(self::set($request, $person, $actor, $times)['recounted']);
+
+            return ['year' => $year, 'before' => $before, 'after' => $balance(), 'recounted' => $recounted];
+        });
     }
 
     public function adjust(Request $request, string $person, WorkingTimes $times): RedirectResponse
@@ -117,7 +150,8 @@ class WorkingTimeController extends Controller
         ];
     }
 
-    public static function set(Request $request, User $person, User $actor, WorkingTimes $times): WorkingTime
+    /** @return array{time: WorkingTime, recounted: array<string, array<string, int>>} */
+    public static function set(Request $request, User $person, User $actor, WorkingTimes $times): array
     {
         AllowanceController::refuseOwn($person, $actor, 'valid_from');
         /** @var array{valid_from: string, minutes: list<int|string>} $data */

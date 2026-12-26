@@ -2982,10 +2982,10 @@ Built in 0.13 (S-0998), smaller than the target model below. All days are counte
 
 | Table | What it holds |
 |---|---|
-| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
+| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, or on one day `from_time`, `to_time` and `minutes` (S-1854), status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
 | absence_approvers | Who decides on the absences of one person (1.0, PRD-ABS-03). The yes of that person is the first of two when the setting `second_step` is on: `first_by`, `first_at` of the request. Fixed steps in the module, not a workflow of PRD 5.10: those move items of a project, an absence belongs to a person. |
-| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
-| absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
+| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. By the hour: `minutes` of the `day_minutes` the person works that day. Deleted when the absence is rejected or cancelled. |
+| absence_allowances | Vacation of a person and year and what is carried over, in half days; `carried_parts` is what goes beyond them, 25,200 to half a day, so that hours of days of different length add up (S-1854). Without a row the module setting counts. |
 | absence_regions | Public holidays of a person when they differ from the company. |
 | absence_usual_weeks | The minutes of each weekday that count from a day on for everybody without a working time of their own (S-1788), unique `(tenant_id, valid_from)`. |
 | absence_region_changes | Until which day other public holidays counted, for the company (without `user_id`) or one person (S-1788). |

@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
-import { formatHalves, parseHalves } from '../halves';
+import { formatAmount, formatHalves, hoursText, parseHalves } from '../halves';
 import YearSwitch from '../components/YearSwitch.vue';
 
 type Person = {
@@ -33,6 +33,8 @@ type Person = {
     left: number;
     /** Earned so far, when vacation accrues. */
     available?: number;
+    /** Beside the half days, when there are hours (S-1854). */
+    minutes?: Record<string, number>;
 };
 
 type Carried = {
@@ -48,6 +50,8 @@ type Carried = {
     by_hand: boolean;
     came: string | null;
     overdrawn: number;
+    /** Beside the half days, when there are hours (S-1854). */
+    minutes?: Record<string, number>;
 };
 
 const props = defineProps<{
@@ -94,27 +98,38 @@ const figures = computed(() =>
 );
 const asking = ref(false);
 const carry = useForm({ year: props.year });
-const waiting = computed(() => props.carryOver.filter((p) => p.waiting > 0));
+type Amount = 'carried' | 'carries' | 'waiting' | 'overdrawn';
+const beside = (p: Carried, of: Amount): number => p.minutes?.[of] ?? 0;
+const has = (p: Carried, of: Amount): boolean => p[of] > 0 || beside(p, of) > 0;
+const amount = (p: Carried, of: Amount): string =>
+    formatAmount(p[of], beside(p, of));
+/** Above zero when more would go over than did. */
+const change = (p: Carried): number =>
+    p.carries - p.carried || beside(p, 'carries') - beside(p, 'carried');
+const waiting = computed(() =>
+    props.carryOver.filter((p) => has(p, 'waiting')),
+);
 const leftOut = computed(() => waiting.value.filter((p) => p.done));
 // Since the carry-over more is left, or less: days taken after it would count twice.
 const changes = computed(() =>
     [
         {
             key: 'less',
-            people: props.carryOver.filter(
-                (p) => p.done && p.carries < p.carried,
-            ),
+            people: props.carryOver.filter((p) => p.done && change(p) < 0),
         },
         {
             key: 'more',
-            people: props.carryOver.filter(
-                (p) => p.done && p.carries > p.carried,
-            ),
+            people: props.carryOver.filter((p) => p.done && change(p) > 0),
         },
     ].filter((group) => group.people.length > 0),
 );
-const going = computed(() => props.carryOver.filter((p) => p.carries > 0));
-const sum = computed(() => going.value.reduce((all, p) => all + p.carries, 0));
+const going = computed(() => props.carryOver.filter((p) => has(p, 'carries')));
+const sum = computed(() =>
+    formatAmount(
+        going.value.reduce((all, p) => all + p.carries, 0),
+        going.value.reduce((all, p) => all + beside(p, 'carries'), 0),
+    ),
+);
 /** What to look at before the carry-over runs for everybody. */
 const notes = computed(() =>
     (
@@ -122,26 +137,28 @@ const notes = computed(() =>
             {
                 key: 'waiting',
                 people: waiting.value,
-                says: (p: Carried) => formatHalves(p.waiting),
+                says: (p: Carried) => amount(p, 'waiting'),
             },
             {
                 key: 'by_hand',
                 people: props.carryOver.filter((p) => p.by_hand),
                 says: (p: Carried) =>
                     t('absences:carry.more_change', {
-                        from: formatHalves(p.carried),
-                        to: formatHalves(p.carries),
+                        from: amount(p, 'carried'),
+                        to: amount(p, 'carries'),
                     }),
             },
             {
                 key: 'came',
-                people: props.carryOver.filter((p) => p.came && p.carries > 0),
-                says: (p: Carried) => formatHalves(p.carries),
+                people: props.carryOver.filter(
+                    (p) => p.came && has(p, 'carries'),
+                ),
+                says: (p: Carried) => amount(p, 'carries'),
             },
             {
                 key: 'overdrawn',
-                people: props.carryOver.filter((p) => p.overdrawn > 0),
-                says: (p: Carried) => formatHalves(p.overdrawn),
+                people: props.carryOver.filter((p) => has(p, 'overdrawn')),
+                says: (p: Carried) => amount(p, 'overdrawn'),
             },
             {
                 key: 'later',
@@ -307,8 +324,8 @@ function addDay(): void {
                             >:
                             {{
                                 $t('absences:carry.more_change', {
-                                    from: formatHalves(p.carried),
-                                    to: formatHalves(p.carries),
+                                    from: amount(p, 'carried'),
+                                    to: amount(p, 'carries'),
                                 })
                             }}</span
                         >
@@ -333,7 +350,7 @@ function addDay(): void {
                 <template v-for="(p, i) in leftOut" :key="p.id"
                     ><template v-if="i">, </template
                     ><bdi
-                        >{{ p.name }} {{ formatHalves(p.waiting) }}</bdi
+                        >{{ p.name }} {{ amount(p, 'waiting') }}</bdi
                     ></template
                 >.
                 <Link
@@ -409,12 +426,18 @@ function addDay(): void {
                             :key="figure"
                             class="px-3 py-2 text-end whitespace-nowrap tabular-nums"
                             :class="
-                                figure === 'left' && p.left < 0
+                                figure === 'left' &&
+                                (p.left < 0 || (p.minutes?.left ?? 0) < 0)
                                     ? 'font-medium text-destructive'
                                     : ''
                             "
                         >
-                            <bdi>{{ formatHalves(p[figure] ?? 0) }}</bdi>
+                            <bdi>{{
+                                formatAmount(
+                                    p[figure] ?? 0,
+                                    p.minutes?.[figure],
+                                )
+                            }}</bdi>
                         </td>
                         <td class="px-3 py-2 text-end">
                             <Button
@@ -497,6 +520,17 @@ function addDay(): void {
             :errors="errors"
             required
         />
+        <p
+            v-if="editing?.minutes?.carried"
+            class="text-sm sm:col-span-2"
+            data-test="hours-stay"
+        >
+            {{
+                $t('absences:manage.hours_stay', {
+                    hours: hoursText(editing.minutes.carried),
+                })
+            }}
+        </p>
         <SelectField
             v-model="form.region"
             name="region"
@@ -558,7 +592,7 @@ function addDay(): void {
             <p class="font-medium" data-test="carry-sum">
                 {{
                     $t('absences:carry.sum', {
-                        days: formatHalves(sum),
+                        days: sum,
                         people: going.length,
                     })
                 }}

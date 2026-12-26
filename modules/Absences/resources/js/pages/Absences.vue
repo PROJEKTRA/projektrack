@@ -20,7 +20,7 @@ import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import ConflictList from '../components/ConflictList.vue';
 import YearSwitch from '../components/YearSwitch.vue';
-import { daysText, formatHalves } from '../halves';
+import { amountText, formatAmount } from '../halves';
 import type { Conflict } from '../types';
 
 type Absence = {
@@ -30,6 +30,10 @@ type Absence = {
     start_date: string;
     end_date: string;
     halves: number;
+    /** By the hour on one day (S-1854). */
+    minutes?: number | null;
+    from_time?: string | null;
+    to_time?: string | null;
     note: string | null;
     decision_note: string | null;
     deputy: string | null;
@@ -48,8 +52,12 @@ const props = defineProps<{
         requested: number;
         left: number;
         available?: number;
+        /** Beside the half days, when there are hours. */
+        minutes?: Record<string, number>;
     };
     absences: Absence[];
+    /** The sorts that can be taken by the hour. */
+    hourly?: string[];
     types: string[];
     deputies: { value: string; text: string }[];
     today: string;
@@ -87,6 +95,8 @@ const form = useForm({
     end_date: props.today,
     half_start: false,
     half_end: false,
+    from_time: '',
+    to_time: '',
     deputy_id: '',
     note: '',
 });
@@ -94,6 +104,10 @@ const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
 const single = computed(() => form.start_date === form.end_date);
+const byHour = ref(false);
+const canHour = computed(() => props.hourly?.includes(form.type) ?? false);
+/** By the hour: one day, nothing of half days and no deputy. */
+const hours = computed(() => byHour.value && canHour.value);
 
 // What the absence would meet, asked for as soon as the days are chosen.
 watch(
@@ -108,6 +122,7 @@ watch(
 function create(): void {
     form.reset();
     form.clearErrors();
+    byHour.value = false;
     open.value = true;
 }
 
@@ -123,8 +138,12 @@ function onStart(value: string | number | null): void {
 function submit(): void {
     form.transform((d) => ({
         ...d,
-        half_end: d.half_end && d.start_date !== d.end_date,
-        deputy_id: d.deputy_id || null,
+        end_date: hours.value ? d.start_date : d.end_date,
+        half_start: d.half_start && !hours.value,
+        half_end: d.half_end && !hours.value && d.start_date !== d.end_date,
+        from_time: hours.value ? d.from_time : null,
+        to_time: hours.value ? d.to_time : null,
+        deputy_id: hours.value ? null : d.deputy_id || null,
         note: d.note || null,
     })).post(AbsenceController.store.url(), {
         preserveScroll: true,
@@ -199,14 +218,20 @@ function cancel(): void {
                         class="font-semibold tabular-nums"
                         :class="
                             figure === 'left'
-                                ? balance.left < 0
+                                ? balance.left < 0 ||
+                                  (balance.minutes?.left ?? 0) < 0
                                     ? 'text-3xl text-destructive'
                                     : 'text-3xl'
                                 : 'text-xl text-muted-foreground'
                         "
                         :data-test="`balance-${figure}`"
                     >
-                        <bdi>{{ formatHalves(balance[figure] ?? 0) }}</bdi>
+                        <bdi>{{
+                            formatAmount(
+                                balance[figure] ?? 0,
+                                balance.minutes?.[figure],
+                            )
+                        }}</bdi>
                     </dd>
                 </div>
             </dl>
@@ -256,7 +281,13 @@ function cancel(): void {
                             <bdi>{{ formatDay(a.end_date) }}</bdi>
                         </td>
                         <td class="px-3 py-2 tabular-nums">
-                            <bdi>{{ formatHalves(a.halves) }}</bdi>
+                            <bdi>{{ formatAmount(a.halves, a.minutes) }}</bdi>
+                            <div
+                                v-if="a.from_time"
+                                class="text-muted-foreground"
+                            >
+                                <bdi>{{ `${a.from_time}-${a.to_time}` }}</bdi>
+                            </div>
                         </td>
                         <td class="px-3 py-2">
                             <bdi>{{ a.deputy }}</bdi>
@@ -334,6 +365,7 @@ function cancel(): void {
             "
         />
         <SelectField
+            v-if="!hours"
             v-model="form.deputy_id"
             name="deputy_id"
             :label="$t('absences:field.deputy')"
@@ -353,6 +385,7 @@ function cancel(): void {
             @update:model-value="onStart"
         />
         <TextField
+            v-if="!hours"
             v-model="form.end_date"
             name="end_date"
             type="date"
@@ -360,7 +393,39 @@ function cancel(): void {
             :errors="errors"
             required
         />
-        <div>
+        <div v-if="canHour" class="sm:col-span-2">
+            <label class="flex items-center gap-2 text-sm"
+                ><input v-model="byHour" type="checkbox" name="by_hour" />{{
+                    $t('absences:hourly')
+                }}</label
+            >
+            <p v-if="hours" class="mt-1 text-sm text-muted-foreground">
+                {{ $t('absences:hourly_hint') }}
+            </p>
+        </div>
+        <template v-if="hours">
+            <TextField
+                v-model="form.from_time"
+                name="from_time"
+                type="time"
+                :label="$t('absences:field.from_time')"
+                :errors="errors"
+                required
+            />
+            <TextField
+                v-model="form.to_time"
+                name="to_time"
+                type="time"
+                :label="$t('absences:field.to_time')"
+                :errors="errors"
+                required
+            />
+            <InputError
+                class="sm:col-span-2"
+                :message="errors.end_date || errors.half_start"
+            />
+        </template>
+        <div v-else>
             <label class="flex items-center gap-2 text-sm"
                 ><input
                     v-model="form.half_start"
@@ -372,7 +437,7 @@ function cancel(): void {
             >
             <InputError :message="errors.half_start" />
         </div>
-        <div v-if="!single">
+        <div v-if="!single && !hours">
             <label class="flex items-center gap-2 text-sm"
                 ><input
                     v-model="form.half_end"
@@ -412,7 +477,8 @@ function cancel(): void {
         <p v-if="cancelling" class="text-sm sm:col-span-2">
             <bdi>{{
                 `${formatDay(cancelling.start_date)} - ${formatDay(cancelling.end_date)}`
-            }}</bdi>, {{ daysText(cancelling.halves) }}
+            }}</bdi>,
+            {{ amountText(cancelling.halves, cancelling.minutes) }}
         </p>
     </FormDialog>
 </template>

@@ -156,7 +156,7 @@ class AllowanceController extends Controller
             $allowance = Allowance::query()->firstOrNew(['user_id' => $user->id, 'year' => $year]);
             // Another number by hand is a decision: the carry-over offers nothing on top of it (S-1846).
             $byHand = ($allowance->carried_halves ?? 0) !== $values['carried_halves'];
-            $allowance->fill([...$values, ...($byHand ? ['carried_over' => false] : [])])->save();
+            $allowance->fill([...$values, ...($byHand ? ['carried_over' => false, 'carried_parts' => 0] : [])])->save();
             if (! $request->has('region')) {
                 $region = UserRegion::query()->where('user_id', $user->id)->first()?->region;
             } else {

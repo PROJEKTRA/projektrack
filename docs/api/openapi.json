@@ -69,7 +69,27 @@
                                                         "type": "boolean"
                                                     },
                                                     "halves": {
-                                                        "type": "integer"
+                                                        "type": "integer",
+                                                        "description": "0 for an absence by the hour"
+                                                    },
+                                                    "from_time": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "HH:MM, by the hour"
+                                                    },
+                                                    "to_time": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "note": {
                                                         "type": [
@@ -110,6 +130,17 @@
                                                 "available": {
                                                     "type": "integer",
                                                     "description": "Earned so far; only when vacation accrues"
+                                                },
+                                                "minutes": {
+                                                    "type": "object",
+                                                    "description": "Minutes beside the half days, by figure; only with leave by the hour",
+                                                    "additionalProperties": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "day_minutes": {
+                                                    "type": "integer",
+                                                    "description": "What one day is for the person; only with minutes"
                                                 }
                                             }
                                         }
@@ -156,7 +187,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "Ask for an absence. Weekends, public holidays of the region and company days are not counted. Approved at once when nobody else could decide.",
+                "summary": "Ask for an absence. Weekends, public holidays of the region and company days are not counted. Approved at once when nobody else could decide. With \"from_time\" and \"to_time\" by the hour on one day, when the company allows it, for vacation, personal reasons and time off for overtime.",
                 "x-scope": "absences:write",
                 "responses": {
                     "200": {
@@ -179,6 +210,12 @@
                                         },
                                         "halves": {
                                             "type": "integer"
+                                        },
+                                        "minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
                                         }
                                     }
                                 }
@@ -265,6 +302,19 @@
                                     "half_end": {
                                         "type": "boolean"
                                     },
+                                    "from_time": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "HH:MM"
+                                    },
+                                    "to_time": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "note": {
                                         "type": [
                                             "string",
@@ -336,7 +386,27 @@
                                                         "type": "boolean"
                                                     },
                                                     "halves": {
-                                                        "type": "integer"
+                                                        "type": "integer",
+                                                        "description": "0 for an absence by the hour"
+                                                    },
+                                                    "from_time": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "HH:MM, by the hour"
+                                                    },
+                                                    "to_time": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "note": {
                                                         "type": [
@@ -629,6 +699,17 @@
                                                     "overdrawn": {
                                                         "type": "integer",
                                                         "description": "Taken in the year before beyond what there was; not taken off the new year"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "object",
+                                                        "description": "Minutes beside the half days, by figure; only with leave by the hour",
+                                                        "additionalProperties": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "day_minutes": {
+                                                        "type": "integer",
+                                                        "description": "What one day is for the person; only with minutes"
                                                     }
                                                 }
                                             }
@@ -736,6 +817,17 @@
                                                     "available": {
                                                         "type": "integer",
                                                         "description": "Earned so far; only when vacation accrues"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "object",
+                                                        "description": "Minutes beside the half days, by figure; only with leave by the hour",
+                                                        "additionalProperties": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "day_minutes": {
+                                                        "type": "integer",
+                                                        "description": "What one day is for the person; only with minutes"
                                                     }
                                                 }
                                             }
@@ -1507,6 +1599,17 @@
                                                     "available": {
                                                         "type": "integer",
                                                         "description": "Earned so far; only when vacation accrues"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "object",
+                                                        "description": "Minutes beside the half days, by figure; only with leave by the hour",
+                                                        "additionalProperties": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "day_minutes": {
+                                                        "type": "integer",
+                                                        "description": "What one day is for the person; only with minutes"
                                                     }
                                                 }
                                             }
@@ -1587,6 +1690,17 @@
                                         "available": {
                                             "type": "integer",
                                             "description": "Earned so far; only when vacation accrues"
+                                        },
+                                        "minutes": {
+                                            "type": "object",
+                                            "description": "Minutes beside the half days, by figure; only with leave by the hour",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "day_minutes": {
+                                            "type": "integer",
+                                            "description": "What one day is for the person; only with minutes"
                                         }
                                     }
                                 }
@@ -1789,6 +1903,13 @@
                                                                     }
                                                                 },
                                                                 "waiting": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "minutes": {
+                                                                    "type": "integer",
+                                                                    "description": "Absences by the hour"
+                                                                },
+                                                                "waiting_minutes": {
                                                                     "type": "integer"
                                                                 }
                                                             }
@@ -3051,6 +3172,170 @@
                                     "reason": {
                                         "type": "string",
                                         "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/absences/working-time/{person}/preview": {
+            "post": {
+                "operationId": "api.v1.absences.working_time.preview",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "What a change of the working time would do to the vacation of the year of \"valid_from\"; nothing is changed. Days stay days: \"before\" and \"after\" are what is left, in half days and minutes, and what one day is for the person then. \"recounted\" is the number of absences that would be counted anew.",
+                "x-scope": "absences:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "year",
+                                        "before",
+                                        "after",
+                                        "recounted"
+                                    ],
+                                    "properties": {
+                                        "year": {
+                                            "type": "integer"
+                                        },
+                                        "before": {
+                                            "type": "object",
+                                            "required": [
+                                                "days",
+                                                "minutes",
+                                                "day_minutes"
+                                            ],
+                                            "properties": {
+                                                "days": {
+                                                    "type": "integer"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "day_minutes": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "after": {
+                                            "type": "object",
+                                            "required": [
+                                                "days",
+                                                "minutes",
+                                                "day_minutes"
+                                            ],
+                                            "properties": {
+                                                "days": {
+                                                    "type": "integer"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "day_minutes": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "recounted": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "absences.manage",
+                "parameters": [
+                    {
+                        "name": "person",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "valid_from",
+                                    "minutes"
+                                ],
+                                "properties": {
+                                    "valid_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "minutes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 7,
+                                        "maxItems": 7,
+                                        "description": "Monday to Sunday"
                                     }
                                 }
                             }

@@ -8,6 +8,7 @@
 namespace Modules\Absences\Domain;
 
 use App\Modules\TenantModules;
+use Illuminate\Support\Collection;
 use Modules\Timesheets\Contracts\TeamHours;
 
 /**
@@ -31,7 +32,7 @@ final class HoursOfTeam implements TeamHours
         $days = AbsenceDay::query()->whereIn('user_id', $userIds)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
             ->whereHas('request', fn ($q) => $q->where('status', 'approved')->whereIn('type', AbsenceRequest::awayTypes()))->get();
         foreach ($days as $day) {
-            $off[$day->user_id][$day->day->toDateString()] = min(2, ($off[$day->user_id][$day->day->toDateString()] ?? 0) + $day->halves);
+            ($off[$day->user_id][$day->day->toDateString()] ??= new Collection)->push($day);
         }
         $sum = ['full' => 0, 'free' => 0];
         foreach ($userIds as $id) {
@@ -39,7 +40,7 @@ final class HoursOfTeam implements TeamHours
             foreach ($this->calendar->workingDays($id, $from, $to) as $date) {
                 $minutes = WorkingTime::minutesOn($times, $date) ?? self::DAY;
                 $sum['full'] += $minutes;
-                $sum['free'] += $minutes - intdiv($minutes * ($off[$id][$date] ?? 0), 2);
+                $sum['free'] += $minutes - DayParts::minutesOff($off[$id][$date] ?? null, $minutes);
             }
         }
 

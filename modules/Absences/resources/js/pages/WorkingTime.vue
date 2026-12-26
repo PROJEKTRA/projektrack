@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -15,8 +15,10 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import { requestJson } from '@/lib/requestJson';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import YearSwitch from '../components/YearSwitch.vue';
+import { amountText, hoursText } from '../halves';
 import { week } from '../week';
 
 const props = defineProps<{
@@ -133,10 +135,52 @@ function edit(): void {
     open.value = true;
 }
 
-function save(): void {
-    const minutes = form.days.map((d) => (d.trim() === '' ? 0 : parseHours(d)));
+/** The minutes of the days as typed; null where it is no time. */
+const typed = (): (number | null)[] =>
+    form.days.map((d) => {
+        const minutes = d.trim() === '' ? 0 : parseHours(d);
 
-    if (minutes.some((m) => m === null || m > 1440)) {
+        return minutes === null || minutes > 1440 ? null : minutes;
+    });
+
+type Left = { days: number; minutes: number; day_minutes: number };
+/** What the change would do to the vacation (S-1854). */
+const vacation = ref<{ year: number; before: Left; after: Left } | null>(null);
+let timer: ReturnType<typeof setTimeout> | undefined;
+let asked = 0;
+watch(
+    () => [open.value, form.valid_from, ...form.days],
+    () => {
+        clearTimeout(timer);
+        const mine = ++asked;
+        vacation.value = null;
+        const minutes = typed();
+
+        if (!open.value || !form.valid_from || minutes.includes(null)) {
+            return;
+        }
+
+        timer = setTimeout(async () => {
+            const answer = await requestJson<
+                NonNullable<typeof vacation.value>
+            >('POST', WorkingTimeController.preview.url(props.person.id), {
+                valid_from: form.valid_from,
+                minutes,
+            });
+
+            // An answer to what was typed before is no longer true.
+            if (mine === asked && answer.ok) {
+                vacation.value = answer.data;
+            }
+        }, 400);
+    },
+);
+onBeforeUnmount(() => clearTimeout(timer));
+
+function save(): void {
+    const minutes = typed();
+
+    if (minutes.includes(null)) {
         local.value = t('absences:time.invalid');
 
         return;
@@ -505,6 +549,33 @@ function saveAdjustment(): void {
             class="sm:col-span-2"
             :message="local || errorsOf(form).minutes"
         />
+        <div
+            v-if="vacation"
+            class="space-y-1 text-sm sm:col-span-2"
+            role="status"
+            data-test="vacation-after"
+        >
+            <p>
+                {{
+                    $t('absences:time.vacation', {
+                        year: String(vacation.year),
+                        before: amountText(
+                            vacation.before.days,
+                            vacation.before.minutes,
+                        ),
+                        before_day: hoursText(vacation.before.day_minutes),
+                        after: amountText(
+                            vacation.after.days,
+                            vacation.after.minutes,
+                        ),
+                        after_day: hoursText(vacation.after.day_minutes),
+                    })
+                }}
+            </p>
+            <p class="text-muted-foreground">
+                {{ $t('absences:time.vacation_hint') }}
+            </p>
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="adjustOpen"

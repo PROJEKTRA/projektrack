@@ -22,10 +22,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $request_id
  * @property string $user_id
  * @property CarbonInterface $day
- * @property int $halves
+ * @property int $halves 0 for hours
+ * @property int|null $minutes hours off, when the absence is by the hour (S-1854)
+ * @property int|null $day_minutes what the person had to work that day
  * @property-read AbsenceRequest $request
  */
-#[Fillable(['request_id', 'user_id', 'day', 'halves'])]
+#[Fillable(['request_id', 'user_id', 'day', 'halves', 'minutes', 'day_minutes'])]
 class AbsenceDay extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -40,6 +42,6 @@ class AbsenceDay extends Model
 
     protected function casts(): array
     {
-        return ['day' => 'date', 'halves' => 'integer'];
+        return ['day' => 'date', 'halves' => 'integer', 'minutes' => 'integer', 'day_minutes' => 'integer'];
     }
 }

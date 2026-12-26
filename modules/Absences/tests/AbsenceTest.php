@@ -61,7 +61,7 @@ function absenceUser(string $role): User
 
 function absenceRegion(string $region): void
 {
-    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], test()->controller);
+    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], test()->controller);
     app()->forgetScopedInstances();
 }
 
@@ -701,10 +701,10 @@ it('shows a year with the half days of each month and no sort to who may not kno
     $months = fn (User $viewer): array => collect($this->actingAs($viewer)->get("/absences/team?month=2026-11&view=year&project_id={$project->id}")->assertOk()->inertiaProps('people'))->firstWhere('id', $colleague->id)['months'];
 
     expect($months($this->controller))->toHaveCount(12)
-        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 0])
-        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 2])
+        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0])
+        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 2, 'minutes' => 0, 'waiting_minutes' => 0])
         // The colleague of the project learns neither the sort nor what is only asked for.
-        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'elsewhere' => [], 'waiting' => 0]);
+        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'elsewhere' => [], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
 
     $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
     app('auth')->forgetGuards();
@@ -732,10 +732,10 @@ it('counts in a year only days somebody does not work, so the months agree with 
         expect(collect($props['people'])->sum(fn (array $p): int => array_sum($p['months'][10]['away'])))->toBe($days);
     }
     $own = collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10];
-    expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0]);
+    expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
     // Asked for only: work from elsewhere is still no absence.
     askAbsence($this->employee, '2026-11-26', '2026-11-27', 'remote');
-    expect(collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10])->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 8, 'training' => 2], 'waiting' => 0]);
+    expect(collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10])->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 8, 'training' => 2], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
     $year = app(TeamCalendar::class)->year($this->controller, 2028);
     expect($year['days'])->toHaveCount(366)->and(collect($year['days'])->firstWhere('date', '2028-02-29'))->toMatchArray(['weekend' => false, 'planned' => 6]);
 });
