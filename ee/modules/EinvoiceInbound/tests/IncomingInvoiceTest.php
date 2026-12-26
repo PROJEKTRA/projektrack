@@ -26,6 +26,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -411,8 +412,54 @@ it('refuses a small PDF that would keep the reader busy for hours', function (ar
         'a wide range of characters' => [$page + [4 => $map("<0000> <0FFFFF> <0041>\n"), 5 => $font], true],
         'many fonts with one map' => [$page + [4 => $map("<0000> <FFFF> <0000>\n")] + array_fill(5, 10, $font), true],
         'pages in pages' => [$tree + [22 => '<</Type/Pages/Kids[]>>'], true],
+        'a range that never ends' => [$page + [4 => $map("<FFFFFFFFFFFFFFFFFFFF> <FFFFFFFFFFFFFFFFFFFF> <00>\n"), 5 => $font], true],
+        'values that only look like pairs' => [$page + [4 => $map("<00> <00> <FFFFFFFFFF><00>\n"), 5 => $font], true],
+        'a map as a text' => [$page + [4 => '<<>>', 5 => '<</Type/Font/Subtype/Type0/ToUnicode(\376\377'.implode(array_map(fn (string $c): string => "\\000{$c}", str_split("beginbfrange <00> <FFFFFFFF> <00>\n endbfrange"))).')>>'], true],
+        'one page again and again' => [[1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids['.str_repeat('3 0 R ', 30_000).']>>', 3 => '<</Type/Page>>'], true],
         'pages in themselves' => [[1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids[3 0 R]>>', 3 => '<</Type/Pages/Kids[2 0 R]>>'], true],
     ];
+});
+
+it('refuses a table of contents of a PDF with fields wider than any file (retest of 0.29)', function (string $entries) {
+    $data = (string) gzcompress("\1\0\0");
+    $pdf = "%PDF-1.5\n1 0 obj\n<</Type/Catalog>>\nendobj\n";
+    $pdf .= "2 0 obj\n<<{$entries}/Type/XRef/Size 3/Root 1 0 R/Filter/FlateDecode/Length ".strlen($data).">>\nstream\n{$data}\nendstream\nendobj\nstartxref\n".strlen($pdf)."\n%%EOF";
+    expect(fn () => (new EmbeddedPdfParser(new Config, 10_000_000))->parseContent($pdf))->toThrow(Error::class, 'too much work');
+})->with(['wide fields' => '/W[1 9000000000000000 1]', 'wide rows' => '/W[1 1 1]/DecodeParms<</Predictor 12/Columns 20000000>>']);
+
+// What nobody thought of ends the process: that can only be seen from outside.
+it('ends the reading of a PDF that takes too long (retest of 0.29)', function () {
+    $lists = '<</A ['.str_repeat('[]', 60_000).']>>';
+    $stream = (string) gzcompress("7 0 {$lists}");
+    $file = storage_path('framework/testing/slow.pdf');
+    File::ensureDirectoryExists(dirname($file));
+    File::put($file, inPdf([1 => '<</Type/Catalog>>', 2 => '<</Type/ObjStm/N 1/First 4/Filter/FlateDecode/Length '.strlen($stream).">>\nstream\n{$stream}\nendstream"]));
+    $code = 'require "vendor/autoload.php"; (new Modules\\EinvoiceInbound\\Domain\\InvoiceReader)->read(file_get_contents($argv[1]));';
+    $start = microtime(true);
+    $result = Process::path(base_path())->timeout(100)->run([PHP_BINARY, '-d', 'display_errors=1', '-r', $code, $file]);
+    File::delete($file);
+    expect($result->output().$result->errorOutput())->toContain('Maximum execution time')->and($result->exitCode())->toBe(255)->and(microtime(true) - $start)->toBeLessThan(60);
+});
+
+it('goes on with the next company when the mailbox of one takes too long (retest of 0.29)', function () {
+    $other = Tenant::factory()->create(['slug' => 'zz-next']);
+    $box = fn (User $user) => Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $user->id]);
+    $box($this->controller);
+    app(TenantContext::class)->run($other, function () use ($box): void {
+        foreach (['crm', 'projects', 'rates', 'timesheets', 'expenses', 'invoices', 'bank', 'einvoice_inbound'] as $module) {
+            app(TenantModules::class)->enable($module);
+        }
+        $box(User::factory()->create());
+    });
+    $asked = [];
+    Process::fake(function (PendingProcess $process) use (&$asked) {
+        $asked[] = is_array($process->command) ? end($process->command) : '';
+        throw_if(count($asked) === 1, new ProcessTimedOutException(new Symfony\Component\Process\Exception\ProcessTimedOutException(new Symfony\Component\Process\Process(['x']), 1), Process::result()));
+
+        return Process::result('ok');
+    });
+    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    expect($asked)->toBe(["--tenant={$this->tenant->slug}", '--tenant=zz-next']);
 });
 
 it('refuses files that unpack to far more than they are', function () {
