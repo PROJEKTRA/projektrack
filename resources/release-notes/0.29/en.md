@@ -26,4 +26,5 @@ Status: finished on 26.12.2026, not yet published.
 - **Holidays in the USA:** the program counts the days on which the offices of the state close. Your company may agree on other days: enter those as company days off. In California the holiday of March 31 moves to 10 April from 2027. Look at absences over 31 March 2027 that were asked for before the update: they take one day too few.
 - **Overtime in the USA:** the page of overtime names the states whose own rules the program does not know. Check there by hand.
 - **Holidays of single places in Germany:** choose the region again if your company is in Augsburg, in a Catholic place of Bavaria, or in a place with Corpus Christi in Saxony or Thuringia.
+- **Quotes over the API:** a draft is sent only with the value `seen` of the quote as it was read (`POST /api/v1/quotes/{quote}/send`); without it the answer is 422. Sending a sent quote again needs none.
 - If you come from 0.16, also read the notes of 0.17 to 0.28 below: this update holds all of them.

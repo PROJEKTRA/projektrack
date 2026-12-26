@@ -393,6 +393,11 @@ final readonly class DocxTemplate
             if (! in_array($kind, self::KNOWN_RELATIONS, true) || ($external && ! ($kind === self::BASE && $of === 'word/settings.xml') && ($kind !== 'hyperlink' || preg_match('#^(https?://|mailto:)#i', $relation->getAttribute('Target')) !== 1))) {
                 $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
             }
+            // What is written anew or left out is known by its name: under another one, of the general type, it would stay.
+            $part = self::target($of, $relation->getAttribute('Target'));
+            if (! $external && (($kind === 'core-properties' && $part !== 'docprops/core.xml') || (in_array($kind, self::LEFT_OUT_RELATIONS, true) && preg_match(self::LEFT_OUT, $part) !== 1))) {
+                $refuse('part', mb_substr($relation->getAttribute('Target'), 0, 100));
+            }
             if ($external) {
                 $outside[$relation->getAttribute('Id')] = true;
             } elseif (($kind !== 'hyperlink' || ! str_starts_with($relation->getAttribute('Target'), '#')) && ! isset($names[self::target($of, $relation->getAttribute('Target'))])) {

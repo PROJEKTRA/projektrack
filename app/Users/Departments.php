@@ -114,9 +114,12 @@ final readonly class Departments
         try {
             return DB::transaction(function () use ($actor, $department, $data): Department {
                 $new = ! $department->exists;
+                // Read again and held to the end: nothing is written to one that was deleted meanwhile, as no foreign key keeps its people.
+                $department = $new ? $department : Department::query()->whereKey($department->id)->lockForUpdate()->firstOrFail();
                 $department->fill(['name' => $data['name'], 'lead_id' => $data['lead_id']])->save();
                 $before = array_values(array_filter(User::query()->where('department_id', $department->id)->pluck('id')->all(), is_string(...)));
-                $seen = $data['people_before'] ?? $before;
+                // A new one had nobody before, whatever is sent.
+                $seen = ($new ? null : $data['people_before']) ?? $before;
                 [$out, $in] = [array_values(array_intersect($before, array_diff($seen, $data['people']))), array_values(array_diff($data['people'], $seen, $before))];
                 User::query()->whereIn('id', $out)->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
                 foreach (array_chunk($in, 500) as $some) {
@@ -143,6 +146,8 @@ final readonly class Departments
     {
         $department = Department::query()->findOrFail(strtolower($id));
         DB::transaction(function () use ($actor, $department): void {
+            // Read again and held to the end, as a save does.
+            $department = Department::query()->whereKey($department->id)->lockForUpdate()->firstOrFail();
             $out = User::query()->where('department_id', $department->id)->pluck('id')->all();
             User::query()->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
             $department->delete();

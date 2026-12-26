@@ -26,6 +26,10 @@ Release notes for users: `resources/release-notes/`.
 - The DOCX file of a service report marks corrections, names the version, and like the PDF says the hours together also without sums (S-1850).
 - A copied or corrected invoice keeps the amount of its time lines to the cent, and its document and e-invoice show them as hours and minutes like the first one; a line is counted anew once its hours, price or discount change (S-1857).
 - A control character in the description of time no longer shows as `_x000B_` in the DOCX of a service report.
+- A draft of a quote is sent only with the value `seen` of what the person saw of it, as an invoice is issued, so a look changed meanwhile is never sealed unseen. REST: `POST /api/v1/quotes/{quote}/send` answers 422 for a draft without `seen`.
+- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused.
+- A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
+- The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
 
 ## [0.28.0] „Šeboj“ - 2026-12-26
 
