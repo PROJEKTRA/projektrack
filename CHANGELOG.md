@@ -52,6 +52,7 @@ Release notes for users: `resources/release-notes/`.
 - A failed mail of an invoice to an address that is new for the customer goes out again over the API only with `confirmed_recipients` (S-1845).
 - Every import reads a spreadsheet by itself now, only its first sheet and from the front to the end. A small file made to take the memory or the time of the server no longer can.
 - The audit log says who moved a work package, from where to where.
+- The library that reads dates is updated; two advisories were known for the version before.
 
 ## [0.27.0] „Jaglac“ - 2026-12-26
 
