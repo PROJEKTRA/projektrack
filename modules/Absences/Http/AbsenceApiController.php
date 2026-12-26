@@ -49,7 +49,7 @@ class AbsenceApiController extends Controller
 
     private const array CARRY = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'carried', 'carries', 'waiting', 'done', 'known', 'by_hand', 'came', 'overdrawn'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'carried' => ['type' => 'integer'], 'carries' => ['type' => 'integer'], 'waiting' => ['type' => 'integer'], 'done' => ['type' => 'boolean'], 'known' => ['type' => 'boolean', 'description' => 'Whether there is a year before to carry from; false for who was added later, they stay as they are'], 'by_hand' => ['type' => 'boolean', 'description' => 'A number entered by hand that a run for everybody replaces'], 'came' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Added in the year before without vacation days of their own there: the whole vacation of the company counts'], 'overdrawn' => ['type' => 'integer', 'description' => 'Taken in the year before beyond what there was; not taken off the new year'], 'minutes' => ['type' => 'object', 'description' => 'Minutes beside the half days, by figure; only with leave by the hour', 'additionalProperties' => ['type' => 'integer']], 'day_minutes' => ['type' => 'integer', 'description' => 'What one day is for the person; only with minutes']]]]]];
 
-    private const array CARRIED = ['type' => 'object', 'required' => ['data', 'waiting'], 'properties' => [...self::PEOPLE['properties'], 'waiting' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'halves' => ['type' => 'integer']]]]]];
+    private const array CARRIED = ['type' => 'object', 'required' => ['data', 'waiting'], 'properties' => [...self::PEOPLE['properties'], 'waiting' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'halves', 'minutes'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'halves' => ['type' => 'integer'], 'minutes' => ['type' => 'integer', 'description' => 'Beside the half days, by the hour']]]]]];
 
     private const array DAYS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'day', 'name'], 'properties' => ['id' => ['type' => 'string'], 'day' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string']]]]]];
 
@@ -171,9 +171,9 @@ class AbsenceApiController extends Controller
     public function carry(Request $request, Absences $absences, CarryOver $carryOver): JsonResponse
     {
         $year = AllowanceController::carryOver($request, $this->currentUser($request), $carryOver);
-        $waiting = array_filter($carryOver->preview($year), fn (array $row): bool => $row['waiting'] > 0);
+        $waiting = array_filter($carryOver->preview($year), fn (array $row): bool => $row['waiting'] > 0 || ($row['minutes']['waiting'] ?? 0) > 0);
 
-        return response()->json(['data' => AllowanceController::people($year, $absences), 'waiting' => array_values(array_map(fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], 'halves' => $row['waiting']], $waiting))]);
+        return response()->json(['data' => AllowanceController::people($year, $absences), 'waiting' => array_values(array_map(fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], 'halves' => $row['waiting'], 'minutes' => $row['minutes']['waiting'] ?? 0], $waiting))]);
     }
 
     #[ApiOperation(summary: 'Days off of the whole company in a year ("year", default this one).', scope: 'absences:read', permission: 'absences.manage', response: self::DAYS, tag: 'absences')]

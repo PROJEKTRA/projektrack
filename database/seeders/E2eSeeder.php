@@ -28,6 +28,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\WorkingTime;
 use Modules\Bank\Domain\Accounts;
 use Modules\Crm\Domain\Companies;
 use Modules\Expenses\Domain\Expense;
@@ -93,6 +94,9 @@ class E2eSeeder extends Seeder
         // Release 0.28: a costing read back, time from the search and on tasks, views of lists (tests/e2e/pages-0-28.spec.ts).
         'p28' => ['email' => 'e2e-p28@example.test', 'secret' => 'PAGESOFTIMEMONEY', 'locale' => 'bs'],
         'p28ar' => ['email' => 'e2e-p28ar@example.test', 'secret' => 'PAGESFROMTHERIGH', 'locale' => 'ar'],
+        // Pages of release 0.29: leave by the hour, departments, Word templates and looks.
+        'p29' => ['email' => 'e2e-p29@example.test', 'secret' => 'LEAVEBYTHEHOURAA', 'locale' => 'bs'],
+        'p29ar' => ['email' => 'e2e-p29ar@example.test', 'secret' => 'LEAVEFROMTHERIGH', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -259,6 +263,12 @@ class E2eSeeder extends Seeder
             $wednesday = now()->utc()->addMonthNoOverflow()->firstOfMonth(CarbonInterface::WEDNESDAY)->toDateString();
             $vacation = AbsenceRequest::query()->create(['user_id' => $users['p16ca']->id, 'type' => 'vacation', 'start_date' => $wednesday, 'end_date' => $wednesday, 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'approved', 'decided_at' => now()]);
             AbsenceDay::query()->create(['request_id' => $vacation->id, 'user_id' => $users['p16ca']->id, 'day' => $wednesday, 'halves' => 2]);
+
+            // Leave by the hour (S-1854) needs a known working time.
+            app(Settings::class)->save('absences', ['hourly' => true], $users['p29'], only: true);
+            foreach (['p29', 'p29ar'] as $key) {
+                WorkingTime::query()->create(['user_id' => $users[$key]->id, 'valid_from' => now()->startOfYear()->toDateString(), 'minutes' => [480, 480, 480, 480, 480, 0, 0]]);
+            }
 
             // One bank account with a public example IBAN for the bank pages.
             app(Accounts::class)->create(['name' => 'E2E account', 'currency' => 'BAM', 'iban' => 'BA39 1290 0794 0102 8494'], $users['bank']);

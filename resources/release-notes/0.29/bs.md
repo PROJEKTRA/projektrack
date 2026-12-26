@@ -1,0 +1,29 @@
+# Napomene uz izdanje 0.29.0 „Kadifa“
+
+Stanje: završeno 26.12.2026, još nije objavljeno.
+
+0.29 se bavi dokumentima koji izgledaju onako kako ih vaši klijenti žele i vremenom koje se računa onako kako je zaista bilo. Ime nosi po kadifi pred bosanskim kućama.
+
+## Šta je novo u 0.29
+
+| Oblast     | Sadržaj                                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Izvještaji | Vlastiti Word obrasci za servisne izvještaje, za klijenta, jezik ili oboje. Redove i zbirove upisuje program, pa DOCX kaže isto što i PDF |
+| Dokumenti  | Izgledi s imenom: boja, font, logo i tekstovi za pojedine klijente ili za jedan nacrt fakture ili ponude                                  |
+| Fakture    | Kopirana ili ispravljena faktura čuva iznos vremena do centa i prikazuje ga kao sate i minute                                             |
+| Odsustva   | Odsustvo po satima za godišnji odmor, lične razloge i slobodno za prekovremene sate, ako to dopustite. Saldo pokazuje dane i sate         |
+| Tim        | Odjeli s voditeljem, da kalendar tima, sate godine i listu korisnika gledate za jedan od njih                                             |
+| Praznici   | Još šest država SAD i praznici koje imaju samo neka mjesta u Bavarskoj, Saskoj i Tiringiji                                                |
+| Klijenti   | Brojevi telefona kontakata prikazuju se u obliku njihove zemlje, a dodir poziva broj                                                      |
+
+## Prije ažuriranja
+
+- Prvo napravite sigurnosnu kopiju. Izdati dokumenti i odobreno vrijeme ostaju kakvi jesu.
+- **Odsustvo po satima:** isključeno je. Uključite ga u postavkama odsustava. U nekim zemljama se zakonski godišnji odmor uzima po danima, a program to ne provjerava: sate odobrite samo iz dana preko njega.
+- **Saldo odmora:** ostaje kakav jeste. Kad osobi promijenite radno vrijeme, prozor sada pokazuje odmor prije i poslije.
+- **Word obrasci:** obrazac s makroima, komentarima ili slikama i dijelovima s drugog mjesta se odbija, a stranica kaže zašto. Pogledajte uzorak prije nego što izvještaj ode klijentu. PDF zadržava izgled programa.
+- **Odjeli:** služe samo za pregled i nikome ne daju prava.
+- **Praznici u SAD:** program računa dane kad su uredi te države zatvoreni. Vaša firma može dogovoriti druge dane: upišite ih kao neradne dane firme. U Kaliforniji se praznik od 31. marta od 2027. pomjera na 10. april. Pogledajte odsustva preko 31. marta 2027. zatražena prije ažuriranja: uzimaju jedan dan manje nego što treba.
+- **Prekovremeni sati u SAD:** stranica prekovremenih sati navodi države čija vlastita pravila program ne poznaje. Tamo provjerite ručno.
+- **Praznici pojedinih mjesta u Njemačkoj:** ponovo izaberite regiju ako je vaša firma u Augsburgu, u katoličkom mjestu Bavarske ili u mjestu Saske ili Tiringije koje slavi Tijelovo.
+- Ako dolazite sa 0.16, pročitajte i napomene za 0.17 do 0.28 ispod: ovo ažuriranje sadrži sve njih.

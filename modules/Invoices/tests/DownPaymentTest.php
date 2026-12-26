@@ -23,6 +23,7 @@ use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
+use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Ledger;
@@ -289,6 +290,20 @@ it('takes the same down payments off again when the final invoice is corrected',
     // A copy is a new supply and takes nothing off; the copy of a down payment is one.
     expect(downService()->copy($final->refresh(), $this->admin)->net_minor)->toBe(1_000_000)
         ->and(downService()->copy($advance->refresh(), $this->admin)->advance)->toBeTrue();
+});
+
+it('keeps time to the cent beside the down payments of a corrected final invoice (S-1857)', function () {
+    $advance = downIssued(100_000);
+    $final = downFinal('2500');
+    // 1000 minutes at 150.00; 16.6667 hours would be 2500.01.
+    InvoiceLine::query()->where('invoice_id', $final->id)->update(['minutes' => 1000, 'quantity' => null, 'unit' => 'hour', 'unit_price' => '150.0000', 'net_minor' => 250_000]);
+    downService()->takeOff($final->refresh(), [$advance->id], $this->admin);
+    $final = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh();
+    $corrected = downService()->correct($final, $this->admin)->refresh();
+    $corrected->update(['fiscal_reference' => 'BF-F2']);
+    $corrected = downService()->finalizeUnseen($corrected->refresh(), $this->admin)->refresh();
+    expect([$final->net_minor, $corrected->net_minor, $corrected->content()['before_advances']])->toEqual([150_000, 150_000, $final->content()['before_advances']])
+        ->and($corrected->content()['lines'])->toEqual($final->content()['lines']);
 });
 
 it('gives back at most the rest with a credit note', function () {

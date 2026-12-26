@@ -85,7 +85,8 @@ This first version covers the approval, the stored files, the outdated mark, the
 | 2 | 26.12.2026 | Reports over several projects, list and files through the API (S-1827) | security-engineer (review of 26.12.2026, 3 medium and 8 low repaired) |
 | 3 | 26.12.2026 | Approved reports by mail (S-1837) | security-engineer (review of 26.12.2026, 6 low repaired) |
 | 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | security-engineer (review of 26.12.2026, 1 low written down in section 8); finance (review of 26.12.2026, 1 high and 5 low repaired) |
-| 5 | 26.12.2026 | Own DOCX templates (S-1850) | security-engineer (review of 26.12.2026, 4 medium and 3 low repaired, retest open); finance-tax-expert (4 medium and 5 low repaired) |
-| 6 | 26.12.2026 | Fields, relations, hidden text and time of the check (T-06, T-07, I-07) | security-engineer (second review of 26.12.2026, 2 medium and 3 low repaired, retest open) |
-| 7 | 26.12.2026 | Words, place and number of fields, placeholders nobody sees, targets in the network (T-06, T-07) | security-engineer (retest of 26.12.2026, 1 medium and 5 low repaired, retest open) |
-| 8 | 26.12.2026 | Nested hidden text and fields over many parts are looked through once and counted once; the file a template was made from is taken and never given on (T-06, I-07) | security-engineer (retest of 26.12.2026, 1 medium and 2 low repaired, retest open) |
+| 5 | 26.12.2026 | Own DOCX templates (S-1850) | security-engineer (review of 26.12.2026, 4 medium and 3 low repaired, retest closed); finance-tax-expert (4 medium and 5 low repaired) |
+| 6 | 26.12.2026 | Fields, relations, hidden text and time of the check (T-06, T-07, I-07) | security-engineer (second review of 26.12.2026, 2 medium and 3 low repaired, retest closed) |
+| 7 | 26.12.2026 | Words, place and number of fields, placeholders nobody sees, targets in the network (T-06, T-07) | security-engineer (retest of 26.12.2026, 1 medium and 5 low repaired, retest closed) |
+| 8 | 26.12.2026 | Nested hidden text and fields over many parts are looked through once and counted once; the file a template was made from is taken and never given on (T-06, I-07) | security-engineer (retest of 26.12.2026, 1 medium and 2 low repaired, retest closed) |
+| 9 | 26.12.2026 | A part and its relations belong together whatever the letters of their names (T-06) | security-engineer (fourth reading of 26.12.2026, nothing above low; its one low point repaired) |

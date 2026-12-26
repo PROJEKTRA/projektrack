@@ -159,7 +159,7 @@ final class WorkingTimes
      * The days of requested and approved absences from a day on, as if they were
      * asked for today. Earlier days stay.
      *
-     * @return array<string, array<string, int>> by request, those that changed: half days as "was" and "now", hours as "was_minutes" and "now_minutes"
+     * @return array<string, array<string, int>> by request, those that changed: half days as "was" and "now", hours as "was_minutes" and "now_minutes", each with the length of the day they are a part of
      */
     public function recount(User $person, string $from, User $actor): array
     {
@@ -171,11 +171,14 @@ final class WorkingTimes
         // Hours last: they take what days leave of a day.
         foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderByRaw('case when minutes is null then 0 else 1 end')->orderBy('start_date')->orderBy('id')->get() as $request) {
             [$start, $end] = [$request->start_date->toDateString(), $request->end_date->toDateString()];
-            $was = $request->minutes === null ? null : AbsenceDay::query()->where('request_id', $request->id)->first()->minutes ?? 0;
+            $hours = fn (string $when, ?AbsenceDay $day): array => ["{$when}_minutes" => $day->minutes ?? 0, "{$when}_day_minutes" => $day->day_minutes ?? 0];
+            $was = $request->minutes === null ? [] : $hours('was', AbsenceDay::query()->where('request_id', $request->id)->first());
             AbsenceDay::query()->where('request_id', $request->id)->whereDate('day', '>=', $from)->delete();
             if ($request->minutes !== null) {
-                if (($now = $this->recountHours($request, $start)) !== $was) {
-                    $changed[$request->id] = ['was_minutes' => $was, 'now_minutes' => $now];
+                // The same hours of a longer or shorter day are another part of it.
+                $now = $hours('now', $this->recountHours($request, $start));
+                if (array_values($now) !== array_values($was)) {
+                    $changed[$request->id] = [...$was, ...$now];
                     $tell($start, $end);
                 }
 
@@ -203,16 +206,14 @@ final class WorkingTimes
     }
 
     /** The hours of a request on the day as the person works it now; what the day no longer has is not taken. */
-    private function recountHours(AbsenceRequest $request, string $date): int
+    private function recountHours(AbsenceRequest $request, string $date): ?AbsenceDay
     {
         $target = $this->calendar->workingDays($request->user_id, $date, $date) === [] ? 0 : (WorkingTime::minutesOn($this->calendar->times($request->user_id), $date) ?? 0);
         $others = AbsenceDay::query()->where('user_id', $request->user_id)->whereDate('day', $date)->get()->toBase();
-        $minutes = min($request->minutes ?? 0, $target - DayParts::minutesOff($others, $target));
-        if ($minutes > 0) {
-            AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => $request->user_id, 'day' => $date, 'halves' => 0, 'minutes' => $minutes, 'day_minutes' => $target]);
-        }
+        $minutes = max(0, min($this->calendar->minutesBetween($date, $request->from_time ?? '00:00', $request->to_time ?? '00:00'), $target - DayParts::minutesOff($others, $target)));
+        $request->update(['minutes' => $minutes]);
 
-        return max(0, $minutes);
+        return $minutes === 0 ? null : AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => $request->user_id, 'day' => $date, 'halves' => 0, 'minutes' => $minutes, 'day_minutes' => $target]);
     }
 
     public function adjust(User $person, string $day, int $minutes, string $reason, User $actor): TimeAdjustment

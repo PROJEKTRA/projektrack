@@ -839,7 +839,8 @@
                                                 "required": [
                                                     "id",
                                                     "name",
-                                                    "halves"
+                                                    "halves",
+                                                    "minutes"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -850,6 +851,10 @@
                                                     },
                                                     "halves": {
                                                         "type": "integer"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "description": "Beside the half days, by the hour"
                                                     }
                                                 }
                                             }

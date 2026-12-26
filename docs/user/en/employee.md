@@ -125,7 +125,7 @@ Approved time wrong? Tell your controller, who books a correction.
 
 If the module **Absences** is on, the menu shows **Absences**.
 
-1. Click **New absence**, choose the type, the first and the last day and, if you like, a deputy. The form shows who of your projects is away as well, and milestones and sprints in these days. Where your company allows it, choose **By the hour** for vacation, personal reasons or time off for overtime and enter from when to when; your balance then shows days and hours.
+1. Click **New absence**, choose the type, the first and the last day and, if you like, a deputy. The form shows who of your projects is away as well, and milestones and sprints in these days. Where your company allows it, choose **By the hour** for vacation, personal reasons or time off for overtime and enter from when to when, without an unpaid break: only time you would have worked; your balance then shows days and hours.
 2. Click **Send the request**. Weekends, public holidays and company days off are not counted.
 3. You are told about the decision. You can cancel until the absence begins.
 

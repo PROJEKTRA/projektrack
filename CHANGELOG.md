@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.29.0] „Kadifa“ - 2026-12-26
+
 ### Added
 
 - Public holidays of Florida, Illinois, New Jersey, Pennsylvania, Texas and Washington: the days on which the offices of the state close. The page of overtime names the states in which the federal rule counts, and those whose own rules the program does not know (S-1860). REST: `states` in `GET /api/v1/absences/overtime`.

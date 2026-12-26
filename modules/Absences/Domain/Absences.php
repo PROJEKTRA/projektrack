@@ -260,7 +260,7 @@ final class Absences
     /**
      * Vacation of a year in halves; with hours also the minutes beside them, and how long a day of the person is.
      *
-     * @param  string|null  $on  the day whose length of a day counts for the hours; null: today
+     * @param  string|null  $on  the day whose length of a day counts for the hours; null: today, in a past year its last day
      * @return Balance
      */
     public function balance(string $userId, int $year, ?string $on = null): array
@@ -275,7 +275,7 @@ final class Absences
     public function balances(array $userIds, int $year, ?string $on = null): array
     {
         $parts = $this->parts($userIds, $year);
-        $lengths = $this->lengths($parts, $on);
+        $lengths = $this->lengths($parts, $on ?? min($this->calendar->today(), "{$year}-12-31"));
 
         $balances = [];
         foreach ($parts as $id => $of) {

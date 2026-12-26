@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\File;
 use Modules\Crm\Domain\Companies;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 
@@ -42,6 +43,10 @@ it('writes samples for the official validators', function (string $name, string 
         $made = app(Invoices::class)->draft($company->id, $today, $today, $lines, $user);
         if (str_ends_with($name, '-discount')) {
             app(Invoices::class)->setDiscount($made, 50_000, $user);
+        }
+        // Time: minutes at a price for sixty of them (S-1857).
+        if (str_ends_with($name, '-time')) {
+            InvoiceLine::query()->where('invoice_id', $made->id)->where('position', 1)->update(['minutes' => 1000, 'unit_price' => '150.0000', 'net_minor' => 250_000]);
         }
         // No invoice of a seller there is issued without it; the validators then see it in the file too.
         if (str_starts_with($seller, 'BA')) {
@@ -91,6 +96,7 @@ it('writes samples for the official validators', function (string $name, string 
         yield [$format.'-domestic', $format, 'DE', 'domestic', 'DE', null, [$line('1.25', '99.99'), $line('3', '33.333')]];
         yield [$format.'-mixed', $format, 'DE', 'domestic', 'DE', null, [$line('2', '100'), $line('1', '50', 'reduced', 'piece'), $line('1', '-20', 'standard', 'flat')]];
         yield [$format.'-discount', $format, 'DE', 'domestic', 'DE', null, [[...$line('10', '19.99', 'standard', 'piece'), 'discount_ppm' => 100_000], $line('1', '33.33', 'reduced', 'piece')]];
+        yield [$format.'-time', $format, 'DE', 'domestic', 'DE', null, [$line('16.6667', '150'), $line('1', '50', 'reduced', 'piece')]];
         yield [$format.'-reverse', $format, 'DE', 'eu_business', 'AT', 'ATU12345678', [$line('10', '120')]];
         yield [$format.'-outside', $format, 'DE', 'non_eu_business', 'CH', null, [$line('10', '120'), $line('1', '50', 'reduced', 'piece')]];
         yield [$format.'-small', $format, 'small', 'domestic', 'DE', null, [$line('10', '120')]];

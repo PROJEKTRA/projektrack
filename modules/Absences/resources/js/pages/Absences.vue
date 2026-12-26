@@ -20,7 +20,7 @@ import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import ConflictList from '../components/ConflictList.vue';
 import YearSwitch from '../components/YearSwitch.vue';
-import { amountText, formatAmount } from '../halves';
+import { amountText, formatAmount, hoursText } from '../halves';
 import type { Conflict } from '../types';
 
 type Absence = {
@@ -54,6 +54,7 @@ const props = defineProps<{
         available?: number;
         /** Beside the half days, when there are hours. */
         minutes?: Record<string, number>;
+        day_minutes?: number;
     };
     absences: Absence[];
     /** The sorts that can be taken by the hour. */
@@ -235,6 +236,17 @@ function cancel(): void {
                     </dd>
                 </div>
             </dl>
+            <p
+                v-if="balance.minutes && balance.day_minutes"
+                class="text-sm text-muted-foreground"
+                data-test="day-length"
+            >
+                {{
+                    $t('absences:balance.day', {
+                        hours: hoursText(balance.day_minutes),
+                    })
+                }}
+            </p>
         </section>
 
         <EmptyState

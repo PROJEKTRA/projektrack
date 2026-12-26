@@ -227,6 +227,27 @@ it('prints a copied time line and writes it into the e-invoice as the first invo
         ->and($corrected->official_check)->toBe($issued->official_check);
 });
 
+it('corrects time beside other taxes, a surcharge and a discount of the whole invoice without a cent of difference (S-1857)', function () {
+    $invoices = app(Invoices::class);
+    $timed = cpTimed();
+    $line = InvoiceLine::query()->where('invoice_id', $timed->id)->sole();
+    $more = fn (array $of): InvoiceLine => tap($line->replicate()->forceFill($of))->save();
+    $more(['position' => 2, 'description' => 'Night 25 %', 'minutes' => 7, 'unit_price' => '37.5000', 'net_minor' => 438]);
+    $more(['position' => 3, 'description' => 'Book', 'minutes' => null, 'quantity' => '3', 'unit' => 'piece', 'unit_price' => '19.9900', 'rate_class' => 'reduced', 'net_minor' => 5997]);
+    $timed->update(['net_minor' => 256435]);
+    $invoices->setDiscount($timed->refresh(), 33_333, $this->controller);
+    $issued = cpIssue($timed->refresh());
+    $figures = fn (Invoice $i): array => array_intersect_key($i->refresh()->content(), array_flip(['net_minor', 'tax_minor', 'gross_minor', 'taxes', 'lines', 'discount']));
+
+    $corrected = cpIssue($invoices->correct($issued, $this->controller));
+    expect($figures($corrected))->toEqual($figures($issued))->and($corrected->net_minor)->toBeLessThan(256435);
+    // A copy of the correction, issued as well, and part of its time credited.
+    $again = cpIssue($invoices->copy($corrected, $this->controller));
+    expect($figures($again))->toEqual($figures($issued));
+    $credit = $invoices->credit($again, [1 => 10_001, 3 => 100], 'Agreed after the work.', $this->controller);
+    expect($credit->refresh()->net_minor)->toBe(-10_101);
+});
+
 it('still warns about a draft that was copied with rounded hours before (S-1857)', function () {
     $copy = app(Invoices::class)->copy(cpTimed(), $this->controller);
     InvoiceLine::query()->where('invoice_id', $copy->id)->update(['billed_minutes' => null, 'net_minor' => 250001]);

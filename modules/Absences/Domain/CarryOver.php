@@ -23,6 +23,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class CarryOver
 {
+    /** Parts of a day the hours of a year may lose by rounding: far less than half a minute of any day. */
+    private const int ROUNDING = 15;
+
     public function __construct(private readonly Absences $absences, private readonly Settings $settings, private readonly AuditLog $audit, private readonly WorkCalendar $calendar) {}
 
     /**
@@ -77,6 +80,7 @@ final class CarryOver
             $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
             $before = $this->absences->balances($ids, $year - 1);
             $halves = fn (int $parts): int => intdiv($parts, DayParts::HALF);
+            $part = fn (string $what, int $parts): array => $parts % DayParts::HALF === 0 ? [] : ["{$what}_part_of_a_day" => sprintf('%.4f', $parts % DayParts::HALF / DayParts::HALF / 2)];
             $entered = Allowance::query()->where('year', $year)->whereIn('user_id', $ids)->get()->keyBy('user_id');
             $people = $people->keyBy('id');
             foreach ($this->rows($people, $year) as $row) {
@@ -93,7 +97,7 @@ final class CarryOver
                 $last->fill(['halves' => $last->halves ?? $before[$row['id']]['entitled']])->save();
                 Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['carried_halves' => $halves($row['carries']), 'carried_parts' => $row['carries'] % DayParts::HALF, 'carried_over' => true]);
                 $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $halves($row['carries']), 'was' => $halves($row['carried']), ...($row['waiting'] > 0 ? ['waiting_halves' => $halves($row['waiting'])] : []),
-                    ...($row['carries'] % DayParts::HALF === 0 ? [] : ['carried_part_of_a_day' => sprintf('%.4f', $row['carries'] % DayParts::HALF / DayParts::HALF / 2)]), ...$fixed], $actor);
+                    ...$part('carried', $row['carries']), ...$part('waiting', $row['waiting']), ...$fixed], $actor);
             }
         }, 3);
     }
@@ -121,6 +125,8 @@ final class CarryOver
             $known = $came === null || $came < "{$year}-01-01";
             // With a limit on earning, days nobody earned are not left either.
             $left = $known ? max(0, min($was['left'], $was['available'] ?? $was['left'])) : 0;
+            // Hours that add up to half a day can miss it by the rounding of each.
+            $left += ($short = -$left % DayParts::HALF + DayParts::HALF) <= self::ROUNDING ? $short : 0;
             $now = $allowances->get($person->id);
             $carried = ($now->carried_halves ?? 0) * DayParts::HALF + ($now->carried_parts ?? 0);
             $done = $now->carried_over ?? false;

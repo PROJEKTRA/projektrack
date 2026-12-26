@@ -146,6 +146,7 @@ final readonly class DocxTemplate
                 $doms[$name] = self::read((string) $zip->getFromName($name)) ?? $refuse('file');
             }
             $types = self::types($doms['[Content_Types].xml'] ?? $refuse('file'), $names, $refuse);
+            // Names of parts are the same whatever their letters.
             $outside = [];
             $relations = 0;
             foreach ($doms as $name => $dom) {
@@ -155,7 +156,7 @@ final readonly class DocxTemplate
                         $refuse('file');
                     }
                     $of = str_replace('_rels/', '', substr($name, 0, -5));
-                    $outside[$of] = self::relations($dom, $of, $names, $refuse);
+                    $outside[strtolower($of)] = self::relations($dom, $of, $names, $refuse);
                 }
             }
             if (array_sum(array_map(fn (DOMDocument $dom): int => array_sum(array_map(fn (string $piece): int => $dom->getElementsByTagNameNS('*', $piece)->length, ['fldChar', 'instrText', 'fldSimple'])), $doms)) > self::FIELD_PIECES) {
@@ -163,7 +164,7 @@ final readonly class DocxTemplate
             }
             foreach ($doms as $name => $dom) {
                 if (str_starts_with($name, 'word/') && ! str_ends_with($name, '.rels')) {
-                    self::judge($dom, $outside[$name] ?? [], $refuse);
+                    self::judge($dom, $outside[strtolower($name)] ?? [], $refuse);
                 }
             }
             // One document, and the one an office program opens.

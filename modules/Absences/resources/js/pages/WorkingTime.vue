@@ -145,7 +145,12 @@ const typed = (): (number | null)[] =>
 
 type Left = { days: number; minutes: number; day_minutes: number };
 /** What the change would do to the vacation (S-1854). */
-const vacation = ref<{ year: number; before: Left; after: Left } | null>(null);
+const vacation = ref<{
+    year: number;
+    before: Left;
+    after: Left;
+    recounted: number;
+} | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let asked = 0;
 watch(
@@ -569,6 +574,13 @@ function saveAdjustment(): void {
                             vacation.after.minutes,
                         ),
                         after_day: hoursText(vacation.after.day_minutes),
+                    })
+                }}
+            </p>
+            <p v-if="vacation.recounted > 0">
+                {{
+                    $t('absences:time.recounted', {
+                        count: vacation.recounted,
                     })
                 }}
             </p>

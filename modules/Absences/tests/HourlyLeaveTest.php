@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
@@ -202,7 +203,7 @@ it('keeps days as days when the working time changes, and shows the balance befo
     app(TenantContext::class)->set($this->tenant);
     $shown = $this->actingAs($this->boss)->postJson("/absences/working-time/{$this->emir->id}/preview", $change)->assertOk();
     // From then on 4 hours are a whole day, 6 hours are the 4 the day has, and 2 hours before stay a quarter of a day: 17 3/4.
-    expect($shown->json())->toEqual(['year' => 2026, 'before' => ['days' => 37, 'minutes' => 0, 'day_minutes' => 480], 'after' => ['days' => 35, 'minutes' => 60, 'day_minutes' => 240], 'recounted' => 1]);
+    expect($shown->json())->toEqual(['year' => 2026, 'before' => ['days' => 37, 'minutes' => 0, 'day_minutes' => 480], 'after' => ['days' => 35, 'minutes' => 60, 'day_minutes' => 240], 'recounted' => 2]);
     app(TenantContext::class)->set($this->tenant);
     expect(WorkingTime::query()->where('user_id', $this->emir->id)->count())->toBe(1)->and(hourLeft($this->emir))->toBe(['left' => 37, 'minutes' => 0]);
     Notification::assertNotSentTo($this->emir, AbsenceNotice::class, fn (AbsenceNotice $n): bool => $n->message() === 'absences:notice.recounted');
@@ -309,3 +310,97 @@ it('splits parts of a day without a rest of rounding', function () {
     }
     expect(DayParts::split(-DayParts::ofMinutes(600, 480), 480))->toBe([-2, -120]);
 });
+
+it('tells the person when the same hours are another part of the day (finance review of 0.29, M1)', function (int $was, int $now, string $from, string $to, int $left) {
+    Notification::fake();
+    $person = hourPerson('employee', [$was, $was, $was, $was, $was, 0, 0]);
+    hourAsk($person, '2026-12-08', $from, $to)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+    $set = app(WorkingTimes::class)->set($person, '2026-12-01', [$now, $now, $now, $now, $now, 0, 0], $this->boss);
+    $request = AbsenceRequest::query()->sole();
+    expect($set['recounted'])->toBe([$request->id => ['was_minutes' => 240, 'was_day_minutes' => $was, 'now_minutes' => 240, 'now_day_minutes' => $now]])
+        ->and(hourLeft($person)['left'])->toBe($left)
+        ->and(AuditEntry::query()->where('action', 'absences.working_time.set')->sole()->contextData()['recounted'])->toEqual($set['recounted']);
+    Notification::assertSentToTimes($person, AbsenceNotice::class, 1);
+    // The same once more changes nothing.
+    app()->forgetScopedInstances();
+    expect(app(WorkingTimes::class)->set($person, '2026-12-01', [$now, $now, $now, $now, $now, 0, 0], $this->boss)['recounted'])->toBe([]);
+})->with(['a shorter day' => [480, 240, '09:00', '13:00', 38], 'a longer day' => [240, 480, '08:00', '12:00', 39]]);
+
+it('shows the hours that count, and those asked for again when the day has them (L5)', function () {
+    hourAsk($this->emir, '2026-12-08', '08:00', '14:00')->assertSessionHasNoErrors();
+    foreach ([[240, 240, 38], [0, 0, 40], [480, 360, 38]] as [$day, $counted, $left]) {
+        app(TenantContext::class)->set($this->tenant);
+        app()->forgetScopedInstances();
+        app(WorkingTimes::class)->set($this->emir, '2026-12-01', [480, $day, 480, 480, 480, 0, 0], $this->boss);
+        expect(AbsenceRequest::query()->sole()->minutes)->toBe($counted)
+            ->and($this->actingAs($this->emir)->get('/absences')->assertOk()->inertiaProps('absences.0'))->toMatchArray(['from_time' => '08:00', 'to_time' => '14:00', 'minutes' => $counted]);
+        expect(hourLeft($this->emir)['left'])->toBe($left);
+    }
+});
+
+it('proposes the usual bookings on a day with two absences by the hour (L2)', function () {
+    foreach ([['09:00', '10:00'], ['14:00', '15:00']] as [$from, $to]) {
+        hourAsk($this->emir, '2026-11-17', $from, $to)->assertSessionHasNoErrors();
+    }
+    app(TenantContext::class)->set($this->tenant);
+    AbsenceRequest::query()->toBase()->update(['status' => 'approved']);
+    expect(app(DaysOff::class)->between($this->emir->id, '2026-11-17', '2026-11-17')['2026-11-17'])->toMatchArray(['away' => false, 'works' => true]);
+});
+
+it('names over the API who waits with hours only (L3)', function () {
+    hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $this->travelTo('2027-01-04 09:00:00');
+    $secret = app(ApiTokens::class)->create(hourPerson('admin', null), 'Leave', ['absences:read', 'absences:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($secret)->postJson('/api/v1/absences/carry-over', ['year' => 2027])->assertOk()
+        ->assertJsonPath('waiting', [['id' => $this->emir->id, 'name' => $this->emir->name, 'halves' => 0, 'minutes' => 120]]);
+    app(TenantContext::class)->set($this->tenant);
+    expect(AuditEntry::query()->where('action', 'absences.allowance.carried')->where('subject_id', $this->emir->id)->sole()->contextData()['waiting_part_of_a_day'])->toBe('0.2500');
+});
+
+it('carries half a day that hours add up to, and saving another approver keeps it (L4)', function () {
+    $odd = hourPerson('employee', [462, 462, 462, 462, 462, 0, 0]);
+    Allowance::query()->create(['user_id' => $odd->id, 'year' => 2026, 'halves' => 10, 'carried_halves' => 0]);
+    foreach ([['2026-11-17', '09:01'], ['2026-11-18', '09:01'], ['2026-11-19', '09:49']] as [$day, $to]) {
+        hourAsk($odd, $day, '08:00', $to)->assertSessionHasNoErrors();
+    }
+    app(TenantContext::class)->set($this->tenant);
+    AbsenceRequest::query()->toBase()->update(['status' => 'approved']);
+    $this->travelTo('2027-01-04 09:00:00');
+    app(CarryOver::class)->run(2027, null, $this->boss);
+    $row = fn (): array => Allowance::query()->where('user_id', $odd->id)->where('year', 2027)->sole()->only(['carried_halves', 'carried_parts', 'carried_over']);
+    expect($row())->toBe(['carried_halves' => 9, 'carried_parts' => 0, 'carried_over' => true]);
+    $this->actingAs($this->boss)->put("/absences/people/{$odd->id}", ['year' => 2027, 'halves' => 40, 'carried_halves' => 9, 'approver_id' => $this->boss->id])->assertSessionHasNoErrors()->assertRedirect();
+    expect($row()['carried_over'])->toBeTrue();
+});
+
+it('shows a past year with the day the person had then (L6)', function () {
+    hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    WorkingTime::query()->create(['user_id' => $this->emir->id, 'valid_from' => '2027-01-01', 'minutes' => [240, 240, 240, 240, 240, 0, 0]]);
+    $this->travelTo('2027-02-01 09:00:00');
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant);
+    expect(app(Absences::class)->balance($this->emir->id, 2026))->toMatchArray(['day_minutes' => 480])->and(app(Absences::class)->balance($this->emir->id, 2026)['minutes']['requested'])->toBe(120);
+});
+
+it('counts hours on a long and on a short day of one week as the part of each', function () {
+    $mixed = hourPerson('employee', [480, 480, 480, 480, 240, 0, 0]);
+    // Monday: a quarter; Friday: half a day.
+    hourAsk($mixed, '2026-11-16', '09:00', '11:00')->assertSessionHasNoErrors();
+    hourAsk($mixed, '2026-11-20', '09:00', '11:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    // 20 days less 3/4, and a quarter of a day of 7:12 is 1:48.
+    expect(hourLeft($mixed))->toBe(['left' => 38, 'minutes' => 108]);
+});
+
+it('counts the minutes that pass when the clock changes', function (string $day, string $from, string $to, int $minutes) {
+    $night = hourPerson('employee', [480, 480, 480, 480, 480, 480, 480]);
+    app(Settings::class)->save('absences', ['region' => 'none'], $this->boss, only: true);
+    hourAsk($night, $day, $from, $to)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(AbsenceRequest::query()->sole()->minutes)->toBe($minutes);
+})->with(['an hour less' => ['2027-03-28', '01:00', '04:00', 120], 'an hour more' => ['2027-10-31', '01:00', '04:00', 240]]);

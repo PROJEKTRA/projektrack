@@ -156,4 +156,20 @@ Mails with invoices (S-1845) and leave (S-1846), 26.12.2026:
 - Bosnia and Herzegovina: do mails and their extra files fall under the ten years confirmed for invoices on 16.12.2026? The program takes it so.
 - Leave: may the limit on carried days also cut leave the law gives (§ 7 (3) BUrlG in Germany, the labour laws of the entities in Bosnia and Herzegovina)? The program applies the limit to all days.
 
+Leave by the hour (S-1854) and holidays (S-1856, S-1860), 26.12.2026:
+
+- Germany: may vacation by the hour be agreed for days beyond the legal ones, in which form, and which days are used up first when nothing was said? By LAG Baden-Württemberg (06.03.2019, 4 Sa 73/18) parts of days do not fulfil leave by law. Does the same hold for the half days the program has always had?
+- Federation of Bosnia and Herzegovina and Republika Srpska: may annual leave be taken by the hour at all, also at the wish of the worker, beside the first part of at least 12 working days in the Federation and two weeks without a break in Republika Srpska?
+- Fewer hours or fewer days of the week in the middle of the year: how is leave earned before counted, and with which pay (Germany: C-415/12, BAG 9 AZR 53/14, 9 AZR 406/17, 9 AZR 486/17)? The program changes no number of days; the company enters it.
+- The hours of a day fall after an absence by the hour was approved: may it cost more of a day than when it was granted? The program counts it so and tells the person.
+- USA: may hours be taken from the leave of exempt employees without a risk for their status (29 CFR 541.602), and do state laws on paid sick leave ask for smaller units?
+- USA: the program counts the days on which the offices of a state close. Texas has two lists (12 or 10 days), Illinois may move Juneteenth in 2027, Pennsylvania sets its days each year. Do private customers in California want 10 April or the Friday before it?
+- Germany: does the holiday surcharge follow the place of work (§ 3b EStG names it) instead of the region of the person or the company? Which municipalities count for the holidays of single places, and who looks at the lists each year (Bavaria changed its list from 2025)?
+
+Documents with a look or template of one's own (S-1850, S-1853, S-1857), 26.12.2026:
+
+- May a second name stand in the header or footer beside the legal one, and is the tax number in the footer of the page enough?
+- Does a service report as an annex to an invoice have to name the supplier, also in a Word template of one's own? Which of the two files is the record when the DOCX and the PDF look different?
+- The document prints time as hours and minutes, the e-invoice has minutes at a price for sixty of them. Is that one invoice for an examiner?
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

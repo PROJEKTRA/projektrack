@@ -1,0 +1,29 @@
+# Release notes 0.29.0 „Kadifa“
+
+Status: finished on 26.12.2026, not yet published.
+
+0.29 is about documents that look the way your customers want them, and about time counted as it really was. It is named after the marigold in front of Bosnian houses.
+
+## What is new in 0.29
+
+| Area      | Content                                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reports   | Your own Word templates for service reports, for a customer, a language or both. The program fills in rows and sums, so the DOCX file says the same as the PDF |
+| Documents | Looks with a name: color, font, logo and texts for single customers, or for one draft of an invoice or a quote                                                 |
+| Invoices  | A copied or corrected invoice keeps the amount of its time to the cent and shows it as hours and minutes                                                       |
+| Absences  | Leave by the hour for vacation, personal reasons and time off for overtime, where you allow it. The balance shows days and hours                               |
+| Team      | Departments with a lead, to look at the team calendar, the hours of a year and the list of users for one of them                                               |
+| Holidays  | Six more states of the USA, and the holidays only some places in Bavaria, Saxony and Thuringia have                                                            |
+| Customers | Telephone numbers of contacts are shown in the form of their country, and a tap calls them                                                                     |
+
+## Before you update
+
+- Make a backup first. Issued documents and approved time stay as they are.
+- **Leave by the hour:** it is off. Switch it on in the settings of the absences. In some countries leave by law is taken by the day, and the program does not check it: approve hours only from days beyond it.
+- **Balances of leave:** they stay as they are. When you change the working time of a person, the window now shows the vacation before and after.
+- **Word templates:** a template with macros, comments, or pictures and parts from elsewhere is refused, and the page says why. Look at the sample before a report goes to a customer. The PDF keeps the look of the program.
+- **Departments:** they are for looking only and give nobody a right.
+- **Holidays in the USA:** the program counts the days on which the offices of the state close. Your company may agree on other days: enter those as company days off. In California the holiday of March 31 moves to 10 April from 2027. Look at absences over 31 March 2027 that were asked for before the update: they take one day too few.
+- **Overtime in the USA:** the page of overtime names the states whose own rules the program does not know. Check there by hand.
+- **Holidays of single places in Germany:** choose the region again if your company is in Augsburg, in a Catholic place of Bavaria, or in a place with Corpus Christi in Saxony or Thuringia.
+- If you come from 0.16, also read the notes of 0.17 to 0.28 below: this update holds all of them.
