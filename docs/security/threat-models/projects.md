@@ -13,7 +13,7 @@
 
 Rules: synthetic examples only; every threat has an owner, a mitigation that links to a control in `docs/security/security-baseline.md`, and a test or review gate that verifies it. Open high risks block the milestone.
 
-This model covers what is built in `modules/Projects`: projects with customer, billing model, period and budgets, the team with project roles, contracts with hour budgets, rounding and alerts, the work breakdown structure (WBS), the read-only REST API and the contracts `ProjectDirectory`, `BudgetWatch` and `ProjectMemberships` used by other modules. Role quotas per month are not built (BL-044).
+This model covers what is built in `modules/Projects`: projects with customer, billing model, period and budgets, the team with project roles, contracts with hour budgets, rounding and alerts, the work breakdown structure (WBS), the read-only REST API and the contracts `ProjectDirectory`, `BudgetWatch` and `ProjectMemberships` used by other modules. Hours of a job role in a contract and month are built since 0.28 (S-1841).
 
 ---
 
@@ -145,7 +145,6 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | R-01: removing a member deletes the row; no test for most audit entries. | The audit log names who was removed. | Open: backend-engineer | 31.01.2027 |
 | I-04: member picker shows all user names to project leads. | Needed to build a team. | product-owner, to confirm | 31.01.2027 |
 | No REST endpoint for writes (API-first): team, contracts and WBS only in the browser. | Read API exists; writes follow. | Open: product-owner | 31.01.2027 |
-| Role quotas per contract and month are not built. | Moved to 0.10 (BL-044). | Product owner, 7.12.2026 | 31.01.2027 |
 | SR-01, SR-04: drafts of status reports are visible to every holder of `projects.view`, and the author may approve their own report. | No money and no legal statement in the report; the rights are separate and audited. | Decided 18.12.2026 by best practice (no money in this slice); the product owner may change it, recorded here (also for sending, SR-08; the product owner may require `approved_by` different from the sender) | 30.06.2027 |
 | SR-02, SR-03: an approved report is sealed by the model and the domain code; a change behind the model is noticed by the seal check of the doctor (BL-118) but not prevented, as there is no database trigger yet. | Same state as the other approved data; prevention is BL-003. | Open: backend-engineer | 31.01.2027 |
 | SR-08: addresses and notes of a send stay for 365 and 90 days; erasing a single contact on request is covered by the placeholder only after 365 days, before that it is a manual step; a transport message in the failed jobs table, the server log or a mail server log may name an address. | Same as quotes and invoices, with a retention they do not have; a manual erasure by an administrator is not built. | Open: backend-engineer, with the erasure of contacts | 31.01.2027 |
