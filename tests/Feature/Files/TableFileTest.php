@@ -201,6 +201,11 @@ it('cannot be led around what it counts (second security review of 0.28, M1 to M
         // Each of these columns is as wide as the sheet.
         'columns behind a comment' => [$columns('<!-- <cols></cols> -->'), ''],
         'columns with a prefix' => [$columns('', '<a-b:cols xmlns:a-b="http://schemas.openxmlformats.org/spreadsheetml/2006/main">', '</a-b:cols >'), ''],
+        'columns that are never closed' => [fn (string $file): string => sheetWith($file, 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('<sheetData>', str_repeat('<cols>', 100_000).'<sheetData>', $xml)), 'too_large'],
+        'formats behind two marks of the byte order' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => "\xEF\xBB\xBF\xEF\xBB\xBF".$formats($xml)), 'not_table'],
+        'formats behind an error' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => str_replace('<cellXfs', '<a b=c/><cellXfs', $formats($xml))), 'not_table'],
+        'attributes nobody wrote' => [fn (string $file): string => sheetWith($file, 'xl/more.xml', fn (): string => '<!DOCTYPE a [<!ATTLIST q '.implode(' ', array_map(fn (int $i): string => "b{$i} CDATA \"x\"", range(1, 2000))).'>]><a>'.str_repeat('<q/>', 19_000).'</a>'), 'not_table'],
+        'one sheet 2,000 times' => [fn (string $file): string => sheetWith($file, 'xl/workbook.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheet [^>]*/>~', fn (array $m): string => str_repeat($m[0], 2000), $xml)), 'too_large'],
         'an element of 60,000 attributes' => [fn (string $file): string => sheetWith($file, 'xl/more.xml', fn (): string => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 60_000))).'/>'), 'too_large'],
     ];
 });

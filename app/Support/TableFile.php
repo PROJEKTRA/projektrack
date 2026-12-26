@@ -10,6 +10,7 @@ namespace App\Support;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LibXMLError;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
@@ -58,6 +59,8 @@ final class TableFile
         'xf' => 5000, 'numFmt' => 500, 'font' => 5000, 'fill' => 5000, 'border' => 5000, 'dxf' => 2000, 'cfRule' => 2000, 'dataValidation' => 2000, 'comment' => 2000, 'mergeCell' => 5000, 'row' => 40_000,
         // The reader goes through every column one of them spans, for every row; those of a sheet are taken out before.
         'col' => 20,
+        // All sheets with the name of the first are read, also the same one again and again.
+        'sheet' => 200,
         // Bounded where they are read, by the number of cells.
         'c' => 200_000, 'v' => 200_000, 'f' => 200_000, 'is' => 200_000, 'si' => 200_000, 't' => 200_000,
     ];
@@ -65,7 +68,7 @@ final class TableFile
     private const int OTHER_ELEMENTS = 20_000;
 
     /** Of one element. Each is compared with all others, so many take minutes. */
-    private const int MAX_ATTRIBUTES = 200;
+    private const int MAX_ATTRIBUTES = 100;
 
     /**
      * The rows by their number as a spreadsheet shows it (the heading is row 1). A row with more cells
@@ -213,7 +216,12 @@ final class TableFile
             }
             // The width of columns says nothing here.
             foreach (array_filter($parts, fn (string $name): bool => stripos($name, 'xl/worksheets/') === 0) as $i => $name) {
-                $zip->addFromString($name, preg_replace('~<((?:[^\s<>/:]+:)?)cols\b[^>]*>.*?</\1cols\s*>~s', '', (string) $zip->getFromIndex($i)) ?? $refuse('not_table'));
+                $sheet = (string) $zip->getFromIndex($i);
+                // One is normal; each that is never closed is looked for to the end of the sheet.
+                if (preg_match_all('~<(?:[^\s<>/:]+:)?cols\b~', $sheet) > 20) {
+                    $refuse('too_large');
+                }
+                $zip->addFromString($name, preg_replace('~<((?:[^\s<>/:]+:)?)cols\b[^>]*>.*?</\1cols\s*>~s', '', $sheet) ?? $refuse('not_table'));
             }
             $zip->close();
             // Counted in the file the library gets, not in the one that came.
@@ -279,7 +287,8 @@ final class TableFile
     }
 
     /**
-     * Refuses a file whose elements are more than a list needs, whatever their prefix.
+     * Refuses a file whose elements are more than a list needs, whatever their prefix. Only plain parts are counted
+     * at all: what the library could read in another way than it is read here is refused, not understood.
      *
      * @param  Closure(string, int=): never  $refuse
      */
@@ -290,8 +299,11 @@ final class TableFile
         try {
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $part = (string) $zip->getFromIndex($i);
-                // The library turns other encodings into UTF-8 in its own way, so what is counted here would be another text.
-                if (str_contains($part, "\0") || (preg_match('/encoding\s*=\s*(["\'])(.+?)\1/s', $part, $encoding) === 1 && strcasecmp($encoding[2], 'UTF-8') !== 0)) {
+                if ($part === '') {
+                    continue;
+                }
+                // One mark of the byte order at most, no other encoding, and no definitions of what stands nowhere in the text.
+                if (preg_match('/\A(\xEF\xBB\xBF)?\s*</', $part) !== 1 || str_contains($part, "\0") || stripos($part, '<!DOCTYPE') !== false || (preg_match('/encoding\s*=\s*(["\'])(.+?)\1/s', $part, $encoding) === 1 && strcasecmp($encoding[2], 'UTF-8') !== 0)) {
                     $refuse('not_table');
                 }
                 for ($at = 0; $at !== false; $at = $next) {
@@ -301,11 +313,8 @@ final class TableFile
                         $refuse('too_large');
                     }
                 }
-                if ($part === '') {
-                    continue;
-                }
+                libxml_clear_errors();
                 $xml = XMLReader::fromString($part, flags: LIBXML_NONET);
-                // What is not well formed ends here, as it does for the library.
                 while (@$xml->read()) {
                     if ($xml->nodeType === XMLReader::ELEMENT) {
                         $seen[$xml->localName] = ($seen[$xml->localName] ?? 0) + 1;
@@ -313,6 +322,10 @@ final class TableFile
                             $refuse('too_large');
                         }
                     }
+                }
+                // Behind the place where reading stopped nothing was counted.
+                if (array_any(libxml_get_errors(), fn (LibXMLError $e): bool => $e->level === LIBXML_ERR_FATAL)) {
+                    $refuse('not_table');
                 }
             }
         } finally {
