@@ -10,6 +10,8 @@ namespace Modules\Absences\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Users\Departments;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -31,11 +33,16 @@ class WorkingTimeController extends Controller
         $manage = $viewer->can('absences.manage');
         $person = self::person($request, $viewer);
         $year = AbsenceController::year($request, $calendar);
+        // For who manages absences: the people of a department side by side (S-1855).
+        $departments = $manage ? app(Departments::class)->of(self::people(...)) : [];
+        $department = AbsenceController::department($request, $departments);
 
         return Inertia::render('Absences::WorkingTime', [
             'year' => $year,
             'person' => $person->only(['id', 'name']),
-            'people' => $manage ? User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service'])->orderByRaw('case when deactivated_at is null then 0 else 1 end')->orderBy('name')->orderBy('id')->get()
+            'departments' => $departments,
+            'department' => $department === null ? null : ['id' => $department, ...self::ofDepartment($department, $year, $times)],
+            'people' => $manage ? self::people()->orderByRaw('case when deactivated_at is null then 0 else 1 end')->orderBy('name')->orderBy('id')->get()
                 // Who left stays here for the settlement.
                 ->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->deactivated_at === null ? $u->name : "{$u->name} (".__('core:users.inactive').')'])->all() : [],
             ...self::figures($person, $year, $times),
@@ -70,6 +77,30 @@ class WorkingTimeController extends Controller
         abort_unless($viewer->can('absences.manage'), 403);
 
         return User::query()->findOrFail(strtolower($id));
+    }
+
+    /** @return Builder<User> who left as well: their hours are settled here */
+    public static function people(): Builder
+    {
+        return User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service']);
+    }
+
+    /**
+     * The year of each person of a department, 50 at a time; shared with the API.
+     *
+     * @return array{people: list<array{id: string, name: string, active: bool, target: int, worked: int, absent: int, adjusted: int, balance: int}>, page: int, pages: int}
+     */
+    public static function ofDepartment(string $id, int $year, WorkingTimes $times): array
+    {
+        $page = self::people()->where('department_id', $id)->orderBy('name')->orderBy('id')->paginate(50);
+        $people = array_map(function (User $u) use ($year, $times): array {
+            $figures = $times->year($u->id, $year);
+            $sum = fn (string $of): int => array_sum(array_map(intval(...), array_column($figures['months'], $of)));
+
+            return ['id' => $u->id, 'name' => $u->name, 'active' => $u->deactivated_at === null, 'target' => $sum('target'), 'worked' => $sum('worked'), 'absent' => $sum('absent'), 'adjusted' => $sum('adjusted'), 'balance' => $figures['balance']];
+        }, array_values($page->items()));
+
+        return ['people' => $people, 'page' => $page->currentPage(), 'pages' => $page->lastPage()];
     }
 
     /** @return array<string, mixed> */

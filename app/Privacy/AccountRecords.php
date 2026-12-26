@@ -21,6 +21,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedView;
 use App\SavedViews\SavedViewTile;
+use App\Users\Department;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,8 @@ final readonly class AccountRecords implements PersonalRecords
         return [
             'account' => [[
                 'name' => $person->name, 'email' => $person->email, 'kind' => $person->user_type->value, 'language' => $person->locale, 'formats' => $person->format_locale, 'time_zone' => $person->timezone, 'compact_display' => $person->compact,
-                'skills' => $person->skills, 'languages' => $person->languages,
+                'skills' => $person->skills, 'languages' => $person->languages, 'department' => Department::query()->find($person->department_id)?->name,
+                'leads_departments' => array_values(array_filter(Department::query()->where('lead_id', $person->id)->orderBy('name')->pluck('name')->all(), is_string(...))),
                 'roles' => array_values($person->roles()->get()->map(fn (Role $r): string => $r->label())->all()),
                 'two_factor_since' => $person->two_factor_confirmed_at?->toIso8601ZuluString(), 'created' => $person->created_at?->toIso8601ZuluString(), 'deactivated' => $person->deactivated_at?->toIso8601ZuluString(),
             ]],
@@ -72,6 +74,7 @@ final readonly class AccountRecords implements PersonalRecords
         foreach ($person->roles()->get() as $role) {
             $this->roles->revoke($person, $role);
         }
+        Department::query()->where('lead_id', $person->id)->update(['lead_id' => null]);
         DB::table('sessions')->where('user_id', $person->id)->delete();
         DB::table('oauth_grants')->where('user_id', $person->id)->delete();
         ApiToken::query()->where('tokenable_id', $person->id)->delete();

@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Notifications\PasswordWasSet;
 use App\Support\Lists;
 use App\Support\TableFile;
+use App\Users\Departments;
 use App\Users\InvitationChoices;
 use App\Users\People;
 use App\Users\PeopleList;
@@ -50,7 +51,7 @@ class UserController extends Controller
 
     public function __construct(private readonly ChangeableUsers $users, private readonly People $people) {}
 
-    public function index(Request $request, LoginThrottle $throttle, UserLinks $links, InvitationChoices $choices): Response
+    public function index(Request $request, LoginThrottle $throttle, UserLinks $links, InvitationChoices $choices, Departments $groups): Response
     {
         $actor = $this->currentUser($request);
         $roles = $this->people->roles();
@@ -60,7 +61,9 @@ class UserController extends Controller
         $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
 
         $search = $request->string('q')->trim()->limit(100, '')->toString();
-        $page = $this->people->page($search);
+        $departments = array_map(fn (array $d): array => ['id' => $d['id'], 'name' => $d['name']], $groups->all());
+        $department = Departments::chosen($request->query('department_id'), $departments);
+        $page = $this->people->page($search, $department);
         $ids = array_values(array_map(fn (User $u): string => $u->id, $page->items()));
         // The last sign-in of each person on the page, from the audit log.
         $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
@@ -71,8 +74,10 @@ class UserController extends Controller
         $passkeys = UserPasskey::query()->whereIn('user_id', $ids)->get(['user_id'])->keyBy('user_id');
 
         return Inertia::render('admin/Users', [
+            'departments' => $departments,
+            'department' => $department,
             'users' => $page->through(fn (User $u): array => [
-                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'passkeys' => $passkeys->has($u->id), 'portal' => $u->user_type === UserType::Portal,
+                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'passkeys' => $passkeys->has($u->id), 'portal' => $u->user_type === UserType::Portal, 'department_id' => $u->department_id,
                 'active' => $u->deactivated_at === null,
                 'anonymous' => $u->anonymized_at !== null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.

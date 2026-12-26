@@ -1678,7 +1678,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
+                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose, with \"department_id\" only the people of a department. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -2640,6 +2640,114 @@
                     }
                 },
                 "x-permission": "absences.request"
+            }
+        },
+        "/api/v1/absences/working-time/department": {
+            "get": {
+                "operationId": "api.v1.absences.working_time.department",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "The people of a department, 50 on a page (\"page\"), with the minutes of a year (\"year\", default this one) up to yesterday and the running overtime balance; \"department_id\" is needed.",
+                "x-scope": "absences:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "people",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "people": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "target": {
+                                                        "type": "integer"
+                                                    },
+                                                    "worked": {
+                                                        "type": "integer"
+                                                    },
+                                                    "absent": {
+                                                        "type": "integer"
+                                                    },
+                                                    "adjusted": {
+                                                        "type": "integer"
+                                                    },
+                                                    "balance": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "absences.manage"
             }
         },
         "/api/v1/absences/working-time/{person}": {
@@ -11599,6 +11707,434 @@
                 "parameters": [
                     {
                         "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/departments": {
+            "get": {
+                "operationId": "api.v1.departments.index",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The departments with the ids of their people.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "lead_id",
+                                                    "people"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "lead_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Gives no right."
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage"
+            },
+            "post": {
+                "operationId": "api.v1.departments.store",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Add a department. It groups people for calendars and lists and gives nobody a right.",
+                "x-scope": "core:people",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "lead_id",
+                                        "people"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "lead_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Gives no right."
+                                        },
+                                        "people": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "people"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "lead_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "maxItems": 2000,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Everybody who is in it afterwards. Who is in another one moves."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/departments/{department}": {
+            "put": {
+                "operationId": "api.v1.departments.update",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Change a department. Everything is replaced: without \"lead_id\" it has no lead.",
+                "x-scope": "core:people",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "lead_id",
+                                        "people"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "lead_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Gives no right."
+                                        },
+                                        "people": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "department",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "people"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "lead_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "maxItems": 2000,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Everybody who is in it afterwards. Who is in another one moves."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.departments.destroy",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Delete a department. Its people stay, without one.",
+                "x-scope": "core:people",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.users.manage",
+                "parameters": [
+                    {
+                        "name": "department",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -71471,7 +72007,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "The people of the company in the order of their names, 100 on a page (\"page\"), those who left included. \"q\" finds them by a part of the name, the address, a skill or a language.",
+                "summary": "The people of the company in the order of their names, 100 on a page (\"page\"), those who left included. \"q\" finds them by a part of the name, the address, a skill or a language, \"department_id\" those of a department.",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {
@@ -71501,7 +72037,8 @@
                                                     "two_factor",
                                                     "roles",
                                                     "skills",
-                                                    "languages"
+                                                    "languages",
+                                                    "department_id"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -71551,6 +72088,13 @@
                                                             "type": "string",
                                                             "maxLength": 60
                                                         }
+                                                    },
+                                                    "department_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As /api/v1/departments gives them."
                                                     }
                                                 }
                                             }
@@ -71906,7 +72450,8 @@
                                         "two_factor",
                                         "roles",
                                         "skills",
-                                        "languages"
+                                        "languages",
+                                        "department_id"
                                     ],
                                     "properties": {
                                         "id": {
@@ -71956,6 +72501,13 @@
                                                 "type": "string",
                                                 "maxLength": 60
                                             }
+                                        },
+                                        "department_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "As /api/v1/departments gives them."
                                         }
                                     }
                                 }
@@ -72039,7 +72591,8 @@
                                         "two_factor",
                                         "roles",
                                         "skills",
-                                        "languages"
+                                        "languages",
+                                        "department_id"
                                     ],
                                     "properties": {
                                         "id": {
@@ -72089,6 +72642,13 @@
                                                 "type": "string",
                                                 "maxLength": 60
                                             }
+                                        },
+                                        "department_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "As /api/v1/departments gives them."
                                         }
                                     }
                                 }
@@ -72423,7 +72983,8 @@
                                         "two_factor",
                                         "roles",
                                         "skills",
-                                        "languages"
+                                        "languages",
+                                        "department_id"
                                     ],
                                     "properties": {
                                         "id": {
@@ -72473,6 +73034,13 @@
                                                 "type": "string",
                                                 "maxLength": 60
                                             }
+                                        },
+                                        "department_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "As /api/v1/departments gives them."
                                         }
                                     }
                                 }
@@ -72639,7 +73207,8 @@
                                         "two_factor",
                                         "roles",
                                         "skills",
-                                        "languages"
+                                        "languages",
+                                        "department_id"
                                     ],
                                     "properties": {
                                         "id": {
@@ -72689,6 +73258,13 @@
                                                 "type": "string",
                                                 "maxLength": 60
                                             }
+                                        },
+                                        "department_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "As /api/v1/departments gives them."
                                         }
                                     }
                                 }

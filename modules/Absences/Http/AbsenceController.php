@@ -14,6 +14,7 @@ use App\Modules\TenantModules;
 use App\SavedViews\MovingMonth;
 use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
+use App\Users\Departments;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,18 +131,22 @@ class AbsenceController extends Controller
         $months = self::months($request->query('view'));
         $projects = $team->projects($user);
         $project = self::project($request, $projects);
+        $departments = $team->departments($user);
+        $department = self::department($request, $departments);
 
         return Inertia::render('Absences::Team', [
             'month' => $month,
             'view' => [1 => 'month', 3 => 'quarter', 12 => 'year'][$months],
             'projects' => $projects,
             'project' => $project,
+            'departments' => $departments,
+            'department' => $department,
             'address' => (object) $views->fit($request->query(), $user, ''),
             'saved' => app(SavedViews::class)->bar('team_calendar', $user, $request),
             'previous' => $start->subMonths($months)->format('Y-m'),
             'next' => $start->addMonths($months)->format('Y-m'),
             'today' => $calendar->today(),
-            ...($months === 12 ? $team->year($user, $start->year, $project) : $team->month($user, $month, $months, $project)),
+            ...($months === 12 ? $team->year($user, $start->year, $project, $department) : $team->month($user, $month, $months, $project, $department)),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -308,6 +313,20 @@ class AbsenceController extends Controller
         abort_unless(in_array($id, array_column($projects, 'id'), true), 404);
 
         return $id;
+    }
+
+    /**
+     * The department asked for, of those offered; another one is not there.
+     *
+     * @param  list<array{id: string, name: string}>  $departments
+     */
+    public static function department(Request $request, array $departments): ?string
+    {
+        if (! $request->filled('department_id')) {
+            return null;
+        }
+
+        return Departments::chosen($request->query('department_id'), $departments) ?? abort(404);
     }
 
     public static function month(mixed $value): ?string

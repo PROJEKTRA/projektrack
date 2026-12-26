@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Users\Departments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -645,6 +646,30 @@ it('tells nobody by the number that a colleague works away from the office', fun
     // Who may know it sees that they work; for the others it is an absence as any other.
     expect(thereOn($this->controller, 'month=2026-11', '2026-11-10'))->toBe(['2026-11-10' => [6, 6]])
         ->and(thereOn($this->employee, 'month=2026-11', '2026-11-10'))->toBe(['2026-11-10' => [6, 4]]);
+});
+
+it('shows only the people of a department, and offers only departments with somebody the viewer sees', function () {
+    [$colleague, $stranger] = [absenceUser('employee'), absenceUser('employee')];
+    absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    $save = fn (string $name, User ...$people): string => app(Departments::class)->save($this->controller, null, ['name' => $name, 'people' => array_map(fn (User $u): string => $u->id, array_values($people))])->id;
+    [$design, $sales] = [$save('Design', $colleague), $save('Sales', $stranger)];
+    $seen = fn (User $viewer, string $query): array => $this->actingAs($viewer)->get("/absences/team?month=2026-11{$query}")->assertOk()->inertiaProps();
+
+    // The colleague of a project is seen, the stranger is not: not even that there is such a department.
+    expect($seen($this->employee, '')['departments'])->toBe([['id' => $design, 'name' => 'Design']])
+        ->and(array_column($seen($this->employee, "&department_id={$design}")['people'], 'id'))->toBe([$colleague->id])
+        ->and(array_column($seen($this->controller, "&view=year&department_id={$sales}")['people'], 'id'))->toBe([$stranger->id]);
+    foreach (['month', 'quarter', 'year'] as $view) {
+        $this->actingAs($this->employee)->get("/absences/team?view={$view}&department_id={$sales}")->assertNotFound();
+    }
+    // Leading one shows nobody more.
+    app(Departments::class)->save($this->controller, $sales, ['name' => 'Sales', 'lead_id' => $this->employee->id, 'people' => [$stranger->id]]);
+    $this->actingAs($this->employee)->get("/absences/team?department_id={$sales}")->assertNotFound();
+
+    $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson("/api/v1/absences/team?month=2026-11&department_id={$design}")->assertOk()->assertJsonCount(1, 'people');
+    $this->getJson('/api/v1/absences/team?month=2026-11&department_id=01ARZ3NDEKTSV4RRFFQ69G5FAV')->assertNotFound();
 });
 
 it('shows only the people of a project, and offers only projects a person may choose', function () {

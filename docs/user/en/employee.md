@@ -133,7 +133,7 @@ Only you and authorized people see the type. Others see "Absent" in the team cal
 
 If you are the deputy of somebody who approves, and your company lets deputies approve time and expenses, the page **Absences** says for whom and until when. **Approve time** and **Expenses** > **Approve** then also list what waits for that person, marked with their name. If you are back early yourself, choose **End deputy** beside your absence.
 
-**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it.
+**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members, or a **Department** where the company has some. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it.
 
 **Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 

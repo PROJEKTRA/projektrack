@@ -51,6 +51,9 @@ const props = defineProps<{
     view?: View;
     projects?: { id: string; name: string }[];
     project?: string | null;
+    /** Those with somebody the viewer sees (S-1855). */
+    departments?: { id: string; name: string }[];
+    department?: string | null;
     /** What is chosen, as in the address of the page (S-1852). */
     address?: Address;
     saved?: SavedViewsBar;
@@ -91,10 +94,16 @@ const months = computed(() => {
     return spans;
 });
 const views: View[] = ['month', 'quarter', 'year'];
-const query = (month: string, view: View, project = props.project) => ({
+const query = (
+    month: string,
+    view: View,
+    project = props.project,
+    department = props.department,
+) => ({
     month,
     ...(view === 'month' ? {} : { view }),
     ...(project ? { project_id: project } : {}),
+    ...(department ? { department_id: department } : {}),
 });
 const link = (month: string, view: View = props.view ?? 'month') =>
     AbsenceController.team({ query: query(month, view) });
@@ -112,6 +121,21 @@ const project = computed({
                 query: query(
                     shown.value,
                     props.view ?? 'month',
+                    id === 'all' ? null : id,
+                ),
+            }),
+        ),
+});
+
+const department = computed({
+    get: () => props.department ?? 'all',
+    set: (id: string) =>
+        router.get(
+            AbsenceController.team.url({
+                query: query(
+                    shown.value,
+                    props.view ?? 'month',
+                    props.project,
                     id === 'all' ? null : id,
                 ),
             }),
@@ -315,19 +339,31 @@ function cancel(): void {
             >
         </div>
 
-        <SelectField
-            v-if="projects && projects.length > 0"
-            v-model="project"
-            class="max-w-sm"
-            name="project_id"
-            :label="$t('absences:team.project')"
-            :hint="$t('absences:team.there_help')"
-            :errors="{}"
-            :options="[
-                { value: 'all', text: $t('absences:team.everybody') },
-                ...projects.map((p) => ({ value: p.id, text: p.name })),
-            ]"
-        />
+        <div class="grid max-w-2xl gap-4 sm:grid-cols-2">
+            <SelectField
+                v-if="projects && projects.length > 0"
+                v-model="project"
+                name="project_id"
+                :label="$t('absences:team.project')"
+                :hint="$t('absences:team.there_help')"
+                :errors="{}"
+                :options="[
+                    { value: 'all', text: $t('absences:team.everybody') },
+                    ...projects.map((p) => ({ value: p.id, text: p.name })),
+                ]"
+            />
+            <SelectField
+                v-if="departments && departments.length > 0"
+                v-model="department"
+                name="department_id"
+                :label="$t('core:departments.one')"
+                :errors="{}"
+                :options="[
+                    { value: 'all', text: $t('core:departments.every') },
+                    ...departments.map((d) => ({ value: d.id, text: d.name })),
+                ]"
+            />
+        </div>
 
         <ScrollCue v-if="view === 'year'">
             <table class="w-full text-sm" data-test="team-year">

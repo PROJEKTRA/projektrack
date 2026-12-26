@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\Departments;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\AwayPeriod;
@@ -190,4 +192,31 @@ it('counts the time somebody was away the same after they come back (S-1782, rev
     $switch('deactivate');
     $switch('reactivate');
     expect($balance())->toBe(-5 * 480 - 2 * 600)->and(AwayPeriod::query()->count())->toBe(1);
+});
+
+it('shows the hours of a department side by side, only to who manages absences', function () {
+    $this->actingAs($this->controller)->put("/absences/working-time/{$this->employee->id}", ['valid_from' => '2026-11-02', 'minutes' => [480, 480, 480, 480, 240, 0, 0]])->assertSessionHasNoErrors();
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-02', 540, null);
+    $left = timePerson('employee');
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'lead_id' => $this->employee->id, 'people' => [$this->employee->id, $left->id]])->id;
+    $left->forceFill(['deactivated_at' => now()->subYear()])->save();
+    app(TenantContext::class)->set($this->tenant);
+    $alone = app(WorkingTimes::class)->year($this->employee->id, 2026);
+
+    $shown = $this->get("/absences/working-time?department_id={$design}")->assertOk()->inertiaProps();
+    $rows = collect($shown['department']['people'])->keyBy('id');
+    expect($rows)->toHaveCount(2)->and($rows[$left->id]['active'])->toBeFalse()
+        // The same as on the page of the person: one month, so its numbers are those of the year.
+        ->and(array_diff_key($rows[$this->employee->id], ['id' => 1, 'name' => 1, 'active' => 1]))->toEqual(array_diff_key($alone['months'][0], ['month' => 1]))
+        ->and($rows[$this->employee->id]['balance'])->toBe($alone['balance']);
+
+    // The lead has no right by that.
+    $this->actingAs($this->employee)->get("/absences/working-time?department_id={$design}")->assertNotFound();
+    expect($this->get('/absences/working-time')->assertOk()->inertiaProps('departments'))->toBe([]);
+
+    $token = fn (User $user): string => app(ApiTokens::class)->create($user, 't', ['absences:read'], 30)['secret'];
+    $all = $token(timePerson('admin'));
+    app('auth')->forgetGuards();
+    $this->withToken($all)->getJson("/api/v1/absences/working-time/department?department_id={$design}")->assertOk()->assertJsonCount(2, 'people')->assertJsonPath('pages', 1);
+    $this->getJson('/api/v1/absences/working-time/department')->assertNotFound();
 });

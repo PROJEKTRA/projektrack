@@ -97,7 +97,7 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'deputy_id' => $row->deputy_id]);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose, with "department_id" only the people of a department. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -105,7 +105,9 @@ class AbsenceApiController extends Controller
         $months = AbsenceController::months($request->query('view'));
         $project = AbsenceController::project($request, $request->filled('project_id') ? $team->projects($user) : []);
 
-        return response()->json($months === 12 ? $team->year($user, (int) substr($month, 0, 4), $project) : $team->month($user, $month, $months, $project));
+        $department = AbsenceController::department($request, $request->filled('department_id') ? $team->departments($user) : []);
+
+        return response()->json($months === 12 ? $team->year($user, (int) substr($month, 0, 4), $project, $department) : $team->month($user, $month, $months, $project, $department));
     }
 
     #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]

@@ -18,6 +18,7 @@ use App\SavedViews\SavedView;
 use App\Settings\Settings;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
+use App\Users\Department;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -546,6 +547,13 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
     $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();
     $this->put($at("admin/users/{$ids['worker']}"), ['roles' => []])->assertNotFound();
+    // A department of the other company, and its people (S-1855).
+    $department = app(TenantContext::class)->run(test()->home, fn (): string => Department::query()->create(['name' => 'Victim department'])->id);
+    $this->put($at("admin/departments/{$department}"), ['name' => 'Taken over', 'people' => []])->assertNotFound();
+    $this->delete($at("admin/departments/{$department}"))->assertNotFound();
+    $this->post($at('admin/departments'), ['name' => 'Own', 'people' => [$ids['worker']]])->assertSessionHasErrors('people');
+    $this->get($at("absences/team?department_id={$department}"))->assertNotFound();
+    $this->get($at("absences/working-time?department_id={$department}"))->assertNotFound();
 
     expect(xtState())->toBe($this->before);
     app(TenantContext::class)->run($this->other, function () {

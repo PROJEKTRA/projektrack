@@ -1,0 +1,137 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Users;
+
+use App\Audit\AuditLog;
+use App\Authorization\UserType;
+use App\Models\User;
+use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Departments (S-1855): people grouped to look at them together. They give no rights, neither to who is in one nor
+ * to who leads it.
+ */
+final readonly class Departments
+{
+    public function __construct(private AuditLog $audit, private TenantContext $tenant) {}
+
+    /** @return list<array{id: string, name: string, lead_id: string|null, people: list<string>}> */
+    public function all(): array
+    {
+        $people = [];
+        foreach (User::query()->whereNotNull('department_id')->orderBy('name')->orderBy('id')->get(['id', 'department_id']) as $person) {
+            $people[(string) $person->department_id][] = $person->id;
+        }
+
+        return array_values(Department::query()->orderBy('name')->get()
+            ->map(fn (Department $d): array => ['id' => $d->id, 'name' => $d->name, 'lead_id' => $d->lead_id, 'people' => $people[$d->id] ?? []])->all());
+    }
+
+    /**
+     * To choose from in a list: only those with somebody the viewer sees there, or the names would tell of others.
+     *
+     * @param  callable(): Builder<User>  $visible  asked for only where the company has departments
+     * @return list<array{id: string, name: string}>
+     */
+    public function of(callable $visible): array
+    {
+        if (! Department::query()->exists()) {
+            return [];
+        }
+
+        return array_values(Department::query()->whereIn('id', $visible()->whereNotNull('department_id')->toBase()->reorder()->select('department_id'))->orderBy('name')->get()
+            ->map(fn (Department $d): array => ['id' => $d->id, 'name' => $d->name])->all());
+    }
+
+    /**
+     * The one chosen in the address of a page, when it is among those offered.
+     *
+     * @param  list<array{id: string, name: string}>  $offered
+     */
+    public static function chosen(mixed $given, array $offered): ?string
+    {
+        $id = is_string($given) ? strtolower($given) : '';
+
+        return in_array($id, array_column($offered, 'id'), true) ? $id : null;
+    }
+
+    /**
+     * Add one, or change it. "people" are all who are in it afterwards; somebody of another department moves.
+     *
+     * @param  array<mixed>  $input
+     *
+     * @throws ValidationException
+     */
+    public function save(User $actor, ?string $id, array $input): Department
+    {
+        $department = $id === null ? new Department : Department::query()->findOrFail(strtolower($id));
+        $input['name'] = is_string($input['name'] ?? null) ? Str::squish($input['name']) : null;
+        foreach (['lead_id', 'people'] as $key) {
+            // As they are stored, whatever the letters of an id.
+            $input[$key] = match (true) {
+                is_string($input[$key] ?? null) => strtolower($input[$key]),
+                is_array($input[$key] ?? null) => array_map(fn (mixed $one): mixed => is_string($one) ? strtolower($one) : $one, $input[$key]),
+                default => $input[$key] ?? null,
+            };
+        }
+        /** @var array{name: string, lead_id: string|null, people: list<string>} $data */
+        $data = Validator::make($input, [
+            'name' => ['required', 'string', 'max:100', Rule::unique('departments', 'name')->where('tenant_id', $this->tenant->id())->ignore($department->exists ? $department->id : null)],
+            'lead_id' => ['nullable', 'string'], 'people' => ['present', 'list', 'max:2000'], 'people.*' => ['string', 'distinct'],
+        ])->validate();
+        // Who left stays where they are; nobody new is put in or leads.
+        $known = self::people()
+            ->where(fn (Builder $q) => $q->whereNull('deactivated_at')->when($department->exists, fn (Builder $q) => $q->orWhere('department_id', $department->id)->orWhere('id', $department->lead_id)))
+            ->pluck('id')->all();
+        $known = array_values(array_filter($known, is_string(...)));
+        if ($data['lead_id'] !== null && ! in_array($data['lead_id'], $known, true)) {
+            throw ValidationException::withMessages(['lead_id' => __('core:departments.unknown_person')]);
+        }
+        if (array_diff($data['people'], $known) !== []) {
+            throw ValidationException::withMessages(['people' => __('core:departments.unknown_person')]);
+        }
+
+        return DB::transaction(function () use ($actor, $department, $data): Department {
+            $new = ! $department->exists;
+            $department->fill(['name' => $data['name'], 'lead_id' => $data['lead_id']])->save();
+            $before = array_values(array_filter(User::query()->where('department_id', $department->id)->pluck('id')->all(), is_string(...)));
+            [$out, $in] = [array_values(array_diff($before, $data['people'])), array_values(array_diff($data['people'], $before))];
+            User::query()->whereIn('id', $out)->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
+            foreach (array_chunk($in, 500) as $some) {
+                User::query()->whereIn('id', $some)->toBase()->update(['department_id' => $department->id]);
+            }
+            $this->audit->record($new ? 'departments.created' : 'departments.updated', $department, ['name' => $department->name, 'lead_id' => $department->lead_id, 'in' => $in, 'out' => $out], $actor);
+
+            return $department;
+        });
+    }
+
+    /** @return Builder<User> who can be in a department: the people of the company, not its customers */
+    public static function people(): Builder
+    {
+        return User::query()->whereNotIn('user_type', [UserType::Portal->value, UserType::Service->value])->whereNull('anonymized_at');
+    }
+
+    /** Its people stay without one, and nothing else changes. */
+    public function delete(User $actor, string $id): void
+    {
+        $department = Department::query()->findOrFail(strtolower($id));
+        DB::transaction(function () use ($actor, $department): void {
+            $out = User::query()->where('department_id', $department->id)->pluck('id')->all();
+            User::query()->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
+            $department->delete();
+            $this->audit->record('departments.deleted', $department, ['name' => $department->name, 'out' => $out], $actor);
+        });
+    }
+}

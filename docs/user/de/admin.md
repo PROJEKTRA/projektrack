@@ -39,6 +39,15 @@ Sie suchen jemanden für ein Projekt? Wählen Sie unter **Mehr** **Fähigkeiten 
 
 Ist ein Gerät verloren, beendet **Passkeys entfernen** unter **Mehr** die Anmeldung mit allen Passkeys der Person. Das Zurücksetzen der Zwei-Faktor-Authentifizierung tut dasselbe.
 
+<!-- help: admin/Departments -->
+## Abteilungen
+
+Unter **Benutzer** > **Abteilungen** fassen Sie Menschen zusammen, zum Beispiel "Design" mit sechs Personen und einer Leitung. Eine Person ist höchstens in einer Abteilung: Wer aus einer anderen gewählt wird, wechselt hierher.
+
+Danach können Sie eine Abteilung unter **Benutzer**, im Teamkalender und unter **Abwesenheiten > Arbeitszeit (Plan)** ansehen. Dort stehen die Personen untereinander mit Soll, gebuchten Stunden und Überstunden des Jahres; ein Klick auf den Namen öffnet die Person.
+
+Eine Abteilung gibt niemandem ein Recht, auch nicht der Leitung: Was jemand sehen und tun darf, kommt aus den Rollen. Im Teamkalender werden nur Abteilungen angeboten, in denen jemand ist, den Sie sehen dürfen. Löschen Sie eine Abteilung, bleiben ihre Leute ohne Abteilung.
+
 <!-- help: admin/Roles admin/Role -->
 ## Rollen und Rechte
 

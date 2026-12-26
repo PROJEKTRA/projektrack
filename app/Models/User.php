@@ -63,6 +63,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $anonymized_at
  * @property list<string> $skills
  * @property list<string> $languages
+ * @property string|null $department_id gives no right (S-1855)
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

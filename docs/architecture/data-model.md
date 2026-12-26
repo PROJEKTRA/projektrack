@@ -718,6 +718,7 @@ erDiagram
 | Table | What | Story |
 |---|---|---|
 | users | `skills`, `languages` (lists of words, part of the personal export, emptied when a person is anonymised), `compact` (the display of the person on every device). | S-1813, S-1816 |
+| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right. Deleting one empties the column. | S-1855 |
 | brand_profiles | `logo_light`: a light ground behind the logo on the dark sidebar. | S-1820 |
 | project_checks | The points to settle before a project starts, in order, with who settled them and when. `projects.checks_closed_at` closes the list. | S-1805 |
 | project_fields, project_field_values | `object` = project, work_package or contract; a value belongs to exactly one of the three (`project_id`, `work_package_id`, `contract_id`). | S-1811, S-1812 |

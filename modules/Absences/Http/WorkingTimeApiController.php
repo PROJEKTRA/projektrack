@@ -10,6 +10,8 @@ namespace Modules\Absences\Http;
 use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\TenantModules;
+use App\Users\Departments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Absences\Domain\WorkCalendar;
@@ -33,6 +35,14 @@ class WorkingTimeApiController extends Controller
     public function index(Request $request, WorkingTimes $times, WorkCalendar $calendar): JsonResponse
     {
         return response()->json(WorkingTimeController::figures(WorkingTimeController::person($request, $this->currentUser($request)), AbsenceController::year($request, $calendar), $times));
+    }
+
+    #[ApiOperation(summary: 'The people of a department, 50 on a page ("page"), with the minutes of a year ("year", default this one) up to yesterday and the running overtime balance; "department_id" is needed.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['people', 'page', 'pages'], 'properties' => ['people' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'active' => ['type' => 'boolean'], 'target' => ['type' => 'integer'], 'worked' => ['type' => 'integer'], 'absent' => ['type' => 'integer'], 'adjusted' => ['type' => 'integer'], 'balance' => ['type' => 'integer']]]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]], notFound: true, tag: 'absences')]
+    public function department(Request $request, WorkingTimes $times, WorkCalendar $calendar, Departments $departments): JsonResponse
+    {
+        abort_unless(app(TenantModules::class)->isEnabled('timesheets'), 404);
+
+        return response()->json(WorkingTimeController::ofDepartment(AbsenceController::department($request, $departments->of(WorkingTimeController::people(...))) ?? abort(404), AbsenceController::year($request, $calendar), $times));
     }
 
     #[ApiOperation(summary: 'Set the working time of a person from a day on, in minutes from Monday to Sunday.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['valid_from', 'minutes'], 'properties' => ['valid_from' => self::DATE, 'minutes' => self::MINUTES]], tag: 'absences')]

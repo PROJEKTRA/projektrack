@@ -10,7 +10,9 @@ namespace Modules\Absences\Domain;
 use App\Authorization\Permissions;
 use App\Authorization\ProjectMemberships;
 use App\Models\User;
+use App\Users\Departments;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -30,6 +32,7 @@ final class TeamCalendar
         private readonly ProjectDirectory $projects,
         private readonly ProjectMemberships $memberships,
         private readonly Permissions $permissions,
+        private readonly Departments $departments,
     ) {}
 
     /** @return list<array{id: string, name: string}> active projects whose people the viewer may choose: their own, and those they may open */
@@ -44,14 +47,20 @@ final class TeamCalendar
         return array_values(array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['number']} {$p['name']}"], $all));
     }
 
+    /** @return list<array{id: string, name: string}> departments with somebody the viewer sees (S-1855) */
+    public function departments(User $viewer): array
+    {
+        return $this->departments->of(fn (): Builder => $this->absences->visibleTo($viewer));
+    }
+
     /**
      * A year of the same people: for each month the half days of each sort of absence.
      *
      * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, months: list<array{month: string, away: array<string, int>, elsewhere: array<string, int>, waiting: int}>}>}
      */
-    public function year(User $viewer, int $year, ?string $projectId = null): array
+    public function year(User $viewer, int $year, ?string $projectId = null, ?string $departmentId = null): array
     {
-        $all = $this->month($viewer, "{$year}-01", 12, $projectId);
+        $all = $this->month($viewer, "{$year}-01", 12, $projectId, $departmentId);
         $people = [];
         foreach ($all['people'] as $person) {
             $away = $elsewhere = array_fill(1, 12, []);
@@ -82,11 +91,12 @@ final class TeamCalendar
      *
      * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool, deputy: bool}>>}>}
      */
-    public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null): array
+    public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null, ?string $departmentId = null): array
     {
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
         [$from, $to] = [$start->toDateString(), $start->addMonths($months - 1)->endOfMonth()->toDateString()];
-        $people = $this->absences->visibleTo($viewer)->when($projectId !== null, fn ($q) => $q->whereIn('id', $this->memberships->membersOf([(string) $projectId])))->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
+        $people = $this->absences->visibleTo($viewer)->when($projectId !== null, fn ($q) => $q->whereIn('id', $this->memberships->membersOf([(string) $projectId])))
+            ->when($departmentId !== null, fn ($q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
         $more = $people->count() > self::PEOPLE;
         $people = $people->take(self::PEOPLE);
         $ids = array_values($people->map(fn (User $u): string => $u->id)->all());

@@ -83,6 +83,7 @@ Route::prefix('api/v1/absences/working-time')->name('api.v1.absences.working_tim
     ->controller(WorkingTimeApiController::class)
     ->group(function () {
         Route::get('/', 'index')->middleware(['scope:absences:read', 'permission:absences.request'])->name('index');
+        Route::get('department', 'department')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('department');
         Route::put('{person}', 'update')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('adjust');
     });

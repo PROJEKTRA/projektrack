@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\CompanyBasicsController;
 use App\Http\Controllers\Api\V1\ContactDataController;
+use App\Http\Controllers\Api\V1\DepartmentController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
@@ -128,6 +129,16 @@ Route::prefix('v1')
                 Route::post('{user}/invite', 'invite')->whereUlid('user')->name('invite');
                 Route::post('{user}/deactivate', 'deactivate')->whereUlid('user')->name('deactivate');
                 Route::post('{user}/reactivate', 'reactivate')->whereUlid('user')->name('reactivate');
+            });
+        });
+
+        // S-1855: departments, which give no rights.
+        Route::middleware(['scope:core:people', 'permission:core.users.manage'])->prefix('departments')->name('departments.')->controller(DepartmentController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('{department}', 'update')->whereUlid('department')->name('update');
+                Route::delete('{department}', 'destroy')->whereUlid('department')->name('destroy');
             });
         });
 

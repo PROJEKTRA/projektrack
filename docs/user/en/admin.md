@@ -37,6 +37,15 @@ Need somebody for a project? Under **More** choose **Skills and languages** and 
 
 If a device is lost, **Remove passkeys** under **More** ends the sign-in with every passkey of the person. **Reset two-factor** does the same.
 
+<!-- help: admin/Departments -->
+## Departments
+
+Under **Users** > **Departments** you group people, for example "Design" with six people and a lead. A person is in one department at most: choosing somebody of another one moves them.
+
+You can then look at one department in **Users**, in the team calendar and in **Absences > Working hours (plan)**. There the people stand below each other with target, booked hours and overtime of the year; a click on a name opens the person.
+
+A department gives nobody a right, not even its lead: what a person may see and do comes from the roles. In the team calendar only departments with somebody you may see are offered. When you delete a department, its people stay without one.
+
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
 
@@ -170,7 +179,7 @@ Refused are files with macros, comments or tracked changes, with pictures or fie
 3. The usual week is the target of everybody without a working time of their own. Both count from a day: hours handed in before it, and locked months, keep their target. Absences after it are counted anew, and who is concerned gets a notice.
 4. Add days the government declares off under **Company days off**. In the Federation of Bosnia and Herzegovina the day after New Year or Labour Day is added by itself when one of their two days is a Sunday; no other holiday is moved.
 
-Choose the region of the public holidays in **Holidays and usual week**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states (with a choice of its own for Augsburg, the Catholic places of Bavaria, and the places with Corpus Christi in Saxony and Thuringia; the municipality knows what it belongs to), the United States (federal, California, Massachusetts or New York) or **No public holidays**. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Days of the churches, and holidays of a single town, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
+Choose the region of the public holidays in **Holidays and usual week**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states (with a choice of its own for Augsburg, the Catholic places of Bavaria, and the places with Corpus Christi in Saxony and Thuringia; the municipality knows what it belongs to), the United States (federal, California, Massachusetts or New York) or **No public holidays**. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Other days of the churches, and holidays of other towns, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
 
 Who may approve holds the permission `absences.approve` in a role of the company, by default administrators and controllers. Leading a project is not enough. They open **Absences** > **To approve**, select requests and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on their own absences. An absence that has begun is cancelled in **Team**: click the day of the person and enter a reason.
 

@@ -230,9 +230,9 @@ final readonly class People
      *
      * @return LengthAwarePaginator<int, User>
      */
-    public function page(string $search): LengthAwarePaginator
+    public function page(string $search, ?string $departmentId = null): LengthAwarePaginator
     {
-        $query = User::query()->orderBy('name')->orderBy('id');
+        $query = User::query()->when($departmentId !== null, fn (Builder $q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id');
         if ($search !== '') {
             $query->where(function (Builder $q) use ($search): void {
                 foreach (['name', 'email', 'skills', 'languages'] as $column) {

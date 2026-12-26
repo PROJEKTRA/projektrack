@@ -37,6 +37,15 @@ Trebate nekoga za projekat? Pod **Više** izaberite **Vještine i jezici** i zab
 
 Ako se uređaj izgubi, **Ukloni pristupne ključeve** pod **Više** ukida prijavu svim pristupnim ključevima osobe. Isto radi i poništavanje dvofaktorske autentifikacije.
 
+<!-- help: admin/Departments -->
+## Odjeli
+
+Pod **Korisnici** > **Odjeli** grupišete ljude, na primjer „Dizajn“ sa šest osoba i voditeljem. Osoba je najviše u jednom odjelu: ko je izabran iz drugog, prelazi ovamo.
+
+Zatim jedan odjel možete gledati pod **Korisnici**, u kalendaru tima i pod **Odsustva > Radni sati (plan)**. Tu ljudi stoje jedan ispod drugog s planom, knjiženim i prekovremenim satima u godini; klik na ime otvara osobu.
+
+Odjel nikome ne daje prava, ni voditelju: šta neko smije vidjeti i uraditi, određuju uloge. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
+
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava
 
@@ -170,7 +179,7 @@ Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama
 3. Uobičajena sedmica je plan za sve koji nemaju vlastito radno vrijeme. Oboje važi od jednog dana: sati predati prije njega i zaključani mjeseci zadržavaju svoj plan. Odsustva poslije tog dana broje se iznova, a koga se tiče, dobija obavijest.
 4. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
 
-Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja (uz poseban izbor za Augsburg, katolička mjesta Bavarske te mjesta s Tijelovom u Saskoj i Tiringiji; općina zna u šta spada), Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
+Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja (uz poseban izbor za Augsburg, katolička mjesta Bavarske te mjesta s Tijelovom u Saskoj i Tiringiji; općina zna u šta spada), Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Drugi vjerski praznici i praznici drugih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
 
 Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
 

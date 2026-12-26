@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -23,6 +23,24 @@ const props = defineProps<{
     year: number;
     person: { id: string; name: string };
     people: { value: string; text: string }[];
+    /** Only for who manages absences (S-1855). */
+    departments?: { id: string; name: string }[];
+    /** The people of the department that is chosen, side by side. */
+    department?: {
+        id: string;
+        people: {
+            id: string;
+            name: string;
+            active: boolean;
+            target: number;
+            worked: number;
+            absent: number;
+            adjusted: number;
+            balance: number;
+        }[];
+        page: number;
+        pages: number;
+    } | null;
     /** Minutes carried from the years before. */
     before: number;
     balance: number;
@@ -67,13 +85,23 @@ defineOptions({
 });
 
 const columns = ['target', 'worked', 'absent', 'adjusted', 'balance'] as const;
-const page = (query: { year?: number; person?: string }) =>
+const page = (query: {
+    year?: number;
+    person?: string;
+    department?: string | null;
+    page?: number;
+}) =>
     WorkingTimeController.index.url({
         query: {
             year: query.year ?? props.year,
             person: props.canManage
                 ? (query.person ?? props.person.id)
                 : undefined,
+            department_id:
+                (query.department === undefined
+                    ? props.department?.id
+                    : query.department) ?? undefined,
+            page: query.page,
         },
     });
 
@@ -171,140 +199,253 @@ function saveAdjustment(): void {
                 :errors="{}"
                 :options="people"
                 @update:model-value="
-                    (id: string) => router.get(page({ person: id }))
+                    (id: string) =>
+                        router.get(page({ person: id, department: null }))
+                "
+            />
+            <SelectField
+                v-if="departments && departments.length > 0"
+                :model-value="department?.id ?? 'none'"
+                name="department_id"
+                :label="$t('core:departments.one')"
+                :errors="{}"
+                :options="[
+                    { value: 'none', text: $t('absences:time.one_person') },
+                    ...departments.map((d) => ({ value: d.id, text: d.name })),
+                ]"
+                @update:model-value="
+                    (id: string) =>
+                        router.get(
+                            page({ department: id === 'none' ? null : id }),
+                        )
                 "
             />
         </div>
 
-        <p class="text-lg font-medium" data-test="overtime">
-            {{ $t('absences:time.balance') }}:
-            <bdi :class="balance < 0 ? 'text-destructive' : ''">{{
-                formatHours(balance)
-            }}</bdi>
-        </p>
-        <p v-if="until" class="text-sm text-muted-foreground" data-test="until">
-            {{ $t('absences:time.until', { date: formatDay(until) }) }}
-        </p>
-
-        <section class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-medium">{{ $t('absences:time.model') }}</h2>
-                <Button
-                    v-if="canManage"
-                    size="sm"
-                    variant="secondary"
-                    data-test="set-working-time"
-                    @click="edit"
-                    >{{ $t('absences:time.set') }}</Button
-                >
-            </div>
-            <ul v-if="usual.length > 0" class="text-sm" data-test="usual">
-                <li v-for="m in usual" :key="m.valid_from">
-                    {{ $t('absences:time.from') }}
-                    <bdi>{{ formatDay(m.valid_from) }}</bdi>:
-                    <bdi>{{ week(m.minutes) }}</bdi> ({{
-                        $t('absences:usual.week')
-                    }})
-                </li>
-            </ul>
-            <p
-                v-else-if="times.length === 0"
-                class="text-sm text-muted-foreground"
-            >
-                {{ $t('absences:time.empty') }}
-            </p>
-            <ul v-if="times.length > 0" class="text-sm">
-                <li v-for="m in times" :key="m.valid_from">
-                    {{ $t('absences:time.from') }}
-                    <bdi>{{ formatDay(m.valid_from) }}</bdi>:
-                    <bdi>{{ week(m.minutes) }}</bdi>
-                </li>
-            </ul>
-        </section>
-
-        <div
-            v-if="months.length > 0"
-            class="relative overflow-x-auto rounded-lg border"
+        <section
+            v-if="department"
+            class="space-y-2"
+            data-test="department-hours"
         >
-            <table class="w-full text-sm">
-                <thead class="bg-muted/50 text-muted-foreground">
-                    <tr>
-                        <th
-                            scope="col"
-                            class="px-3 py-2 text-start font-medium"
+            <div class="relative overflow-x-auto rounded-lg border">
+                <table class="w-full text-sm">
+                    <thead class="bg-muted/50 text-muted-foreground">
+                        <tr>
+                            <th
+                                scope="col"
+                                class="px-3 py-2 text-start font-medium"
+                            >
+                                {{ $t('absences:field.person') }}
+                            </th>
+                            <th
+                                v-for="c in columns"
+                                :key="c"
+                                scope="col"
+                                class="px-3 py-2 text-end font-medium"
+                            >
+                                {{ $t(`absences:time.${c}`) }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="p in department.people"
+                            :key="p.id"
+                            class="border-t"
                         >
-                            {{ $t('absences:time.month') }}
-                        </th>
-                        <th
-                            v-for="c in columns"
-                            :key="c"
-                            scope="col"
-                            class="px-3 py-2 text-end font-medium"
-                        >
-                            {{ $t(`absences:time.${c}`) }}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-if="before !== 0" class="border-t">
-                        <th
-                            scope="row"
-                            colspan="5"
-                            class="px-3 py-2 text-start font-normal"
-                        >
-                            {{ $t('absences:time.before') }}
-                        </th>
-                        <td class="px-3 py-2 text-end tabular-nums">
-                            <bdi>{{ formatHours(before) }}</bdi>
-                        </td>
-                    </tr>
-                    <tr v-for="m in months" :key="m.month" class="border-t">
-                        <th
-                            scope="row"
-                            class="px-3 py-2 text-start font-normal"
-                        >
-                            <bdi>{{ m.month }}</bdi>
-                        </th>
-                        <td
-                            v-for="c in columns"
-                            :key="c"
-                            class="px-3 py-2 text-end tabular-nums"
-                        >
-                            <bdi>{{ formatHours(m[c]) }}</bdi>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <section class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-medium">
-                    {{ $t('absences:time.adjustments') }}
-                </h2>
-                <Button
-                    v-if="canManage"
-                    size="sm"
-                    variant="secondary"
-                    data-test="adjust-overtime"
-                    @click="adjustOpen = true"
-                    >{{ $t('absences:time.adjust') }}</Button
-                >
+                            <th
+                                scope="row"
+                                class="px-3 py-2 text-start font-normal"
+                            >
+                                <Link
+                                    :href="
+                                        page({ person: p.id, department: null })
+                                    "
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{ p.name }}</bdi></Link
+                                >
+                                <span
+                                    v-if="!p.active"
+                                    class="ms-1 text-muted-foreground"
+                                    >({{ $t('core:users.inactive') }})</span
+                                >
+                            </th>
+                            <td
+                                v-for="c in columns"
+                                :key="c"
+                                class="px-3 py-2 text-end tabular-nums"
+                                :class="
+                                    c === 'balance' && p[c] < 0
+                                        ? 'text-destructive'
+                                        : ''
+                                "
+                            >
+                                <bdi>{{ formatHours(p[c]) }}</bdi>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <p
-                v-if="adjustments.length === 0"
-                class="text-sm text-muted-foreground"
+            <nav
+                v-if="department.pages > 1"
+                class="flex gap-2"
+                :aria-label="$t('core:departments.one')"
             >
-                {{ $t('absences:time.no_adjustments') }}
-            </p>
-            <ul v-else class="divide-y rounded-lg border text-sm">
-                <li v-for="a in adjustments" :key="a.id" class="px-3 py-2">
-                    <bdi>{{ formatDay(a.day) }}</bdi>:
-                    <bdi>{{ formatHours(a.minutes) }}</bdi>,
-                    <bdi>{{ a.reason }}</bdi>
-                </li>
-            </ul>
+                <Button
+                    v-if="department.page > 1"
+                    as-child
+                    variant="outline"
+                    size="sm"
+                    ><Link :href="page({ page: department.page - 1 })">{{
+                        $t('core:audit.page.previous')
+                    }}</Link></Button
+                >
+                <Button
+                    v-if="department.page < department.pages"
+                    as-child
+                    variant="outline"
+                    size="sm"
+                    ><Link :href="page({ page: department.page + 1 })">{{
+                        $t('core:audit.page.next')
+                    }}</Link></Button
+                >
+            </nav>
         </section>
+        <template v-else>
+            <p class="text-lg font-medium" data-test="overtime">
+                {{ $t('absences:time.balance') }}:
+                <bdi :class="balance < 0 ? 'text-destructive' : ''">{{
+                    formatHours(balance)
+                }}</bdi>
+            </p>
+            <p
+                v-if="until"
+                class="text-sm text-muted-foreground"
+                data-test="until"
+            >
+                {{ $t('absences:time.until', { date: formatDay(until) }) }}
+            </p>
+
+            <section class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-medium">{{ $t('absences:time.model') }}</h2>
+                    <Button
+                        v-if="canManage"
+                        size="sm"
+                        variant="secondary"
+                        data-test="set-working-time"
+                        @click="edit"
+                        >{{ $t('absences:time.set') }}</Button
+                    >
+                </div>
+                <ul v-if="usual.length > 0" class="text-sm" data-test="usual">
+                    <li v-for="m in usual" :key="m.valid_from">
+                        {{ $t('absences:time.from') }}
+                        <bdi>{{ formatDay(m.valid_from) }}</bdi>:
+                        <bdi>{{ week(m.minutes) }}</bdi> ({{
+                            $t('absences:usual.week')
+                        }})
+                    </li>
+                </ul>
+                <p
+                    v-else-if="times.length === 0"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ $t('absences:time.empty') }}
+                </p>
+                <ul v-if="times.length > 0" class="text-sm">
+                    <li v-for="m in times" :key="m.valid_from">
+                        {{ $t('absences:time.from') }}
+                        <bdi>{{ formatDay(m.valid_from) }}</bdi>:
+                        <bdi>{{ week(m.minutes) }}</bdi>
+                    </li>
+                </ul>
+            </section>
+
+            <div
+                v-if="months.length > 0"
+                class="relative overflow-x-auto rounded-lg border"
+            >
+                <table class="w-full text-sm">
+                    <thead class="bg-muted/50 text-muted-foreground">
+                        <tr>
+                            <th
+                                scope="col"
+                                class="px-3 py-2 text-start font-medium"
+                            >
+                                {{ $t('absences:time.month') }}
+                            </th>
+                            <th
+                                v-for="c in columns"
+                                :key="c"
+                                scope="col"
+                                class="px-3 py-2 text-end font-medium"
+                            >
+                                {{ $t(`absences:time.${c}`) }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="before !== 0" class="border-t">
+                            <th
+                                scope="row"
+                                colspan="5"
+                                class="px-3 py-2 text-start font-normal"
+                            >
+                                {{ $t('absences:time.before') }}
+                            </th>
+                            <td class="px-3 py-2 text-end tabular-nums">
+                                <bdi>{{ formatHours(before) }}</bdi>
+                            </td>
+                        </tr>
+                        <tr v-for="m in months" :key="m.month" class="border-t">
+                            <th
+                                scope="row"
+                                class="px-3 py-2 text-start font-normal"
+                            >
+                                <bdi>{{ m.month }}</bdi>
+                            </th>
+                            <td
+                                v-for="c in columns"
+                                :key="c"
+                                class="px-3 py-2 text-end tabular-nums"
+                            >
+                                <bdi>{{ formatHours(m[c]) }}</bdi>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-medium">
+                        {{ $t('absences:time.adjustments') }}
+                    </h2>
+                    <Button
+                        v-if="canManage"
+                        size="sm"
+                        variant="secondary"
+                        data-test="adjust-overtime"
+                        @click="adjustOpen = true"
+                        >{{ $t('absences:time.adjust') }}</Button
+                    >
+                </div>
+                <p
+                    v-if="adjustments.length === 0"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ $t('absences:time.no_adjustments') }}
+                </p>
+                <ul v-else class="divide-y rounded-lg border text-sm">
+                    <li v-for="a in adjustments" :key="a.id" class="px-3 py-2">
+                        <bdi>{{ formatDay(a.day) }}</bdi>:
+                        <bdi>{{ formatHours(a.minutes) }}</bdi>,
+                        <bdi>{{ a.reason }}</bdi>
+                    </li>
+                </ul>
+            </section>
+        </template>
     </div>
 
     <FormDialog
