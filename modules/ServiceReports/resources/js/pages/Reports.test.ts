@@ -52,6 +52,7 @@ describe('a report over several projects (S-1827)', () => {
             props: {
                 reports: [],
                 invoiceUrl: null,
+                templatesUrl: null,
                 filters: {},
                 choices: { companies: [], projects: [] },
                 saved: {

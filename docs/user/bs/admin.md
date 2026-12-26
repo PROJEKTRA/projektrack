@@ -126,6 +126,23 @@ Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice
 
 Bočna traka je tamna. Ako je i vaš logo taman, označite **Svijetla pozadina iza loga**. **Logo na bočnoj traci** odmah pokazuje kako izgleda, i s datotekom koju ste upravo izabrali. Dokumenti se ne mijenjaju.
 
+<!-- help: ServiceReports::Templates -->
+## Word obrasci za servisne izvještaje
+
+Klijent želi servisni izvještaj u svom obliku? Otvorite **Servisni izvještaji** i izaberite **Word obrasci**. Potrebno je pravo za izmjenu postavki firme.
+
+1. Pod **Počnite od obrasca koji radi** izaberite jezik i **Preuzmi obrazac**.
+2. Izmijenite ga u programu za tekst: logo, fontove, tekst, zaglavlje i podnožje. Oznake za podatke, na primjer `${number}`, ostavite kakve jesu. Spisak na kraju stranice kaže šta koja znači i koje su obavezne.
+3. `${rows}`, `${sums}` i `${signature}` trebaju svako svoj red. Program tu stavlja svoje tabele, pa svaka datoteka sadrži isto.
+4. Pod **Učitaj obrazac** izaberite datoteku, zatim klijenta i jezik, ili sve. Izaberite **Sačuvaj obrazac**.
+5. Izaberite **Primjer** i pogledajte datoteku s izmišljenim podacima prije nego što sljedeći izvještaj ode.
+
+Izvještaj uzima najbliži obrazac: svog klijenta na svom jeziku, zatim obrazac klijenta, jezika i na kraju onaj za sve. Novi zamjenjuje stari za isti izbor. Odobreni izvještaji zadržavaju svoje datoteke, i kad obrazac promijenite ili uklonite.
+
+Obrazac važi samo za DOCX datoteku. PDF zadržava izgled programa, a e-mailom se šalje upravo PDF. Izvještaj o jednoj osobi nikad ne koristi obrazac.
+
+Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
 

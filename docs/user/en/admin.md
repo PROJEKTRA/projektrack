@@ -126,6 +126,23 @@ Legal notes of invoices: under the texts of a language search for `legal_notice`
 
 The sidebar is dark. If your logo is dark too, tick **Light background behind the logo**. **The logo on the sidebar** shows at once how it looks, also with a file you have just chosen. Documents do not change.
 
+<!-- help: ServiceReports::Templates -->
+## Word templates for service reports
+
+A customer wants the service report in its own form? Open **Service reports** and choose **Word templates**. You need the right to change the settings of the company.
+
+1. Under **Start from a template that works** choose the language and **Download the template**.
+2. Change it in your word processor: logo, fonts, text, header and footer. Leave the placeholders, for example `${number}`, as they are. The list at the end of the page says what each one stands for and which are needed.
+3. `${rows}`, `${sums}` and `${signature}` each need a line of their own. The program puts its tables there, so every file says the same.
+4. Under **Upload a template** choose the file, then the customer and the language, or all. Choose **Save template**.
+5. Choose **Sample** and look at the file with invented data before the next report goes out.
+
+A report takes the nearest template: that of its customer in its language, then that of the customer, of the language, and last the one for all. The new one replaces the old one for the same choice. Approved reports keep their files, also when you change or remove the template.
+
+A template is only for the DOCX file. The PDF keeps the look of the program, and it is the PDF that goes out by e-mail. A report on a person never takes a template.
+
+Refused are files with macros, comments or tracked changes, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
 

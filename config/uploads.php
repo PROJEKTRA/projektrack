@@ -95,6 +95,15 @@ return [
                 'text/plain' => ['xml'],
             ],
         ],
+        // Own templates of service reports (S-1850): opened and looked through before they are kept, so the kind of archive does not matter.
+        'report_templates' => [
+            'max_kb' => 5 * 1024,
+            'types' => [
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+                'application/zip' => ['docx'],
+                'application/octet-stream' => ['docx'],
+            ],
+        ],
         // The company's own code to pay an invoice (S-1745): a picture, re-encoded; SVG is never accepted.
         'payment_qr' => [
             'max_kb' => 1024,

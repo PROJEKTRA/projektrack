@@ -1425,6 +1425,8 @@ Scenario: A bad file
   Then a file with macros, links to files elsewhere or a size above the limit is refused
 ```
 
+Built (0.29): a template without number, customer, project, period, rows or sums, or with a placeholder nobody knows, is refused with the names, not only shown. The sample is a DOCX file to download, so that people see it in their own word processor. The logo is part of the template; there is no placeholder for it. The contract, person or work package of the report comes with the rows, and what is left out with the sums, so no template can drop them. A report on a person takes no template.
+
 New: `GET`, `POST` and `DELETE api/v1/service-reports/templates` and `GET api/v1/service-reports/templates/{template}/sample` (service_reports:read, core:admin to change).
 
 Finance review is needed: the content must be the same in every file. Security review is needed: a file from outside is opened and filled.

@@ -128,6 +128,23 @@ Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_noti
 
 Die Seitenleiste ist dunkel. Ist Ihr Logo auch dunkel, haken Sie **Heller Hintergrund hinter dem Logo** an. **Das Logo in der Seitenleiste** zeigt sofort, wie es aussieht, auch mit einer Datei, die Sie gerade gewählt haben. Dokumente ändern sich nicht.
 
+<!-- help: ServiceReports::Templates -->
+## Word-Vorlagen für Leistungsnachweise
+
+Ein Kunde möchte den Leistungsnachweis in seiner eigenen Form? Öffnen Sie **Leistungsnachweise** und wählen Sie **Word-Vorlagen**. Sie brauchen das Recht, die Einstellungen der Firma zu ändern.
+
+1. Wählen Sie unter **Mit einer funktionierenden Vorlage beginnen** die Sprache und **Vorlage herunterladen**.
+2. Ändern Sie sie in Ihrer Textverarbeitung: Logo, Schriften, Text, Kopf- und Fußzeile. Lassen Sie die Platzhalter, zum Beispiel `${number}`, wie sie sind. Die Liste am Ende der Seite sagt, wofür jeder steht und welche nötig sind.
+3. `${rows}`, `${sums}` und `${signature}` brauchen je eine eigene Zeile. Dort setzt das Programm seine Tabellen ein, damit jede Datei dasselbe sagt.
+4. Wählen Sie unter **Vorlage hochladen** die Datei, dann Kunde und Sprache, oder alle. Wählen Sie **Vorlage speichern**.
+5. Wählen Sie **Muster** und sehen Sie sich die Datei mit erfundenen Daten an, bevor der nächste Nachweis hinausgeht.
+
+Ein Nachweis nimmt die nächstliegende Vorlage: die seines Kunden in seiner Sprache, dann die des Kunden, die der Sprache und zuletzt die für alle. Die neue ersetzt die alte für dieselbe Wahl. Freigegebene Nachweise behalten ihre Dateien, auch wenn Sie die Vorlage ändern oder entfernen.
+
+Eine Vorlage gilt nur für die DOCX-Datei. Das PDF behält das Aussehen des Programms, und per E-Mail geht das PDF hinaus. Ein Nachweis über eine Person nimmt nie eine Vorlage.
+
+Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
 

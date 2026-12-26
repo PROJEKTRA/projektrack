@@ -12,6 +12,7 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\ServiceReports\Http\ReportApiController;
 use Modules\ServiceReports\Http\ReportController;
+use Modules\ServiceReports\Http\ReportTemplateController;
 
 // Service reports (S-0953). Project leads see and generate those of their projects:
 // the query holds the right, not the route.
@@ -39,6 +40,30 @@ Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:
     Route::get('{report}/docx', 'docx')->whereUlid('report')->middleware(['throttle:60,1', 'signed'])->name('docx');
     Route::get('{report}/csv', 'csv')->whereUlid('report')->middleware(['throttle:60,1', 'signed'])->name('csv');
 });
+
+// Own DOCX templates (S-1850): what they say reaches every customer, so they need the same right and fresh password as the look of documents.
+Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'permission:service_reports.view,anywhere', 'permission:core.settings.manage', RequirePassword::class])->prefix('service-reports/templates')->name('service_reports.templates.')->controller(ReportTemplateController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+    Route::get('starter/{locale}', 'starter')->where('locale', '[A-Za-z0-9-]{2,20}')->middleware('throttle:30,1')->name('starter');
+    Route::get('{template}/sample', 'sample')->whereUlid('template')->middleware('throttle:30,1')->name('sample');
+    Route::delete('{template}', 'destroy')->whereUlid('template')->name('destroy');
+});
+
+Route::prefix('api/v1/service-reports/templates')->name('api.v1.service_reports.templates.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'permission:service_reports.view,anywhere', 'permission:core.settings.manage'])
+    ->controller(ReportTemplateController::class)
+    ->group(function () {
+        Route::middleware('scope:service_reports:read')->group(function () {
+            Route::get('/', 'apiIndex')->name('index');
+            Route::get('starter/{locale}', 'apiStarter')->where('locale', '[A-Za-z0-9-]{2,20}')->middleware('throttle:30,1')->name('starter');
+            Route::get('{template}/sample', 'apiSample')->whereUlid('template')->middleware('throttle:30,1')->name('sample');
+        });
+        Route::middleware('scope:core:admin')->group(function () {
+            Route::post('/', 'apiStore')->middleware('throttle:20,1')->name('store');
+            Route::delete('{template}', 'apiDestroy')->whereUlid('template')->name('destroy');
+        });
+    });
 
 Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:write'])

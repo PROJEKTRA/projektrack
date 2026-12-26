@@ -1601,6 +1601,7 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 | service_report_files | One file per format per version (docx, pdf, xlsx, csv). XLSX totals are formulas. | 0.9 |
 | service_report_deliveries | One row for each report and address; the rows of one mail share `mail_id`. `status` = queued, sent, failed. The address is replaced after 365 days (S-1837). | 0.28 |
 | report_looks | Unique `(tenant_id, company_id)`. What the reports of a customer show, their groups, order and language; no row for the usual look. A report keeps its own look in its frozen content (S-1840). | 0.28 |
+| report_templates | Unique `(tenant_id, place)`; `place` = customer and language, `-` for all of them. The file is in `files` with the context `report_templates`; a new one for the same place deletes the old one. An approved report keeps its own file, so nothing refers to a template (S-1850). | 0.29 |
 | signoff_requests, signoff_events, signoff_deliveries | Built in 0.13 in place of service_report_signoffs in the diagram, owned by the signoff module (`ee/modules/Signoff`), which reads reports only through the contract `ReportDocuments`. One request per report version, unique `(tenant_id, report_id)`; an approved one does not change. Events are append-only evidence: kind, name, time, comment, SHA-256 of the report content, the link, and the IP address (encrypted). | 0.13 |
 | service_report_batches | ZIP or email for all reports of a period. | 0.9 |
 | service_report_schedules | Month-end generation, sent to project lead for review. | 0.10 |

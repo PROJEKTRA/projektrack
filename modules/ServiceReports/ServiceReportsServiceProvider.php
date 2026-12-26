@@ -65,7 +65,7 @@ class ServiceReportsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('reports', ['service_reports', 'service_report_files', 'service_report_deliveries', 'report_looks'], ['projects', 'time'], fn (): int => ServiceReport::query()->whereNotNull('approved_at')->count());
+        $this->app->make(DataAreas::class)->add('reports', ['service_reports', 'service_report_files', 'service_report_deliveries', 'report_looks', 'report_templates'], ['projects', 'time'], fn (): int => ServiceReport::query()->whereNotNull('approved_at')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Artisan::command('projektrack:service-reports:prune', function (): int {
