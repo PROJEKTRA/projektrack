@@ -557,13 +557,13 @@
             }
         },
         "/api/v1/absences/carry-over": {
-            "post": {
-                "operationId": "api.v1.absences.carry",
+            "get": {
+                "operationId": "api.v1.absences.carry.preview",
                 "tags": [
                     "absences"
                 ],
-                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody. Replaces what was carried before.",
-                "x-scope": "absences:write",
+                "summary": "What the carry-over would do for a year (\"year\", default this one), in half days: carried now, carried after it, and in requests of the year before nobody decided on. \"done\" is true when it ran for the person.",
+                "x-scope": "absences:read",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -573,6 +573,97 @@
                                     "type": "object",
                                     "required": [
                                         "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "carried",
+                                                    "carries",
+                                                    "waiting",
+                                                    "done"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "carried": {
+                                                        "type": "integer"
+                                                    },
+                                                    "carries": {
+                                                        "type": "integer"
+                                                    },
+                                                    "waiting": {
+                                                        "type": "integer"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "absences.manage"
+            },
+            "post": {
+                "operationId": "api.v1.absences.carry",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody or only for \"people\". Replaces what was carried before. Days in requests nobody decided on stay out; \"waiting\" names them.",
+                "x-scope": "absences:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "waiting"
                                     ],
                                     "properties": {
                                         "data": {
@@ -621,6 +712,28 @@
                                                     "available": {
                                                         "type": "integer",
                                                         "description": "Earned so far; only when vacation accrues"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "waiting": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "halves"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "halves": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }
@@ -684,6 +797,15 @@
                                 "properties": {
                                     "year": {
                                         "type": "integer"
+                                    },
+                                    "people": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string"
+                                        }
                                     }
                                 }
                             }
@@ -1599,6 +1721,7 @@
                                                             "required": [
                                                                 "month",
                                                                 "away",
+                                                                "elsewhere",
                                                                 "waiting"
                                                             ],
                                                             "properties": {
@@ -1607,6 +1730,13 @@
                                                                 },
                                                                 "away": {
                                                                     "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "elsewhere": {
+                                                                    "type": "object",
+                                                                    "description": "Work from another place, on a journey or in a training: no days absent.",
                                                                     "additionalProperties": {
                                                                         "type": "integer"
                                                                     }
@@ -2817,6 +2947,90 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/absences/{absence}/end-deputy": {
+            "post": {
+                "operationId": "api.v1.absences.end_deputy",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "End the deputy of an absence that is not over, the own one or as an approver: days and state stay, the deputy decides no longer.",
+                "x-scope": "absences:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "deputy_id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "deputy_id": {
+                                            "type": "null"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "absence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/addresses": {
@@ -12493,7 +12707,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
                                                         "properties": {
                                                             "by": {
                                                                 "type": "string"
@@ -12843,7 +13057,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
                                                         "properties": {
                                                             "by": {
                                                                 "type": "string"
@@ -13145,7 +13359,7 @@
                                                             "object",
                                                             "null"
                                                         ],
-                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
                                                         "properties": {
                                                             "by": {
                                                                 "type": "string"
@@ -23152,6 +23366,179 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/invoices/retention": {
+            "get": {
+                "operationId": "api.v1.invoices.retention.show",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "After how many months the texts and extra files of mailed invoices are deleted; null keeps them. Invoices, their XML and that they were sent always stay.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "mail_months",
+                                        "least",
+                                        "most"
+                                    ],
+                                    "properties": {
+                                        "mail_months": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "most": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "put": {
+                "operationId": "api.v1.invoices.retention.update",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Choose after how many months the texts and extra files of mailed invoices are deleted, or null to keep them.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "mail_months",
+                                        "least",
+                                        "most"
+                                    ],
+                                    "properties": {
+                                        "mail_months": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "most": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "mail_months"
+                                ],
+                                "properties": {
+                                    "mail_months": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/invoices/sales-tax": {
@@ -34736,6 +35123,13 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    },
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that are no contact of the customer and never got an invoice of theirs have to be named here as well (422 without)."
                                     },
                                     "cc": {
                                         "type": "array",

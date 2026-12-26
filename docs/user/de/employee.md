@@ -130,9 +130,9 @@ Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
 Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
 
-Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen.
+Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**.
 
-**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den knappsten Tag; mit einem Klick auf einen Monat öffnen Sie ihn.
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 

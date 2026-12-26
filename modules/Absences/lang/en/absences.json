@@ -314,5 +314,17 @@
     "settings.deputies_decide": "Deputies approve time and expenses",
     "settings.deputies_decide_help": "While the approved absence of an approver runs, the deputy named in it can approve what the approver may, never the own. Off, a deputy only decides on absences.",
     "stands_for": "You stand in for {name} until {date} and approve time and expenses for them.",
-    "stands_for_factor": "You stand in for {name} until {date}. To approve time and expenses for them, set up two-factor authentication in your security settings first."
+    "stands_for_factor": "You stand in for {name} until {date}. To approve time and expenses for them, set up two-factor authentication in your security settings first.",
+    "carry.waiting_title": "Days of {year} in open requests",
+    "carry.waiting_hint": "These days do not go over now. When a request is refused, this page offers to carry them over afterwards.",
+    "carry.waiting_link": "Open the requests",
+    "carry.more_title": "More days of {year} are left since the carry-over",
+    "carry.more_hint": "A request was refused or cancelled. Nothing changes until you say so.",
+    "carry.more_change": "carried over {from}, possible {to}",
+    "carry.more_do": "Carry over as well",
+    "errors.carry_person": "One of these people is not there any more. Load the page again.",
+    "deputy.end": "End deputy",
+    "deputy.end_hint": "Back early? Without the deputy, the absence stays as it is.",
+    "toast.deputy_ended": "The deputy was ended.",
+    "manage.lead_hint": "Whoever leads a project can add people to it and then decides on their absences. For somebody who may create projects or choose their members, everybody with the right decides instead."
 }

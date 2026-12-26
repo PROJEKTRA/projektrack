@@ -129,9 +129,9 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
 
-Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom.
+Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom. Ako se sami vratite ranije, uz svoje odsustvo izaberite **Završi zamjenu**.
 
-**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje najslabije popunjen dan; kliknite na mjesec da ga otvorite.
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 

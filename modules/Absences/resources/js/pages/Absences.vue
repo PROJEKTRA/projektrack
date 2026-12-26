@@ -35,6 +35,8 @@ type Absence = {
     deputy: string | null;
     decided_by: string | null;
     can_cancel: boolean;
+    /** A deputy is named and the absence is not over (S-1844). */
+    can_end_deputy?: boolean;
 };
 
 const props = defineProps<{
@@ -258,6 +260,21 @@ function cancel(): void {
                         </td>
                         <td class="px-3 py-2">
                             <bdi>{{ a.deputy }}</bdi>
+                            <Button
+                                v-if="a.can_end_deputy"
+                                size="sm"
+                                variant="ghost"
+                                data-test="end-deputy"
+                                :aria-label="`${$t('absences:deputy.end')}: ${a.deputy ?? ''}`"
+                                @click="
+                                    router.post(
+                                        AbsenceController.endDeputy.url(a.id),
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                "
+                                >{{ $t('absences:deputy.end') }}</Button
+                            >
                         </td>
                         <td class="px-3 py-2">
                             <Badge

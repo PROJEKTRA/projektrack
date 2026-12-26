@@ -21,6 +21,8 @@ type Absence = {
     id: string | null;
     type: string;
     half: boolean;
+    /** Whether a deputy can be ended, for who decides on the person. */
+    deputy?: boolean;
     waiting: boolean;
 };
 type Person = {
@@ -33,6 +35,8 @@ type Person = {
     months?: {
         month: string;
         away: Record<string, number> | [];
+        /** At work, only not here: no days absent. */
+        elsewhere: Record<string, number> | [];
         waiting: number;
     }[];
 };
@@ -124,14 +128,20 @@ const shade = (day: Day): string => {
           ? 'bg-primary/25'
           : 'bg-primary/10';
 };
-/** The day of each month on which the fewest work, of those on which anybody would. */
+/** The day of each month on which the most are missing; of two such days the one with fewer people. */
 const fewest = computed(() => {
     const days = new Map<string, Day>();
 
     for (const day of props.days) {
         const least = days.get(day.date.slice(0, 7));
+        const missing = day.planned - day.there;
+        const most = least ? least.planned - least.there : -1;
 
-        if (day.planned > 0 && (!least || day.there < least.there)) {
+        if (
+            day.planned > 0 &&
+            (missing > most ||
+                (missing === most && day.there < (least?.there ?? 0)))
+        ) {
             days.set(day.date.slice(0, 7), day);
         }
     }
@@ -139,13 +149,13 @@ const fewest = computed(() => {
     return days;
 });
 type MonthOf = NonNullable<Person['months']>[number];
-const sorts = (m: MonthOf): [string, number][] =>
-    Object.entries(m.away as Record<string, number>);
+const sorts = (of: MonthOf['away']): [string, number][] =>
+    Object.entries(of as Record<string, number>);
 const sum = (m: MonthOf): number =>
-    sorts(m).reduce((all, [, halves]) => all + halves, 0);
+    sorts(m.away).reduce((all, [, halves]) => all + halves, 0);
 const monthLabel = (m: MonthOf): string =>
     [
-        ...sorts(m).map(
+        ...[...sorts(m.away), ...sorts(m.elsewhere)].map(
             ([type, halves]) =>
                 `${t(`absences:type.${type}`)}: ${formatPlain(halves / 2)}`,
         ),
@@ -203,7 +213,7 @@ const holidays = computed(() => {
     return [...named.entries()].sort(([a], [b]) => a.localeCompare(b));
 });
 
-const chosen = ref<{ id: string; text: string } | null>(null);
+const chosen = ref<{ id: string; text: string; deputy: boolean } | null>(null);
 const open = ref(false);
 const form = useForm({ reason: '' });
 const errors = computed(
@@ -217,8 +227,19 @@ function choose(p: Person, date: string, absence: Absence): void {
         chosen.value = {
             id: absence.id,
             text: `${p.name}, ${formatDay(date)}: ${describe(absence)}`,
+            deputy: absence.deputy ?? false,
         };
         open.value = true;
+    }
+}
+
+function endDeputy(): void {
+    if (chosen.value) {
+        router.post(
+            AbsenceController.endDeputy.url(chosen.value.id),
+            {},
+            { preserveScroll: true, onSuccess: () => (open.value = false) },
+        );
     }
 }
 
@@ -545,6 +566,18 @@ function cancel(): void {
     >
         <p class="text-sm sm:col-span-2">
             <bdi>{{ chosen?.text }}</bdi>
+        </p>
+        <p v-if="chosen?.deputy" class="text-sm sm:col-span-2">
+            {{ $t('absences:deputy.end_hint') }}
+            <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                class="ms-2"
+                data-test="end-deputy"
+                @click="endDeputy"
+                >{{ $t('absences:deputy.end') }}</Button
+            >
         </p>
         <TextField
             v-model="form.reason"

@@ -155,6 +155,7 @@ describe('team calendar', () => {
         const months = Array.from({ length: 12 }, (_, i) => ({
             month: `2026-${String(i + 1).padStart(2, '0')}`,
             away: i === 11 ? { vacation: 5 } : [],
+            elsewhere: i === 10 ? { remote: 40 } : [],
             waiting: i === 11 ? 2 : 0,
         }));
         const w = mountTeam({
@@ -169,6 +170,10 @@ describe('team calendar', () => {
             w.get('[data-test="year-u1-2026-12"]').get('.sr-only').text(),
         ).toBe('absences:type.vacation: ٢.٥, absences:waiting: ١');
         expect(w.get('[data-test="year-u1-2026-01"]').text()).toBe('');
+        // Work from elsewhere is said, but is no day absent.
+        const remote = w.get('[data-test="year-u1-2026-11"]');
+        expect(remote.get('.sr-only').text()).toBe('absences:type.remote: ٢٠');
+        expect(remote.get('[aria-hidden]').text()).toBe('');
         // Only days on which anybody would work count for the fewest.
         expect(w.get('[data-test="fewest"]').text()).toContain(
             '2026-12-01: absences:team.there_of ١/٢',
@@ -176,5 +181,22 @@ describe('team calendar', () => {
         const open = w.get('[data-test="open-2026-12"]').attributes('href');
         expect(open).toContain('project_id=p1');
         expect(open).not.toContain('view=');
+    });
+
+    it('names the day on which most are missing, not one on which few work anyway', () => {
+        const w = mountTeam({
+            view: 'year',
+            people: [],
+            days: [
+                { date: '2026-11-07', weekend: true, planned: 2, there: 2 },
+                { date: '2026-11-10', weekend: false, planned: 20, there: 6 },
+                { date: '2026-11-11', weekend: false, planned: 20, there: 18 },
+            ],
+        });
+
+        expect(w.get('[data-test="fewest"]').text()).toContain('2026-11-10');
+        expect(w.get('[data-test="fewest"]').text()).not.toContain(
+            '2026-11-07',
+        );
     });
 });

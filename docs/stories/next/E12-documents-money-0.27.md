@@ -1206,7 +1206,7 @@ Scenario: A known address
   Then nothing more is asked than today
 
 Scenario: By the API
-  Then an unknown address is refused with 422 unless `confirmed_recipient` names it
+  Then an unknown address is refused with 422 unless `confirmed_recipients` names it
 
 Scenario: Clear
   Given the company keeps extra files for 12 months

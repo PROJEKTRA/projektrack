@@ -671,10 +671,10 @@ it('shows a year with the half days of each month and no sort to who may not kno
     $months = fn (User $viewer): array => collect($this->actingAs($viewer)->get("/absences/team?month=2026-11&view=year&project_id={$project->id}")->assertOk()->inertiaProps('people'))->firstWhere('id', $colleague->id)['months'];
 
     expect($months($this->controller))->toHaveCount(12)
-        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'waiting' => 0])
-        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'waiting' => 2])
+        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 0])
+        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 2])
         // The colleague of the project learns neither the sort nor what is only asked for.
-        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'waiting' => 0]);
+        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'elsewhere' => [], 'waiting' => 0]);
 
     $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
     app('auth')->forgetGuards();
@@ -682,6 +682,29 @@ it('shows a year with the half days of each month and no sort to who may not kno
     expect($year->json('people.0'))->toHaveKeys(['id', 'name', 'months'])->not->toHaveKey('absences')
         ->and($year->json('days.0'))->toEqual(['date' => '2026-01-01', 'weekend' => false, 'planned' => 0, 'there' => 0]);
     $this->getJson('/api/v1/absences/team?project_id=01J00000000000000000000000')->assertNotFound();
+});
+
+it('counts in a year only days somebody does not work, so the months agree with the days (S-1843)', function () {
+    $saturday = absenceUser('employee');
+    $project = absenceProject([$this->employee->id => 'project_member', $saturday->id => 'project_member']);
+    WorkingTime::query()->create(['user_id' => $saturday->id, 'valid_from' => '2026-01-01', 'minutes' => [0, 480, 480, 480, 480, 480, 0]]);
+    foreach ([['2026-11-09', '2026-11-10', 'remote'], ['2026-11-12', '2026-11-12', 'vacation'], ['2026-11-16', '2026-11-16', 'training']] as [$from, $to, $type]) {
+        askAbsence($this->employee, $from, $to, $type);
+        decideAbsence($this->controller, lastAbsence());
+    }
+    // Friday to Tuesday of somebody who works on Saturday, not on Monday.
+    askAbsence($saturday, '2026-11-20', '2026-11-24');
+    decideAbsence($this->controller, lastAbsence());
+    $people = fn (User $viewer): array => $this->actingAs($viewer)->get("/absences/team?month=2026-11&view=year&project_id={$project->id}")->assertOk()->inertiaProps();
+    foreach ([$this->controller, $this->employee] as $viewer) {
+        $props = $people($viewer);
+        $days = collect($props['days'])->filter(fn (array $d): bool => str_starts_with($d['date'], '2026-11'))->sum(fn (array $d): int => $d['planned'] - $d['there']);
+        expect(collect($props['people'])->sum(fn (array $p): int => array_sum($p['months'][10]['away'])))->toBe($days);
+    }
+    $own = collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10];
+    expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0]);
+    $year = app(TeamCalendar::class)->year($this->controller, 2028);
+    expect($year['days'])->toHaveCount(366)->and(collect($year['days'])->firstWhere('date', '2028-02-29'))->toMatchArray(['weekend' => false, 'planned' => 6]);
 });
 
 it('opens a year of 200 people without asking for each of them', function () {

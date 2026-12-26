@@ -314,5 +314,17 @@
     "settings.deputies_decide": "Les remplaçants approuvent les temps et les frais",
     "settings.deputies_decide_help": "Pendant l’absence approuvée d’un approbateur, le remplaçant indiqué peut approuver ce que celui-ci peut approuver, jamais ce qui lui est propre. Désactivé, un remplaçant ne décide que des absences.",
     "stands_for": "Vous remplacez {name} jusqu’au {date} et approuvez les temps et les frais à sa place.",
-    "stands_for_factor": "Vous remplacez {name} jusqu’au {date}. Pour approuver les temps et les frais à sa place, configurez d’abord la double authentification dans vos paramètres de sécurité."
+    "stands_for_factor": "Vous remplacez {name} jusqu’au {date}. Pour approuver les temps et les frais à sa place, configurez d’abord la double authentification dans vos paramètres de sécurité.",
+    "carry.waiting_title": "Jours de {year} dans des demandes en attente",
+    "carry.waiting_hint": "Ces jours ne sont pas reportés maintenant. Si une demande est refusée, cette page propose de les reporter ensuite.",
+    "carry.waiting_link": "Ouvrir les demandes",
+    "carry.more_title": "Depuis le report, il reste plus de jours de {year}",
+    "carry.more_hint": "Une demande a été refusée ou annulée. Rien ne change sans votre décision.",
+    "carry.more_change": "reporté {from}, possible {to}",
+    "carry.more_do": "Reporter aussi",
+    "errors.carry_person": "Une de ces personnes n’est plus là. Rechargez la page.",
+    "deputy.end": "Mettre fin au remplacement",
+    "deputy.end_hint": "De retour plus tôt ? Sans le remplaçant, l’absence reste telle quelle.",
+    "toast.deputy_ended": "Le remplacement a pris fin.",
+    "manage.lead_hint": "La personne qui dirige un projet peut y ajouter des membres et décide alors de leurs absences. Pour une personne qui peut créer des projets ou en choisir les membres, toutes celles qui ont le droit décident."
 }

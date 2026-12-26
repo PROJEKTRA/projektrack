@@ -83,13 +83,15 @@ final class Absences
     {
         $forwarded = [];
         $final = $this->permissions->allows($approver, 'absences.approve') || $this->settings->get('absences.second_step') !== true;
-        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, &$forwarded): Collection {
+        // Whose deputy this is a decision of (S-1844).
+        $behalf = fn (AbsenceRequest $r): array => $this->permissions->allows($approver, 'absences.approve') || ($for = $this->chosen->standsFor($approver->id, $r->user_id)) === null ? [] : ['stands_in_for' => $for];
+        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, $behalf, &$forwarded): Collection {
             $requests = $this->pendingFor($approver)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             foreach ($requests as $key => $request) {
                 // The yes of the chosen person is the first of two when the company wants to confirm, and can.
                 if ($approve && ! $final && $this->confirmers($request->user_id)->isNotEmpty()) {
                     $request->update(['first_by' => $approver->id, 'first_at' => now()]);
-                    $this->audit->record('absences.first_approved', $request, self::period($request), $approver);
+                    $this->audit->record('absences.first_approved', $request, [...self::period($request), ...$behalf($request)], $approver);
                     $forwarded[] = $request;
                     $requests->forget($key);
 
@@ -99,7 +101,7 @@ final class Absences
                 if (! $approve) {
                     $this->release($request);
                 }
-                $this->audit->record($approve ? 'absences.approved' : 'absences.rejected', $request, self::period($request), $approver);
+                $this->audit->record($approve ? 'absences.approved' : 'absences.rejected', $request, [...self::period($request), ...$behalf($request)], $approver);
             }
 
             return $requests;
@@ -143,6 +145,30 @@ final class Absences
             $this->tellOwner($request, 'cancelled', $actor);
         } elseif ($request->decided_by !== null) {
             User::query()->find($request->decided_by)?->notify(new AbsenceNotice('taken_back', $actor->name, ...self::period($request)));
+        }
+    }
+
+    /** Whether a deputy is named who still decides or will: until the last day. */
+    public function hasDeputy(AbsenceRequest $request): bool
+    {
+        return $request->deputy_id !== null && in_array($request->status, AbsenceRequest::LIVE, true) && $request->end_date->toDateString() >= $this->calendar->today();
+    }
+
+    /** Somebody is back early, or the deputy cannot: the days stay as they are, only the deputy goes (S-1844). */
+    public function endDeputy(User $actor, AbsenceRequest $absence): void
+    {
+        $was = DB::transaction(function () use ($actor, $absence): AbsenceRequest {
+            $request = AbsenceRequest::query()->whereKey($absence->id)->lockForUpdate()->firstOrFail();
+            abort_unless($this->hasDeputy($request), 422);
+            $was = clone $request;
+            $request->update(['deputy_id' => null]);
+            $this->audit->record('absences.deputy_ended', $request, [...self::period($request), 'deputy_id' => $was->deputy_id], $actor);
+
+            return $was;
+        }, 3);
+        // Who only waited to be asked was never told.
+        if ($was->status === 'approved') {
+            $this->tellDeputy($was, 'deputy_free');
         }
     }
 

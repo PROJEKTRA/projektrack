@@ -314,5 +314,17 @@
     "settings.deputies_decide": "Zamjenici odobravaju vrijeme i troškove",
     "settings.deputies_decide_help": "Dok traje odobreno odsustvo osobe koja odobrava, zamjenik naveden u njemu može odobriti ono što ona smije, nikad svoje. Kad je isključeno, zamjenik odlučuje samo o odsustvima.",
     "stands_for": "Zamjenjujete osobu {name} do {date} i za nju odobravate vrijeme i troškove.",
-    "stands_for_factor": "Zamjenjujete osobu {name} do {date}. Da biste za nju odobravali vrijeme i troškove, prvo podesite dvofaktorsku prijavu u svojim sigurnosnim postavkama."
+    "stands_for_factor": "Zamjenjujete osobu {name} do {date}. Da biste za nju odobravali vrijeme i troškove, prvo podesite dvofaktorsku prijavu u svojim sigurnosnim postavkama.",
+    "carry.waiting_title": "Dani iz {year} u otvorenim zahtjevima",
+    "carry.waiting_hint": "Ovi dani se sada ne prenose. Ako zahtjev bude odbijen, ova stranica nudi da ih prenesete naknadno.",
+    "carry.waiting_link": "Otvori zahtjeve",
+    "carry.more_title": "Od prijenosa je ostalo više dana iz {year}",
+    "carry.more_hint": "Zahtjev je odbijen ili otkazan. Ništa se ne mijenja dok vi to ne odlučite.",
+    "carry.more_change": "preneseno {from}, moguće {to}",
+    "carry.more_do": "Prenesi i to",
+    "errors.carry_person": "Jedna od ovih osoba više nije aktivna. Učitajte stranicu ponovo.",
+    "deputy.end": "Završi zamjenu",
+    "deputy.end_hint": "Povratak ranije? Bez zamjenika odsustvo ostaje kakvo jeste.",
+    "toast.deputy_ended": "Zamjena je završena.",
+    "manage.lead_hint": "Ko vodi projekat, može u njega dodati osobe i tada odlučuje o njihovim odsustvima. Za osobu koja smije praviti projekte ili birati njihove članove odlučuju svi s tim pravom."
 }

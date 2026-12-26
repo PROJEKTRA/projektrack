@@ -314,5 +314,17 @@
     "settings.deputies_decide": "Los sustitutos aprueban horas y gastos",
     "settings.deputies_decide_help": "Mientras dura la ausencia aprobada de quien aprueba, el sustituto indicado puede aprobar lo que esa persona puede, nunca lo propio. Desactivado, un sustituto solo decide sobre ausencias.",
     "stands_for": "Sustituye a {name} hasta el {date} y aprueba horas y gastos en su lugar.",
-    "stands_for_factor": "Sustituye a {name} hasta el {date}. Para aprobar horas y gastos en su lugar, configure primero la autenticación de dos factores en sus ajustes de seguridad."
+    "stands_for_factor": "Sustituye a {name} hasta el {date}. Para aprobar horas y gastos en su lugar, configure primero la autenticación de dos factores en sus ajustes de seguridad.",
+    "carry.waiting_title": "Días de {year} en solicitudes pendientes",
+    "carry.waiting_hint": "Estos días no se trasladan ahora. Si se rechaza una solicitud, esta página ofrece trasladarlos después.",
+    "carry.waiting_link": "Abrir las solicitudes",
+    "carry.more_title": "Desde el traslado quedan más días de {year}",
+    "carry.more_hint": "Una solicitud fue rechazada o cancelada. Nada cambia hasta que usted lo decida.",
+    "carry.more_change": "trasladado {from}, posible {to}",
+    "carry.more_do": "Trasladar también",
+    "errors.carry_person": "Una de estas personas ya no está. Vuelva a cargar la página.",
+    "deputy.end": "Terminar la sustitución",
+    "deputy.end_hint": "¿De vuelta antes? Sin el sustituto, la ausencia queda como está.",
+    "toast.deputy_ended": "La sustitución ha terminado.",
+    "manage.lead_hint": "Quien dirige un proyecto puede añadir personas y entonces decide sobre sus ausencias. Para alguien que puede crear proyectos o elegir a sus miembros, deciden todos los que tienen el derecho."
 }

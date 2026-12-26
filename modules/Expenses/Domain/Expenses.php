@@ -228,7 +228,10 @@ final class Expenses
     public function giveBack(User $approver, array $ids, string $reason): int
     {
         $rows = DB::transaction(function () use ($approver, $ids, $reason): Collection {
-            $rows = Expense::query()->whereIn('id', $ids)->where(fn (Builder $q) => $q->whereIn('id', $this->waitingFor($approver)->select('id'))->orWhereIn('id', $this->decidableBy($approver)->where('status', 'approved')->select('id')))->lockForUpdate()->get();
+            $rows = Expense::query()->whereIn('id', $ids)->where(fn (Builder $q) => $q
+                // The status of the locked row itself: the lists inside are read as they were before the lock (S-1844).
+                ->where(fn (Builder $w) => $w->where('status', 'submitted')->whereIn('id', $this->waitingFor($approver)->select('id')))
+                ->orWhere(fn (Builder $a) => $a->where('status', 'approved')->whereIn('id', $this->decidableBy($approver)->select('id'))))->lockForUpdate()->get();
             $for = $this->decidesFor($approver, $rows);
             if ($this->billed->invoices(array_values($rows->map(fn (Expense $e): string => $e->id)->all())) !== []) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.billed')]);

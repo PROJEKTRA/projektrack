@@ -259,6 +259,7 @@ Commands of the application run in the `app` container: `docker compose exec app
 | `projektrack:files:locked` | Lists the locked files; `--release=<id>` unlocks one only if a new scan finds it clean. Run by hand. |
 | `projektrack:files:orphans` | Lists uploaded files that no record knows of; with `--delete` removes them. Run by hand. |
 | `projektrack:status-reports:prune` | Empties notes and replaces addresses of mailed status reports after 90 and 365 days. The `scheduler` runs it daily. |
+| `projektrack:invoices:clear-mails` | Deletes texts and extra files of mailed invoices after the time each company chose. The `scheduler` runs it daily. |
 | `projektrack:service-reports:prune` | Replaces addresses of mailed service reports after 365 days. The `scheduler` runs it daily. |
 | `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |
 | `projektrack:work:prune` | Removes tasks and comments for good that were deleted more than 90 days ago. The `scheduler` runs it daily. |

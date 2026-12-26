@@ -217,6 +217,7 @@ Cron führt jede Minute `schedule:run` aus, und der Scheduler startet diese beid
 | Befehl | Zeit | Wirkung |
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Leert die Notizen versandter Statusberichte nach 90 Tagen und ersetzt die Adressen, an die sie gingen, nach 365 Tagen. |
+| `php artisan projektrack:invoices:clear-mails` | 04:55 | Löscht Texte und Zusatzdateien versandter Rechnungen nach der Zeit, die jede Firma gewählt hat; ohne gewählte Zeit nichts. |
 | `php artisan projektrack:service-reports:prune` | 04:55 | Ersetzt die Adressen, an die Leistungsnachweise gingen, nach 365 Tagen. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Fünf Tage bevor ein gesendetes Angebot ohne Entscheidung abläuft, benachrichtigt er die Person, die es erstellt hat, und die, die es gesendet hat, einmal je Version. Ein erneuter Lauf sendet nichts doppelt. |
 

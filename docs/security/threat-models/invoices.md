@@ -189,6 +189,10 @@ This section replaces every statement above that mail goes only to known invoice
 
 Open, to be accepted or changed by the product owner:
 
-- A stolen session or a token with `invoices:issue` can mail issued invoices with own words and a file to any address, without a fresh password in the web. Limited by the daily count and the audit log.
-- Delivery rows and extra files have no retention period.
+- A stolen token with `invoices:issue` can mail issued invoices with own words and a file to any address it names. Limited by the daily count and the audit log.
+
+Closed in 0.28 (S-1845, BL-089; review open):
+
+- An address that is no contact of the customer and never got a mailed invoice of theirs (a mail that failed, or of another customer, does not count) is named and refused until the sender names it in `confirmed_recipients`; the web also asks for the password or code when the last confirmation is over. Copies count as well. The audit log holds how many addresses were new, not which.
+- The company can choose a time (6 months up to the years an invoice is kept, off by default). A daily run then deletes subject, text and extra file of mails that were sent or failed; address, day and result stay with the invoice, the file goes only when no other mail uses it, and the audit log says how many. Such a mail cannot be sent again. Invoices, XML and handovers are not touched.
 

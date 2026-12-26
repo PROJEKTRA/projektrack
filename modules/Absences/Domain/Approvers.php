@@ -7,6 +7,7 @@
 
 namespace Modules\Absences\Domain;
 
+use App\Authorization\Permissions;
 use App\Authorization\ProjectMemberships;
 use App\Models\ProjectRole;
 use App\Models\User;
@@ -22,18 +23,15 @@ final class Approvers
     /** In place of a name: whoever leads a project of the person (S-1844). */
     public const string LEAD = 'project_lead';
 
-    public function __construct(private readonly WorkCalendar $calendar, private readonly ProjectMemberships $memberships) {}
+    /** Who holds one of these can put anybody at the head of a project, so the leads do not decide on them (E-01). */
+    private const array CHOOSES_LEADS = ['projects.create', 'projects.members.manage'];
+
+    public function __construct(private readonly WorkCalendar $calendar, private readonly ProjectMemberships $memberships, private readonly Permissions $permissions) {}
 
     /** @return list<string> who was chosen for a person and stands in today; empty when nobody was, or nobody chosen is left */
     public function of(string $userId): array
     {
-        $choice = ChosenApprover::query()->where('user_id', $userId)->first();
-        $chosen = match (true) {
-            $choice === null => [],
-            $choice->by_lead => $this->leadsOf($userId),
-            default => [(string) $choice->approver_id],
-        };
-        $chosen = $this->active(array_values(array_diff($chosen, [$userId])));
+        $chosen = $this->chosenFor($userId);
         if ($chosen === []) {
             return [];
         }
@@ -48,10 +46,12 @@ final class Approvers
         $deciders = [$approverId, ...Lists::strings(User::query()->whereIn('id', $this->away()->where('deputy_id', $approverId)->select('user_id'))->whereNull('deactivated_at')->pluck('id'))];
         $people = Lists::strings(ChosenApprover::query()->whereIn('approver_id', $deciders)->where('user_id', '!=', $approverId)->pluck('user_id'));
         $byLead = Lists::strings(ChosenApprover::query()->where('by_lead', true)->where('user_id', '!=', $approverId)->pluck('user_id'));
+        $led = [];
         // Nobody decides on their own, so a person who leads and is away hands on nothing about themself.
         foreach ($byLead === [] ? [] : $deciders as $decider) {
-            array_push($people, ...array_diff(array_intersect($byLead, $this->memberships->membersOf($this->ledBy($decider))), [$decider]));
+            array_push($led, ...array_diff(array_intersect($byLead, $this->memberships->membersOf($this->ledBy($decider))), [$decider]));
         }
+        array_push($people, ...array_map(fn (User $u): string => $u->id, User::query()->whereIn('id', $led)->get()->reject($this->choosesLeads(...))->all()));
 
         return array_values(array_unique($people));
     }
@@ -71,7 +71,7 @@ final class Approvers
     {
         $person = User::query()->find($userId);
         $role = $this->leads();
-        if ($person === null || $role === null) {
+        if ($person === null || $role === null || $this->choosesLeads($person)) {
             return [];
         }
         $leads = [];
@@ -80,6 +80,32 @@ final class Approvers
         }
 
         return array_values(array_unique($leads));
+    }
+
+    /** @return list<string> who was chosen for a person, without who left */
+    private function chosenFor(string $userId): array
+    {
+        $choice = ChosenApprover::query()->where('user_id', $userId)->first();
+        $chosen = match (true) {
+            $choice === null => [],
+            $choice->by_lead => $this->leadsOf($userId),
+            default => [(string) $choice->approver_id],
+        };
+
+        return $this->active(array_values(array_diff($chosen, [$userId])));
+    }
+
+    /** For whom a deputy decides on the person; null for who decides by the own right or was chosen. */
+    public function standsFor(string $approverId, string $userId): ?string
+    {
+        $chosen = $this->chosenFor($userId);
+
+        return in_array($approverId, $chosen, true) ? null : $this->away()->where('deputy_id', $approverId)->whereIn('user_id', $chosen)->orderBy('user_id')->first()?->user_id;
+    }
+
+    private function choosesLeads(User $person): bool
+    {
+        return array_intersect(self::CHOOSES_LEADS, $this->permissions->anywhere($person)) !== [];
     }
 
     /** @return list<string> projects the user leads today */

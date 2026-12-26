@@ -354,15 +354,16 @@ class ExpenseController extends Controller
     {
         $expenses->loadMissing($people ? ['payment', 'undonePayments'] : ['payment']);
         $undone = $people ? $expenses->flatMap(fn (Expense $e): Collection => $e->undonePayments) : collect();
-        $names = $people ? User::query()->whereIn('id', [...$expenses->pluck('user_id'), ...$undone->pluck('paid_by'), ...$undone->pluck('undone_by'), ...$expenses->pluck('decided_by'), ...$expenses->pluck('decided_for')])->get()->keyBy('id') : null;
+        $names = User::query()->whereIn('id', [...($people ? $expenses->pluck('user_id') : []), ...$undone->pluck('paid_by'), ...$undone->pluck('undone_by'), ...$expenses->pluck('decided_by'), ...$expenses->pluck('decided_for')])->get()->keyBy('id');
         $of = $projects->projects(array_values($expenses->map(fn (Expense $e): string => $e->project_id)->unique()->all()));
 
         return array_values($expenses->map(fn (Expense $e): array => [
             ...$e->only(['id', 'project_id', 'type', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'status', 'reject_reason']),
             'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(), 'paid_reference' => $e->payment?->reference,
-            ...($names === null ? [] : [
+            // Who approved it, and whose deputy that was; also for the person (S-1844).
+            'decided' => $e->status !== 'approved' || $e->decided_by === null ? null : ['by' => $names->get($e->decided_by)->name ?? '', 'for' => $names->get($e->decided_for ?? '')?->name],
+            ...(! $people ? [] : [
                 'person' => $names->get($e->user_id)->name ?? '',
-                'decided' => $e->status !== 'approved' || $e->decided_by === null ? null : ['by' => $names->get($e->decided_by)->name ?? '', 'for' => $names->get($e->decided_for ?? '')?->name],
                 // Payments taken back stay visible to who decides on the expense (S-1832); they count nowhere.
                 'undone_payments' => array_values($e->undonePayments->map(fn (UndoneExpensePayment $p): array => [
                     'paid_back_on' => $p->paid_back_on->toDateString(), 'reference' => $p->reference, 'paid_by' => $names->get($p->paid_by)->name ?? '',

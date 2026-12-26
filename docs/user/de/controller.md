@@ -202,7 +202,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**. **Vorschau** öffnet dasselbe Dokument in einem Fenster über der Seite; wo der Browser es nicht anzeigen kann (viele Telefone), bietet das Fenster den Download an. Es gibt sie auch bei Angeboten, Statusberichten, Leistungsnachweisen und Mahnungen.
-2. Wählen Sie **Per E-Mail senden**. Die Rechnungsempfänger sind angehakt; ergänzen Sie bei Bedarf weitere Adressen, Kopien, Betreff, Nachricht oder eine zusätzliche Datei (bis 10 MB). Jede Adresse erhält eine eigene Mail. **Per E-Mail gesendet** zeigt den Stand, **Erneut senden** wiederholt eine fehlgeschlagene Mail. Bei XRechnung wird auch das XML angehängt.
+2. Wählen Sie **Per E-Mail senden**. Die Rechnungsempfänger sind angehakt; ergänzen Sie bei Bedarf weitere Adressen, Kopien, Betreff, Nachricht oder eine zusätzliche Datei (bis 10 MB). Jede Adresse erhält eine eigene Mail. **Per E-Mail gesendet** zeigt den Stand, **Erneut senden** wiederholt eine fehlgeschlagene Mail. Bei XRechnung wird auch das XML angehängt. Eine Adresse, die kein Kontakt des Kunden ist und noch nie eine Rechnung von ihm erhalten hat, wird genannt, bevor etwas hinausgeht: Prüfen Sie sie, haken Sie **Die Adressen stimmen** an und senden Sie erneut; Projektrack kann auch nach Ihrem Passwort oder Code fragen.
 3. Wählen Sie **Zahlung erfassen** und geben Sie **Betrag** und **Datum** ein. Teilzahlungen sind möglich.
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 

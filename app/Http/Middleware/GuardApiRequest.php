@@ -54,7 +54,7 @@ final class GuardApiRequest
     }
 
     /** @var array<string, string> route name or its first part => the page these routes belong to */
-    private const array ONE_PAGE = ['projects.rounding.update' => 'admin.settings.index', 'connections' => 'admin.integrations.index', 'company' => 'setup.basics', 'users' => 'admin.users.index'];
+    private const array ONE_PAGE = ['projects.rounding.update' => 'admin.settings.index', 'invoices.retention.update' => 'admin.settings.index', 'connections' => 'admin.integrations.index', 'company' => 'setup.basics', 'users' => 'admin.users.index'];
 
     public static function needsPerson(Route $route): bool
     {

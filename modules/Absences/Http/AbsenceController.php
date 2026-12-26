@@ -85,6 +85,25 @@ class AbsenceController extends Controller
         return to_route('absences.team', [...($shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']), ...(is_string($project) && $project !== '' ? ['project_id' => $project] : [])]);
     }
 
+    public function endDeputy(Request $request, string $absence, Absences $absences): RedirectResponse
+    {
+        self::withoutDeputy($this->currentUser($request), $absence, $absences);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.deputy_ended')]);
+
+        return back();
+    }
+
+    /** Shared with the API: for the person, and for who decides on them. */
+    public static function withoutDeputy(User $user, string $id, Absences $absences): AbsenceRequest
+    {
+        self::ensureConcerned($user);
+        $row = AbsenceRequest::query()->findOrFail($id);
+        abort_unless($row->user_id === $user->id || $absences->mayDecideOn($user, $row->user_id), 404);
+        $absences->endDeputy($user, $row);
+
+        return $row->refresh();
+    }
+
     /** Shared with the API. */
     public static function cancelled(Request $request, User $user, string $id, Absences $absences): AbsenceRequest
     {
@@ -189,7 +208,7 @@ class AbsenceController extends Controller
 
         return array_values($rows->map(fn (AbsenceRequest $r): array => [
             ...self::row($r), 'type' => $r->type, 'status' => $r->status, 'note' => $r->note, 'decision_note' => $r->decision_note,
-            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r, $alone),
+            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r, $alone), 'can_end_deputy' => $absences->hasDeputy($r),
         ])->all());
     }
 

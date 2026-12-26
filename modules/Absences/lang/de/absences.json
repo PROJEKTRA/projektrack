@@ -314,5 +314,17 @@
     "settings.deputies_decide": "Vertretungen geben Zeiten und Spesen frei",
     "settings.deputies_decide_help": "Solange die genehmigte Abwesenheit einer freigebenden Person läuft, kann die darin genannte Vertretung freigeben, was diese Person darf, nie das Eigene. Ausgeschaltet entscheidet eine Vertretung nur über Abwesenheiten.",
     "stands_for": "Sie vertreten {name} bis {date} und geben dafür Zeiten und Spesen frei.",
-    "stands_for_factor": "Sie vertreten {name} bis {date}. Um dafür Zeiten und Spesen freizugeben, richten Sie zuerst die Zwei-Faktor-Anmeldung in Ihren Sicherheitseinstellungen ein."
+    "stands_for_factor": "Sie vertreten {name} bis {date}. Um dafür Zeiten und Spesen freizugeben, richten Sie zuerst die Zwei-Faktor-Anmeldung in Ihren Sicherheitseinstellungen ein.",
+    "carry.waiting_title": "Tage aus {year} in offenen Anträgen",
+    "carry.waiting_hint": "Diese Tage gehen jetzt nicht mit. Wird ein Antrag abgelehnt, bietet diese Seite an, sie nachträglich zu übernehmen.",
+    "carry.waiting_link": "Anträge öffnen",
+    "carry.more_title": "Seit der Übernahme sind mehr Tage aus {year} übrig",
+    "carry.more_hint": "Ein Antrag wurde abgelehnt oder storniert. Es ändert sich nichts, bis Sie es bestimmen.",
+    "carry.more_change": "übernommen {from}, möglich {to}",
+    "carry.more_do": "Auch übernehmen",
+    "errors.carry_person": "Eine dieser Personen ist nicht mehr da. Laden Sie die Seite neu.",
+    "deputy.end": "Vertretung beenden",
+    "deputy.end_hint": "Früher zurück? Ohne die Vertretung bleibt die Abwesenheit, wie sie ist.",
+    "toast.deputy_ended": "Die Vertretung ist beendet.",
+    "manage.lead_hint": "Wer ein Projekt leitet, kann Personen hinzufügen und entscheidet dann über deren Abwesenheiten. Für jemanden, der Projekte anlegen oder Mitglieder auswählen darf, entscheiden stattdessen alle mit dem Recht."
 }

@@ -47,14 +47,14 @@ final class TeamCalendar
     /**
      * A year of the same people: for each month the half days of each sort of absence.
      *
-     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, months: list<array{month: string, away: array<string, int>, waiting: int}>}>}
+     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, months: list<array{month: string, away: array<string, int>, elsewhere: array<string, int>, waiting: int}>}>}
      */
     public function year(User $viewer, int $year, ?string $projectId = null): array
     {
         $all = $this->month($viewer, "{$year}-01", 12, $projectId);
         $people = [];
         foreach ($all['people'] as $person) {
-            $away = array_fill(1, 12, []);
+            $away = $elsewhere = array_fill(1, 12, []);
             $waiting = array_fill(1, 12, 0);
             foreach ($person['absences'] as $date => $absences) {
                 $n = (int) substr($date, 5, 2);
@@ -62,12 +62,15 @@ final class TeamCalendar
                     $halves = $absence['half'] ? 1 : 2;
                     if ($absence['waiting']) {
                         $waiting[$n] = ($waiting[$n] ?? 0) + $halves;
+                    } elseif (AbsenceRequest::TYPES[$absence['type']]['works'] ?? false) {
+                        // At work, only not here: no day absent, as in the numbers of a day.
+                        $elsewhere[$n][$absence['type']] = ($elsewhere[$n][$absence['type']] ?? 0) + $halves;
                     } else {
                         $away[$n][$absence['type']] = ($away[$n][$absence['type']] ?? 0) + $halves;
                     }
                 }
             }
-            $people[] = ['id' => $person['id'], 'name' => $person['name'], 'months' => array_map(fn (int $n): array => ['month' => sprintf('%d-%02d', $year, $n), 'away' => $away[$n] ?? [], 'waiting' => $waiting[$n] ?? 0], range(1, 12))];
+            $people[] = ['id' => $person['id'], 'name' => $person['name'], 'months' => array_map(fn (int $n): array => ['month' => sprintf('%d-%02d', $year, $n), 'away' => $away[$n] ?? [], 'elsewhere' => $elsewhere[$n] ?? [], 'waiting' => $waiting[$n] ?? 0], range(1, 12))];
         }
 
         return ['more' => $all['more'], 'days' => $all['days'], 'people' => $people];
@@ -77,7 +80,7 @@ final class TeamCalendar
      * "planned" and "there" of a day are half days of the people shown: who would work, and who does. Who may not know
      * the sort of an absence counts every one as not there, or the number would tell it.
      *
-     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool}>>}>}
+     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool, deputy: bool}>>}>}
      */
     public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null): array
     {
@@ -99,7 +102,7 @@ final class TeamCalendar
                 continue;
             }
             [$date, $type] = [$day->day->toDateString(), $this->absences->typeFor($viewer, $day->request, $decides)];
-            $rows[$day->user_id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'waiting' => $waiting];
+            $rows[$day->user_id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'waiting' => $waiting, 'deputy' => $decides && $this->absences->hasDeputy($day->request)];
             if (! $waiting && ! (AbsenceRequest::TYPES[$type]['works'] ?? false)) {
                 $away[$day->user_id][$date] = min(2, ($away[$day->user_id][$date] ?? 0) + $day->halves);
             }

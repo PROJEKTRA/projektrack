@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
 import UsualTimesController from '@/actions/Modules/Absences/Http/UsualTimesController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -41,6 +42,16 @@ const props = defineProps<{
     accrues: boolean;
     /** Most days taken along into the next year; null for all. */
     carryCap: number | null;
+    /** Half days of the carry-over into this year, by person (S-1846). */
+    carryOver: {
+        id: string;
+        name: string;
+        carried: number;
+        carries: number;
+        /** In requests of the year before nobody decided on. */
+        waiting: number;
+        done: boolean;
+    }[];
     companyDays: { id: string; day: string; name: string }[];
     /** Whether the user may say what counts for everybody. */
     canSetUp: boolean;
@@ -72,11 +83,21 @@ const figures = computed(() =>
 );
 const carryOpen = ref(false);
 const carry = useForm({ year: props.year });
+const waiting = computed(() => props.carryOver.filter((p) => p.waiting > 0));
+const leftOut = computed(() => waiting.value.filter((p) => p.done));
+// A request was refused or cancelled since: more is left than went over.
+const more = computed(() =>
+    props.carryOver.filter((p) => p.done && p.carries > p.carried),
+);
 
-function carryOver(): void {
+function carryNow(only?: string): void {
     carry
-        .transform(() => ({ year: props.year }))
+        .transform(() => ({
+            year: props.year,
+            ...(only ? { people: [only] } : {}),
+        }))
         .post(AllowanceController.carry.url(), {
+            preserveScroll: true,
             onSuccess: () => (carryOpen.value = false),
         });
 }
@@ -180,6 +201,71 @@ function addDay(): void {
                 }}</Link>
             </Button>
         </div>
+
+        <section
+            v-if="more.length || leftOut.length"
+            class="space-y-3 rounded-lg border p-4 text-sm"
+            data-test="carry-rest"
+        >
+            <template v-if="more.length">
+                <h2 class="font-medium">
+                    {{
+                        $t('absences:carry.more_title', {
+                            year: String(year - 1),
+                        })
+                    }}
+                </h2>
+                <p class="text-muted-foreground">
+                    {{ $t('absences:carry.more_hint') }}
+                </p>
+                <ul class="divide-y">
+                    <li
+                        v-for="p in more"
+                        :key="p.id"
+                        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
+                    >
+                        <span
+                            ><bdi>{{ p.name }}</bdi
+                            >:
+                            {{
+                                $t('absences:carry.more_change', {
+                                    from: formatHalves(p.carried),
+                                    to: formatHalves(p.carries),
+                                })
+                            }}</span
+                        >
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            data-test="carry-more"
+                            :disabled="carry.processing"
+                            :aria-label="`${$t('absences:carry.more_do')}: ${p.name}`"
+                            @click="carryNow(p.id)"
+                            >{{ $t('absences:carry.more_do') }}</Button
+                        >
+                    </li>
+                </ul>
+            </template>
+            <p v-if="leftOut.length" data-test="carry-left-out">
+                {{
+                    $t('absences:carry.waiting_title', {
+                        year: String(year - 1),
+                    })
+                }}:
+                <template v-for="(p, i) in leftOut" :key="p.id"
+                    ><template v-if="i">, </template
+                    ><bdi
+                        >{{ p.name }} {{ formatHalves(p.waiting) }}</bdi
+                    ></template
+                >.
+                <Link
+                    v-if="tabs.approve"
+                    :href="AbsenceController.approvals()"
+                    class="inline-block py-1 underline underline-offset-4"
+                    >{{ $t('absences:carry.waiting_link') }}</Link
+                >
+            </p>
+        </section>
 
         <ScrollCue>
             <table class="w-full text-sm">
@@ -364,6 +450,11 @@ function addDay(): void {
             name="approver_id"
             :label="$t('absences:field.approver')"
             :errors="errors"
+            :hint="
+                form.approver_id === 'project_lead'
+                    ? $t('absences:manage.lead_hint')
+                    : undefined
+            "
             :options="[
                 { value: '', text: $t('absences:manage.no_approver') },
                 { value: 'project_lead', text: $t('absences:manage.lead') },
@@ -383,8 +474,43 @@ function addDay(): void {
         "
         :save="$t('absences:carry.do')"
         :processing="carry.processing"
-        @submit="carryOver"
-    />
+        @submit="carryNow()"
+    >
+        <div
+            v-if="waiting.length"
+            class="space-y-2 text-sm sm:col-span-2"
+            data-test="carry-waiting"
+        >
+            <p class="font-medium">
+                {{
+                    $t('absences:carry.waiting_title', {
+                        year: String(year - 1),
+                    })
+                }}
+            </p>
+            <ul class="max-h-60 divide-y overflow-y-auto rounded-lg border">
+                <li
+                    v-for="p in waiting"
+                    :key="p.id"
+                    class="flex justify-between gap-4 px-3 py-2"
+                >
+                    <bdi>{{ p.name }}</bdi>
+                    <bdi class="tabular-nums">{{
+                        formatHalves(p.waiting)
+                    }}</bdi>
+                </li>
+            </ul>
+            <p class="text-muted-foreground">
+                {{ $t('absences:carry.waiting_hint') }}
+            </p>
+            <Link
+                v-if="tabs.approve"
+                :href="AbsenceController.approvals()"
+                class="inline-block py-2 underline underline-offset-4"
+                >{{ $t('absences:carry.waiting_link') }}</Link
+            >
+        </div>
+    </FormDialog>
     <FormDialog
         v-model:open="dayOpen"
         :title="$t('absences:company_days.add')"

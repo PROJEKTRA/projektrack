@@ -217,6 +217,7 @@ Cron svake minute pokreće `schedule:run`, a scheduler ove dvije naredbe pokreć
 | Naredba | Vrijeme | Šta radi |
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Prazni napomene poslanih izvještaja o stanju poslije 90 dana i zamjenjuje adrese na koje su poslani poslije 365 dana. |
+| `php artisan projektrack:invoices:clear-mails` | 04:55 | Briše tekst i dodatne priloge poslanih faktura nakon vremena koje je svaka firma izabrala; bez izabranog vremena ništa. |
 | `php artisan projektrack:service-reports:prune` | 04:55 | Zamjenjuje adrese na koje su poslani servisni izvještaji poslije 365 dana. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Pet dana prije nego što poslana ponuda istekne bez odluke obavještava osobu koja ju je kreirala i onu koja ju je poslala, jednom po verziji. Ponovno pokretanje ne šalje ništa dvaput. |
 
