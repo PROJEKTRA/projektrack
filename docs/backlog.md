@@ -208,5 +208,13 @@ Rules:
 | BL-194 | A compact display chosen for the whole company; own sizes of text; the display by the API. | S-1816 | 26.12.2026 | open |
 | BL-195 | Pages other than the help and the timesheet without a network. | S-1817 | 26.12.2026 | open |
 | BL-196 | The brand (name, logo, colour) has no address in the API. | S-1820 | 26.12.2026 | open |
-| BL-197 | A company of one person can not invoice booked time: nobody approves their own time. A free invoice is the way today. A setting for companies with a single full user, noted in the audit log, would close the gap. | Tutorials of 0.26 (S-1818) | 26.12.2026 | open, for 0.27 |
+| BL-197 | A company of one person can not invoice booked time: nobody approves their own time. A free invoice is the way today. A setting for companies with a single full user, noted in the audit log, would close the gap. | Tutorials of 0.26 (S-1818) | 26.12.2026 | done in 0.27 (S-1822) |
 | BL-198 | A wrong note that an invoice was handed over (way or day) can not be corrected; today a second note is added and both stay. | Review of 0.26 | 26.12.2026 | open |
+| BL-199 | A payment plan of an invoice with several days. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-200 | One invoice from a service report over several projects. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-201 | Notes and calls in the history of a customer. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-202 | Rounding booked time down or to the nearest step. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-203 | Import of the exchange rates of a day. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-204 | Clearing old files of quotes and reminders when the time to keep them is over. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-205 | Leave that ends by law: days of the year before that go away on a day. | Plan of 0.27 (E12) | 26.12.2026 | open |
+| BL-206 | Down payments for sellers in the VAT system and in other countries; today only for sellers in Bosnia and Herzegovina outside the VAT system. Waits for the accountant (docs/decisions/open-tax-questions.md). | S-1823 | 26.12.2026 | open |

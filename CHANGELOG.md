@@ -6,6 +6,11 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- A company of one person can approve its own time and expenses: a setting that marks each approval in the audit log as made without a second person, and ends by itself when one comes (S-1822). REST: `own_approval` in `PATCH /api/v1/company`.
+- Down payment and final invoice: a percentage or an amount before the work, for a customer, a project or an accepted quote; the final invoice shows the whole, each paid down payment less and what is left. Only for sellers in Bosnia and Herzegovina outside the VAT system so far (S-1823). REST: `/api/v1/invoices/down-payment`, `/api/v1/quotes/{quote}/down-payment`, `down_payments` in `PUT /api/v1/invoices/{invoice}`.
+
 ## [0.26.0] „Perunika“ - 2026-12-26
 
 ### Added

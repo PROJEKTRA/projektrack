@@ -95,7 +95,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.
-2. Approved time wrong? Choose **Correct**, enter **Right time** and **Reason**, then **Save**. You cannot correct your own time.
+2. Approved time wrong? Choose **Correct**, enter **Right time** and **Reason**, then **Save**. You cannot correct your own time. The exception: you work alone, and **I approve my own time and expenses** is on in the settings.
 3. Choose **Lock month**. It now takes no bookings, changes or corrections.
 4. Need to change something? Choose **Reopen month** and give a **Reason**.
 
@@ -138,6 +138,22 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 Before issuing you can open **Preview**: the draft as a PDF with the mark "Draft" across the page and no number. Nothing is stored and no number is used; it is not a valid invoice.
 
 No project time? Under **New invoice** choose **Free invoice**. An accepted quote without an invoice is under **From a quote**. A draft you do not need: **More**, then **Discard draft**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Down payment and final invoice
+
+A down payment asks for a part before the work is done. For now only companies in Bosnia and Herzegovina outside the VAT system can write one. It is not offered to others, because the rules for them are not settled yet.
+
+1. Choose **New invoice**, then **Down payment**. Choose a project or a customer.
+2. Enter the agreed sum and a percentage, or just an amount. Under **Contract or order it is for** say what it belongs to.
+3. Issue it like any invoice: it gets a number of the same series. Record the payment when the money arrives.
+4. When the work is done, write an invoice for the whole. Under **Edit**, at **Take off down payments**, tick the down payment. The invoice shows the whole, each down payment with number and day, and what is left to pay.
+
+From an accepted quote: choose **Down payment** on the quote. The quote stays open for its final invoice.
+
+- Each down payment is taken off once, and only when it is paid. Cancel or credit what is not paid first.
+- The down payments are more than the final invoice? Give the difference back first, with a credit note to the down payment.
+- A down payment that an issued invoice takes off cannot be cancelled before that invoice is. Once it is, the down payment is free again.
 
 <!-- help: Invoices::Recurring -->
 ## Recurring invoices

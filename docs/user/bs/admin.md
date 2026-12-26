@@ -88,6 +88,7 @@ Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-peop
 3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
 4. Pod **Klijenti** postavite **Rok plaćanja novih klijenata (dana)**. Upisuje se pri dodavanju klijenta; postojeći klijenti zadržavaju svoj rok.
 5. Pod **Klijenti** uključujete i **Provjera PDV brojeva u javnom registru**. Na početku je isključena i tada se nijedan registar ne kontaktira. Kada je uključena i neko kod klijenta izabere **Provjeri sada**, PDV broj klijenta šalje se registru Evropske komisije (VIES), zajedno s vašim ako je iz zemlje EU. Ako je vaš PDV broj njemački, umjesto toga pita se njemački Savezni centralni porezni ured, a tamo se šalju i naziv i adresa klijenta. Bez tog klika ništa se ne šalje.
+6. Radite sami u firmi? Pod **Opće** uključite **Sam odobravam svoje vrijeme i troškove**. Što pošaljete, odmah je odobreno i može se fakturisati, a revizijski zapisnik bilježi da niko drugi nije pregledao. Kada u firmu dođe druga osoba koja može odobravati, postavka se sama isključi i dobijate obavijest; već odobreno ostaje odobreno.
 
 <!-- help: admin/Settings -->
 ## Potvrda identiteta

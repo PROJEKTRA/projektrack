@@ -88,6 +88,7 @@ Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people
 3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**.
 4. Under **Customers** set **Payment term of new customers (days)**. It is filled in when a customer is created; existing customers keep theirs.
 5. Under **Customers** you also turn on **Check VAT numbers at the public register**. It is off at first, and then no register is ever contacted. When it is on and somebody chooses **Check now** at a customer, the VAT ID of the customer goes to the register of the European Commission (VIES), together with your own if it is one of an EU country. If your own VAT ID is German, the German Federal Central Tax Office is asked instead, and the name and address of the customer go there too. Nothing is sent without that click.
+6. Do you work alone? Under **General** turn on **I approve my own time and expenses**. What you hand in is approved at once and can be invoiced, and the audit log notes that nobody else looked at it. When another person who could approve joins the company, the setting turns itself off and you are told; what was approved stays approved.
 
 <!-- help: admin/Settings -->
 ## Confirming who you are

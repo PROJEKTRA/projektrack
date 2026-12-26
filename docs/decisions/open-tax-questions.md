@@ -125,3 +125,14 @@ How a client gets invoices, and what counts as delivered (S-1803, 25.12.2026). B
 - Germany: when may an invoice to a public client still be on paper, and does the exception for small businesses hold there as well? The warning about the e-invoice does not appear for a small business and for amounts up to 250 EUR with tax.
 - May the handover of a cancelled invoice still be recorded, and how is a wrong entry corrected? Today both can be recorded, and an entry stays.
 - Bosnia and Herzegovina: which proof of delivery is asked for, and from when do the planned rules for electronic invoices apply?
+
+Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in Bosnia and Herzegovina outside the VAT system: the down payment is an invoice of its own with a number of the same series, and the final invoice shows the whole, each paid down payment less and what is left. For the accountant:
+
+- Bosnia and Herzegovina, outside the VAT system: is this form right, and does each of the two documents need a fiscal receipt of its own, and over which amount?
+- Does a down payment count for the limit of turnover on the day it is paid or on the day of the service?
+- Bosnia and Herzegovina, in the VAT system: which document is written at the payment, with which tax and in which period, and how does the final invoice take it off?
+- The seller enters the VAT system between the down payment and the final invoice. Is the tax due on the whole or on the rest? Today the final invoice is stopped.
+- A down payment that is not paid when the work is done: cancel it, or name it on the final invoice as open? Today it has to be settled or cancelled first.
+- Germany: down payments of a small business, and of a company in the VAT system (tax at the payment, § 13 (1) no. 1 a sentence 4 UStG; final invoice, § 14 (5) UStG). Not offered before the answer.
+
+Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

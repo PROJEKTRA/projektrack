@@ -97,7 +97,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.
-2. Genehmigte Zeit falsch? Wählen Sie **Korrigieren**, geben Sie **Richtige Zeit** und **Grund** ein, dann **Speichern**. Eigene Zeit können Sie nicht korrigieren.
+2. Genehmigte Zeit falsch? Wählen Sie **Korrigieren**, geben Sie **Richtige Zeit** und **Grund** ein, dann **Speichern**. Eigene Zeit können Sie nicht korrigieren. Ausnahme: Sie arbeiten allein, und in den Einstellungen ist **Ich genehmige meine Zeiten und Spesen selbst** eingeschaltet.
 3. Wählen Sie **Monat sperren**. Er nimmt keine Buchungen, Änderungen oder Korrekturen mehr an.
 4. Doch etwas zu ändern? Wählen Sie **Monat wieder öffnen** und nennen Sie einen **Grund**.
 
@@ -140,6 +140,22 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 Vor dem Ausstellen können Sie die **Vorschau** öffnen: der Entwurf als PDF mit dem Vermerk „Entwurf“ quer über der Seite und ohne Nummer. Nichts wird gespeichert und keine Nummer verbraucht; es ist keine gültige Rechnung.
 
 Keine Projektzeit? Wählen Sie unter **Neue Rechnung** die **Freie Rechnung**. Ein angenommenes Angebot ohne Rechnung steht unter **Aus einem Angebot**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Anzahlung und Schlussrechnung
+
+Mit einer Anzahlung verlangen Sie einen Teil, bevor die Arbeit getan ist. Vorerst können das nur Unternehmen in Bosnien und Herzegowina außerhalb des Mehrwertsteuersystems. Anderen wird sie nicht angeboten, weil die Regeln für sie noch nicht geklärt sind.
+
+1. Wählen Sie **Neue Rechnung**, dann **Anzahlung**. Wählen Sie ein Projekt oder einen Kunden.
+2. Geben Sie die vereinbarte Summe und einen Prozentsatz ein, oder nur einen Betrag. Unter **Vertrag oder Auftrag, zu dem sie gehört** nennen Sie, worum es geht.
+3. Stellen Sie sie aus wie jede Rechnung: Sie erhält eine Nummer aus derselben Reihe. Erfassen Sie die Zahlung, wenn das Geld da ist.
+4. Ist die Arbeit getan, schreiben Sie eine Rechnung über das Ganze. Haken Sie unter **Bearbeiten** bei **Anzahlungen abziehen** die Anzahlung an. Die Rechnung zeigt das Ganze, jede Anzahlung mit Nummer und Tag, und was noch zu zahlen ist.
+
+Aus einem angenommenen Angebot: Wählen Sie im Angebot **Anzahlung**. Das Angebot bleibt für die Schlussrechnung offen.
+
+- Jede Anzahlung wird einmal abgezogen, und erst, wenn sie bezahlt ist. Stornieren oder korrigieren Sie zuerst, was nicht bezahlt ist.
+- Die Anzahlungen sind höher als die Schlussrechnung? Geben Sie den Unterschied zuerst mit einer Rechnungskorrektur zur Anzahlung zurück.
+- Eine Anzahlung, die eine ausgestellte Rechnung abzieht, lässt sich erst nach dieser Rechnung stornieren. Danach ist die Anzahlung wieder frei.
 
 <!-- help: Invoices::Recurring -->
 ## Wiederkehrende Rechnungen

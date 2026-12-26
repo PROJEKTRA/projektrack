@@ -95,7 +95,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 ## Zaključenje mjeseca i korekcije
 
 1. Otvorite **Zaključenje mjeseca** i idite na mjesec. Provjerite koliko unosa nije odobreno.
-2. Odobreno vrijeme nije tačno? Izaberite **Ispravi**, upišite **Tačno vrijeme** i **Razlog**, zatim **Sačuvaj**. Vlastito vrijeme ne možete ispraviti.
+2. Odobreno vrijeme nije tačno? Izaberite **Ispravi**, upišite **Tačno vrijeme** i **Razlog**, zatim **Sačuvaj**. Vlastito vrijeme ne možete ispraviti. Izuzetak: radite sami i u postavkama je uključeno **Sam odobravam svoje vrijeme i troškove**.
 3. Izaberite **Zaključaj mjesec**. Više ne prima knjiženja, izmjene ni korekcije.
 4. Nešto treba izmijeniti? Izaberite **Otključaj mjesec** i navedite **Razlog**.
 
@@ -138,6 +138,22 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt“ preko stranice i bez broja. Ništa se ne pohranjuje i broj se ne troši; to nije važeća faktura.
 
 Bez vremena s projekta? Pod **Nova faktura** izaberite **Slobodna faktura**. Prihvaćena ponuda bez fakture nalazi se pod **Iz ponude**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Avans i konačna faktura
+
+Avansom tražite dio iznosa prije nego što je posao urađen. Za sada je dostupan samo firmama u Bosni i Hercegovini koje nisu u sistemu PDV-a. Ostalima se ne nudi, jer pravila za njih još nisu potvrđena.
+
+1. Izaberite **Nova faktura**, zatim **Avans**. Izaberite projekat ili klijenta.
+2. Upišite dogovoreni iznos i postotak, ili samo iznos. Pod **Ugovor ili narudžba na koju se odnosi** upišite na šta se avans odnosi.
+3. Izdajte avansnu fakturu kao svaku drugu: dobija broj iz istog niza. Kada novac stigne, evidentirajte uplatu.
+4. Kada je posao urađen, napravite fakturu na cijeli iznos. U **Uredi** pod **Odbij avanse** označite avans. Faktura pokazuje cijeli iznos, svaki avans sa brojem i datumom, i koliko je ostalo za platiti.
+
+Iz prihvaćene ponude: na ponudi izaberite **Avans**. Ponuda ostaje otvorena za konačnu fakturu.
+
+- Svaki avans odbija se samo jednom i tek kada je plaćen. Neplaćeni dio prvo stornirajte.
+- Avansi su veći od konačne fakture? Prvo vratite razliku djelimičnim stornom avansa.
+- Avans koji je odbila izdata faktura ne može se stornirati dok se ne stornira ta faktura. Kada nju stornirate, avans je opet slobodan.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
