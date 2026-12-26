@@ -750,13 +750,13 @@ const CW_CONTRACT = "Agreement\nBetween Studio Test d.o.o. and\nNovi Kupac d.o.o
 
 it('is a setting of its own, off by default, and names the provider before anything is sent (S-1864)', function () {
     cwAiOn();
-    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertExactJson(['provider' => null, 'purposes' => []]);
+    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertExactJson(['provider' => null, 'words' => false, 'purposes' => []]);
     cwOpen($this->admin, 'a.txt', 'Text')->assertNotFound();
     cwRead($this->admin, 'customer', 'Text', [])->assertUnprocessable();
     Http::assertNothingSent();
     AiSetting::query()->delete();
     cwDocumentsOn();
-    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertJsonPath('provider', 'Model B')->assertJsonPath('purposes.*.value', ['customer', 'project', 'tasks', 'expense', 'quote']);
+    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertJsonPath('provider', 'Model B')->assertJsonPath('words', false)->assertJsonPath('purposes.*.value', ['customer', 'project', 'tasks', 'expense', 'quote']);
     // Only what the person may do.
     $worker = cwUser('employee', 'Emir Radnik');
     cwMember($this->portal, $worker);
@@ -929,6 +929,8 @@ it('sends the added words only where commands are allowed (S-1864)', function ()
     cwRead($this->admin, 'tasks', 'Design', [['action' => 'create_task', 'title' => 'Design', 'from' => ['title' => 1]]], $words)->assertJsonPath('outcome', 'proposal');
     Http::assertNotSent(fn ($request) => str_contains($request->body(), 'second part'));
     UseCaseSetting::query()->firstOrFail()->update(['categories' => ['documents', 'commands']]);
+    app()->forgetScopedInstances();
+    $this->getJson('/command-window/documents')->assertJsonPath('words', true);
     cwRead($this->admin, 'tasks', 'Design', [['action' => 'create_task', 'title' => 'Design', 'from' => ['title' => 1]]], $words);
     Http::assertSent(fn ($request) => str_contains($request->body(), 'second part'));
 });

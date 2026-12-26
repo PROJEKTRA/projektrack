@@ -4,13 +4,22 @@
 -->
 <script setup lang="ts">
 /*
- * The assistant over the page (S-1861 to S-1863): what is typed becomes filled
- * forms, and nothing is changed before the person confirms them. The talk is
+ * The assistant over the page (S-1861 to S-1864): what is typed or stands in a
+ * document becomes filled forms, and nothing is changed before the person confirms them. The talk is
  * kept in the memory of the window until the person signs out.
  */
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowUp } from '@lucide/vue';
-import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue';
+import { ArrowUp, Paperclip } from '@lucide/vue';
+import {
+    computed,
+    markRaw,
+    nextTick,
+    onMounted,
+    reactive,
+    ref,
+    useId,
+    useTemplateRef,
+} from 'vue';
 import CommandController from '@/actions/Modules/CommandWindow/Http/CommandController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -24,15 +33,17 @@ import {
 import { t } from '@/i18n/strings';
 import { decideAi } from '@/lib/ai';
 import {
+    assistantDocument,
     assistantOpen,
     assistantTalk,
     assistantText,
     placeOf,
 } from '@/lib/assistant';
 import { requestJson } from '@/lib/requestJson';
+import AssistantDocument from './AssistantDocument.vue';
 import AssistantStep from './AssistantStep.vue';
 import { readyValues, stepOf } from '../talk';
-import type { Answer, Done, Said, Step } from '../talk';
+import type { Answer, Done, Given, Offer, Said, Step } from '../talk';
 
 const page = usePage();
 const talk = assistantTalk as Said[];
@@ -40,6 +51,21 @@ const field = useTemplateRef<HTMLTextAreaElement>('field');
 const list = useTemplateRef<HTMLElement>('list');
 const id = useId();
 const refused = ref('');
+const offer = ref<Offer>({ provider: null, words: false, purposes: [] });
+const given = computed(() => assistantDocument.value as Given | null);
+const input = useTemplateRef<HTMLInputElement>('input');
+const accept = '.pdf,.docx,.xlsx,.csv,.txt,.vcf,.xml';
+
+onMounted(async () => {
+    const result = await requestJson<Offer>(
+        'GET',
+        CommandController.purposes.url(),
+    );
+
+    if (result.ok) {
+        offer.value = result.data;
+    }
+});
 
 const busy = computed(() => talk.some((said) => said.busy || said.saving));
 const open = (said: Said): Step[] =>
@@ -70,12 +96,45 @@ function discard(said: Said): void {
     field.value?.focus();
 }
 
-async function ask(): Promise<void> {
-    const command = assistantText.value.trim();
+/** Read on the server first; nothing of it is sent yet. */
+function give(files: FileList | null | undefined): void {
+    const file = files?.[0];
 
-    if (busy.value || command === '') {
+    if (file && !busy.value && offer.value.purposes.length > 0) {
+        refused.value = '';
+        assistantDocument.value = reactive<Given>({
+            file: markRaw(file),
+            reading: true,
+            failed: '',
+            read: null,
+            text: '',
+            purpose: '',
+        });
+    }
+}
+
+function putAway(): void {
+    assistantDocument.value = null;
+    refused.value = '';
+    void nextTick(() => field.value?.focus());
+}
+
+async function ask(): Promise<void> {
+    const paper = given.value;
+    const words = assistantText.value.trim();
+
+    if (busy.value || (paper ? paper.text.trim() : words) === '') {
         return;
     }
+
+    const command = paper
+        ? [
+              t('command_window:document.said', { name: paper.file.name }),
+              offer.value.words ? words : '',
+          ]
+              .filter(Boolean)
+              .join('\n')
+        : words;
 
     refused.value = '';
     talk.filter((said) => !said.closed).forEach(discard);
@@ -88,12 +147,28 @@ async function ask(): Promise<void> {
         steps: [],
         saving: false,
         closed: false,
+        receipt:
+            paper && /\.pdf$/i.test(paper.file.name)
+                ? markRaw(paper.file)
+                : null,
+        keep: true,
     });
     talk.push(said);
     const result = await requestJson<Answer>(
         'POST',
-        CommandController.web.url(),
-        { command, page: placeOf(page.url) },
+        paper ? CommandController.document.url() : CommandController.web.url(),
+        {
+            ...(paper
+                ? {
+                      text: paper.text,
+                      purpose: paper.purpose,
+                      ...(offer.value.words && words !== ''
+                          ? { command: words }
+                          : {}),
+                  }
+                : { command }),
+            page: placeOf(page.url),
+        },
     );
     said.busy = false;
 
@@ -106,11 +181,30 @@ async function ask(): Promise<void> {
     }
 
     assistantText.value = '';
+    assistantDocument.value = null;
     said.answer = result.data;
     said.steps = result.data.steps.map(stepOf);
     said.message = result.data.message ?? '';
     said.closed = result.data.outcome !== 'proposal';
     await show(said);
+}
+
+const receiptOf = (said: Said): boolean =>
+    said.receipt !== null &&
+    open(said).some((step) => step.action === 'enter_expense');
+
+/** The file goes along only as the receipt of an expense. */
+function body(said: Said, action: string, values: object): object {
+    if (action !== 'enter_expense' || !said.receipt || !said.keep) {
+        return { action, values };
+    }
+
+    const form = new FormData();
+    form.append('action', action);
+    form.append('values', JSON.stringify(values));
+    form.append('document', said.receipt);
+
+    return form;
 }
 
 /** One after the other: later steps need what earlier ones make. */
@@ -141,7 +235,7 @@ async function confirm(said: Said): Promise<void> {
         const result = await requestJson<Done>(
             'POST',
             CommandController.run.url(),
-            { action: step.action, values: ready.values },
+            body(said, step.action, ready.values),
         );
 
         if (result.ok) {
@@ -191,6 +285,10 @@ async function confirm(said: Said): Promise<void> {
             class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
             data-test="assistant-dialog"
             @interact-outside="(event: Event) => event.preventDefault()"
+            @dragover.prevent
+            @drop.prevent="
+                (event: DragEvent) => give(event.dataTransfer?.files)
+            "
             @open-auto-focus="
                 (event: Event) => {
                     event.preventDefault();
@@ -211,7 +309,7 @@ async function confirm(said: Said): Promise<void> {
                 aria-live="polite"
             >
                 <p
-                    v-if="talk.length === 0"
+                    v-if="talk.length === 0 && !given"
                     class="text-sm text-muted-foreground"
                 >
                     {{ $t('command_window:examples') }}
@@ -257,6 +355,18 @@ async function confirm(said: Said): Promise<void> {
                         <p v-if="said.answer?.more" class="text-sm">
                             {{ $t('command_window:more') }}
                         </p>
+                        <label
+                            v-if="!said.closed && receiptOf(said)"
+                            class="flex min-h-10 items-center gap-2 text-sm"
+                        >
+                            <input
+                                v-model="said.keep"
+                                type="checkbox"
+                                name="keep"
+                                class="size-4"
+                            />
+                            {{ $t('command_window:document.keep') }}
+                        </label>
                         <div v-if="!said.closed" class="flex flex-wrap gap-2">
                             <Button
                                 class="h-10"
@@ -297,9 +407,28 @@ async function confirm(said: Said): Promise<void> {
                         >
                     </p>
                 </div>
+                <AssistantDocument
+                    v-if="given"
+                    :key="given.file.name + given.file.lastModified"
+                    v-model:words="assistantText"
+                    :model-value="given"
+                    :offer="offer"
+                    :busy="busy"
+                    :refused="refused"
+                    @send="ask"
+                    @discard="putAway"
+                    @leave="
+                        assistantDocument = null;
+                        assistantOpen = false;
+                    "
+                />
             </div>
 
-            <form class="space-y-2 border-t p-4" @submit.prevent="ask">
+            <form
+                v-if="!given"
+                class="space-y-2 border-t p-4"
+                @submit.prevent="ask"
+            >
                 <label :for="id" class="text-sm font-medium">{{
                     $t('command_window:command')
                 }}</label>
@@ -317,6 +446,35 @@ async function confirm(said: Said): Promise<void> {
                         :aria-invalid="refused !== '' || undefined"
                         @keydown.enter.exact.prevent="ask"
                     ></textarea>
+                    <template v-if="offer.purposes.length > 0">
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            class="size-10 shrink-0"
+                            :disabled="busy"
+                            :aria-label="$t('command_window:document.choose')"
+                            :title="$t('command_window:document.choose')"
+                            :aria-describedby="`${id}-kinds`"
+                            data-test="assistant-give"
+                            @click="input?.click()"
+                            ><Paperclip class="size-4" aria-hidden="true"
+                        /></Button>
+                        <input
+                            ref="input"
+                            type="file"
+                            name="document"
+                            class="hidden"
+                            :accept="accept"
+                            data-test="assistant-file"
+                            @click="
+                                ($event.target as HTMLInputElement).value = ''
+                            "
+                            @change="
+                                give(($event.target as HTMLInputElement).files)
+                            "
+                        />
+                    </template>
                     <Button
                         size="icon"
                         class="size-10 shrink-0"
@@ -329,6 +487,14 @@ async function confirm(said: Said): Promise<void> {
                 <InputError :message="refused" />
                 <p :id="`${id}-leaves`" class="text-xs text-muted-foreground">
                     {{ $t('command_window:leaves') }}
+                </p>
+                <p
+                    v-if="offer.purposes.length > 0"
+                    :id="`${id}-kinds`"
+                    class="text-xs text-muted-foreground"
+                >
+                    {{ $t('command_window:document.choose') }}:
+                    {{ $t('command_window:document.drop') }}
                 </p>
             </form>
         </DialogContent>

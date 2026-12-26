@@ -137,7 +137,16 @@ const setHours = (field: Field, value: string): void =>
         </p>
         <template v-else-if="!step.skipped && !closed">
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <template v-for="field in step.fields" :key="field.name">
+                <!-- The value and below it the line of the document it is from (S-1864). -->
+                <div
+                    v-for="field in step.fields"
+                    :key="field.name"
+                    class="min-w-0"
+                    :class="
+                        ['long', 'yes', 'lines'].includes(field.kind) &&
+                        'sm:col-span-2'
+                    "
+                >
                     <SelectField
                         v-if="field.kind === 'choice'"
                         :name="field.name"
@@ -165,10 +174,7 @@ const setHours = (field: Field, value: string): void =>
                         :model-value="text(field)"
                         @update:model-value="set(field, $event)"
                     />
-                    <div
-                        v-else-if="field.kind === 'long'"
-                        class="sm:col-span-2"
-                    >
+                    <div v-else-if="field.kind === 'long'">
                         <!-- Two steps can have a field of one name: the id is of this step. -->
                         <Label :for="`${id}-${field.name}`">{{
                             field.label
@@ -195,7 +201,7 @@ const setHours = (field: Field, value: string): void =>
                     </div>
                     <label
                         v-else-if="field.kind === 'yes'"
-                        class="flex min-h-10 items-center gap-2 text-sm sm:col-span-2"
+                        class="flex min-h-10 items-center gap-2 text-sm"
                     >
                         <input
                             type="checkbox"
@@ -254,7 +260,18 @@ const setHours = (field: Field, value: string): void =>
                         :required="field.required"
                         @update:model-value="set(field, String($event ?? ''))"
                     />
-                </template>
+                    <p
+                        v-if="field.source"
+                        class="mt-1.5 text-xs break-words text-muted-foreground"
+                        data-test="assistant-source"
+                    >
+                        {{
+                            $t('command_window:document.source', {
+                                text: field.source,
+                            })
+                        }}
+                    </p>
+                </div>
             </div>
             <p v-if="step.note" class="text-sm text-muted-foreground">
                 {{ step.note }}

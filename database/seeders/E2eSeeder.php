@@ -102,6 +102,7 @@ class E2eSeeder extends Seeder
         'p29ar' => ['email' => 'e2e-p29ar@example.test', 'secret' => 'LEAVEFROMTHERIGH', 'locale' => 'ar'],
         // Release 0.30: the assistant, also from right to left.
         'p30' => ['email' => 'e2e-p30@example.test', 'secret' => 'ASSISTANTWORDSAA', 'locale' => 'bs'],
+        'p30doc' => ['email' => 'e2e-p30doc@example.test', 'secret' => 'ASSISTANTPAPERAA', 'locale' => 'bs'],
         'p30ar' => ['email' => 'e2e-p30ar@example.test', 'secret' => 'ASSISTANTRIGHTAA', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
@@ -373,6 +374,7 @@ class E2eSeeder extends Seeder
         AiSetting::query()->create(['enabled' => true, 'redact' => true]);
         $model = Provider::query()->create(['name' => 'E2E model', 'kind' => 'chat', 'url' => 'http://127.0.0.1:8124/v1', 'api_key' => null, 'model' => 'e2e', 'input_price' => 0, 'output_price' => 0]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
+        UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         foreach (['command_window', 'einvoice_inbound', 'ai'] as $module) {
             app(TenantModules::class)->disable($module);
         }

@@ -2,7 +2,7 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { ref, shallowReactive } from 'vue';
+import { ref, shallowReactive, shallowRef } from 'vue';
 
 /** The assistant is open over the page (S-1861). */
 export const assistantOpen = ref(false);
@@ -13,11 +13,19 @@ export const assistantText = ref('');
 /** What was said and what became of it: only in the memory of this window. */
 export const assistantTalk = shallowReactive<unknown[]>([]);
 
+/** The document being given (S-1864): the file stays in this window until something is made of it. */
+export const assistantDocument = shallowRef<unknown>(null);
+
+/** A list handed over to the page that imports it; that page takes it once. */
+export const handedFile = shallowRef<File | null>(null);
+
 /** Nothing of it is left for the next person at this device. */
 export function forgetAssistant(): void {
     assistantOpen.value = false;
     assistantText.value = '';
     assistantTalk.splice(0);
+    assistantDocument.value = null;
+    handedFile.value = null;
 }
 
 const ID = '[0-9a-hjkmnp-tv-z]{26}';

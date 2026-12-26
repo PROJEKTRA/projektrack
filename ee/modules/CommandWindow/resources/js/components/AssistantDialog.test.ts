@@ -1,9 +1,15 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // Proprietary. Not part of the Community Edition.
 // @vitest-environment jsdom
-import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { assistantOpen, assistantText, forgetAssistant } from '@/lib/assistant';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    assistantDocument,
+    assistantOpen,
+    assistantText,
+    forgetAssistant,
+    handedFile,
+} from '@/lib/assistant';
 import type { Proposed } from '../talk';
 import AssistantDialog from './AssistantDialog.vue';
 
@@ -11,8 +17,17 @@ const http = vi.hoisted(() => ({
     requestJson: vi.fn(),
     decideAi: vi.fn(),
     reload: vi.fn(),
+    post: vi.fn(),
+    visit: vi.fn(),
+    offer: null as unknown,
 }));
-vi.mock('@/lib/requestJson', () => ({ requestJson: http.requestJson }));
+// What documents can be for is asked when the dialog opens.
+vi.mock('@/lib/requestJson', () => ({
+    requestJson: (method: string, ...more: unknown[]) =>
+        method === 'GET'
+            ? Promise.resolve(http.offer)
+            : http.requestJson(method, ...more),
+}));
 vi.mock('@/lib/ai', () => ({ decideAi: http.decideAi }));
 vi.mock('@/i18n/strings', () => ({
     t: (key: string, args?: object) =>
@@ -20,7 +35,7 @@ vi.mock('@/i18n/strings', () => ({
     useStrings: () => ({ locale: { value: 'en' } }),
 }));
 vi.mock('@inertiajs/vue3', () => ({
-    router: { reload: http.reload },
+    router: { reload: http.reload, post: http.post, visit: http.visit },
     usePage: () => ({ url: '/projects/01masq29yvsb1qvmd7xppdyj2v', props: {} }),
     Link: { template: '<a><slot /></a>' },
 }));
@@ -59,11 +74,12 @@ const answer = (steps: Proposed[], over: object = {}) => ({
         ...over,
     },
 });
+// Several dialogs would share one talk.
+enableAutoUnmount(afterEach);
 const slot = { template: '<div><slot /></div>' };
 
-async function ask(reply: unknown) {
-    http.requestJson.mockResolvedValueOnce(reply);
-    const page = mount(AssistantDialog, {
+const dialog = () =>
+    mount(AssistantDialog, {
         attachTo: document.body,
         global: {
             mocks: {
@@ -79,6 +95,10 @@ async function ask(reply: unknown) {
             },
         },
     });
+
+async function ask(reply: unknown) {
+    http.requestJson.mockResolvedValueOnce(reply);
+    const page = dialog();
     await page.find('textarea[name="command"]').setValue('a ticket');
     await page.findAll('form').at(-1)?.trigger('submit');
     await flushPromises();
@@ -98,6 +118,7 @@ const done = (id: string) => ({
 describe('the assistant (S-1861 to S-1863)', () => {
     beforeEach(() => {
         vi.resetAllMocks();
+        http.offer = { ok: false, message: null };
         forgetAssistant();
         assistantOpen.value = true;
         Element.prototype.scrollIntoView = vi.fn();
@@ -284,5 +305,182 @@ describe('the assistant (S-1861 to S-1863)', () => {
         expect(http.requestJson.mock.calls[1][2].values).toEqual({
             minutes: '150',
         });
+    });
+});
+
+/** Chooses a file; what the server read of it is the answer. */
+async function give(read: object | string, name = 'contract.pdf') {
+    http.requestJson.mockResolvedValueOnce(
+        typeof read === 'string'
+            ? { ok: false, message: read }
+            : {
+                  ok: true,
+                  data: { kind: 'text', cut: false, url: null, ...read },
+              },
+    );
+    const page = dialog();
+    await flushPromises();
+    const input = page.find('[data-test="assistant-file"]');
+    const file = new File(['x'], name);
+    Object.defineProperty(input.element, 'files', { value: [file] });
+    await input.trigger('change');
+    await flushPromises();
+
+    return { page, file };
+}
+
+describe('a document (S-1864)', () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+        forgetAssistant();
+        assistantOpen.value = true;
+        Element.prototype.scrollIntoView = vi.fn();
+        http.offer = {
+            ok: true,
+            data: {
+                provider: 'Model B',
+                words: false,
+                purposes: [
+                    { value: 'customer', text: 'New customer' },
+                    { value: 'expense', text: 'Expense' },
+                ],
+            },
+        };
+    });
+
+    it('is not offered where the company does not allow it', async () => {
+        http.offer = {
+            ok: true,
+            data: { provider: null, words: false, purposes: [] },
+        };
+        const page = dialog();
+        await flushPromises();
+        expect(page.find('[data-test="assistant-give"]').exists()).toBe(false);
+    });
+
+    it('shows the text and the provider, and sends only what the person leaves in it', async () => {
+        const { page, file } = await give({ text: 'Novi Kupac\nSecret' });
+        expect(
+            (http.requestJson.mock.calls[0][2] as FormData).get('file'),
+        ).toEqual(file);
+        expect(page.find('[data-test="assistant-provider"]').text()).toContain(
+            'Model B',
+        );
+        expect(page.find('textarea[name="words"]').exists()).toBe(false);
+        expect(http.requestJson).toHaveBeenCalledTimes(1);
+
+        await page.find('select[name="purpose"]').setValue('customer');
+        await page.find('textarea[name="text"]').setValue('Novi Kupac');
+        http.requestJson.mockResolvedValueOnce(
+            answer([
+                step({
+                    fields: [
+                        field({ source: 'Novi Kupac' }),
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        await page.find('[data-test="assistant-document"]').trigger('submit');
+        await flushPromises();
+        expect(http.requestJson.mock.calls[1][2]).toEqual({
+            text: 'Novi Kupac',
+            purpose: 'customer',
+            page: { project: '01masq29yvsb1qvmd7xppdyj2v' },
+        });
+        expect(page.find('[data-test="assistant-source"]').text()).toContain(
+            'Novi Kupac',
+        );
+        expect(assistantDocument.value).toBeNull();
+        expect(page.find('input[name="keep"]').exists()).toBe(false);
+    });
+
+    it('stays when it was refused, and says why it cannot be read', async () => {
+        const { page } = await give({ text: 'Novi Kupac' });
+        await page.find('select[name="purpose"]').setValue('customer');
+        http.requestJson.mockResolvedValueOnce({ ok: false, message: 'Busy' });
+        await page.find('[data-test="assistant-document"]').trigger('submit');
+        await flushPromises();
+        expect(page.find('[data-test="assistant-document"]').text()).toContain(
+            'Busy',
+        );
+        expect(
+            page.find<HTMLTextAreaElement>('textarea[name="text"]').element
+                .value,
+        ).toBe('Novi Kupac');
+        await page
+            .find('[data-test="assistant-document-discard"]')
+            .trigger('click');
+        expect(page.find('textarea[name="command"]').exists()).toBe(true);
+
+        forgetAssistant();
+        page.unmount();
+        const locked = await give('Locked');
+        expect(locked.page.text()).toContain('Locked');
+        expect(locked.page.find('[data-test="assistant-fill"]').exists()).toBe(
+            false,
+        );
+    });
+
+    it('keeps the file as the receipt of an expense, unless the person says no', async () => {
+        const run = async (keep: boolean, name: string) => {
+            forgetAssistant();
+            http.requestJson.mockReset();
+            const { page, file } = await give({ text: 'Taxi' }, name);
+            await page.find('select[name="purpose"]').setValue('expense');
+            http.requestJson.mockResolvedValueOnce(
+                answer([step({ action: 'enter_expense' })]),
+            );
+            await page
+                .find('[data-test="assistant-document"]')
+                .trigger('submit');
+            await flushPromises();
+
+            if (!keep) {
+                await page.find('input[name="keep"]').setValue(false);
+            }
+
+            http.requestJson.mockResolvedValueOnce(done('e1'));
+            await confirm(page);
+            page.unmount();
+
+            return { sent: http.requestJson.mock.calls[2][2], file };
+        };
+        const { sent, file } = await run(true, 'taxi.pdf');
+        expect((sent as FormData).get('document')).toEqual(file);
+        expect(JSON.parse(String((sent as FormData).get('values')))).toEqual({
+            title: 'Check',
+        });
+        expect((await run(false, 'taxi.pdf')).sent).not.toBeInstanceOf(
+            FormData,
+        );
+        // A text is no receipt.
+        expect((await run(true, 'taxi.txt')).sent).not.toBeInstanceOf(FormData);
+    });
+
+    it('hands an e-invoice and a list of customers to where they are taken in', async () => {
+        const invoice = await give(
+            { kind: 'exact', text: 'E-invoice 7', url: '/incoming-invoices' },
+            'invoice.xml',
+        );
+        expect(invoice.page.find('textarea[name="text"]').exists()).toBe(false);
+        await invoice.page
+            .find('[data-test="assistant-take"]')
+            .trigger('click');
+        expect(http.post.mock.calls[0].slice(0, 2)).toEqual([
+            '/incoming-invoices',
+            { file: invoice.file },
+        ]);
+
+        invoice.page.unmount();
+        forgetAssistant();
+        assistantOpen.value = true;
+        const list = await give(
+            { kind: 'table', text: 'Name', url: '/crm/companies' },
+            'list.csv',
+        );
+        await list.page.find('[data-test="assistant-list"]').trigger('click');
+        expect(http.visit).toHaveBeenCalledWith('/crm/companies');
+        expect(handedFile.value).toEqual(list.file);
+        expect(assistantOpen.value).toBe(false);
     });
 });

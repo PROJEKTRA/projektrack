@@ -25,7 +25,7 @@ class CommandController extends Controller
 {
     private const array TEXT = ['type' => ['string', 'null']];
 
-    private const array OFFERED = ['type' => 'object', 'required' => ['provider', 'purposes'], 'properties' => ['provider' => self::TEXT, 'purposes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]]]];
+    private const array OFFERED = ['type' => 'object', 'required' => ['provider', 'words', 'purposes'], 'properties' => ['provider' => self::TEXT, 'words' => ['type' => 'boolean', 'description' => 'What the person adds in words goes along.'], 'purposes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]]]];
 
     private const array CHOICES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]];
 
@@ -139,7 +139,7 @@ class CommandController extends Controller
         $user = $this->currentUser($request);
         $there = $purposes->available($user);
 
-        return response()->json(['provider' => $there ? $gateway->provider(Purposes::USE_CASE) : null, 'purposes' => $there ? Field::words('command_window:purpose.', $purposes->offered($user)) : []]);
+        return response()->json(['provider' => $there ? $gateway->provider(Purposes::USE_CASE) : null, 'words' => $there && $gateway->sends(Purposes::USE_CASE, 'commands'), 'purposes' => $there ? Field::words('command_window:purpose.', $purposes->offered($user)) : []]);
     }
 
     private function opened(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse

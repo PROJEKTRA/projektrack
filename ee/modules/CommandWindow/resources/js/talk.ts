@@ -9,6 +9,8 @@ export type Line = {
     quantity: string | null;
     unit: string | null;
     price: string | null;
+    /** The line of the document it is from (S-1864). */
+    source?: string | null;
 };
 export type Field = {
     name: string;
@@ -71,6 +73,31 @@ export type Said = {
     saving: boolean;
     /** Confirmed or discarded: nothing more to do here. */
     closed: boolean;
+    /** A PDF that can be kept as the receipt of an expense (S-1864). */
+    receipt: File | null;
+    keep: boolean;
+};
+
+/** Where documents may go, and what they can be for; no provider: not allowed (S-1864). */
+export type Offer = {
+    provider: string | null;
+    words: boolean;
+    purposes: Option[];
+};
+
+/** A document being given: read on the server, sent only when the person says so. */
+export type Given = {
+    file: File;
+    reading: boolean;
+    failed: string;
+    read: {
+        kind: 'exact' | 'table' | 'text';
+        text: string;
+        cut: boolean;
+        url: string | null;
+    } | null;
+    text: string;
+    purpose: string;
 };
 
 /** "@2" stands for what the third step makes, until it is made. */

@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { business, lowControls, sideways, signIn } from './support';
 
-// The assistant (S-1861 to S-1863) on a tablet: a small server here answers in place of a model.
+// The assistant (S-1861 to S-1864) on a tablet: a small server here answers in place of a model.
 test.use({
     viewport: { width: 768, height: 1024 },
     hasTouch: true,
@@ -141,11 +141,77 @@ test('a customer, a project and a ticket from one sentence, and nothing before i
     await expect(page).toHaveURL(/\/invoices/);
 });
 
+test('a contract becomes a customer with where each value stands, and a list goes to its import', async ({
+    page,
+}) => {
+    test.slow();
+    await signIn(page, 'p30doc');
+    await page.goto('/projects');
+    await page.getByTestId('assistant').tap();
+    const file = page.getByTestId('assistant-file');
+    asked = '';
+    await file.setInputFiles({
+        name: 'ugovor.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(
+            'Ugovor\nHrast test d.o.o.\nUlica lipa 5\n72000 Zenica\nInterna napomena',
+        ),
+    });
+    const paper = page.getByTestId('assistant-document');
+    await expect(paper.locator('select[name="purpose"]')).toBeVisible();
+    await expect(page.getByTestId('assistant-provider')).toContainText(
+        'E2E model',
+    );
+    await fits(page, 'document');
+    expect(asked).toBe('');
+
+    await paper.locator('select[name="purpose"]').selectOption('customer');
+    await paper
+        .locator('textarea[name="text"]')
+        .fill('Ugovor\nHrast test d.o.o.\nUlica lipa 5\n72000 Zenica');
+    steps = [
+        {
+            action: 'create_company',
+            name: 'Hrast test d.o.o.',
+            street: 'Ulica lipa 5',
+            postal_code: '72000',
+            city: 'Zenica',
+            vat_id: '999999999999',
+            from: { name: 2, street: 3, postal_code: 4, city: 4, vat_id: 4 },
+        },
+    ];
+    await page.getByTestId('assistant-fill').tap();
+    await expect(page.getByTestId('assistant-source')).toHaveCount(4);
+    // Taken out before sending, and made up by the model: neither is there.
+    expect(asked).not.toContain('Interna napomena');
+    await expect(window(page).locator('[name="tax.vat_id"]')).toHaveValue('');
+    await fits(page, 'document-proposal');
+    await page.getByTestId('assistant-discard').tap();
+
+    await file.setInputFiles({
+        name: 'klijenti.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Naziv;Grad\nPrvi;Zenica\nDrugi;Travnik\n'),
+    });
+    await page.getByTestId('assistant-list').tap();
+    await expect(page).toHaveURL(/\/crm\/companies/);
+    await expect(page.getByTestId('file-name')).toHaveText('klijenti.csv');
+    await expect(window(page)).toHaveCount(0);
+});
+
 test('lines of an invoice from right to left', async ({ page }) => {
     test.slow();
     await signIn(page, 'p30ar');
     await page.goto('/command-window');
     await expect(window(page)).toBeVisible();
+    await page.getByTestId('assistant-file').setInputFiles({
+        name: 'offer.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Offer\nWebsite 80 EUR'),
+    });
+    await expect(page.getByTestId('assistant-provider')).toBeVisible();
+    await fits(page, 'document-ar');
+    await page.getByTestId('assistant-document-discard').tap();
     await say(page, 'invoice', [
         {
             action: 'draft_invoice',

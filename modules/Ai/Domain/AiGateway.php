@@ -48,6 +48,11 @@ final class AiGateway implements Gateway
         return ($this->ready($useCase)[2] ?? null)?->name;
     }
 
+    public function sends(string $useCase, string $category): bool
+    {
+        return in_array($category, ($this->ready($useCase)[1] ?? null)->categories ?? [], true);
+    }
+
     public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
     {
         if (! $this->available($user, $useCase)) {

@@ -23,6 +23,9 @@ interface Gateway
     /** Name of the provider this use goes to, for a person to see before it is sent; null when it is not set up. */
     public function provider(string $useCase): ?string;
 
+    /** Whether the administrator lets this kind of data go there for this use. */
+    public function sends(string $useCase, string $category): bool;
+
     /**
      * @param  array<string, string>  $data  text by category; a category the administrator did not allow is left out
      * @param  string  $task  what the person wants, besides the instructions of the use case

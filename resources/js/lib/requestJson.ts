@@ -64,21 +64,24 @@ export async function postDownload(
 
 /** A small request outside page visits; the first validation message on refusal. */
 export async function requestJson<T>(
-    method: 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT',
     url: string,
-    body: unknown,
+    body?: unknown,
 ): Promise<JsonResult<T>> {
     try {
         const response = await fetch(url, {
             method,
             credentials: 'same-origin',
             headers: {
-                'Content-Type': 'application/json',
+                // With a file the browser writes the type, with the boundary of the parts.
+                ...(body instanceof FormData
+                    ? {}
+                    : { 'Content-Type': 'application/json' }),
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-XSRF-TOKEN': xsrfToken(),
             },
-            body: JSON.stringify(body),
+            body: body instanceof FormData ? body : JSON.stringify(body),
         });
         const data: unknown = await response.json();
 

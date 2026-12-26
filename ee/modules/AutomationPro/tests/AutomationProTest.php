@@ -301,6 +301,16 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
             return true;
         }
 
+        public function provider(string $useCase): ?string
+        {
+            return null;
+        }
+
+        public function sends(string $useCase, string $category): bool
+        {
+            return true;
+        }
+
         public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
         {
             $this->asked[] = [$useCase, $data, $rule];
@@ -617,6 +627,16 @@ function proAi(string $says): void
         public function __construct(private string $says) {}
 
         public function available(User $user, string $useCase): bool
+        {
+            return true;
+        }
+
+        public function provider(string $useCase): ?string
+        {
+            return null;
+        }
+
+        public function sends(string $useCase, string $category): bool
         {
             return true;
         }

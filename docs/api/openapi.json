@@ -8538,6 +8538,7 @@
                                     "type": "object",
                                     "required": [
                                         "provider",
+                                        "words",
                                         "purposes"
                                     ],
                                     "properties": {
@@ -8546,6 +8547,10 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "words": {
+                                            "type": "boolean",
+                                            "description": "What the person adds in words goes along."
                                         },
                                         "purposes": {
                                             "type": "array",

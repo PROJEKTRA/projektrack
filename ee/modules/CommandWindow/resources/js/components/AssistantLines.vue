@@ -71,6 +71,15 @@ const add = () =>
                     "
                 />
             </div>
+            <p
+                v-if="line.source"
+                class="col-span-2 text-xs break-words text-muted-foreground sm:col-span-4"
+                data-test="assistant-source"
+            >
+                {{
+                    $t('command_window:document.source', { text: line.source })
+                }}
+            </p>
             <TextField
                 :name="`${name}.${i}.quantity`"
                 :label="$t('command_window:line_quantity')"
