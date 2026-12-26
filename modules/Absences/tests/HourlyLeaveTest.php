@@ -416,6 +416,30 @@ it('carries half a day that hours add up to, and saving another approver keeps i
     expect($row()['carried_over'])->toBeTrue();
 });
 
+it('keeps what was carried when the number shown is sent again, also with days of different length (retest of 0.29)', function () {
+    $odd = hourPerson('employee', [495, 495, 495, 495, 360, 0, 0]);
+    Allowance::query()->create(['user_id' => $odd->id, 'year' => 2026, 'halves' => 10, 'carried_halves' => 0]);
+    // A Monday and a Friday.
+    hourAsk($odd, '2026-11-16', '08:00', '08:47')->assertSessionHasNoErrors();
+    hourAsk($odd, '2026-11-20', '08:00', '10:26')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    AbsenceRequest::query()->toBase()->update(['status' => 'approved']);
+    $this->travelTo('2027-01-04 09:00:00');
+    app(CarryOver::class)->run(2027, null, $this->boss);
+    $row = fn (): array => Allowance::query()->where('user_id', $odd->id)->where('year', 2027)->sole()->only(['carried_halves', 'carried_parts', 'carried_over']);
+    $before = $row();
+    expect($before)->toBe(['carried_halves' => 8, 'carried_parts' => 25_175, 'carried_over' => true]);
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant);
+    expect(app(Absences::class)->balance($odd->id, 2027)['carried'])->toBe(9);
+    $save = fn (int $carried) => $this->actingAs($this->boss)->put("/absences/people/{$odd->id}", ['year' => 2027, 'halves' => 40, 'carried_halves' => $carried, 'approver_id' => $this->boss->id])->assertSessionHasNoErrors()->assertRedirect();
+    $save(9);
+    expect($row())->toBe($before);
+    // Another number is one by hand, also the one that is stored beside the hours.
+    $save(8);
+    expect($row())->toBe(['carried_halves' => 8, 'carried_parts' => 0, 'carried_over' => false]);
+});
+
 it('shows a past year with the day the person had then (L6)', function () {
     hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);

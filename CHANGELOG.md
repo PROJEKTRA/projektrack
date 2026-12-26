@@ -27,6 +27,10 @@ Release notes for users: `resources/release-notes/`.
 - A copied or corrected invoice keeps the amount of its time lines to the cent, and its document and e-invoice show them as hours and minutes like the first one; a line is counted anew once its hours, price or discount change (S-1857).
 - A control character in the description of time no longer shows as `_x000B_` in the DOCX of a service report.
 
+### Security
+
+- A small PDF made to keep the reader of supplier invoices busy for hours, or to use up the memory of the server, is refused before the reader starts. This concerns every version since 0.16.0.
+
 ## [0.28.0] „Šeboj“ - 2026-12-26
 
 ### Added
