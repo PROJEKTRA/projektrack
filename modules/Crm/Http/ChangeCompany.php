@@ -102,10 +102,12 @@ final class ChangeCompany implements Action
             $note[] = __('crm:assistant.other_name', ['name' => $name]);
         }
         // Another country has another tax: that is no change of an address.
-        $country = $given->text('country');
+        $country = $given->text('country') ?? ($given->doubt('country') ?: null);
         $moved = $country !== null && $stored('address.country_code') !== '' && $country !== $stored('address.country_code');
         if ($moved) {
             $note[] = __('crm:assistant.other_country');
+        } elseif ($country === null && array_any(['postal_code', 'city'], fn (string $key): bool => $given->text($key) !== null && $stored(self::FIELDS[$key]) !== '' && ! self::same($given->text($key), $stored(self::FIELDS[$key])))) {
+            $note[] = __('crm:assistant.country_unsaid');
         }
         foreach (self::FIELDS as $key => $path) {
             $said = $given->text($key);

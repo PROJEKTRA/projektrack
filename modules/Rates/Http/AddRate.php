@@ -38,12 +38,12 @@ final class AddRate implements Action
 
     public function shape(): string
     {
-        return '{"action":"add_rate","project":name or number of the project,"rate":number the customer pays,"per":what it is paid for, one of "hour","day","month","currency":three letters such as "BAM","start":day it begins}';
+        return '{"action":"add_rate","project":name or number of the project,"rate":number the customer pays,"per":what it is paid for, one of "hour","day","month","with_tax":true when it includes tax,"currency":three letters such as "BAM","start":day it begins}';
     }
 
     public function takes(): array
     {
-        return ['project' => 'name', 'rate' => 'number', 'per' => 'word', 'currency' => 'currency', 'start' => 'day'];
+        return ['project' => 'name', 'rate' => 'number', 'per' => 'word', 'with_tax' => 'yes', 'currency' => 'currency', 'start' => 'day'];
     }
 
     public function scopes(): array
@@ -62,12 +62,14 @@ final class AddRate implements Action
         // What a day or a month costs is no rate of an hour, and how many hours a day has is for the person to say.
         $hour = ($given->text('per') ?? 'hour') === 'hour';
 
+        $taxed = $given->yes('with_tax');
+
         return new Step([
             $context->choice('project', 'project', 'rates:assistant.project', $given->text('project'), $projects, 'rates:assistant.no_project')->from($given, 'project'),
-            Field::of('rate', 'rates:field.rate', $hour ? $given->text('rate') : null, true, 'amount')->from($given, 'rate'),
+            Field::of('rate', 'rates:assistant.rate', $hour && ! $taxed ? $given->text('rate') : null, true, 'amount')->from($given, 'rate'),
             Field::of('currency', 'rates:field.currency', $given->text('currency'), true)->from($given, 'currency'),
             Field::of('valid_from', 'rates:field.valid_from', $given->text('start') ?? ($given->document() ? null : now($this->tenant->current()->timezone)->toDateString()), true, 'day')->from($given, 'start'),
-        ], note: $hour ? null : (string) __('rates:assistant.not_hour'));
+        ], note: implode(' ', array_filter([$hour ? null : __('rates:assistant.not_hour'), $taxed ? __('rates:assistant.with_tax') : null], is_string(...))) ?: null);
     }
 
     public function run(User $user, array $values): Done

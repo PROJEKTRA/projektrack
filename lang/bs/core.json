@@ -1792,5 +1792,8 @@
     "assistant.partly": "Pronađeno po dijelu naziva: provjerite da li je to pravi.",
     "assistant.with_tax": "Cijene su sa porezom, a ovdje se upisuju bez njega: upišite cijene bez poreza.",
     "assistant.other_currency": "Cijene su u valuti {currency}: upišite ih u valuti klijenta.",
-    "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga."
+    "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga.",
+    "assistant.unsure": "U dokumentu nešto piše, ali se ne može pouzdano pročitati: unesite sami.",
+    "assistant.currency_unsure": "Valuta cijena ne može se pouzdano pročitati: unesite cijene u valuti klijenta.",
+    "assistant.discount_unsure": "Naveden je popust, ali se ne može pouzdano pročitati: unesite ga u nacrtu."
 }

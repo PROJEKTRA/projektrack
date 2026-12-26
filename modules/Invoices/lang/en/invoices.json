@@ -914,5 +914,6 @@
     "assistant.seller_other": "The document is of {name}, not of your company. Bank account, VAT number and register were left out.",
     "assistant.seller_status": "The document says that no VAT is charged. Check the VAT status in the settings.",
     "assistant.seller_vat": "The VAT number in the document does not have the form of your country and was left out.",
-    "assistant.seller_bic": "The document has an IBAN but no BIC: check that the BIC in the settings belongs to it."
+    "assistant.seller_bic": "The document has an IBAN but no BIC: check that the BIC in the settings belongs to it.",
+    "assistant.seller_unnamed": "The document does not say for certain whose it is. Bank account, VAT number and register were left out."
 }

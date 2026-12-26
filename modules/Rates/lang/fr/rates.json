@@ -175,5 +175,7 @@
     "assistant.add_rate": "Fixer le tarif horaire d'un projet",
     "assistant.no_project": "Aucun projet de ce nom n'a été trouvé.",
     "assistant.project": "Projet",
-    "assistant.not_hour": "Le prix vaut pour un jour ou un mois, pas pour une heure : saisissez le prix d'une heure."
+    "assistant.not_hour": "Le prix vaut pour un jour ou un mois, pas pour une heure : saisissez le prix d'une heure.",
+    "assistant.rate": "Taux horaire, hors taxe",
+    "assistant.with_tax": "Le taux comprend la taxe, mais ici il est hors taxe : saisissez-le hors taxe."
 }

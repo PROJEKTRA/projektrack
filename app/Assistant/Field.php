@@ -78,6 +78,9 @@ final class Field implements JsonSerializable
     public function from(Given $given, string $key): self
     {
         $this->source = $given->source($key);
+        if ($given->doubt($key) !== null) {
+            $this->note ??= (string) __('core:assistant.unsure');
+        }
 
         return $this;
     }

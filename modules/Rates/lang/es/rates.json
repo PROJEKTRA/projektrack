@@ -175,5 +175,7 @@
     "assistant.add_rate": "Fijar la tarifa por hora de un proyecto",
     "assistant.no_project": "No se encontró ese proyecto.",
     "assistant.project": "Proyecto",
-    "assistant.not_hour": "El precio es por día o por mes, no por hora: introduzca lo que cuesta una hora."
+    "assistant.not_hour": "El precio es por día o por mes, no por hora: introduzca lo que cuesta una hora.",
+    "assistant.rate": "Tarifa por hora, sin impuesto",
+    "assistant.with_tax": "La tarifa incluye el impuesto, pero aquí va sin él: introdúzcala sin impuesto."
 }

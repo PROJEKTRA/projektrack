@@ -1792,5 +1792,8 @@
     "assistant.partly": "Encontrado por una parte del nombre: compruebe que es el correcto.",
     "assistant.with_tax": "Los precios incluyen el impuesto, pero aquí van sin él: introdúzcalos sin impuesto.",
     "assistant.other_currency": "Los precios están en {currency}: introdúzcalos en la moneda del cliente.",
-    "assistant.standard_rate": "Cada línea tiene el tipo impositivo general; cámbielo en el borrador donde corresponda otro."
+    "assistant.standard_rate": "Cada línea tiene el tipo impositivo general; cámbielo en el borrador donde corresponda otro.",
+    "assistant.unsure": "El documento indica algo aquí, pero no se puede leer con certeza: introdúzcalo usted.",
+    "assistant.currency_unsure": "La moneda de los precios no se puede leer con certeza: introduzca los precios en la moneda del cliente.",
+    "assistant.discount_unsure": "Se indica un descuento, pero no se puede leer con certeza: introdúzcalo en el borrador."
 }

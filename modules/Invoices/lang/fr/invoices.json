@@ -905,5 +905,6 @@
     "assistant.seller_other": "Le document est de {name}, pas de votre entreprise. Le compte bancaire, le numéro de TVA et le registre ont été laissés de côté.",
     "assistant.seller_status": "Le document indique qu'aucune TVA n'est facturée. Vérifiez le statut de TVA dans les paramètres.",
     "assistant.seller_vat": "Le numéro de TVA du document n'a pas la forme de votre pays et a été laissé de côté.",
-    "assistant.seller_bic": "Le document contient un IBAN mais pas de BIC : vérifiez que le BIC des paramètres lui correspond."
+    "assistant.seller_bic": "Le document contient un IBAN mais pas de BIC : vérifiez que le BIC des paramètres lui correspond.",
+    "assistant.seller_unnamed": "Le document ne dit pas avec certitude à qui il appartient. Le compte bancaire, le numéro de TVA et le registre ont été laissés de côté."
 }

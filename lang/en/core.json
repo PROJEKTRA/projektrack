@@ -1792,5 +1792,8 @@
     "assistant.partly": "Found by a part of the name: check that it is the right one.",
     "assistant.with_tax": "The prices include tax, but here they are without it: enter them without tax.",
     "assistant.other_currency": "The prices are in {currency}: enter them in the currency of the customer.",
-    "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due."
+    "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due.",
+    "assistant.unsure": "The document names something here, but it cannot be read for certain: enter it yourself.",
+    "assistant.currency_unsure": "The currency of the prices cannot be read for certain: enter the prices in the currency of the customer.",
+    "assistant.discount_unsure": "A discount is named, but it cannot be read for certain: enter it in the draft."
 }

@@ -234,9 +234,10 @@
     "assistant.there": "Cliente",
     "assistant.there_same": "Nada difiere de lo guardado.",
     "assistant.there_differs": "Lo guardado se queda, salvo que tome el otro valor.",
-    "assistant.own": "Este es el NIF-IVA de su propia empresa, no el de un cliente.",
+    "assistant.own": "Esta es su propia empresa, no un cliente.",
     "assistant.other_name": "En el documento se llama {name}: compruebe que es la misma empresa.",
     "assistant.other_country": "El documento indica otro país. Con él cambia también el impuesto: cambie la dirección en la página del cliente.",
     "assistant.vat_from_start": "Un NIF-IVA tomado aquí vale también para los días anteriores a hoy. Si solo es válido desde un día concreto, introdúzcalo en la página del cliente.",
-    "assistant.several": "Varios clientes tienen este NIF-IVA o este nombre y población. Mírelos antes de añadir otro."
+    "assistant.several": "Varios clientes tienen este NIF-IVA o este nombre y población. Mírelos antes de añadir otro.",
+    "assistant.country_unsaid": "El documento no indica ningún país. Si el cliente se ha trasladado a otro, cambie la dirección y la situación fiscal en la página del cliente."
 }

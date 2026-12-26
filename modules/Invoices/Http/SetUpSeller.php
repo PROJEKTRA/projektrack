@@ -38,7 +38,7 @@ final class SetUpSeller implements Action
     private const array OF_ONE_COMPANY = ['tax_number', 'vat_id', 'register_number', 'register_court', 'directors', 'bank', 'iban', 'bic'];
 
     /** Says that it charges no VAT, in the languages of the program. */
-    private const string NO_VAT = '/§\s*19\b.{0,20}UStG|Kleinunternehmer|small (?:business|enterprise)|not registered for VAT|ni(?:je|smo) (?:u sistemu PDV|(?:registrovan\S* )?PDV obveznik)|franchise (?:en base )?de TVA|293 ?B|r[ée]gimen de franquicia/iu';
+    private const string NO_VAT = '/§\s*19\b.{0,20}UStG|Kleinunternehmer|small (?:business|enterprise)|not registered for VAT|ni(?:je|smo|su) (?:u (?:sistemu PDV|PDV(?:-\w+)? sistemu)|(?:registrovan\S* )?(?:PDV obvezni[kc]|obvezni[kc]\S* PDV))|franchise (?:en base )?de TVA|293 ?B|r[ée]gimen de franquicia|غير (?:مسجلة?|خاضعة?) (?:في|ل)\s?(?:ال|ل)?ضريبة|معاف از مالیات/iu';
 
     public function __construct(private readonly Settings $settings, private readonly CompanyDirectory $companies, private readonly TenantContext $tenant) {}
 
@@ -82,12 +82,18 @@ final class SetUpSeller implements Action
         if ($other) {
             $note[] = __('invoices:assistant.seller_other', ['name' => $name]);
         }
+        // A paper that does not say whose it is, such as one with the name in a picture.
+        $ownVat = $stored('invoices.vat_id');
+        $unnamed = $name === null && $stored('invoices.legal_name') !== '' && ($ownVat === '' || Field::change('vat_id', '', $given->text('vat_id') ?? '', $ownVat) !== null);
+        if ($unnamed && $given->any(...self::OF_ONE_COMPANY)) {
+            $note[] = __('invoices:assistant.seller_unnamed');
+        }
         if ($given->says(self::NO_VAT)) {
             $note[] = __('invoices:assistant.seller_status');
         }
         foreach (self::FIELDS as $key => $setting) {
             $said = $given->text($key);
-            if ($said === null || ($other && in_array($key, self::OF_ONE_COMPANY, true))) {
+            if ($said === null || (($other || $unnamed) && in_array($key, self::OF_ONE_COMPANY, true))) {
                 continue;
             }
             if ($key === 'iban' && ! Iban::valid($said)) {

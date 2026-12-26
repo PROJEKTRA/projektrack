@@ -44,7 +44,7 @@ final class CreateTask implements Action
 
     public function takes(): array
     {
-        return ['project' => 'name', 'title' => 'text', 'description' => 'long', 'person' => 'text', 'due' => 'day', 'priority' => 'word'];
+        return ['project' => 'name', 'title' => 'text', 'description' => 'long', 'person' => 'name', 'due' => 'day', 'priority' => 'word'];
     }
 
     public function scopes(): array

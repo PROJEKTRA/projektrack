@@ -1792,5 +1792,8 @@
     "assistant.partly": "Über einen Teil des Namens gefunden: Prüfen Sie, ob es der richtige ist.",
     "assistant.with_tax": "Die Preise enthalten die Steuer, hier stehen sie ohne: Tragen Sie die Preise ohne Steuer ein.",
     "assistant.other_currency": "Die Preise sind in {currency}: Tragen Sie sie in der Währung des Kunden ein.",
-    "assistant.standard_rate": "Jede Position hat den Regelsteuersatz; ändern Sie ihn im Entwurf, wo ein anderer gilt."
+    "assistant.standard_rate": "Jede Position hat den Regelsteuersatz; ändern Sie ihn im Entwurf, wo ein anderer gilt.",
+    "assistant.unsure": "Das Dokument nennt hier etwas, das nicht sicher zu lesen ist: Bitte selbst eintragen.",
+    "assistant.currency_unsure": "Die Währung der Preise ist nicht sicher zu lesen: Bitte die Preise in der Währung des Kunden eintragen.",
+    "assistant.discount_unsure": "Ein Rabatt ist genannt, aber nicht sicher zu lesen: Bitte im Entwurf eintragen."
 }

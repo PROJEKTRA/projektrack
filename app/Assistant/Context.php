@@ -97,12 +97,13 @@ final class Context
         $possible = array_unique(array_map(fn (string $id): string => $currencies[$id] ?? '', is_string($company->value) ? [$company->value] : array_column($company->options, 'value')));
         $notes = [
             ...($given->yes('with_tax') ? [__('core:assistant.with_tax')] : []),
+            ...($given->doubt('currency') !== null ? [__('core:assistant.currency_unsure')] : []),
             ...($said !== null && array_values($possible) !== [$said] ? [__('core:assistant.other_currency', ['currency' => $said])] : []),
         ];
         if ($notes !== []) {
             $lines = array_map(fn (array $line): array => [...$line, 'price' => null], $lines);
         }
 
-        return [$lines, ' '.implode(' ', array_filter([...$notes, __('core:assistant.standard_rate')], is_string(...)))];
+        return [$lines, ' '.implode(' ', array_filter([...$notes, ...($given->doubt('discount') !== null ? [__('core:assistant.discount_unsure')] : []), __('core:assistant.standard_rate')], is_string(...)))];
     }
 }

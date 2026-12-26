@@ -211,7 +211,7 @@ final class Interpreter
         if (array_diff(array_keys($given), array_keys($takes)) !== []) {
             return null;
         }
-        [$values, $sources] = [[], []];
+        [$values, $sources, $doubts] = [[], [], []];
         foreach ($takes as $key => $kind) {
             if ($kind === 'lines') {
                 $values[$key] = self::items($given[$key] ?? null, $lines);
@@ -225,10 +225,13 @@ final class Interpreter
             $values[$key] = $value === true || ($kind === 'word' && $value !== false) || $source !== null ? $value : null;
             if ($source !== null) {
                 $sources[$key] = $source;
+            } elseif ($values[$key] === null && $value !== null) {
+                // Not the same as saying nothing: the person is told.
+                $doubts[$key] = is_string($value) ? $value : '';
             }
         }
 
-        return new Given($values, $sources, implode("\n", $lines));
+        return new Given($values, $sources, implode("\n", $lines), $doubts);
     }
 
     /**
@@ -244,14 +247,19 @@ final class Interpreter
             $line = $item['line'];
             // The cells of one row of a table often stand below each other in the text of a PDF, but the next item is not of this one.
             $end = min([$line + 6, ...array_filter($starts, fn (mixed $other): bool => $other > $line)]);
-            $near = implode(' ', array_slice($lines, $line - 1, $end - $line));
-            $read = [];
+            $near = implode("\n", array_slice($lines, $line - 1, $end - $line));
+            [$read, $source] = [[], Evidence::around($lines[$line - 1], 0)];
             foreach (self::ITEM as $key => $kind) {
                 // A value that can not be, such as a price below zero, is left for the person.
                 $value = self::value($item[$key] ?? null, $kind);
-                $read[$key] = is_string($value) && Evidence::of($value, $kind, $near, cells: true) !== null ? $value : null;
+                $found = is_string($value) ? Evidence::of($value, $kind, $near, cells: true) : null;
+                $read[$key] = $found === null ? null : $value;
+                if ($key === 'price' && $found !== null && Evidence::of($value, $kind, $lines[$line - 1], cells: true) === null) {
+                    // The price stands lines below: the person has to see it too.
+                    $source = str_replace("\n", ' ', $found);
+                }
             }
-            $items[] = [...$read, 'source' => Evidence::around($lines[$line - 1], 0)];
+            $items[] = [...$read, 'source' => $source];
         }
 
         return $items === [] ? null : $items;

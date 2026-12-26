@@ -32,8 +32,11 @@ final class AssistantReader implements ExactReader
 
         // Our own invoice to a customer is none of a supplier; its text can still be read.
         $plain = fn (mixed $id): string => is_string($id) ? strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '', $id)) : '';
-        $own = $plain($this->settings->get('invoices.vat_id'));
-        if ($own !== '' && $own === $plain($invoice['seller']['vat_id'])) {
+        $seller = $invoice['seller'];
+        // A number can stand in either place: that of a company in BiH is written as a tax number.
+        $own = array_filter([$plain($this->settings->get('invoices.vat_id')), $plain($this->settings->get('invoices.tax_number'))]);
+        $name = $this->settings->get('invoices.legal_name');
+        if (array_intersect($own, [$plain($seller['vat_id']), $plain($seller['tax_number'])]) !== [] || (is_string($name) && trim($name) !== '' && mb_strtolower(trim($name)) === mb_strtolower(trim($seller['name'])))) {
             return null;
         }
 
