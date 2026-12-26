@@ -12,6 +12,7 @@ import PdfPreview from '@/components/PdfPreview.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import LookChoice from '@/components/LookChoice.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -50,6 +51,8 @@ const props = defineProps<{
         body: string;
     }[];
     textLocale?: string | null;
+    /** The look this draft can choose (S-1853). */
+    look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
     /** Items of the catalogue a line of a draft can be taken from. */
     catalog?: CatalogChoice[];
     /** Customers a copy can be for; empty for who writes no quotes. */
@@ -687,6 +690,8 @@ function errorsOf(form: { errors: unknown }) {
         <p v-if="version.intro" class="text-sm whitespace-pre-line">
             <bdi>{{ version.intro }}</bdi>
         </p>
+
+        <LookChoice v-if="look" :key="look.value" :look="look" />
 
         <section class="space-y-3">
             <h2 class="font-medium">{{ $t('quotes:lines') }}</h2>

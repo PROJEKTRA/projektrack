@@ -7,11 +7,8 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
-import InputError from '@/components/InputError.vue';
-import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { t } from '@/i18n/strings';
+import LookFields from './LookFields.vue';
 
 type Look = {
     color: string | null;
@@ -68,29 +65,6 @@ watch(
     },
 );
 
-const options = (values: string[], name: (value: string) => string) => [
-    { value: '', text: name('') },
-    ...values.map((value) => ({ value, text: name(value) })),
-];
-const sized = (values: string[]) =>
-    options(values, (v) => t(`invoices:design.${v || 'medium'}`));
-const selects = computed(() => [
-    {
-        name: 'font' as const,
-        options: options(props.choices.font, (v) =>
-            t(`invoices:design.font_${v || 'sans'}`),
-        ),
-    },
-    { name: 'size' as const, options: sized(props.choices.size) },
-    {
-        name: 'logo_position' as const,
-        options: options(props.choices.logo_position, (v) =>
-            t(`invoices:design.at_${v || 'start'}`),
-        ),
-    },
-    { name: 'logo_size' as const, options: sized(props.choices.logo_size) },
-]);
-
 function save(): void {
     form.transform((data) => ({
         document: props.type,
@@ -116,68 +90,12 @@ function save(): void {
             {{ $t('invoices:design.look_help') }}
         </p>
         <template v-if="!form.same">
-            <div class="grid gap-4 @md:grid-cols-2">
-                <SelectField
-                    v-for="select in selects"
-                    :key="select.name"
-                    v-model="form[select.name]"
-                    :name="select.name"
-                    :label="$t(`invoices:design.${select.name}`)"
-                    :options="select.options"
-                    :errors="errors"
-                />
-            </div>
-            <div class="grid gap-1.5">
-                <Label :for="`color-${type}`">{{
-                    $t('invoices:design.color')
-                }}</Label>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input
-                        :id="`color-${type}`"
-                        type="color"
-                        class="h-10 w-16 rounded-input border border-input"
-                        :value="form.color || '#0e285c'"
-                        @input="
-                            form.color = (
-                                $event.target as HTMLInputElement
-                            ).value
-                        "
-                    />
-                    <bdi v-if="form.color" class="text-sm">{{
-                        form.color
-                    }}</bdi>
-                    <Button
-                        v-if="form.color"
-                        type="button"
-                        variant="ghost"
-                        class="min-h-10"
-                        @click="form.color = ''"
-                        >{{ $t('invoices:design.color_reset') }}</Button
-                    >
-                </div>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('invoices:design.color_help') }}
-                </p>
-                <InputError :message="errors.color" />
-            </div>
-            <div
-                v-for="name in ['header_line', 'footer_line'] as const"
-                :key="name"
-                class="grid gap-1.5"
-            >
-                <Label :for="`${name}-${type}`">{{
-                    $t(`invoices:design.${name}`)
-                }}</Label>
-                <textarea
-                    :id="`${name}-${type}`"
-                    v-model="form[name]"
-                    rows="4"
-                    maxlength="200"
-                    dir="auto"
-                    class="block w-full rounded-input border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
-                />
-                <InputError :message="errors[name]" />
-            </div>
+            <LookFields
+                :id="type"
+                v-model="form"
+                :errors="errors"
+                :choices="choices"
+            />
         </template>
         <Button
             type="button"

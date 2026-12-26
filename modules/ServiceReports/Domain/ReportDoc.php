@@ -55,7 +55,7 @@ final class ReportDoc
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
         $this->logo($section);
-        $this->line($section, $t('service_reports:document.title'), ' ', $report->number, $rtl, ['size' => 16, 'bold' => true]);
+        $this->line($section, $t('service_reports:document.title'), ' ', $report->label(), $rtl, ['size' => 16, 'bold' => true]);
         // A report on a person is for the inside: it names no customer and nobody signs it (S-1827).
         $inside = ReportTemplates::inside($c);
         if ($inside) {
@@ -95,7 +95,8 @@ final class ReportDoc
             'project' => self::project($c),
             'period' => self::period($c, $format),
             'hours' => self::hours($c['minutes'] ?? 0),
-            'amount' => implode(' · ', $amounts),
+            // Said with the amount, so that no template can call it something else.
+            'amount' => $amounts === [] ? '' : $t('service_reports:document.amount').': '.implode(' · ', $amounts),
         ]), [
             'rows' => self::block(function (Section $section) use ($report, $c, $t, $rtl): void {
                 // Said with the rows, so that no template can leave it out.
@@ -195,7 +196,7 @@ final class ReportDoc
             } else {
                 $minor = $line['amount_minor'] ?? null;
                 $currency = $line['currency'] ?? null;
-                $cells = [$format->day(self::text($line, 'date')), ...array_map(fn (string $k): string => self::text($line, $k), $shown), self::text($line, 'description'), self::hours($line['minutes'] ?? 0)];
+                $cells = [$format->day(self::text($line, 'date')), ...array_map(fn (string $k): string => self::text($line, $k), $shown), (($line['correction'] ?? false) === true ? $t('service_reports:document.correction').' ' : '').self::text($line, 'description'), self::hours($line['minutes'] ?? 0)];
                 $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, $numbers);
             }
         }
@@ -219,12 +220,14 @@ final class ReportDoc
                 $this->row($table, [$group['package'], self::hours($group['minutes']), Pdf::decimal($group['rate'], 2, $format->locale), $format->money($group['amount_minor'], $group['currency'])], false, $rtl);
             }
         }
+        $said = false;
         foreach (['project', 'package', 'user', 'role', 'category'] as $by) {
             $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
             // Reports sealed before the totals per job role and service category have none; what is left out has none either.
             if (($totals === null && in_array($by, ['project', 'role', 'category'], true)) || ! in_array($by, ReportLook::sums($c), true)) {
                 continue;
             }
+            $said = true;
             $section->addTextBreak();
             $table = $this->table($section, $rtl);
             $this->row($table, [$t("service_reports:document.per_{$by}"), $t('service_reports:column.hours'), ...($by === 'project' && $report->with_amounts ? [$t('service_reports:column.amount')] : [])], true, $rtl);
@@ -233,6 +236,10 @@ final class ReportDoc
                 $this->row($table, [(string) $name, self::hours($minutes), ...($by === 'project' && $report->with_amounts ? [self::amounts($c, (string) $name, $format)] : [])], false, $rtl);
             }
             $this->row($table, [$t('service_reports:document.total'), self::hours($c['minutes'] ?? 0), ...($by === 'project' && $report->with_amounts ? [''] : [])], true, $rtl);
+        }
+        // Without sums by something the hours would stand nowhere together.
+        if (! $said) {
+            $this->line($section, $t('service_reports:document.total_hours'), ': ', self::hours($c['minutes'] ?? 0), $rtl, ['bold' => true]);
         }
         foreach (is_array($c['amounts'] ?? null) ? $c['amounts'] : [] as $currency => $minor) {
             if (is_int($minor)) {

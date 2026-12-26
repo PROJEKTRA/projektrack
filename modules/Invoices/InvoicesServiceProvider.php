@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientEvents;
+use Modules\Crm\Contracts\ClientLooks;
 use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Expenses\Contracts\BilledExpenses;
@@ -60,6 +61,7 @@ use Modules\Invoices\Domain\CheckSellerData;
 use Modules\Invoices\Domain\ClientTaxCase;
 use Modules\Invoices\Domain\ContactInvoices;
 use Modules\Invoices\Domain\ContractPlans;
+use Modules\Invoices\Domain\DocumentLooks;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\ExpenseInvoices;
 use Modules\Invoices\Domain\Invoice;
@@ -99,6 +101,8 @@ class InvoicesServiceProvider extends ServiceProvider
         // Keeps the changes for one request.
         $this->app->scoped(VatStatus::class);
         $this->app->bind(DocumentBasis::class, Basis::class);
+        // The look on the page of a client (S-1853).
+        $this->app->bind(ClientLooks::class, DocumentLooks::class);
         $this->app->bind(ClientTax::class, ClientTaxCase::class);
         $this->app->bind(SavedTexts::class, SavedTextReader::class);
         $this->app->bind(CatalogItems::class, CatalogReader::class);
@@ -126,7 +130,7 @@ class InvoicesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('invoices', ['invoices', 'invoice_lines', 'invoice_times', 'invoice_payments', 'invoice_deliveries', 'invoice_originals', 'invoice_expenses', 'recurring_invoices', 'sales_tax_rates', 'invoice_designs', 'invoice_design_versions', 'invoice_text_blocks', 'invoice_catalog_items', 'invoice_stock_movements'], ['customers', 'projects'], fn (): int => Invoice::query()->where('status', '!=', 'draft')->count());
+        $this->app->make(DataAreas::class)->add('invoices', ['invoices', 'invoice_lines', 'invoice_times', 'invoice_payments', 'invoice_deliveries', 'invoice_originals', 'invoice_expenses', 'recurring_invoices', 'sales_tax_rates', 'invoice_designs', 'invoice_design_versions', 'document_looks', 'customer_looks', 'invoice_text_blocks', 'invoice_catalog_items', 'invoice_stock_movements'], ['customers', 'projects'], fn (): int => Invoice::query()->where('status', '!=', 'draft')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(SettingsSaving::class, CheckNumbering::class);

@@ -24,6 +24,7 @@ import VatCheck from '../components/VatCheck.vue';
 import type { VatCheckData } from '../components/VatCheck.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
 import ClientRounding from '@/components/ClientRounding.vue';
+import LookChoice from '@/components/LookChoice.vue';
 import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
@@ -41,6 +42,8 @@ const props = defineProps<{
     rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
     /** The rounding of billed time of this client, for who may set it (S-1836). */
     rounding?: InstanceType<typeof ClientRounding>['$props']['rounding'] | null;
+    /** The look of the documents of this client, for who makes invoices (S-1853). */
+    look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
 }>();
 
 defineOptions({
@@ -344,6 +347,7 @@ const facts = computed(() => {
             />
             <RatesInForce v-if="rates" :rates="rates" />
             <ClientRounding v-if="rounding" :rounding="rounding" />
+            <LookChoice v-if="look" :look="look" />
         </div>
     </div>
 

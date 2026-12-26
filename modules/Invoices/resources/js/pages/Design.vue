@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import CustomerLooks from '../components/CustomerLooks.vue';
 import DocumentLook from '../components/DocumentLook.vue';
 
 type Field = {
@@ -65,6 +66,7 @@ const props = defineProps<{
         footer_line?: string | null;
         fields: Field[];
         documents?: Record<'quotes' | 'reports', Look>;
+        looks?: InstanceType<typeof CustomerLooks>['$props']['looks'];
         versions: Version[];
     };
     choices: {
@@ -194,8 +196,8 @@ const restore = (url: string, document: DocumentType = 'invoices') =>
     });
 
 // Which document the page sets the look of.
-const target = ref<DocumentType>('invoices');
-const types_of_documents = ['invoices', 'quotes', 'reports'] as const;
+const target = ref<DocumentType | 'looks'>('invoices');
+const types_of_documents = ['invoices', 'quotes', 'reports', 'looks'] as const;
 const ofInvoices = computed(() => ({
     color: form.color,
     font: form.font,
@@ -366,6 +368,13 @@ const addField = () =>
                         :choices="choices"
                     />
                 </template>
+
+                <CustomerLooks
+                    v-show="target === 'looks'"
+                    :looks="design.looks ?? []"
+                    :layouts="layoutNames"
+                    :choices="choices"
+                />
 
                 <section v-show="target === 'invoices'" class="space-y-4">
                     <h2 class="font-semibold">
@@ -722,7 +731,11 @@ const addField = () =>
                     >
                 </div>
 
-                <section class="space-y-3" data-test="design-history">
+                <section
+                    v-if="target !== 'looks'"
+                    class="space-y-3"
+                    data-test="design-history"
+                >
                     <h2 class="font-semibold">
                         {{ $t('invoices:design.history') }}
                     </h2>

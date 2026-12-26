@@ -345,5 +345,7 @@
     "costing_read.not_ours": "Este archivo no es un cálculo de aquí: falta su marca oculta en la columna N. Descargue de nuevo el cálculo de este presupuesto, cámbielo sin añadir ni quitar columnas y guárdelo como XLSX.",
     "costing_read.other_quote": "Este cálculo pertenece a otro presupuesto.",
     "costing_read.other_version": "Este cálculo es de la versión {file}; el presupuesto está en la versión {quote}. Descargue el cálculo de la versión actual y cambie ese.",
-    "costing_read.changed": "La oferta o el archivo cambió después de su revisión. Revise los cambios de nuevo."
+    "costing_read.changed": "La oferta o el archivo cambió después de su revisión. Revise los cambios de nuevo.",
+    "look_saved": "El aspecto del presupuesto se ha guardado.",
+    "errors.look_sent": "Esta versión se envió y conserva su aspecto. Empiece una versión nueva para cambiarlo."
 }

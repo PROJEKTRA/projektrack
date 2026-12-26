@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Quotes\Domain\CostingReader;
 use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Deliveries;
@@ -60,6 +61,8 @@ class QuoteApiController extends Controller
             'rate_class' => ['type' => 'string', 'enum' => QuoteLine::RATE_CLASSES], 'choice' => ['type' => 'string', 'enum' => QuoteLine::CHOICES],
         ],
     ];
+
+    private const array LOOK = ['type' => 'object', 'required' => ['look'], 'properties' => ['look' => ['type' => ['string', 'null']]]];
 
     private const array FILES = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'bytes', 'infected'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'bytes' => ['type' => 'integer'], 'infected' => ['type' => 'boolean']]]]]];
 
@@ -113,6 +116,12 @@ class QuoteApiController extends Controller
         $quotes->save($model, QuoteController::input($request), $user, self::costs($user), QuoteController::seen($request));
 
         return response()->json($this->answer($request, $model->refresh(), $quotes));
+    }
+
+    #[ApiOperation(summary: 'Choose the look of a quote whose latest version is a draft (the looks of GET /invoices/design); null for that of its customer, else of the company.', scope: 'quotes:write', permission: 'quotes.create', response: self::LOOK, request: self::LOOK, tag: 'quotes', notFound: true, invalid: true)]
+    public function look(Request $request, string $quote, Quotes $quotes, DocumentBasis $basis): JsonResponse
+    {
+        return response()->json(['look' => QuoteController::chooseLook($request, $quote, $quotes, $basis, $this->currentUser($request))]);
     }
 
     #[ApiOperation(summary: 'The files that go out with a quote: of the version asked for ("version"), else the latest. "infected" says that the virus scan locked it; it is neither mailed nor offered.', scope: 'quotes:read', permission: 'quotes.view', response: self::FILES, tag: 'quotes', notFound: true)]

@@ -1752,5 +1752,8 @@
     "list.month": "Mjesec",
     "list.this_month": "Ovaj mjesec",
     "list.last_month": "Prošli mjesec",
-    "list.all_months": "Svi mjeseci"
+    "list.all_months": "Svi mjeseci",
+    "look.title": "Izgled dokumenata",
+    "look.as_company": "Kao firma",
+    "look.as_customer": "Kao klijent: {name}"
 }

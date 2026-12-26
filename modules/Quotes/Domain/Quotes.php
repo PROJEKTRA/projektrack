@@ -157,6 +157,8 @@ final class Quotes
             if ($copy->currency !== $locked->currency) {
                 throw ValidationException::withMessages(['company_id' => __('quotes:errors.currency_differs')]);
             }
+            // Another customer has a look of its own.
+            $copy->update(['document_look_id' => $companyId === $locked->company_id ? $locked->document_look_id : null]);
             $version = $copy->latest();
             $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $erased ? null : $from->intro, 'closing' => $erased ? null : $from->closing]);
             $known = $from->lines()->get()->keyBy('id');
@@ -168,6 +170,22 @@ final class Quotes
             $this->write($copy, $version, $lines, $known->all(), false);
 
             return $copy;
+        }, 3);
+    }
+
+    /** The look of a quote whose latest version is a draft (S-1853); null for that of its customer. */
+    public function setLook(Quote $quote, ?string $lookId, User $actor): void
+    {
+        DB::transaction(function () use ($quote, $lookId, $actor): void {
+            $locked = $this->lock($quote);
+            if (! $locked->latest()->isDraft()) {
+                throw ValidationException::withMessages(['look' => __('quotes:errors.look_sent')]);
+            }
+            $before = $locked->document_look_id;
+            if ($before !== $lookId) {
+                $locked->update(['document_look_id' => $lookId]);
+                $this->audit->record('quotes.look_changed', $locked, ['number' => $locked->number, 'from' => $before, 'to' => $lookId], $actor);
+            }
         }, 3);
     }
 
@@ -363,7 +381,7 @@ final class Quotes
             'notices' => $this->noticeWords($tax['notices'] ?? [], (string) $seller['country'], $locale),
             // Which files go with it, so nobody can say later that another one was meant (S-1835).
             ...($files === [] ? [] : ['files' => $files]),
-            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(DocumentBasis::QUOTES), 'design' => $this->basis->design(DocumentBasis::QUOTES), 'labels' => [...$labels, ...($files === [] ? [] : $this->pdf->labels(['quotes:files.on_document'], $locale)), ...$this->basis->footerLabels($locale)],
+            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(DocumentBasis::QUOTES, $quote->company_id, $quote->document_look_id), 'design' => $this->basis->design(DocumentBasis::QUOTES, $quote->company_id, $quote->document_look_id), 'labels' => [...$labels, ...($files === [] ? [] : $this->pdf->labels(['quotes:files.on_document'], $locale)), ...$this->basis->footerLabels($locale)],
         ]];
     }
 

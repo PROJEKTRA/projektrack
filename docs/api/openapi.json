@@ -19141,6 +19141,110 @@
                                                 }
                                             }
                                         },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "versions": {
                                             "type": "array",
                                             "items": {
@@ -19468,6 +19572,110 @@
                                                             "maxLength": 200,
                                                             "description": "Footer text below the company data on every page, up to four lines. For quotes and reports with an own look, empty takes the text of invoices."
                                                         }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
                                                     }
                                                 }
                                             }
@@ -19972,6 +20180,110 @@
                                                 }
                                             }
                                         },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "versions": {
                                             "type": "array",
                                             "items": {
@@ -20072,6 +20384,748 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/invoices/design/looks": {
+            "post": {
+                "operationId": "api.v1.invoices.design.looks.store",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Add a look of documents with a name (S-1853). It changes invoices, quotes, reports and the other documents of the customers that have it, and of drafts it is chosen for.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "looks"
+                                    ],
+                                    "properties": {
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "layout"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    },
+                                    "layout": {
+                                        "type": "string",
+                                        "enum": [
+                                            "classic",
+                                            "modern",
+                                            "business",
+                                            "custom"
+                                        ]
+                                    },
+                                    "color": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "As #rrggbb; empty is the color of the brand."
+                                    },
+                                    "font": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "serif",
+                                            "condensed",
+                                            "freesans",
+                                            "freeserif",
+                                            null
+                                        ]
+                                    },
+                                    "size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "small",
+                                            "large",
+                                            null
+                                        ]
+                                    },
+                                    "logo_position": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "center",
+                                            "end",
+                                            null
+                                        ],
+                                        "description": "On invoices with the layout \"custom\" only."
+                                    },
+                                    "logo_size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "small",
+                                            "large",
+                                            null
+                                        ]
+                                    },
+                                    "header_line": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200,
+                                        "description": "Up to four lines; empty takes that of the company."
+                                    },
+                                    "footer_line": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200,
+                                        "description": "Up to four lines; empty takes that of the company."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/design/looks/{look}": {
+            "put": {
+                "operationId": "api.v1.invoices.design.looks.update",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Replace a look. Issued invoices, sent quotes and approved reports keep the look they had.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "looks"
+                                    ],
+                                    "properties": {
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "look",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "layout"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    },
+                                    "layout": {
+                                        "type": "string",
+                                        "enum": [
+                                            "classic",
+                                            "modern",
+                                            "business",
+                                            "custom"
+                                        ]
+                                    },
+                                    "color": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "As #rrggbb; empty is the color of the brand."
+                                    },
+                                    "font": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "serif",
+                                            "condensed",
+                                            "freesans",
+                                            "freeserif",
+                                            null
+                                        ]
+                                    },
+                                    "size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "small",
+                                            "large",
+                                            null
+                                        ]
+                                    },
+                                    "logo_position": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "center",
+                                            "end",
+                                            null
+                                        ],
+                                        "description": "On invoices with the layout \"custom\" only."
+                                    },
+                                    "logo_size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "small",
+                                            "large",
+                                            null
+                                        ]
+                                    },
+                                    "header_line": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200,
+                                        "description": "Up to four lines; empty takes that of the company."
+                                    },
+                                    "footer_line": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200,
+                                        "description": "Up to four lines; empty takes that of the company."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.invoices.design.looks.destroy",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Delete a look. Its customers (\"customers\" says how many) take the look of the company.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "looks"
+                                    ],
+                                    "properties": {
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "look",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/invoices/design/qr": {
@@ -20332,6 +21386,110 @@
                                                             "maxLength": 200,
                                                             "description": "Footer text below the company data on every page, up to four lines. For quotes and reports with an own look, empty takes the text of invoices."
                                                         }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
                                                     }
                                                 }
                                             }
@@ -20663,6 +21821,110 @@
                                                             "maxLength": 200,
                                                             "description": "Footer text below the company data on every page, up to four lines. For quotes and reports with an own look, empty takes the text of invoices."
                                                         }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
                                                     }
                                                 }
                                             }
@@ -21204,6 +22466,110 @@
                                                             "maxLength": 200,
                                                             "description": "Footer text below the company data on every page, up to four lines. For quotes and reports with an own look, empty takes the text of invoices."
                                                         }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "looks": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "customers",
+                                                    "layout"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    },
+                                                    "layout": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "classic",
+                                                            "modern",
+                                                            "business",
+                                                            "custom"
+                                                        ]
+                                                    },
+                                                    "color": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "As #rrggbb; empty is the color of the brand."
+                                                    },
+                                                    "font": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "serif",
+                                                            "condensed",
+                                                            "freesans",
+                                                            "freeserif",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "logo_position": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "center",
+                                                            "end",
+                                                            null
+                                                        ],
+                                                        "description": "On invoices with the layout \"custom\" only."
+                                                    },
+                                                    "logo_size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "small",
+                                                            "large",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "header_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "footer_line": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 200,
+                                                        "description": "Up to four lines; empty takes that of the company."
+                                                    },
+                                                    "customers": {
+                                                        "type": "integer",
+                                                        "description": "How many customers have it."
                                                     }
                                                 }
                                             }
@@ -22610,6 +23976,206 @@
                                     "period_to": {
                                         "type": "string",
                                         "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/looks/customers/{company}": {
+            "get": {
+                "operationId": "api.v1.invoices.looks.customer.show",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The look the documents of a customer have; null for that of the company.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "look"
+                                    ],
+                                    "properties": {
+                                        "look": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The id of a look; null for none of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.invoices.looks.customer",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Choose the look of the documents of a customer. The look chosen for a draft comes before it.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "look"
+                                    ],
+                                    "properties": {
+                                        "look": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The id of a look; null for none of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "look"
+                                ],
+                                "properties": {
+                                    "look": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The id of a look; null for none of its own."
                                     }
                                 }
                             }
@@ -33109,6 +34675,123 @@
                                             "null"
                                         ],
                                         "maxLength": 120
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/{invoice}/look": {
+            "put": {
+                "operationId": "api.v1.invoices.looks.invoice",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Choose the look of a draft; null for that of its customer, else of the company.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "look"
+                                    ],
+                                    "properties": {
+                                        "look": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The id of a look; null for none of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "look"
+                                ],
+                                "properties": {
+                                    "look": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The id of a look; null for none of its own."
                                     }
                                 }
                             }
@@ -50454,6 +52137,121 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/quotes/{quote}/look": {
+            "put": {
+                "operationId": "api.v1.quotes.look",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "Choose the look of a quote whose latest version is a draft (the looks of GET /invoices/design); null for that of its customer, else of the company.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "look"
+                                    ],
+                                    "properties": {
+                                        "look": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.create",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "look"
+                                ],
+                                "properties": {
+                                    "look": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/pdf": {

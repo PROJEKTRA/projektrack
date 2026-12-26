@@ -1752,5 +1752,8 @@
     "list.month": "Mes",
     "list.this_month": "Este mes",
     "list.last_month": "El mes pasado",
-    "list.all_months": "Todos los meses"
+    "list.all_months": "Todos los meses",
+    "look.title": "Aspecto de los documentos",
+    "look.as_company": "Como la empresa",
+    "look.as_customer": "Como el cliente: {name}"
 }

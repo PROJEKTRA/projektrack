@@ -8,6 +8,7 @@
 namespace Modules\ServiceReports\Domain;
 
 use App\I18n\Strings;
+use App\Support\PlainXml;
 use Closure;
 use DOMAttr;
 use DOMDocument;
@@ -15,12 +16,14 @@ use DOMElement;
 use DOMXPath;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use ZipArchive;
 
 /**
  * A DOCX file from outside with placeholders like ${number} (S-1850). It is looked at when it is uploaded, and again
  * each time it is filled: nothing in it may run, load something from elsewhere or tell the customer what was not meant
- * for them. The program writes the text of the document, its headers and footers; the rest stays as it is.
+ * for them. Only parts, relations and fields that are known are taken. The program writes the text of the document, its
+ * headers and footers, and leaves out what says something about the people who made it; the rest stays as it is.
  */
 final readonly class DocxTemplate
 {
@@ -33,11 +36,31 @@ final readonly class DocxTemplate
     /** All parts with text: their elements take many times this in memory. */
     private const int XML_BYTES = 4_000_000;
 
-    /** Relations inside the file that bring another document or a program along. */
-    private const string BRINGS = '#/(attachedTemplate|aFChunk|subDocument|oleObject|package|control|activeXControlBinary|vbaProject|frame|mailMergeSource|mailMergeHeaderSource|recipientData|externalLink)$#i';
+    /** Of the text; an editor cuts it at every change of its look. */
+    private const int PIECES = 20_000;
 
-    /** Fields that read a file, a database or another program when the document is opened. */
-    private const string FIELDS = '/^\s*(DDE|DDEAUTO|INCLUDETEXT|INCLUDEPICTURE|INCLUDE|IMPORT|LINK|DATABASE|MACROBUTTON|RD)\b/im';
+    /** Of all placeholders together: each is written on its own. */
+    public const int MAX_PLACEHOLDERS = 200;
+
+    private const string KNOWN_PARTS = '~^(\[Content_Types\]\.xml|_rels/\.rels|docProps/(app|core|custom)\.xml|docProps/thumbnail\.(jpe?g|png|emf|wmf)|customXml/(_rels/)?item(Props)?\d+\.xml(\.rels)?|word/(glossary/)?((_rels/)?[A-Za-z0-9]+\.xml(\.rels)?|theme/(_rels/)?theme\d+\.xml(\.rels)?|(media|fonts)/[\w-]+\.(png|jpe?g|gif|bmp|tiff?|emf|wmf|odttf|ttf)))\z~';
+
+    private const string KNOWN_TYPES = '~^application/(xml|vnd\.openxmlformats-package\.core-properties\+xml|vnd\.ms-word\.stylesWithEffects\+xml|vnd\.openxmlformats-officedocument\.((extended|custom)-properties|theme|themeOverride|customXmlProperties|wordprocessingml\.(document\.(main|glossary)|styles|settings|webSettings|fontTable|numbering|header|footer|footnotes|endnotes|comments\w*|people))\+xml)\z~';
+
+    /** Relations by the last part of their type. */
+    private const array KNOWN_RELATIONS = [
+        'officeDocument', 'core-properties', 'styles', 'stylesWithEffects', 'settings', 'webSettings', 'fontTable', 'font', 'numbering', 'theme', 'themeOverride', 'header', 'footer', 'footnotes', 'endnotes', 'image', 'hyperlink',
+        ...self::LEFT_OUT_RELATIONS,
+    ];
+
+    /** What the customer does not get: who made the template and with what, notes, and data a program keeps beside the text. */
+    private const string LEFT_OUT = '~^(docProps/(app|custom|thumbnail)\.|customXml/|word/(comments\w*|people)\.xml|word/_rels/(comments\w*|people)\.xml|word/glossary/)~';
+
+    private const array LEFT_OUT_RELATIONS = ['extended-properties', 'custom-properties', 'thumbnail', 'customXml', 'customXmlProps', 'glossaryDocument', 'comments', 'commentsExtended', 'commentsIds', 'commentsExtensible', 'people'];
+
+    /** Fields that show something of the document itself, or the day. All others can read files, databases or programs. */
+    private const array KNOWN_FIELDS = ['PAGE', 'NUMPAGES', 'SECTION', 'SECTIONPAGES', 'DATE', 'TIME', 'TOC', 'REF', 'PAGEREF', 'NOTEREF', 'STYLEREF', 'SEQ', 'TITLE', 'SYMBOL', 'FORMTEXT', 'FORMCHECKBOX', 'FORMDROPDOWN'];
+
+    private const string ELSEWHERE = '~^\s*HYPERLINK\s+(\\\\l\s+)?"(?(1)[^"]*|(https?://|mailto:)[^"]*)"~i';
 
     /**
      * @param  array<string, DOMDocument>  $texts  the document, its headers and footers, by the name of the part
@@ -74,23 +97,45 @@ final readonly class DocxTemplate
                 if (preg_match('#vbaProject|vbaData|/activeX/|/embeddings/|customUI|\.(bin|exe|dll|js|vbs|html?|mht|rtf)$#i', $name) === 1) {
                     $refuse('macros');
                 }
-                if (preg_match('#^word/comments#i', $name) === 1 && preg_match('/<w:comment\s/', (string) $zip->getFromName($name)) === 1) {
-                    $refuse('comments');
+                // A folder is an entry of its own in some files.
+                if (! str_ends_with($name, '/') && (preg_match(self::KNOWN_PARTS, $name) !== 1 || str_contains($name, '_rels/') !== str_ends_with($name, '.rels'))) {
+                    $refuse('part', mb_substr($name, 0, 100));
                 }
             }
-            $texts = [];
-            $main = '';
+            $doms = [];
             foreach (array_filter($names, self::isXml(...)) as $name) {
-                $dom = self::read((string) $zip->getFromName($name)) ?? $refuse('file');
-                self::judge($name, $dom, $refuse);
-                if ($name === '[Content_Types].xml') {
-                    $main = self::main($dom);
-                }
-                if (preg_match('#^word/(document|header|footer)\w*\.xml$#', $name) === 1) {
-                    $texts[$name] = $dom;
+                $doms[$name] = self::read((string) $zip->getFromName($name)) ?? $refuse('file');
+            }
+            $types = self::types($doms['[Content_Types].xml'] ?? $refuse('file'), $names, $refuse);
+            $outside = [];
+            foreach ($doms as $name => $dom) {
+                if (str_ends_with($name, '.rels')) {
+                    $outside[str_replace('_rels/', '', substr($name, 0, -5))] = self::relations($dom, $refuse);
                 }
             }
-            if (! isset($texts[$main])) {
+            foreach ($doms as $name => $dom) {
+                if (str_starts_with($name, 'word/') && ! str_ends_with($name, '.rels')) {
+                    self::judge($dom, $outside[$name] ?? [], $refuse);
+                }
+            }
+            // One document, and the one an office program opens.
+            $main = (string) array_find_key($types, fn (string $type): bool => str_ends_with($type, '.document.main+xml'));
+            $opened = [];
+            foreach (self::all($doms['_rels/.rels'] ?? $refuse('file'), '//*[local-name()="Relationship"]') as $relation) {
+                if (str_ends_with($relation->getAttribute('Type'), '/officeDocument')) {
+                    $opened[] = ltrim($relation->getAttribute('Target'), '/');
+                }
+            }
+            if ($opened !== [$main] || ! isset($doms[$main])) {
+                $refuse('file');
+            }
+            $texts = array_intersect_key($doms, array_filter($types, fn (string $type): bool => preg_match('/\.(document\.main|header|footer)\+xml$/', $type) === 1));
+            // More pieces of text than any template has: each placeholder looks at those around it.
+            if (array_sum(array_map(fn (DOMDocument $dom): int => $dom->getElementsByTagNameNS(self::W, 't')->length, $texts)) > self::PIECES) {
+                $refuse('file');
+            }
+            // Tables of the program are written with this short name.
+            if (array_any(self::all($doms[$main], '//*[local-name()="p"]'), fn (DOMElement $p): bool => $p->lookupNamespaceURI('w') !== self::W)) {
                 $refuse('file');
             }
 
@@ -103,7 +148,7 @@ final readonly class DocxTemplate
         }
     }
 
-    /** @return array<string, bool> each placeholder => whether it stands on a line of its own in the text itself, where tables can take its place */
+    /** @return array<string, array{times: int, alone: bool, shown: bool}> each placeholder: how often it stands somewhere, whether always on a line of its own in the text itself, where tables can take its place, and whether it can be seen there */
     public function placeholders(): array
     {
         $found = [];
@@ -112,7 +157,12 @@ final readonly class DocxTemplate
                 $line = self::line($texts);
                 preg_match_all('/\$\{([^{}]*)\}/', $line, $all);
                 foreach ($all[1] as $placeholder) {
-                    $found[$placeholder] = ($found[$placeholder] ?? true) && $name === $this->main && trim($line) === "\${{$placeholder}}";
+                    $before = $found[$placeholder] ?? ['times' => 0, 'alone' => true, 'shown' => false];
+                    $found[$placeholder] = [
+                        'times' => $before['times'] + 1,
+                        'alone' => $before['alone'] && $name === $this->main && trim($line) === "\${{$placeholder}}",
+                        'shown' => $before['shown'] || ($name === $this->main && ! array_any($texts, self::hidden(...))),
+                    ];
                 }
             }
         }
@@ -131,6 +181,10 @@ final readonly class DocxTemplate
         $parts = [];
         foreach ($this->texts as $name => $original) {
             $dom = clone $original;
+            // A field bound to data beside the text shows those data and not what is written here.
+            foreach (self::all($dom, '//*[local-name()="dataBinding"]') as $binding) {
+                $binding->parentNode?->removeChild($binding);
+            }
             foreach (self::paragraphs($dom) as $texts) {
                 preg_match_all('/\$\{([^{}]*)\}/', self::line($texts), $all, PREG_OFFSET_CAPTURE);
                 $block = array_find(array_column($all[1], 0), fn (string $p): bool => isset($blocks[$p]));
@@ -140,20 +194,20 @@ final readonly class DocxTemplate
                 }
                 if ($block !== null && $name === $this->main && $paragraph instanceof DOMElement) {
                     $mark = bin2hex(random_bytes(16));
-                    $marks["<!--{$mark}-->"] = $blocks[$block];
-                    // The end of a section can stand in the paragraph: page size and headers hang on it.
-                    $section = (new DOMXPath($dom))->query('./*[local-name()="pPr"]/*[local-name()="sectPr"]', $paragraph);
+                    $marks["<!--{$mark}-->"] = self::allowed($blocks[$block]);
+                    // The end of a section can stand in the paragraph (page size and headers hang on it), a picture or a text box, and a cell has to end with a paragraph.
+                    $keep = ! $paragraph->parentNode instanceof DOMElement || $paragraph->parentNode->localName !== 'body' || self::all($dom, './*[local-name()="pPr"]/*[local-name()="sectPr"] | .//*[local-name()="drawing" or local-name()="pict" or local-name()="AlternateContent"]', $paragraph) !== [];
                     $paragraph->parentNode?->insertBefore($dom->createComment($mark), $paragraph);
-                    if ($section !== false && $section->length > 0) {
+                    if ($keep) {
                         array_walk($texts, fn (DOMElement $t) => $t->textContent = '');
                     } else {
-                        $paragraph->parentNode?->removeChild($paragraph);
+                        $paragraph->parentNode->removeChild($paragraph);
                     }
 
                     continue;
                 }
                 foreach (array_reverse($all[0]) as [$placeholder, $at]) {
-                    self::put($texts, $at, strlen($placeholder), $values[substr($placeholder, 2, -1)] ?? '');
+                    self::put($texts, $at, strlen($placeholder), self::allowed($values[substr($placeholder, 2, -1)] ?? ''));
                 }
             }
             $parts[$name] = (string) $dom->saveXML();
@@ -165,14 +219,21 @@ final readonly class DocxTemplate
         try {
             $zip->open($file);
             // Who made the template is not for the customer.
-            $about = self::read((string) $zip->getFromName('docProps/core.xml'));
-            if ($about !== null) {
-                foreach (['creator' => '', 'lastModifiedBy' => '', 'title' => $title, 'subject' => '', 'description' => '', 'keywords' => ''] as $tag => $value) {
-                    foreach ($about->getElementsByTagNameNS('*', $tag) as $element) {
-                        $element->textContent = $value;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = (string) $zip->getNameIndex($i);
+                if (preg_match(self::LEFT_OUT, $name) === 1) {
+                    $zip->deleteIndex($i);
+                } elseif ($name === 'docProps/core.xml') {
+                    $parts[$name] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'.htmlspecialchars(self::allowed($title), ENT_XML1).'</dc:title></cp:coreProperties>';
+                } elseif ($name === '[Content_Types].xml' || str_ends_with($name, '.rels')) {
+                    $dom = self::read((string) $zip->getFromIndex($i)) ?? throw new LogicException("The template has no {$name} any more.");
+                    foreach (self::all($dom, '//*[local-name()="Override" or local-name()="Relationship"]') as $entry) {
+                        if (preg_match(self::LEFT_OUT, ltrim($entry->getAttribute('PartName'), '/')) === 1 || in_array(basename($entry->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true)) {
+                            $entry->parentNode?->removeChild($entry);
+                        }
                     }
+                    $parts[$name] = (string) $dom->saveXML();
                 }
-                $parts['docProps/core.xml'] = (string) $about->saveXML();
             }
             foreach ($parts as $name => $xml) {
                 $zip->addFromString($name, $xml);
@@ -185,57 +246,166 @@ final readonly class DocxTemplate
         }
     }
 
-    /** @param Closure(string, string=): never $refuse */
-    private static function judge(string $name, DOMDocument $dom, Closure $refuse): void
+    /**
+     * The type of each part. One that is named twice or in another way than it is, or that nobody knows, is refused.
+     *
+     * @param  array<array-key, string>  $names
+     * @param  Closure(string, string=): never  $refuse
+     * @return array<string, string>
+     */
+    private static function types(DOMDocument $dom, array $names, Closure $refuse): array
     {
-        $nodes = new DOMXPath($dom);
-        if ($name === '[Content_Types].xml') {
-            foreach ($nodes->query('//@ContentType') ?: [] as $type) {
-                if (preg_match('/macroEnabled|vbaProject|activeX|oleObject/i', (string) $type->nodeValue) === 1) {
-                    $refuse('macros');
-                }
+        [$types, $endings] = [[], []];
+        foreach (self::all($dom, '//*[local-name()="Override" or local-name()="Default"]') as $entry) {
+            $override = $entry->localName === 'Override';
+            $of = strtolower($override ? ltrim($entry->getAttribute('PartName'), '/') : $entry->getAttribute('Extension'));
+            if (array_key_exists($of, $override ? $types : $endings)) {
+                $refuse('file');
             }
-
-            return;
-        }
-        if (str_ends_with($name, '.rels')) {
-            foreach ($nodes->query('//*[local-name()="Relationship"]') ?: [] as $relation) {
-                if (! $relation instanceof DOMElement) {
-                    continue;
-                }
-                $link = str_ends_with($relation->getAttribute('Type'), '/hyperlink') && preg_match('#^(https?://|mailto:)#i', $relation->getAttribute('Target')) === 1;
-                if (preg_match(self::BRINGS, $relation->getAttribute('Type')) === 1 || (strcasecmp($relation->getAttribute('TargetMode'), 'External') === 0 && ! $link)) {
-                    $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
-                }
+            if (preg_match('/macroEnabled|vbaProject|activeX|oleObject/i', $entry->getAttribute('ContentType')) === 1) {
+                $refuse('macros');
             }
+            $override ? $types[$of] = $entry->getAttribute('ContentType') : $endings[$of] = $entry->getAttribute('ContentType');
+        }
+        $found = [];
+        foreach ($names as $name) {
+            $type = $types[strtolower($name)] ?? $endings[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? '';
+            if ($name === '[Content_Types].xml' || str_ends_with($name, '/')) {
+                continue;
+            }
+            $known = match (true) {
+                str_ends_with($name, '.rels') => $type === 'application/vnd.openxmlformats-package.relationships+xml',
+                str_ends_with($name, '.xml') => preg_match(self::KNOWN_TYPES, $type) === 1,
+                default => preg_match('~^(image/[\w.+-]+|application/(x-fontdata|x-font-ttf|vnd\.openxmlformats-officedocument\.obfuscatedFont))\z~', $type) === 1,
+            };
+            if (! $known) {
+                $refuse('part', mb_substr($name, 0, 100));
+            }
+            $found[$name] = $type;
+        }
+        if (count(array_filter($found, fn (string $type): bool => str_ends_with($type, '.document.main+xml'))) !== 1) {
+            $refuse('file');
+        }
 
-            return;
+        return $found;
+    }
+
+    /**
+     * @param  Closure(string, string=): never  $refuse
+     * @return list<string> the ids of links to pages outside
+     */
+    private static function relations(DOMDocument $dom, Closure $refuse): array
+    {
+        $outside = [];
+        foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
+            $kind = basename($relation->getAttribute('Type'));
+            $external = strcasecmp(trim($relation->getAttribute('TargetMode')), 'External') === 0;
+            if (! in_array($kind, self::KNOWN_RELATIONS, true) || ($external && ($kind !== 'hyperlink' || preg_match('#^(https?://|mailto:)#i', $relation->getAttribute('Target')) !== 1))) {
+                $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
+            }
+            if ($external) {
+                $outside[] = $relation->getAttribute('Id');
+            }
         }
-        if (! str_starts_with($name, 'word/')) {
-            return;
+
+        return $outside;
+    }
+
+    /**
+     * @param  list<string>  $outside  the ids of links to pages outside
+     * @param  Closure(string, string=): never  $refuse
+     */
+    private static function judge(DOMDocument $dom, array $outside, Closure $refuse): void
+    {
+        self::fields($dom, $refuse);
+        if (self::all($dom, '//*[local-name()="mailMerge"]') !== []) {
+            $refuse('links', 'mailMerge');
         }
-        // A field can be cut into pieces: its text is put together again first.
-        $fields = '';
-        foreach ($nodes->query('//*[local-name()="instrText" or local-name()="delInstrText"] | //*[@*[local-name()="fldCharType"]="begin"] | //@*[local-name()="instr"]') ?: [] as $field) {
-            $fields .= $field instanceof DOMAttr ? "\n{$field->value}\n" : ($field->localName === 'fldChar' ? "\n" : $field->nodeValue);
+        // A picture may only come from the file, also when it hides behind a link somebody could press.
+        foreach (self::attributes($dom, '//@*[local-name()="src" or local-name()="href" or (contains(namespace-uri(), "relationships"))]') as $attribute) {
+            $link = in_array($attribute->ownerElement?->localName, ['hyperlink', 'hlinkClick', 'hlinkHover', 'hlinkMouseOver'], true);
+            if (in_array($attribute->localName, ['src', 'href', 'link'], true) || (! $link && in_array($attribute->value, $outside, true))) {
+                $refuse('links', mb_substr($attribute->value, 0, 100));
+            }
         }
-        if (preg_match(self::FIELDS, $fields, $which) === 1) {
-            $refuse('links', $which[1]);
-        }
-        if (($nodes->query('//*[local-name()="ins" or local-name()="del" or local-name()="moveFrom" or local-name()="moveTo"][@*[local-name()="author"]]')->length ?? 0) > 0) {
+        if (self::attributes($dom, '//@*[local-name()="author"]') !== [] || self::all($dom, '//*[local-name()="comment"]') !== []) {
             $refuse('comments');
         }
     }
 
-    private static function main(DOMDocument $types): string
+    /**
+     * Fields can be cut into pieces and stand in one another. Only one whose own words say what it is is taken.
+     *
+     * @param  Closure(string, string=): never  $refuse
+     */
+    private static function fields(DOMDocument $dom, Closure $refuse): void
     {
-        foreach ((new DOMXPath($types))->query('//*[local-name()="Override"]') ?: [] as $part) {
-            if ($part instanceof DOMElement && str_ends_with($part->getAttribute('ContentType'), 'wordprocessingml.document.main+xml')) {
-                return ltrim($part->getAttribute('PartName'), '/');
+        $check = function (string $field) use ($refuse): void {
+            $word = strtoupper(preg_match('/^\s*(\w+)/', $field, $first) === 1 ? $first[1] : '');
+            if (! in_array($word, self::KNOWN_FIELDS, true) && preg_match(self::ELSEWHERE, $field) !== 1) {
+                $refuse('links', mb_substr(trim($field), 0, 40));
+            }
+        };
+        /** @var list<string|null> $open the words of each field that has begun; null once its result follows */
+        $open = [];
+        foreach (self::all($dom, '//*[local-name()="fldChar" or local-name()="instrText" or local-name()="delInstrText" or local-name()="fldSimple"]') as $node) {
+            $last = array_key_last($open);
+            if ($node->localName === 'fldSimple' || $node->localName === 'fldChar') {
+                $does = $node->localName === 'fldSimple' ? 'simple' : $node->getAttributeNS(self::W, 'fldCharType');
+                // A field that stands among the words of another one decides what that one does.
+                if (in_array($does, ['simple', 'begin'], true) && $last !== null && $open[$last] !== null) {
+                    $refuse('links', mb_substr(trim($open[$last]), 0, 40));
+                }
+                if ($does === 'simple') {
+                    $check($node->getAttributeNS(self::W, 'instr'));
+                } elseif ($does === 'begin') {
+                    $open[] = '';
+                } elseif ($last !== null && in_array($does, ['separate', 'end'], true)) {
+                    if ($open[$last] !== null) {
+                        $check($open[$last]);
+                    }
+                    $open[$last] = null;
+                    if ($does === 'end') {
+                        array_pop($open);
+                    }
+                } else {
+                    $refuse('file');
+                }
+            } elseif ($last === null || $open[$last] === null) {
+                $check($node->textContent);
+            } else {
+                $open[$last] .= $node->textContent;
             }
         }
+        if ($open !== []) {
+            $refuse('file');
+        }
+    }
 
-        return '';
+    /** Whether the text itself says that it is not shown. A style, white letters or a tiny font can hide it as well; the sample shows that. */
+    private static function hidden(DOMElement $text): bool
+    {
+        $off = 'not(@*[local-name()="val" and (.="0" or .="false" or .="off")])';
+
+        return self::all($text->ownerDocument ?? new DOMDocument, "../*[local-name()='rPr']/*[(local-name()='vanish' or local-name()='specVanish' or local-name()='webHidden') and {$off}] | ancestor::*[local-name()='tr']/*[local-name()='trPr']/*[local-name()='hidden' and {$off}]", $text) !== [];
+    }
+
+    /** @return list<DOMElement> */
+    private static function all(DOMDocument $dom, string $query, ?DOMElement $from = null): array
+    {
+        return array_values(array_filter(iterator_to_array((new DOMXPath($dom))->query($query, $from) ?: []), fn (mixed $node): bool => $node instanceof DOMElement));
+    }
+
+    /** @return list<DOMAttr> */
+    private static function attributes(DOMDocument $dom, string $query): array
+    {
+        return array_values(array_filter(iterator_to_array((new DOMXPath($dom))->query($query) ?: []), fn (mixed $node): bool => $node instanceof DOMAttr));
+    }
+
+    /** Without the characters XML knows no way to write: a part with one of them cannot be opened. */
+    private static function allowed(string $text): string
+    {
+        return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text);
     }
 
     /** @return list<non-empty-list<DOMElement>> the texts of each paragraph, those of a text box apart */
@@ -287,13 +457,13 @@ final readonly class DocxTemplate
         return preg_match('/\.(xml|rels)$/i', $name) === 1;
     }
 
-    /** Null when it is no XML, or one that explains its own words: that can grow without end. */
+    /** Null when it is no plain XML from its beginning to its end. */
     private static function read(string $xml): ?DOMDocument
     {
         $dom = new DOMDocument;
         $before = libxml_use_internal_errors(true);
         try {
-            return $xml !== '' && $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT) && $dom->doctype === null ? $dom : null;
+            return PlainXml::is($xml) && $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT) && $dom->doctype === null ? $dom : null;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($before);

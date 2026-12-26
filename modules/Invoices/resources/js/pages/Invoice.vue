@@ -15,6 +15,7 @@ import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
@@ -218,6 +219,8 @@ const props = defineProps<{
         /** The numbering formats and the design of the documents. */
         design?: boolean;
     };
+    /** The look this draft can choose (S-1853). */
+    look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
 }>();
 
 defineOptions({
@@ -1190,6 +1193,8 @@ function finishEdit(): void {
         >
             {{ $t(`invoices:official.${invoice.official_check}`) }}
         </p>
+
+        <LookChoice v-if="look" :key="look.value" :look="look" />
 
         <div
             v-if="invoice.internal_note || can.create"

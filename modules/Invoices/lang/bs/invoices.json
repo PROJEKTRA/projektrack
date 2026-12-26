@@ -884,5 +884,20 @@
     "settings.mail_months": "Obrisati tekst i dodatne priloge e-poruka nakon (mjeseci)",
     "settings.mail_months_help": "Vaš tekst i dodatni prilog poslane fakture brišu se ovdje nakon ovog vremena, računajući od kraja godine slanja: 72 do 96 mjeseci u Njemačkoj, inače 120. E-mail s vašim uslovima, na primjer s popustom, poslovno je pismo koje se po zakonu čuva. Prazno: ništa se ne briše. Faktura, njen XML, kada je poslana, kome i s kojim ishodom uvijek ostaju. Ako dodatni prilog pripada fakturi, na primjer popis sati, čuvajte ga koliko i fakturu.",
     "settings.mail_months_range": "Izaberite {least} do {most} mjeseci: poslovna pisma i fakture ovdje se moraju toliko čuvati.",
-    "send.unusual": "neobična slova"
+    "send.unusual": "neobična slova",
+    "design.for_looks": "Klijenti",
+    "looks.help": "Izgledi s vlastitim nazivom, za klijente koji vas poznaju po drugom izgledu. Izaberite ga na stranici klijenta ili na nacrtu: prvo važi izgled nacrta, zatim izgled klijenta, pa izgled firme. Naziv, adresa, porezni podaci i redoslijed dokumenta ostaju isti. Prazan tekst zaglavlja ili podnožja preuzima se od firme.",
+    "looks.new": "Novi izgled",
+    "looks.name": "Naziv izgleda",
+    "looks.customers": "{count, plural, =0 {Nijedan klijent ga nema} one {Ima ga # klijent} few {Imaju ga # klijenta} other {Ima ga # klijenata}}",
+    "looks.edit": "Uredi",
+    "looks.edit_name": "Uredi izgled {name}",
+    "looks.delete": "Obriši",
+    "looks.delete_name": "Obriši izgled {name}",
+    "looks.confirm_delete": "{count, plural, =0 {Obrisati izgled „{name}“? Nema ga nijedan klijent.} one {Obrisati izgled „{name}“? Ima ga # klijent i preuzeće izgled firme.} few {Obrisati izgled „{name}“? Imaju ga # klijenta i preuzeće izgled firme.} other {Obrisati izgled „{name}“? Ima ga # klijenata i preuzeće izgled firme.}} Izdati dokumenti zadržavaju svoj.",
+    "looks.saved": "Izgled je sačuvan.",
+    "looks.removed": "Izgled je obrisan.",
+    "looks.taken": "Već postoji izgled s ovim nazivom.",
+    "looks.too_many": "Može se čuvati najviše {count} izgleda. Prvo obrišite jedan.",
+    "looks.unknown": "Ovaj izgled više ne postoji. Ponovo učitajte stranicu."
 }

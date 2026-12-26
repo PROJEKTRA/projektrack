@@ -45,6 +45,20 @@ final readonly class ReportTemplates
         private Pdf $pdf,
     ) {}
 
+    /** The customer a report is for; null for one on a person. */
+    public function customerOf(ServiceReport $report): ?string
+    {
+        $content = $report->content();
+
+        return match (true) {
+            self::inside($content) => null,
+            is_string($content['company_id'] ?? null) => $content['company_id'],
+            $report->scope === 'company' => $report->scope_id,
+            $report->project_id === null => null,
+            default => $this->projects->projects([$report->project_id])[$report->project_id]['company_id'] ?? null,
+        };
+    }
+
     /**
      * The nearest template: of the customer in this language, of the customer, of the language, of the company. A report
      * on a person is for the inside and never takes one.
@@ -55,11 +69,10 @@ final readonly class ReportTemplates
         if ($all->isEmpty()) {
             return null;
         }
-        $content = $report->content();
-        if (self::inside($content)) {
+        if (self::inside($report->content())) {
             return null;
         }
-        $company = is_string($content['company_id'] ?? null) ? $content['company_id'] : ($report->project_id === null ? null : $this->projects->projects([$report->project_id])[$report->project_id]['company_id'] ?? null);
+        $company = $this->customerOf($report);
         foreach ([...($company === null ? [] : [self::place($company, $report->locale), self::place($company, null)]), self::place(null, $report->locale), self::place(null, null)] as $place) {
             $template = $all->get($place);
             if ($template !== null) {
@@ -106,7 +119,7 @@ final readonly class ReportTemplates
             throw ValidationException::withMessages(['report' => __('service_reports:template.unusable')]);
         }
 
-        return DocxTemplate::open($bytes);
+        return DocxTemplate::open($bytes, 'report');
     }
 
     /** A report with invented data, to look at a template. Nothing of it is kept. */
@@ -145,10 +158,15 @@ final readonly class ReportTemplates
     private static function check(string $bytes): void
     {
         $found = DocxTemplate::open($bytes)->placeholders();
+        if (array_sum(array_column($found, 'times')) > DocxTemplate::MAX_PLACEHOLDERS) {
+            throw ValidationException::withMessages(['file' => __('service_reports:template.many', ['count' => DocxTemplate::MAX_PLACEHOLDERS])]);
+        }
         $wrong = array_filter([
             'unknown' => array_diff(array_map(strval(...), array_keys($found)), array_keys(self::PLACEHOLDERS)),
-            'missing' => array_keys(array_diff_key(array_filter(self::PLACEHOLDERS), $found)),
-            'not_alone' => array_filter(self::BLOCKS, fn (string $block): bool => ($found[$block] ?? true) === false),
+            // In the header alone it could be on no page, or only on the first.
+            'missing' => array_keys(array_diff_key(array_filter(self::PLACEHOLDERS), array_filter(array_map(fn (array $of): bool => $of['shown'], $found)))),
+            'not_alone' => array_filter(self::BLOCKS, fn (string $block): bool => ($found[$block]['alone'] ?? true) === false),
+            'twice' => array_filter(self::BLOCKS, fn (string $block): bool => ($found[$block]['times'] ?? 0) > 1),
         ]);
         foreach ($wrong as $why => $names) {
             // A text of any length can stand between the braces.

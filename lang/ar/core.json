@@ -1752,5 +1752,8 @@
     "list.month": "الشهر",
     "list.this_month": "هذا الشهر",
     "list.last_month": "الشهر الماضي",
-    "list.all_months": "كل الأشهر"
+    "list.all_months": "كل الأشهر",
+    "look.title": "مظهر المستندات",
+    "look.as_company": "مثل الشركة",
+    "look.as_customer": "مثل العميل: {name}"
 }

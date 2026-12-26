@@ -1536,7 +1536,9 @@ Scenario: In use
   Then the page says how many, and they take the look of the company
 ```
 
-The API: `looks` in `GET` and `PUT api/v1/invoices/design` (core:admin), `look` in `PUT api/v1/invoices/{invoice}` and in the client.
+The API: `looks` in `GET api/v1/invoices/design`; adding, changing and deleting one has its own address below it (core:admin), and so has choosing one for a customer, an invoice and a quote. That needs `invoices.create` or `quotes.create`, the right to write the document, not that of the customer data.
+
+Built: a look chosen for a quote is not taken over by its invoice; the look of the customer counts there.
 
 Not in this story: another logo, seller or bank account for a client (that is another company in the program); own HTML.
 

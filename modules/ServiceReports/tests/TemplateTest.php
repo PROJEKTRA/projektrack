@@ -18,6 +18,7 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Company;
@@ -94,7 +95,11 @@ function tplBody(string $more = ''): string
 function tplFile(string $body, array $parts = [], string $attributes = ''): string
 {
     $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-    $types = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+    $types = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>';
+    foreach (array_keys($parts) as $part) {
+        $types .= preg_match('~^word/(header|footer|comments|settings|styles|people)\d*\.xml$~', $part, $kind) === 1 ? "<Override PartName=\"/{$part}\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.{$kind[1]}+xml\"/>" : '';
+    }
+    $types .= '</Types>';
     $all = array_filter([
         '[Content_Types].xml' => $types,
         '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
@@ -185,6 +190,7 @@ it('fills a template with the rows, groups and sums of the program, wherever an 
     $report = tplReport(['look' => ['columns' => ['user', 'package'], 'group' => 'package', 'order' => 'date']]);
     $docx = tplDocx($report);
     $text = tplText($docx);
+    expect($text)->toContain(', 2:40 h, Total amount, net: ');
     $money = number_format($report->content()['amounts']['EUR'] / 100, 2);
     expect($text)->toContain('For Muster GmbH, 2:40 h, ')->toContain('Own words')->toContain('Migration')->toContain($money)->toContain('Setup')
         // A text of the report that looks like a placeholder or like markup stays a text.
@@ -274,14 +280,19 @@ it('shows a sample with invented data and keeps nothing of it', function () {
         ->and(ServiceReport::query()->count())->toBe(0);
 });
 
-it('names what a template lacks, what the program does not know and what needs a line of its own', function (string $body, string $why, string $names) {
-    tplSave(tplFile($body))->assertSessionHasErrors(['file' => __("service_reports:template.{$why}", ['names' => $names], 'en')]);
+it('names what a template lacks, what the program does not know and what needs a line of its own', function (string $body, string $why, string $names, array $parts = []) {
+    tplSave(tplFile($body, $parts))->assertSessionHasErrors(['file' => __("service_reports:template.{$why}", ['names' => $names], 'en')]);
     app(TenantContext::class)->set($this->tenant);
     expect(ReportTemplate::query()->count())->toBe(0)->and(StoredFile::query()->where('context', 'report_templates')->count())->toBe(0);
 })->with([
     'unknown' => [fn () => tplBody(tplP('${nummer} and ${Customer}')), 'unknown', '${nummer}, ${Customer}'],
     'missing' => [fn () => tplP('${number}').tplP('${customer}').tplP('${project}').tplP('${period}').tplP('${rows}'), 'missing', '${sums}'],
     'inside a line' => [fn () => tplBody(tplP('Sign here: ${signature}')), 'not_alone', '${signature}'],
+    // A placeholder nobody sees says nothing to the customer.
+    'only in the header' => [fn () => str_replace('${number}', 'x', tplBody()), 'missing', '${number}', ['word/header1.xml' => '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'.'<w:p><w:r><w:t>${number}</w:t></w:r></w:p></w:hdr>']],
+    'hidden' => [fn () => str_replace('<w:r><w:t xml:space="preserve">${customer}', '<w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">${customer}', tplBody()), 'missing', '${customer}'],
+    'in a hidden row' => [fn () => str_replace(tplP('${sums}'), '<w:tbl><w:tr><w:trPr><w:hidden/></w:trPr><w:tc>'.tplP('${sums}').'</w:tc></w:tr></w:tbl>', tplBody()), 'missing', '${sums}'],
+    'rows twice' => [fn () => tplBody(tplP('${rows}')), 'twice', '${rows}'],
     'twice, once inside a line' => [fn () => tplBody(tplP('see ${rows}')), 'not_alone', '${rows}'],
 ]);
 
@@ -292,6 +303,7 @@ it('refuses a file that could run, load or tell something', function (Closure $f
 })->with(function () {
     $rels = fn (string $relation): string => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$relation.'</Relationships>';
     $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     $field = fn (string ...$pieces): string => '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>'.implode('', array_map(fn (string $p): string => "<w:r><w:instrText>{$p}</w:instrText></w:r>", $pieces)).'<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
 
     return [
@@ -309,6 +321,26 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'an entity' => [fn (): string => tplFile(tplBody(), ['word/document.xml' => '<!DOCTYPE a [<!ENTITY b "c">]><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>']), 'file'],
         'too much unpacked' => [fn (): string => tplFile(tplBody(), ['word/media/image1.png' => str_repeat("\0", 21_000_000)]), 'file'],
         'too much text' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<a>'.str_repeat(' ', 4_100_000).'</a>']), 'file'],
+        // Known only by the exact name, type and relation: everything else is refused, whatever it holds (security review of S-1850).
+        'a header elsewhere' => [fn (): string => tplFile(tplBody(), ['x/header1.xml' => "<w:hdr {$w}>".$field('DDEAUTO cmd').'</w:hdr>']), 'part', 'x/header1.xml'],
+        'a header with capital letters' => [fn (): string => tplFile(tplBody(), ['Word/header1.xml' => "<w:hdr {$w}/>"]), 'part', 'Word/header1.xml'],
+        'a header that is none by its name' => [fn (): string => tplFile(tplBody(), ['word/header1.dat' => "<w:hdr {$w}/>"]), 'part', 'word/header1.dat'],
+        'relations with capital letters' => [fn (): string => tplFile(tplBody(), ['word/_rels/settings.xml.RELS' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/attachedTemplate\" Target=\"x.dotm\" TargetMode=\"External\"/>")]), 'part', 'word/_rels/settings.xml.RELS'],
+        'another document than the one looked at' => [fn (): string => tplFile(tplBody(), ['word/real.xml' => "<w:document {$w}/>", '_rels/.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/officeDocument\" Target=\"word/real.xml\"/>")]), 'file'],
+        'two documents' => [fn (): string => tplFile(tplBody(), ['_rels/.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"r2\" Type=\"{$type}/officeDocument\" Target=\"word/document.xml\"/>")]), 'file'],
+        'an add-in' => [fn (): string => tplFile(tplBody(), ['_rels/.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"r2\" Type=\"http://schemas.microsoft.com/office/2011/relationships/webextensiontaskpanes\" Target=\"word/webextensions/taskpanes.xml\"/>")]), 'links', 'word/webextensions/taskpanes.xml'],
+        'a picture that can load' => [fn (): string => tplFile(tplBody(), ['word/media/image1.svg' => '<svg/>']), 'part', 'word/media/image1.svg'],
+        'a serial letter' => [fn (): string => tplFile(tplBody(), ['word/settings.xml' => "<w:settings {$w}><w:mailMerge><w:connectString w:val=\"x\"/></w:mailMerge></w:settings>"]), 'links', 'mailMerge'],
+        'a link in a field to a program' => [fn (): string => tplFile(tplBody($field(' HYPERLINK "\\\\evil\\share\\a.exe" '))), 'links', 'HYPERLINK "\\\\evil\\share\\a.exe"'],
+        'a field behind a hard space' => [fn (): string => tplFile(tplBody($field("\u{A0}DDEAUTO cmd"))), 'links', "\u{A0}DDEAUTO cmd"],
+        'a field named by another field' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> REF a </w:instrText></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> REF b </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>')), 'links', 'REF a'],
+        'a picture behind a link' => [fn (): string => tplFile(tplBody('<w:p><w:r><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:link="r1"/></w:r></w:p>'), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'r1'],
+        'a picture that takes a link as its own' => [fn (): string => tplFile(tplBody('<w:p><w:r><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:embed="r1"/></w:r></w:p>'), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'r1'],
+        'a changed look with a name' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:rPr><w:rPrChange w:id="1" w:author="Inside Person"/></w:rPr></w:r></w:p>')), 'comments'],
+        'another alphabet' => [fn (): string => tplFile(tplBody(), ['word/document.xml' => (string) mb_convert_encoding('<?xml version="1.0" encoding="UTF-16LE"?><w:document '.$w.'/>', 'UTF-16LE', 'UTF-8')]), 'file'],
+        'a foreign short name' => [fn (): string => tplFile('', ['word/document.xml' => '<x:document xmlns:x="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w="urn:none"><x:body>'.str_replace('w:', 'x:', tplBody()).'</x:body></x:document>']), 'file'],
+        'thousands of attributes' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 40_000))).'/>']), 'file'],
+        'text in thousands of pieces' => [fn (): string => tplFile(tplBody(tplP(...array_fill(0, 21_000, 'a')))), 'file'],
         'a broken part' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<a>']), 'file'],
     ];
 });
@@ -390,3 +422,73 @@ it('does the same over the API', function () {
     $this->deleteJson("{$to}/{$id}")->assertNoContent();
     $this->deleteJson("{$to}/{$id}")->assertNotFound();
 });
+
+it('takes at most 200 placeholders, and writes them quickly', function () {
+    tplSave(tplFile(tplBody(tplP(str_repeat('${hours} ', 193)))))->assertSessionHasNoErrors();
+    tplSave(tplFile(tplBody(tplP(str_repeat('${hours} ', 20_000)))))->assertSessionHasErrors(['file' => __('service_reports:template.many', ['count' => 200], 'en')]);
+});
+
+it('gives the customer nothing about the people and programs behind the template', function () {
+    $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $rels = fn (string ...$of): string => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', array_map(fn (string $t, string $kind): string => "<Relationship Id=\"r{$kind}\" Type=\"{$type}/{$kind}\" Target=\"{$t}\"/>", $of, array_keys($of))).'</Relationships>';
+    tplSave(tplFile(tplBody('<w:sdt><w:sdtPr><w:dataBinding w:xpath="/a" w:storeItemID="{x}"/></w:sdtPr><w:sdtContent>'.tplP('${hours}').'</w:sdtContent></w:sdt>'), [
+        '_rels/.rels' => $rels(officeDocument: 'word/document.xml', ...['extended-properties' => 'docProps/app.xml', 'custom-properties' => 'docProps/custom.xml', 'thumbnail' => 'docProps/thumbnail.png']),
+        'docProps/app.xml' => '<Properties><Manager>Inside Person</Manager><Company>Inside Person</Company></Properties>', 'docProps/custom.xml' => '<Properties><a>Inside Person</a></Properties>', 'docProps/thumbnail.png' => 'Inside Person',
+        'customXml/item1.xml' => '<a>Inside Person</a>', 'word/people.xml' => '<people><person>Inside Person</person></people>', 'word/comments.xml' => '<comments/>',
+        'word/_rels/document.xml.rels' => $rels(people: 'people.xml', comments: 'comments.xml', customXml: '../customXml/item1.xml', styles: 'styles.xml'), 'word/styles.xml' => '<styles/>',
+        '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>',
+    ]))->assertSessionHasNoErrors();
+    $parts = tplParts(tplDocx(tplReport()));
+    ksort($parts);
+    expect(array_keys($parts))->toBe(['[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/_rels/document.xml.rels', 'word/document.xml', 'word/styles.xml'])
+        ->and(implode('', $parts))->not->toContain('Inside Person')->not->toContain('people')->not->toContain('docProps/app')->not->toContain('customXml')->not->toContain('dataBinding')
+        ->and($parts['word/_rels/document.xml.rels'])->toContain('styles.xml')->and($parts['word/document.xml'])->toContain('2:40');
+});
+
+it('keeps a text box, a section and the end of a cell where the rows take the place of a paragraph', function () {
+    $box = '<w:r><w:pict><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:textbox><w:txbxContent>'.tplP('Beside the rows').'</w:txbxContent></v:textbox></v:shape></w:pict></w:r>';
+    $body = str_replace(tplP('${rows}'), '<w:p>'.$box.'<w:r><w:t>${rows}</w:t></w:r></w:p>', str_replace(tplP('${sums}'), '<w:tbl><w:tr><w:tc>'.tplP('${sums}').'</w:tc></w:tr></w:tbl>', tplBody()));
+    tplSave(tplFile($body))->assertSessionHasNoErrors();
+    $xml = tplParts(tplDocx(tplReport()))['word/document.xml'];
+    expect($xml)->toContain('Beside the rows')->toContain('Setup')->not->toContain('${rows}')->toMatch('~</w:p></w:tc></w:tr></w:tbl>\s*<w:sectPr/>~');
+});
+
+it('writes a text with a character XML does not know', function () {
+    tplSave(tplFile(tplBody()))->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $report = tplReport();
+    $content = $report->content();
+    [$content['company'], $content['lines'][0]['description']] = ["Muster\x0B GmbH", "Set\x0Bup"];
+    $report->snapshot = json_encode($content, JSON_THROW_ON_ERROR);
+    expect(tplText(tplDocx($report)))->toContain('Muster GmbH')->toContain('Setup');
+});
+
+it('says in the DOCX, own or from a template, what the PDF says', function (Closure $change, bool $amounts) {
+    tplSave(tplFile(tplBody()))->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $report = tplReport(['with_amounts' => $amounts]);
+    $content = $change($report->content());
+    $report->snapshot = json_encode($content, JSON_THROW_ON_ERROR);
+    $report->version = 2;
+    $html = '';
+    View::composer('service_reports::report', function ($view) use (&$html): void {
+        $html = $html === '' ? 'busy' : $html;
+        if ($html === 'busy') {
+            $html = View::file($view->getPath(), $view->getData())->render();
+        }
+    });
+    app(ReportFiles::class)->render($report, 'pdf');
+    // Every word and number of the PDF, in any order; the title says the version in the PDF beside the page number.
+    $words = fn (string $text): array => array_values(array_unique(preg_split('/[\s:|_]+/u', html_entity_decode(strip_tags(str_replace('<', ' <', (string) preg_replace('~<style>.*?</style>~s', '', $text))), ENT_QUOTES | ENT_HTML5), -1, PREG_SPLIT_NO_EMPTY) ?: []));
+    $own = app(ReportDoc::class)->own($report);
+    expect(array_diff($words($html), $words(str_replace("\u{200E}", '', tplParts($own)['word/document.xml']))))->toBe([])
+        ->and(tplText($own))->toContain("{$report->number} v2");
+    // The template of the test writes no titles of its own.
+    $labels = ['Service', 'report', 'Issued', 'by', 'Customer', 'Period', 'Project', 'Seller', 'Test', ...$words((string) ($content['seller'] ?? ''))];
+    expect(array_diff($words($html), $words(str_replace("\u{200E}", '', tplParts(tplDocx($report))['word/document.xml'])), $labels))->toBe([]);
+})->with([
+    'a correction' => [fn (): Closure => fn (array $c): array => array_replace_recursive($c, ['lines' => [['correction' => true, 'minutes' => -80]]]), true],
+    'without amounts and sums' => [fn (): Closure => fn (array $c): array => [...$c, 'totals' => ['package' => $c['totals']['package'], 'user' => $c['totals']['user']], 'look' => ['columns' => [], 'group' => null, 'order' => 'date', 'sums' => []]], false],
+    'time without a rate, two currencies and a contract' => [fn (): Closure => fn (array $c): array => [...$c, 'unvalued' => 3, 'left_out' => 2, 'amounts' => ['EUR' => 12345, 'USD' => 6789], 'contracts' => [['number' => 'C-0042']]], true],
+    'one from before the choices of the look' => [fn (): Closure => fn (array $c): array => array_diff_key($c, ['look' => 1, 'scope' => 1, 'contracts' => 1, 'labels' => 1, 'format' => 1, 'left_out' => 1]), true],
+]);

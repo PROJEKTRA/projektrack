@@ -345,5 +345,7 @@
     "costing_read.not_ours": "Ce fichier n’est pas un calcul d’ici : sa marque cachée en colonne N manque. Téléchargez à nouveau le calcul de ce devis, modifiez-le sans ajouter ni supprimer de colonnes et enregistrez-le en XLSX.",
     "costing_read.other_quote": "Ce calcul appartient à un autre devis.",
     "costing_read.other_version": "Ce calcul est celui de la version {file}, le devis en est à la version {quote}. Téléchargez le calcul de la version actuelle et modifiez-le.",
-    "costing_read.changed": "L’offre ou le fichier a changé depuis votre vérification. Vérifiez à nouveau les modifications."
+    "costing_read.changed": "L’offre ou le fichier a changé depuis votre vérification. Vérifiez à nouveau les modifications.",
+    "look_saved": "L’aspect du devis a été enregistré.",
+    "errors.look_sent": "Cette version a été envoyée et garde son aspect. Commencez une nouvelle version pour le modifier."
 }

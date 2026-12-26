@@ -345,5 +345,7 @@
     "costing_read.not_ours": "This file is not a costing from here: its hidden mark in column N is missing. Download the costing of this quote again, change it without adding or removing columns, and save it as XLSX.",
     "costing_read.other_quote": "This costing belongs to another quote.",
     "costing_read.other_version": "This costing is of version {file}, the quote is at version {quote}. Download the costing of the current version and change that.",
-    "costing_read.changed": "The quote or the file changed after you looked. Check the changes again."
+    "costing_read.changed": "The quote or the file changed after you looked. Check the changes again.",
+    "look_saved": "The look of the quote was saved.",
+    "errors.look_sent": "This version was sent and keeps its look. Start a new version to change it."
 }

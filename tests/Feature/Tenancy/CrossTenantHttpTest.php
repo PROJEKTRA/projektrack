@@ -48,6 +48,8 @@ use Modules\Expenses\Domain\ExpenseRate;
 use Modules\Invoices\Domain\CatalogItem;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\CustomerLook;
+use Modules\Invoices\Domain\DocumentLook;
 use Modules\Invoices\Domain\InvoiceDesignVersion;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\RecurringInvoice;
@@ -230,6 +232,7 @@ function xtWorld(): array
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'quotes.file' => $quoteFile->id, 'quotes.note' => DeliveryNote::query()->create(['quote_id' => $quote->id, 'number' => 'DN-2026-9999', 'issued_on' => '2026-11-05', 'snapshot' => '{}', 'content_hash' => hash('sha256', '{}'), 'created_by' => $admin->id])->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
         'block' => $textBlock->id, 'item' => $catalogItem->id, 'account' => $bankAccount->id, 'statement' => $bankTransaction->statement_id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id, 'receipt' => BankReceipt::query()->create(['transaction_id' => $bankTransaction->id, 'file_id' => StoredFile::query()->where('context', '!=', '')->firstOrFail()->id, 'added_by' => $admin->id])->id,
         'cash' => $cash->id, 'week' => UsualWeek::query()->create(['valid_from' => '2026-01-05', 'minutes' => [480, 480, 480, 480, 480, 0, 0], 'created_by' => $admin->id])->id,
+        'look' => tap(DocumentLook::query()->create(['name' => 'Victim look', 'options' => ['layout' => 'modern']]), fn (DocumentLook $look) => CustomerLook::query()->create(['company_id' => $company->id, 'document_look_id' => $look->id]))->id,
         'invoices.version' => InvoiceDesignVersion::query()->create(['options' => ['layout' => 'modern'], 'created_by' => $admin->id])->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
@@ -328,6 +331,10 @@ function xtPayload(string $name): array
         'quotes.deliver' => $delivery = ['quantities' => [1 => '1']],
         'api.v1.quotes.deliver' => $delivery,
         ...$both('invoices.catalog.movements.store', ['kind' => 'receipt', 'quantity' => '1']),
+        ...$both('invoices.design.looks.update', ['name' => 'Taken over', 'layout' => 'classic']),
+        ...$both('invoices.looks.customer', ['look' => null]),
+        ...$both('invoices.looks.invoice', ['look' => null]),
+        ...$both('quotes.look', ['look' => null]),
         ...$both('invoices.text_blocks.update', ['name' => 'Taken over', 'body' => 'Taken over']),
         'quotes.delivery_cancel' => $takeBack = ['reason' => 'Taken over'],
         'api.v1.quotes.delivery_cancel' => $takeBack,

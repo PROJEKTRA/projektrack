@@ -875,5 +875,20 @@
     "settings.mail_months": "Eliminar textos y adjuntos de los correos tras (meses)",
     "settings.mail_months_help": "Su texto y el archivo adjunto de una factura enviada se eliminan aquí tras este tiempo, contado desde el final del año del envío: de 72 a 96 meses en Alemania, 120 en otros países. Un correo con condiciones propias, como un descuento, es una carta comercial que la ley obliga a conservar. Vacío: no se elimina nada. La factura, su XML, cuándo se envió, a quién y con qué resultado permanecen siempre. Si el adjunto pertenece a la factura, como una lista de horas, consérvelo tanto como la factura.",
     "settings.mail_months_range": "Elija de {least} a {most} meses: durante ese tiempo hay que conservar aquí las cartas comerciales y las facturas.",
-    "send.unusual": "letras inusuales"
+    "send.unusual": "letras inusuales",
+    "design.for_looks": "Clientes",
+    "looks.help": "Aspectos con nombre propio, para clientes que le conocen con otro aspecto. Elija uno en la página del cliente o en un borrador: primero cuenta el del borrador, luego el del cliente y después el de la empresa. El nombre, la dirección, los datos fiscales y el orden del documento no cambian. Un texto de encabezado o de pie vacío toma el de la empresa.",
+    "looks.new": "Nuevo aspecto",
+    "looks.name": "Nombre del aspecto",
+    "looks.customers": "{count, plural, =0 {Ningún cliente lo tiene} one {# cliente lo tiene} many {# clientes lo tienen} other {# clientes lo tienen}}",
+    "looks.edit": "Editar",
+    "looks.edit_name": "Editar el aspecto {name}",
+    "looks.delete": "Eliminar",
+    "looks.delete_name": "Eliminar el aspecto {name}",
+    "looks.confirm_delete": "{count, plural, =0 {¿Eliminar el aspecto «{name}»? Ningún cliente lo tiene.} one {¿Eliminar el aspecto «{name}»? # cliente lo tiene y tomará el de la empresa.} many {¿Eliminar el aspecto «{name}»? # clientes lo tienen y tomarán el de la empresa.} other {¿Eliminar el aspecto «{name}»? # clientes lo tienen y tomarán el de la empresa.}} Los documentos emitidos conservan el suyo.",
+    "looks.saved": "El aspecto se ha guardado.",
+    "looks.removed": "El aspecto se ha eliminado.",
+    "looks.taken": "Ya existe un aspecto con este nombre.",
+    "looks.too_many": "Se pueden guardar {count} aspectos como máximo. Elimine uno primero.",
+    "looks.unknown": "Este aspecto ya no existe. Vuelva a cargar la página."
 }

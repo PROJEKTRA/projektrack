@@ -1752,5 +1752,8 @@
     "list.month": "ماه",
     "list.this_month": "این ماه",
     "list.last_month": "ماه گذشته",
-    "list.all_months": "همه ماه‌ها"
+    "list.all_months": "همه ماه‌ها",
+    "look.title": "ظاهر اسناد",
+    "look.as_company": "مانند شرکت",
+    "look.as_customer": "مانند مشتری: {name}"
 }

@@ -571,7 +571,7 @@ final class Invoices
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
-            $copy->update(['advance' => $source->advance, 'copied_from_id' => $source->id, 'po_number' => $source->po_number, 'contract_number' => $source->contract_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days]);
+            $copy->update(['advance' => $source->advance, 'copied_from_id' => $source->id, 'po_number' => $source->po_number, 'contract_number' => $source->contract_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days, 'document_look_id' => $source->document_look_id]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -1683,6 +1683,20 @@ final class Invoices
         }, 3);
     }
 
+    /** The look of a draft (S-1853); null for that of its customer. */
+    public function setLook(Invoice $invoice, ?string $lookId, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $lookId, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $before = $locked->document_look_id;
+            if ($before !== $lookId) {
+                $locked->update(['document_look_id' => $lookId]);
+                $this->audit->record('invoices.look_changed', $locked, ['from' => $before, 'to' => $lookId], $actor);
+            }
+        }, 3);
+    }
+
     /** The note for the team: never printed or sealed, so it may also change after issue (GS-07). */
     public function setInternalNote(Invoice $invoice, ?string $note, User $actor): void
     {
@@ -1698,7 +1712,7 @@ final class Invoices
     /** @return array<string, mixed> the look of the document with the texts of this invoice */
     private function design(Invoice $invoice): array
     {
-        $design = $this->seller->design();
+        $design = $this->seller->design('invoices', $invoice->company_id, $invoice->document_look_id);
         foreach (['intro' => $invoice->intro, 'outro' => $invoice->closing] as $key => $text) {
             if ($text === '') {
                 unset($design[$key]);
