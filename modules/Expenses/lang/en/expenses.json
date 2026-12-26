@@ -176,5 +176,7 @@
     "approvals.by": "Approved by {by}",
     "approvals.by_for": "{by} for {for}",
     "approvals.everything": "Waiting and approved",
-    "approvals.only_waiting": "Only waiting"
+    "approvals.only_waiting": "Only waiting",
+    "assistant.enter_expense": "Enter an expense",
+    "assistant.no_project": "No project of this name on which you can enter an expense on this day."
 }

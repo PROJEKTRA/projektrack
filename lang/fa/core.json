@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# نفر} other {# نفر}}",
     "departments.saved": "بخش ذخیره شد.",
     "departments.deleted": "بخش حذف شد. افراد آن باقی می‌مانند.",
-    "departments.unknown_person": "این فرد قابل انتخاب نیست. صفحه را دوباره بارگذاری کنید و دوباره تلاش کنید."
+    "departments.unknown_person": "این فرد قابل انتخاب نیست. صفحه را دوباره بارگذاری کنید و دوباره تلاش کنید.",
+    "assistant.new": "{name} (جدید)",
+    "assistant.unit.hour": "ساعت",
+    "assistant.unit.day": "روز",
+    "assistant.unit.piece": "عدد",
+    "assistant.unit.flat": "مبلغ ثابت",
+    "keys.assistant": "باز کردن دستیار"
 }

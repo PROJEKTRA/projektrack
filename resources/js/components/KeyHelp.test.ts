@@ -14,6 +14,9 @@ import {
 } from '@/lib/shortcuts';
 import KeyHelp from './KeyHelp.vue';
 
+const props = vi.hoisted(() => ({ commandWindow: false }));
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props }) }));
+
 const run = vi.fn();
 const Page = defineComponent({
     components: { KeyHelp },
@@ -59,6 +62,19 @@ describe('KeyHelp (S-1814)', () => {
         expect(shown()).toContain('page.new');
         expect(shown()).toContain('page.arrows');
         expect(shown()).not.toContain('page.edit');
+    });
+
+    it('lists the key of the assistant only where there is one (S-1861)', async () => {
+        start();
+        await press('?');
+        expect(shown()).not.toContain('core:keys.assistant');
+        keysOpen.value = false;
+        wrapper.unmount();
+        props.commandWindow = true;
+        start();
+        await press('?');
+        expect(shown()).toContain('core:keys.assistant');
+        props.commandWindow = false;
     });
 
     it('leaves "?" and the keys of the page alone while somebody writes', async () => {

@@ -347,5 +347,11 @@
     "costing_read.other_version": "Diese Kalkulation gehört zu Version {file}, das Angebot ist bei Version {quote}. Laden Sie die Kalkulation der aktuellen Version herunter und ändern Sie diese.",
     "costing_read.changed": "Das Angebot oder die Datei wurde geändert, nachdem Sie es angesehen haben. Prüfen Sie die Änderungen erneut.",
     "look_saved": "Das Aussehen des Angebots wurde gespeichert.",
-    "errors.look_sent": "Diese Version wurde gesendet und behält ihr Aussehen. Beginnen Sie eine neue Version, um es zu ändern."
+    "errors.look_sent": "Diese Version wurde gesendet und behält ihr Aussehen. Beginnen Sie eine neue Version, um es zu ändern.",
+    "assistant.draft_quote": "Angebotsentwurf",
+    "assistant.invoice_quote": "Rechnungsentwurf aus angenommenem Angebot",
+    "assistant.quote": "Angebot",
+    "assistant.no_quote": "Kein angenommenes Angebot, das auf eine Rechnung wartet, passt.",
+    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
+    "assistant.draft": "Es entsteht ein Entwurf. Nichts wird gesendet. Nummer, Gültigkeit und Steuer setzt das Programm."
 }

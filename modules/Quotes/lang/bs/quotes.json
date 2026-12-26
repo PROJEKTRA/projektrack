@@ -347,5 +347,11 @@
     "costing_read.other_version": "Ova kalkulacija je za verziju {file}, a ponuda je na verziji {quote}. Preuzmite kalkulaciju trenutne verzije i izmijenite nju.",
     "costing_read.changed": "Ponuda ili datoteka se promijenila nakon što ste pogledali. Provjerite izmjene ponovo.",
     "look_saved": "Izgled ponude je sačuvan.",
-    "errors.look_sent": "Ova verzija je poslana i zadržava svoj izgled. Započnite novu verziju da ga promijenite."
+    "errors.look_sent": "Ova verzija je poslana i zadržava svoj izgled. Započnite novu verziju da ga promijenite.",
+    "assistant.draft_quote": "Nacrt ponude",
+    "assistant.invoice_quote": "Nacrt fakture iz prihvaćene ponude",
+    "assistant.quote": "Ponuda",
+    "assistant.no_quote": "Nijedna prihvaćena ponuda koja čeka fakturu ne odgovara.",
+    "assistant.no_company": "Nema aktivnog klijenta s tim nazivom ili brojem.",
+    "assistant.draft": "Pravi se nacrt. Ništa se ne šalje. Broj, rok važenja i porez određuje program."
 }

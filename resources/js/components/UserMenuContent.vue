@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { t } from '@/i18n/strings';
+import { forgetAssistant } from '@/lib/assistant';
 import { forgetOffline, offlinePerson, waitingCount } from '@/lib/offline';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -24,6 +25,7 @@ type Props = {
 
 const handleLogout = () => {
     router.flushAll();
+    forgetAssistant();
 };
 
 /** Nothing of the person stays on the device (PRD-TIME-04). */

@@ -227,5 +227,7 @@
     "history.kind": "Type",
     "history.all_kinds": "Tous les types",
     "history.year": "Année",
-    "history.all_years": "Toutes les années"
+    "history.all_years": "Toutes les années",
+    "assistant.create_company": "Ajouter un client",
+    "assistant.no_contact": "Le contact est omis : vous ne pouvez pas ajouter de contacts."
 }

@@ -634,5 +634,12 @@
     "samples.moving": "Move",
     "samples.address": "Tell everybody the new address",
     "errors.other_package": "The time of this task counts at another work package now. Add it there.",
-    "errors.not_seen": "You do not see this task any more. Its time can only become less."
+    "errors.not_seen": "You do not see this task any more. Its time can only become less.",
+    "assistant.create_task": "Create a task",
+    "assistant.change_task": "Change a task",
+    "assistant.task": "Task",
+    "assistant.no_project": "No project of this name or number that you may use.",
+    "assistant.no_task": "No task fits. Name it by its key, for example PORT-12.",
+    "assistant.no_person": "No person of this name can be given this task.",
+    "assistant.no_status": "This task cannot get this status now, or not without more that is asked for on its page."
 }

@@ -227,5 +227,7 @@
     "history.kind": "نوع",
     "history.all_kinds": "همه انواع",
     "history.year": "سال",
-    "history.all_years": "همه سال‌ها"
+    "history.all_years": "همه سال‌ها",
+    "assistant.create_company": "افزودن مشتری",
+    "assistant.no_contact": "مخاطب کنار گذاشته شد: شما اجازه افزودن مخاطب ندارید."
 }

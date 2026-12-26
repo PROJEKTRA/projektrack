@@ -227,5 +227,7 @@
     "history.kind": "Vrsta",
     "history.all_kinds": "Sve vrste",
     "history.year": "Godina",
-    "history.all_years": "Sve godine"
+    "history.all_years": "Sve godine",
+    "assistant.create_company": "Novi klijent",
+    "assistant.no_contact": "Kontakt je izostavljen: ne smijete dodavati kontakte."
 }

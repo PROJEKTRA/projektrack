@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# persona} many {# personas} other {# personas}}",
     "departments.saved": "El departamento está guardado.",
     "departments.deleted": "El departamento está eliminado. Sus personas se quedan.",
-    "departments.unknown_person": "No se puede elegir a esta persona. Recargue la página e inténtelo de nuevo."
+    "departments.unknown_person": "No se puede elegir a esta persona. Recargue la página e inténtelo de nuevo.",
+    "assistant.new": "{name} (nuevo)",
+    "assistant.unit.hour": "Horas",
+    "assistant.unit.day": "Días",
+    "assistant.unit.piece": "Unidades",
+    "assistant.unit.flat": "Precio fijo",
+    "keys.assistant": "Abrir el asistente"
 }

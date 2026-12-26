@@ -9,6 +9,7 @@ namespace Modules\Timesheets;
 
 use App\Ai\UseCase;
 use App\Ai\UseCases;
+use App\Assistant\Actions;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
@@ -50,6 +51,7 @@ use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
+use Modules\Timesheets\Http\BookTime;
 use Modules\Timesheets\Http\TimeSearchSource;
 
 /**
@@ -90,6 +92,7 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(BookTime::class);
         $this->app->make(Automations::class)->add('timesheets', TimesheetAutomation::class);
         $this->app->make(Dashboard::class)->step('timesheets', 'timesheets:dashboard.step', fn (): string => route('timesheets.index', absolute: false), fn (): bool => TimeEntry::query()->exists());
         $this->app->make(Dashboard::class)->add('timesheets', function (User $user): array {

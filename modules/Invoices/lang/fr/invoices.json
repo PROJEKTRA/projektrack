@@ -890,5 +890,12 @@
     "looks.removed": "L’aspect a été supprimé.",
     "looks.taken": "Un aspect porte déjà ce nom.",
     "looks.too_many": "{count} aspects au maximum peuvent être gardés. Supprimez-en un d’abord.",
-    "looks.unknown": "Cet aspect n’existe plus. Rechargez la page."
+    "looks.unknown": "Cet aspect n’existe plus. Rechargez la page.",
+    "assistant.invoice_time": "Brouillon de facture à partir du temps",
+    "assistant.draft_invoice": "Brouillon de facture avec lignes",
+    "assistant.lines": "Lignes",
+    "assistant.no_project": "Aucun projet de ce nom ou de ce numéro que vous puissiez utiliser.",
+    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
+    "assistant.draft": "Un brouillon est créé. Rien n’est émis ni envoyé. Le programme fixe le numéro, la taxe et l’échéance.",
+    "assistant.made": "Brouillon de facture créé"
 }

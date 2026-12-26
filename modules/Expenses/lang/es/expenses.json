@@ -176,5 +176,7 @@
     "approvals.by": "Aprobado por {by}",
     "approvals.by_for": "{by} en lugar de {for}",
     "approvals.everything": "En espera y aprobados",
-    "approvals.only_waiting": "Solo en espera"
+    "approvals.only_waiting": "Solo en espera",
+    "assistant.enter_expense": "Registrar un gasto",
+    "assistant.no_project": "Ningún proyecto con este nombre admite sus gastos ese día."
 }

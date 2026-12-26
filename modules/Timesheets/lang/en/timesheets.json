@@ -238,5 +238,10 @@
     "quick.words.today": "today",
     "quick.words.yesterday": "yesterday",
     "quick.done": "{time} booked, {day}: {name}",
-    "quick.undone": "{time} taken back."
+    "quick.undone": "{time} taken back.",
+    "assistant.book_time": "Book time",
+    "assistant.no_package": "No work package on which you can book on this day has this name.",
+    "assistant.adds": "The time is added to what is already booked there on this day.",
+    "assistant.no_time": "Enter a time.",
+    "assistant.booked": "Time booked on {date}"
 }

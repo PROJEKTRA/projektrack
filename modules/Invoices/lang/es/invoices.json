@@ -890,5 +890,12 @@
     "looks.removed": "El aspecto se ha eliminado.",
     "looks.taken": "Ya existe un aspecto con este nombre.",
     "looks.too_many": "Se pueden guardar {count} aspectos como máximo. Elimine uno primero.",
-    "looks.unknown": "Este aspecto ya no existe. Vuelva a cargar la página."
+    "looks.unknown": "Este aspecto ya no existe. Vuelva a cargar la página.",
+    "assistant.invoice_time": "Borrador de factura a partir de horas",
+    "assistant.draft_invoice": "Borrador de factura con líneas",
+    "assistant.lines": "Líneas",
+    "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
+    "assistant.no_company": "Ningún cliente activo tiene este nombre o número.",
+    "assistant.draft": "Se crea un borrador. No se emite ni se envía nada. El programa fija el número, el impuesto y el vencimiento.",
+    "assistant.made": "Borrador de factura creado"
 }

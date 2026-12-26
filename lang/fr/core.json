@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# personne} many {# personnes} other {# personnes}}",
     "departments.saved": "Le service est enregistré.",
     "departments.deleted": "Le service est supprimé. Ses membres restent.",
-    "departments.unknown_person": "Cette personne ne peut pas être choisie. Rechargez la page et réessayez."
+    "departments.unknown_person": "Cette personne ne peut pas être choisie. Rechargez la page et réessayez.",
+    "assistant.new": "{name} (nouveau)",
+    "assistant.unit.hour": "Heures",
+    "assistant.unit.day": "Jours",
+    "assistant.unit.piece": "Pièces",
+    "assistant.unit.flat": "Forfait",
+    "keys.assistant": "Ouvrir l’assistant"
 }

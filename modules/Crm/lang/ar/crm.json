@@ -227,5 +227,7 @@
     "history.kind": "النوع",
     "history.all_kinds": "كل الأنواع",
     "history.year": "السنة",
-    "history.all_years": "كل السنوات"
+    "history.all_years": "كل السنوات",
+    "assistant.create_company": "إضافة عميل",
+    "assistant.no_contact": "تم حذف جهة الاتصال: لا يحق لك إضافة جهات اتصال."
 }

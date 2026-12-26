@@ -7,6 +7,7 @@
 
 namespace Modules\Quotes;
 
+use App\Assistant\Actions;
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
@@ -49,6 +50,8 @@ use Modules\Quotes\Domain\QuoteRoleHistory;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\WaitingQuotes;
+use Modules\Quotes\Http\DraftQuote;
+use Modules\Quotes\Http\InvoiceQuote;
 use Modules\Quotes\Http\QuoteSearchSource;
 use Modules\Quotes\Http\QuoteViews;
 use Modules\Rates\Contracts\JobRoleUse;
@@ -83,6 +86,7 @@ class QuotesServiceProvider extends ServiceProvider
         Event::listen(CountryChanging::class, CheckCountry::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(DraftQuote::class, InvoiceQuote::class);
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');
         Artisan::command('projektrack:quotes:reminders', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {

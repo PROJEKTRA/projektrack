@@ -176,5 +176,7 @@
     "approvals.by": "وافق {by}",
     "approvals.by_for": "{by} نيابة عن {for}",
     "approvals.everything": "قيد الانتظار والمعتمدة",
-    "approvals.only_waiting": "قيد الانتظار فقط"
+    "approvals.only_waiting": "قيد الانتظار فقط",
+    "assistant.enter_expense": "إدخال مصروف",
+    "assistant.no_project": "لا يوجد مشروع بهذا الاسم يمكنك إدخال مصروف عليه في هذا اليوم."
 }

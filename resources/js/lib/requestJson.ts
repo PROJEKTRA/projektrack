@@ -5,8 +5,13 @@
 
 export type JsonResult<T> =
     | { ok: true; data: T }
-    /** field: the first one that was refused. */
-    | { ok: false; message: string | null; field?: string };
+    /** field: the first one that was refused; errors: the first message of each. */
+    | {
+          ok: false;
+          message: string | null;
+          field?: string;
+          errors?: Record<string, string>;
+      };
 
 export function xsrfToken(): string {
     const cookie = document.cookie
@@ -86,7 +91,17 @@ export async function requestJson<T>(
         return {
             ok: false,
             message: errors ? (Object.values(errors)[0]?.[0] ?? null) : null,
-            ...(errors ? { field: Object.keys(errors)[0] } : {}),
+            ...(errors
+                ? {
+                      field: Object.keys(errors)[0],
+                      errors: Object.fromEntries(
+                          Object.entries(errors).map(([name, [first]]) => [
+                              name,
+                              first ?? '',
+                          ]),
+                      ),
+                  }
+                : {}),
         };
     } catch {
         return { ok: false, message: null };

@@ -577,5 +577,7 @@
     "drag": "An eine andere Stelle ziehen",
     "moved": "{name} ist jetzt {code}.",
     "undo_move": "Verschieben rückgängig machen",
-    "errors.wbs_moved": "Jemand hat inzwischen die Reihenfolge der Arbeitspakete geändert. Sie sehen jetzt die aktuelle Reihenfolge; nichts wurde verschoben."
+    "errors.wbs_moved": "Jemand hat inzwischen die Reihenfolge der Arbeitspakete geändert. Sie sehen jetzt die aktuelle Reihenfolge; nichts wurde verschoben.",
+    "assistant.create_project": "Projekt anlegen",
+    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer."
 }

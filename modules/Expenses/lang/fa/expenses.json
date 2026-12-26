@@ -176,5 +176,7 @@
     "approvals.by": "تأیید توسط {by}",
     "approvals.by_for": "{by} به‌جای {for}",
     "approvals.everything": "در انتظار و تأییدشده",
-    "approvals.only_waiting": "فقط در انتظار"
+    "approvals.only_waiting": "فقط در انتظار",
+    "assistant.enter_expense": "ثبت هزینه",
+    "assistant.no_project": "هیچ پروژه‌ای با این نام نیست که بتوانید در این روز برایش هزینه ثبت کنید."
 }

@@ -8,6 +8,7 @@ import { Bell } from '@lucide/vue';
 import { computed } from 'vue';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
+import AssistantButton from '@/components/AssistantButton.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
@@ -46,6 +47,7 @@ withDefaults(
         </div>
         <div class="ms-auto flex items-center gap-1">
             <CommandPalette :trigger="isMobile" />
+            <AssistantButton />
             <HelpPanel />
             <KeyHelp />
         </div>

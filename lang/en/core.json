@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# person} other {# people}}",
     "departments.saved": "The department is saved.",
     "departments.deleted": "The department is deleted. Its people stay.",
-    "departments.unknown_person": "This person cannot be chosen. Reload the page and try again."
+    "departments.unknown_person": "This person cannot be chosen. Reload the page and try again.",
+    "assistant.new": "{name} (new)",
+    "assistant.unit.hour": "Hours",
+    "assistant.unit.day": "Days",
+    "assistant.unit.piece": "Pieces",
+    "assistant.unit.flat": "Flat",
+    "keys.assistant": "Open the assistant"
 }

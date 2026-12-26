@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, zero {لا أشخاص} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصاً} other {# شخص}}",
     "departments.saved": "تم حفظ القسم.",
     "departments.deleted": "تم حذف القسم. يبقى أفراده.",
-    "departments.unknown_person": "لا يمكن اختيار هذا الشخص. أعد تحميل الصفحة وحاول مجدداً."
+    "departments.unknown_person": "لا يمكن اختيار هذا الشخص. أعد تحميل الصفحة وحاول مجدداً.",
+    "assistant.new": "{name} (جديد)",
+    "assistant.unit.hour": "ساعات",
+    "assistant.unit.day": "أيام",
+    "assistant.unit.piece": "قطع",
+    "assistant.unit.flat": "مبلغ مقطوع",
+    "keys.assistant": "فتح المساعد"
 }

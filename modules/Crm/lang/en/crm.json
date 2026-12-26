@@ -227,5 +227,7 @@
     "history.kind": "Kind",
     "history.all_kinds": "All kinds",
     "history.year": "Year",
-    "history.all_years": "All years"
+    "history.all_years": "All years",
+    "assistant.create_company": "Add a customer",
+    "assistant.no_contact": "The contact is left out: you may not add contacts."
 }

@@ -7,6 +7,7 @@
 
 namespace Modules\Crm;
 
+use App\Assistant\Actions;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
@@ -38,6 +39,7 @@ use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Domain\SampleClients;
 use Modules\Crm\Http\CompanySearchSource;
 use Modules\Crm\Http\ContactSearchSource;
+use Modules\Crm\Http\CreateCompany;
 
 /**
  * Customers and contacts (S-0939).
@@ -63,6 +65,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates', 'vat_id_validations']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(CreateCompany::class);
         Artisan::command('projektrack:crm:prospects', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
                 try {

@@ -176,5 +176,7 @@
     "approvals.by": "Odobrio/la {by}",
     "approvals.by_for": "{by} za: {for}",
     "approvals.everything": "Na čekanju i odobreni",
-    "approvals.only_waiting": "Samo na čekanju"
+    "approvals.only_waiting": "Samo na čekanju",
+    "assistant.enter_expense": "Novi trošak",
+    "assistant.no_project": "Nema projekta s tim nazivom na koji taj dan možete unijeti trošak."
 }

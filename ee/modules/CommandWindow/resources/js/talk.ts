@@ -1,0 +1,137 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+export type Option = { value: string; text: string };
+export type Line = {
+    description: string | null;
+    quantity: string | null;
+    unit: string | null;
+    price: string | null;
+};
+export type Field = {
+    name: string;
+    kind:
+        | 'text'
+        | 'long'
+        | 'day'
+        | 'time'
+        | 'amount'
+        | 'duration'
+        | 'country'
+        | 'choice'
+        | 'yes'
+        | 'lines';
+    label: string;
+    value: string | boolean | Line[] | null;
+    required: boolean;
+    options: Option[];
+    by: string | null;
+    options_by: Record<string, Option[]>;
+    source: string | null;
+};
+export type Proposed = {
+    action: string | null;
+    title: string | null;
+    name: string | null;
+    makes: string | null;
+    fields: Field[];
+    message: string | null;
+    note: string | null;
+};
+export type Answer = {
+    request: string;
+    outcome: 'proposal' | 'cannot' | 'not_allowed' | 'no_match';
+    message: string | null;
+    link: { url: string; text: string } | null;
+    more: boolean;
+    steps: Proposed[];
+};
+export type Done = { id: string; text: string; url: string | null };
+
+/** A proposed step with what the person makes of it. */
+export type Step = Proposed & {
+    values: Record<string, string | boolean | Line[]>;
+    skipped: boolean;
+    done: Done | null;
+    errors: Record<string, string>;
+    /** Why it was not done, where no field is to blame. */
+    failed: string;
+};
+
+/** One thing said, and what became of it. */
+export type Said = {
+    id: number;
+    command: string;
+    busy: boolean;
+    message: string;
+    answer: Answer | null;
+    steps: Step[];
+    saving: boolean;
+    /** Confirmed or discarded: nothing more to do here. */
+    closed: boolean;
+};
+
+/** "@2" stands for what the third step makes, until it is made. */
+export const madeBy = (value: unknown): number | null => {
+    const found = typeof value === 'string' ? /^@(\d+)$/.exec(value) : null;
+
+    return found ? Number(found[1]) : null;
+};
+
+export function stepOf(proposed: Proposed): Step {
+    const values: Step['values'] = {};
+
+    for (const field of proposed.fields) {
+        values[field.name] =
+            field.value ??
+            (field.kind === 'lines' ? [] : field.kind === 'yes' ? false : '');
+    }
+
+    return {
+        ...proposed,
+        values,
+        skipped: false,
+        done: null,
+        errors: {},
+        failed: '',
+    };
+}
+
+/** What can be chosen now: it can hang on another choice, and on steps that are left out. */
+export function optionsOf(field: Field, step: Step, steps: Step[]): Option[] {
+    const all =
+        field.by === null
+            ? field.options
+            : (field.options_by[String(step.values[field.by] ?? '')] ?? []);
+
+    return all.filter(({ value }) => {
+        const maker = madeBy(value);
+
+        return maker === null || steps[maker]?.skipped === false;
+    });
+}
+
+/** The first step it needs that was not done, else its values with the ids of what was made. */
+export function readyValues(
+    step: Step,
+    steps: Step[],
+): { waits: Step } | { values: Record<string, unknown> } {
+    const values: Record<string, unknown> = {};
+
+    for (const [name, value] of Object.entries(step.values)) {
+        const maker = madeBy(value);
+
+        if (maker !== null && !steps[maker]?.done) {
+            return { waits: steps[maker] };
+        }
+
+        // An empty field says nothing.
+        if (value !== '') {
+            values[name] = maker === null ? value : steps[maker].done?.id;
+        }
+    }
+
+    return { values };
+}

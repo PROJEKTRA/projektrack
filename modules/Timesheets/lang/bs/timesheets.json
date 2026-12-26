@@ -238,5 +238,10 @@
     "quick.words.today": "danas",
     "quick.words.yesterday": "jučer, juče, jucer, juce",
     "quick.done": "Knjiženo {time}, {day}: {name}",
-    "quick.undone": "{time} je poništeno."
+    "quick.undone": "{time} je poništeno.",
+    "assistant.book_time": "Knjižiti vrijeme",
+    "assistant.no_package": "Nema radnog paketa s tim nazivom na koji taj dan možete knjižiti vrijeme.",
+    "assistant.adds": "Vrijeme se dodaje onome što je tog dana tu već knjiženo.",
+    "assistant.no_time": "Unesite vrijeme.",
+    "assistant.booked": "Vrijeme knjiženo za {date}"
 }

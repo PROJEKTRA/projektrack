@@ -7,6 +7,7 @@
 
 namespace Modules\Work;
 
+use App\Assistant\Actions;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
@@ -53,6 +54,8 @@ use Modules\Work\Domain\TasksInTemplate;
 use Modules\Work\Domain\TasksInWeek;
 use Modules\Work\Domain\WorkAutomation;
 use Modules\Work\Http\BoardViews;
+use Modules\Work\Http\ChangeTask;
+use Modules\Work\Http\CreateTask;
 use Modules\Workflow\Contracts\WorkflowItems;
 
 /**
@@ -85,6 +88,7 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('projects', ['work_projects', 'issue_types', 'issue_type_projects', 'sprints', 'issues', 'issue_events', 'issue_comments', 'issue_links', 'issue_watchers', 'issue_labels', 'issue_files', 'boards', 'issue_times', 'custom_fields', 'custom_field_values', 'work_filters', 'work_filter_tiles', 'issue_checks']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(CreateTask::class, ChangeTask::class);
         Event::listen(TaskTimeBooked::class, fn (TaskTimeBooked $event) => $this->app->make(IssueTimes::class)->booked($event));
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(IssueTimes::class)->dropped($event));
         $this->app->make(Automations::class)->add('work', WorkAutomation::class);

@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# osoba} few {# osobe} other {# osoba}}",
     "departments.saved": "Odjel je sačuvan.",
     "departments.deleted": "Odjel je obrisan. Ljudi ostaju.",
-    "departments.unknown_person": "Ova osoba se ne može izabrati. Ponovo učitajte stranicu i pokušajte opet."
+    "departments.unknown_person": "Ova osoba se ne može izabrati. Ponovo učitajte stranicu i pokušajte opet.",
+    "assistant.new": "{name} (novo)",
+    "assistant.unit.hour": "Sati",
+    "assistant.unit.day": "Dani",
+    "assistant.unit.piece": "Komada",
+    "assistant.unit.flat": "Paušal",
+    "keys.assistant": "Otvoriti asistenta"
 }

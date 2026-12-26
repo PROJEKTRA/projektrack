@@ -238,5 +238,10 @@
     "quick.words.today": "hoy",
     "quick.words.yesterday": "ayer",
     "quick.done": "{time} registrado, {day}: {name}",
-    "quick.undone": "{time} retirado."
+    "quick.undone": "{time} retirado.",
+    "assistant.book_time": "Registrar tiempo",
+    "assistant.no_package": "Ningún paquete de trabajo con este nombre admite sus horas ese día.",
+    "assistant.adds": "El tiempo se suma a lo que ya está registrado allí ese día.",
+    "assistant.no_time": "Indique un tiempo.",
+    "assistant.booked": "Tiempo registrado el {date}"
 }

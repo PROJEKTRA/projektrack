@@ -899,5 +899,12 @@
     "looks.removed": "Izgled je obrisan.",
     "looks.taken": "Već postoji izgled s ovim nazivom.",
     "looks.too_many": "Može se čuvati najviše {count} izgleda. Prvo obrišite jedan.",
-    "looks.unknown": "Ovaj izgled više ne postoji. Ponovo učitajte stranicu."
+    "looks.unknown": "Ovaj izgled više ne postoji. Ponovo učitajte stranicu.",
+    "assistant.invoice_time": "Nacrt fakture iz vremena",
+    "assistant.draft_invoice": "Nacrt fakture sa stavkama",
+    "assistant.lines": "Stavke",
+    "assistant.no_project": "Nema projekta s tim nazivom ili brojem koji smijete koristiti.",
+    "assistant.no_company": "Nema aktivnog klijenta s tim nazivom ili brojem.",
+    "assistant.draft": "Pravi se nacrt. Ništa se ne izdaje i ne šalje. Broj, porez i rok plaćanja određuje program.",
+    "assistant.made": "Nacrt fakture je napravljen"
 }

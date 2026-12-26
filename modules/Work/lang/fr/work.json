@@ -634,5 +634,12 @@
     "samples.moving": "Déménager",
     "samples.address": "Annoncer la nouvelle adresse",
     "errors.other_package": "Le temps de cette tâche compte désormais dans un autre lot de travaux. Ajoutez-le là-bas.",
-    "errors.not_seen": "Vous ne voyez plus cette tâche. Son temps ne peut que diminuer."
+    "errors.not_seen": "Vous ne voyez plus cette tâche. Son temps ne peut que diminuer.",
+    "assistant.create_task": "Créer une tâche",
+    "assistant.change_task": "Modifier une tâche",
+    "assistant.task": "Tâche",
+    "assistant.no_project": "Aucun projet de ce nom ou de ce numéro que vous puissiez utiliser.",
+    "assistant.no_task": "Aucune tâche ne correspond. Indiquez sa clé, par exemple PORT-12.",
+    "assistant.no_person": "Aucune personne de ce nom ne peut recevoir cette tâche.",
+    "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page."
 }

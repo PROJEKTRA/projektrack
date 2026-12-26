@@ -216,9 +216,6 @@ final class IssueReader
         $may = fn (string $permission): bool => $this->access->may($user, $permission, $issue->project_id);
         $package = $issue->work_package_id === null ? null : $this->projects->workPackages([$issue->work_package_id])[$issue->work_package_id] ?? null;
         $sprint = $issue->sprint_id === null ? null : Sprint::query()->find($issue->sprint_id);
-        $workflow = $this->workflow($issue);
-        $present = $this->issues->present($issue);
-        $ways = $may('work.transition') ? $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))) : [];
         $links = IssueLink::query()->where('source_id', $issue->id)->orWhere('target_id', $issue->id)->orderBy('id')->get();
         $others = $this->access->visible(Issue::query()->whereIn('id', $links->flatMap(fn (IssueLink $l): array => [$l->source_id, $l->target_id])->unique()->values()), $user)->get();
         $others = array_column($this->rows($others), null, 'id');
@@ -236,7 +233,7 @@ final class IssueReader
             'sprint' => $sprint === null ? null : ['id' => $sprint->id, 'name' => $sprint->name],
             'parent' => $parent === null ? null : ['id' => $parent->id, 'key' => $this->key($parent), 'title' => $parent->title],
             'children' => $this->rows(Issue::query()->where('parent_id', $issue->id)->orderBy('rank')->get()),
-            'transitions' => array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment']))], $ways),
+            'transitions' => $this->ways($issue, $user),
             'links' => array_values(array_filter(array_map(function (IssueLink $l) use ($issue, $others): ?array {
                 $out = $l->source_id === $issue->id;
                 $other = $others[$out ? $l->target_id : $l->source_id] ?? null;
@@ -250,6 +247,24 @@ final class IssueReader
             'watching' => in_array($user->id, $watchers, true), 'watchers' => array_map(fn (string $id): string => $names[$id] ?? '', $watchers),
             'may' => ['edit' => $may('work.edit'), 'assign' => $may('work.assign'), 'transition' => $may('work.transition'), 'comment' => $may('work.comment'), 'delete' => $may('work.delete'), 'create' => $may('work.create')],
         ];
+    }
+
+    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> the steps the person can take now */
+    private function ways(Issue $issue, User $user): array
+    {
+        if (! $this->access->may($user, 'work.transition', $issue->project_id)) {
+            return [];
+        }
+        $workflow = $this->workflow($issue);
+        $present = $this->issues->present($issue);
+
+        return array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment']))], $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))));
+    }
+
+    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> those that ask for nothing more */
+    public function steps(Issue $issue, User $user): array
+    {
+        return array_values(array_filter($this->ways($issue, $user), fn (array $t): bool => ! $t['comment'] && $t['missing'] === []));
     }
 
     /**

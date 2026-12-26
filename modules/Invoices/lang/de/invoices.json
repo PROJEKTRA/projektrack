@@ -899,5 +899,12 @@
     "looks.removed": "Das Aussehen wurde gelöscht.",
     "looks.taken": "Ein Aussehen mit diesem Namen gibt es schon.",
     "looks.too_many": "Es können höchstens {count} Aussehen aufbewahrt werden. Löschen Sie zuerst eines.",
-    "looks.unknown": "Dieses Aussehen gibt es nicht mehr. Laden Sie die Seite neu."
+    "looks.unknown": "Dieses Aussehen gibt es nicht mehr. Laden Sie die Seite neu.",
+    "assistant.invoice_time": "Rechnungsentwurf aus Zeiten",
+    "assistant.draft_invoice": "Rechnungsentwurf mit Positionen",
+    "assistant.lines": "Positionen",
+    "assistant.no_project": "Kein Projekt mit diesem Namen oder dieser Nummer, das Sie verwenden dürfen.",
+    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
+    "assistant.draft": "Es entsteht ein Entwurf. Nichts wird ausgestellt oder gesendet. Nummer, Steuer und Fälligkeit setzt das Programm.",
+    "assistant.made": "Rechnungsentwurf erstellt"
 }

@@ -1777,5 +1777,11 @@
     "departments.count": "{count, plural, one {# Person} other {# Personen}}",
     "departments.saved": "Die Abteilung ist gespeichert.",
     "departments.deleted": "Die Abteilung ist gelöscht. Ihre Leute bleiben.",
-    "departments.unknown_person": "Diese Person kann nicht gewählt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal."
+    "departments.unknown_person": "Diese Person kann nicht gewählt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "assistant.new": "{name} (neu)",
+    "assistant.unit.hour": "Stunden",
+    "assistant.unit.day": "Tage",
+    "assistant.unit.piece": "Stück",
+    "assistant.unit.flat": "Pauschal",
+    "keys.assistant": "Assistent öffnen"
 }

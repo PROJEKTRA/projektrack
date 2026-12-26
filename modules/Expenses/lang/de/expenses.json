@@ -176,5 +176,7 @@
     "approvals.by": "Freigegeben von {by}",
     "approvals.by_for": "{by} für {for}",
     "approvals.everything": "Wartende und freigegebene",
-    "approvals.only_waiting": "Nur wartende"
+    "approvals.only_waiting": "Nur wartende",
+    "assistant.enter_expense": "Spesen erfassen",
+    "assistant.no_project": "Kein Projekt dieses Namens, auf das Sie an diesem Tag Spesen erfassen können."
 }

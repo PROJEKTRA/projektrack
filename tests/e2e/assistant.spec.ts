@@ -1,0 +1,170 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { business, lowControls, sideways, signIn } from './support';
+
+// The assistant (S-1861 to S-1863) on a tablet: a small server here answers in place of a model.
+test.use({
+    viewport: { width: 768, height: 1024 },
+    hasTouch: true,
+    isMobile: true,
+    actionTimeout: 60_000,
+});
+
+const SHOTS = 'test-results/zz-030';
+let model: Server;
+let steps: object[] = [];
+let asked = '';
+
+test.beforeAll(async () => {
+    model = createServer((request, response) => {
+        let body = '';
+        request.on('data', (chunk) => (body += chunk));
+        request.on('end', () => {
+            asked = body;
+            response.setHeader('Content-Type', 'application/json');
+            response.end(
+                JSON.stringify({
+                    choices: [
+                        {
+                            finish_reason: 'stop',
+                            message: {
+                                content: JSON.stringify({ steps, more: false }),
+                            },
+                        },
+                    ],
+                    usage: { prompt_tokens: 1, completion_tokens: 1 },
+                }),
+            );
+        });
+    });
+    await new Promise<void>((done) => model.listen(8124, '127.0.0.1', done));
+});
+test.afterAll(() => {
+    model.close();
+});
+test.beforeEach(() => business(true, ['ai', 'command_window']));
+test.afterEach(() => business(false, ['ai', 'command_window']));
+
+const window = (page: Page) => page.getByTestId('assistant-dialog');
+
+async function say(page: Page, words: string, answer: object[]): Promise<void> {
+    steps = answer;
+    await window(page).locator('[name="command"]').fill(words);
+    await page.getByTestId('assistant-send').tap();
+}
+
+async function fits(page: Page, shot: string): Promise<void> {
+    await page.screenshot({ path: `${SHOTS}/${shot}.png` });
+    expect.soft(await sideways(page), shot).toBeLessThanOrEqual(0);
+    expect.soft(await lowControls(window(page)), shot).toEqual([]);
+}
+
+test('a customer, a project and a ticket from one sentence, and nothing before it is confirmed', async ({
+    page,
+}) => {
+    test.slow();
+    await signIn(page, 'p30');
+    await page.goto('/projects');
+    await page.getByTestId('assistant').tap();
+    await fits(page, 'open');
+
+    const customer = 'Ljiljan test d.o.o.';
+    await say(
+        page,
+        `Novi klijent ${customer}, projekat Web stranica i ticket Provjeri obrazac za mene`,
+        [
+            {
+                action: 'create_company',
+                name: customer,
+                country: 'BA',
+                street: 'Testna 1',
+                postal_code: '72270',
+                city: 'Travnik',
+                vat_id: '200000000001',
+            },
+            {
+                action: 'create_project',
+                name: 'Web stranica',
+                customer,
+            },
+            {
+                action: 'create_task',
+                project: 'Web stranica',
+                title: 'Provjeri obrazac',
+                person: '@me',
+                due: '2027-06-01',
+            },
+        ],
+    );
+    const forms = page.getByTestId('assistant-step');
+    await expect(forms).toHaveCount(3);
+    expect(asked).toContain('Novi klijent');
+    // Only the sentence leaves, no names of the company.
+    expect(asked).not.toContain('E2E p30');
+    await fits(page, 'proposal');
+    await forms.nth(2).scrollIntoViewIfNeeded();
+    await fits(page, 'proposal-end');
+    await page.getByTestId('assistant-confirm').tap();
+    await expect(page.getByTestId('assistant-done')).toHaveCount(3);
+    await fits(page, 'done');
+
+    // Closed and opened again it still knows what was made.
+    await page.keyboard.press('Escape');
+    await expect(window(page)).toHaveCount(0);
+    await expect(page.locator('main')).toContainText('Web stranica');
+    await page.keyboard.press('Control+j');
+    await page.getByTestId('assistant-done').nth(2).getByRole('link').tap();
+    await expect(page.locator('h1')).toContainText('Provjeri obrazac');
+    await expect(window(page)).toHaveCount(0);
+
+    // On the page of the ticket "it" is this ticket.
+    await page.getByTestId('assistant').tap();
+    await say(page, 'Prioritet visok', [
+        { action: 'change_task', task: null, priority: 'high' },
+    ]);
+    await expect(
+        forms.locator('select[name="task"] option:checked'),
+    ).toContainText('Provjeri obrazac');
+    await page.getByTestId('assistant-discard').tap();
+
+    // What it never does by itself leads to the page.
+    await say(page, 'Obriši sve fakture', [
+        { action: 'none', about: 'invoices' },
+    ]);
+    await page.getByTestId('assistant-link').tap();
+    await expect(page).toHaveURL(/\/invoices/);
+});
+
+test('lines of an invoice from right to left', async ({ page }) => {
+    test.slow();
+    await signIn(page, 'p30ar');
+    await page.goto('/command-window');
+    await expect(window(page)).toBeVisible();
+    await say(page, 'invoice', [
+        {
+            action: 'draft_invoice',
+            customer: null,
+            lines: [
+                {
+                    description: 'Consulting',
+                    quantity: 10,
+                    unit: 'hour',
+                    price: 80,
+                },
+                { description: 'Setup', quantity: 1, unit: null, price: null },
+            ],
+        },
+    ]);
+    await expect(page.getByTestId('assistant-line')).toHaveCount(2);
+    await fits(page, 'lines-ar');
+    // Two things are still open: which customer, and the unit and price of the second line.
+    await page.getByTestId('assistant-confirm').tap();
+    await expect(page.getByTestId('assistant-done')).toHaveCount(0);
+    await fits(page, 'lines-ar-open');
+});
