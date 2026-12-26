@@ -102,21 +102,19 @@ final class Dunning
      * saw, so a page that is out of date reminds nobody twice.
      *
      * @param  list<array{invoice_id: string, level_no: int}>  $chosen
+     * @param  list<string>  $confirmed  new addresses the sender says they looked at (S-1845)
      * @return list<DunningNotice>
      */
-    public function issue(array $chosen, bool $send, User $actor): array
+    public function issue(array $chosen, bool $send, User $actor, array $confirmed = []): array
     {
         if ($send) {
             // Before the transaction, so the refusal stays in the audit log and nothing is issued (BL-101).
-            $addresses = [];
-            foreach ($chosen as $item) {
-                $company = $this->invoices->overdue($this->today(), $item['invoice_id'])[0]['company_id'] ?? null;
-                array_push($addresses, ...($company === null ? [] : $this->companies->invoiceRecipients($company)));
-            }
-            app(ExternalSharing::class)->ensure(array_values(array_unique($addresses)), 'dunning', $actor, 'items');
+            $to = $this->recipientsOf(array_column($chosen, 'invoice_id'));
+            app(ExternalSharing::class)->ensure(array_values(array_unique(array_merge(...array_values($to)))), 'dunning', $actor, 'items');
+            $this->invoices->ensureConfirmed($this->invoices->newRecipients($to), $confirmed);
         }
 
-        return DB::transaction(function () use ($chosen, $send, $actor): array {
+        return DB::transaction(function () use ($chosen, $send, $actor, $confirmed): array {
             $today = $this->today();
             $levels = $this->levels();
             $notices = [];
@@ -129,12 +127,31 @@ final class Dunning
                 }
                 $notices[] = $notice = $this->write($invoice, $level, array_values($before->all()), $today, $actor);
                 if ($send) {
-                    $this->send($notice, $this->recipients($notice), $actor);
+                    $this->send($notice, $this->recipients($notice), $actor, $confirmed);
                 }
             }
 
             return $notices;
         }, 3);
+    }
+
+    /**
+     * Who would get reminders of these invoices, by customer.
+     *
+     * @param  list<string>  $invoiceIds
+     * @return array<string, list<string>>
+     */
+    public function recipientsOf(array $invoiceIds): array
+    {
+        $to = [];
+        foreach ($invoiceIds as $id) {
+            $company = $this->invoices->overdue($this->today(), $id)[0]['company_id'] ?? null;
+            if ($company !== null) {
+                $to[$company] ??= $this->companies->invoiceRecipients($company);
+            }
+        }
+
+        return $to;
     }
 
     /** @return list<string> contacts that get the invoices of the customer */
@@ -143,8 +160,11 @@ final class Dunning
         return $this->companies->invoiceRecipients($notice->company_id);
     }
 
-    /** @param list<string> $recipients */
-    public function send(DunningNotice $notice, array $recipients, User $actor): void
+    /**
+     * @param  list<string>  $recipients
+     * @param  list<string>  $confirmed  as in issue(): the invoice goes along
+     */
+    public function send(DunningNotice $notice, array $recipients, User $actor, array $confirmed = []): void
     {
         if ($recipients === []) {
             throw ValidationException::withMessages(['items' => __('dunning:errors.no_recipient', ['number' => $notice->invoice_number])]);
@@ -156,12 +176,14 @@ final class Dunning
             throw ValidationException::withMessages(['items' => __('dunning:errors.open_changed')]);
         }
         app(ExternalSharing::class)->ensure($recipients, 'dunning', $actor, 'items');
-        DB::transaction(function () use ($notice, $recipients, $actor): void {
+        $new = $this->invoices->newRecipients([$notice->company_id => $recipients]);
+        $this->invoices->ensureConfirmed($new, $confirmed);
+        DB::transaction(function () use ($notice, $recipients, $actor, $new): void {
             foreach ($recipients as $address) {
                 $delivery = DunningDelivery::query()->create(['dunning_notice_id' => $notice->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);
                 SendNotice::dispatch($notice->tenant_id, $delivery->id);
             }
-            $this->audit->record('dunning.sent', $notice, ['number' => $notice->invoice_number, 'level' => $notice->level_no, 'recipients' => count($recipients)], $actor);
+            $this->audit->record('dunning.sent', $notice, ['number' => $notice->invoice_number, 'level' => $notice->level_no, 'recipients' => count($recipients), ...($new === [] ? [] : ['new_recipients' => count($new)])], $actor);
         }, 3);
     }
 

@@ -11836,6 +11836,13 @@
                                     },
                                     "send": {
                                         "type": "boolean"
+                                    },
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that are new for the customer: refused unless they are named here."
                                     }
                                 }
                             }
@@ -12576,6 +12583,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -12597,7 +12614,26 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that are new for the customer: refused unless they are named here."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/expenses": {
@@ -48486,7 +48522,8 @@
                                         "missing",
                                         "unreadable",
                                         "net_minor",
-                                        "cost_minor"
+                                        "cost_minor",
+                                        "cost_missing"
                                     ],
                                     "properties": {
                                         "seen": {
@@ -48630,6 +48667,9 @@
                                                     "type": "integer"
                                                 }
                                             }
+                                        },
+                                        "cost_missing": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }

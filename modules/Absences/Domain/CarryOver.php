@@ -77,9 +77,10 @@ final class CarryOver
                 }
                 // The old year keeps its number when the company changes its own; the new year follows the company.
                 $last = Allowance::query()->firstOrNew(['user_id' => $row['id'], 'year' => $year - 1], ['carried_halves' => 0]);
+                $fixed = $last->halves === null ? ['last_halves' => $before[$row['id']]['entitled']] : [];
                 $last->fill(['halves' => $last->halves ?? $before[$row['id']]['entitled']])->save();
                 Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['carried_halves' => $row['carries'], 'carried_over' => true]);
-                $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $row['carries'], 'was' => $row['carried'], ...($row['waiting'] > 0 ? ['waiting_halves' => $row['waiting']] : [])], $actor);
+                $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $row['carries'], 'was' => $row['carried'], ...($row['waiting'] > 0 ? ['waiting_halves' => $row['waiting']] : []), ...$fixed], $actor);
             }
         }, 3);
     }
@@ -103,7 +104,7 @@ final class CarryOver
         $rows = [];
         foreach ($people as $person) {
             $was = $before[$person->id];
-            $came = $last->has($person->id) ? null : $person->created_at?->toDateString();
+            $came = $last->has($person->id) ? null : ($person->created_at === null ? null : $this->calendar->dayOf($person->created_at));
             $known = $came === null || $came < "{$year}-01-01";
             // With a limit on earning, days nobody earned are not left either.
             $left = $known ? max(0, min($was['left'], $was['available'] ?? $was['left'])) : 0;

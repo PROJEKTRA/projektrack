@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import DunningTabs from '../components/DunningTabs.vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
@@ -81,12 +81,37 @@ const form = useForm({
     send: false,
 });
 
+/** Addresses new for their customers (S-1845): the invoice goes along, so somebody looks at them first. */
+const page = usePage();
+const fresh = ref<string[]>([]);
+const looked = ref(false);
+const sending = {
+    preserveScroll: true,
+    onError: () => {
+        const found = (page.flash as { new_recipients?: string[] })
+            .new_recipients;
+
+        if (found) {
+            looked.value &&= found.every((a) => fresh.value.includes(a));
+            fresh.value = found;
+        }
+    },
+    onSuccess: () => {
+        fresh.value = [];
+        looked.value = false;
+    },
+};
+const confirmed = () => (looked.value ? fresh.value : []);
+
 function issue(send: boolean): void {
     form.items = ready.value
         .filter((r) => chosen.value.includes(r.invoice_id))
         .map((r) => ({ invoice_id: r.invoice_id, level_no: r.next ?? 0 }));
     form.send = send;
-    form.post(DunningController.issue.url(), { preserveScroll: true });
+    form.transform((data) => ({
+        ...data,
+        confirmed_recipients: confirmed(),
+    })).post(DunningController.issue.url(), sending);
 }
 
 const holding = ref<Row | null>(null);
@@ -108,6 +133,18 @@ function saveHold(): void {
 }
 
 const again = useForm({});
+
+function sendAgain(id: string): void {
+    again
+        .transform(() => ({ confirmed_recipients: confirmed() }))
+        .post(DunningController.send.url(id), sending);
+}
+
+const newAddress = computed(
+    () =>
+        errorsOf(form).confirmed_recipients ??
+        errorsOf(again).confirmed_recipients,
+);
 const errorsOf = (f: { errors: unknown }) =>
     f.errors as Record<string, string | undefined>;
 </script>
@@ -126,6 +163,26 @@ const errorsOf = (f: { errors: unknown }) =>
         <p v-if="!hasLevels" class="text-sm" role="status">
             {{ $t('dunning:no_levels') }}
         </p>
+
+        <div
+            v-if="fresh.length"
+            class="max-w-2xl space-y-2 rounded-lg border p-3"
+            data-test="new-address"
+        >
+            <InputError :message="newAddress" />
+            <label class="flex min-h-11 items-center gap-2 text-sm"
+                ><input
+                    v-model="looked"
+                    type="checkbox"
+                    data-test="address-checked"
+                /><span
+                    >{{ $t('dunning:addresses_checked') }}
+                    <bdi v-for="a in fresh" :key="a" class="block">{{
+                        a
+                    }}</bdi></span
+                ></label
+            >
+        </div>
 
         <section class="space-y-4">
             <h2 class="font-medium">{{ $t('dunning:overdue') }}</h2>
@@ -369,12 +426,8 @@ const errorsOf = (f: { errors: unknown }) =>
                                     variant="ghost"
                                     :disabled="again.processing"
                                     :aria-label="`${$t('dunning:send')}: ${n.number}`"
-                                    @click="
-                                        again.post(
-                                            DunningController.send.url(n.id),
-                                            { preserveScroll: true },
-                                        )
-                                    "
+                                    :data-test="`send-${n.number}`"
+                                    @click="sendAgain(n.id)"
                                     >{{ $t('dunning:send') }}</Button
                                 >
                             </td>

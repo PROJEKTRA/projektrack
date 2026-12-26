@@ -7,6 +7,8 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Audit\AuditLog;
+use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
@@ -171,9 +173,9 @@ final class WorkBreakdown
      *
      * @param  string|null  $seen  order() as the person saw it; refused when somebody moved one since
      */
-    public function move(Project $project, WorkPackage $package, ?string $parentId, int $place, ?string $seen = null): void
+    public function move(Project $project, WorkPackage $package, ?string $parentId, int $place, ?string $seen = null, ?User $actor = null): void
     {
-        DB::transaction(function () use ($project, $package, $parentId, $place, $seen): void {
+        DB::transaction(function () use ($project, $package, $parentId, $place, $seen, $actor): void {
             $this->lock($project);
             if ($seen !== null && ! hash_equals(self::order(WorkPackage::query()->where('project_id', $project->id)->get()), $seen)) {
                 throw ValidationException::withMessages(['seen' => __('projects:errors.wbs_moved')]);
@@ -184,6 +186,7 @@ final class WorkBreakdown
                 }
             }
 
+            $from = ['parent_id' => $package->parent_id, 'code' => $package->wbs_code];
             $siblings = WorkPackage::query()->where('project_id', $project->id)->where('parent_id', $parentId)->whereKeyNot($package->id)->orderBy('sort_order')->orderBy('id')->get()->all();
             array_splice($siblings, max(0, min($place, count($siblings))), 0, [$package]);
             $package->parent_id = $parentId;
@@ -192,6 +195,7 @@ final class WorkBreakdown
                 $sibling->save();
             }
             $this->renumber($project);
+            app(AuditLog::class)->record('projects.work_package.moved', $package, ['from' => $from, 'to' => ['parent_id' => $parentId, 'code' => $package->refresh()->wbs_code]], $actor);
         }, 3);
     }
 

@@ -20,6 +20,8 @@ use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -179,4 +181,29 @@ it('shows it on the draft, from which day changes are known, and never on an app
     $this->flushSession();
     $this->actingAs($this->boss)->post($url, ['period_from' => '2026-07-01', 'period_to' => '2026-07-31', 'health' => 'green', 'highlights' => 'x'])->assertSessionHasNoErrors();
     expect($figures())->toMatchArray(['late_known_from' => null, 'late_added_minutes' => 0]);
+});
+
+it('keeps the first of two entries that are sent back together, so only the later one is late (review of S-1848)', function () {
+    lateBook(45);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    $this->travelTo('2026-07-03 09:00:00');
+    lateBook(20);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    app(Timesheets::class)->reject($this->boss, TimeEntry::query()->pluck('id')->all(), 'Please check');
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(65)->and(lateFigures())->toEqual([...LATE_NONE, 'added_minutes' => 20]);
+});
+
+it('counts nothing when time without a job joins the time of the main job', function () {
+    lateBook(30);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    $handed = TimeEntry::query()->sole();
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    $job = JobRole::query()->create(['name' => 'Consultant']);
+    ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->emir->id, 'job_role_id' => $job->id]);
+    $second = TimeEntry::query()->create([...$handed->only(['user_id', 'project_id', 'work_package_id', 'contract_id', 'billable', 'billable_minutes', 'rounding_minutes', 'minimum_minutes']), 'work_date' => '2026-06-28', 'duration_minutes' => 60, 'status' => 'submitted', 'job_role_id' => $job->id]);
+    $this->travelTo('2026-07-03 09:00:00');
+    app(Timesheets::class)->reject($this->boss, [$handed->id], 'Please check');
+    app(Timesheets::class)->reject($this->boss, [$second->id], 'Please check');
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90)->and(lateFigures())->toEqual(LATE_NONE);
 });

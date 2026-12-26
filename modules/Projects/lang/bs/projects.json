@@ -572,7 +572,7 @@
     "quota.twice": "Radna uloga može ovdje stajati jednom za svaku vrstu perioda.",
     "field.role_quotas": "Sati radnih uloga",
     "notice.role_hours": "{role} u ugovoru {contract}: iskorišteno je {percent} % planiranih sati{period, select, term {} other { ({from} do {to})}}.",
-    "reports.late_changes": "Vrijeme ovog perioda mijenjano je nakon njegovog kraja: dodano {added}, oduzeto {taken}. Premještanje na drugi radni paket računa se kao oboje.",
+    "reports.late_changes": "Vrijeme do kraja ovog perioda mijenjano je nakon njegovog kraja: dodano {added}, oduzeto {taken}. Premještanje na drugi radni paket računa se kao oboje.",
     "reports.late_known_from": "Izmjene prije {date} nisu zabilježene.",
     "drag": "Prevucite na drugo mjesto",
     "moved": "{name} je sada {code}.",

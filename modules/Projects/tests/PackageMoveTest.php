@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -90,4 +91,9 @@ it('moves over the API with the order it read, and answers the new one', functio
     $this->postJson("{$base}/work-packages/".pmId('Build').'/move', ['place' => 0, 'seen' => $seen])->assertUnprocessable()->assertJsonValidationErrors('seen');
     $this->postJson("{$base}/work-packages/".pmId('Print').'/move', ['parent_id' => pmId('Print'), 'place' => 0])->assertUnprocessable()->assertJsonValidationErrors('parent_id');
     $this->postJson("{$base}/work-packages/".strtolower((string) Str::ulid()).'/move', ['place' => 0])->assertNotFound();
+});
+
+it('writes down who moved a package, from where to where', function () {
+    pmMove('Print', 'Design', 0, pmSeen())->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'projects.work_package.moved')->sole()->contextData())->toEqual(['from' => ['parent_id' => pmId('Design'), 'code' => '1.3'], 'to' => ['parent_id' => pmId('Design'), 'code' => '1.1']]);
 });

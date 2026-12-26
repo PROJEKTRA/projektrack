@@ -324,7 +324,7 @@
     "send.files_left_out": "The files named on the quote are too large for an email and are not attached.",
     "costing_read.open": "Read a changed costing",
     "costing_read.title": "Read a changed costing",
-    "costing_read.help": "The costing you downloaded here, saved as XLSX. Quantity, cost, price and discount are read; the sums are worked out again. You see every change before it counts.",
+    "costing_read.help": "The costing you downloaded here, saved as XLSX. Quantity, cost, price and discount are read; the sums are worked out again. You see every change before it counts. Quantities, costs and prices are rounded to four decimals.",
     "costing_read.file": "Choose the changed costing or drop it here",
     "costing_read.check": "Show the changes",
     "costing_read.run": "Take over changes: {count}",
@@ -344,5 +344,6 @@
     "costing_read.done": "The changes of the file are in the quote.",
     "costing_read.not_ours": "This file is not a costing from here: its hidden mark in column N is missing. Download the costing of this quote again, change it without adding or removing columns, and save it as XLSX.",
     "costing_read.other_quote": "This costing belongs to another quote.",
-    "costing_read.other_version": "This costing is of version {file}, the quote is at version {quote}. Download the costing of the current version and change that."
+    "costing_read.other_version": "This costing is of version {file}, the quote is at version {quote}. Download the costing of the current version and change that.",
+    "costing_read.changed": "The quote or the file changed after you looked. Check the changes again."
 }

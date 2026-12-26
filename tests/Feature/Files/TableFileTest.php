@@ -151,3 +151,21 @@ it('stops at a small file that would take minutes or the memory (security review
     'more than a list ever has' => [5000, 60, 'too_large', 0],
     'many rows' => [100_000, 1, 'too_many', 5000],
 ]);
+
+it('stops at a small file whose cells all repeat one long text, and leaves nothing behind', function (string $text) {
+    $before = glob(sys_get_temp_dir().'/tab*') ?: [];
+    $lines = '';
+    for ($r = 1; $r <= 2000; $r++) {
+        $lines .= "<row r=\"{$r}\">".implode('', array_map(fn (int $c): string => '<c r="'.Coordinate::stringFromColumnIndex($c).$r.'" t="s"><v>0</v></c>', range(1, 18))).'</row>';
+    }
+    $file = sheetWith(wideSheet(1, 1), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace('~<sheetData>.*</sheetData>~s', "<sheetData>{$lines}</sheetData>", $xml));
+    $file = sheetWith($file, 'xl/sharedStrings.xml', fn (): string => '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si>'.$text.'</si></sst>');
+    memory_reset_peak_usage();
+    $start = memory_get_usage();
+    expect(strlen($file))->toBeLessThan(200_000)->and(tableError($file))->toBe(__('core:table.too_large'))
+        ->and(memory_get_peak_usage() - $start)->toBeLessThan(150_000_000);
+    // Windows removes a file that is still open only at the end of the process.
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect(glob(sys_get_temp_dir().'/tab*') ?: [])->toBe($before);
+    }
+})->with(['plain' => ['<t>'.str_repeat('a', 32_000).'</t>'], 'in pieces' => [str_repeat('<r><t>a</t></r>', 2000)]]);

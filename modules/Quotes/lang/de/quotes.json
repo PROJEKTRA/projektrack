@@ -324,7 +324,7 @@
     "send.files_left_out": "Die auf dem Angebot genannten Anlagen sind zu groß für eine E-Mail und nicht beigefügt.",
     "costing_read.open": "Geänderte Kalkulation einlesen",
     "costing_read.title": "Geänderte Kalkulation einlesen",
-    "costing_read.help": "Die Kalkulation, die Sie hier heruntergeladen haben, als XLSX gespeichert. Gelesen werden Menge, Kosten, Preis und Rabatt; die Summen werden neu berechnet. Sie sehen jede Änderung, bevor sie gilt.",
+    "costing_read.help": "Die Kalkulation, die Sie hier heruntergeladen haben, als XLSX gespeichert. Gelesen werden Menge, Kosten, Preis und Rabatt; die Summen werden neu berechnet. Sie sehen jede Änderung, bevor sie gilt. Mengen, Kosten und Preise werden auf vier Nachkommastellen gerundet.",
     "costing_read.file": "Geänderte Kalkulation wählen oder hier ablegen",
     "costing_read.check": "Änderungen zeigen",
     "costing_read.run": "Änderungen übernehmen: {count}",
@@ -344,5 +344,6 @@
     "costing_read.done": "Die Änderungen der Datei stehen im Angebot.",
     "costing_read.not_ours": "Diese Datei ist keine Kalkulation von hier: Ihre verborgene Kennung in Spalte N fehlt. Laden Sie die Kalkulation dieses Angebots neu herunter, ändern Sie sie, ohne Spalten einzufügen oder zu löschen, und speichern Sie sie als XLSX.",
     "costing_read.other_quote": "Diese Kalkulation gehört zu einem anderen Angebot.",
-    "costing_read.other_version": "Diese Kalkulation gehört zu Version {file}, das Angebot ist bei Version {quote}. Laden Sie die Kalkulation der aktuellen Version herunter und ändern Sie diese."
+    "costing_read.other_version": "Diese Kalkulation gehört zu Version {file}, das Angebot ist bei Version {quote}. Laden Sie die Kalkulation der aktuellen Version herunter und ändern Sie diese.",
+    "costing_read.changed": "Das Angebot oder die Datei wurde geändert, nachdem Sie es angesehen haben. Prüfen Sie die Änderungen erneut."
 }

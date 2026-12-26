@@ -33,7 +33,7 @@ class QuoteApiController extends Controller
 {
     private const array FROM_TO = ['type' => 'object', 'required' => ['from', 'to'], 'properties' => ['from' => ['type' => 'integer'], 'to' => ['type' => 'integer']]];
 
-    private const array COSTING = ['type' => 'object', 'required' => ['seen', 'version', 'changes', 'extra', 'missing', 'unreadable', 'net_minor', 'cost_minor'], 'properties' => [
+    private const array COSTING = ['type' => 'object', 'required' => ['seen', 'version', 'changes', 'extra', 'missing', 'unreadable', 'net_minor', 'cost_minor', 'cost_missing'], 'properties' => [
         'seen' => ['type' => 'string'], 'version' => ['type' => 'integer', 'description' => 'The version that is changed or that begins.'],
         'changes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'position', 'description', 'both', 'taken', 'fields'], 'properties' => [
             'key' => ['type' => 'string'], 'position' => ['type' => ['integer', 'null'], 'description' => 'null for the discount on the total.'], 'description' => ['type' => 'string'],
@@ -42,7 +42,7 @@ class QuoteApiController extends Controller
         ]]],
         'extra' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Lines of the file that the quote does not have; left out.'], 'missing' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Lines of the quote that are not in the file; they stay.'],
         'unreadable' => ['type' => 'array', 'description' => 'Rows with a cell that holds no number that fits; left out.', 'items' => ['type' => 'object', 'required' => ['row', 'description', 'fields'], 'properties' => ['row' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'fields' => ['type' => 'array', 'items' => ['type' => 'string']]]]],
-        'net_minor' => self::FROM_TO, 'cost_minor' => self::FROM_TO,
+        'net_minor' => self::FROM_TO, 'cost_minor' => self::FROM_TO, 'cost_missing' => ['type' => 'boolean'],
     ]];
 
     private const array ROW = [

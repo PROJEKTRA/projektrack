@@ -135,7 +135,7 @@ function amount(field: string, value: string | null): string {
             accept=".xlsx"
             :label="$t('quotes:costing_read.file')"
             help=".xlsx"
-            :error="errors.file ?? errors.quote ?? errors.seen"
+            :error="errors.file ?? errors.quote ?? errors.seen ?? errors.lines"
         />
         <section
             v-if="checked"
@@ -166,6 +166,9 @@ function amount(field: string, value: string | null): string {
                     <bdi>{{ money(checked.cost_minor.from) }}</bdi>
                     {{ $t('quotes:costing_read.to') }}
                     <bdi>{{ money(checked.cost_minor.to) }}</bdi>
+                </p>
+                <p v-if="checked.cost_missing" data-test="costing-cost-missing">
+                    {{ $t('quotes:cost_missing') }}
                 </p>
                 <ul class="divide-y rounded-lg border">
                     <li

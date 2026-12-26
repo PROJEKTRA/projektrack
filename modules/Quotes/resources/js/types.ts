@@ -127,4 +127,6 @@ export type CostingCheck = {
     unreadable: { row: number; description: string; fields: string[] }[];
     net_minor: { from: number; to: number };
     cost_minor: { from: number; to: number };
+    /** A line of the quote as it would be has no cost. */
+    cost_missing: boolean;
 };

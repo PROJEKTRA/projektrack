@@ -11,6 +11,7 @@ use App\Auth\Passkeys\Passkeys;
 use App\Models\User;
 use App\Settings\Settings;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
@@ -135,6 +136,19 @@ final class Confirmation
 
         return ['confirmation' => __('core:auth.confirm_again.needed'), 'confirmation_for' => $for]
             + ($user instanceof User && Passkeys::canConfirm($user, $request->getHost()) ? ['confirmation_passkey' => '1'] : []);
+    }
+
+    /** For a route that asks only sometimes: back with the question where a confirmation is too long ago, null where it holds. */
+    public function demand(Request $request): ?RedirectResponse
+    {
+        if (! $this->isOpen($request->session())) {
+            $this->ask($request->session(), null);
+
+            return back()->withErrors(self::question($request, 'area'));
+        }
+        $this->slide($request->session());
+
+        return null;
     }
 
     public function grant(Session $session, string $for): void

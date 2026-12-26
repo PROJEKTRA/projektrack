@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use Stringable;
 use Throwable;
@@ -38,6 +39,9 @@ final class TableFile
 
     /** Cells looked at, also empty ones: each takes time and memory. The longest list, 500 rows of 60 cells, needs 30,000. */
     private const int MAX_CELLS = 40_000;
+
+    /** What the cells may take while they are read; the longest list takes 50 million. One long text can stand in every cell. */
+    private const int MEMORY_BYTES = 64_000_000;
 
     /**
      * The rows by their number as a spreadsheet shows it (the heading is row 1). A row with more cells
@@ -93,7 +97,9 @@ final class TableFile
 
     /**
      * Every row of the first sheet of an XLSX file by its number, with the values as they are stored and not as
-     * they look: "1234.5", never "1,234.50 EUR". A formula nobody has worked out yet, or that failed, is a "#".
+     * they look: "1234.5", never "1,234.50 EUR". What says no number for sure is a "#": a formula nobody has worked out
+     * yet, or that failed, a number shown as a date ("2.5" typed in many countries is the second of May), and a text
+     * like "1.234", which is a thousand in one country and little more than one in another.
      *
      * @return array<int, list<string>>
      *
@@ -154,6 +160,8 @@ final class TableFile
     private static function sheet(string $content, Closure $refuse, bool $stored = false): array
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'table');
+        // Where PHP itself gives up, for time or memory, "finally" never comes.
+        register_shutdown_function(static fn (): bool => is_file($path) && unlink($path));
         $book = null;
         try {
             file_put_contents($path, $content);
@@ -180,9 +188,9 @@ final class TableFile
             }
             $zip->close();
 
-            $filter = new class(self::LAST_ROW, self::MAX_COLUMNS + 1, self::MAX_CELLS, $refuse) implements IReadFilter
+            $filter = new class(self::LAST_ROW, self::MAX_COLUMNS + 1, self::MAX_CELLS, memory_get_usage() + self::MEMORY_BYTES, $refuse) implements IReadFilter
             {
-                public function __construct(private readonly int $rows, private readonly int $columns, private int $left, private readonly Closure $refuse) {}
+                public function __construct(private readonly int $rows, private readonly int $columns, private int $left, private readonly int $memory, private readonly Closure $refuse) {}
 
                 public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
                 {
@@ -190,7 +198,7 @@ final class TableFile
                     if ($row > $this->rows) {
                         ($this->refuse)('too_many', $this->rows);
                     }
-                    if (--$this->left < 0) {
+                    if (--$this->left < 0 || memory_get_usage() > $this->memory) {
                         ($this->refuse)('too_large');
                     }
 
@@ -212,9 +220,9 @@ final class TableFile
                 }
                 if ($stored) {
                     $lines[$row][] = match (true) {
-                        is_int($value), is_float($value) => (string) json_encode($value),
+                        is_int($value), is_float($value) => Date::isDateTimeFormatCode((string) $cell->getStyle()->getNumberFormat()->getFormatCode()) ? '#' : (string) json_encode($value),
                         $cell->isFormula() && ! is_string($value) => '#',
-                        is_bool($value) => '#',
+                        is_bool($value), is_string($value) && preg_match('/^\d{1,3}(\.\d{3})+\z/', $value) === 1 => '#',
                         is_scalar($value) || $value instanceof Stringable => (string) $value,
                         default => '',
                     };

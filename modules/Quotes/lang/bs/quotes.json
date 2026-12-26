@@ -324,7 +324,7 @@
     "send.files_left_out": "Prilozi navedeni na ponudi su preveliki za e-poštu i nisu priloženi.",
     "costing_read.open": "Učitaj izmijenjenu kalkulaciju",
     "costing_read.title": "Učitajte izmijenjenu kalkulaciju",
-    "costing_read.help": "Kalkulacija koju ste ovdje preuzeli, sačuvana kao XLSX. Čitaju se količina, trošak, cijena i popust; zbirovi se računaju ponovo. Svaku izmjenu vidite prije nego što važi.",
+    "costing_read.help": "Kalkulacija koju ste ovdje preuzeli, sačuvana kao XLSX. Čitaju se količina, trošak, cijena i popust; zbirovi se računaju ponovo. Svaku izmjenu vidite prije nego što važi. Količine, troškovi i cijene zaokružuju se na četiri decimale.",
     "costing_read.file": "Izaberite izmijenjenu kalkulaciju ili je spustite ovdje",
     "costing_read.check": "Prikaži izmjene",
     "costing_read.run": "Preuzmi izmjene: {count}",
@@ -344,5 +344,6 @@
     "costing_read.done": "Izmjene iz datoteke su u ponudi.",
     "costing_read.not_ours": "Ova datoteka nije kalkulacija odavde: nedostaje njena skrivena oznaka u koloni N. Ponovo preuzmite kalkulaciju ove ponude, izmijenite je bez dodavanja i brisanja kolona i sačuvajte kao XLSX.",
     "costing_read.other_quote": "Ova kalkulacija pripada drugoj ponudi.",
-    "costing_read.other_version": "Ova kalkulacija je za verziju {file}, a ponuda je na verziji {quote}. Preuzmite kalkulaciju trenutne verzije i izmijenite nju."
+    "costing_read.other_version": "Ova kalkulacija je za verziju {file}, a ponuda je na verziji {quote}. Preuzmite kalkulaciju trenutne verzije i izmijenite nju.",
+    "costing_read.changed": "Ponuda ili datoteka se promijenila nakon što ste pogledali. Provjerite izmjene ponovo."
 }

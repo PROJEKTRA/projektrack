@@ -69,6 +69,7 @@ const answer = (changes: unknown[]) => ({
             unreadable: [],
             net_minor: { from: 100, to: 200 },
             cost_minor: { from: 0, to: 0 },
+            cost_missing: false,
         },
     },
 });

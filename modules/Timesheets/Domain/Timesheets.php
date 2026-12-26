@@ -434,7 +434,8 @@ final class Timesheets implements TimeBooking
             $shortened = [];
             // People first, entries then, in the order a booking takes them.
             User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
-            $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get()->all();
+            // The newest first: of two of one cell sent back together the first stays, with the day it was entered.
+            $entries = $this->pendingFor($approver)->whereIn('id', $ids)->orderByDesc('id')->lockForUpdate()->get()->all();
             $for = $this->decidesFor($approver, array_values(array_map(fn (TimeEntry $e): string => $e->id, $entries)));
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());

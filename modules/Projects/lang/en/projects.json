@@ -572,7 +572,7 @@
     "quota.twice": "A job role can stand here once for each kind of period.",
     "field.role_quotas": "Hours of job roles",
     "notice.role_hours": "{role} in contract {contract}: {percent} % of the planned hours are used{period, select, term {} other { ({from} to {to})}}.",
-    "reports.late_changes": "Time of this period was changed after it had ended: {added} added, {taken} taken away. Moving time to another work package counts as both.",
+    "reports.late_changes": "Time up to the end of this period was changed after it had ended: {added} added, {taken} taken away. Moving time to another work package counts as both.",
     "reports.late_known_from": "Changes before {date} were not noted.",
     "drag": "Drag to another place",
     "moved": "{name} is now {code}.",

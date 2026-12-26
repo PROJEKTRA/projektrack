@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -485,4 +486,68 @@ it('puts a reminder in the history of the client, only for who may see reminders
     $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
     app(RoleManager::class)->assign($user, $role);
     expect($history($user->fresh())['kinds'])->toBe([]);
+});
+
+/** A contact added today that is to get the invoices, beside one everybody knows. */
+function dunNewContact(): void
+{
+    foreach (['bills@customer.test' => null, 'fresh@else.test' => now()] as $address => $since) {
+        Contact::query()->create(['company_id' => test()->company->id, 'first_name' => 'Bea', 'last_name' => 'Buyer', 'email_normalized' => $address, 'invoice_recipient' => true])->forceFill(['email_since' => $since])->save();
+    }
+}
+
+it('asks before a reminder with its invoice goes to an address that is new for the customer (S-1845)', function () {
+    Notification::fake();
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunNewContact();
+    $items = ['items' => [['invoice_id' => $invoice->id, 'level_no' => 1]], 'send' => true];
+
+    dunIssue($invoice, 1, true)->assertSessionHasErrors('confirmed_recipients');
+    expect(session('errors')->first('confirmed_recipients'))->toContain('fresh@else.test')->not->toContain('bills@customer.test')
+        ->and(session('inertia.flash_data')['new_recipients'])->toBe(['fresh@else.test']);
+    // Named, but who sends has not shown who they are for a while.
+    $this->post('/dunning', [...$items, 'confirmed_recipients' => ['fresh@else.test']])->assertSessionHasErrors('confirmation');
+    app(TenantContext::class)->set($this->tenant);
+    expect(DunningNotice::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $this->post('/dunning', [...$items, 'confirmed_recipients' => ['Fresh@else.test']])->assertSessionHasNoErrors()->assertRedirect('/dunning');
+    app(TenantContext::class)->set($this->tenant);
+    expect(DunningDelivery::query()->count())->toBe(2)->and(AuditEntry::query()->where('action', 'dunning.sent')->sole()->contextData())->toMatchArray(['recipients' => 2, 'new_recipients' => 1]);
+});
+
+it('asks the same when an issued reminder is sent, and nothing for one that is only issued', function () {
+    Notification::fake();
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunNewContact();
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $send = '/dunning/notices/'.DunningNotice::query()->sole()->id.'/send';
+    $this->post($send)->assertSessionHasErrors('confirmed_recipients');
+    $this->post($send, ['confirmed_recipients' => ['fresh@else.test']])->assertSessionHasErrors('confirmation');
+    Notification::assertNothingSent();
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $this->post($send, ['confirmed_recipients' => ['fresh@else.test']])->assertSessionHasNoErrors();
+    Notification::assertSentOnDemandTimes(NoticeMail::class, 2);
+});
+
+it('refuses a new address over the API unless it is named (S-1845)', function () {
+    Notification::fake();
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunNewContact();
+    $secret = app(ApiTokens::class)->create(dunUser('admin'), 't', ['dunning:write', 'dunning:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($secret);
+    $items = ['items' => [['invoice_id' => $invoice->id, 'level_no' => 1]], 'send' => true];
+    $this->postJson('/api/v1/dunning', $items)->assertUnprocessable()->assertJsonValidationErrors('confirmed_recipients');
+    $id = $this->postJson('/api/v1/dunning', [...$items, 'confirmed_recipients' => ['fresh@else.test']])->assertOk()->json('ids.0');
+    $this->postJson("/api/v1/dunning/notices/{$id}/send")->assertUnprocessable()->assertJsonValidationErrors('confirmed_recipients');
+    $this->postJson("/api/v1/dunning/notices/{$id}/send", ['confirmed_recipients' => ['fresh@else.test']])->assertOk()->assertJsonPath('recipients', 2);
 });

@@ -26,6 +26,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceMails;
 use Modules\Invoices\Domain\Invoices;
 
 /*
@@ -302,4 +303,18 @@ it('marks an address with letters that only look like others', function () {
     expect(session('errors')->first('confirmed_recipients'))->toContain('unusual letters');
     imSend(['anna@customer.example'])->assertSessionHasErrors('confirmed_recipients');
     expect(session('errors')->first('confirmed_recipients'))->not->toContain('unusual letters');
+});
+
+it('counts the year a mail went out in as the company does', function () {
+    $this->tenant->update(['country_code' => 'DE', 'timezone' => 'Europe/Berlin']);
+    app(TenantContext::class)->set($this->tenant);
+    imMonths(72);
+    // Half past midnight on 1 January 2028 in Berlin: kept to the end of 2034.
+    $mail = InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'kind' => 'to', 'recipient' => 'ana@customer.example', 'status' => 'sent', 'sent_by' => $this->controller->id, 'subject' => 'Hello']);
+    InvoiceDelivery::query()->whereKey($mail->id)->toBase()->update(['updated_at' => '2027-12-31 23:30:00']);
+    foreach (['2034-12-31 22:59:00' => 'Hello', '2034-12-31 23:01:00' => null] as $at => $left) {
+        $this->travelTo($at);
+        app(InvoiceMails::class)->clear();
+        expect($mail->refresh()->subject)->toBe($left);
+    }
 });

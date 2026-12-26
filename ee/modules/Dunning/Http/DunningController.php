@@ -8,10 +8,12 @@
 namespace Modules\Dunning\Http;
 
 use App\Audit\AuditLog;
+use App\Auth\Confirmation;
 use App\Documents\Numbers;
 use App\Domain\Money\Amount;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
@@ -29,6 +31,7 @@ use Modules\Dunning\Domain\DunningDelivery;
 use Modules\Dunning\Domain\DunningLevel;
 use Modules\Dunning\Domain\DunningNotice;
 use Modules\Dunning\Domain\NoticePdf;
+use Modules\Invoices\Contracts\OpenInvoices;
 
 /**
  * @phpstan-import-type LevelData from Dunning
@@ -55,8 +58,11 @@ class DunningController extends Controller
         ]);
     }
 
-    public function issue(Request $request, Dunning $dunning): RedirectResponse
+    public function issue(Request $request, Dunning $dunning, OpenInvoices $invoices, Confirmation $confirmation): RedirectResponse
     {
+        if ($request->boolean('send') && ($ask = $this->look($request, $dunning->recipientsOf(Lists::strings(array_column(array_filter($request->array('items'), is_array(...)), 'invoice_id'))), $invoices, $confirmation)) !== null) {
+            return $ask;
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('dunning:toast.issued', ['count' => count(self::run($request, $dunning, $this->currentUser($request)))])]);
 
         return to_route('dunning.index');
@@ -101,16 +107,44 @@ class DunningController extends Controller
         return self::file(DunningNotice::query()->findOrFail($notice), $pdf, $audit, $this->currentUser($request));
     }
 
-    public function send(Request $request, string $notice, Dunning $dunning): RedirectResponse
+    public function send(Request $request, string $notice, Dunning $dunning, OpenInvoices $invoices, Confirmation $confirmation): RedirectResponse
     {
         $model = DunningNotice::query()->findOrFail($notice);
-        $dunning->send($model, $dunning->recipients($model), $this->currentUser($request));
+        if (($ask = $this->look($request, [$model->company_id => $dunning->recipients($model)], $invoices, $confirmation)) !== null) {
+            return $ask;
+        }
+        $dunning->send($model, $dunning->recipients($model), $this->currentUser($request), self::confirmed($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('dunning:toast.queued')]);
 
         return to_route('dunning.index');
     }
 
+    /**
+     * The invoice goes along with a reminder: an address that is new for the customer is looked at first, and who sends
+     * there shows once more who they are, as for the invoice itself (S-1845).
+     *
+     * @param  array<string, list<string>>  $to
+     */
+    private function look(Request $request, array $to, OpenInvoices $invoices, Confirmation $confirmation): ?RedirectResponse
+    {
+        $new = $invoices->newRecipients($to);
+        if ($new === []) {
+            return null;
+        }
+        Inertia::flash('new_recipients', $new);
+
+        return array_diff($new, array_map(mb_strtolower(...), self::confirmed($request))) === [] ? $confirmation->demand($request) : null;
+    }
+
     // What follows is shared by the web routes and the API.
+
+    /** @return list<string> */
+    public static function confirmed(Request $request): array
+    {
+        $request->validate(['confirmed_recipients' => ['nullable', 'list', 'max:1000'], 'confirmed_recipients.*' => ['string', 'max:191']]);
+
+        return Lists::strings($request->array('confirmed_recipients'));
+    }
 
     /** @return list<DunningNotice> */
     public static function run(Request $request, Dunning $dunning, User $user): array
@@ -120,7 +154,7 @@ class DunningController extends Controller
             'items' => ['required', 'list', 'min:1', 'max:100'], 'items.*.invoice_id' => ['required', 'ulid', 'distinct'], 'items.*.level_no' => ['required', 'integer', 'between:1,5'], 'send' => ['sometimes', 'boolean'],
         ])->validate();
 
-        return $dunning->issue(array_map(fn (array $i): array => ['invoice_id' => strtolower($i['invoice_id']), 'level_no' => (int) $i['level_no']], $data['items']), $request->boolean('send'), $user);
+        return $dunning->issue(array_map(fn (array $i): array => ['invoice_id' => strtolower($i['invoice_id']), 'level_no' => (int) $i['level_no']], $data['items']), $request->boolean('send'), $user, self::confirmed($request));
     }
 
     public static function setHold(Request $request, string $invoice, Dunning $dunning, User $user): void

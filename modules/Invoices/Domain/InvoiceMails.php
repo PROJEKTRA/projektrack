@@ -15,6 +15,7 @@ use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 
 /**
@@ -44,16 +45,28 @@ final class InvoiceMails
      * @param  list<string>  $addresses  in small letters
      * @return list<string>
      */
-    public function unknown(Invoice $invoice, array $addresses): array
+    public function unknown(string $companyId, array $addresses): array
     {
-        $contacts = array_map(mb_strtolower(...), $this->companies->contactAddresses($invoice->company_id, now()->subHours(self::NEW_HOURS)));
+        $contacts = array_map(mb_strtolower(...), $this->companies->contactAddresses($companyId, now()->subHours(self::NEW_HOURS)));
         $left = array_values(array_diff($addresses, $contacts));
         if ($left === []) {
             return [];
         }
-        $before = InvoiceDelivery::query()->whereIn('recipient', $left)->where('status', 'sent')->whereIn('invoice_id', Invoice::query()->where('company_id', $invoice->company_id)->select('id'))->pluck('recipient');
+        $before = InvoiceDelivery::query()->whereIn('recipient', $left)->where('status', 'sent')->whereIn('invoice_id', Invoice::query()->where('company_id', $companyId)->select('id'))->pluck('recipient');
 
         return array_values(array_diff($left, Lists::strings($before)));
+    }
+
+    /**
+     * @param  list<string>  $new  what unknown() found
+     * @param  list<string>  $confirmed  the addresses the sender says they looked at
+     */
+    public function ensureConfirmed(array $new, array $confirmed): void
+    {
+        $open = array_diff($new, array_map(fn (string $a): string => mb_strtolower(trim($a)), $confirmed));
+        if ($open !== []) {
+            throw ValidationException::withMessages(['confirmed_recipients' => __('invoices:send.new_address', ['addresses' => implode(', ', array_map(fn (string $a): string => preg_match('/[^\x21-\x7E]/', $a) === 1 ? $a.' ('.__('invoices:send.unusual').')' : $a, $open))])]);
+        }
     }
 
     /** After how many months words and extra files are deleted; null keeps them. */
@@ -72,11 +85,12 @@ final class InvoiceMails
     /** The years count from the end of the year the mail went out in, in Bosnia and Herzegovina of the business year, as those of an invoice. */
     private function end(int $months): CarbonImmutable
     {
-        $day = CarbonImmutable::now('UTC')->subMonthsNoOverflow($months);
+        // A mail of New Year's night belongs to the year the company was in.
+        $day = CarbonImmutable::now($this->tenant->current()->timezone)->subMonthsNoOverflow($months);
         $first = strtoupper((string) $this->tenant->current()->country_code) === 'BA' && is_int($start = $this->settings->get('core.fiscal_year_start')) ? $start : 1;
         $year = $day->setDate($day->year, $first, 1)->startOfDay();
 
-        return $year > $day ? $year->subYear() : $year;
+        return ($year > $day ? $year->subYear() : $year)->utc();
     }
 
     /** As long as an invoice is kept in the country of the company. */

@@ -841,7 +841,7 @@ class InvoiceController extends Controller
     {
         $found = Invoice::query()->findOrFail($invoice);
         // A new address was looked at; who sends there shows once more who they are (S-1845).
-        if (self::newAddresses($request, $found, self::addresses($request), $this->currentUser($request)) !== [] && ($ask = self::askWho($request, $confirmation)) !== null) {
+        if (self::newAddresses($request, $found, self::addresses($request), $this->currentUser($request)) !== [] && ($ask = $confirmation->demand($request)) !== null) {
             return $ask;
         }
         self::queueSending($request, $found, $audit, $files, $this->currentUser($request));
@@ -850,25 +850,12 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
-    /** Asks once more who somebody is when that is some time ago; null when it was answered. */
-    private static function askWho(Request $request, Confirmation $confirmation): ?RedirectResponse
-    {
-        if (! $confirmation->isOpen($request->session())) {
-            $confirmation->ask($request->session(), null);
-
-            return back()->withErrors(Confirmation::question($request, 'area'));
-        }
-        $confirmation->slide($request->session());
-
-        return null;
-    }
-
     public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit, InvoiceMails $mails, Confirmation $confirmation): RedirectResponse
     {
         $found = Invoice::query()->findOrFail($invoice);
         $again = InvoiceDelivery::query()->where('invoice_id', $found->id)->findOrFail($delivery);
         // A mail from before the second look, or whose contact is gone, goes to somebody nobody knows (S-1845).
-        if ($again->status === 'failed' && $mails->unknown($found, [$again->recipient]) !== [] && ($ask = self::askWho($request, $confirmation)) !== null) {
+        if ($again->status === 'failed' && $mails->unknown($found->company_id, [$again->recipient]) !== [] && ($ask = $confirmation->demand($request)) !== null) {
             return $ask;
         }
         self::queueAgain($found, $delivery, $audit, $this->currentUser($request));
@@ -968,12 +955,9 @@ class InvoiceController extends Controller
         // First, so nobody confirms an address that is refused anyway; outside a transaction, so the refusal stays in the audit log (BL-101).
         app(ExternalSharing::class)->ensure(array_column($all, 'recipient'), 'invoice', $user);
         $request->validate(['confirmed_recipients' => ['nullable', 'list', 'max:30'], 'confirmed_recipients.*' => ['string', 'max:191']]);
-        $new = app(InvoiceMails::class)->unknown($i, array_column($all, 'recipient'));
-        $seen = array_map(fn (string $a): string => mb_strtolower(trim($a)), Lists::strings($request->array('confirmed_recipients')));
-        $open = array_diff($new, $seen);
-        if ($open !== []) {
-            throw ValidationException::withMessages(['confirmed_recipients' => __('invoices:send.new_address', ['addresses' => implode(', ', array_map(fn (string $a): string => preg_match('/[^\x21-\x7E]/', $a) === 1 ? $a.' ('.__('invoices:send.unusual').')' : $a, $open))])]);
-        }
+        $mails = app(InvoiceMails::class);
+        $new = $mails->unknown($i->company_id, array_column($all, 'recipient'));
+        $mails->ensureConfirmed($new, Lists::strings($request->array('confirmed_recipients')));
 
         return $new;
     }

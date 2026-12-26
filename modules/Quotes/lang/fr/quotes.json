@@ -324,7 +324,7 @@
     "send.files_left_out": "Les fichiers nommés sur le devis sont trop volumineux pour un e-mail et ne sont pas joints.",
     "costing_read.open": "Lire un calcul modifié",
     "costing_read.title": "Lire un calcul modifié",
-    "costing_read.help": "Le calcul téléchargé ici, enregistré en XLSX. La quantité, le coût, le prix et la remise sont lus ; les sommes sont recalculées. Vous voyez chaque modification avant qu’elle ne compte.",
+    "costing_read.help": "Le calcul téléchargé ici, enregistré en XLSX. La quantité, le coût, le prix et la remise sont lus ; les sommes sont recalculées. Vous voyez chaque modification avant qu’elle ne compte. Les quantités, coûts et prix sont arrondis à quatre décimales.",
     "costing_read.file": "Choisissez le calcul modifié ou déposez-le ici",
     "costing_read.check": "Afficher les modifications",
     "costing_read.run": "Reprendre les modifications : {count}",
@@ -344,5 +344,6 @@
     "costing_read.done": "Les modifications du fichier sont dans le devis.",
     "costing_read.not_ours": "Ce fichier n’est pas un calcul d’ici : sa marque cachée en colonne N manque. Téléchargez à nouveau le calcul de ce devis, modifiez-le sans ajouter ni supprimer de colonnes et enregistrez-le en XLSX.",
     "costing_read.other_quote": "Ce calcul appartient à un autre devis.",
-    "costing_read.other_version": "Ce calcul est celui de la version {file}, le devis en est à la version {quote}. Téléchargez le calcul de la version actuelle et modifiez-le."
+    "costing_read.other_version": "Ce calcul est celui de la version {file}, le devis en est à la version {quote}. Téléchargez le calcul de la version actuelle et modifiez-le.",
+    "costing_read.changed": "L’offre ou le fichier a changé depuis votre vérification. Vérifiez à nouveau les modifications."
 }

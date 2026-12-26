@@ -572,7 +572,7 @@
     "quota.twice": "Eine Rolle kann hier je Art des Zeitraums einmal stehen.",
     "field.role_quotas": "Stunden je Rolle",
     "notice.role_hours": "{role} im Vertrag {contract}: {percent} % der geplanten Stunden sind verbraucht{period, select, term {} other { ({from} bis {to})}}.",
-    "reports.late_changes": "Zeit dieses Zeitraums wurde nach seinem Ende geändert: {added} hinzugefügt, {taken} abgezogen. Verschieben auf ein anderes Arbeitspaket zählt als beides.",
+    "reports.late_changes": "Zeit bis zum Ende dieses Zeitraums wurde nach seinem Ende geändert: {added} hinzugefügt, {taken} abgezogen. Verschieben auf ein anderes Arbeitspaket zählt als beides.",
     "reports.late_known_from": "Änderungen vor dem {date} wurden nicht festgehalten.",
     "drag": "An eine andere Stelle ziehen",
     "moved": "{name} ist jetzt {code}.",

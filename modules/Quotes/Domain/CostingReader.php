@@ -24,10 +24,13 @@ use Illuminate\Validation\ValidationException;
  *
  * @phpstan-type Values array{quantity?: string, unit_cost?: string|null, unit_price?: string, discount_ppm: int}
  * @phpstan-type Change array{key: string, position: int|null, description: string, both: bool, taken: bool|null, fields: array<string, array{from: string|null, to: string|null}>}
- * @phpstan-type Result array{seen: string, version: int, changes: list<Change>, extra: list<string>, missing: list<string>, unreadable: list<array{row: int, description: string, fields: list<string>}>, net_minor: array{from: int, to: int}, cost_minor: array{from: int, to: int}}
+ * @phpstan-type Result array{seen: string, version: int, changes: list<Change>, extra: list<string>, missing: list<string>, unreadable: list<array{row: int, description: string, fields: list<string>}>, net_minor: array{from: int, to: int}, cost_minor: array{from: int, to: int}, cost_missing: bool}
  */
 final class CostingReader
 {
+    /** A quote has at most 200 lines; notes of a person below them are left alone, up to here. */
+    private const int MAX_ROWS = 1000;
+
     /** The cells of the sheet that a person fills in: field => column, counted from 0. */
     private const array CELLS = ['quantity' => 4, 'unit_cost' => 6, 'unit_price' => 7, 'discount_ppm' => 8];
 
@@ -47,12 +50,14 @@ final class CostingReader
 
     /**
      * @param  array<string, string>  $take
-     * @param  string  $seen  "seen" of the check: what the person was shown is what is changed
+     * @param  string  $seen  "seen" of the check, of the quote and of the file: what the person was shown is what is changed
      * @return Result
      */
     public function run(Quote $quote, string $content, array $take, User $actor, string $seen): array
     {
         return DB::transaction(function () use ($quote, $content, $take, $actor, $seen): array {
+            // First of all: what was read before the lock would be read again the same after it, also when the quote was sent meanwhile.
+            $quote = Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
             $result = $this->take($quote, $content, $take, $actor, $seen);
             $lines = count(array_filter($result['changes'], fn (array $c): bool => $c['taken'] === true));
             $this->audit->record('quotes.costing_read', $quote, ['number' => $quote->number, 'version' => $result['version'], 'lines' => $lines], $actor);
@@ -97,12 +102,16 @@ final class CostingReader
         if ($seen !== null) {
             $this->ensureDecided($result['changes']);
         }
-        $result['seen'] = $this->quotes->seen($quote, $before);
+        $quoteSeen = $this->quotes->seen($quote, $before);
+        $result['seen'] = hash('sha256', $quoteSeen.hash('sha256', $content));
+        if ($seen !== null && ! hash_equals($result['seen'], $seen)) {
+            throw ValidationException::withMessages(['quote' => __('quotes:costing_read.changed')]);
+        }
         $after = $data === [] ? $before : $this->quotes->save($quote, [
             'title' => $quote->title, 'valid_until' => $before->valid_until->toDateString(), 'intro' => $before->intro, 'closing' => $before->closing,
             'discount_ppm' => $data[CostingSheet::TOTAL]['discount_ppm'] ?? $before->discount_ppm,
             'lines' => array_values($lines->map(fn (QuoteLine $l): array => [...self::line($l), ...($data[$l->key()] ?? [])])->all()),
-        ], $actor, true, $seen);
+        ], $actor, true, $quoteSeen);
         $saved = $after->lines()->get();
         foreach ($lines as $i => $line) {
             // A role that got a cost since gives it to a line without one, as every save does.
@@ -117,7 +126,7 @@ final class CostingReader
         return [
             ...$result, 'version' => $after->version, 'changes' => array_values($result['changes']),
             'missing' => array_values($lines->reject(fn (QuoteLine $l): bool => in_array($l->key(), $file['keys'], true))->map(fn (QuoteLine $l): string => $l->position.'. '.$l->description)->all()),
-            'net_minor' => ['from' => $from['net'], 'to' => $to['net']], 'cost_minor' => ['from' => $from['cost'], 'to' => $to['cost']],
+            'net_minor' => ['from' => $from['net'], 'to' => $to['net']], 'cost_minor' => ['from' => $from['cost'], 'to' => $to['cost']], 'cost_missing' => $to['cost_missing'],
         ];
     }
 
@@ -153,6 +162,9 @@ final class CostingReader
             $refuse('other_version', (int) $of[2]);
         }
         unset($cells[1]);
+        if (count($cells) > self::MAX_ROWS) {
+            throw ValidationException::withMessages(['file' => __('core:table.too_many', ['max' => self::MAX_ROWS])]);
+        }
         $result = ['rows' => [], 'keys' => [], 'extra' => [], 'unreadable' => []];
         foreach ($cells as $number => $row) {
             $mark = $row[CostingSheet::MARK] ?? '';
@@ -216,7 +228,8 @@ final class CostingReader
     private static function number(string $cell, string $field): string|int|null
     {
         try {
-            $value = strlen($cell) > 40 ? null : BigDecimal::of($cell)->toScale(4, RoundingMode::HalfUp);
+            // A power of a thousand million would take the memory of the server before anybody could refuse it.
+            $value = preg_match('/^\d{1,12}(\.\d{1,30})?([eE][+-]?\d{1,2})?\z/', $cell) !== 1 ? null : BigDecimal::of($cell)->toScale(4, RoundingMode::HalfUp);
         } catch (MathException) {
             $value = null;
         }
@@ -254,7 +267,7 @@ final class CostingReader
 
     /**
      * @param  Collection<int, QuoteLine>  $lines
-     * @return array{net: int, cost: int, ...}
+     * @return array{net: int, cost: int, cost_missing: bool, ...}
      */
     private static function sums(QuoteVersion $version, Collection $lines): array
     {

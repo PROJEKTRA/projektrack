@@ -81,7 +81,7 @@ it('says before the carry-over who has days in an open request, and names them a
     coCarry();
     expect(coCarried($this->emir))->toBe(6)
         ->and(coShown($this->emir))->toMatchArray(['carried' => 6, 'carries' => 6, 'waiting' => 4, 'done' => true])
-        ->and(AuditEntry::query()->where('action', 'absences.allowance.carried')->where('subject_id', $this->emir->id)->sole()->contextData())->toEqual(['year' => 2027, 'carried_halves' => 6, 'was' => 0, 'waiting_halves' => 4]);
+        ->and(AuditEntry::query()->where('action', 'absences.allowance.carried')->where('subject_id', $this->emir->id)->sole()->contextData())->toEqual(['year' => 2027, 'carried_halves' => 6, 'was' => 0, 'waiting_halves' => 4, 'last_halves' => 10]);
 });
 
 it('offers the days of a request refused later, and takes them only when a person says so', function () {
@@ -223,4 +223,11 @@ it('lets nobody carry over days for themself alone while somebody else can', fun
     coUser('admin');
     $this->post('/absences/carry-over', ['year' => 2027, 'people' => [$this->emir->id, strtoupper($this->manager->id)]])->assertSessionHasErrors('people');
     expect(coCarried($this->emir))->toBeNull();
+});
+
+it('counts the first day of a person as the company does (review of the carry-over)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    // Half past midnight on 1 January 2027 in Berlin.
+    $late = coUser('employee', '2026-12-31 23:30:00');
+    expect(coShown($late))->toMatchArray(['known' => false, 'carries' => 0]);
 });

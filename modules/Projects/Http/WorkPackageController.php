@@ -97,18 +97,18 @@ class WorkPackageController extends Controller
 
     public function move(Request $request, string $project, string $package, WorkBreakdown $wbs): RedirectResponse
     {
-        self::moved($request, $project, $package, $wbs);
+        self::moved($request, $project, $package, $wbs, $this->currentUser($request));
 
         return to_route('projects.show', $project);
     }
 
     /** Shared by the web route and the API. */
-    public static function moved(Request $request, string $project, string $package, WorkBreakdown $wbs): WorkPackage
+    public static function moved(Request $request, string $project, string $package, WorkBreakdown $wbs, User $user): WorkPackage
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
         $request->validate(['place' => ['required', 'integer', 'between:0,9999'], 'seen' => ['nullable', 'string', 'regex:/^[0-9a-f]{64}\z/']]);
-        $wbs->move($model, $row, self::parent($request, $model), $request->integer('place'), $request->filled('seen') ? $request->string('seen')->toString() : null);
+        $wbs->move($model, $row, self::parent($request, $model), $request->integer('place'), $request->filled('seen') ? $request->string('seen')->toString() : null, $user);
 
         return $row->refresh();
     }

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Quotes\Domain\Quote;
@@ -280,6 +281,7 @@ it('leaves out a line with a cell that is no number it could take, and says whic
 })->with([
     'text' => ['H2', 'soon', 'unit_price'], 'empty' => ['H2', null, 'unit_price'], 'below zero' => ['H2', -5, 'unit_price'], 'too much' => ['E2', 1e11, 'quantity'],
     'an error' => ['H2', '=1/0', 'unit_price'], 'more than all' => ['I2', 10, 'discount_ppm'], 'comma as text' => ['H2', '1,234', 'unit_price'],
+    'thousands as text' => ['H2', '1.234', 'unit_price'], 'a power that fills the memory' => ['H2', '1e999999999', 'unit_price'], 'a power that takes the time' => ['E2', '1e-40000000', 'quantity'],
 ]);
 
 it('keeps the cost of the quote where the file says nothing', function () {
@@ -333,3 +335,47 @@ it('works over the API with both scopes', function () {
     $send($both, ['seen' => $result['seen']])->assertOk()->assertJsonPath('changes.0.taken', true);
     expect(csNow()[0][3])->toBe('600.0000');
 });
+
+it('refuses a number that a spreadsheet has turned into a date', function () {
+    // "2.5" typed into a German or Bosnian spreadsheet is the second of May, kept as 46144.
+    $sheet = csSheet(function (Worksheet $s): void {
+        $s->setCellValue('E2', 46144);
+        $s->getStyle('E2')->getNumberFormat()->setFormatCode('d.m.yyyy');
+        $s->setCellValue('H3', 90);
+    });
+    expect(csCheck($sheet)['unreadable'])->toBe([['row' => 2, 'description' => 'Setup', 'fields' => ['quantity']]]);
+});
+
+it('takes over only the file that was looked at', function () {
+    $seen = csCheck(csSheet(fn (Worksheet $s) => $s->setCellValue('H2', 600)))['seen'];
+    csSend(csSheet(fn (Worksheet $s) => $s->setCellValue('H2', 900)), ['seen' => $seen])->assertSessionHasErrors('quote');
+    expect(csNow()[0][3])->toBe('500.0000');
+});
+
+it('refuses a sheet with far more rows than a quote can have', function () {
+    $sheet = csSheet(function (Worksheet $s): void {
+        for ($row = 10; $row < 1100; $row++) {
+            $s->setCellValue("B{$row}", 'Extra');
+        }
+    });
+    csSend($sheet, ['preview' => true])->assertSessionHasErrors('file');
+});
+
+it('says that a cost is missing, before and after', function () {
+    expect(csCheck(csSheet(fn (Worksheet $s) => $s->setCellValue('H2', 600)))['cost_missing'])->toBeTrue()
+        ->and(csCheck(csSheet(fn (Worksheet $s) => $s->setCellValue('G4', 12)))['cost_missing'])->toBeFalse();
+});
+
+it('reads the quote only once it is locked, so nobody sends it in between', function () {
+    $sheet = csSheet(fn (Worksheet $s) => $s->setCellValue('H2', 600));
+    $seen = csCheck($sheet)['seen'];
+    $asked = [];
+    $open = DB::transactionLevel();
+    DB::listen(function ($query) use (&$asked, $open): void {
+        if (DB::transactionLevel() > $open) {
+            $asked[] = str_replace('`', '"', $query->sql);
+        }
+    });
+    csSend($sheet, ['seen' => $seen])->assertSessionHasNoErrors();
+    expect($asked[0] ?? '')->toContain('from "quotes"')->toEndWith('for update');
+})->skip(fn (): bool => DB::getDriverName() === 'sqlite', 'SQLite has no row locks.');
