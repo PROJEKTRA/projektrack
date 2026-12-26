@@ -84,7 +84,7 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Sedmični unos vremena, odobravanje, korekcije, zaključenje mjeseca | spremno |
 | Cijene sata, servisni izvještaji (PDF, CSV) | spremno |
 | Fakture za izdavaoce u DE i BA, storno, uplate (PDF) | spremno; zakonske napomene mora potvrditi računovođa |
-| Tajmer, XLSX, DOCX, fakture e-mailom, ZUGFeRD i XRechnung (CII, UBL) | spremno; još nije provjereno zvaničnim validatorima (KoSIT, veraPDF) |
+| Tajmer, XLSX, DOCX, fakture e-mailom, ZUGFeRD i XRechnung (CII, UBL) | spremno; uzorci se prije svakog izdanja provjeravaju službenim validatorima (KoSIT, veraPDF) |
 | Odsustva s odobravanjem, državni praznici i kalendar tima | spremno |
 | Ponude s verzijama, kalkulacija (XLSX), PDF, Word, online prihvatanje i projekat iz prihvaćene ponude | spremno |
 | Troškovi s računima, odobravanje i obračun kupcu | spremno |
@@ -135,6 +135,21 @@ Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu
 Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i knjižnih odobrenja, računajući od prvog broja svake serije i godine, te brojeve iznad posljednjeg izvučenog. Nalazi i izdane dokumente čiji sadržaj više ne odgovara hashu, čiji se broj ili iznosi razlikuju od zapečaćenog sadržaja, te dokumente koje revizijski zapis navodi, a nedostaju ili nose drugi hash. Rezultat se čuva u bazi (tabela `check_results`), pa ga čišćenje keša ne gubi, i prikazuje se u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog. Ako provjera nije radila više od jednog dana, doktor i to prikazuje kao kritično: provjerite radi li scheduler (cron).
 
 Gdje se koristi modul Banka, `php artisan projektrack:cash:check` svake noći provjerava i blagajničku knjigu: nijedan broj knjige ne nedostaje i svaki zaključeni mjesec i dalje kaže ono što je zaključeno. Istom komandom pokreće se i ručno. Nalaz je kritičan i vidi se u provjeri sistema; prazninu nikad ne popunjavajte ručno, vratite iz sigurnosne kopije.
+
+## E-fakture po službenim pravilima
+
+Prije izdavanja Projektrack provjerava e-fakturu prema shemi i vlastitim pravilima. Službena pravila EN 16931 i XRechnung traže program koji običan hosting nema. Na vlastitom serveru možete ga pokrenuti pored Projektracka; svaka e-faktura se tada provjerava i tamo, a ona koja krši službeno pravilo se ne izdaje.
+
+1. Instalirajte Javu 11 ili noviju i preuzmite KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) i konfiguraciju za XRechnung od 31.08.2026. s njihovih izdanja na GitHubu (`itplr-kosit/validator` i `itplr-kosit/validator-configuration-xrechnung`). Konfiguraciju raspakujte u folder `rules`.
+2. Pokrenite ga kao servis koji se vraća i nakon ponovnog pokretanja servera:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 127.0.0.1 -P 8081 --disable-gui
+```
+
+3. Postavite `KOSIT_VALIDATOR_URL=http://127.0.0.1:8081` u `.env`. Bez te postavke se ništa ne mijenja, a stranica nacrta kaže da se službena pravila ne provjeravaju.
+
+Cijela faktura ide na ovu adresu i ni na jednu drugu. Servis ne traži lozinku: neka sluša samo na ovom serveru ili u vlastitoj mreži do koje niko drugi ne može. Nikada ne upisujte adresu servisa na internetu. Provjera sistema (**Administracija** > **Provjera sistema**) kaže da li servis odgovara. Ako u 10 sekundi nema odgovora, faktura se nakon vlastitih provjera ipak može izdati; njena stranica tada kaže, samo za vašu firmu, da službena provjera nedostaje. Storna i knjižna odobrenja se ne provjeravaju tamo, pa se izdato uvijek može povući. Nova pravila izlaze otprilike dva puta godišnje: zamijenite folder i ponovo pokrenite servis.
 
 ## Prijava sigurnosnih problema
 

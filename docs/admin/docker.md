@@ -88,6 +88,21 @@ Warning: set `COMPOSE_PROJECT_NAME` in the `.env` of the second instance before 
 
 An existing instance moves to edge mode like this: free the ports with `docker compose stop proxy` in `deploy/docker/`, do steps 2 and 3, add the three lines `COMPOSE_FILE`, `EDGE_PROXY_IP` and `EDGE_ALIAS` to its `.env` as `setup.sh --edge` writes them, and run `docker compose up -d` in `deploy/docker/`.
 
+## E-invoices by the official rules
+
+Before an e-invoice is issued, Projektrack checks it against the schema and its own rules. The official rules of EN 16931 and XRechnung need software that plain webspace does not have. On a server of your own you can run it beside Projektrack; every e-invoice is then asked there as well, and one that breaks an official rule is not issued.
+
+1. Install Java 11 or newer and download the KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) and the configuration for XRechnung of 2026-08-31 from their releases on GitHub (`itplr-kosit/validator` and `itplr-kosit/validator-configuration-xrechnung`). Unpack the configuration into the folder `rules`.
+2. Start it as a service that comes back after a restart of the server:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```
+
+3. Set the address under which the containers reach the service, for example `KOSIT_VALIDATOR_URL=http://validator:8081`, in `.env`. Without the setting nothing changes, and the page of a draft says that the official rules are not checked.
+
+The whole invoice goes to this address and to no other. The service asks for no password: let it listen on this server only, or on a network of your own that nobody else reaches. Never enter the address of a service on the internet. The system check (**Administration** > **System check**) says whether it answers. When it gives no answer within 10 seconds, the invoice can still be issued after the own checks; its page then says, for your company only, that the official check is missing. Cancellations and credit notes are not asked, so what was issued can always be taken back. New rules come out about twice a year: replace the folder and start the service again.
+
 ## Reports of security problems
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one. In the Docker stack run `docker compose up -d` again afterwards.

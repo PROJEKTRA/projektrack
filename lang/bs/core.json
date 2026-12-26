@@ -1742,5 +1742,7 @@
     "admin_settings.own_approval.before": "Do sada je važilo da {name} odobrava vlastito vrijeme i troškove jer nije bilo druge osobe. Revizijski zapisnik označava svako takvo odobrenje. Od sada ono što {name} pošalje čeka drugu osobu.",
     "admin_settings.own_approval.page_only": "Ovo se može uključiti samo na stranici postavki, a uključuje ga osoba za koju važi.",
     "dashboard.result_converted": "Fakture u eurima su uračunate po fiksnom kursu koji na njima piše.",
-    "dashboard.result_other_rest": "Ostali iznosi u drugim valutama nisu uračunati."
+    "dashboard.result_other_rest": "Ostali iznosi u drugim valutama nisu uračunati.",
+    "doctor.einvoice_check.title": "Servis koji provjerava e-fakture po službenim pravilima odgovara",
+    "doctor.einvoice_check.fix": "Ponovo pokrenite servis i uporedite njegovu adresu s KOSIT_VALIDATOR_URL u .env (http ili https, s portom). Dok ne odgovori, e-fakture se izdaju samo s vlastitim provjerama i to se vidi unutar firme."
 }

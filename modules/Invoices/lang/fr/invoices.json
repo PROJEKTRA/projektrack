@@ -852,5 +852,21 @@
     "client_event.sent": "{number} envoyé par e-mail",
     "client_event.handed_over": "{number} remis",
     "client_event.refunded": "Remboursement pour {number}",
-    "client_event.down_payment": "Facture d’acompte {number} émise"
+    "client_event.down_payment": "Facture d’acompte {number} émise",
+    "official.error": "Règle officielle {code} : {text}",
+    "official.refused": "Le contrôle officiel refuse cette facture électronique sans citer de règle.",
+    "official.title": "Contrôles de la facture électronique",
+    "official.before_on": "À l’émission de cette facture, le schéma, les règles internes et les règles officielles sont contrôlés.",
+    "official.before_off": "À l’émission de cette facture, le schéma et les règles internes sont contrôlés. Les règles officielles ne le sont pas : aucun service n’est installé pour cela sur ce serveur.",
+    "official.now": "Contrôler maintenant",
+    "official.step.schema": "Schéma",
+    "official.step.rules": "Règles internes",
+    "official.step.official": "Règles officielles",
+    "official.state.passed": "conforme",
+    "official.state.failed": "non conforme",
+    "official.state.not_run": "non contrôlé : réglez d’abord ce qui est indiqué",
+    "official.state.off": "non contrôlé : aucun service sur ce serveur",
+    "official.state.unavailable": "non contrôlé : le service ne répond pas. Vous pouvez tout de même émettre la facture",
+    "official.passed": "Les règles officielles ont accepté cette facture électronique lors de son émission.",
+    "official.missing": "Cette facture électronique a été émise sans le contrôle selon les règles officielles, car le service n’a pas répondu. Le client ne voit pas cette note."
 }

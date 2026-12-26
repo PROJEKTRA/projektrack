@@ -1742,5 +1742,7 @@
     "admin_settings.own_approval.before": "Until now {name} could approve the own time and expenses, since nobody else was there. The audit log marks every such approval. From now on what {name} hands in waits for another person.",
     "admin_settings.own_approval.page_only": "This can be switched on only on the page of the settings, by the person it is for.",
     "dashboard.result_converted": "Invoices in euros are included at the fixed rate printed on them.",
-    "dashboard.result_other_rest": "Other amounts in other currencies are left out."
+    "dashboard.result_other_rest": "Other amounts in other currencies are left out.",
+    "doctor.einvoice_check.title": "The service that checks e-invoices by the official rules answers",
+    "doctor.einvoice_check.fix": "Start the service again and compare its address with KOSIT_VALIDATOR_URL in .env (http or https, with the port). Until it answers, e-invoices are issued with the own checks alone and say so inside the company."
 }

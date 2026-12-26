@@ -852,5 +852,21 @@
     "client_event.sent": "أُرسل {number} بالبريد الإلكتروني",
     "client_event.handed_over": "سُلّم {number}",
     "client_event.refunded": "استرداد مبلغ الفاتورة {number}",
-    "client_event.down_payment": "صدرت فاتورة الدفعة المقدمة {number}"
+    "client_event.down_payment": "صدرت فاتورة الدفعة المقدمة {number}",
+    "official.error": "القاعدة الرسمية {code}: {text}",
+    "official.refused": "يرفض الفحص الرسمي هذه الفاتورة الإلكترونية ولا يذكر أي قاعدة.",
+    "official.title": "فحوص الفاتورة الإلكترونية",
+    "official.before_on": "عند إصدار هذه الفاتورة يُفحص المخطط والقواعد الداخلية والقواعد الرسمية.",
+    "official.before_off": "عند إصدار هذه الفاتورة يُفحص المخطط والقواعد الداخلية. ولا تُفحص القواعد الرسمية: لا توجد خدمة معدّة لذلك على هذا الخادم.",
+    "official.now": "افحص الآن",
+    "official.step.schema": "المخطط",
+    "official.step.rules": "القواعد الداخلية",
+    "official.step.official": "القواعد الرسمية",
+    "official.state.passed": "اجتاز",
+    "official.state.failed": "لم يجتز",
+    "official.state.not_run": "لم يُفحص: عالج أولًا ما ذُكر",
+    "official.state.off": "لم يُفحص: لا توجد خدمة على هذا الخادم",
+    "official.state.unavailable": "لم يُفحص: الخدمة لا تستجيب. ويمكنك مع ذلك إصدار الفاتورة",
+    "official.passed": "قبلت القواعد الرسمية هذه الفاتورة الإلكترونية عند إصدارها.",
+    "official.missing": "صدرت هذه الفاتورة الإلكترونية من دون الفحص وفق القواعد الرسمية لأن الخدمة لم تستجب. ولا يرى العميل هذه الملاحظة."
 }

@@ -88,6 +88,21 @@ Upozorenje: postavite `COMPOSE_PROJECT_NAME` u `.env` druge instance prije njeno
 
 Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker compose stop proxy` u `deploy/docker/`, uradite korake 2 i 3, u njen `.env` dodajte tri reda `COMPOSE_FILE`, `EDGE_PROXY_IP` i `EDGE_ALIAS` kako ih piše `setup.sh --edge` i u `deploy/docker/` pokrenite `docker compose up -d`.
 
+## E-fakture po službenim pravilima
+
+Prije izdavanja Projektrack provjerava e-fakturu prema shemi i vlastitim pravilima. Službena pravila EN 16931 i XRechnung traže program koji običan hosting nema. Na vlastitom serveru možete ga pokrenuti pored Projektracka; svaka e-faktura se tada provjerava i tamo, a ona koja krši službeno pravilo se ne izdaje.
+
+1. Instalirajte Javu 11 ili noviju i preuzmite KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) i konfiguraciju za XRechnung od 31.08.2026. s njihovih izdanja na GitHubu (`itplr-kosit/validator` i `itplr-kosit/validator-configuration-xrechnung`). Konfiguraciju raspakujte u folder `rules`.
+2. Pokrenite ga kao servis koji se vraća i nakon ponovnog pokretanja servera:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```
+
+3. Postavite adresu pod kojom kontejneri vide servis, na primjer `KOSIT_VALIDATOR_URL=http://validator:8081`, u `.env`. Bez te postavke se ništa ne mijenja, a stranica nacrta kaže da se službena pravila ne provjeravaju.
+
+Cijela faktura ide na ovu adresu i ni na jednu drugu. Servis ne traži lozinku: neka sluša samo na ovom serveru ili u vlastitoj mreži do koje niko drugi ne može. Nikada ne upisujte adresu servisa na internetu. Provjera sistema (**Administracija** > **Provjera sistema**) kaže da li servis odgovara. Ako u 10 sekundi nema odgovora, faktura se nakon vlastitih provjera ipak može izdati; njena stranica tada kaže, samo za vašu firmu, da službena provjera nedostaje. Storna i knjižna odobrenja se ne provjeravaju tamo, pa se izdato uvijek može povući. Nova pravila izlaze otprilike dva puta godišnje: zamijenite folder i ponovo pokrenite servis.
+
 ## Prijava sigurnosnih problema
 
 Postavite `SECURITY_CONTACT` u `.env` na e-mail adresu ili vlastitu https stranicu, pa `/.well-known/security.txt` kaže onome ko nađe sigurnosni problem gdje da ga prijavi i do kada adresa vrijedi (uvijek narednih 30 dana). Ne navodi ni proizvod ni verziju. Bez te postavke adresa ne postoji, kao i svaka druga nepoznata. U Docker stacku zatim ponovo pokrenite `docker compose up -d`.

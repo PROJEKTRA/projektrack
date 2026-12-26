@@ -16761,6 +16761,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -20998,6 +21010,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -21749,6 +21773,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -23901,6 +23937,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -24413,6 +24461,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -25092,6 +25152,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -25504,6 +25576,143 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/check": {
+            "post": {
+                "operationId": "api.v1.invoices.check",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Check a draft as the e-invoice it would become: the schema, the rules of Projektrack and, where the operator has set a service, the official rules. Nothing is stored. \"steps\" is empty for a customer who gets plain PDFs. Only drafts (404 otherwise).",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "problems"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "step",
+                                                    "state"
+                                                ],
+                                                "properties": {
+                                                    "step": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "schema",
+                                                            "rules",
+                                                            "official"
+                                                        ]
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "passed",
+                                                            "failed",
+                                                            "not_run",
+                                                            "off",
+                                                            "unavailable"
+                                                        ],
+                                                        "description": "not_run: an earlier step failed; off: no service is set; unavailable: the service gave no answer, the invoice can still be issued."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "problems": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "code",
+                                                    "field",
+                                                    "text",
+                                                    "stops"
+                                                ],
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "stops": {
+                                                        "type": "boolean",
+                                                        "description": "False for a hint."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/invoices/{invoice}/copy": {
             "post": {
                 "operationId": "api.v1.invoices.copy",
@@ -25635,6 +25844,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -26151,6 +26372,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -26665,6 +26898,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -27219,6 +27464,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -28050,6 +28307,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -29448,6 +29717,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -30003,6 +30284,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -30525,6 +30818,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -31075,6 +31380,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -31619,6 +31936,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -32297,6 +32626,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -32839,6 +33180,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -33638,6 +33991,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -34388,6 +34753,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -34940,6 +35317,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -35454,6 +35843,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [

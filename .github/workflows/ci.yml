@@ -706,6 +706,14 @@ jobs:
           fi
           test "$(ls reports/*-report.xml | wc -l)" -eq "$(ls ../samples/*.xml | wc -l)"
 
+      # S-1838: the same validator as the service an operator runs beside the program.
+      - name: The validator as a service
+        run: |
+          (cd kosit && exec java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 127.0.0.1 -P 8081 --disable-gui) > validator.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { cat validator.log; exit 1; }
+          KOSIT_VALIDATOR_URL=http://127.0.0.1:8081 vendor/bin/pest modules/Invoices/tests/OfficialCheckTest.php --filter "real validator" | tee real.log
+          grep -q "1 passed" real.log
+
       - name: PDF/A-3 (veraPDF 1.30.4)
         run: |
           cd samples

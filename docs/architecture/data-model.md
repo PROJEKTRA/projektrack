@@ -1775,6 +1775,7 @@ erDiagram
         hash content_hash
         datetime finalized_at
         ulid finalized_by
+        string official_check "passed or missing, null when nobody was asked (S-1838)"
     }
     invoice_lines {
         ulid id PK

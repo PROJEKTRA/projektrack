@@ -852,5 +852,21 @@
     "client_event.sent": "{number} enviado por correo electrónico",
     "client_event.handed_over": "{number} entregado",
     "client_event.refunded": "Reembolso de {number}",
-    "client_event.down_payment": "Factura de anticipo {number} emitida"
+    "client_event.down_payment": "Factura de anticipo {number} emitida",
+    "official.error": "Regla oficial {code}: {text}",
+    "official.refused": "La comprobación oficial rechaza esta factura electrónica y no nombra ninguna regla.",
+    "official.title": "Comprobaciones de la factura electrónica",
+    "official.before_on": "Al emitir esta factura se comprueban el esquema, las reglas propias y las reglas oficiales.",
+    "official.before_off": "Al emitir esta factura se comprueban el esquema y las reglas propias. Las reglas oficiales no se comprueban: en este servidor no hay ningún servicio configurado para ello.",
+    "official.now": "Comprobar ahora",
+    "official.step.schema": "Esquema",
+    "official.step.rules": "Reglas propias",
+    "official.step.official": "Reglas oficiales",
+    "official.state.passed": "correcto",
+    "official.state.failed": "no superado",
+    "official.state.not_run": "sin comprobar: resuelva primero lo indicado",
+    "official.state.off": "sin comprobar: no hay servicio en este servidor",
+    "official.state.unavailable": "sin comprobar: el servicio no responde. Aun así puede emitir la factura",
+    "official.passed": "Las reglas oficiales aceptaron esta factura electrónica al emitirla.",
+    "official.missing": "Esta factura electrónica se emitió sin la comprobación según las reglas oficiales porque el servicio no respondió. El cliente no ve esta nota."
 }

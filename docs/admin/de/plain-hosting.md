@@ -84,7 +84,7 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 | Wochenerfassung, Genehmigung, Korrekturen, Monatsabschluss | fertig |
 | Stundensätze, Leistungsnachweise (PDF, CSV) | fertig |
 | Rechnungen für Aussteller in DE und BA, Storno, Zahlungen (PDF) | fertig; rechtliche Hinweise muss ein Steuerberater bestätigen |
-| Timer, XLSX, DOCX, Rechnungen per E-Mail, ZUGFeRD und XRechnung (CII, UBL) | fertig; noch nicht mit den offiziellen Validatoren (KoSIT, veraPDF) geprüft |
+| Timer, XLSX, DOCX, Rechnungen per E-Mail, ZUGFeRD und XRechnung (CII, UBL) | fertig; Muster werden vor jeder Ausgabe mit den amtlichen Validatoren (KoSIT, veraPDF) geprüft |
 | Abwesenheiten mit Genehmigung, Feiertage und Teamkalender | fertig |
 | Angebote mit Versionen, Kalkulation (XLSX), PDF, Word, Online-Annahme und das Projekt aus einem angenommenen Angebot | fertig |
 | Spesen mit Belegen, Genehmigung und Weiterberechnung an den Kunden | fertig |
@@ -135,6 +135,21 @@ Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php arti
 Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Gutschriften, gezählt ab der ersten Nummer jeder Serie und jedes Jahres, und nach Nummern über der zuletzt gezogenen. Er findet auch ausgestellte Dokumente, deren Inhalt nicht mehr zum Hash passt, deren Nummer oder Beträge vom versiegelten Inhalt abweichen, und Dokumente, die das Auditprotokoll nennt, die aber fehlen oder einen anderen Hash tragen. Das Ergebnis wird in der Datenbank gehalten (Tabelle `check_results`), geht also beim Leeren des Caches nicht verloren, und erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund. Lief die Prüfung mehr als einen Tag nicht, zeigt der Doktor auch das als kritisch: Prüfen Sie, ob der Scheduler (Cron) läuft.
 
 Wo das Modul Bank genutzt wird, prüft `php artisan projektrack:cash:check` jede Nacht auch das Kassenbuch: Keine Nummer des Buchs fehlt und jeder abgeschlossene Monat sagt noch, was abgeschlossen wurde. Derselbe Befehl startet die Prüfung von Hand. Ein Befund ist kritisch und erscheint im Doctor; füllen Sie eine Lücke nie von Hand, stellen Sie aus einer Sicherung wieder her.
+
+## E-Rechnungen nach den amtlichen Regeln
+
+Vor dem Ausstellen prüft Projektrack eine E-Rechnung gegen das Schema und eigene Regeln. Die amtlichen Regeln von EN 16931 und XRechnung brauchen ein Programm, das einfacher Webspace nicht hat. Auf einem eigenen Server können Sie es neben Projektrack betreiben; jede E-Rechnung wird dann auch dort geprüft, und eine, die gegen eine amtliche Regel verstößt, wird nicht ausgestellt.
+
+1. Installieren Sie Java 11 oder neuer und laden Sie den KoSIT-Validator 1.6.3 (`validator-1.6.3-standalone.jar`) und die Konfiguration für XRechnung vom 31.08.2026 von deren Veröffentlichungen auf GitHub (`itplr-kosit/validator` und `itplr-kosit/validator-configuration-xrechnung`). Entpacken Sie die Konfiguration in den Ordner `rules`.
+2. Starten Sie ihn als Dienst, der nach einem Neustart des Servers wiederkommt:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 127.0.0.1 -P 8081 --disable-gui
+```
+
+3. Setzen Sie `KOSIT_VALIDATOR_URL=http://127.0.0.1:8081` in `.env`. Ohne die Einstellung ändert sich nichts, und die Seite des Entwurfs sagt, dass die amtlichen Regeln nicht geprüft werden.
+
+Die ganze Rechnung geht an diese Adresse und an keine andere. Der Dienst verlangt kein Passwort: Lassen Sie ihn nur auf diesem Server lauschen oder in einem eigenen Netz, das sonst niemand erreicht. Tragen Sie nie die Adresse eines Dienstes im Internet ein. Die Systemprüfung (**Administration** > **Systemprüfung**) sagt, ob er antwortet. Kommt innerhalb von 10 Sekunden keine Antwort, kann die Rechnung nach den eigenen Prüfungen trotzdem ausgestellt werden; ihre Seite sagt dann, nur für Ihre Firma, dass die amtliche Prüfung fehlt. Stornos und Gutschriften werden dort nicht geprüft, damit sich Ausgestelltes immer zurücknehmen lässt. Neue Regeln erscheinen etwa zweimal im Jahr: Ersetzen Sie den Ordner und starten Sie den Dienst neu.
 
 ## Meldung von Sicherheitsproblemen
 

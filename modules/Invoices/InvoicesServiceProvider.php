@@ -69,6 +69,7 @@ use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NoQuotes;
 use Modules\Invoices\Domain\NumberFindings;
+use Modules\Invoices\Domain\OfficialCheckFindings;
 use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\Receivables;
@@ -110,7 +111,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
         // Quotes rebind this (S-1718).
         $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
-        $this->app->tag([NumberFindings::class], FindingSource::TAG);
+        $this->app->tag([NumberFindings::class, OfficialCheckFindings::class], FindingSource::TAG);
         $this->app->tag([InvoiceSearchSource::class], SearchSource::TAG);
         $this->app->tag([InvoiceEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).

@@ -84,7 +84,7 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 | Weekly timesheet, approval, corrections, month close | ready |
 | Hourly rates, service reports (PDF, CSV) | ready |
 | Invoices for sellers in DE and BA, cancellation, payments (PDF) | ready; legal notices must be confirmed by an accountant |
-| Timer, XLSX, DOCX, invoices by email, ZUGFeRD and XRechnung (CII, UBL) | ready; not yet checked with the official validators (KoSIT, veraPDF) |
+| Timer, XLSX, DOCX, invoices by email, ZUGFeRD and XRechnung (CII, UBL) | ready; samples are checked with the official validators (KoSIT, veraPDF) before each release |
 | Absences with approval, public holidays and team calendar | ready |
 | Quotes with versions, costing (XLSX), PDF, Word, online acceptance and the project from an accepted quote | ready |
 | Expenses with receipts, approval and billing to the customer | ready |
@@ -135,6 +135,21 @@ If step 4 fails: restore the database, run `php artisan up` in the old folder an
 Every night `php artisan projektrack:invoices:check` looks for gaps and doubles in the numbers of issued invoices, cancellations and credit notes, counted from the first number of each series and year, and for numbers above the last one drawn. It also finds issued documents whose content no longer matches its hash, whose number or amounts differ from the sealed content, and documents the audit log names that are missing or carry another hash. The result is kept in the database (table `check_results`), so clearing the cache does not lose it, and shows in the doctor. A finding is critical: never fill a gap by hand; restore the missing document from a backup or document the reason. When the check has not run for more than a day, the doctor shows that as critical too: check that the scheduler (cron) runs.
 
 Where the module Bank is used, `php artisan projektrack:cash:check` checks the cash book every night as well: no number of the book is missing and every sealed month still says what was sealed. Run it by hand with the same command. A finding is critical and shows in the doctor; never fill a gap by hand, restore from a backup.
+
+## E-invoices by the official rules
+
+Before an e-invoice is issued, Projektrack checks it against the schema and its own rules. The official rules of EN 16931 and XRechnung need software that plain webspace does not have. On a server of your own you can run it beside Projektrack; every e-invoice is then asked there as well, and one that breaks an official rule is not issued.
+
+1. Install Java 11 or newer and download the KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) and the configuration for XRechnung of 2026-08-31 from their releases on GitHub (`itplr-kosit/validator` and `itplr-kosit/validator-configuration-xrechnung`). Unpack the configuration into the folder `rules`.
+2. Start it as a service that comes back after a restart of the server:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 127.0.0.1 -P 8081 --disable-gui
+```
+
+3. Set `KOSIT_VALIDATOR_URL=http://127.0.0.1:8081` in `.env`. Without the setting nothing changes, and the page of a draft says that the official rules are not checked.
+
+The whole invoice goes to this address and to no other. The service asks for no password: let it listen on this server only, or on a network of your own that nobody else reaches. Never enter the address of a service on the internet. The system check (**Administration** > **System check**) says whether it answers. When it gives no answer within 10 seconds, the invoice can still be issued after the own checks; its page then says, for your company only, that the official check is missing. Cancellations and credit notes are not asked, so what was issued can always be taken back. New rules come out about twice a year: replace the folder and start the service again.
 
 ## Reports of security problems
 

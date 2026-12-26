@@ -59,6 +59,7 @@ use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\OfficialCheck;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
@@ -252,6 +253,8 @@ class InvoiceController extends Controller
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
+                // S-1838: of a draft whether a service is set, of an issued invoice what it said.
+                'official_check' => $i->isDraft() ? (! $user->can('invoices.create') || $invoices->formatOf($i) === 'pdf' ? null : (app(OfficialCheck::class)->on() ? 'on' : 'off')) : $i->official_check,
                 'recurring' => $i->recurring_invoice_id !== null,
                 'currency_kept' => $kept === null ? null : __($kept === 'currency_of_time' ? 'invoices:currency_project' : "invoices:errors.{$kept}"),
                 'agreed' => $agreed,
@@ -499,6 +502,15 @@ class InvoiceController extends Controller
         $invoices->discard(Invoice::query()->findOrFail($invoice), $this->currentUser($request));
 
         return to_route('invoices.index');
+    }
+
+    /** The checks of a draft as an e-invoice, also by the official rules where a service is set (S-1838). */
+    public function check(string $invoice, Invoices $invoices): JsonResponse
+    {
+        $draft = Invoice::query()->findOrFail($invoice);
+        abort_unless($draft->isDraft(), 404);
+
+        return response()->json($invoices->check($draft));
     }
 
     /** Asks who it is (route) and comes back to the invoice. */

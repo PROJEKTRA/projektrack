@@ -861,5 +861,21 @@
     "client_event.sent": "{number} poslano e-poštom",
     "client_event.handed_over": "{number} uručeno",
     "client_event.refunded": "Povrat za {number}",
-    "client_event.down_payment": "Izdata avansna faktura {number}"
+    "client_event.down_payment": "Izdata avansna faktura {number}",
+    "official.error": "Službeno pravilo {code}: {text}",
+    "official.refused": "Službena provjera odbija ovu e-fakturu i ne navodi pravilo.",
+    "official.title": "Provjere e-fakture",
+    "official.before_on": "Pri izdavanju ove fakture provjeravaju se shema, vlastita pravila i službena pravila.",
+    "official.before_off": "Pri izdavanju ove fakture provjeravaju se shema i vlastita pravila. Službena pravila se ne provjeravaju: na ovom serveru nije postavljen servis za to.",
+    "official.now": "Provjeri sada",
+    "official.step.schema": "Shema",
+    "official.step.rules": "Vlastita pravila",
+    "official.step.official": "Službena pravila",
+    "official.state.passed": "u redu",
+    "official.state.failed": "nije prošlo",
+    "official.state.not_run": "nije provjereno: prvo riješite navedeno",
+    "official.state.off": "nije provjereno: nema servisa na ovom serveru",
+    "official.state.unavailable": "nije provjereno: servis ne odgovara. Fakturu ipak možete izdati",
+    "official.passed": "Službena pravila su prihvatila ovu e-fakturu pri izdavanju.",
+    "official.missing": "Ova e-faktura je izdata bez provjere po službenim pravilima jer servis nije odgovorio. Klijent ovo ne vidi."
 }

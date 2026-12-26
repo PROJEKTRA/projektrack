@@ -88,6 +88,21 @@ Warnung: Setzen Sie `COMPOSE_PROJECT_NAME` in der `.env` der zweiten Instanz vor
 
 Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
 
+## E-Rechnungen nach den amtlichen Regeln
+
+Vor dem Ausstellen prüft Projektrack eine E-Rechnung gegen das Schema und eigene Regeln. Die amtlichen Regeln von EN 16931 und XRechnung brauchen ein Programm, das einfacher Webspace nicht hat. Auf einem eigenen Server können Sie es neben Projektrack betreiben; jede E-Rechnung wird dann auch dort geprüft, und eine, die gegen eine amtliche Regel verstößt, wird nicht ausgestellt.
+
+1. Installieren Sie Java 11 oder neuer und laden Sie den KoSIT-Validator 1.6.3 (`validator-1.6.3-standalone.jar`) und die Konfiguration für XRechnung vom 31.08.2026 von deren Veröffentlichungen auf GitHub (`itplr-kosit/validator` und `itplr-kosit/validator-configuration-xrechnung`). Entpacken Sie die Konfiguration in den Ordner `rules`.
+2. Starten Sie ihn als Dienst, der nach einem Neustart des Servers wiederkommt:
+
+```bash
+java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```
+
+3. Setzen Sie die Adresse, unter der die Container den Dienst erreichen, zum Beispiel `KOSIT_VALIDATOR_URL=http://validator:8081`, in `.env`. Ohne die Einstellung ändert sich nichts, und die Seite des Entwurfs sagt, dass die amtlichen Regeln nicht geprüft werden.
+
+Die ganze Rechnung geht an diese Adresse und an keine andere. Der Dienst verlangt kein Passwort: Lassen Sie ihn nur auf diesem Server lauschen oder in einem eigenen Netz, das sonst niemand erreicht. Tragen Sie nie die Adresse eines Dienstes im Internet ein. Die Systemprüfung (**Administration** > **Systemprüfung**) sagt, ob er antwortet. Kommt innerhalb von 10 Sekunden keine Antwort, kann die Rechnung nach den eigenen Prüfungen trotzdem ausgestellt werden; ihre Seite sagt dann, nur für Ihre Firma, dass die amtliche Prüfung fehlt. Stornos und Gutschriften werden dort nicht geprüft, damit sich Ausgestelltes immer zurücknehmen lässt. Neue Regeln erscheinen etwa zweimal im Jahr: Ersetzen Sie den Ordner und starten Sie den Dienst neu.
+
 ## Meldung von Sicherheitsproblemen
 
 Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte. Führen Sie im Docker-Stack danach erneut `docker compose up -d` aus.

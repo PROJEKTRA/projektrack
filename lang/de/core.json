@@ -1742,5 +1742,7 @@
     "admin_settings.own_approval.before": "Bis jetzt konnte {name} die eigenen Zeiten und Spesen selbst genehmigen, weil sonst niemand da war. Das Prüfprotokoll kennzeichnet jede solche Genehmigung. Ab jetzt wartet, was {name} einreicht, auf eine andere Person.",
     "admin_settings.own_approval.page_only": "Das lässt sich nur auf der Seite der Einstellungen einschalten, von der Person, für die es gilt.",
     "dashboard.result_converted": "Rechnungen in Euro sind zum festen Kurs enthalten, der darauf steht.",
-    "dashboard.result_other_rest": "Übrige Beträge in anderen Währungen sind nicht enthalten."
+    "dashboard.result_other_rest": "Übrige Beträge in anderen Währungen sind nicht enthalten.",
+    "doctor.einvoice_check.title": "Der Dienst, der E-Rechnungen nach den amtlichen Regeln prüft, antwortet",
+    "doctor.einvoice_check.fix": "Starten Sie den Dienst neu und vergleichen Sie seine Adresse mit KOSIT_VALIDATOR_URL in .env (http oder https, mit Port). Bis er antwortet, werden E-Rechnungen nur mit den eigenen Prüfungen ausgestellt; das ist innerhalb der Firma zu sehen."
 }

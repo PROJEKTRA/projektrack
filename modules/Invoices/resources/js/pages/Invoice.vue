@@ -33,6 +33,7 @@ import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
+import EInvoiceCheck from '../components/EInvoiceCheck.vue';
 import TextBlocks from '../components/TextBlocks.vue';
 import type { Block } from '../components/TextBlocks.vue';
 import type { Line } from '../components/LinesEditor.vue';
@@ -115,6 +116,8 @@ type InvoiceData = {
     }[];
     warnings?: string[];
     recurring: boolean;
+    /** Of a draft whether the official rules for e-invoices are asked, of an issued one what they said (S-1838). */
+    official_check?: 'on' | 'off' | 'passed' | 'missing' | null;
     notices: string[];
     cancels: Ref;
     cancelled_by: Ref;
@@ -1151,6 +1154,23 @@ function finishEdit(): void {
                 </li>
             </ul>
         </div>
+
+        <EInvoiceCheck
+            v-if="
+                invoice.official_check === 'on' ||
+                invoice.official_check === 'off'
+            "
+            :key="invoice.seen ?? ''"
+            :invoice-id="invoice.id"
+            :official="invoice.official_check"
+        />
+        <p
+            v-else-if="invoice.official_check"
+            class="rounded-lg border p-4 text-sm"
+            data-test="official-check"
+        >
+            {{ $t(`invoices:official.${invoice.official_check}`) }}
+        </p>
 
         <div
             v-if="invoice.internal_note || can.create"

@@ -68,6 +68,7 @@ class InvoiceApiController extends Controller
             ...self::SUMMARY['properties'],
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
+            'official_check' => ['type' => ['string', 'null'], 'enum' => ['passed', 'missing', null], 'description' => 'What the official rules for e-invoices said at the issue; "missing" when the service gave no answer, null when nobody was asked.'],
             // Of a draft as entered, of an issued document as sealed.
             'po_number' => ['type' => ['string', 'null']], 'contract_number' => ['type' => ['string', 'null'], 'maxLength' => 60, 'description' => 'The contract the invoice is for, also in the e-invoice (BT-12).'], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
@@ -194,6 +195,27 @@ class InvoiceApiController extends Controller
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
             'seen' => $preview['seen'],
         ]);
+    }
+
+    #[ApiOperation(
+        summary: 'Check a draft as the e-invoice it would become: the schema, the rules of Projektrack and, where the operator has set a service, the official rules. Nothing is stored. "steps" is empty for a customer who gets plain PDFs. Only drafts (404 otherwise).',
+        scope: 'invoices:read',
+        permission: 'invoices.create',
+        response: [
+            'type' => 'object', 'required' => ['steps', 'problems'],
+            'properties' => [
+                'steps' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['step', 'state'], 'properties' => ['step' => ['type' => 'string', 'enum' => ['schema', 'rules', 'official']], 'state' => ['type' => 'string', 'enum' => ['passed', 'failed', 'not_run', 'off', 'unavailable'], 'description' => 'not_run: an earlier step failed; off: no service is set; unavailable: the service gave no answer, the invoice can still be issued.']]]],
+                'problems' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['code', 'field', 'text', 'stops'], 'properties' => ['code' => ['type' => 'string'], 'field' => ['type' => 'string'], 'text' => ['type' => 'string'], 'stops' => ['type' => 'boolean', 'description' => 'False for a hint.']]]],
+            ],
+        ],
+        tag: 'invoices',
+    )]
+    public function check(string $invoice, Invoices $invoices): JsonResponse
+    {
+        $draft = Invoice::query()->findOrFail($invoice);
+        abort_unless($draft->isDraft(), 404);
+
+        return response()->json($invoices->check($draft));
     }
 
     #[ApiOperation(
@@ -748,7 +770,7 @@ class InvoiceApiController extends Controller
 
         return [
             ...self::summary($i, self::today($tenant)),
-            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'official_check', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
             'down_payment' => $i->advance, 'taken_off_by_id' => $i->taken_off_by_id, 'down_payments' => InvoiceController::advances($i, $content),
             'before_down_payments' => $content === null ? (($preview['rest'] ?? null) === null || $preview['totals'] === null ? null : ['net_minor' => $preview['totals']->netMinor, 'tax_minor' => $preview['totals']->taxMinor, 'gross_minor' => $preview['totals']->grossMinor(), 'groups' => $preview['totals']->groups]) : ($content['before_advances'] ?? null),
             'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null), 'contract_number' => $content === null ? $i->contract_number : ($content['contract_number'] ?? null),

@@ -50,6 +50,7 @@ This model describes the code of `modules/Invoices` as it was on 08.12.2026, bef
 | Queue worker | Trusted | `SendInvoice` (encrypted payload: tenant id and delivery id) |
 | Operator (CLI) | High | `projektrack:archive:verify`, `invoices` demo data command |
 | Licensing, service reports | Trusted, same process | Contracts `InvoiceDrafts`, `ReportInvoices`; event `InvoicePaid` |
+| Validator for e-invoices | Internal, optional | The KoSIT validator of the operator; receives the whole e-invoice before it is issued (S-1838) |
 | Mail server | External | Receives the PDF (and the XML of an XRechnung) for known recipients |
 
 ## 3. Data flow diagram
@@ -126,6 +127,9 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | T-12 | Tampering | Another VAT status from a day in the past changes the tax of documents that were issued, or taxes an expense twice when one is corrected (S-1787). | 2 | 3 | 6 | Issued documents keep their sealed content; those of the time from the day on are named and confirmed first, after a fresh password. A period across the day must be split. A correction prices expenses again by the status of their day. | `modules/Invoices/tests/VatStatusTest.php`; `ExpenseTest.php` "prices an expense again when an invoice is corrected under another VAT status" | backend-engineer | Mitigated |
 | I-06 | Information disclosure | The search finds invoices for somebody who may not see them (S-1792). | 1 | 3 | 3 | Each source asks for its own right and the module, and starts from the tenant scope. | `tests/Feature/Search/GlobalSearchTest.php` | backend-engineer | Mitigated |
 | D-04 | Denial of service | The totals shown while typing keep the database busy (S-1800). | 2 | 1 | 2 | Same right as saving; one question at a time for a person, taken back before it is stored; a limit by the minute. | `InvoiceStoryTest.php` "shows the net and the reason while the tax can not be decided, and refuses what a save refuses" | backend-engineer | Mitigated |
+| I-07 | Information disclosure | An e-invoice goes to somebody who is not the validator of the operator (S-1838). | 1 | 3 | 3 | Off by default. The address comes only from the settings of the server, never from a person or a tenant; http or https alone; no redirect is followed and no proxy used. The guide says to listen on the server or an own network only. | `OfficialCheckTest.php` "asks the official rules before it issues ...", "takes no other kind of address", "a redirect" | backend-engineer | Mitigated |
+| T-13 | Tampering | The answer of the service is hostile or broken: it issues what it should refuse, stops every invoice, or reads files through XML. | 1 | 2 | 2 | Only a report of the validator counts as an answer; entities of the network are not loaded, at most 10 MB and 20 messages of 300 characters are read, shown as text and never logged. Anything else counts as no answer: the invoice can be issued and says so. | `OfficialCheckTest.php` "issues without the official check when the service does not answer ..." | backend-engineer | Mitigated |
+| D-05 | Denial of service | A slow service holds back every invoice of the company, or somebody asks it without end. | 2 | 1 | 2 | Asked before the locks of the issue; 10 seconds at most; 20 requests a minute for a person. | `OfficialCheckTest.php` | backend-engineer | Mitigated |
 | R-05 | Repudiation | Somebody notes that an invoice was handed over although it was not, and the reminders start (S-1803). | 2 | 2 | 4 | Needs the right to issue; day, way, note and person are kept and written to the audit log; a day before the invoice or in the future is refused. A wrong note can not be taken back yet (BL-198). | `HandoverTest.php` | backend-engineer | Mitigated |
 
 ## 6. Invisible by default checklist
@@ -167,6 +171,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | 1 | 08.12.2026 | Initial model: drafts, finalizing, numbering, cancellation, credit notes, payments, sending, e-invoice, originals and retention | security-engineer |
 | 2 | 10.12.2026 | REST API for the whole life cycle with the scopes `invoices:read`, `invoices:write`, `invoices:issue` (BL-075): actors, trust boundary 2, E-02, new E-04, residual risk | Open: security-engineer |
 | 2 | 25.12.2026 | VAT status from a day on (S-1787), search (S-1792), totals while typing (S-1800), hint on the VAT number of the client (S-1799, see `crm.md`) | Findings of the security review of 25.12.2026 repaired, retest open |
+| 3 | 26.12.2026 | Official rules of an e-invoice asked from a service of the operator (S-1838) | open |
 
 ## Sending, export and notes added after 0.14 (GS-05, GS-07, GS-09)
 

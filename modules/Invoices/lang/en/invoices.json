@@ -861,5 +861,21 @@
     "client_event.sent": "{number} sent by e-mail",
     "client_event.handed_over": "{number} handed over",
     "client_event.refunded": "Refund for {number}",
-    "client_event.down_payment": "Down payment invoice {number} issued"
+    "client_event.down_payment": "Down payment invoice {number} issued",
+    "official.error": "Official rule {code}: {text}",
+    "official.refused": "The official check refuses this e-invoice and names no rule.",
+    "official.title": "Checks of the e-invoice",
+    "official.before_on": "When this invoice is issued, its schema, the own rules and the official rules are checked.",
+    "official.before_off": "When this invoice is issued, its schema and the own rules are checked. The official rules are not checked: no service for it is set up on this server.",
+    "official.now": "Check now",
+    "official.step.schema": "Schema",
+    "official.step.rules": "Own rules",
+    "official.step.official": "Official rules",
+    "official.state.passed": "passed",
+    "official.state.failed": "not passed",
+    "official.state.not_run": "not checked: solve what is named first",
+    "official.state.off": "not checked: no service on this server",
+    "official.state.unavailable": "not checked: the service does not answer. You can still issue the invoice",
+    "official.passed": "The official rules accepted this e-invoice when it was issued.",
+    "official.missing": "This e-invoice was issued without the check by the official rules, because the service did not answer. The customer does not see this."
 }

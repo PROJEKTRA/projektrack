@@ -26,6 +26,7 @@ use LogicException;
  * @property string $company_id
  * @property string|null $project_id
  * @property string|null $cancels_id
+ * @property string|null $official_check what the official rules for e-invoices said at the issue: passed, or missing without an answer; null when nobody was asked (S-1838)
  * @property CarbonInterface|null $issue_date
  * @property CarbonInterface $service_from
  * @property CarbonInterface $service_to
@@ -70,7 +71,7 @@ use LogicException;
  * @property string|null $taken_off_by_id the final invoice that takes this down payment off
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['origin', 'kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id'])]
+#[Fillable(['origin', 'kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id', 'official_check'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
