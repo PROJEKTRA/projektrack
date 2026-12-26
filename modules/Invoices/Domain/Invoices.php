@@ -1125,6 +1125,22 @@ final class Invoices
      */
     public function draftContent(Invoice $invoice): array
     {
+        $content = $this->unissued($invoice);
+        // Nothing to pay on a draft, and a line that says so in the document itself, besides the mark.
+        unset($content['payment']);
+        $words = $this->pdf->labels(['invoices:draft.'], is_string($content['locale'] ?? null) ? $content['locale'] : $invoice->locale);
+        $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
+
+        return $content;
+    }
+
+    /**
+     * A draft as it would be sealed today, with the word of a draft where its number will be.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function unissued(Invoice $invoice): array
+    {
         $preview = $this->preview($invoice);
         if ($preview['totals'] === null) {
             throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
@@ -1137,12 +1153,8 @@ final class Invoices
         $due = self::dueDay($invoice, $company, $today);
         // Words outside the prefixes that are sealed into an invoice.
         $words = $this->pdf->labels(['invoices:draft.'], $invoice->locale);
-        $content = $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
-        // Nothing to pay on a draft, and a line that says so in the document itself, besides the mark.
-        unset($content['payment']);
-        $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
 
-        return $content;
+        return $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
     }
 
     /** @param array<string, mixed>|null $company */
@@ -1179,6 +1191,10 @@ final class Invoices
                 throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
             }
             if (! hash_equals((string) $preview['seen'], $seen)) {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
+            }
+            // Nobody was asked, because the draft was another one a moment ago.
+            if ($official === null && $this->official->on() && $this->formatOf($locked) !== 'pdf') {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
             }
             if ($locked->locale !== $preview['locale']) {
@@ -1219,7 +1235,7 @@ final class Invoices
         if ($preview === null || $preview['problems'] !== [] || $preview['totals'] === null || ! hash_equals((string) $preview['seen'], $seen) || $this->formatOf($draft) === 'pdf') {
             return null;
         }
-        $result = $this->official->check($this->einvoice->write($this->draftContent($draft)));
+        $result = $this->official->check($this->einvoice->write($this->unissued($draft)));
         if ($result['state'] === 'failed') {
             throw ValidationException::withMessages(['invoice' => array_map(self::officialText(...), $result['errors'])]);
         }
@@ -1246,7 +1262,7 @@ final class Invoices
             default => 'passed',
         };
         // What breaks the own rules does not leave the server.
-        $official = $stops ? ['state' => 'not_run', 'errors' => [], 'hints' => []] : $this->official->check($this->official->on() ? $this->einvoice->write($this->draftContent($invoice)) : '');
+        $official = $stops ? ['state' => 'not_run', 'errors' => [], 'hints' => []] : $this->official->check($this->official->on() ? $this->einvoice->write($this->unissued($invoice)) : '');
 
         return [
             'steps' => [['step' => 'schema', 'state' => $schema], ['step' => 'rules', 'state' => $stops ? 'failed' : 'passed'], ['step' => 'official', 'state' => $official['state']]],

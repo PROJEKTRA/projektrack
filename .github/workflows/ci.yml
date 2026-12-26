@@ -709,8 +709,9 @@ jobs:
       # S-1838: the same validator as the service an operator runs beside the program.
       - name: The validator as a service
         run: |
-          (cd kosit && exec java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 127.0.0.1 -P 8081 --disable-gui) > validator.log 2>&1 &
-          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { cat validator.log; exit 1; }
+          # As in deploy/docker/compose.yaml: without rights and with a file system that cannot be written.
+          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { docker logs validator; exit 1; }
           KOSIT_VALIDATOR_URL=http://127.0.0.1:8081 vendor/bin/pest modules/Invoices/tests/OfficialCheckTest.php --filter "real validator" | tee real.log
           grep -q "1 passed" real.log
 

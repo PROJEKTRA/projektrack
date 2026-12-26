@@ -866,7 +866,7 @@
     "official.state.failed": "no superado",
     "official.state.not_run": "sin comprobar: resuelva primero lo indicado",
     "official.state.off": "sin comprobar: no hay servicio en este servidor",
-    "official.state.unavailable": "sin comprobar: el servicio no responde. Aun así puede emitir la factura",
+    "official.state.unavailable": "sin comprobar: el servicio no responde o no tiene reglas para este formato. Aun así puede emitir la factura",
     "official.passed": "Las reglas oficiales aceptaron esta factura electrónica al emitirla.",
-    "official.missing": "Esta factura electrónica se emitió sin la comprobación según las reglas oficiales porque el servicio no respondió. El cliente no ve esta nota."
+    "official.missing": "Esta factura electrónica se emitió sin la comprobación según las reglas oficiales porque el servicio no respondió o no tiene reglas para este formato. El cliente no ve esta nota."
 }

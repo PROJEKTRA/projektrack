@@ -875,7 +875,7 @@
     "official.state.failed": "nicht bestanden",
     "official.state.not_run": "nicht geprüft: Lösen Sie zuerst das Genannte",
     "official.state.off": "nicht geprüft: kein Dienst auf diesem Server",
-    "official.state.unavailable": "nicht geprüft: Der Dienst antwortet nicht. Sie können die Rechnung trotzdem ausstellen",
+    "official.state.unavailable": "nicht geprüft: Der Dienst antwortet nicht oder hat keine Regeln für dieses Format. Sie können die Rechnung trotzdem ausstellen",
     "official.passed": "Die amtlichen Regeln haben diese E-Rechnung beim Ausstellen angenommen.",
-    "official.missing": "Diese E-Rechnung wurde ohne die Prüfung nach den amtlichen Regeln ausgestellt, weil der Dienst nicht geantwortet hat. Der Kunde sieht das nicht."
+    "official.missing": "Diese E-Rechnung wurde ohne die Prüfung nach den amtlichen Regeln ausgestellt, weil der Dienst nicht geantwortet hat oder keine Regeln für dieses Format hat. Der Kunde sieht das nicht."
 }

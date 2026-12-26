@@ -875,7 +875,7 @@
     "official.state.failed": "not passed",
     "official.state.not_run": "not checked: solve what is named first",
     "official.state.off": "not checked: no service on this server",
-    "official.state.unavailable": "not checked: the service does not answer. You can still issue the invoice",
+    "official.state.unavailable": "not checked: the service gives no answer or has no rules for this format. You can still issue the invoice",
     "official.passed": "The official rules accepted this e-invoice when it was issued.",
-    "official.missing": "This e-invoice was issued without the check by the official rules, because the service did not answer. The customer does not see this."
+    "official.missing": "This e-invoice was issued without the check by the official rules, because the service gave no answer or has no rules for this format. The customer does not see this."
 }

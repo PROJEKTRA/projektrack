@@ -866,7 +866,7 @@
     "official.state.failed": "non conforme",
     "official.state.not_run": "non contrôlé : réglez d’abord ce qui est indiqué",
     "official.state.off": "non contrôlé : aucun service sur ce serveur",
-    "official.state.unavailable": "non contrôlé : le service ne répond pas. Vous pouvez tout de même émettre la facture",
+    "official.state.unavailable": "non contrôlé : le service ne répond pas ou n’a pas de règles pour ce format. Vous pouvez tout de même émettre la facture",
     "official.passed": "Les règles officielles ont accepté cette facture électronique lors de son émission.",
-    "official.missing": "Cette facture électronique a été émise sans le contrôle selon les règles officielles, car le service n’a pas répondu. Le client ne voit pas cette note."
+    "official.missing": "Cette facture électronique a été émise sans le contrôle selon les règles officielles, car le service n’a pas répondu ou n’a pas de règles pour ce format. Le client ne voit pas cette note."
 }

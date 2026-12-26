@@ -376,6 +376,7 @@ it('finds no invoice of another tenant and changes nothing there', function () {
     $this->getJson($at("/{$draft->id}/preview"))->assertNotFound();
     $this->getJson($at("/{$issued->id}/pdf"))->assertNotFound();
     $this->getJson($at("/{$draft->id}/draft-preview"))->assertNotFound();
+    $this->postJson($at("/{$draft->id}/check"))->assertNotFound();
     $this->postJson($at(''), ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->putJson($at("/{$draft->id}"), ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []])->assertNotFound();
     $this->deleteJson($at("/{$draft->id}"))->assertNotFound();

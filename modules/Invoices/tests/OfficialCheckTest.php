@@ -41,12 +41,13 @@ beforeEach(function () {
     $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 });
 
-function officialCompany(string $format = 'xrechnung_cii'): Company
+/** @param array<string, string|null> $tax */
+function officialCompany(string $format = 'xrechnung_cii', array $tax = ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null]): Company
 {
     return app(Companies::class)->create([
         'company' => ['name' => 'Customer DE', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06'],
-        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
-        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '10000', 'country_code' => 'DE'],
+        'tax' => $tax,
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '10000', 'country_code' => $tax['country_code']],
         'contacts' => [['last_name' => 'Amt', 'email' => 'invoice@example.test', 'invoice_recipient' => true]],
     ], test()->admin);
 }
@@ -180,12 +181,115 @@ it('tells the system check whether the service answers', function () {
 });
 
 // Against the real service where one runs, as in the CI job for e-invoices.
-it('understands the answers of the real validator', function () {
+it('asks about the very document that would be issued, without the words of a draft', function (Closure $make) {
+    $sent = '';
+    Http::fake(function ($request) use (&$sent) {
+        $sent = $request->body();
+
+        return Http::response(officialReport([]));
+    });
+    $draft = $make();
+    $xml = (string) app(Invoices::class)->finalizeUnseen($draft, $this->admin)->refresh()->content()['xml'];
+    expect($sent)->toContain('<ram:ID>Draft</ram:ID>')->and(str_replace('<ram:ID>Draft</ram:ID>', "<ram:ID>{$draft->refresh()->number}</ram:ID>", $sent))->toBe($xml);
+})->with([
+    'two rates and a discount' => [fn (): Invoice => app(Invoices::class)->draft(officialCompany()->id, '2026-10-01', '2026-10-31', [
+        ['description' => 'Work', 'quantity' => '3', 'unit' => 'piece', 'unit_price' => '33.33', 'rate_class' => 'standard', 'discount' => '10'],
+        ['description' => 'Book', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '19.99', 'rate_class' => 'reduced'],
+    ], test()->admin)],
+    'reverse charge' => [fn (): Invoice => app(Invoices::class)->draft(officialCompany('zugferd', ['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345675'])->id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], test()->admin)],
+    'outside the EU' => [fn (): Invoice => app(Invoices::class)->draft(officialCompany('zugferd', ['tax_status' => 'non_eu_business', 'country_code' => 'CH', 'vat_id' => null])->id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], test()->admin)],
+]);
+
+it('takes a format its rules do not know for not checked, never for refused', function () {
+    $none = '<rep:report xmlns:rep="http://www.xoev.de/de/validator/varl/1" valid="false"><rep:noScenarioMatched/></rep:report>';
+    Http::fake(['*' => Http::response($none, 406)]);
+    $draft = officialDraft();
+    $this->post("/invoices/{$draft->id}/finalize", ['seen' => officialSeen($draft)])->assertSessionHasNoErrors()->assertRedirect();
+    app(TenantContext::class)->set($this->tenant);
+    expect($draft->refresh()->official_check)->toBe('missing');
+});
+
+it('takes the level the rules give a message, not the one it was written with', function () {
+    $levels = '<s:customLevel xmlns:s="http://www.xoev.de/de/validator/framework/1/scenarios" level="error">CII-SR-465 CII-SR-466</s:customLevel><s:customLevel xmlns:s="http://www.xoev.de/de/validator/framework/1/scenarios" level="warning">BR-CL-21</s:customLevel>';
+    Http::fake(['*' => Http::response(str_replace('</rep:report>', $levels.'</rep:report>', officialReport([['warning', 'CII-SR-465', 'Raised'], ['error', 'BR-CL-21', 'Lowered']], false)), 406)]);
+    $result = app(OfficialCheck::class)->check('<x/>');
+    expect(array_column($result['errors'], 'code'))->toBe(['CII-SR-465'])->and(array_column($result['hints'], 'code'))->toBe(['BR-CL-21']);
+});
+
+it('takes back what was issued without asking anybody, and asks about its replacement', function () {
+    Http::fake(['*' => Http::response(officialReport())]);
+    $invoices = app(Invoices::class);
+    $first = $invoices->finalizeUnseen(officialDraft(), $this->admin);
+    $second = $invoices->finalizeUnseen($invoices->draft($first->company_id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '2', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], $this->admin), $this->admin);
+    Http::assertSentCount(2);
+    $invoices->credit($second->refresh(), [1 => '1'], 'Less work', $this->admin);
+    $replacement = $invoices->correct($first->refresh(), $this->admin);
+    Http::assertSentCount(2);
+    $invoices->finalizeUnseen($replacement, $this->admin);
+    Http::assertSentCount(3);
+});
+
+it('asks nobody about a draft that changed since it was seen', function () {
+    Http::fake();
+    $draft = officialDraft();
+    $this->post("/invoices/{$draft->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
+    Http::assertNothingSent();
+});
+
+it('waits for a service that hangs once, not for each invoice', function () {
+    $asked = 0;
+    Http::fake(function () use (&$asked): never {
+        $asked++;
+        throw new ConnectionException('timed out');
+    });
+    foreach (range(1, 3) as $i) {
+        expect(app(OfficialCheck::class)->check('<x/>')['state'])->toBe('unavailable');
+    }
+    expect($asked)->toBe(1);
+    $this->travel(31)->seconds();
+    app(OfficialCheck::class)->check('<x/>');
+    expect($asked)->toBe(2);
+});
+
+it('does one check of a person at a time', function () {
+    Http::fake(['*' => Http::response(officialReport([]))]);
+    $draft = officialDraft();
+    $busy = Cache::lock("invoice-check:{$this->admin->id}", 30);
+    $busy->get();
+    $this->postJson("/invoices/{$draft->id}/check")->assertTooManyRequests();
+    $busy->release();
+    $this->postJson("/invoices/{$draft->id}/check")->assertOk();
+});
+
+it('takes an answer without an end for no answer', function () {
+    Http::fake(['*' => Http::response(officialReport([['warning', 'BR-1', str_repeat('x', 6 * 1024 * 1024)]]))]);
+    expect(app(OfficialCheck::class)->check('<x/>')['state'])->toBe('unavailable');
+});
+
+it('issues nothing that nobody checked because the draft was another one a moment before', function () {
+    Http::fake();
+    $draft = officialDraft('pdf');
+    $seen = officialSeen($draft);
+    // The format of the customer changes between the question and the issue.
+    $once = false;
+    DB::listen(function ($query) use (&$once): void {
+        if (! $once && str_contains($query->sql, 'for update') || (! $once && str_contains($query->sql, 'document_number'))) {
+            $once = true;
+            Company::query()->update(['einvoice_format' => 'zugferd']);
+        }
+    });
+    $this->post("/invoices/{$draft->id}/finalize", ['seen' => $seen]);
+    app(TenantContext::class)->set($this->tenant);
+    expect($draft->refresh()->status === 'finalized' && $draft->official_check === null && app(Invoices::class)->formatOf($draft) !== 'pdf')->toBeFalse();
+});
+
+it('understands the answers of the real validator', function (string $format) {
     config(['projektrack.einvoice_check_url' => getenv('KOSIT_VALIDATOR_URL')]);
     Http::allowStrayRequests();
-    $draft = officialDraft();
+    $draft = officialDraft($format);
     $xml = (string) app(Invoices::class)->finalizeUnseen($draft, $this->admin)->refresh()->content()['xml'];
     expect($draft->refresh()->official_check)->toBe('passed')->and(app(OfficialCheckFindings::class)->findings()[0]->ok)->toBeTrue();
-    $bad = app(OfficialCheck::class)->check(str_replace('04011000-1234512345-06', '', $xml));
+    // Without its currency no format is right.
+    $bad = app(OfficialCheck::class)->check(str_replace('>EUR<', '>XXQ<', $xml));
     expect($bad['state'])->toBe('failed')->and($bad['errors'][0]['code'])->not->toBe('');
-})->skip(! getenv('KOSIT_VALIDATOR_URL'), 'needs the validator');
+})->with(['xrechnung_cii', 'xrechnung_ubl', 'zugferd'])->skip(! getenv('KOSIT_VALIDATOR_URL'), 'needs the validator');

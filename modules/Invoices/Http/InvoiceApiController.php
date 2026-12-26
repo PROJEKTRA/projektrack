@@ -210,12 +210,9 @@ class InvoiceApiController extends Controller
         ],
         tag: 'invoices',
     )]
-    public function check(string $invoice, Invoices $invoices): JsonResponse
+    public function check(Request $request, string $invoice, Invoices $invoices): JsonResponse
     {
-        $draft = Invoice::query()->findOrFail($invoice);
-        abort_unless($draft->isDraft(), 404);
-
-        return response()->json($invoices->check($draft));
+        return app(InvoiceController::class)->check($request, $invoice, $invoices);
     }
 
     #[ApiOperation(

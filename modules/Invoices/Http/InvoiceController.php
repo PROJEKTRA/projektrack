@@ -504,13 +504,19 @@ class InvoiceController extends Controller
         return to_route('invoices.index');
     }
 
-    /** The checks of a draft as an e-invoice, also by the official rules where a service is set (S-1838). */
-    public function check(string $invoice, Invoices $invoices): JsonResponse
+    /** The checks of a draft as an e-invoice, also by the official rules where a service is set (S-1838). Shared with the API. */
+    public function check(Request $request, string $invoice, Invoices $invoices): JsonResponse
     {
         $draft = Invoice::query()->findOrFail($invoice);
         abort_unless($draft->isDraft(), 404);
-
-        return response()->json($invoices->check($draft));
+        // One at a time for a person: each may wait for the service.
+        $one = Cache::lock("invoice-check:{$this->currentUser($request)->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            return response()->json($invoices->check($draft));
+        } finally {
+            $one->release();
+        }
     }
 
     /** Asks who it is (route) and comes back to the invoice. */

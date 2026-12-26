@@ -90,18 +90,19 @@ An existing instance moves to edge mode like this: free the ports with `docker c
 
 ## E-invoices by the official rules
 
-Before an e-invoice is issued, Projektrack checks it against the schema and its own rules. The official rules of EN 16931 and XRechnung need software that plain webspace does not have. On a server of your own you can run it beside Projektrack; every e-invoice is then asked there as well, and one that breaks an official rule is not issued.
+Before an e-invoice is issued, Projektrack checks it against the schema and its own rules. The official rules of EN 16931 and XRechnung need software that plain webspace does not have. On a server of your own you can run it beside Projektrack; every invoice issued as an e-invoice is then checked there as well, and one that breaks an official rule is not issued.
 
-1. Install Java 11 or newer and download the KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) and the configuration for XRechnung of 2026-08-31 from their releases on GitHub (`itplr-kosit/validator` and `itplr-kosit/validator-configuration-xrechnung`). Unpack the configuration into the folder `rules`.
-2. Start it as a service that comes back after a restart of the server:
+1. Make the folder `deploy/docker/validator` and put into it, from their releases on GitHub (`itplr-kosit/validator` and `itplr-kosit/validator-configuration-xrechnung`), the KoSIT validator 1.6.3 as `validator.jar`, and the configuration for XRechnung of 2026-08-31, unpacked, as the folder `rules`. Everyone must be able to read them (`chmod -R a+rX validator`). Compare both files with these SHA-256 sums before you use them (`sha256sum <file>`):
 
-```bash
-java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```text
+799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  validator-1.6.3-standalone.jar
+2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8  xrechnung-3.0.2-validator-configuration-2026-08-31.zip
 ```
 
-3. Set the address under which the containers reach the service, for example `KOSIT_VALIDATOR_URL=http://validator:8081`, in `.env`. Without the setting nothing changes, and the page of a draft says that the official rules are not checked.
+2. Put `KOSIT_VALIDATOR_URL=http://validator:8081` into `.env`. Without the setting nothing changes, and the page of a draft says that the official rules are not checked.
+3. Start it and hand the setting to the application: `docker compose --profile einvoice up -d`. On an instance installed before 0.28.0, first copy the new `compose.yaml` from the verified release ZIP.
 
-The whole invoice goes to this address and to no other. The service asks for no password: let it listen on this server only, or on a network of your own that nobody else reaches. Never enter the address of a service on the internet. The system check (**Administration** > **System check**) says whether it answers. When it gives no answer within 10 seconds, the invoice can still be issued after the own checks; its page then says, for your company only, that the official check is missing. Cancellations and credit notes are not asked, so what was issued can always be taken back. New rules come out about twice a year: replace the folder and start the service again.
+The whole invoice goes to this address and to no other. The service asks for no password, so it sits on the internal network of the stack, publishes no port and has no way to the internet. Never enter the address of a service on the internet. The system check (**Administration** > **System check**) says whether it answers. When it gives no answer within 10 seconds, it is not asked again for half a minute, and the invoice can still be issued after the own checks; its page then says, for your company only, that the official check is missing. Cancellations and credit notes are not asked, so what was issued can always be taken back. An XRechnung in the form UBL is checked against the schema in the form CII, from which it is made; only this service checks the UBL itself. New rules come out about twice a year; the new folder must still know the version of XRechnung that Projektrack writes (3.0), otherwise nothing is checked and the invoices say so: replace the folder and run `docker compose --profile einvoice restart validator`.
 
 ## Reports of security problems
 

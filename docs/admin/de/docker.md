@@ -90,18 +90,19 @@ Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `
 
 ## E-Rechnungen nach den amtlichen Regeln
 
-Vor dem Ausstellen prüft Projektrack eine E-Rechnung gegen das Schema und eigene Regeln. Die amtlichen Regeln von EN 16931 und XRechnung brauchen ein Programm, das einfacher Webspace nicht hat. Auf einem eigenen Server können Sie es neben Projektrack betreiben; jede E-Rechnung wird dann auch dort geprüft, und eine, die gegen eine amtliche Regel verstößt, wird nicht ausgestellt.
+Vor dem Ausstellen prüft Projektrack eine E-Rechnung gegen das Schema und eigene Regeln. Die amtlichen Regeln von EN 16931 und XRechnung brauchen ein Programm, das einfacher Webspace nicht hat. Auf einem eigenen Server können Sie es neben Projektrack betreiben; jede Rechnung, die als E-Rechnung ausgestellt wird, wird dann auch dort geprüft, und eine, die gegen eine amtliche Regel verstößt, wird nicht ausgestellt.
 
-1. Installieren Sie Java 11 oder neuer und laden Sie den KoSIT-Validator 1.6.3 (`validator-1.6.3-standalone.jar`) und die Konfiguration für XRechnung vom 31.08.2026 von deren Veröffentlichungen auf GitHub (`itplr-kosit/validator` und `itplr-kosit/validator-configuration-xrechnung`). Entpacken Sie die Konfiguration in den Ordner `rules`.
-2. Starten Sie ihn als Dienst, der nach einem Neustart des Servers wiederkommt:
+1. Legen Sie den Ordner `deploy/docker/validator` an und legen Sie aus den Veröffentlichungen auf GitHub (`itplr-kosit/validator` und `itplr-kosit/validator-configuration-xrechnung`) den KoSIT-Validator 1.6.3 als `validator.jar` und die entpackte Konfiguration für XRechnung vom 31.08.2026 als Ordner `rules` hinein. Alle müssen sie lesen können (`chmod -R a+rX validator`). Vergleichen Sie beide Dateien vor dem Einsatz mit diesen SHA-256-Summen (`sha256sum <Datei>`):
 
-```bash
-java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```text
+799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  validator-1.6.3-standalone.jar
+2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8  xrechnung-3.0.2-validator-configuration-2026-08-31.zip
 ```
 
-3. Setzen Sie die Adresse, unter der die Container den Dienst erreichen, zum Beispiel `KOSIT_VALIDATOR_URL=http://validator:8081`, in `.env`. Ohne die Einstellung ändert sich nichts, und die Seite des Entwurfs sagt, dass die amtlichen Regeln nicht geprüft werden.
+2. Tragen Sie `KOSIT_VALIDATOR_URL=http://validator:8081` in `.env` ein. Ohne die Einstellung ändert sich nichts, und die Seite des Entwurfs sagt, dass die amtlichen Regeln nicht geprüft werden.
+3. Starten Sie ihn und geben Sie die Einstellung an die Anwendung weiter: `docker compose --profile einvoice up -d`. Auf einer Instanz, die vor 0.28.0 installiert wurde, kopieren Sie zuerst die neue `compose.yaml` aus dem geprüften ZIP der Ausgabe.
 
-Die ganze Rechnung geht an diese Adresse und an keine andere. Der Dienst verlangt kein Passwort: Lassen Sie ihn nur auf diesem Server lauschen oder in einem eigenen Netz, das sonst niemand erreicht. Tragen Sie nie die Adresse eines Dienstes im Internet ein. Die Systemprüfung (**Administration** > **Systemprüfung**) sagt, ob er antwortet. Kommt innerhalb von 10 Sekunden keine Antwort, kann die Rechnung nach den eigenen Prüfungen trotzdem ausgestellt werden; ihre Seite sagt dann, nur für Ihre Firma, dass die amtliche Prüfung fehlt. Stornos und Gutschriften werden dort nicht geprüft, damit sich Ausgestelltes immer zurücknehmen lässt. Neue Regeln erscheinen etwa zweimal im Jahr: Ersetzen Sie den Ordner und starten Sie den Dienst neu.
+Die ganze Rechnung geht an diese Adresse und an keine andere. Der Dienst verlangt kein Passwort; deshalb liegt er im internen Netz des Stacks, veröffentlicht keinen Port und hat keinen Weg ins Internet. Tragen Sie nie die Adresse eines Dienstes im Internet ein. Die Systemprüfung (**Administration** > **Systemprüfung**) sagt, ob er antwortet. Kommt innerhalb von 10 Sekunden keine Antwort, wird er eine halbe Minute lang nicht mehr gefragt, und die Rechnung kann nach den eigenen Prüfungen trotzdem ausgestellt werden; ihre Seite sagt dann, nur für Ihre Firma, dass die amtliche Prüfung fehlt. Stornos und Gutschriften werden dort nicht geprüft, damit sich Ausgestelltes immer zurücknehmen lässt. Eine XRechnung in der Form UBL wird in der Form CII, aus der sie entsteht, gegen das Schema geprüft; das UBL selbst prüft nur dieser Dienst. Neue Regeln erscheinen etwa zweimal im Jahr; der neue Ordner muss die Fassung der XRechnung, die Projektrack schreibt (3.0), weiter kennen, sonst wird nichts geprüft, und die Rechnungen sagen es: Ersetzen Sie den Ordner und führen Sie `docker compose --profile einvoice restart validator` aus.
 
 ## Meldung von Sicherheitsproblemen
 

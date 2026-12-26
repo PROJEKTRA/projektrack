@@ -875,7 +875,7 @@
     "official.state.failed": "nije prošlo",
     "official.state.not_run": "nije provjereno: prvo riješite navedeno",
     "official.state.off": "nije provjereno: nema servisa na ovom serveru",
-    "official.state.unavailable": "nije provjereno: servis ne odgovara. Fakturu ipak možete izdati",
+    "official.state.unavailable": "nije provjereno: servis ne odgovara ili nema pravila za ovaj format. Fakturu ipak možete izdati",
     "official.passed": "Službena pravila su prihvatila ovu e-fakturu pri izdavanju.",
-    "official.missing": "Ova e-faktura je izdata bez provjere po službenim pravilima jer servis nije odgovorio. Klijent ovo ne vidi."
+    "official.missing": "Ova e-faktura je izdata bez provjere po službenim pravilima jer servis nije odgovorio ili nema pravila za ovaj format. Klijent ovo ne vidi."
 }

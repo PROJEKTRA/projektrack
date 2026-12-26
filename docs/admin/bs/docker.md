@@ -90,18 +90,19 @@ Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker c
 
 ## E-fakture po službenim pravilima
 
-Prije izdavanja Projektrack provjerava e-fakturu prema shemi i vlastitim pravilima. Službena pravila EN 16931 i XRechnung traže program koji običan hosting nema. Na vlastitom serveru možete ga pokrenuti pored Projektracka; svaka e-faktura se tada provjerava i tamo, a ona koja krši službeno pravilo se ne izdaje.
+Prije izdavanja Projektrack provjerava e-fakturu prema shemi i vlastitim pravilima. Službena pravila EN 16931 i XRechnung traže program koji običan hosting nema. Na vlastitom serveru možete ga pokrenuti pored Projektracka; svaka faktura koja se izdaje kao e-faktura tada se provjerava i tamo, a ona koja krši službeno pravilo se ne izdaje.
 
-1. Instalirajte Javu 11 ili noviju i preuzmite KoSIT validator 1.6.3 (`validator-1.6.3-standalone.jar`) i konfiguraciju za XRechnung od 31.08.2026. s njihovih izdanja na GitHubu (`itplr-kosit/validator` i `itplr-kosit/validator-configuration-xrechnung`). Konfiguraciju raspakujte u folder `rules`.
-2. Pokrenite ga kao servis koji se vraća i nakon ponovnog pokretanja servera:
+1. Napravite folder `deploy/docker/validator` i u njega stavite, s njihovih izdanja na GitHubu (`itplr-kosit/validator` i `itplr-kosit/validator-configuration-xrechnung`), KoSIT validator 1.6.3 kao `validator.jar` i raspakovanu konfiguraciju za XRechnung od 31.08.2026. kao folder `rules`. Svi ih moraju moći čitati (`chmod -R a+rX validator`). Prije upotrebe uporedite obje datoteke s ovim SHA-256 zbirovima (`sha256sum <datoteka>`):
 
-```bash
-java -jar validator-1.6.3-standalone.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+```text
+799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  validator-1.6.3-standalone.jar
+2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8  xrechnung-3.0.2-validator-configuration-2026-08-31.zip
 ```
 
-3. Postavite adresu pod kojom kontejneri vide servis, na primjer `KOSIT_VALIDATOR_URL=http://validator:8081`, u `.env`. Bez te postavke se ništa ne mijenja, a stranica nacrta kaže da se službena pravila ne provjeravaju.
+2. Upišite `KOSIT_VALIDATOR_URL=http://validator:8081` u `.env`. Bez te postavke se ništa ne mijenja, a stranica nacrta kaže da se službena pravila ne provjeravaju.
+3. Pokrenite ga i predajte postavku aplikaciji: `docker compose --profile einvoice up -d`. Na instanci instaliranoj prije 0.28.0 prvo kopirajte novi `compose.yaml` iz provjerenog ZIP-a izdanja.
 
-Cijela faktura ide na ovu adresu i ni na jednu drugu. Servis ne traži lozinku: neka sluša samo na ovom serveru ili u vlastitoj mreži do koje niko drugi ne može. Nikada ne upisujte adresu servisa na internetu. Provjera sistema (**Administracija** > **Provjera sistema**) kaže da li servis odgovara. Ako u 10 sekundi nema odgovora, faktura se nakon vlastitih provjera ipak može izdati; njena stranica tada kaže, samo za vašu firmu, da službena provjera nedostaje. Storna i knjižna odobrenja se ne provjeravaju tamo, pa se izdato uvijek može povući. Nova pravila izlaze otprilike dva puta godišnje: zamijenite folder i ponovo pokrenite servis.
+Cijela faktura ide na ovu adresu i ni na jednu drugu. Servis ne traži lozinku, zato je na internoj mreži stacka, ne objavljuje port i nema put do interneta. Nikada ne upisujte adresu servisa na internetu. Provjera sistema (**Administracija** > **Provjera sistema**) kaže da li servis odgovara. Ako u 10 sekundi nema odgovora, pola minute se više ne pita, a faktura se nakon vlastitih provjera ipak može izdati; njena stranica tada kaže, samo za vašu firmu, da službena provjera nedostaje. Storna i knjižna odobrenja se ne provjeravaju tamo, pa se izdato uvijek može povući. XRechnung u obliku UBL provjerava se prema shemi u obliku CII, iz kojeg nastaje; sam UBL provjerava samo ovaj servis. Nova pravila izlaze otprilike dva puta godišnje; novi folder i dalje mora poznavati verziju XRechnung koju Projektrack piše (3.0), inače se ništa ne provjerava i fakture to kažu: zamijenite folder i izvršite `docker compose --profile einvoice restart validator`.
 
 ## Prijava sigurnosnih problema
 
