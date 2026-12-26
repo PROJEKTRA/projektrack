@@ -721,5 +721,9 @@ it('opens a year of 200 people without asking for each of them', function () {
     $cpu = getrusage()['ru_utime.tv_sec'] * 1000 + getrusage()['ru_utime.tv_usec'] / 1000;
     app(TeamCalendar::class)->year($this->controller, 2026);
     $spent = getrusage()['ru_utime.tv_sec'] * 1000 + getrusage()['ru_utime.tv_usec'] / 1000 - $cpu;
-    expect(count(DB::getQueryLog()))->toBeLessThan(25)->and($spent)->toBeLessThan(1500);
+    expect(count(DB::getQueryLog()))->toBeLessThan(25);
+    // The recording of coverage multiplies the time; every other run measures it.
+    if (! extension_loaded('pcov')) {
+        expect($spent)->toBeLessThan(1500);
+    }
 });

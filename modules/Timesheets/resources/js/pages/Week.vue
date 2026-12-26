@@ -375,7 +375,12 @@ function save(k: string, keepUndo = true): Promise<void> {
 async function submit(): Promise<void> {
     await before;
 
-    if (Object.values(cells).some((c) => c.error)) {
+    // The message of a refused entry stands below the table, for the cell that is chosen.
+    const wrong = Object.keys(cells).find((k) => cells[k].error);
+
+    if (wrong) {
+        selected.value = wrong;
+
         return;
     }
 
@@ -477,6 +482,16 @@ async function store(k: string, keepUndo: boolean): Promise<void> {
     saved.value = true;
     window.clearTimeout(savedTimer);
     savedTimer = window.setTimeout(() => (saved.value = false), 4000);
+}
+
+/**
+ * What was wrong is taken out again: the cell shows what is stored. While typing and not on leaving the cell, or
+ * the message would go under the finger that presses the button below it, and the press would miss.
+ */
+function onType(k: string, text: string): void {
+    if (parse(text) === cells[k].saved) {
+        cells[k].error = null;
+    }
 }
 
 function onChange(k: string): void {
@@ -854,6 +869,12 @@ const approvals = computed(() => {
                                             !cellOf(line, day.date).saved)
                                     "
                                     @focus="selected = cellKey(line, day.date)"
+                                    @update:model-value="
+                                        onType(
+                                            cellKey(line, day.date),
+                                            String($event),
+                                        )
+                                    "
                                     @change="onChange(cellKey(line, day.date))"
                                     @keydown="onKey($event, line.at, c)"
                                 />

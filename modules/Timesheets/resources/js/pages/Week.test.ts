@@ -333,6 +333,21 @@ describe('tasks in the week (S-1842)', () => {
         expect(post).toHaveBeenCalledOnce();
     });
 
+    it('hands the week in once a wrong entry is taken out again, and shows it until then', async () => {
+        post.mockClear();
+        const w = show([task('1', 60)]);
+        const was = value(w, '1');
+        await type(w, '1', 'abc');
+        await w.find('[data-test="submit-week"]').trigger('click');
+        await flushPromises();
+        expect(post).not.toHaveBeenCalled();
+        expect(w.text()).toContain('timesheets:invalid');
+        await type(w, '1', was);
+        await w.find('[data-test="submit-week"]').trigger('click');
+        await flushPromises();
+        expect(post).toHaveBeenCalledOnce();
+    });
+
     it('lets time on a task that is gone be taken off, without a way back', async () => {
         const w = show([{ ...task('1', 60), key: null, title: null } as never]);
         await w.find('[data-test="tasks-of-1"]').trigger('click');

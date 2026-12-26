@@ -228,9 +228,10 @@ it('counts by the business year in Bosnia and Herzegovina', function () {
     app(TenantContext::class)->set($this->tenant);
     app(Settings::class)->save('core', ['fiscal_year_start' => 4], $this->admin, only: true);
     imMonths(120);
-    $this->travelTo('2027-05-10 10:00:00');
+    // MariaDB and MySQL keep no point in time after January 2038.
+    $this->travelTo('2026-05-10 10:00:00');
     InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello', 'recipient' => 'ana@customer.example', 'status' => 'sent']);
-    foreach (['2038-03-30' => 'Hello', '2038-04-02' => null] as $day => $message) {
+    foreach (['2037-03-30' => 'Hello', '2037-04-02' => null] as $day => $message) {
         $this->travelTo("{$day} 09:00:00");
         $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
         app(TenantContext::class)->set($this->tenant);
