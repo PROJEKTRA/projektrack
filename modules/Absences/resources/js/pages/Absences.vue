@@ -219,10 +219,15 @@ function cancel(): void {
                         class="font-semibold tabular-nums"
                         :class="
                             figure === 'left'
-                                ? balance.left < 0 ||
-                                  (balance.minutes?.left ?? 0) < 0
-                                    ? 'text-3xl text-destructive'
-                                    : 'text-3xl'
+                                ? [
+                                      balance.minutes?.left
+                                          ? 'text-xl'
+                                          : 'text-3xl',
+                                      balance.left < 0 ||
+                                      (balance.minutes?.left ?? 0) < 0
+                                          ? 'text-destructive'
+                                          : '',
+                                  ]
                                 : 'text-xl text-muted-foreground'
                         "
                         :data-test="`balance-${figure}`"
@@ -296,7 +301,7 @@ function cancel(): void {
                             <bdi>{{ formatAmount(a.halves, a.minutes) }}</bdi>
                             <div
                                 v-if="a.from_time"
-                                class="text-muted-foreground"
+                                class="whitespace-nowrap text-muted-foreground"
                             >
                                 <bdi>{{ `${a.from_time}-${a.to_time}` }}</bdi>
                             </div>
@@ -406,7 +411,7 @@ function cancel(): void {
             required
         />
         <div v-if="canHour" class="sm:col-span-2">
-            <label class="flex items-center gap-2 text-sm"
+            <label class="flex min-h-10 items-center gap-2 text-sm"
                 ><input v-model="byHour" type="checkbox" name="by_hour" />{{
                     $t('absences:hourly')
                 }}</label

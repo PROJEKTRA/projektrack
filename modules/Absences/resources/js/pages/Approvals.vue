@@ -171,7 +171,7 @@ function decide(decision: string): void {
                                 }}</bdi>
                                 <div
                                     v-if="r.from_time"
-                                    class="text-muted-foreground"
+                                    class="whitespace-nowrap text-muted-foreground"
                                 >
                                     <bdi>{{
                                         `${r.from_time}-${r.to_time}`

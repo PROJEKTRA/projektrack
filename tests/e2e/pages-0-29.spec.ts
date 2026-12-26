@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { lowControls, sideways, signIn } from './support';
+import { lowControls, RECOVERY_CODES, sideways, signIn } from './support';
 import type { TestUser } from './support';
 
 // Pages of release 0.29 on a tablet: leave by the hour and what a new working time does to it (S-1854), departments
@@ -94,6 +94,8 @@ async function preview(page: Page, who: TestUser, shot: string): Promise<void> {
 
 async function departments(page: Page, name: string, shot: string) {
     await page.goto('/admin/departments');
+    await page.locator('#confirm-code').fill(RECOVERY_CODES[0]);
+    await page.getByTestId('confirm-password-button').tap();
     await page.getByTestId('new-department').tap();
     await field(page, 'name').fill(name);
     await page

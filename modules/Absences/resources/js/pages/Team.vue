@@ -471,7 +471,7 @@ function cancel(): void {
                                         }})</span
                                     ><span
                                         v-if="m.minutes"
-                                        class="ms-1 text-xs"
+                                        class="ms-1 text-xs whitespace-nowrap"
                                         >{{ hoursText(m.minutes) }}</span
                                     ><span
                                         v-if="m.waiting > 0"
@@ -479,7 +479,7 @@ function cancel(): void {
                                         >{{ formatPlain(m.waiting / 2) }}</span
                                     ><span
                                         v-if="m.waiting_minutes"
-                                        class="ms-1 rounded-sm border border-dashed border-primary px-1 text-xs"
+                                        class="ms-1 rounded-sm border border-dashed border-primary px-1 text-xs whitespace-nowrap"
                                         >{{
                                             hoursText(m.waiting_minutes)
                                         }}</span
