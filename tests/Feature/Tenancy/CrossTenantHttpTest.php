@@ -41,6 +41,7 @@ use Modules\Bank\Domain\CashBook;
 use Modules\Bank\Domain\Statements;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
@@ -522,6 +523,15 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('rates/margin/value'), ['from' => '2026-10-01', 'to' => '2026-10-31'])->assertSessionHasNoErrors();
     $this->post($at('service-reports'), $period)->assertNotFound();
     $this->post($at('service-reports/draft-preview'), $period)->assertNotFound();
+    // S-1837: a report of another tenant is not there, and its client has no contacts here.
+    $ownClient = app(TenantContext::class)->run($this->other, function (): string {
+        $id = Company::query()->firstOrFail()->id;
+        Contact::query()->create(['company_id' => $id, 'first_name' => 'X', 'last_name' => 'Y', 'email' => 'own@other.test', 'email_normalized' => 'own@other.test']);
+
+        return $id;
+    });
+    $this->post($at('service-reports/send'), ['mails' => [['company_id' => $ownClient, 'recipients' => ['own@other.test'], 'report_ids' => [$ids['report']]]]])->assertNotFound();
+    $this->post($at('service-reports/send'), ['mails' => [['company_id' => $ids['company'], 'recipients' => ['own@other.test'], 'report_ids' => [$ids['report']]]]])->assertSessionHasErrors('mails');
     $this->post($at('invoices'), ['company_id' => $ids['company'], 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
     $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();

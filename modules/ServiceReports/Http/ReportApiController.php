@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
+use Modules\ServiceReports\Domain\ReportDelivery;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
@@ -72,6 +74,20 @@ class ReportApiController extends Controller
             'scope_id' => ['type' => ['string', 'null'], 'description' => 'The work package, contract, user, company or person; required unless the scope is project'],
         ],
     ];
+
+    private const array MAILS = ['type' => 'object', 'required' => ['customers', 'left_out'], 'properties' => [
+        'customers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+            'id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'contacts' => ['type' => 'array', 'items' => ['type' => 'string']], 'chosen' => ['type' => 'array', 'items' => ['type' => 'string']],
+            'reports' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'label' => ['type' => 'string'], 'project' => ['type' => 'string'], 'from' => ['type' => 'string'], 'to' => ['type' => 'string'], 'with_amounts' => ['type' => 'boolean'], 'chosen' => ['type' => 'boolean'], 'sent' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['to' => ['type' => 'string', 'description' => 'Empty once the address was erased.'], 'at' => ['type' => 'string', 'format' => 'date-time'], 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']]]]]]]],
+        ]]],
+        'left_out' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => ['type' => 'string'], 'project' => ['type' => 'string'], 'reason' => ['type' => 'string', 'enum' => ['draft', 'outdated', 'inside', 'no_right', 'inactive', 'other_customer', 'no_contact', 'not_allowed']]]]],
+    ]];
+
+    private const array SEND = ['type' => 'object', 'required' => ['mails'], 'properties' => ['mails' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'object', 'required' => ['company_id', 'recipients', 'report_ids'], 'properties' => [
+        'company_id' => ['type' => 'string', 'description' => 'Each customer once.'], 'recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 5, 'items' => ['type' => 'string', 'format' => 'email'], 'description' => 'Addresses of contacts of this customer.'], 'report_ids' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 50, 'items' => ['type' => 'string']],
+    ]]]]];
+
+    private const array DELIVERIES = ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'mail_id' => ['type' => 'string'], 'report_id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'version' => ['type' => 'integer'], 'recipient' => ['type' => ['string', 'null']], 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']], 'at' => ['type' => 'string', 'format' => 'date-time']]]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]];
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
@@ -169,6 +185,31 @@ class ReportApiController extends Controller
         $result = $batch->generate($from, $to, $request->boolean('with_amounts'), $this->currentUser($request));
 
         return response()->json(['ids' => array_map(fn (ServiceReport $r): string => $r->id, $result['created']), 'failed' => $result['failed'], 'left' => $result['left']]);
+    }
+
+    #[ApiOperation(summary: 'Who would get which approved report of a period by mail, and why others stay here (query: period_from, period_to). Nothing is sent. "chosen" is what the page proposes: reports that did not go out yet, to the contacts of the last mail or those that get invoices. Reasons: draft, outdated, inside, no_right, inactive, other_customer (the report names another customer than the project has now), no_contact, not_allowed.', scope: 'service_reports:read', permission: 'service_reports.send', response: self::MAILS, tag: 'service_reports')]
+    public function mails(Request $request, ReportMails $mails): JsonResponse
+    {
+        return app(ReportController::class)->mails($request, $mails);
+    }
+
+    #[ApiOperation(summary: 'Mail approved reports to contacts of their customers: for each customer one mail to each address, with all of its reports as PDF. Refused as a whole (422, "mails") when one of them may not go out. Answers with the number of mails that wait; "deliveries" says what became of them.', scope: 'service_reports:write', permission: 'service_reports.send', status: 202, response: ['type' => 'object', 'required' => ['mails'], 'properties' => ['mails' => ['type' => 'integer']]], request: self::SEND, tag: 'service_reports', notFound: true)]
+    public function send(Request $request, ReportMails $mails): JsonResponse
+    {
+        return response()->json(['mails' => $mails->send(ReportController::mailInput($request), $this->currentUser($request))], 202);
+    }
+
+    #[ApiOperation(summary: 'Mailed reports, newest first, 100 a page (query: page): one row for each report and address, only of reports you may send. Rows of one mail share "mail_id". An address is erased after a year.', scope: 'service_reports:read', permission: 'service_reports.send', response: self::DELIVERIES, tag: 'service_reports')]
+    public function deliveries(Request $request): JsonResponse
+    {
+        $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+        $page = ReportDelivery::query()->whereIn('service_report_id', $this->access->visible(ServiceReport::query()->select('id'), $this->currentUser($request), 'service_reports.send'))->orderByDesc('id')->paginate(100);
+        $reports = ServiceReport::query()->whereIn('id', $page->getCollection()->pluck('service_report_id'))->get(['id', 'tenant_id', 'number', 'version'])->keyBy('id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (ReportDelivery $d): array => ['id' => $d->id, 'mail_id' => $d->mail_id, 'report_id' => $d->service_report_id, 'number' => $reports->get($d->service_report_id)?->number, 'version' => $reports->get($d->service_report_id)?->version, 'recipient' => $d->recipient === ReportDelivery::ERASED ? null : $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601ZuluString()])->values()->all(),
+            'page' => $page->currentPage(), 'pages' => $page->lastPage(),
+        ]);
     }
 
     #[ApiOperation(summary: 'The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40).', scope: 'service_reports:read', permission: 'service_reports.view', response: ['type' => 'string', 'contentMediaType' => 'application/zip'], tag: 'service_reports')]

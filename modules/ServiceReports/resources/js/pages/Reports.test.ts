@@ -51,6 +51,7 @@ describe('a report over several projects (S-1827)', () => {
             props: {
                 reports: [],
                 invoiceUrl: null,
+                maySend: false,
                 projects: [
                     {
                         value: 'p1',

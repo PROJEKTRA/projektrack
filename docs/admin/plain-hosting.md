@@ -194,6 +194,7 @@ Cron runs `schedule:run` every minute, and the scheduler starts these two once a
 | Command | Time | Does |
 |---|---|---|
 | `php artisan projektrack:status-reports:prune` | 04:50 | Empties the notes of mailed status reports after 90 days and replaces the addresses they went to after 365 days. |
+| `php artisan projektrack:service-reports:prune` | 04:55 | Replaces the addresses mailed service reports went to after 365 days. |
 | `php artisan projektrack:quotes:reminders` | 04:40 | Five days before a sent quote runs out without a decision, tells the person who created it and the one who sent it, once per version. Running it again sends nothing twice. |
 
 ## Scheduled commands new in 0.24

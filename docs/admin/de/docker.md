@@ -243,6 +243,7 @@ Befehle der Anwendung laufen im Container `app`: `docker compose exec app php ar
 | `projektrack:files:locked` | Listet die gesperrten Dateien; `--release=<id>` entsperrt eine nur, wenn eine neue Prüfung sie sauber findet. Von Hand ausführen. |
 | `projektrack:files:orphans` | Listet hochgeladene Dateien auf, die kein Datensatz kennt; mit `--delete` entfernt er sie. Von Hand ausführen. |
 | `projektrack:status-reports:prune` | Leert Notizen und ersetzt Adressen versandter Statusberichte nach 90 und 365 Tagen. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:service-reports:prune` | Ersetzt Adressen versandter Leistungsnachweise nach 365 Tagen. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:work:prune` | Entfernt Vorgänge und Kommentare endgültig, die vor mehr als 90 Tagen gelöscht wurden. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:addresses:look` | Benachrichtigt Administratoren, wenn eine eigene Adresse zweimal hintereinander woandershin führt. Der `scheduler` führt ihn montags aus. |

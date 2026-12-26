@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Send the approved service reports of a period by e-mail: one mail for each customer and contact with all of its reports as PDF, looked through before it goes; what stays here says why, and the list shows when and to whom a report went (S-1837). It needs the new right "Send service reports", which administrators, controllers and project leads have. REST: `GET /api/v1/service-reports/mails`, `POST /api/v1/service-reports/send`, `GET /api/v1/service-reports/deliveries`.
+
 ## [0.27.0] „Jaglac“ - 2026-12-26
 
 ### Added

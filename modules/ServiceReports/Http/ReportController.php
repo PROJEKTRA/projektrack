@@ -30,6 +30,7 @@ use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 
@@ -42,7 +43,7 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
@@ -61,6 +62,8 @@ class ReportController extends Controller
         // The draft or invoice of each version, and whether "Create invoice" is offered (S-0961).
         $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
         $invoicing = $invoices->createUrl($user);
+        // To whom an approved report went, for who may send it (S-1837).
+        $sent = $mails->sentTo(array_values($reports->filter(fn (ServiceReport $r): bool => $r->approved_at !== null && $this->access->allows($user, 'service_reports.send', $r))->map(fn (ServiceReport $r): string => $r->id)->all()));
         $scopes = $this->scopeNames(array_values($reports->all()), $projects, $companies);
         // What each project offers to report on (S-0953): work packages, contracts and people.
         $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
@@ -86,12 +89,14 @@ class ReportController extends Controller
                 // The work package, contract or person of the report; null for the whole project.
                 'scope' => $scopes[$r->id] ?? null,
                 'invoice' => $invoiced[$r->id]['url'] ?? null,
+                'sent' => $sent[$r->id] ?? [],
                 // A cancelled invoice gives the version back.
                 'may_invoice' => $invoicing !== null && $r->project_id !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'invoiceUrl' => $invoicing,
+            'maySend' => in_array('service_reports.send', $this->permissions->anywhere($user), true),
             'projects' => array_map(fn (array $p): array => [
                 'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
                 'packages' => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []),
@@ -168,6 +173,36 @@ class ReportController extends Controller
         $part = $request->filled('part') ? $request->integer('part') : null;
 
         return response($batch->zip($from, $to, $request->string('format')->toString(), $this->currentUser($request), $part), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => "attachment; filename=\"reports-{$from}-{$to}".($part === null ? '' : "-{$part}").'.zip"', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /** What "Send by e-mail" shows for a period before anything goes out (S-1837). */
+    public function mails(Request $request, ReportMails $mails): JsonResponse
+    {
+        return response()->json($mails->plan(...[...self::period($request), $this->currentUser($request)]));
+    }
+
+    public function send(Request $request, ReportMails $mails): RedirectResponse
+    {
+        $count = $mails->send(self::mailInput($request), $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:send.queued', ['count' => $count])]);
+
+        return to_route('service_reports.index');
+    }
+
+    /** @return list<array{company_id: string, recipients: list<string>, report_ids: list<string>}> shared with the API */
+    public static function mailInput(Request $request): array
+    {
+        $request->validate([
+            'mails' => ['required', 'list', 'min:1', 'max:100'], 'mails.*' => ['array:company_id,recipients,report_ids'],
+            'mails.*.company_id' => ['required', 'ulid', 'distinct:ignore_case'],
+            'mails.*.recipients' => ['required', 'list', 'min:1', 'max:'.ReportMails::RECIPIENTS], 'mails.*.recipients.*' => ['string', 'email:rfc', 'max:254'],
+            'mails.*.report_ids' => ['required', 'list', 'min:1', 'max:50'], 'mails.*.report_ids.*' => ['ulid', 'distinct:ignore_case'],
+        ]);
+        /** @var list<array{company_id: string, recipients: list<string>, report_ids: list<string>}> $mails */
+        $mails = $request->input('mails');
+
+        // An id in capital letters is the same record: the databases do not agree on that by themselves.
+        return array_map(fn (array $m): array => ['company_id' => strtolower($m['company_id']), 'recipients' => $m['recipients'], 'report_ids' => array_map(strtolower(...), $m['report_ids'])], $mails);
     }
 
     /** @return array{0: string, 1: string} at most 366 days, shared with the API */

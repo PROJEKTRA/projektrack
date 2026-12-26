@@ -243,6 +243,7 @@ Naredbe aplikacije izvršavaju se u kontejneru `app`: `docker compose exec app p
 | `projektrack:files:locked` | Ispisuje zaključane datoteke; `--release=<id>` otključava datoteku samo ako je novo skeniranje nađe čistom. Pokreće se ručno. |
 | `projektrack:files:orphans` | Ispisuje otpremljene datoteke koje nijedan zapis ne poznaje; sa `--delete` ih uklanja. Pokreće se ručno. |
 | `projektrack:status-reports:prune` | Prazni napomene i zamjenjuje adrese poslanih izvještaja o stanju poslije 90 i 365 dana. `scheduler` je pokreće svaki dan. |
+| `projektrack:service-reports:prune` | Zamjenjuje adrese poslanih servisnih izvještaja poslije 365 dana. `scheduler` je pokreće svaki dan. |
 | `projektrack:quotes:reminders` | Obavještava prije nego što poslana ponuda istekne. `scheduler` je pokreće svaki dan. |
 | `projektrack:work:prune` | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana. `scheduler` je pokreće svaki dan. |
 | `projektrack:addresses:look` | Obavještava administratore kada vlastita adresa dva puta zaredom vodi drugdje. `scheduler` je pokreće ponedjeljkom. |

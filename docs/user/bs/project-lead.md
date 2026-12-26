@@ -76,6 +76,8 @@ Kad dvije radne uloge istog radnog paketa imaju istu cijenu, odobreni servisni i
 
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
 
+Da odobrene izvještaje perioda pošaljete klijentima, izaberite **Pošalji e-mailom**. Prozor prikazuje svakog klijenta s njegovim izvještajima i kontaktima. Označeni su izvještaji koji još nisu poslani, te kontakti iz zadnjeg e-maila ili oni koji dobijaju fakture; promijenite šta želite. Svaki kontakt dobija jedan e-mail sa svim označenim izvještajima svog klijenta kao PDF, na jeziku dokumenata tog klijenta. Pod **Ne šalje se** vidite izvještaje koji ostaju kod vas, svaki s razlogom, na primjer nije odobren ili je zastario. Lista zatim pokazuje kada je i kome izvještaj poslan. Ako e-mail nije predan serveru za poštu, to piše uz izvještaj i možete ga poslati ponovo. Poslani e-mail se ne može povući.
+
 Jedan izvještaj preko više projekata: pod **Izvještaj za** izaberite **Klijent, svi projekti**, zatim klijenta. Ima zbir za svaki projekat i jedan za sve; iznosi u različitim valutama se nikada ne sabiraju. Uz **Osoba, svi projekti** dobijate vrijeme jedne osobe kod svih klijenata. Na tom izvještaju piše **Samo za internu upotrebu**: ne potpisuje se, ne šalje klijentu i ne fakturiše. Faktura se uvijek pravi za jedan projekat.
 
 Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako drugi imaju vremena u periodu, stranica kaže koliko ih je, bez naziva, i izvještaj se ne može odobriti. Tada ga pravi neko ko ima pravo u svima.

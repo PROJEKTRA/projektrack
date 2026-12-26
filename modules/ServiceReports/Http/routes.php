@@ -23,6 +23,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:
     // Each report checks its project.
     Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
     Route::get('batch.zip', 'batchZip')->middleware(['permission:service_reports.view,anywhere', 'throttle:10,1'])->name('batch_zip');
+    // Who would get which report of a period, and the send (S-1837); the right counts in the projects of each report.
+    Route::get('mails', 'mails')->middleware(['permission:service_reports.send,anywhere', 'throttle:60,1,report-mails'])->name('mails');
+    Route::post('send', 'send')->middleware(['permission:service_reports.send,anywhere', 'throttle:10,1,report-send'])->name('send');
     // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve;
     // the approval asks for the password again, as the finalization of an invoice does.
     Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
@@ -45,6 +48,7 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
         // It shows what is in the report, so a token also needs to read.
         Route::post('draft-preview', 'livePreview')->middleware(['scope:service_reports:read', 'permission:service_reports.generate,anywhere', 'throttle:60,1,report-live-preview'])->name('live_preview');
         Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
+        Route::post('send', 'send')->middleware(['permission:service_reports.send,anywhere', 'throttle:10,1,report-send'])->name('send');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     });
@@ -55,6 +59,8 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->controller(ReportApiController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('mails', 'mails')->middleware(['permission:service_reports.send,anywhere', 'throttle:60,1,report-mails'])->name('mails');
+        Route::get('deliveries', 'deliveries')->middleware('permission:service_reports.send,anywhere')->name('deliveries');
         Route::get('{report}/figures', 'figures')->whereUlid('report')->name('figures');
         Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
         Route::get('batch.zip', 'batchZip')->middleware(['permission:service_reports.view,anywhere', 'throttle:10,1'])->name('batch_zip');

@@ -11,6 +11,7 @@
         "service_reports.view",
         "service_reports.generate",
         "service_reports.approve",
+        "service_reports.send",
         "service_reports.view_amounts"
     ],
     "permission_info": {
@@ -25,6 +26,13 @@
         },
         "service_reports.approve": {
             "risk": "final",
+            "needs": [
+                "service_reports.view"
+            ],
+            "project": true
+        },
+        "service_reports.send": {
+            "risk": "outside",
             "needs": [
                 "service_reports.view"
             ],
@@ -47,12 +55,14 @@
             "service_reports.view",
             "service_reports.generate",
             "service_reports.approve",
+            "service_reports.send",
             "service_reports.view_amounts"
         ],
         "controller": [
             "service_reports.view",
             "service_reports.generate",
             "service_reports.approve",
+            "service_reports.send",
             "service_reports.view_amounts"
         ]
     },
@@ -60,7 +70,8 @@
         "project_lead": [
             "service_reports.view",
             "service_reports.generate",
-            "service_reports.approve"
+            "service_reports.approve",
+            "service_reports.send"
         ]
     },
     "notifications": [

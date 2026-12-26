@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { FileText, Plus } from '@lucide/vue';
+import { FileText, Mail, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import PdfPreview from '@/components/PdfPreview.vue';
@@ -27,6 +27,9 @@ import {
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { hoursMinutes } from '@/lib/chart';
+import SendReports from '../components/SendReports.vue';
+import SentTo from '../components/SentTo.vue';
+import type { Sent } from '../components/SentTo.vue';
 
 // Minutes per person and per work package of one report, read from its frozen content.
 type Figures = {
@@ -90,11 +93,14 @@ const props = defineProps<{
         // The draft or invoice of this version (S-0961).
         invoice: string | null;
         may_invoice: boolean;
+        // By mail (S-1837); empty for who may not send it.
+        sent: Sent[];
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
     // Where "Create invoice" is sent; null without the right to create invoices.
     invoiceUrl: string | null;
+    maySend: boolean;
     // What each project offers to report on (S-0953).
     projects: {
         value: string;
@@ -220,6 +226,7 @@ function newVersion(id: string): void {
 }
 
 // All reports of a period at once (PRD-REP-07).
+const sendOpen = ref(false);
 const batchOpen = ref(false);
 const batch = useForm({
     period_from: props.from,
@@ -317,6 +324,15 @@ function submit(): void {
                     >{{ $t('service_reports:batch.title') }}</Button
                 >
                 <Button
+                    v-if="maySend && reports.length > 0"
+                    variant="secondary"
+                    data-test="send-reports"
+                    @click="sendOpen = true"
+                    ><Mail class="size-4" />{{
+                        $t('service_reports:send.title')
+                    }}</Button
+                >
+                <Button
                     v-if="projects.length > 0"
                     data-test="new-report"
                     @click="open = true"
@@ -387,6 +403,7 @@ function submit(): void {
                                     $t(`service_reports:status.${r.status}`)
                                 }}</Badge
                             >
+                            <SentTo :sent="r.sent" />
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ r.project }}</bdi>
@@ -627,6 +644,8 @@ function submit(): void {
             </div>
         </DialogContent>
     </Dialog>
+
+    <SendReports v-if="maySend" v-model:open="sendOpen" :from="from" :to="to" />
 
     <FormDialog
         v-model:open="batchOpen"

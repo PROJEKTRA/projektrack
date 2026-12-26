@@ -1559,6 +1559,16 @@ erDiagram
         text error
     }
 
+    service_report_deliveries {
+        ulid id PK
+        ulid mail_id
+        ulid service_report_id FK
+        string recipient
+        string status
+        ulid sent_by FK
+    }
+
+    service_reports ||--o{ service_report_deliveries : "mailed in"
     report_presets ||--o{ report_preset_translations : "translated in"
     report_presets ||--o{ service_reports : generates
     service_reports ||--o{ service_report_versions : "versioned as"
@@ -1582,6 +1592,7 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 | service_report_versions | Unique `(service_report_id, version_no)`. Frozen versions are immutable; `snapshot` holds all rows, totals (per role, service category, work package, employee, grand total) and budget consumption as rendered. | 0.9 |
 | service_report_version_entries | Traceability from report to time entries; drives `time_entries.billing_status` = reported. | 0.9 |
 | service_report_files | One file per format per version (docx, pdf, xlsx, csv). XLSX totals are formulas. | 0.9 |
+| service_report_deliveries | One row for each report and address; the rows of one mail share `mail_id`. `status` = queued, sent, failed. The address is replaced after 365 days (S-1837). | 0.28 |
 | signoff_requests, signoff_events, signoff_deliveries | Built in 0.13 in place of service_report_signoffs in the diagram, owned by the signoff module (`ee/modules/Signoff`), which reads reports only through the contract `ReportDocuments`. One request per report version, unique `(tenant_id, report_id)`; an approved one does not change. Events are append-only evidence: kind, name, time, comment, SHA-256 of the report content, the link, and the IP address (encrypted). | 0.13 |
 | service_report_batches | ZIP or email for all reports of a period. | 0.9 |
 | service_report_schedules | Month-end generation, sent to project lead for review. | 0.10 |
