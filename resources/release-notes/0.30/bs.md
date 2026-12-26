@@ -17,7 +17,7 @@ Stanje: u razvoju.
 ## Prije ažuriranja
 
 - Prvo napravite sigurnosnu kopiju. Izdati dokumenti i odobreno vrijeme ostaju kakvi jesu.
-- **Asistent:** ranije se zvao komandni prozor. Ko ga je podesio, zadržava ga za upisane naredbe. Dokumenti i slike su isključeni dok ih administrator ne dozvoli pod **Admin** > **AI**, svako za sebe.
+- **Asistent:** ranije se zvao komandni prozor. Ko ga je podesio, zadržava ga za upisane naredbe. Dokumenti i slike su isključeni dok ih administrator ne dozvoli pod **Administracija** > **AI**, svako za sebe.
 - **Šta se šalje:** od dokumenta samo tekst koji ostavite, od fotografije sama slika sa svim što je na njoj. Provjerite pokriva li to vaš ugovor s AI pružaocem.
 - **Bez AI-ja** se ništa ne mijenja: svaki obrazac ima svoju stranicu.
 - **Fotografije koje su već sačuvane** kao računi ostaju kakve jesu. Ako neka leži na boku, dajte je ponovo.

@@ -17,7 +17,7 @@ In 0.30 geht es darum, zu sagen, was Sie möchten, statt das Formular zu suchen.
 ## Vor dem Update
 
 - Machen Sie zuerst eine Sicherung. Ausgestellte Dokumente und freigegebene Zeiten bleiben, wie sie sind.
-- **Assistent:** Er hieß bisher Befehlsfenster. Wer ihn eingerichtet hat, behält ihn für eingegebene Befehle. Dokumente und Bilder sind aus, bis ein Administrator sie unter **Admin** > **KI** einzeln erlaubt.
+- **Assistent:** Er hieß bisher Befehlsfenster. Wer ihn eingerichtet hat, behält ihn für eingegebene Befehle. Dokumente und Bilder sind aus, bis ein Administrator sie unter **Verwaltung** > **KI** einzeln erlaubt.
 - **Was gesendet wird:** von einem Dokument nur der Text, den Sie stehen lassen, von einem Foto das Bild selbst mit allem darauf. Prüfen Sie, ob Ihr Vertrag mit dem KI-Anbieter das abdeckt.
 - **Ohne KI** ändert sich nichts: Jedes Formular hat seine Seite.
 - **Bereits gespeicherte Fotos** von Belegen bleiben, wie sie sind. Geben Sie eines erneut, wenn es auf der Seite liegt.
