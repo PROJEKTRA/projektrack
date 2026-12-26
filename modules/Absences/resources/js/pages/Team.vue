@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
@@ -25,17 +26,29 @@ type Absence = {
 type Person = {
     id: string;
     name: string;
-    off: Record<string, string> | [];
-    absences: Record<string, Absence[]> | [];
+    /** Of single days: not in the view of a year. */
+    off?: Record<string, string> | [];
+    absences?: Record<string, Absence[]> | [];
+    /** Only in the view of a year: half days of each month, by what the viewer may know. */
+    months?: {
+        month: string;
+        away: Record<string, number> | [];
+        waiting: number;
+    }[];
 };
+type View = 'month' | 'quarter' | 'year';
+/** Half days of the people shown: who would work, and who does. */
+type Day = { date: string; weekend: boolean; planned: number; there: number };
 
 const props = defineProps<{
     month: string;
-    view?: 'month' | 'quarter';
+    view?: View;
+    projects?: { id: string; name: string }[];
+    project?: string | null;
     previous: string;
     next: string;
     today: string;
-    days: { date: string; weekend: boolean }[];
+    days: Day[];
     people: Person[];
     more: boolean;
     tabs: { request: boolean; approve: boolean; manage: boolean };
@@ -68,16 +81,84 @@ const months = computed(() => {
 
     return spans;
 });
-const link = (month: string, view = props.view ?? 'month') =>
-    AbsenceController.team({
-        query: view === 'quarter' ? { month, view } : { month },
-    });
+const views: View[] = ['month', 'quarter', 'year'];
+const query = (month: string, view: View, project = props.project) => ({
+    month,
+    ...(view === 'month' ? {} : { view }),
+    ...(project ? { project_id: project } : {}),
+});
+const link = (month: string, view: View = props.view ?? 'month') =>
+    AbsenceController.team({ query: query(month, view) });
+const project = computed({
+    get: () => props.project ?? 'all',
+    set: (id: string) =>
+        router.get(
+            AbsenceController.team.url({
+                query: query(
+                    props.month,
+                    props.view ?? 'month',
+                    id === 'all' ? null : id,
+                ),
+            }),
+        ),
+});
+
+/** How many are there on a day; the shade only repeats the number. */
+const there = (day: Day): string =>
+    day.planned === 0
+        ? t('absences:team.nobody')
+        : t('absences:team.there_of', {
+              there: formatPlain(day.there / 2),
+              planned: formatPlain(day.planned / 2),
+          });
+const shade = (day: Day): string => {
+    if (day.planned === 0) {
+        return '';
+    }
+
+    const share = day.there / day.planned;
+
+    return share > 0.8
+        ? 'bg-primary/40'
+        : share > 0.5
+          ? 'bg-primary/25'
+          : 'bg-primary/10';
+};
+/** The day of each month on which the fewest work, of those on which anybody would. */
+const fewest = computed(() => {
+    const days = new Map<string, Day>();
+
+    for (const day of props.days) {
+        const least = days.get(day.date.slice(0, 7));
+
+        if (day.planned > 0 && (!least || day.there < least.there)) {
+            days.set(day.date.slice(0, 7), day);
+        }
+    }
+
+    return days;
+});
+type MonthOf = NonNullable<Person['months']>[number];
+const sorts = (m: MonthOf): [string, number][] =>
+    Object.entries(m.away as Record<string, number>);
+const sum = (m: MonthOf): number =>
+    sorts(m).reduce((all, [, halves]) => all + halves, 0);
+const monthLabel = (m: MonthOf): string =>
+    [
+        ...sorts(m).map(
+            ([type, halves]) =>
+                `${t(`absences:type.${type}`)}: ${formatPlain(halves / 2)}`,
+        ),
+        ...(m.waiting > 0
+            ? [`${t('absences:waiting')}: ${formatPlain(m.waiting / 2)}`]
+            : []),
+    ].join(', ');
 
 // PHP sends an empty map as a list.
 const off = (p: Person, date: string): string | undefined =>
-    (p.off as Record<string, string>)[date];
+    ((p.off ?? {}) as Record<string, string>)[date];
 const away = (p: Person, date: string): Absence[] =>
-    (p.absences as Record<string, Absence[]>)[date] ?? [];
+    ((p.absences ?? {}) as Record<string, Absence[]>)[date] ?? [];
 
 const describe = (a: Absence): string =>
     [
@@ -99,7 +180,7 @@ const legend = computed(() => {
 
     for (const p of props.people) {
         for (const list of Object.values(
-            p.absences as Record<string, Absence[]>,
+            (p.absences ?? {}) as Record<string, Absence[]>,
         )) {
             list.forEach((a) => types.add(a.type));
         }
@@ -113,7 +194,7 @@ const holidays = computed(() => {
 
     for (const p of props.people) {
         for (const [date, name] of Object.entries(
-            p.off as Record<string, string>,
+            (p.off ?? {}) as Record<string, string>,
         )) {
             named.set(date, name);
         }
@@ -143,10 +224,7 @@ function choose(p: Person, date: string, absence: Absence): void {
 
 function cancel(): void {
     if (chosen.value) {
-        const shown =
-            props.view === 'quarter'
-                ? { query: { month: props.month, view: props.view } }
-                : undefined;
+        const shown = { query: query(props.month, props.view ?? 'month') };
         form.post(AbsenceController.cancel.url(chosen.value.id, shown), {
             preserveScroll: true,
             onSuccess: () => (open.value = false),
@@ -160,7 +238,7 @@ function cancel(): void {
 
     <div class="space-y-6 px-4 py-6">
         <Heading
-            :title="`${$t('absences:team.title')} ${months.map((m) => formatMonth(m.month)).join(', ')}`"
+            :title="`${$t('absences:team.title')} ${view === 'year' ? month.slice(0, 4) : months.map((m) => formatMonth(m.month)).join(', ')}`"
             :description="$t('absences:team.description')"
         />
         <AbsenceTabs :tabs="tabs" current="team" />
@@ -175,24 +253,137 @@ function cancel(): void {
                     $t('absences:next')
                 }}</Link></Button
             >
-            <Button as-child variant="outline" size="sm"
+            <Button
+                v-for="v in views"
+                :key="v"
+                as-child
+                :variant="v === (view ?? 'month') ? 'default' : 'outline'"
+                size="sm"
                 ><Link
-                    :href="
-                        link(month, view === 'quarter' ? 'month' : 'quarter')
-                    "
-                    data-test="team-view"
+                    :href="link(month, v)"
+                    :aria-current="v === (view ?? 'month') ? 'true' : undefined"
+                    :data-test="`team-view-${v}`"
                     >{{
                         $t(
-                            view === 'quarter'
+                            v === 'month'
                                 ? 'absences:team.one_month'
-                                : 'absences:team.quarter',
+                                : `absences:team.${v}`,
                         )
                     }}</Link
                 ></Button
             >
         </div>
 
-        <ScrollCue reveal="[data-today]">
+        <SelectField
+            v-if="projects && projects.length > 0"
+            v-model="project"
+            class="max-w-sm"
+            name="project_id"
+            :label="$t('absences:team.project')"
+            :hint="$t('absences:team.there_help')"
+            :errors="{}"
+            :options="[
+                { value: 'all', text: $t('absences:team.everybody') },
+                ...projects.map((p) => ({ value: p.id, text: p.name })),
+            ]"
+        />
+
+        <ScrollCue v-if="view === 'year'">
+            <table class="w-full text-sm" data-test="team-year">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            scope="col"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:field.person') }}
+                        </th>
+                        <th
+                            v-for="m in months"
+                            :key="m.month"
+                            scope="col"
+                            class="border-s p-0 text-center font-medium tabular-nums"
+                        >
+                            <Link
+                                :href="link(m.month, 'month')"
+                                class="flex min-h-10 items-center justify-center px-1 underline-offset-4 hover:underline"
+                                :data-test="`open-${m.month}`"
+                                >{{ formatMonth(m.month) }}</Link
+                            >
+                        </th>
+                    </tr>
+                    <tr class="border-t text-foreground" data-test="fewest">
+                        <th
+                            scope="row"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:team.fewest') }}
+                        </th>
+                        <td
+                            v-for="m in months"
+                            :key="m.month"
+                            class="border-s px-1 text-center tabular-nums"
+                            :class="
+                                fewest.get(m.month)
+                                    ? shade(fewest.get(m.month)!)
+                                    : ''
+                            "
+                            :title="
+                                fewest.get(m.month)
+                                    ? `${formatDay(fewest.get(m.month)!.date)}: ${there(fewest.get(m.month)!)}`
+                                    : $t('absences:team.nobody')
+                            "
+                        >
+                            <template v-if="fewest.get(m.month)"
+                                ><span aria-hidden="true">{{
+                                    formatPlain(fewest.get(m.month)!.there / 2)
+                                }}</span
+                                ><span class="sr-only"
+                                    >{{ formatDay(fewest.get(m.month)!.date) }}:
+                                    {{ there(fewest.get(m.month)!) }}</span
+                                ></template
+                            ><span v-else class="sr-only">{{
+                                $t('absences:team.nobody')
+                            }}</span>
+                        </td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="p in people" :key="p.id" class="border-t">
+                        <th
+                            scope="row"
+                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
+                            :title="p.name"
+                        >
+                            <bdi>{{ p.name }}</bdi>
+                        </th>
+                        <td
+                            v-for="m in p.months ?? []"
+                            :key="m.month"
+                            class="h-9 border-s px-1 text-center tabular-nums"
+                            :title="monthLabel(m) || undefined"
+                            :data-test="`year-${p.id}-${m.month}`"
+                        >
+                            <template v-if="monthLabel(m)"
+                                ><span aria-hidden="true"
+                                    ><template v-if="sum(m) > 0">{{
+                                        formatPlain(sum(m) / 2)
+                                    }}</template
+                                    ><span
+                                        v-if="m.waiting > 0"
+                                        class="ms-1 rounded-sm border border-dashed border-primary px-1"
+                                        >{{ formatPlain(m.waiting / 2) }}</span
+                                    ></span
+                                ><span class="sr-only">{{
+                                    monthLabel(m)
+                                }}</span></template
+                            >
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </ScrollCue>
+        <ScrollCue v-else reveal="[data-today]">
             <table class="text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr v-if="months.length > 1">
@@ -232,6 +423,27 @@ function cancel(): void {
                                 formatPlain(Number(day.date.slice(8)))
                             }}</span>
                         </th>
+                    </tr>
+                    <tr class="border-t text-foreground" data-test="there">
+                        <th
+                            scope="row"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:team.there') }}
+                        </th>
+                        <td
+                            v-for="day in days"
+                            :key="day.date"
+                            class="border-s text-center text-xs tabular-nums"
+                            :class="shade(day)"
+                            :title="there(day)"
+                        >
+                            <span v-if="day.planned > 0" aria-hidden="true">{{
+                                formatPlain(day.there / 2)
+                            }}</span><span class="sr-only">{{
+                                there(day)
+                            }}</span>
+                        </td>
                     </tr>
                 </thead>
                 <tbody>

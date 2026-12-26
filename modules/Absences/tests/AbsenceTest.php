@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Modules\Absences\Domain\AbsenceDay;
@@ -23,7 +24,9 @@ use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\Holidays;
+use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\UserRegion;
+use Modules\Absences\Domain\WorkingTime;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -459,7 +462,8 @@ it('asks the database no more for many people and days than for few', function (
     }
 
     $this->actingAs($this->employee);
-    expect($count('/absences/team?month=2026-11'))->toBeLessThan(42);
+    // Three more since S-1843, the same for any number of people: projects to choose, own weeks, usual weeks.
+    expect($count('/absences/team?month=2026-11'))->toBeLessThan(45);
     // Who could decide is asked once, not once per absence.
     expect($count('/absences?year=2026'))->toBeLessThan(80);
 });
@@ -590,4 +594,106 @@ it('says where somebody is chosen until when a colleague is away, never why (PRD
 
     $this->travelTo('2026-11-10 09:00:00');
     expect(app(Availability::class)->awayUntil([$this->employee->id]))->toBe([]);
+});
+
+/** @return array<string, array{int, int}> half days of a day: who would work, and who does */
+function thereOn(User $viewer, string $query, string ...$dates): array
+{
+    $days = collect(test()->actingAs($viewer)->get("/absences/team?{$query}")->assertOk()->inertiaProps('days'))->keyBy('date');
+
+    return array_combine($dates, array_map(fn (string $d): array => [$days[$d]['planned'], $days[$d]['there']], $dates));
+}
+
+it('says for each day how many work, with half days, holidays and own working days (S-1843)', function () {
+    $half = absenceUser('employee');
+    $project = absenceProject([$this->employee->id => 'project_member', $half->id => 'project_member', $this->controller->id => 'project_member']);
+    WorkingTime::query()->create(['user_id' => $half->id, 'valid_from' => '2026-11-10', 'minutes' => [480, 480, 0, 0, 0, 0, 0]]);
+    askAbsence($this->employee, '2026-11-10', '2026-11-11', 'vacation', ['half_end' => true]);
+    decideAbsence($this->controller, lastAbsence());
+    // Not decided yet: the person still counts.
+    askAbsence($this->employee, '2026-11-13', '2026-11-13');
+
+    expect(thereOn($this->controller, "month=2026-11&project_id={$project->id}", '2026-11-04', '2026-11-10', '2026-11-11', '2026-11-13', '2026-11-14', '2026-11-25'))->toBe([
+        '2026-11-04' => [6, 6],
+        '2026-11-10' => [6, 4],
+        '2026-11-11' => [4, 3],
+        '2026-11-13' => [4, 4],
+        '2026-11-14' => [0, 0],
+        // Statehood Day.
+        '2026-11-25' => [0, 0],
+    ]);
+});
+
+it('counts for each person the holidays of their own region', function () {
+    absenceProject([$this->employee->id => 'project_member', $this->controller->id => 'project_member']);
+    UserRegion::query()->create(['user_id' => $this->employee->id, 'region' => 'de_bw']);
+    expect(thereOn($this->employee, 'month=2026-11', '2026-11-25'))->toBe(['2026-11-25' => [2, 2]]);
+});
+
+it('tells nobody by the number that a colleague works away from the office', function () {
+    absenceProject([$this->employee->id => 'project_member', $this->controller->id => 'project_member']);
+    $colleague = absenceUser('employee');
+    absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member'], 'P-00002');
+    askAbsence($colleague, '2026-11-10', '2026-11-10', 'remote');
+    decideAbsence($this->controller, lastAbsence());
+
+    // Who may know it sees that they work; for the others it is an absence as any other.
+    expect(thereOn($this->controller, 'month=2026-11', '2026-11-10'))->toBe(['2026-11-10' => [6, 6]])
+        ->and(thereOn($this->employee, 'month=2026-11', '2026-11-10'))->toBe(['2026-11-10' => [6, 4]]);
+});
+
+it('shows only the people of a project, and offers only projects a person may choose', function () {
+    $colleague = absenceUser('employee');
+    $first = absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    $second = absenceProject([$this->employee->id => 'project_member'], 'P-00002');
+    $other = absenceProject([$colleague->id => 'project_member'], 'P-00003');
+    $names = fn (User $viewer, string $query): array => collect($this->actingAs($viewer)->get("/absences/team?month=2026-11{$query}")->assertOk()->inertiaProps('people'))->pluck('id')->sort()->values()->all();
+
+    expect($names($this->employee, "&project_id={$second->id}"))->toBe([$this->employee->id])
+        ->and($names($this->employee, "&project_id={$first->id}"))->toBe(collect([$this->employee->id, $colleague->id])->sort()->values()->all())
+        ->and($names($this->controller, "&project_id={$other->id}"))->toBe([$colleague->id])
+        ->and($this->actingAs($this->employee)->get('/absences/team')->inertiaProps('projects'))->toHaveCount(2);
+    foreach (['month', 'quarter', 'year'] as $view) {
+        $this->actingAs($this->employee)->get("/absences/team?view={$view}&project_id={$other->id}")->assertNotFound();
+    }
+    // A cancellation comes back to the same choice.
+    askAbsence($this->employee, '2026-11-16', '2026-11-16');
+    $asked = lastAbsence();
+    $this->actingAs($this->controller)->post("/absences/{$asked->id}/cancel?month=2026-11&project_id={$first->id}", ['reason' => 'No'])->assertRedirect("/absences/team?month=2026-11&project_id={$first->id}");
+});
+
+it('shows a year with the half days of each month and no sort to who may not know it', function () {
+    $colleague = absenceUser('employee');
+    $project = absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    askAbsence($colleague, '2026-11-30', '2026-12-01', 'sick');
+    decideAbsence($this->controller, lastAbsence());
+    askAbsence($colleague, '2026-12-14', '2026-12-14');
+    $months = fn (User $viewer): array => collect($this->actingAs($viewer)->get("/absences/team?month=2026-11&view=year&project_id={$project->id}")->assertOk()->inertiaProps('people'))->firstWhere('id', $colleague->id)['months'];
+
+    expect($months($this->controller))->toHaveCount(12)
+        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'waiting' => 0])
+        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'waiting' => 2])
+        // The colleague of the project learns neither the sort nor what is only asked for.
+        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'waiting' => 0]);
+
+    $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $year = $this->withToken($token)->getJson("/api/v1/absences/team?view=year&month=2026-02&project_id={$project->id}")->assertOk()->assertJsonCount(365, 'days')->assertJsonCount(2, 'people');
+    expect($year->json('people.0'))->toHaveKeys(['id', 'name', 'months'])->not->toHaveKey('absences')
+        ->and($year->json('days.0'))->toEqual(['date' => '2026-01-01', 'weekend' => false, 'planned' => 0, 'there' => 0]);
+    $this->getJson('/api/v1/absences/team?project_id=01J00000000000000000000000')->assertNotFound();
+});
+
+it('opens a year of 200 people without asking for each of them', function () {
+    $ids = User::factory()->count(200)->create()->modelKeys();
+    foreach (array_chunk($ids, 50) as $some) {
+        $asked = array_combine($some, array_map(fn (): string => (string) Str::ulid(), $some));
+        DB::table('absence_requests')->insert(array_map(fn (string $id): array => ['id' => $asked[$id], 'tenant_id' => $this->tenant->id, 'user_id' => $id, 'type' => 'vacation', 'start_date' => '2026-08-01', 'end_date' => '2026-08-28', 'half_start' => false, 'half_end' => false, 'halves' => 56, 'status' => 'approved'], $some));
+        DB::table('absence_days')->insert(array_merge(...array_map(fn (string $id): array => array_map(fn (int $d): array => ['id' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'request_id' => $asked[$id], 'user_id' => $id, 'day' => sprintf('2026-08-%02d', $d), 'halves' => 2], range(1, 28)), $some)));
+    }
+    DB::enableQueryLog();
+    $cpu = getrusage()['ru_utime.tv_sec'] * 1000 + getrusage()['ru_utime.tv_usec'] / 1000;
+    app(TeamCalendar::class)->year($this->controller, 2026);
+    $spent = getrusage()['ru_utime.tv_sec'] * 1000 + getrusage()['ru_utime.tv_usec'] / 1000 - $cpu;
+    expect(count(DB::getQueryLog()))->toBeLessThan(25)->and($spent)->toBeLessThan(1500);
 });

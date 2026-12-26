@@ -106,24 +106,40 @@ final class WorkCalendar
      */
     public function times(string $userId): array
     {
-        $own = WorkingTime::of($userId);
-        $first = $own === [] ? '9999-12-31' : $own[0]->valid_from->toDateString();
-        $weeks = UsualWeek::query()->whereDate('valid_from', '<', $first)->orderBy('valid_from')->get();
-        if ($weeks->isEmpty()) {
-            return $own;
+        return $this->timesOf([$userId])[$userId];
+    }
+
+    /**
+     * The same for many people, read once.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, list<WorkingTime>>
+     */
+    public function timesOf(array $userIds): array
+    {
+        $all = [];
+        foreach (WorkingTime::query()->whereIn('user_id', $userIds)->orderBy('valid_from')->get() as $time) {
+            $all[$time->user_id][] = $time;
         }
-        $created = User::query()->find($userId)?->created_at;
-        $here = $created === null ? '' : $this->dayOf($created);
-        $times = [];
-        foreach ($weeks as $week) {
-            $from = max($here, $week->valid_from->toDateString());
-            if ($from < $first) {
-                // Of the weeks before the person came only the last one is left.
-                $times[$from] = new WorkingTime(['user_id' => $userId, 'valid_from' => $from, 'minutes' => $week->minutes]);
+        $weeks = UsualWeek::query()->orderBy('valid_from')->get();
+        $created = $weeks->isEmpty() ? collect() : User::query()->whereIn('id', $userIds)->pluck('created_at', 'id');
+        $result = [];
+        foreach ($userIds as $id) {
+            $own = $all[$id] ?? [];
+            $first = $own === [] ? '9999-12-31' : $own[0]->valid_from->toDateString();
+            $here = $created->get($id) instanceof CarbonInterface ? $this->dayOf($created->get($id)) : '';
+            $times = [];
+            foreach ($weeks as $week) {
+                $from = max($here, $week->valid_from->toDateString());
+                if ($from < $first && $week->valid_from->toDateString() < $first) {
+                    // Of the weeks before the person came only the last one is left.
+                    $times[$from] = new WorkingTime(['user_id' => $id, 'valid_from' => $from, 'minutes' => $week->minutes]);
+                }
             }
+            $result[$id] = [...array_values($times), ...$own];
         }
 
-        return [...array_values($times), ...$own];
+        return $result;
     }
 
     /** The region of the company as it is set now. */

@@ -129,7 +129,7 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
 
-**Tim** prikazuje kalendar tima, po jedan mjesec. Izaberite **Tri mjeseca** da vidite cijelo tromjesečje odjednom, a **Jedan mjesec** da se vratite.
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje najslabije popunjen dan; kliknite na mjesec da ga otvorite.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 

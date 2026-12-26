@@ -23,6 +23,13 @@ use Modules\Absences\Domain\WorkCalendar;
 
 class AbsenceApiController extends Controller
 {
+    /** The team calendar; "months" of a person only in the view of a year, "off" and "absences" in the others. */
+    private const array TEAM = ['type' => 'object', 'required' => ['more', 'days', 'people'], 'properties' => [
+        'more' => ['type' => 'boolean'],
+        'days' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['date', 'weekend', 'planned', 'there'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'weekend' => ['type' => 'boolean'], 'planned' => ['type' => 'integer'], 'there' => ['type' => 'integer']]]],
+        'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'away', 'waiting'], 'properties' => ['month' => ['type' => 'string'], 'away' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']], 'waiting' => ['type' => 'integer']]]]]]],
+    ]];
+
     private const array ROW = [
         'type' => 'object',
         'required' => ['id', 'type', 'start_date', 'end_date', 'halves'],
@@ -77,10 +84,15 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'status' => 'cancelled']);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see; with "view=quarter" that month and the two after it. The type is "absent" unless the token user may know it.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['days', 'people'], 'properties' => ['days' => ['type' => 'array', 'items' => ['type' => 'object']], 'people' => ['type' => 'array', 'items' => ['type' => 'object']]]], tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
-        return response()->json($team->month($this->currentUser($request), AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7), AbsenceController::months($request->query('view'))));
+        $user = $this->currentUser($request);
+        $month = AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7);
+        $months = AbsenceController::months($request->query('view'));
+        $project = AbsenceController::project($request, $request->filled('project_id') ? $team->projects($user) : []);
+
+        return response()->json($months === 12 ? $team->year($user, (int) substr($month, 0, 4), $project) : $team->month($user, $month, $months, $project));
     }
 
     #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]

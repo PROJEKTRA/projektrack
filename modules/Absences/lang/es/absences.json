@@ -299,5 +299,15 @@
     "errors.region_page": "Ya hay horas o ausencias, por eso otros festivos necesitan un primer día. Cámbielos en Ausencias, Vacaciones y festivos, Festivos y semana habitual.",
     "notice.recounted": "Han cambiado los festivos o el horario ({name}). Su ausencia del {from} al {to} cuenta ahora otro número de días.",
     "validation.attributes.region_from": "primer día de los festivos",
-    "hint.time_from": "Desde este día, las horas de abajo son el objetivo y las horas extra se cuentan respecto a ellas. Los días anteriores conservan lo que valía entonces. Ejemplo: el primer día de un cambio a tiempo parcial."
+    "hint.time_from": "Desde este día, las horas de abajo son el objetivo y las horas extra se cuentan respecto a ellas. Los días anteriores conservan lo que valía entonces. Ejemplo: el primer día de un cambio a tiempo parcial.",
+    "team.year": "Año",
+    "team.view": "Período mostrado",
+    "team.project": "Personas",
+    "team.everybody": "Todas las personas que veo",
+    "team.there": "Trabajan",
+    "team.there_of": "Trabajan {there} de {planned}",
+    "team.nobody": "No está previsto que nadie trabaje",
+    "team.fewest": "Mínimo en un día",
+    "team.there_help": "Cuántas de las personas mostradas trabajan ese día; medio día cuenta la mitad. Los festivos y los días sin horario no cuentan como previstos.",
+    "team.days_away": "Días de ausencia"
 }

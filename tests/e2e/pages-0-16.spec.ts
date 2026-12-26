@@ -429,7 +429,7 @@ test.describe('tablet upright', () => {
         await expect(mine.locator('[data-test^="absence-"]')).toHaveCount(0);
 
         // Three months: three month headings, and the day on its column.
-        await page.getByTestId('team-view').click();
+        await page.getByTestId('team-view-quarter').click();
         await expect(page).toHaveURL(/view=quarter/);
         await expect(page.locator('th[scope="colgroup"]')).toHaveCount(3);
         const cell = mine.locator(`[data-test$="-${wednesday}"]`);

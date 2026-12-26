@@ -299,5 +299,15 @@
     "errors.region_page": "Sati ili odsustva već postoje, pa drugi praznici trebaju prvi dan. Promijenite ih pod Odsustva, Dani odmora i praznici, Praznici i uobičajena sedmica.",
     "notice.recounted": "Promijenili su se praznici ili radno vrijeme ({name}). Vaše odsustvo od {from} do {to} sada troši drugi broj dana.",
     "validation.attributes.region_from": "prvi dan praznika",
-    "hint.time_from": "Od ovog dana su sati ispod cilj, i prekovremeni se računaju prema njima. Dani prije toga zadržavaju ono što je tada važilo. Primjer: prvi dan prelaska na nepuno radno vrijeme."
+    "hint.time_from": "Od ovog dana su sati ispod cilj, i prekovremeni se računaju prema njima. Dani prije toga zadržavaju ono što je tada važilo. Primjer: prvi dan prelaska na nepuno radno vrijeme.",
+    "team.year": "Godina",
+    "team.view": "Prikazani period",
+    "team.project": "Osobe",
+    "team.everybody": "Sve osobe koje vidim",
+    "team.there": "Na poslu",
+    "team.there_of": "Na poslu {there} od {planned}",
+    "team.nobody": "Niko ne treba da radi",
+    "team.fewest": "Najmanje u danu",
+    "team.there_help": "Koliko prikazanih osoba radi tog dana; pola dana se računa kao pola. Praznici i dani bez radnog vremena se ne računaju kao planirani.",
+    "team.days_away": "Dani odsustva"
 }

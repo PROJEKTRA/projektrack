@@ -299,5 +299,15 @@
     "errors.region_page": "Des heures ou des absences existent déjà : d’autres jours fériés demandent un premier jour. Modifiez-les sous Absences, Congés et jours fériés, Jours fériés et semaine habituelle.",
     "notice.recounted": "Les jours fériés ou l’horaire ont changé ({name}). Votre absence du {from} au {to} compte désormais un autre nombre de jours.",
     "validation.attributes.region_from": "premier jour des jours fériés",
-    "hint.time_from": "À partir de ce jour, les heures ci-dessous sont l’objectif, et les heures supplémentaires sont comptées par rapport à elles. Les jours d’avant gardent ce qui valait alors. Exemple : le premier jour d’un passage à temps partiel."
+    "hint.time_from": "À partir de ce jour, les heures ci-dessous sont l’objectif, et les heures supplémentaires sont comptées par rapport à elles. Les jours d’avant gardent ce qui valait alors. Exemple : le premier jour d’un passage à temps partiel.",
+    "team.year": "Année",
+    "team.view": "Période affichée",
+    "team.project": "Personnes",
+    "team.everybody": "Toutes les personnes que je vois",
+    "team.there": "Au travail",
+    "team.there_of": "{there} sur {planned} au travail",
+    "team.nobody": "Personne n’est prévu",
+    "team.fewest": "Minimum sur un jour",
+    "team.there_help": "Combien des personnes affichées travaillent ce jour ; une demi-journée compte pour moitié. Les jours fériés et les jours sans temps de travail ne comptent pas comme prévus.",
+    "team.days_away": "Jours d’absence"
 }

@@ -76,8 +76,9 @@ class AbsenceController extends Controller
         }
         // Three months stay as they were; one month goes where the absence is.
         $shown = self::months($request->query('view')) === 3 ? self::month($request->query('month')) : null;
+        $project = $request->query('project_id');
 
-        return to_route('absences.team', $shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']);
+        return to_route('absences.team', [...($shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']), ...(is_string($project) && $project !== '' ? ['project_id' => $project] : [])]);
     }
 
     /** Shared with the API. */
@@ -101,14 +102,18 @@ class AbsenceController extends Controller
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
 
         $months = self::months($request->query('view'));
+        $projects = $team->projects($user);
+        $project = self::project($request, $projects);
 
         return Inertia::render('Absences::Team', [
             'month' => $month,
-            'view' => $months === 1 ? 'month' : 'quarter',
+            'view' => [1 => 'month', 3 => 'quarter', 12 => 'year'][$months],
+            'projects' => $projects,
+            'project' => $project,
             'previous' => $start->subMonths($months)->format('Y-m'),
             'next' => $start->addMonths($months)->format('Y-m'),
             'today' => $calendar->today(),
-            ...$team->month($user, $month, $months),
+            ...($months === 12 ? $team->year($user, $start->year, $project) : $team->month($user, $month, $months, $project)),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -251,9 +256,30 @@ class AbsenceController extends Controller
     }
 
     /** How many months the team calendar shows. */
+    /** @return 1|3|12 */
     public static function months(mixed $view): int
     {
-        return $view === 'quarter' ? 3 : 1;
+        return match ($view) {
+            'year' => 12,
+            'quarter' => 3,
+            default => 1,
+        };
+    }
+
+    /**
+     * The project whose people are shown; one the user may not choose is not there.
+     *
+     * @param  list<array{id: string, name: string}>  $projects
+     */
+    public static function project(Request $request, array $projects): ?string
+    {
+        $id = $request->query('project_id');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+        abort_unless(in_array($id, array_column($projects, 'id'), true), 404);
+
+        return $id;
     }
 
     public static function month(mixed $value): ?string

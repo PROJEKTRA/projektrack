@@ -129,7 +129,7 @@ If the module **Absences** is on, the menu shows **Absences**.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
 
-**Team** shows the team calendar, one month at a time. Choose **Three months** to see a quarter at once and **One month** to go back.
+**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the tightest day; click a month to open it.
 
 **Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
