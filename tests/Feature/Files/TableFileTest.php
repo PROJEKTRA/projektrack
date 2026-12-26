@@ -317,6 +317,17 @@ it('knows a day by its format, and shows a number with its own digits (fourth se
     foreach (['General', 'GENERAL', '@'] as $plain) {
         expect(TableFile::read(cellFile($plain, '<row><c><v>1</v></c><c><v>2</v></c></row><row><c s="1"><v>99999.99</v></c><c s="1"><v>7.01</v></c></row>'), 5)['rows'][2])->toBe(['99999.99', '7.01'], $plain);
     }
+    // The library loses the minus of the one and the number of the other.
+    foreach (['[<100]0.0;0', 'General" kg"'] as $odd) {
+        expect(TableFile::read(cellFile($odd, '<row><c><v>1</v></c></row><row><c s="1"><v>-1234.5</v></c></row>'), 5)['rows'][2])->toBe(['-1234.5'], $odd);
+    }
     // Longer than any program writes: the number could be a day, so the file is not taken.
     expect(tableError(cellFile(str_repeat('0', 256), '<c s="1"><v>1</v></c>')))->toBe(__('core:table.not_table'));
+});
+
+it('takes what ordinary programs write as well: many bars in cells, empty cells far below, room around an index', function () {
+    $bar = '<extLst><ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" uri="x"><x14:id xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">a</x14:id></ext></extLst>';
+    $file = sheetWith(cellFile('General', '<row r="1"><c r="A1" t="s"><v>'."\n0\n".'</v></c></row><row r="2"><c r="A2"><v>7</v></c></row><row r="6000"><c r="A6000" s="1"/></row>'), 'xl/sharedStrings.xml', fn (): string => '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Name</t></si></sst>');
+    $file = sheetWith($file, 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('</worksheet>', str_repeat('<conditionalFormatting>'.$bar.'</conditionalFormatting>', 211).'</worksheet>', $xml));
+    expect(TableFile::read($file, 5))->toMatchArray(['columns' => ['Name'], 'rows' => [2 => ['7']]]);
 });

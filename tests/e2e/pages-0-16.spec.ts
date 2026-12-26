@@ -445,9 +445,7 @@ test.describe('tablet upright', () => {
         const [column, heading] = await cell.evaluate((button) => {
             const td = button.closest('td')!;
             const at = [...td.parentElement!.children].indexOf(td);
-            const head = document.querySelectorAll('thead tr:last-child th')[
-                at
-            ];
+            const head = document.querySelectorAll('thead th[scope="col"]')[at];
 
             return [
                 at,
@@ -478,7 +476,9 @@ test.describe('tablet upright', () => {
         const viewer = await other(browser, 'p16cv');
         await viewer.goto(`/absences/team?month=${month}&view=quarter`);
         await expect(person(viewer, 'E2E p16cv')).toBeVisible();
-        await expect(viewer.getByRole('rowheader')).toHaveCount(1);
+        await expect(
+            viewer.locator('tbody').getByRole('rowheader'),
+        ).toHaveCount(1);
         await expect(person(viewer, 'E2E p16ca')).toHaveCount(0);
         await expect(viewer.locator('[data-test^="absence-"]')).toHaveCount(0);
         await viewer.context().close();
