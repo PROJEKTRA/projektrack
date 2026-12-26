@@ -128,7 +128,7 @@ function wideText(ServiceReport $report, string $format): string
 }
 
 /** @return list<list<mixed>> */
-function wideSheet(ServiceReport $report): array
+function wideReportSheet(ServiceReport $report): array
 {
     $path = (string) tempnam(sys_get_temp_dir(), 'wide');
     file_put_contents($path, app(ReportFiles::class)->render($report, 'xlsx'));
@@ -161,7 +161,7 @@ it('puts the approved time of all projects of a customer into one report, with a
 
     // The same amounts in the files.
     expect(wideText($report, 'docx'))->toContain('P-00001 Migration 0:01 EUR 1.67')->toContain('EUR 3.34');
-    $sheet = wideSheet($report);
+    $sheet = wideReportSheet($report);
     expect(array_filter(array_column($sheet, 6, 0), is_numeric(...)))->toMatchArray(['P-00001 Migration' => 1.67, 'P-00002 Support' => 1.67]);
 
     // Approval, files, versions as for a project.

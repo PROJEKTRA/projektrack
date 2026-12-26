@@ -237,6 +237,21 @@ it('reads the time of a contract once for a whole approval, not once for each en
         ->and(DB::table('contract_budget_alerts')->where('contract_id', $contract->id)->where('budget', 'hours')->count())->toBe(3);
 });
 
+it('asks for the jobs once for each person, not for each of their projects', function () {
+    app(TenantModules::class)->enable('rates');
+    foreach (['P-00002', 'P-00003', 'P-00004'] as $n => $number) {
+        [$project, $package] = monthProject($number);
+        monthJoin($project, $this->employee, 'project_member');
+        monthBook('2026-06-1'.($n + 1), 60, null, null, $package->id);
+    }
+    monthBook('2026-06-10', 60);
+    app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
+    app()->forgetScopedInstances();
+    DB::enableQueryLog();
+    $this->actingAs($this->controller)->get('/timesheets/approvals')->assertInertia(fn ($p) => $p->has('entries', 4)->etc());
+    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'from "project_job_roles"')))->toHaveCount(1);
+});
+
 it('hands in and approves over the API with the scopes and rights of the page', function () {
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->sole(), ['core.api_tokens.manage'], monthUser('admin'));
     app()->forgetScopedInstances();

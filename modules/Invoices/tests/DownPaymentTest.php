@@ -314,17 +314,23 @@ it('counts the supply once in the books', function () {
     expect(array_column(app(Ledger::class)->table('2026-01-01', '2026-12-31')['rows'], 1))->toBe(['Down payment', 'Invoice', 'Payment']);
 });
 
-it('names every down payment in both forms of the e-invoice, in the order they were made', function (string $format, string $path) {
+it('names every down payment in both forms of the e-invoice, in the order they were made', function (string $format, string $path, int $count, int $referenced) {
     $customer = downCustomer(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06', 'currency' => 'EUR'], 'EUR', 'DE');
-    $advances = array_map(fn (int $net): Invoice => downIssued($net, true, $customer), [300_000, 100_000, 50_000]);
+    $advances = array_map(fn (int $net): Invoice => downIssued($net, true, $customer), array_slice([300_000, 100_000, 50_000], 0, $count));
     $final = downFinal('10000', $customer);
     downService()->takeOff($final, array_map(fn (Invoice $i): string => $i->id, $advances), $this->admin);
     $xml = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh()->content()['xml'];
     $x = new DOMXPath(tap(new DOMDocument, fn (DOMDocument $d) => $d->loadXML($xml)));
-    expect(array_map(fn (DOMNode $n): string => trim((string) $n->nodeValue), iterator_to_array($x->query($path), false)))->toBe(array_map(fn (Invoice $i): string => (string) $i->number, $advances));
+    expect(array_map(fn (DOMNode $n): string => trim((string) $n->nodeValue), iterator_to_array($x->query($path), false)))->toBe(array_map(fn (Invoice $i): string => (string) $i->number, array_slice($advances, 0, $referenced)));
+    // In words all of them stand in both.
+    foreach ($advances as $advance) {
+        expect($x->evaluate('string(/)'))->toContain("Less down payment {$advance->number}");
+    }
 })->with([
-    ['xrechnung_cii', '//*[local-name()="InvoiceReferencedDocument"]/*[local-name()="IssuerAssignedID"]'],
-    ['xrechnung_ubl', '/*/*[local-name()="BillingReference"]/*[local-name()="InvoiceDocumentReference"]/*[local-name()="ID"]'],
+    'CII, one' => ['xrechnung_cii', '//*[local-name()="InvoiceReferencedDocument"]/*[local-name()="IssuerAssignedID"]', 1, 1],
+    // Its schema has room for one: an incomplete list would be wrong, so there is none.
+    'CII, three' => ['xrechnung_cii', '//*[local-name()="InvoiceReferencedDocument"]/*[local-name()="IssuerAssignedID"]', 3, 0],
+    'UBL, three' => ['xrechnung_ubl', '/*/*[local-name()="BillingReference"]/*[local-name()="InvoiceDocumentReference"]/*[local-name()="ID"]', 3, 3],
 ]);
 
 it('counts a final invoice with nothing left to pay as paid, also for other modules', function () {

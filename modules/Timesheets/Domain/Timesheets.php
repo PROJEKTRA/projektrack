@@ -538,7 +538,8 @@ final class Timesheets implements TimeBooking
         $cell = fn (TimeEntry $e): string => "{$e->user_id}:{$e->work_package_id}:{$e->work_date->toDateString()}";
         $days = $entries->map(fn (TimeEntry $e): string => $e->work_date->toDateString());
         $begun = TimeEntry::query()->where('status', 'approved')->whereIn('user_id', $entries->pluck('user_id')->unique())->whereIn('work_package_id', $entries->pluck('work_package_id')->unique())
-            ->whereDate('work_date', '>=', $days->min())->whereDate('work_date', '<=', $days->max())->get(['id', 'tenant_id', 'user_id', 'work_package_id', 'work_date'])->mapWithKeys(fn (TimeEntry $e): array => [$cell($e) => true]);
+            // Without a function around the day, so the index is used.
+            ->where('work_date', '>=', $days->min())->where('work_date', '<', CarbonImmutable::parse((string) $days->max(), 'UTC')->addDay()->toDateString())->get(['id', 'tenant_id', 'user_id', 'work_package_id', 'work_date'])->mapWithKeys(fn (TimeEntry $e): array => [$cell($e) => true]);
         $packages = $this->projects->workPackages(Lists::strings($entries->pluck('work_package_id')->unique()));
         $rules = $this->projects->roundings(array_values($entries->map(fn (TimeEntry $e): array => ['project' => $e->project_id, 'contract' => $e->contract_id])->all()));
         $seen = [];
