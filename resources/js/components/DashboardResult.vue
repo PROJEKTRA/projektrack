@@ -119,8 +119,19 @@ function describe(m: (typeof months.value)[number]): string {
                 }}</Button
             >
         </div>
+        <p
+            v-if="result.converted"
+            class="mt-1 text-sm text-muted-foreground"
+            data-test="result-converted"
+        >
+            {{ $t('core:dashboard.result_converted') }}
+        </p>
         <p v-if="result.partial" class="mt-1 text-sm text-muted-foreground">
-            {{ $t('core:dashboard.result_other') }}
+            {{
+                result.converted
+                    ? $t('core:dashboard.result_other_rest')
+                    : $t('core:dashboard.result_other')
+            }}
         </p>
 
         <div v-if="empty" class="mt-3 space-y-3" data-test="result-empty">

@@ -8,10 +8,13 @@
 namespace Modules\Projects\Contracts;
 
 /**
- * Told by time tracking after approvals; warns at the thresholds of the budget.
+ * Told after approvals; warns at the thresholds of the budgets of a contract.
  */
 interface BudgetWatch
 {
     /** @param callable(): int $minutes asked once nobody else changes the contract */
     public function approved(string $contractId, callable $minutes): void;
+
+    /** The money used in a project changed: expenses were approved, or time got its value later. */
+    public function spent(string $projectId): void;
 }

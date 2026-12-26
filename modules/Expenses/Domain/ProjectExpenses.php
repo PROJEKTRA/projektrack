@@ -17,12 +17,13 @@ use Illuminate\Database\Eloquent\Collection;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
+use Modules\Projects\Contracts\RebilledExpenses;
 
 /**
  * Approved expenses for invoices. Without the tax on the receipt only where the company
  * gets it back; the invoice adds its own tax (S-0999).
  */
-final class ProjectExpenses implements BillableExpenses
+final class ProjectExpenses implements BillableExpenses, RebilledExpenses
 {
     private const int LIMIT = 500;
 
@@ -50,6 +51,20 @@ final class ProjectExpenses implements BillableExpenses
     public function lock(array $ids, array $projectIds, string $locale): array
     {
         return $this->modules->isEnabled('expenses') ? $this->rows($this->billable($projectIds)->whereIn('id', $ids)->lockForUpdate()->get(), $locale) : [];
+    }
+
+    public function approved(string $projectId, string $currency): array
+    {
+        $all = $this->modules->isEnabled('expenses') ? $this->billable([$projectId])->limit(null)->get() : new Collection;
+        $own = $all->where('currency', $currency);
+
+        return ['count' => $own->count(), 'minor' => (int) $own->sum($this->net(...)), 'other' => $all->count() - $own->count()];
+    }
+
+    /** What the invoice takes from the receipt, before its own tax. */
+    private function net(Expense $e): int
+    {
+        return $e->amount_minor - (self::refunded($e, $this->basis->seller($e->spent_on->toDateString())) ? $e->tax_minor : 0);
     }
 
     /**
@@ -81,7 +96,7 @@ final class ProjectExpenses implements BillableExpenses
             return [
                 'id' => $e->id, 'date' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '',
                 'description' => mb_substr($this->strings->get('expenses:billed.'.($e->quantity === null ? 'other' : $e->type.($e->type === 'mileage' && $seller['country'] === 'US' ? '_mi' : '')), $args, $locale), 0, 500),
-                'net_minor' => $e->amount_minor - (self::refunded($e, $this->basis->seller($e->spent_on->toDateString())) ? $e->tax_minor : 0), 'currency' => $e->currency,
+                'net_minor' => $this->net($e), 'currency' => $e->currency,
             ];
         })->all());
     }

@@ -67,3 +67,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 11.12.2026 | Initial model, with the repairs of SEC-69, SEC-70 and SEC-74 | security-engineer |
+| 2 | 26.12.2026 | Reports of a customer over several projects can be signed, those on a person never (S-1827) | security-engineer (review of 26.12.2026) |

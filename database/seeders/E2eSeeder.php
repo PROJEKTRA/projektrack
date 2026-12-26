@@ -143,7 +143,12 @@ class E2eSeeder extends Seeder
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
+        // Release 0.27: rounding, history and the files of a quote of one customer (tests/e2e/customer-page.spec.ts).
+        'customerpage' => ['email' => 'e2e-customerpage@example.test', 'secret' => 'CUSTOMERPAGEAAAA', 'locale' => 'bs'],
     ];
+
+    /** The only person of the company small.localhost (tests/e2e/small-company.spec.ts). */
+    private const array SMALL = ['email' => 'e2e-small@example.test', 'secret' => 'SMALLCOMPANYAAAA'];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
     public const string CONTACT_EMAIL = 'e2e-contact@customer.example.test';
@@ -281,10 +286,36 @@ class E2eSeeder extends Seeder
                 app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
             }
 
+            // A customer of its own, so its history and its rounding belong to one test (S-1834, S-1836).
+            $rounding = app(Companies::class)->create(['company' => ['name' => 'Rounding customer', 'kind' => 'customer', 'document_locale' => 'bs', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000001'], 'address' => ['line1' => 'Testna 5', 'line2' => null, 'city' => 'Travnik', 'postal_code' => '72270', 'region' => null, 'country_code' => 'BA']], $users['customerpage']);
+            Project::query()->create(['number' => 'E2E-7', 'name' => 'Rounding project', 'company_id' => $rounding->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'start_date' => now()->startOfMonth()->toDateString()]);
+
             $this->business();
 
             app(TenantLanguages::class)->setActive('ar', true, $users['bs']);
         });
+
+        $small = Tenant::factory()->withDomain('small.localhost')->create(['slug' => 'e2e-small', 'name' => 'E2E Small']);
+        app(TenantContext::class)->run($small, fn () => $this->small());
+    }
+
+    /** A company of one person outside the VAT system, with one draft of last month (S-1822, S-1823, S-1825). */
+    private function small(): void
+    {
+        app()->forgetScopedInstances();
+        app(TenantModules::class)->enable('invoices');
+        app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+        $user = User::factory()->create(['name' => 'E2E small', 'email' => self::SMALL['email'], 'password' => self::PASSWORD, 'locale' => 'bs', 'two_factor_secret' => encrypt(self::SMALL['secret']), 'two_factor_recovery_codes' => json_encode(array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES)), 'two_factor_confirmed_at' => now(), 'tour_seen_at' => now()]);
+        app(RoleManager::class)->assign($user, Role::query()->where('key', Role::ADMIN)->firstOrFail());
+        app(Settings::class)->save('core', ['own_approval' => true], $user, only: true);
+        app(Settings::class)->save('invoices', ['legal_name' => 'E2E Small', 'street' => 'Testna 3', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000001', 'vat_status' => 'not_registered', 'legal_texts_confirmed' => true], $user, only: true);
+        $customer = app(Companies::class)->create(['company' => ['name' => 'Small customer', 'kind' => 'customer', 'document_locale' => 'bs', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000002'], 'address' => ['line1' => 'Testna 6', 'line2' => null, 'city' => 'Travnik', 'postal_code' => '72270', 'region' => null, 'country_code' => 'BA']], $user);
+        $project = Project::query()->create(['number' => 'S-1', 'name' => 'Small project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
+        $package = WorkPackage::query()->create(['project_id' => $project->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Consulting', 'status' => 'open', 'billable' => true]);
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+        // The first Wednesday of last month: a day somebody works on, unless it is a holiday.
+        $day = now()->subMonthNoOverflow()->firstOfMonth(CarbonInterface::WEDNESDAY)->toDateString();
+        TimeEntry::query()->create(['user_id' => $user->id, 'project_id' => $project->id, 'work_package_id' => $package->id, 'work_date' => $day, 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => 'Website', 'status' => 'draft']);
     }
 
     /**

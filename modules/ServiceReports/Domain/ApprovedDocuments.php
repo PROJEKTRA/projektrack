@@ -7,14 +7,12 @@
 
 namespace Modules\ServiceReports\Domain;
 
-use App\Authorization\Permissions;
 use App\Documents\Pdf;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
-use Illuminate\Database\Eloquent\Builder;
 use Modules\ServiceReports\Contracts\ReportDocuments;
 
 /**
@@ -23,7 +21,7 @@ use Modules\ServiceReports\Contracts\ReportDocuments;
 final class ApprovedDocuments implements ReportDocuments
 {
     public function __construct(
-        private readonly Permissions $permissions,
+        private readonly ReportAccess $access,
         private readonly Strings $strings,
         private readonly TenantContext $tenant,
         private readonly ReportFiles $files,
@@ -31,15 +29,9 @@ final class ApprovedDocuments implements ReportDocuments
 
     public function approved(User $user, string $permission): array
     {
-        $projects = array_values(array_filter(
-            ServiceReport::query()->distinct()->pluck('project_id')->all(),
-            fn (mixed $id): bool => is_string($id) && $this->permissions->allows($user, 'service_reports.view', $id) && $this->permissions->allows($user, $permission, $id),
-        ));
-        $amounts = array_values(array_filter($projects, fn (string $id): bool => $this->permissions->allows($user, 'service_reports.view_amounts', $id)));
-        // Filtered before the limit, so reports of other projects do not push the own ones out.
-        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'content_hash', 'approved_at', 'outdated_at'])
-            ->whereNotNull('approved_at')->whereIn('project_id', $projects)->where(fn (Builder $q) => $q->where('with_amounts', false)->orWhereIn('project_id', $amounts))
-            ->orderByDesc('approved_at')->orderByDesc('id')->limit(self::LIMIT)->get();
+        // Filtered before the limit, so reports of other projects do not push the own ones out. A report on a person stays inside (S-1827).
+        $reports = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'scope', 'scope_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'content_hash', 'approved_at', 'outdated_at']), $user, $permission)
+            ->whereNotNull('approved_at')->where('scope', '!=', 'person')->orderByDesc('approved_at')->orderByDesc('id')->limit(self::LIMIT)->get();
         $last = [];
         foreach (ServiceReport::query()->whereIn('number', $reports->pluck('number')->unique()->values()->all())->get(['id', 'tenant_id', 'number', 'version']) as $v) {
             $last[$v->number] = max($last[$v->number] ?? 0, $v->version);
@@ -50,18 +42,17 @@ final class ApprovedDocuments implements ReportDocuments
 
     public function get(string $reportId, User $user, string $permission): array
     {
-        $report = ServiceReport::query()->whereNotNull('approved_at')->find($reportId);
+        $report = ServiceReport::query()->whereNotNull('approved_at')->where('scope', '!=', 'person')->find($reportId);
         // Hidden reports look like missing ones.
-        abort_if($report === null || ! $this->permissions->allows($user, 'service_reports.view', $report->project_id)
-            || ($report->with_amounts && ! $this->permissions->allows($user, 'service_reports.view_amounts', $report->project_id)), 404);
-        abort_unless($this->permissions->allows($user, $permission, $report->project_id), 403);
+        abort_if($report === null || ! $this->access->sees($user, $report), 404);
+        abort_unless($this->access->allows($user, $permission, $report), 403);
 
         return self::describe($report);
     }
 
     public function find(string $reportId, bool $lock = false): ?array
     {
-        $query = ServiceReport::query()->whereKey($reportId)->whereNotNull('approved_at');
+        $query = ServiceReport::query()->whereKey($reportId)->whereNotNull('approved_at')->where('scope', '!=', 'person');
         $report = ($lock ? $query->lockForUpdate() : $query)->first();
 
         return $report === null ? null : self::describe($report);
@@ -74,6 +65,9 @@ final class ApprovedDocuments implements ReportDocuments
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
         $labels = is_array($r['labels'] ?? null) ? $r['labels'] : [];
         $t = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
+        $counted = fn (string $id, int $count): string => is_string($labels[$id] ?? null) ? ($this->strings->format($id, $labels[$id], ['count' => $count], $report->locale) ?? '') : $this->strings->get($id, ['count' => $count], $report->locale);
+        // What the report does not show (S-1827): time without a rate, and projects its author may not use.
+        $missing = array_filter(['unvalued' => $report->with_amounts ? $r['unvalued'] ?? 0 : 0, (is_array($r['scope'] ?? null) && ($r['scope']['kind'] ?? null) === 'person' ? 'left_out_person' : 'left_out') => $r['left_out'] ?? 0], fn (mixed $n): bool => is_int($n) && $n > 0);
         $format = $text($r['format'] ?? '') === '' ? Formats::defaultFor($report->locale) : $text($r['format'] ?? '');
         $format = new RegionalFormat($format, $this->tenant->current()->timezone, Formats::datePattern($format));
         $hours = fn (mixed $minutes): string => is_int($minutes) ? ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60) : '';
@@ -96,10 +90,14 @@ final class ApprovedDocuments implements ReportDocuments
             $totals[] = ['label' => $t('service_reports:document.amount'), 'value' => $format->money(is_int($minor) ? $minor : 0, (string) $currency)];
         }
 
+        foreach ($missing as $what => $count) {
+            $totals[] = ['label' => $counted("service_reports:document.{$what}", $count), 'value' => ''];
+        }
+
         return [
             'title' => $t('service_reports:document.title').' '.$report->label(), 'seller' => $text($r['seller'] ?? ''), 'buyer' => $text($r['company'] ?? ''),
             'facts' => [
-                ['label' => $t('service_reports:document.project'), 'value' => $text($r['project'] ?? '')],
+                ['label' => $t('service_reports:document.project'), 'value' => $text($r['project'] ?? '') ?: implode(', ', array_map(strval(...), array_keys(is_array($r['totals'] ?? null) && is_array($r['totals']['project'] ?? null) ? $r['totals']['project'] : [])))],
                 ['label' => $t('service_reports:document.period'), 'value' => $format->day($report->period_from->toDateString()).' - '.$format->day($report->period_to->toDateString())],
             ],
             'columns' => array_map(fn (string $c): array => ['label' => $t("service_reports:column.{$c}"), 'number' => in_array($c, ['hours', 'rate', 'amount'], true)], ['date', 'user', 'package', 'description', 'hours', ...($report->with_amounts ? ['rate', 'amount'] : [])]),
@@ -120,7 +118,7 @@ final class ApprovedDocuments implements ReportDocuments
         $isLast = $last === null ? ! ServiceReport::query()->where('number', $report->number)->where('version', '>', $report->version)->exists() : $last === $report->version;
 
         return [
-            'id' => $report->id, 'label' => $report->label(), 'project_id' => $report->project_id, 'from' => $report->period_from->toDateString(), 'to' => $report->period_to->toDateString(),
+            'id' => $report->id, 'label' => $report->label(), 'project_ids' => $report->projectIds(), 'company_id' => $report->scope === 'company' ? $report->scope_id : null, 'from' => $report->period_from->toDateString(), 'to' => $report->period_to->toDateString(),
             'locale' => $report->locale, 'with_amounts' => $report->with_amounts, 'hash' => $report->content_hash, 'current' => $report->outdated_at === null && $isLast,
         ];
     }

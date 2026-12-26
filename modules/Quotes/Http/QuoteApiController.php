@@ -9,6 +9,7 @@ namespace Modules\Quotes\Http;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -21,9 +22,11 @@ use Modules\Quotes\Domain\Deliveries;
 use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDoc;
+use Modules\Quotes\Domain\QuoteFiles;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuotePdf;
 use Modules\Quotes\Domain\Quotes;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class QuoteApiController extends Controller
 {
@@ -42,6 +45,8 @@ class QuoteApiController extends Controller
             'rate_class' => ['type' => 'string', 'enum' => QuoteLine::RATE_CLASSES], 'choice' => ['type' => 'string', 'enum' => QuoteLine::CHOICES],
         ],
     ];
+
+    private const array FILES = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'bytes', 'infected'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'bytes' => ['type' => 'integer'], 'infected' => ['type' => 'boolean']]]]]];
 
     /** All that the editor of a draft holds: saved, or only previewed. */
     private const array INPUT = ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]];
@@ -93,6 +98,40 @@ class QuoteApiController extends Controller
         $quotes->save($model, QuoteController::input($request), $user, self::costs($user), QuoteController::seen($request));
 
         return response()->json($this->answer($request, $model->refresh(), $quotes));
+    }
+
+    #[ApiOperation(summary: 'The files that go out with a quote: of the version asked for ("version"), else the latest. "infected" says that the virus scan locked it; it is neither mailed nor offered.', scope: 'quotes:read', permission: 'quotes.view', response: self::FILES, tag: 'quotes', notFound: true)]
+    public function files(Request $request, string $quote): JsonResponse
+    {
+        return response()->json(['data' => QuoteController::filesOf(QuoteController::version($request, Quote::query()->findOrFail($quote)))]);
+    }
+
+    #[ApiOperation(summary: 'One of these files.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes', notFound: true)]
+    public function attachment(string $quote, string $file, FileStore $store): StreamedResponse
+    {
+        return QuoteController::fileOf($quote, $file, $store);
+    }
+
+    #[ApiOperation(summary: 'Add a file to a draft (multipart/form-data, field "file", up to 25 MB, at most 10 files). After sending it is sealed with this version.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]], tag: 'quotes', notFound: true)]
+    public function attach(Request $request, string $quote, QuoteFiles $files): JsonResponse
+    {
+        return response()->json(['id' => QuoteController::upload($request, $quote, $files, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'The order of the files of a draft: "files" names all of them.', scope: 'quotes:write', permission: 'quotes.create', response: self::FILES, request: ['type' => 'object', 'required' => ['files'], 'properties' => ['files' => ['type' => 'array', 'items' => ['type' => 'string']]]], tag: 'quotes', notFound: true)]
+    public function orderFiles(Request $request, string $quote, QuoteFiles $files): JsonResponse
+    {
+        QuoteController::arrange($request, $quote, $files, $this->currentUser($request));
+
+        return $this->files($request, $quote);
+    }
+
+    #[ApiOperation(summary: 'Take a file off a draft. An earlier version that was sent with it keeps it.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['done'], 'properties' => ['done' => ['type' => 'boolean']]], tag: 'quotes', notFound: true)]
+    public function detach(Request $request, string $quote, string $file, QuoteFiles $files): JsonResponse
+    {
+        $files->remove(Quote::query()->findOrFail($quote), strtolower($file), $this->currentUser($request));
+
+        return response()->json(['done' => true]);
     }
 
     #[ApiOperation(summary: 'Throw away a quote that was never sent, or only the draft of the next version of a sent one; "removed" says whether the quote is gone.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'quotes')]
@@ -149,6 +188,12 @@ class QuoteApiController extends Controller
     public function invoice(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         return response()->json(['invoice_id' => QuoteController::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
+    }
+
+    #[ApiOperation(summary: 'A draft of a down payment for the accepted quote: "percent" of its net, or "amount". The quote stays open for its invoice, which takes the down payment off. Refused (422) when an invoice stands for the quote, or for a seller whose rules for down payments are not settled. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'properties' => ['percent' => ['type' => 'string'], 'amount' => ['type' => 'string']]], status: 201, tag: 'quotes')]
+    public function downPayment(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['invoice_id' => QuoteController::newDownPayment($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
     }
 
     #[ApiOperation(

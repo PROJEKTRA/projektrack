@@ -259,6 +259,8 @@ final class IncomingInvoices
                 self::refuse('reason', 'paid');
             }
             $locked->allocations()->delete();
+            // It counts no longer, so the expense it stood for does again (S-1833).
+            SameCost::query()->where('incoming_invoice_id', $locked->id)->where('same', true)->delete();
             $locked->update(['status' => 'rejected', 'reason' => $reason, 'decided_by' => $actor->id]);
             $this->audit->record('einvoice_inbound.rejected', $locked, ['number' => $locked->number], $actor);
         }, 3);

@@ -36,4 +36,13 @@ export type Expense = {
     paid_back_on: string | null;
     /** Free text of the payer for the payment, such as the reference of the bank transfer. */
     paid_reference: string | null;
+    /** Payments that were taken back, the latest first; only for who decides on the expense (S-1832). */
+    undone_payments?: {
+        paid_back_on: string;
+        reference: string | null;
+        paid_by: string;
+        undone_at: string;
+        undone_by: string;
+        reason: string;
+    }[];
 };

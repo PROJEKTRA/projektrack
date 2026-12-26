@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
@@ -72,6 +73,12 @@ class Expense extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(ExpensePayment::class);
+    }
+
+    /** @return HasMany<UndoneExpensePayment, $this> payments that were taken back, the latest first (S-1832) */
+    public function undonePayments(): HasMany
+    {
+        return $this->hasMany(UndoneExpensePayment::class)->orderByDesc('undone_at')->orderByDesc('id');
     }
 
     protected function casts(): array

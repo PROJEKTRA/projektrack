@@ -18,6 +18,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\PurchasedCosts;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\WorkPackage;
@@ -87,6 +88,7 @@ final class ProjectInput
     private function holdsMoney(Project $project): bool
     {
         return $project->budget_minor !== null
+            || Contract::query()->where('project_id', $project->id)->whereNotNull('budget_minor')->exists()
             || WorkPackage::query()->where('project_id', $project->id)->whereNotNull('planned_cost_minor')->exists()
             || $this->minutes->byWorkPackage($project->id) !== []
             || $this->billed->hasInvoices($project->id)

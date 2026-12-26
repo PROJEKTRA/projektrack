@@ -219,5 +219,13 @@
     "hint.einvoice_format": "In an electronic invoice the program of the customer can read the data. ZUGFeRD is a PDF with the data inside. XRechnung is only the data, as public customers in Germany ask for it. A PDF alone is no electronic invoice.",
     "hint.leitweg_id": "The address of a public customer in Germany for electronic invoices. The customer gives it to you, mostly with the order. Example: 04011000-1234512345-06.",
     "hint.delivery_channel": "How the customer wants to get invoices. With \"In a portal of the customer\" and \"On paper\" the program sends nothing: you hand the invoice over and note the day on it.",
-    "hint.tax_number": "The number of the tax office, not the VAT ID. In Bosnia and Herzegovina the JIB with 13 digits. Example for Germany: 99/999/99999."
+    "hint.tax_number": "The number of the tax office, not the VAT ID. In Bosnia and Herzegovina the JIB with 13 digits. Example for Germany: 99/999/99999.",
+    "history.title": "History",
+    "history.description": "Everything that happened with this customer, the newest first. You see what your rights allow.",
+    "history.empty": "Nothing has happened here yet.",
+    "history.none_found": "Nothing matches this choice.",
+    "history.kind": "Kind",
+    "history.all_kinds": "All kinds",
+    "history.year": "Year",
+    "history.all_years": "All years"
 }

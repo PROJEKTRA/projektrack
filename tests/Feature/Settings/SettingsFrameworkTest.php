@@ -95,7 +95,7 @@ it('keeps the organization language and time zone on the tenant', function () {
         'default_locale' => 'en',
         'format_locale' => 'de-DE',
         'timezone' => 'Europe/Sarajevo',
-        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => '1',
+        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => '1',
     ])->assertSessionHasNoErrors();
 
     $tenant = $this->tenant->refresh();
@@ -110,7 +110,7 @@ it('keeps the organization language and time zone on the tenant', function () {
 it('offers the organization other digits, but no other calendar, as it also writes about money (S-1772)', function () {
     $save = fn (string $format): TestResponse => $this->actingAs(settingsAdmin())->put('/admin/settings/core', [
         'default_locale' => 'bs', 'format_locale' => $format, 'timezone' => 'UTC',
-        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => '1',
+        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => '1',
     ]);
     $save('fa-IR-u-ca-persian')->assertSessionHasErrors('format_locale');
     $save('fa-IR-u-nu-latn')->assertSessionHasNoErrors();
@@ -124,7 +124,7 @@ it('keeps settings inside their tenant', function () {
         'default_locale' => 'bs',
         'format_locale' => 'en-US',
         'timezone' => 'UTC',
-        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => '0',
+        'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => '0',
     ]);
 
     app(TenantContext::class)->run(Tenant::factory()->create(), function () {
@@ -160,7 +160,7 @@ it('refuses schemas it cannot render or validate correctly', function (array $pr
 
 describe('security review findings', function () {
     it('reads each tenant its own values when a job switches tenants', function () {
-        app(Settings::class)->save('core', ['default_locale' => 'bs', 'format_locale' => 'en-US', 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => false], settingsAdmin());
+        app(Settings::class)->save('core', ['default_locale' => 'bs', 'format_locale' => 'en-US', 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => false], settingsAdmin());
         $settings = app(Settings::class);
         expect($settings->get('core.format_locale'))->toBe('en-US');
 
@@ -192,7 +192,7 @@ describe('security review findings', function () {
         $slug = $this->tenant->slug;
 
         $this->actingAs(settingsAdmin())->put('/admin/settings/core', [
-            'default_locale' => 'bs', 'format_locale' => '', 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => '1',
+            'default_locale' => 'bs', 'format_locale' => '', 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => '1',
             'slug' => 'taken-over', 'status' => 'suspended', 'edition' => 'enterprise',
         ])->assertSessionHasNoErrors();
 

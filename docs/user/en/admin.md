@@ -85,9 +85,10 @@ Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people
 
 1. Open **Settings** in the main menu. Each group has its own **Save**.
 2. Under **General** set **Organization language**, **Regional format** and **Time zone**.
-3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**.
+3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**. Under **Projects** set **Round up to (minutes)** and **Minimum booking (minutes)**: they count where neither the contract nor the customer says otherwise.
 4. Under **Customers** set **Payment term of new customers (days)**. It is filled in when a customer is created; existing customers keep theirs.
 5. Under **Customers** you also turn on **Check VAT numbers at the public register**. It is off at first, and then no register is ever contacted. When it is on and somebody chooses **Check now** at a customer, the VAT ID of the customer goes to the register of the European Commission (VIES), together with your own if it is one of an EU country. If your own VAT ID is German, the German Federal Central Tax Office is asked instead, and the name and address of the customer go there too. Nothing is sent without that click.
+6. Do you work alone? Under **General** turn on **I approve my own time and expenses**. What you hand in is approved at once and can be invoiced, and the audit log notes that nobody else looked at it. When another person who could approve joins the company, the setting turns itself off and you are told; what was approved stays approved.
 
 <!-- help: admin/Settings -->
 ## Confirming who you are
@@ -307,7 +308,7 @@ Open **Invoices** > **Design**. You confirm your password first.
 1. Choose the layout, the color, the font and the font size. In the **Custom** layout you also choose where the logo and the customer address stand.
 2. Change the order of the columns of the lines. Only the position number can be left out.
 3. Add a text above the lines and below the totals. **Header text** and **Footer text** are plain text of up to four lines and 200 characters each, for invoices, quotes and service reports: the header at the top of the first page, the footer below the company data on every page. They are kept, sealed and restored like the rest of the look, and also stand on cancellations and credit notes.
-4. Add your own fields, for example a contract number. They are filled in on each draft with **Additional fields**; only fields marked for printing appear on the invoice and in the e-invoice.
+4. Add your own fields, for example a cost centre. They are filled in on each draft with **Additional fields**; only fields marked for printing appear on the invoice and in the e-invoice.
 5. The sample beside the form (from a width of 1024 pixels; on narrower screens under **Preview**) follows your choices while you change the look, before you save. It shows your own fields as they were last saved, and its payment code holds nothing to pay. **Show sample** opens it in a tab of its own.
 6. **QR code for payment**: choose no code, a code generated from the invoice, or your own picture from your bank. The generated code is printed on invoices in euros with an account (IBAN) of a SEPA country and holds the amount and the invoice number. Your own picture (PNG or JPG) is printed as it is; check it with your banking app first. Credit notes, cancellations and the Word copy carry no code. Accounts in Bosnia and Herzegovina are not in SEPA yet: upload the code your bank gave you.
 
@@ -335,6 +336,20 @@ People fill in the fields in the form of the project, and may change them when t
 Restricted fields stay closed for people who may not see the budget. If you may change the settings but not see the budget, this page only says that there are further fields; they stay as they are when you save. The **History** of the project leaves out every own field the reader may not see, with no hint that something is missing, also after the field was renamed or removed. The audit log still names the fields.
 
 Work packages and contracts can have fields of their own too: choose them under **Fields of**. They stand in the window of the work package or the contract and follow the same rules. A new field on contracts never changes an invoice that was issued.
+
+<!-- help: Projects::Categories -->
+## Service categories
+
+Open **Projects** > **Service categories**. You need the right to change the settings.
+
+1. Every work package can have a category, and service reports add up the hours of each. Six categories ship with the program. Enter a **Name** to call one something else, or open **Other names in single languages** for the languages of your documents.
+2. Choose **Add a category** for one of your own, for example training or translation.
+3. Mark **Hidden for new work packages** for what you do not need. Work packages that have it keep it. A category that ships or that is in use cannot be deleted.
+4. The arrows set the order in which work packages offer them.
+5. Where your country has more than one tax class for services, choose the **Tax class**. Lines of an invoice made from time of this category take it, and time with different classes never shares a line. Which service has which rate is for you and your tax adviser to decide. The draft of the invoice says when a line of time has another class than the standard one.
+6. Choose **Save**.
+
+Approved reports, drafts and issued invoices stay as they are.
 
 <!-- help: admin/Setup admin/Basics -->
 ## First setup

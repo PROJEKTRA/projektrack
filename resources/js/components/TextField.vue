@@ -21,6 +21,8 @@ defineProps<{
     inputmode?: 'decimal' | 'numeric';
     /** What a difficult field is for, with an example; opened by a sign beside the label. */
     hint?: string;
+    /** What counts while the field is empty. */
+    placeholder?: string;
 }>();
 
 const value = defineModel<string | number | null>({ required: true });
@@ -42,6 +44,7 @@ const id = useId();
             :required="required"
             :autocomplete="autocomplete"
             :inputmode="inputmode"
+            :placeholder="placeholder"
             :aria-invalid="errors[name] ? true : undefined"
             :aria-describedby="hint ? `${id}-hint` : undefined"
             dir="auto"

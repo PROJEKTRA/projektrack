@@ -72,6 +72,16 @@ it('adds the taxes of state, city and district and leaves services free', functi
         ->and(array_sum(array_column(app(Ledger::class)->salesTax('2026-01-01', '2026-12-31'), 'tax_minor')))->toBe(887);
 });
 
+it('writes the exact rate on an e-invoice and keeps what is outside the tax on its own', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $invoice = app(Invoices::class)->finalizeUnseen(usDraft(['goods' => '20000']), $this->admin)->refresh();
+    expect($invoice->tax_minor)->toBe(177_500)->and($invoice->content()['xml'])->toContain('<ram:RateApplicablePercent>8.875</ram:RateApplicablePercent>');
+
+    // The service is not taxed in this state: one document can not hold both (BR-O-11).
+    expect(fn () => app(Invoices::class)->finalizeUnseen(usDraft(['goods' => '1000', 'standard' => '500']), $this->admin))
+        ->toThrow(ValidationException::class, __('invoices:einvoice.outside_mixed'));
+});
+
 it('taxes services where the state does, from the day it does', function () {
     app(SalesTaxes::class)->add(['state' => 'NY', 'level' => 'state', 'name' => 'New York', 'postal_codes' => null, 'rate_ppm' => 40_000, 'taxes_services' => true, 'valid_from' => '2026-10-15'], $this->admin);
 

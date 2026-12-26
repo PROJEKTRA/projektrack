@@ -29,11 +29,13 @@ Eine Vorlage kann sagen, welche Rollen das Projekt braucht. Wählen Sie bei der 
 
 1. Öffnen Sie das Projekt. Wählen Sie unter **Arbeitspakete** **Neues Arbeitspaket**.
 2. Geben Sie den **Namen** ein. Mit **Teil von** ordnen Sie das Paket einem anderen unter.
-3. Wählen Sie bei Bedarf **Vertrag** und **Leistungskategorie**.
+3. Wählen Sie bei Bedarf **Vertrag** und **Leistungsart**.
 4. Geben Sie **Geplante Stunden** ein. Schalten Sie **Abrechenbar** aus, wenn Sie die Arbeit nicht berechnen.
 5. Wählen Sie **Speichern**.
 6. Ordnen Sie Pakete mit den Pfeilen: **Nach oben**, **Nach unten**, **Unter das Paket darüber**, **Eine Ebene höher**.
 7. Paket fertig? Wählen Sie **Arbeitspaket bearbeiten**, setzen Sie **Status** auf **Geschlossen** und wählen Sie **Speichern**.
+
+Unter **Fertig (%)** geben Sie ein, wie weit ein Paket ist, von 0 bis 100. Der Wert steht in der Liste, auf dem Board und im Plan. Ein Paket mit weiteren darunter übernimmt ihn von diesen, gewichtet nach geplanten Stunden; ein Paket ohne geplante Stunden zählt so viel wie die anderen im Durchschnitt.
 
 Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spalten: nicht begonnen, in Arbeit und geschlossen. Wer die Projektstruktur ändern darf, schließt ein Paket oder öffnet es wieder durch Ziehen oder mit **Verschieben nach**.
 
@@ -54,9 +56,10 @@ Personen brauchen zuerst ein Konto. Die Administration lädt sie ein.
 ## Zeiten freigeben
 
 1. Öffnen Sie **Zeiten freigeben**. Hier steht eingereichte Zeit Ihrer Projekte, nie die eigene.
-2. Wählen Sie Einträge oder nutzen Sie das Kästchen im Tabellenkopf (**Alle auswählen**).
-3. Alles in Ordnung? Wählen Sie **Freigeben**.
-4. Etwas stimmt nicht? Wählen Sie die Einträge, geben Sie einen **Grund** ein und wählen Sie **Zurückgeben**. Die Person wird benachrichtigt.
+2. Für den Monat einer Person wählen Sie **Person** und **Monat**. Die Zeile über der Tabelle nennt Zeitbuchungen und Stunden. Die Seite zeigt bis zu 500 Zeitbuchungen und sagt, wie viele es noch gibt.
+3. Wählen Sie Einträge oder nutzen Sie das Kästchen im Tabellenkopf (**Alle auswählen**).
+4. Alles in Ordnung? Wählen Sie **Freigeben**.
+5. Etwas stimmt nicht? Wählen Sie die Einträge, geben Sie einen **Grund** ein und wählen Sie **Zurückgeben**. Die Person wird benachrichtigt.
 
 Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
@@ -74,6 +77,10 @@ Ein Nachweis ändert sich nie. Er trägt den rechtlichen Namen Ihrer Firma aus d
 Haben zwei Rollen desselben Arbeitspakets denselben Satz, können ein genehmigter Leistungsnachweis und eine aus den Zeiten erstellte Rechnung um einen Cent abweichen: Der Leistungsnachweis rundet einmal je Arbeitspaket und Satz, die Rechnung einmal je Rolle. Die Projektseite führt diesen Cent dann als nicht abgerechnet. Das ist eine hingenommene Rundung, kein Fehler.
 
 Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
+
+Ein Nachweis über mehrere Projekte: Wählen Sie unter **Leistungsnachweis für** den Eintrag **Kunde, alle Projekte** und dann den Kunden. Er hat eine Summe je Projekt und eine für alle; Beträge in verschiedenen Währungen werden nie addiert. Mit **Person, alle Projekte** erhalten Sie die Zeit einer Person bei allen Kunden. Dieser Nachweis trägt den Hinweis **Nur für den internen Gebrauch**: Er wird nicht unterschrieben, nicht an Kunden gesendet und nicht abgerechnet. Eine Rechnung gilt immer für ein Projekt.
+
+Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dürfen. Haben andere im Zeitraum Zeit, nennt die Seite deren Zahl ohne Namen, und der Nachweis kann nicht genehmigt werden. Dann erstellt ihn jemand mit dem Recht in allen.
 
 <!-- help: Projects::Projects Projects::Project -->
 ## Budget beobachten
@@ -111,7 +118,7 @@ Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung 
 
 Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.
 
-Wer in der Firma genehmigen darf, markiert genehmigte Auslagen auch als ausgezahlt: Wählen Sie sie unter **Genehmigt** aus, wählen Sie den Tag und klicken Sie auf **Als ausgezahlt markieren**. Der Tag liegt nicht in der Zukunft und nicht vor der Genehmigung. Die Beträge ändern sich nicht. **Anzeigen** filtert die Liste nach offen oder ausgezahlt, **CSV exportieren** speichert, was angezeigt wird. Alle zeigt die Auslagen des Monats, in dem sie entstanden sind, Ausgezahlt die im angezeigten Monat ausgezahlten und Offen jede genehmigte, noch nicht ausgezahlte Auslage aus jedem Monat. Sie können eine Zahlungsreferenz angeben (bis zu 120 Zeichen, zum Beispiel die Bankreferenz); sie steht neben dem Tag. Die Datei enthält die Auslagen-ID, Menge, Satz, wer wann genehmigt hat, wer ausgezahlt hat, den Beleg, die Referenz sowie Betrag und Steuer in kleinster Einheit und als Dezimalbetrag der Währung. Um die Markierung zurückzunehmen, wählen Sie die Auslagen aus, geben einen Grund ein und klicken auf **Auszahlung zurücknehmen**; wer, wann und warum bleibt im Protokoll. Eine ausgezahlte Auslage kann erst zurückgegeben werden, wenn die Markierung zurückgenommen ist.
+Wer in der Firma genehmigen darf, markiert genehmigte Auslagen auch als ausgezahlt: Wählen Sie sie unter **Genehmigt** aus, wählen Sie den Tag und klicken Sie auf **Als ausgezahlt markieren**. Der Tag liegt nicht in der Zukunft und nicht vor der Genehmigung. Die Beträge ändern sich nicht. **Anzeigen** filtert die Liste nach offen oder ausgezahlt, **CSV exportieren** speichert, was angezeigt wird. Alle zeigt die Auslagen des Monats, in dem sie entstanden sind, Ausgezahlt die im angezeigten Monat ausgezahlten und Offen jede genehmigte, noch nicht ausgezahlte Auslage aus jedem Monat. Sie können eine Zahlungsreferenz angeben (bis zu 120 Zeichen, zum Beispiel die Bankreferenz); sie steht neben dem Tag. Die Datei enthält die Auslagen-ID, Menge, Satz, wer wann genehmigt hat, wer ausgezahlt hat, den Beleg, die Referenz sowie Betrag und Steuer in kleinster Einheit und als Dezimalbetrag der Währung. Um die Markierung zurückzunehmen, wählen Sie die Auslagen aus, geben einen Grund ein und klicken auf **Auszahlung zurücknehmen**. Die zurückgenommene Auszahlung bleibt bei der Auslage, mit Tag, Referenz, wer, wann und warum, und nur die geltende Auszahlung zählt. Eine ausgezahlte Auslage kann erst zurückgegeben werden, wenn die Markierung zurückgenommen ist.
 
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Vorgänge und Sprints planen

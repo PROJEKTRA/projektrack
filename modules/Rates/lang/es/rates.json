@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Defina las tarifas por hora",
-    "description": "Se aplica la tarifa más específica: paquete de trabajo, contrato, proyecto, cliente, empleado, función laboral, valor predeterminado de la empresa. Una tarifa nueva nunca modifica horas aprobadas.",
+    "description": "La tarifa definida para un solo registro de horas prevalece sobre todas las demás. Después se aplica la tarifa más específica: paquete de trabajo, contrato, proyecto, cliente, empleado, función laboral, valor predeterminado de la empresa. Una tarifa nueva nunca modifica horas aprobadas.",
     "empty": "Todavía no hay tarifas. Las horas sin tarifa no tienen valor.",
     "end": "Finalizar",
     "end_title": "Finalizar esta tarifa",
@@ -167,5 +167,8 @@
     "rights.manage": "Definir tarifas por hora",
     "rights.manage_help": "Definir tarifas por hora, funciones laborales, recargos y tipos de cambio. Las horas aprobadas conservan su valor. También requiere «Ver tarifas de venta» y, para las tarifas de coste, «Ver costes y margen».",
     "rights.override_entry": "Cambiar la tarifa de un registro",
-    "rights.override_entry_help": "Dar a un registro de horas su propia tarifa de venta mientras no esté aprobado. También requiere «Ver tarifas de venta» y «Ver costes y margen»."
+    "rights.override_entry_help": "Dar a un registro de horas su propia tarifa de venta mientras no esté aprobado. También requiere «Ver tarifas de venta» y «Ver costes y margen».",
+    "cost_person": "El valor de las horas sigue la función con la que se registraron. El coste sigue la función que la persona tiene en la empresa.",
+    "errors.sales_zero": "Una tarifa de venta debe ser superior a 0. Marque el trabajo que no se cobra como no facturable.",
+    "errors.role_similar": "Ya existe la función \"{name}\"."
 }

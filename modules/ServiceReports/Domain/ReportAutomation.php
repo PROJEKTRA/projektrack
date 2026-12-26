@@ -117,7 +117,7 @@ final class ReportAutomation extends AutomationSource
         $counts = [];
         $people = [];
         foreach ($reports as $report) {
-            $users = User::query()->whereIn('id', $this->memberships->membersOf([$report->project_id]))->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'service_reports.approve', $report->project_id)
+            $users = User::query()->whereIn('id', $this->memberships->membersOf($report->projectIds()))->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'service_reports.approve', $report->project_id)
                 && (! $report->with_amounts || $this->permissions->allows($u, 'service_reports.view_amounts', $report->project_id)));
             foreach ($users->isEmpty() ? [$owner] : $users as $user) {
                 $people[$user->id] = $user;

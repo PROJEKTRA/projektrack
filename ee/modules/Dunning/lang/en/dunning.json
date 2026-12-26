@@ -106,5 +106,6 @@
     "rights.run_help": "Issue reminders and send them to customers by e-mail, or put an invoice on hold. Issued reminders never change. Also needs \"View reminders\".",
     "rights.levels_manage": "Set levels of reminders",
     "rights.levels_manage_help": "Decide when a reminder goes out, its fee and interest, and what it says. Also needs \"View reminders\".",
-    "undelivered": "No delivery noted"
+    "undelivered": "No delivery noted",
+    "client_event.reminded": "Reminder {level, number} for {number}"
 }

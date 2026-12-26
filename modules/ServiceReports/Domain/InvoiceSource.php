@@ -7,7 +7,6 @@
 
 namespace Modules\ServiceReports\Domain;
 
-use App\Authorization\Permissions;
 use App\Models\AuditEntry;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -16,14 +15,17 @@ use Modules\ServiceReports\Contracts\ApprovedReports;
 /** What an invoice takes from an approved report: its sealed lines, never the time as it is now (S-0961). */
 final class InvoiceSource implements ApprovedReports
 {
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly ReportAccess $access) {}
 
     public function forInvoice(string $reportId, User $user): array
     {
         $report = ServiceReport::query()->whereKey($reportId)->lockForUpdate()->first();
         // Hidden reports look like missing ones.
-        abort_if($report === null || ! $this->permissions->allows($user, 'service_reports.view', $report->project_id)
-            || ($report->with_amounts && ! $this->permissions->allows($user, 'service_reports.view_amounts', $report->project_id)), 404);
+        abort_if($report === null || ! $this->access->sees($user, $report), 404);
+        // One invoice is for one project; a report on a person is no document for a customer (S-1827).
+        if ($report->project_id === null) {
+            throw ValidationException::withMessages(['report_id' => __('service_reports:errors.many_projects')]);
+        }
         $content = $report->content();
         $entries = $report->entryIds();
         $refusal = match (true) {
@@ -41,11 +43,14 @@ final class InvoiceSource implements ApprovedReports
         }
 
         $lines = [];
-        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+        // The entries were kept in the order of the rows with billable time.
+        $timed = array_filter(is_array($content['lines'] ?? null) ? $content['lines'] : [], fn (mixed $l): bool => is_array($l) && ($l['minutes'] ?? 0) !== 0);
+        $ids = count($timed) === count($entries) ? array_combine(array_keys($timed), $entries) : throw ValidationException::withMessages(['report_id' => __('service_reports:errors.entries_changed')]);
+        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $i => $line) {
             if (is_array($line) && is_string($line['rate'] ?? null) && is_string($line['currency'] ?? null) && is_int($line['minutes'] ?? null)) {
                 $lines[] = [
                     'package' => is_string($line['package'] ?? null) ? $line['package'] : '', 'role' => is_string($line['role'] ?? null) ? $line['role'] : '',
-                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'], 'surcharge' => is_string($line['surcharge'] ?? null) ? $line['surcharge'] : null,
+                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'], 'surcharge' => is_string($line['surcharge'] ?? null) ? $line['surcharge'] : null, 'entry' => $ids[$i] ?? null,
                 ];
             }
         }

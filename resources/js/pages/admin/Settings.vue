@@ -30,6 +30,8 @@ type Field = {
     maximum: number | null;
     maxLength: number | null;
     options: { value: string | number | boolean; label: string }[] | null;
+    /** Why it cannot be switched on now. */
+    blocked: string | null;
 };
 type Group = { component: string; title: string; fields: Field[] };
 
@@ -109,6 +111,7 @@ const inputClass =
                             v-model="forms[group.component][field.name]"
                             type="checkbox"
                             class="size-4 rounded border-input"
+                            :disabled="field.blocked !== null && !field.value"
                             :aria-describedby="
                                 field.help
                                     ? `${group.component}-${field.name}-help`
@@ -212,6 +215,9 @@ const inputClass =
                     class="text-sm text-muted-foreground"
                 >
                     {{ field.help }}
+                    <template v-if="field.blocked">{{
+                        field.blocked
+                    }}</template>
                 </p>
                 <InputError
                     :message="forms[group.component].errors[field.name]"

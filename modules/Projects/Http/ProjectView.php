@@ -15,11 +15,14 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Domain\BudgetAccess;
+use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\Progress;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\Roundings;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
 use Modules\Projects\Domain\WorkPackageRole;
@@ -83,8 +86,15 @@ final class ProjectView
         $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get();
         // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
         $figures = $this->figures->of($project, $packages, $contracts, $user);
+        $money = $user->can('projects.budget.view', $project) && $this->figures->sees($user, $project->id)['sales'];
         $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
         $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
+        // Its hours have no value while no rate can price them (S-1831).
+        $onContract = $contracts->keyBy('id');
+        $hourly = $packages->contains(fn (WorkPackage $p): bool => $p->billable && Figures::byTheHour($project, $onContract->get($p->contract_id ?? '')?->contract_type));
+        $rateMissing = $hourly && $project->status !== 'closed'
+            ? $this->rates->missing($project->id, $project->company_id, Lists::strings($packages->pluck('id')), Lists::strings($packages->pluck('contract_id')->filter()->unique()), Lists::strings($names->keys()), $user)
+            : null;
         // Own fields of the parts (S-1811, S-1812): a restricted one only for those who may see it on this project.
         $custom = [];
         foreach (['work_package' => $packages, 'contract' => $contracts] as $object => $parts) {
@@ -92,10 +102,15 @@ final class ProjectView
         }
         $rows = [];
         $parents = [];
+        $percent = Progress::of($packages);
+        $categories = app(Categories::class);
         foreach ($packages as $p) {
             $parents[$p->id] = $p->parent_id;
             $rows[$p->id] = [
-                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
+                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'owner_id']),
+                // One with packages below it takes theirs (S-1828).
+                'percent_complete' => $percent[$p->id],
+                'category_name' => $p->service_category === null ? null : $categories->name($p->service_category),
                 'assignee_ids' => $assignees[$p->id] ?? [],
                 'role_ids' => $workRoles[$p->id] ?? [],
                 'start_date' => $p->start_date?->toDateString(),
@@ -114,7 +129,10 @@ final class ProjectView
             ...$this->rows([$project])[0],
             ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $this->budgets->of($user, [$project->id])[$project->id]),
             'company_id' => $project->company_id,
+            'rate_missing' => $rateMissing,
             'currency' => $project->currency,
+            // What a contract that is "as the client" takes (S-1836), for who makes contracts.
+            'client_rounding' => $user->can('projects.contracts.manage', $project) ? app(Roundings::class)->client($project->company_id) : null,
             'amber_percent' => $project->amber_percent,
             // Own fields (BL-052): a restricted one only for those who hold projects.budget.view on this project.
             'fields' => (object) ($this->fields->values([$project->id], $this->fields->visible($user, $project))[$project->id] ?? []),
@@ -130,7 +148,8 @@ final class ProjectView
             ])->all(),
             'contracts' => $contracts->map(fn (Contract $c): array => [
                 ...$c->only(['id', 'number', 'contract_type', 'status', 'rounding_minutes', 'minimum_minutes']),
-                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes] : []),
+                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes, 'budget_warnings' => $c->warnings()] : []),
+                ...($money ? ['budget_minor' => $c->budget_minor] : []),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'fields' => (object) ($custom['contract'][$c->id] ?? []),

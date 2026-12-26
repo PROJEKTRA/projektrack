@@ -168,5 +168,16 @@
     "rights.assign": "Confirm costs of incoming invoices",
     "rights.assign_help": "Book invoices of suppliers as costs of projects, reject them, mark them as paid and take that back. This pays nothing at the bank. Also needs \"View incoming invoices\".",
     "rights.mailbox_manage": "Set up the mailbox for e-invoices",
-    "rights.mailbox_manage_help": "Enter the mailbox and its password from which the e-invoices of suppliers are read. To get to the page, \"View incoming invoices\" is needed as well."
+    "rights.mailbox_manage_help": "Enter the mailbox and its password from which the e-invoices of suppliers are read. To get to the page, \"View incoming invoices\" is needed as well.",
+    "same_cost.title": "Entered as an expense too?",
+    "same_cost.ask": "Expense of {person} on {day}, {amount}: {description}. Is it the same cost?",
+    "same_cost.is": "Same cost, counted once with this invoice: expense of {person} on {day}, {amount}: {description}",
+    "same_cost.is_not": "Two costs, both count: expense of {person} on {day}, {amount}: {description}",
+    "same_cost.yes": "Same cost",
+    "same_cost.no": "Two costs",
+    "same_cost.undo": "Take answer back",
+    "same_cost.help": "The same cost counts only once in the result of the period, with this invoice. Both records stay as they are.",
+    "toast.same_cost": "Answer saved",
+    "errors.same_cost_gone": "This question is no longer open for the expense. Reload the page.",
+    "errors.same_cost_taken": "This expense already counts with another invoice. Take the answer back there first."
 }

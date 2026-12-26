@@ -14,8 +14,10 @@ final class ProjectAutomation extends AutomationSource
 {
     public function triggers(): array
     {
-        return [['key' => 'projects.budget', 'label' => 'projects:auto.budget', 'items' => null, 'permission' => 'projects.budget.view', 'settings' => [
+        $budget = fn (string $key, string $label): array => ['key' => $key, 'label' => $label, 'items' => null, 'permission' => 'projects.budget.view', 'settings' => [
             ['key' => 'reached', 'label' => 'projects:auto.reached', 'kind' => 'choice', 'required' => false, 'options' => array_map(fn (int $p): array => ['value' => (string) $p, 'text' => "{$p} %"], Budgets::THRESHOLDS)],
-        ], 'values' => ['budget.contract', 'budget.percent', 'budget.project']]];
+        ], 'values' => ['budget.contract', 'budget.percent', 'budget.project']];
+
+        return [$budget('projects.budget', 'projects:auto.budget'), ['also' => ['rates.view_sales']] + $budget('projects.budget_money', 'projects:auto.budget_money')];
     }
 }

@@ -12,6 +12,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
@@ -317,6 +318,43 @@ function returnApproved(): void {
                             :on="row.paid_back_on"
                             :reference="row.paid_reference"
                         />
+                        <details
+                            v-if="row.undone_payments?.length"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="undone-payments"
+                        >
+                            <summary class="cursor-pointer py-1">
+                                {{
+                                    $t('expenses:payment.undone', {
+                                        count: row.undone_payments.length,
+                                    })
+                                }}
+                            </summary>
+                            <ul class="space-y-1">
+                                <li
+                                    v-for="p in row.undone_payments"
+                                    :key="p.undone_at"
+                                >
+                                    <bdi>{{
+                                        $t('expenses:payment.undone_line', {
+                                            day: formatDay(p.paid_back_on),
+                                            paid_by: p.paid_by,
+                                            when: formatDateTime(p.undone_at),
+                                            undone_by: p.undone_by,
+                                        })
+                                    }}</bdi>
+                                    <bdi v-if="p.reference" class="block">{{
+                                        $t(
+                                            'expenses:payment.undone_reference',
+                                            {
+                                                reference: p.reference,
+                                            },
+                                        )
+                                    }}</bdi>
+                                    <bdi class="block">{{ p.reason }}</bdi>
+                                </li>
+                            </ul>
+                        </details>
                         <template v-if="invoiceOf(row)">
                             <Link
                                 v-if="invoiceOf(row)?.href"

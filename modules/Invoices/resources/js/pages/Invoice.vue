@@ -6,7 +6,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ChevronDown, Settings2, X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
@@ -60,6 +61,13 @@ type ShipTo = {
     country_code: string;
 };
 type Ref = { id: string; number: string } | null;
+type Group = {
+    case: string;
+    rate_ppm: number;
+    net_minor: number;
+    tax_minor: number;
+    parts?: { name: string; level: string; tax_minor: number }[];
+};
 type InvoiceData = {
     id: string;
     kind: string;
@@ -73,19 +81,38 @@ type InvoiceData = {
     service_to: string;
     fiscal_reference: string | null;
     lines: LineRow[];
-    groups: {
-        case: string;
-        rate_ppm: number;
+    groups: Group[];
+    /** A down payment, the final invoice that takes it off, and those this one can take or took off (S-1823). */
+    advance?: boolean;
+    taken_off_by?: { id: string; number: string | null } | null;
+    advances?: {
+        id: string | null;
+        number: string;
+        date: string;
         net_minor: number;
         tax_minor: number;
-        parts?: { name: string; level: string; tax_minor: number }[];
+        gross_minor: number;
+        open_minor: number;
+        taken: boolean;
     }[];
+    /** The whole before the down payments; the amounts of the invoice are what is left. */
+    total?: {
+        groups: Group[];
+        net_minor: number | null;
+        gross_minor: number | null;
+    } | null;
     net_minor: number;
     tax_minor: number;
     gross_minor: number | null;
     open_minor: number;
     overdue_days: number;
-    problems: string[];
+    /** What stops the draft, and where it is solved: a page, or its own editor (S-1824). */
+    problems: {
+        text: string;
+        url: string | null;
+        edit: boolean;
+        field: string;
+    }[];
     warnings?: string[];
     recurring: boolean;
     notices: string[];
@@ -95,12 +122,16 @@ type InvoiceData = {
     credit_notes: { id: string; number: string }[];
     override_case: string | null;
     seen: string | null;
-    currency_fixed: boolean;
+    /** Why the currency of a draft stays, in words; null while it can be changed. */
+    currency_kept: string | null;
+    /** Whether the price comes from a quote or a recurring invoice (S-1830). */
+    agreed?: boolean;
     /** Who bears the costs of the bank transfer (S-1707). */
     bank_charges?: string | null;
     /** The currency of the client when a free draft is in another one (S-1705). */
     client_currency?: string | null;
     po_number: string | null;
+    contract_number?: string | null;
     /** The term of a draft in days, null for the one of the client, and that one. */
     payment_days?: number | null;
     client_payment_days?: number | null;
@@ -224,6 +255,11 @@ const cancelLabel = computed(() =>
         : 'invoices:cancel',
 );
 const money = (minor: number) => formatMoney(minor, props.invoice.currency);
+/** What the lines add up to: with down payments the whole before them (S-1823). */
+const whole = computed(() => props.invoice.total ?? props.invoice);
+const taken = computed(() =>
+    (props.invoice.advances ?? []).filter((a) => a.taken),
+);
 const dialog = ref<
     | ''
     | 'finalize'
@@ -289,12 +325,14 @@ const edit = useForm({
     closing: '',
     discount: '',
     po_number: '',
+    contract_number: '',
     payment_days: '' as string | number,
     bank_charges: '',
     fiscal_reference: '',
     other_place: false,
     ship_to: {} as ShipTo,
     values: {} as Record<string, string>,
+    down_payments: [] as string[],
 });
 const action = useForm({ seen: null as string | null });
 
@@ -495,14 +533,65 @@ function copyInvoice(): void {
     copy.post(InvoiceController.copy.url(props.invoice.id));
 }
 
+type Sums = { currency: string; net_minor: number; gross_minor: number | null };
+/** What the conversion would do, asked before it is done (S-1830). */
+const conversion = ref<{
+    currency: string;
+    rate: { from: string; to: string; rate: string; date: string } | null;
+    restored: number;
+    converted: number;
+    before: Sums;
+    after: Sums;
+} | null>(null);
+const currencyButton =
+    useTemplateRef<InstanceType<typeof Button>>('currencyButton');
+
 function openCurrency(to: string = props.invoice.currency): void {
     currency.currency = to;
     currency.clearErrors();
     dialog.value = 'currency';
 }
 
+watch([currencyOpen, () => currency.currency], async ([open, to]) => {
+    conversion.value = null;
+
+    if (!open || props.invoice.currency_kept || to === props.invoice.currency) {
+        return;
+    }
+
+    currency.clearErrors();
+    const answer = await requestJson<NonNullable<typeof conversion.value>>(
+        'POST',
+        InvoiceController.currencyPreview.url(props.invoice.id),
+        { currency: to },
+    );
+
+    // Another currency was chosen while this one was asked for.
+    if (!currencyOpen.value || currency.currency !== to) {
+        return;
+    }
+
+    if (answer.ok) {
+        conversion.value = answer.data;
+    } else {
+        currency.setError(
+            'currency',
+            answer.message ?? t('core:common.error_title'),
+        );
+    }
+});
+// The button that opened the dialog may be gone after the conversion; this one stays.
+watch(currencyOpen, (open) => {
+    if (!open) {
+        setTimeout(() => (currencyButton.value?.$el as HTMLElement)?.focus());
+    }
+});
+
+const total = (s: Sums) =>
+    formatMoney(s.gross_minor ?? s.net_minor, s.currency);
+
 function changeCurrency(): void {
-    if (!props.invoice.currency_fixed) {
+    if (!props.invoice.currency_kept) {
         currency.put(InvoiceController.currency.url(props.invoice.id), close);
     }
 }
@@ -570,6 +659,7 @@ function openEdit(): void {
     edit.closing = props.invoice.closing ?? '';
     edit.discount = percent(props.invoice.discount_ppm);
     edit.po_number = props.invoice.po_number ?? '';
+    edit.contract_number = props.invoice.contract_number ?? '';
     // A number, as the number field gives it back: else an unchanged term looks changed.
     edit.payment_days = props.invoice.payment_days ?? '';
     edit.bank_charges = props.invoice.bank_charges ?? '';
@@ -587,6 +677,7 @@ function openEdit(): void {
     edit.values = Object.fromEntries(
         props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
     );
+    edit.down_payments = taken.value.map((a) => a.id ?? '');
     edit.clearErrors();
     opened = JSON.stringify(edit.data());
     editing.value = true;
@@ -612,6 +703,7 @@ function editorInput({ other_place, ...d }: ReturnType<typeof edit.data>) {
     return {
         ...d,
         po_number: d.po_number || null,
+        contract_number: d.contract_number || null,
         payment_days: d.payment_days === '' ? null : d.payment_days,
         bank_charges: d.bank_charges || null,
         // Only when it was changed here, so a number entered meanwhile is not overwritten.
@@ -622,6 +714,10 @@ function editorInput({ other_place, ...d }: ReturnType<typeof edit.data>) {
                 : undefined,
         ship_to: other_place ? d.ship_to : null,
         values: props.fields.length ? d.values : undefined,
+        // Without a down payment to choose nothing is said about them.
+        down_payments: props.invoice.advances?.length
+            ? d.down_payments
+            : undefined,
     };
 }
 
@@ -668,7 +764,7 @@ function finishEdit(): void {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <Heading
-                    :title="`${$t(`invoices:document.${invoice.kind}`)} ${invoice.number ?? ''}`"
+                    :title="`${$t(`invoices:document.${invoice.advance && invoice.kind === 'invoice' ? 'down_payment' : invoice.kind}`)} ${invoice.number ?? ''}`"
                     :description="invoice.company"
                 />
                 <p
@@ -684,6 +780,7 @@ function finishEdit(): void {
                     class="mb-2 flex flex-wrap items-center gap-2 text-sm"
                 >
                     <Button
+                        ref="currencyButton"
                         variant="outline"
                         size="sm"
                         data-test="currency"
@@ -735,6 +832,19 @@ function finishEdit(): void {
                                 days: invoice.overdue_days,
                             })
                         }}</span
+                    >
+                    <span v-if="invoice.taken_off_by" data-test="taken-off-by"
+                        >{{ $t('invoices:down_payment.taken_by') }}
+                        <Link
+                            class="underline"
+                            :href="
+                                InvoiceController.show(invoice.taken_off_by.id)
+                            "
+                            ><bdi>{{
+                                invoice.taken_off_by.number ??
+                                $t('invoices:down_payment.draft')
+                            }}</bdi></Link
+                        ></span
                     >
                     <Link
                         v-if="invoice.cancels"
@@ -1016,7 +1126,29 @@ function finishEdit(): void {
         >
             <p class="font-medium">{{ $t('invoices:missing') }}</p>
             <ul class="list-disc ps-5">
-                <li v-for="p in invoice.problems" :key="p">{{ p }}</li>
+                <li v-for="p in invoice.problems" :key="p.text">
+                    {{ p.text }}
+                    <Link
+                        v-if="p.url"
+                        :href="p.url"
+                        class="inline-flex min-h-6 items-center underline pointer-coarse:min-h-10"
+                        data-test="problem-link"
+                        >{{ $t('invoices:solve') }}</Link
+                    >
+                    <button
+                        v-else-if="p.edit && can.create"
+                        type="button"
+                        class="inline-flex min-h-6 items-center underline pointer-coarse:min-h-10"
+                        data-test="problem-edit"
+                        @click="
+                            p.field === 'draft.currency'
+                                ? openCurrency()
+                                : openEdit()
+                        "
+                    >
+                        {{ $t('invoices:solve') }}
+                    </button>
+                </li>
             </ul>
         </div>
 
@@ -1174,11 +1306,11 @@ function finishEdit(): void {
                             {{ $t('invoices:field.net') }}
                         </td>
                         <td class="px-4 py-1 text-end tabular-nums">
-                            <bdi>{{ money(invoice.net_minor) }}</bdi>
+                            <bdi>{{ money(whole.net_minor ?? 0) }}</bdi>
                         </td>
                     </tr>
                     <tr
-                        v-for="g in invoice.groups"
+                        v-for="g in whole.groups"
                         :key="`${g.case}-${g.rate_ppm}`"
                     >
                         <td :colspan="wide ? 3 : 1" class="px-4 py-1 text-end">
@@ -1203,17 +1335,72 @@ function finishEdit(): void {
                             >
                         </td>
                     </tr>
-                    <tr v-if="invoice.gross_minor !== null" class="font-medium">
+                    <tr v-if="whole.gross_minor !== null" class="font-medium">
                         <td :colspan="wide ? 3 : 1" class="px-4 py-2 text-end">
-                            {{ $t('invoices:field.gross') }}
+                            {{
+                                $t(
+                                    invoice.total
+                                        ? 'invoices:document.whole_total'
+                                        : 'invoices:field.gross',
+                                )
+                            }}
                         </td>
                         <td
                             class="px-4 py-2 text-end tabular-nums"
-                            data-test="gross"
+                            :data-test="invoice.total ? 'whole' : 'gross'"
                         >
-                            <bdi>{{ money(invoice.gross_minor) }}</bdi>
+                            <bdi>{{ money(whole.gross_minor) }}</bdi>
                         </td>
                     </tr>
+                    <template v-if="invoice.total">
+                        <tr
+                            v-for="a in taken"
+                            :key="a.number"
+                            data-test="less-down-payment"
+                        >
+                            <td
+                                :colspan="wide ? 3 : 1"
+                                class="px-4 py-1 text-end"
+                            >
+                                {{
+                                    $t('invoices:document.advance_less', {
+                                        number: a.number,
+                                        date: formatDay(a.date),
+                                    })
+                                }}
+                                <span
+                                    v-if="a.tax_minor"
+                                    class="block text-xs text-muted-foreground"
+                                    >{{
+                                        $t('invoices:document.advance_tax', {
+                                            net: money(a.net_minor),
+                                            tax: money(a.tax_minor),
+                                        })
+                                    }}</span
+                                >
+                            </td>
+                            <td class="px-4 py-1 text-end tabular-nums">
+                                <bdi>{{ money(-a.gross_minor) }}</bdi>
+                            </td>
+                        </tr>
+                        <tr
+                            v-if="invoice.gross_minor !== null"
+                            class="font-medium"
+                        >
+                            <td
+                                :colspan="wide ? 3 : 1"
+                                class="px-4 py-2 text-end"
+                            >
+                                {{ $t('invoices:document.to_pay') }}
+                            </td>
+                            <td
+                                class="px-4 py-2 text-end tabular-nums"
+                                data-test="gross"
+                            >
+                                <bdi>{{ money(invoice.gross_minor) }}</bdi>
+                            </td>
+                        </tr>
+                    </template>
                 </tfoot>
             </table>
         </div>
@@ -1306,7 +1493,9 @@ function finishEdit(): void {
             <p class="font-medium sm:col-span-2">
                 <bdi>{{ invoice.company }}</bdi>
             </p>
+            <!-- A down payment has no service yet: its days stay as they are. -->
             <TextField
+                v-if="!invoice.advance"
                 v-model="edit.service_from"
                 name="service_from"
                 type="date"
@@ -1315,6 +1504,7 @@ function finishEdit(): void {
                 required
             />
             <TextField
+                v-if="!invoice.advance"
                 v-model="edit.service_to"
                 name="service_to"
                 type="date"
@@ -1389,6 +1579,35 @@ function finishEdit(): void {
                 :catalog="catalog"
             />
         </section>
+        <section
+            v-if="invoice.advances?.length"
+            class="border-t pt-6"
+            data-test="down-payments"
+        >
+            <fieldset class="space-y-1">
+                <legend class="mb-2 text-base font-medium">
+                    {{ $t('invoices:down_payment.take_off') }}
+                </legend>
+                <label
+                    v-for="a in invoice.advances"
+                    :key="a.number"
+                    class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm"
+                    ><input
+                        v-model="edit.down_payments"
+                        type="checkbox"
+                        :value="a.id"
+                    /><bdi>{{ a.number }}</bdi
+                    ><bdi>{{ formatDay(a.date) }}</bdi
+                    ><bdi class="tabular-nums">{{ money(a.gross_minor) }}</bdi
+                    ><span v-if="a.open_minor" class="text-destructive">{{
+                        $t('invoices:down_payment.open', {
+                            amount: money(a.open_minor),
+                        })
+                    }}</span></label
+                >
+                <InputError :message="editErrors.down_payments" />
+            </fieldset>
+        </section>
         <section class="grid gap-x-6 gap-y-5 border-t pt-6 sm:grid-cols-2">
             <h2 class="text-base font-medium sm:col-span-2">
                 {{ $t('invoices:texts.title') }}
@@ -1444,6 +1663,13 @@ function finishEdit(): void {
                 name="po_number"
                 :maxlength="60"
                 :label="$t('invoices:document.po_number')"
+                :errors="editErrors"
+            />
+            <TextField
+                v-model="edit.contract_number"
+                name="contract_number"
+                :maxlength="60"
+                :label="$t('invoices:document.contract_number')"
                 :errors="editErrors"
             />
             <SelectField
@@ -1608,15 +1834,9 @@ function finishEdit(): void {
     <FormDialog
         v-model:open="currencyOpen"
         :title="$t('invoices:field.currency')"
-        :description="
-            $t(
-                invoice.currency_fixed
-                    ? 'invoices:currency_project'
-                    : 'invoices:currency_help',
-            )
-        "
+        :description="invoice.currency_kept ?? $t('invoices:currency_help')"
         :save="
-            invoice.currency_fixed
+            invoice.currency_kept
                 ? ''
                 : currency.currency === invoice.currency
                   ? $t('invoices:save')
@@ -1628,13 +1848,54 @@ function finishEdit(): void {
         @submit="changeCurrency"
     >
         <SelectField
-            v-if="!invoice.currency_fixed"
+            v-if="!invoice.currency_kept"
             v-model="currency.currency"
             name="currency"
             :label="$t('invoices:field.currency')"
             :errors="currencyErrors"
             :options="currencies.map((value) => ({ value, text: value }))"
         />
+        <p
+            v-if="invoice.agreed"
+            class="text-sm sm:col-span-2"
+            data-test="agreed"
+        >
+            {{ $t('invoices:currency_agreed') }}
+        </p>
+        <div
+            v-if="conversion"
+            class="space-y-1 text-sm sm:col-span-2"
+            role="status"
+            data-test="conversion"
+        >
+            <p>
+                {{
+                    conversion.rate
+                        ? $t('invoices:currency_rate', {
+                              ...conversion.rate,
+                              date: formatDay(conversion.rate.date),
+                          })
+                        : $t('invoices:currency_no_rate')
+                }}
+            </p>
+            <p v-if="conversion.restored && conversion.converted">
+                {{
+                    $t('invoices:currency_restored', {
+                        count: conversion.restored,
+                    })
+                }}
+            </p>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 tabular-nums">
+                <dt>{{ $t('invoices:currency_now') }}</dt>
+                <dd>
+                    <bdi>{{ total(conversion.before) }}</bdi>
+                </dd>
+                <dt>{{ $t('invoices:currency_then') }}</dt>
+                <dd class="font-medium">
+                    <bdi>{{ total(conversion.after) }}</bdi>
+                </dd>
+            </dl>
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="discarding"

@@ -189,7 +189,7 @@ it('blocks issuing without customer address or service period and says so on the
     Address::query()->where('owner_type', 'company')->where('owner_id', $this->company->id)->delete();
 
     expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('customer_address');
-    expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'))->toContain('The customer has no billing address.');
+    expect(array_column($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'), 'text'))->toContain('The customer has no billing address.');
     $this->post("/invoices/{$invoice->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
     expect($invoice->refresh()->number)->toBeNull();
 
@@ -449,7 +449,8 @@ it('never seals an e-invoice that fails the schema, and says so in the language 
         $refused = $e;
     }
     expect($refused)->not->toBeNull()
-        ->and($refused?->errors()['invoice'][0])->toBe(__('invoices:errors.einvoice', [], 'bs'))->not->toBe(__('invoices:errors.einvoice', [], 'en'));
+        // The code and the place, in the language of the person, never what stands there (S-1824).
+        ->and($refused?->errors()['invoice'][0])->toStartWith('E-faktura ne bi bila ispravna')->toContain('XSD-')->toContain('BilledQuantity')->not->toContain('two');
 });
 
 // S-0937 Demo dataset: people, three months, synthetic data, demo rates (companies, projects, reports and drafts are in InvoiceTest).
@@ -514,6 +515,41 @@ it('says on the document of a seller outside the VAT system where it was issued,
     expect($cancellation)->not->toHaveKey('fiscal_reference')
         ->and($cancellation['place_of_issue'])->toBe('Primjergrad')
         ->and($cancellation['counter']['gross_minor'])->toBe(-195583);
+});
+
+it('counts invoices in euros in the result of the period at the rate sealed in them, and names what is left out (S-1833)', function () {
+    app(TenantModules::class)->enable('expenses');
+    app()->forgetScopedInstances();
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $customer = storyCompany('eu_business', 'DE', 'DE123456789', ['document_locale' => 'de']);
+    $issue = function (string $price, string $text = 'Work') use ($customer): Invoice {
+        $draft = storyDraft([[...storyLine('1', $price), 'description' => $text]], $customer);
+        $draft->update(['fiscal_reference' => 'FR-TEST-1']);
+
+        return storyIssue($draft->refresh());
+    };
+    $result = function (): array {
+        app()->forgetScopedInstances();
+        $result = $this->actingAs($this->controller)->get('/dashboard')->assertOk()->inertiaProps('result');
+
+        return [$result['totals']['income'], $result['converted'], $result['partial']];
+    };
+    expect($result())->toBe([0, false, false]);
+    $first = $issue('1000');
+    expect($result())->toBe([195_583, true, false]);
+    // A cancellation takes the same amount off again.
+    app(Invoices::class)->cancel($first->refresh(), $this->controller);
+    $issue('0.01');
+    expect($result())->toBe([2, true, false]);
+
+    // Without a sealed rate it is left out, also when a text of a person looks like one.
+    $old = $issue('500', '"counter":{"currency":"BAM"');
+    $content = $old->content();
+    unset($content['counter']);
+    $json = json_encode($content, JSON_THROW_ON_ERROR);
+    DB::table('invoices')->where('id', $old->id)->update(['snapshot' => $json, 'content_hash' => hash('sha256', $json)]);
+    expect($result())->toBe([2, true, true]);
 });
 
 it('adds the Bosnian notice to an English document of a seller in Bosnia and Herzegovina (S-1715)', function () {
@@ -939,7 +975,7 @@ it('shows the net and the reason while the tax can not be decided, and refuses w
     $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('3', '50')], 'discount' => '10'];
     $url = "/invoices/{$draft->id}/draft-totals";
     $this->actingAs($this->controller)->postJson($url, $body)->assertOk()->assertExactJson([
-        'line_nets' => [15000], 'discount_minor' => 1500, 'net_minor' => 13500, 'groups' => [], 'tax_minor' => null, 'gross_minor' => null, 'undecided' => [__('invoices:problem.tax_vat_id_missing')],
+        'line_nets' => [15000], 'discount_minor' => 1500, 'net_minor' => 13500, 'groups' => [], 'tax_minor' => null, 'gross_minor' => null, 'to_pay_minor' => null, 'undecided' => [__('invoices:problem.tax_vat_id_missing')],
     ]);
 
     $this->postJson($url, array_replace($body, ['lines' => [storyLine('3', '')]]))->assertUnprocessable();

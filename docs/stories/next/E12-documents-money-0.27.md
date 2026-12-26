@@ -8,52 +8,52 @@ Order: worth for a service company of 1 to 50 people in Bosnia and Herzegovina, 
 
 ## Release 0.27
 
-| Story | What a person can do | Requirement | Priority | Size | Finance | Accountant | Builds on |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S-1822 | Approve and invoice time in a company of one person | BL-197, PRD-TIME-10 | Must | M | yes | no | `Timesheets`, `Expenses`, `Absences` (as a pattern) |
-| S-1823 | Write a down payment and a final invoice | PRD-INV-01, BL-031 | Must | L | yes | yes, for all but sellers in Bosnia and Herzegovina outside the VAT system | `Invoices`, `TaxEngine`, `EInvoice`, `Ledger` |
-| S-1824 | Name the contract and read what is wrong with an e-invoice | PRD-INV-11, PRD-INV-12 | Must | M | yes | no | `EInvoice::missing()`, `EInvoice::validate()` |
-| S-1825 | Hand in and approve a month | PRD-TIME-10 | Must | M | yes | no | `Timesheets::submitWeek()`, `ApprovalController` |
-| S-1826 | Set a budget of money and own warnings for a contract | PRD-PROJ-03, PRD-PROJ-04 | Must | M | yes | no | `Budgets`, `ContractController`, `Figures` |
-| S-1827 | Report to a client, or on a person, over all projects | PRD-REP-01 | Must | L | yes | no | `Reports`, `ReportFiles` |
-| S-1828 | See margin and enter percent complete | PRD-CTL-01 | Should | M | yes | no | `Margins`, `Figures`, `PackageDialog.vue` |
-| S-1829 | Use own service categories with their tax class | PRD-PROJ-06, BL-046 | Should | M | yes | no | `WorkPackage::CATEGORIES`, `Invoices::draftFromTime()` |
-| S-1830 | Change the currency of a draft without surprises | BL-147 | Should | M | yes | no; a question stays open | `Invoices::changeCurrency()`, `Invoice.vue` |
-| S-1831 | Know which rate counts and why | BL-155 | Should | M | yes | no | `Rates`, `RateController`, `RateApiController` |
-| S-1832 | Keep an undone payment of an expense in the records | BL-125 (part) | Should | S | yes | no | `Expenses::undoPayBack()`, `ExpensePayment` |
-| S-1833 | Trust the result of the period | BL-166 | Should | M | yes | no; one part put aside until the answer | `Dashboard::resultFor()`, `SameBill` |
-| S-1834 | Read the history of a client | PRD-CRM-05 (part) | Should | M | no | no | `CompanyController`, `ContactRecords` (as a pattern) |
-| S-1835 | Attach files to a quote | PRD-QUO-01, BL-079 (part) | Should | M | no | no | `FileStore`, `SendQuote`, `QuotePage` |
-| S-1836 | Round time by company, client or contract | PRD-TIME-08 | Should | M | yes | no | `Rounding`, `ProjectDirectory::rounding()` |
+| Story  | What a person can do                                       | Requirement               | Priority | Size | Finance | Accountant                                                                | Builds on                                              |
+| ------ | ---------------------------------------------------------- | ------------------------- | -------- | ---- | ------- | ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| S-1822 | Approve and invoice time in a company of one person        | BL-197, PRD-TIME-10       | Must     | M    | yes     | no                                                                        | `Timesheets`, `Expenses`, `Absences` (as a pattern)    |
+| S-1823 | Write a down payment and a final invoice                   | PRD-INV-01, BL-031        | Must     | L    | yes     | yes, for all but sellers in Bosnia and Herzegovina outside the VAT system | `Invoices`, `TaxEngine`, `EInvoice`, `Ledger`          |
+| S-1824 | Name the contract and read what is wrong with an e-invoice | PRD-INV-11, PRD-INV-12    | Must     | M    | yes     | no                                                                        | `EInvoice::missing()`, `EInvoice::validate()`          |
+| S-1825 | Hand in and approve a month                                | PRD-TIME-10               | Must     | M    | yes     | no                                                                        | `Timesheets::submitWeek()`, `ApprovalController`       |
+| S-1826 | Set a budget of money and own warnings for a contract      | PRD-PROJ-03, PRD-PROJ-04  | Must     | M    | yes     | no                                                                        | `Budgets`, `ContractController`, `Figures`             |
+| S-1827 | Report to a client, or on a person, over all projects      | PRD-REP-01                | Must     | L    | yes     | no                                                                        | `Reports`, `ReportFiles`                               |
+| S-1828 | See margin and enter percent complete                      | PRD-CTL-01                | Should   | M    | yes     | no                                                                        | `Margins`, `Figures`, `PackageDialog.vue`              |
+| S-1829 | Use own service categories with their tax class            | PRD-PROJ-06, BL-046       | Should   | M    | yes     | no                                                                        | `WorkPackage::CATEGORIES`, `Invoices::draftFromTime()` |
+| S-1830 | Change the currency of a draft without surprises           | BL-147                    | Should   | M    | yes     | no; a question stays open                                                 | `Invoices::changeCurrency()`, `Invoice.vue`            |
+| S-1831 | Know which rate counts and why                             | BL-155                    | Should   | M    | yes     | no                                                                        | `Rates`, `RateController`, `RateApiController`         |
+| S-1832 | Keep an undone payment of an expense in the records        | BL-125 (part)             | Should   | S    | yes     | no                                                                        | `Expenses::undoPayBack()`, `ExpensePayment`            |
+| S-1833 | Trust the result of the period                             | BL-166                    | Should   | M    | yes     | no; one part put aside until the answer                                   | `Dashboard::resultFor()`, `SameBill`                   |
+| S-1834 | Read the history of a client                               | PRD-CRM-05 (part)         | Should   | M    | no      | no                                                                        | `CompanyController`, `ContactRecords` (as a pattern)   |
+| S-1835 | Attach files to a quote                                    | PRD-QUO-01, BL-079 (part) | Should   | M    | no      | no                                                                        | `FileStore`, `SendQuote`, `QuotePage`                  |
+| S-1836 | Round time by company, client or contract                  | PRD-TIME-08               | Should   | M    | yes     | no                                                                        | `Rounding`, `ProjectDirectory::rounding()`             |
 
 ## The next number
 
-| Story | What a person can do | Requirement | Priority | Size | Finance | Accountant | Builds on |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S-1837 | Send all reports of a period by e-mail | PRD-REP-07, BL-082 (part) | Should | M | no | no | `ReportBatch`, status report mail |
-| S-1838 | Check an e-invoice by the official rules | PRD-INV-12 | Should | M | yes | no | `EInvoice::validate()`, ADR-0008 |
-| S-1839 | Choose that a service is exempt from tax | PRD-INV-06 | Should | M | yes | yes, all of it | `TaxEngine::rateClasses()`, `TaxCase::Exempt` |
-| S-1840 | Choose columns, groups and order of a report | PRD-REP-04 | Should | M | yes | no | `Reports`, `ReportSheet`, `ReportDoc` |
-| S-1841 | Plan hours of a role in a contract | PRD-PROJ-03 | Should | M | yes | no | S-1826, `ProjectRoles` |
-| S-1842 | Enter time on tasks in the week | PRD-TIME-02 | Should | M | yes | no | `Week.vue`, `IssueTimes` |
-| S-1843 | See who is there: by project and by year | PRD-ABS-02 (part) | Should | M | yes | no | `TeamCalendar`, `Team.vue` |
-| S-1844 | Let a deputy approve time and expenses | PRD-ABS-03 (part), PRD-ABS-05 (part) | Should | M | yes | no | `Approvers`, `ChosenApprover` |
-| S-1845 | Mail invoices safely and clear old extra files | BL-089 | Should | M | no | no | `InvoiceController::send()`, `InvoiceDelivery` |
-| S-1846 | Carry leave over with open requests in view | BL-125 (part) | Should | S | yes | no | `Absences::balances`, carry-over in `Manage.vue` |
-| S-1847 | Book time from the command palette | PRD-TIME-03 | Should | S | yes | no | Palette action of BL-126 |
-| S-1848 | See which time was changed late | BL-125 (part) | Could | M | yes | no | `LateBookings`, `StatusReports` |
-| S-1849 | Read an adjusted costing sheet back | PRD-QUO-04, BL-079 (part) | Could | M | yes | no | `CostingSheet`, spreadsheet reader of S-1795 |
-| S-1850 | Use an own DOCX template for reports | PRD-REP-05, PRD-REP-06 | Could | L | yes | no | `ReportDoc`, `ReportFiles`, `FileStore` |
-| S-1851 | Drag work packages in the breakdown | PRD-PROJ-05 | Could | M | no | no | `Project.vue`, `WorkPackageController::move()` |
-| S-1852 | Save views of expenses, absences and reports | BL-191 | Could | M | no | no | `ListSource`, `SavedViews` |
-| S-1853 | Give a client a document design of its own | BL-067 (rest) | Could | M | no | no | `InvoiceDesign`, `DocumentLook.vue` |
-| S-1854 | Take leave by the hour | PRD-ABS-04 | Could | L | yes | no | `Absences`, `WorkingTimes` |
-| S-1855 | Look at a department | PRD-ABS-02 (rest) | Could | L | no | no | S-1843 |
-| S-1856 | Use the holidays of a town | BL-116 | Could | M | yes | no | `Holidays`, `UserRegion`, `Surcharges` |
-| S-1857 | Copy an invoice to the cent | BL-115 | Could | S | yes | no | `Invoices::copy()`, `copy_rounded` |
-| S-1858 | Invoice from another country of the EU | PRD-INV-08 | Could | L | yes | yes, for each country | `TaxEngine`, `Retention` |
-| S-1859 | Read telephone numbers in the usual form | PRD-US-01, BL-087 (part) | Could | S | no | no | `RegionalFormat`, `CompanyInput` |
-| S-1860 | Use holidays and overtime of more US states | PRD-US-06, BL-087 (part) | Could | M | yes | no | `Holidays`, `OvertimeLaw` |
+| Story  | What a person can do                           | Requirement                          | Priority | Size | Finance | Accountant            | Builds on                                        |
+| ------ | ---------------------------------------------- | ------------------------------------ | -------- | ---- | ------- | --------------------- | ------------------------------------------------ |
+| S-1837 | Send all reports of a period by e-mail         | PRD-REP-07, BL-082 (part)            | Should   | M    | no      | no                    | `ReportBatch`, status report mail                |
+| S-1838 | Check an e-invoice by the official rules       | PRD-INV-12                           | Should   | M    | yes     | no                    | `EInvoice::validate()`, ADR-0008                 |
+| S-1839 | Choose that a service is exempt from tax       | PRD-INV-06                           | Should   | M    | yes     | yes, all of it        | `TaxEngine::rateClasses()`, `TaxCase::Exempt`    |
+| S-1840 | Choose columns, groups and order of a report   | PRD-REP-04                           | Should   | M    | yes     | no                    | `Reports`, `ReportSheet`, `ReportDoc`            |
+| S-1841 | Plan hours of a role in a contract             | PRD-PROJ-03                          | Should   | M    | yes     | no                    | S-1826, `ProjectRoles`                           |
+| S-1842 | Enter time on tasks in the week                | PRD-TIME-02                          | Should   | M    | yes     | no                    | `Week.vue`, `IssueTimes`                         |
+| S-1843 | See who is there: by project and by year       | PRD-ABS-02 (part)                    | Should   | M    | yes     | no                    | `TeamCalendar`, `Team.vue`                       |
+| S-1844 | Let a deputy approve time and expenses         | PRD-ABS-03 (part), PRD-ABS-05 (part) | Should   | M    | yes     | no                    | `Approvers`, `ChosenApprover`                    |
+| S-1845 | Mail invoices safely and clear old extra files | BL-089                               | Should   | M    | no      | no                    | `InvoiceController::send()`, `InvoiceDelivery`   |
+| S-1846 | Carry leave over with open requests in view    | BL-125 (part)                        | Should   | S    | yes     | no                    | `Absences::balances`, carry-over in `Manage.vue` |
+| S-1847 | Book time from the command palette             | PRD-TIME-03                          | Should   | S    | yes     | no                    | Palette action of BL-126                         |
+| S-1848 | See which time was changed late                | BL-125 (part)                        | Could    | M    | yes     | no                    | `LateBookings`, `StatusReports`                  |
+| S-1849 | Read an adjusted costing sheet back            | PRD-QUO-04, BL-079 (part)            | Could    | M    | yes     | no                    | `CostingSheet`, spreadsheet reader of S-1795     |
+| S-1850 | Use an own DOCX template for reports           | PRD-REP-05, PRD-REP-06               | Could    | L    | yes     | no                    | `ReportDoc`, `ReportFiles`, `FileStore`          |
+| S-1851 | Drag work packages in the breakdown            | PRD-PROJ-05                          | Could    | M    | no      | no                    | `Project.vue`, `WorkPackageController::move()`   |
+| S-1852 | Save views of expenses, absences and reports   | BL-191                               | Could    | M    | no      | no                    | `ListSource`, `SavedViews`                       |
+| S-1853 | Give a client a document design of its own     | BL-067 (rest)                        | Could    | M    | no      | no                    | `InvoiceDesign`, `DocumentLook.vue`              |
+| S-1854 | Take leave by the hour                         | PRD-ABS-04                           | Could    | L    | yes     | no                    | `Absences`, `WorkingTimes`                       |
+| S-1855 | Look at a department                           | PRD-ABS-02 (rest)                    | Could    | L    | no      | no                    | S-1843                                           |
+| S-1856 | Use the holidays of a town                     | BL-116                               | Could    | M    | yes     | no                    | `Holidays`, `UserRegion`, `Surcharges`           |
+| S-1857 | Copy an invoice to the cent                    | BL-115                               | Could    | S    | yes     | no                    | `Invoices::copy()`, `copy_rounded`               |
+| S-1858 | Invoice from another country of the EU         | PRD-INV-08                           | Could    | L    | yes     | yes, for each country | `TaxEngine`, `Retention`                         |
+| S-1859 | Read telephone numbers in the usual form       | PRD-US-01, BL-087 (part)             | Could    | S    | no      | no                    | `RegionalFormat`, `CompanyInput`                 |
+| S-1860 | Use holidays and overtime of more US states    | PRD-US-06, BL-087 (part)             | Could    | M    | yes     | no                    | `Holidays`, `OvertimeLaw`                        |
 
 ## Proposed cut
 
@@ -114,7 +114,7 @@ What exists: nobody approves their own time (`Timesheets::pendingFor()`), nobody
 
 ```gherkin
 Scenario: Switch it on
-  Given Amra is the only active full user and holds the right core.settings.manage
+  Given nobody else who is active holds the right to approve time or expenses, in the company or in a project, and Amra holds the right core.settings.manage
   When she switches on "I approve my own time and expenses" and confirms with her password
   Then the page says what it means, and the audit log has it
 
@@ -129,19 +129,20 @@ Scenario: Expenses and corrections
   Then her expenses are approved the same way, she can record that they were paid back, and she can correct approved time by a correction entry
 
 Scenario: A second person comes
-  When a second full user becomes active
-  Then the setting is off from that moment, and Amra is told
+  When somebody else who could approve becomes active, with whatever license
+  Then the setting is off from that moment, and both are told
+  And an accountant who only reads invoices does not end it
   And what was approved stays approved, and her new time waits for the other person
 
-Scenario: A company with two people
-  Then the setting is shown as not possible, with the reason, and the API answers 422
+Scenario: A company with two people who could approve
+  Then the setting is shown as not possible, with the reason
 
 Scenario: Off
   Given Amra did not switch it on
   Then nothing changes, and the page of her time leads to the setting
 ```
 
-The API: a token with the scope core:admin changes the setting, as the five answers of S-1787. Handing in time by the API comes with S-1825; expenses have `POST api/v1/expenses/submit`.
+The API: a token with the scope core:admin reads the setting and switches it off; switching it on answers 422, because the page asks for a confirmation of its own and such a token may live for a year. Handing in time by the API comes with S-1825; expenses have `POST api/v1/expenses/submit`.
 
 Finance review is needed: time and money are frozen without a second person. Security review is needed: it takes away the rule of two people. Proposal for both: a guest or a light user does not count as a second person, since neither could approve.
 
@@ -233,7 +234,7 @@ Scenario: Several contracts
 Scenario: Typed in
   Given a free draft
   When a person with the right invoices.create enters a contract number
-  Then it is kept, with at most 50 characters
+  Then it is kept, with at most 60 characters, as the number of a contract itself
 
 Scenario: Each problem in words
   Given a draft with a wrong electronic address and a unit the format does not know
@@ -306,7 +307,7 @@ Scenario: A rule of the company
   Then the rule runs once for that month with its hours, not once for each week
 ```
 
-New: `POST api/v1/timesheets/submissions` with `from` and `to` (timesheets:write, timesheets.book), `GET` and `POST api/v1/timesheets/approvals` (timesheets:read and timesheets:write, timesheets.approve). They are taken forward from part 3 of E09 (PRD-CORE-12).
+New: `POST api/v1/timesheets/submissions` with `from` and `to` (timesheets:write, timesheets.book), `GET` and `POST api/v1/timesheets/approvals` (timesheets:approve, a scope of its own, since a token for the own time was not given for that of others). They are taken forward from part 3 of E09 (PRD-CORE-12).
 
 Finance review is needed: days, time zone, a month across a change of the clock.
 
@@ -357,6 +358,8 @@ Scenario: Without the right to see values
 Scenario: Contracts from before
   Then they keep 70, 90 and 100 percent and have no budget of money
 ```
+
+Decided while building: an expense has a project and no contract, so it counts at a contract only where the project has no other; otherwise it is counted among those not added. Expenses count with the amount an invoice takes from the receipt. The currency of a project is held while a contract has a budget of money.
 
 New: `POST api/v1/projects/{project}/contracts` and `PUT api/v1/projects/{project}/contracts/{contract}` (projects:write), with all fields of the dialog; taken forward from part 3 of E09.
 
@@ -409,6 +412,8 @@ Scenario: Fast enough
 Scenario: Reports from before
   Then they open, download and count as before
 ```
+
+Decided while building: work packages are named with the number of their project, so that two of the same name stay two and each is rounded by itself, once for each work package and rate; an invoice rounds once more for each job role, so the two can differ by a cent. A report over several projects takes up to 5,000 entries. Time of a project that had none until then, or of one that went to another customer since, marks the report as outdated as well. Moving a project to another customer changes nothing on a report that is there: it says what was true when it was made. A new version is refused while a project would be left out of it. A report on a person never says in how many other projects the person worked. Rules of the automation always hear of 70, 90 and 100 percent of a budget; the notices follow the warnings of the contract.
 
 The API: `scope` takes `company` and `person` in `POST api/v1/service-reports` (service_reports:write); without `project_id`. New: `GET api/v1/service-reports` and `GET api/v1/service-reports/{report}/download/{format}` (service_reports:read), which are missing today.
 
@@ -463,6 +468,8 @@ New: `GET api/v1/projects/{project}/figures` (projects:read, each figure only wi
 
 Finance review is needed.
 
+Decided while building: a package without planned hours weighs as much as the others do on average, so that one of them does not take the weight of all. A margin shows only where nothing is missing.
+
 Not in this story: forecast, earned value and use of people (0.31); margin in a document for a client.
 
 ## S-1829 Use own service categories with their tax class
@@ -511,6 +518,8 @@ New: `GET` and `PUT api/v1/projects/categories` (projects:read, and core:admin t
 
 Finance review is needed: tax, and lines that are split. Which service has the reduced rate is for the company and its adviser; the page says so. The class "exempt" is not offered here (S-1839).
 
+Decided while building: names must differ in every language of the company, since a report adds time up by name. The company cannot move to a country that does not know the class of a category. A class counts on the day the draft is made; a draft that is there keeps its lines.
+
 Not in this story: a rate for each category (roles and contracts have rates); categories of tasks.
 
 ## S-1830 Change the currency of a draft without surprises
@@ -554,6 +563,8 @@ Scenario: By keyboard (e)
   When the conversion is done or left
   Then the focus is on the button of the currency
 ```
+
+Decided while building: the first price stays known over a third currency and over saving, as long as the price of the line stays; it is forgotten when the tax is taken out of the prices. A draft remembers whether it came from a quote or from an order; drafts made before this release from a quote do not know it, those of license orders are filled in. The copy of a draft is a draft of its own.
 
 Right: invoices.create. The API: `PUT api/v1/invoices/{invoice}/currency` exists. New: `POST api/v1/invoices/{invoice}/currency-preview` with the rate and the new totals, nothing is stored.
 
@@ -605,6 +616,8 @@ Scenario: What was there before
   Then rules and roles of today stay as they are, also with 0, and approved time keeps its value
 ```
 
+Decided while building: cost follows the person (a), as ADR-0004 says. The hint of (c) is shown only to who may set rates, and only while billable work is charged by the hour; a rate of a job role nobody has in the project does not count. The same name is compared without case and extra spaces; two that were alike before can still be renamed and retired. The rate of one entry must be above 0 as well.
+
 Tests that are missing (f) are part of the story: a project made from a quote keeps the agreed price, a second client keeps its rate, and the hint about agreed prices.
 
 New: `GET api/v1/rates/rules`, `GET` and `POST api/v1/rates/exchange` (rates:read and rates:write; rates.manage and rates.view_sales).
@@ -649,6 +662,8 @@ The API: `POST api/v1/expenses/paid-back/undo` exists; the list of approved expe
 
 Finance review is needed.
 
+Decided while building: the row moves to a table of its own (`undone_expense_payments`) with the id it had, so nothing that reads payments has to know the state. Payments undone before this release are only in the audit log. The person whose expense it is sees whether it is paid, not the mistakes before.
+
 Not in this story: paying back in another currency than the approved one (accountant, stays in BL-125).
 
 ## S-1833 Trust the result of the period
@@ -689,6 +704,8 @@ Scenario: A prepayment to a supplier
 New: `PUT api/v1/incoming-invoices/{invoice}/same-cost` in the API of received invoices (einvoice_inbound:write). The part about received invoices is Business; income in another currency is Community.
 
 Finance review is needed. The story can be released without the accountant, since the open part is put aside.
+
+Decided while building: the cost of a project never held expenses (`Figures` counts time and received invoices), so nothing changes there. The question shows the expense of a colleague, so it also needs the right expenses.approve for the whole company, and a token the scope expenses:read. One invoice stands for one expense and one expense for one invoice. Rejecting the invoice takes a yes back; an expense whose amount changed after the answer counts again. The rate on the document is the one fixed by law, so it is not read from each document, only whether it is there.
 
 Not in this story: taking a prepayment to a supplier off its final invoice in the result. Put aside with the reason: the accountant has not said whether the result subtracts it, nor which day decides the month of a cost (both asked in `open-tax-questions.md`, invoices of suppliers), and the figure has no tax rule that could hold it back. It stays in BL-166. Also not: a profit and loss statement for the authorities; the tax on a receipt in EUR of a seller in the USA (BL-186, waits for the accountant).
 
@@ -731,6 +748,8 @@ Scenario: A module is off
 New: `GET api/v1/crm/companies/{company}/history` (crm:read), with the rights of each module.
 
 Security review is needed: one page over several modules.
+
+Decided while building: each module answers for its own tables through the contract `ClientEvents` (tag `crm.client_events`) and by its own rights; a token also needs the scope of the module. When a project was closed was not kept, so `projects.closed_at` is new; for one closed before, its planned end stands when it is over. A report on a person is for the inside and not in the list. A reminder needs the rights to reminders and to invoices, as it names an invoice and its amount.
 
 Not in this story: notes, calls and mails typed by hand (to be added to the backlog); tickets (0.30).
 
@@ -776,6 +795,8 @@ Scenario: The link has ended
 New: `GET`, `POST` and `DELETE api/v1/quotes/{quote}/attachments` (quotes:read and quotes:write).
 
 Security review is needed: files from inside go to somebody without an account.
+
+Decided while building: one file takes up to 25 MB, as on a task. Names, sizes and hashes are part of the sealed content; the link opens a file by its number on that version, never by an id. Later versions point to the same stored file, which goes only when no version holds it. A draft with a file the scan locked cannot be sent. A copy of a quote takes no files along, as it can be for another customer.
 
 Not in this story: files on invoices beyond the one of today; files the client uploads; sections in a quote (stays in BL-079).
 

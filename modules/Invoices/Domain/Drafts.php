@@ -18,9 +18,7 @@ final class Drafts implements InvoiceDrafts
     public function draft(string $companyId, string $from, string $to, array $lines, User $actor, bool $inAdvance = false): string
     {
         $invoice = $this->invoices->draft($companyId, $from, $to, $lines, $actor);
-        if ($inAdvance) {
-            $invoice->update(['billed_in_advance' => true]);
-        }
+        $invoice->update(['origin' => 'order', 'billed_in_advance' => $inAdvance]);
 
         return $invoice->id;
     }
@@ -28,6 +26,16 @@ final class Drafts implements InvoiceDrafts
     public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null, array $documents = []): string
     {
         return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId, $documents)->id;
+    }
+
+    public function downPayments(): bool
+    {
+        return app(Advances::class)->allowed();
+    }
+
+    public function downPayment(string $companyId, ?string $projectId, string $currency, array $sums, ?int $percentPpm, ?int $amountMinor, string $number, User $actor): string
+    {
+        return $this->invoices->downPayment($companyId, $projectId, $currency, $sums, $percentPpm, $amountMinor, $number, $actor, true)->id;
     }
 
     public function live(array $invoiceIds): array
@@ -91,9 +99,10 @@ final class Drafts implements InvoiceDrafts
 
         return $i === null ? null : [
             'status' => $i->status, 'net_minor' => $i->net_minor, 'currency' => $i->currency, 'due_date' => $i->due_date?->toDateString(),
-            'void' => $i->status === 'cancelled' || ($i->status === 'finalized' && $i->gross_minor + $i->credited_minor === 0 && $i->paid_minor === 0),
-            'paid' => $i->status === 'finalized' && $i->paid_minor > 0 && $i->openMinor() <= 0,
-            'settled' => $i->status === 'finalized' && $i->credited_minor === 0 && $i->paid_minor > 0 && $i->openMinor() <= 0,
+            'void' => $i->status === 'cancelled' || ($i->status === 'finalized' && $i->gross_minor !== 0 && $i->gross_minor + $i->credited_minor === 0 && $i->paid_minor === 0),
+            // Nothing left to pay after the down payments is paid as well (S-1823).
+            'paid' => $i->status === 'finalized' && ($i->paid_minor > 0 || $i->gross_minor === 0) && $i->openMinor() <= 0,
+            'settled' => $i->status === 'finalized' && $i->credited_minor === 0 && ($i->paid_minor > 0 || $i->gross_minor === 0) && $i->openMinor() <= 0,
         ];
     }
 }

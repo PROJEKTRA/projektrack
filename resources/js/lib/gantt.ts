@@ -23,6 +23,8 @@ export type PlanItem = {
     to: string | null;
     summary: boolean;
     done: boolean;
+    /** How far a work package is (S-1828). */
+    percent?: number;
     people: string[];
     href: string | null;
     editable: boolean;

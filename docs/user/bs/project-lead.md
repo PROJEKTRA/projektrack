@@ -33,6 +33,8 @@ Predložak može reći koje uloge projekat treba. Kada ga koristite, izaberite o
 6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**.
 7. Paket je završen? Izaberite **Uredi radni paket**, postavite **Status** na **Zatvoren** i izaberite **Sačuvaj**.
 
+Pod **Završeno (%)** upišite koliko je paket gotov, od 0 do 100. Vidi se u listi, na tabli i u planu. Paket koji ima druge ispod sebe uzima procenat od njih, prema planiranim satima; paket bez planiranih sati računa se kao prosjek ostalih.
+
 U dijelu **Radni paketi**, **Ploča** prikazuje pakete koji nemaju potpaketa u tri kolone: nije počelo, u toku i zatvoren. Ko smije mijenjati strukturu projekta zatvara ili ponovo otvara paket prevlačenjem ili izborom **Premjesti u**.
 
 U dijelu **Radni paketi**, **Zalijepi iz tabele** kreira više paketa odjednom. Kopirajte redove u tabeli i zalijepite ih u polje. Kolone se odvajaju tabulatorom, a ako teksta nema tabulatora, tačkom-zarezom. Ispod svake kolone navedite šta sadrži: **Naziv**, **Planirani sati** (1:30, 1,5 ili 2) ili **Nadređeni (WBS šifra)**, šifra paketa koji već postoji, npr. 2.1; prazno znači najviši nivo. Označite **Prvi red je zaglavlje i ne koristi se** ako redovi počinju naslovima kolona. Pregled svaki red označava kao ispravan ili navodi grešku. Odjednom stane najviše 200 redova. Kreiraju se svi redovi ili nijedan: ništa se ne dešava dok svaki red nije ispravan. Nakon lijepljenja, **Poništi** uklanja tačno nove pakete. To radi samo dok se ništa ne oslanja na njih: nema knjiženog vremena, tajmera ni ponavljajućeg knjiženja, nema prekretnice ni zavisnosti, niti paketa ispod njih koji je nastao drugdje. Za njih ne smije biti postavljena ni cijena ni doplata, niti napravljen servisni izvještaj, nijedan nije smio biti uređen ili premješten nakon lijepljenja, a lijepljenje ne smije biti starije od 24 sata (tačno 24 sata je još u redu). Inače kaže zašto i ništa se ne uklanja. Historija projekta čuva nove pakete, lijepljenje i poništavanje.
@@ -52,9 +54,10 @@ Ljudi prvo trebaju račun. Poziva ih administrator.
 ## Odobrite vrijeme
 
 1. Otvorite **Odobravanje vremena**. Tu je poslano vrijeme u vašim projektima, nikad vaše.
-2. Označite unose ili koristite polje u zaglavlju (**Izaberi sve**).
-3. Sve je u redu? Izaberite **Odobri**.
-4. Nešto nije u redu? Označite unose, upišite **Razlog** i izaberite **Vrati**. Osoba dobija obavijest.
+2. Za mjesec jedne osobe izaberite **Osoba** i **Mjesec**. Red iznad tabele kaže koliko je to unosa i sati. Stranica prikazuje do 500 unosa i kaže koliko ih još ima.
+3. Označite unose ili koristite polje u zaglavlju (**Izaberi sve**).
+4. Sve je u redu? Izaberite **Odobri**.
+5. Nešto nije u redu? Označite unose, upišite **Razlog** i izaberite **Vrati**. Osoba dobija obavijest.
 
 Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
@@ -72,6 +75,10 @@ Izvještaj se ne mijenja. Nosi pravni naziv vaše firme iz postavki faktura, a a
 Kad dvije radne uloge istog radnog paketa imaju istu cijenu, odobreni servisni izvještaj i faktura iz upisanog vremena mogu se razlikovati za jedan cent: izvještaj zaokružuje jednom za svaki radni paket i cijenu, faktura jednom za svaku radnu ulogu. Stranica projekta tada taj cent drži kao nefakturisan. To je prihvaćeno zaokruživanje, a ne greška.
 
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
+
+Jedan izvještaj preko više projekata: pod **Izvještaj za** izaberite **Klijent, svi projekti**, zatim klijenta. Ima zbir za svaki projekat i jedan za sve; iznosi u različitim valutama se nikada ne sabiraju. Uz **Osoba, svi projekti** dobijate vrijeme jedne osobe kod svih klijenata. Na tom izvještaju piše **Samo za internu upotrebu**: ne potpisuje se, ne šalje klijentu i ne fakturiše. Faktura se uvijek pravi za jedan projekat.
+
+Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako drugi imaju vremena u periodu, stranica kaže koliko ih je, bez naziva, i izvještaj se ne može odobriti. Tada ga pravi neko ko ima pravo u svima.
 
 
 <!-- help: Projects::Projects Projects::Project -->
@@ -110,7 +117,7 @@ Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projekti
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
 
-Ko u firmi smije odobravati, troškove označava i kao isplaćene: označite ih pod **Odobreno**, izaberite dan i kliknite **Označi kao isplaćeno**. Dan nije u budućnosti i nije prije odobrenja. Iznosi se ne mijenjaju. **Prikaži** filtrira listu na otvorene ili isplaćene, a **Izvezi CSV** čuva u datoteku ono što je prikazano. Svi prikazuje troškove mjeseca u kojem su nastali, Isplaćeno one isplaćene u prikazanom mjesecu, a Otvoreni svaki odobreni trošak koji još nije isplaćen, iz bilo kojeg mjeseca. Možete dodati referencu isplate (do 120 znakova, na primjer bankovnu referencu); prikazuje se uz dan. Datoteka sadrži ID troška, količinu, cijenu, ko je odobrio i kada, ko je isplatio, račun, referencu te iznos i porez i u najmanjim jedinicama i kao decimalne iznose valute. Za poništenje oznake označite troškove, unesite razlog i kliknite **Poništi isplatu**; ko, kada i zašto ostaje u dnevniku. Isplaćen trošak se ne može vratiti dok se oznaka ne poništi.
+Ko u firmi smije odobravati, troškove označava i kao isplaćene: označite ih pod **Odobreno**, izaberite dan i kliknite **Označi kao isplaćeno**. Dan nije u budućnosti i nije prije odobrenja. Iznosi se ne mijenjaju. **Prikaži** filtrira listu na otvorene ili isplaćene, a **Izvezi CSV** čuva u datoteku ono što je prikazano. Svi prikazuje troškove mjeseca u kojem su nastali, Isplaćeno one isplaćene u prikazanom mjesecu, a Otvoreni svaki odobreni trošak koji još nije isplaćen, iz bilo kojeg mjeseca. Možete dodati referencu isplate (do 120 znakova, na primjer bankovnu referencu); prikazuje se uz dan. Datoteka sadrži ID troška, količinu, cijenu, ko je odobrio i kada, ko je isplatio, račun, referencu te iznos i porez i u najmanjim jedinicama i kao decimalne iznose valute. Za poništenje oznake označite troškove, unesite razlog i kliknite **Poništi isplatu**. Poništena isplata ostaje uz trošak, s danom, referencom, ko, kada i zašto, a računa se samo isplata koja važi. Isplaćen trošak se ne može vratiti dok se oznaka ne poništi.
 
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Planirajte zadatke i sprintove

@@ -168,5 +168,16 @@
     "rights.assign": "Kosten aus Eingangsrechnungen bestätigen",
     "rights.assign_help": "Rechnungen von Lieferanten als Kosten von Projekten buchen, ablehnen, als bezahlt markieren und das zurücknehmen. Bei der Bank wird dadurch nichts bezahlt. Braucht auch „Eingangsrechnungen ansehen“.",
     "rights.mailbox_manage": "Postfach für E-Rechnungen einrichten",
-    "rights.mailbox_manage_help": "Das Postfach mit seinem Passwort eintragen, aus dem die E-Rechnungen der Lieferanten gelesen werden. Zur Seite gelangt man mit „Eingangsrechnungen ansehen“."
+    "rights.mailbox_manage_help": "Das Postfach mit seinem Passwort eintragen, aus dem die E-Rechnungen der Lieferanten gelesen werden. Zur Seite gelangt man mit „Eingangsrechnungen ansehen“.",
+    "same_cost.title": "Auch als Auslage erfasst?",
+    "same_cost.ask": "Auslage von {person} am {day}, {amount}: {description}. Sind es dieselben Kosten?",
+    "same_cost.is": "Dieselben Kosten, einmal mit dieser Rechnung gezählt: Auslage von {person} am {day}, {amount}: {description}",
+    "same_cost.is_not": "Zwei Kosten, beide zählen: Auslage von {person} am {day}, {amount}: {description}",
+    "same_cost.yes": "Dieselben Kosten",
+    "same_cost.no": "Zwei Kosten",
+    "same_cost.undo": "Antwort zurücknehmen",
+    "same_cost.help": "Dieselben Kosten zählen im Ergebnis des Zeitraums nur einmal, mit dieser Rechnung. Beide Belege bleiben, wie sie sind.",
+    "toast.same_cost": "Antwort gespeichert",
+    "errors.same_cost_gone": "Diese Frage ist für die Auslage nicht mehr offen. Laden Sie die Seite neu.",
+    "errors.same_cost_taken": "Diese Auslage zählt schon mit einer anderen Rechnung. Nehmen Sie dort zuerst die Antwort zurück."
 }

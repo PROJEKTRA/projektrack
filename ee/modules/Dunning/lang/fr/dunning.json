@@ -106,5 +106,6 @@
     "rights.run_help": "Émettre des relances et les envoyer aux clients par e-mail, ou suspendre une facture. Les relances émises ne changent jamais. Nécessite aussi « Voir les relances ».",
     "rights.levels_manage": "Définir les niveaux de relance",
     "rights.levels_manage_help": "Décider quand une relance part, ses frais et ses intérêts, et ce qu’elle dit. Nécessite aussi « Voir les relances ».",
-    "undelivered": "Aucune remise notée"
+    "undelivered": "Aucune remise notée",
+    "client_event.reminded": "Relance {level, number} pour {number}"
 }

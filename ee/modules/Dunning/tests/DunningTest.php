@@ -464,3 +464,25 @@ it('says nothing of the kind for a client who gets mails, unless each of them fa
     $mail('to', 'queued');
     expect(dunRow()['undelivered'])->toBeFalse();
 });
+
+it('puts a reminder in the history of the client, only for who may see reminders and invoices (S-1834)', function () {
+    $this->travelTo('2026-10-01 09:00:00');
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-23 09:00:00');
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    $history = function (User $user): array {
+        app()->forgetScopedInstances();
+
+        return $this->actingAs($user)->get("/crm/companies/{$this->company->id}/history")->assertOk()->inertiaProps('history');
+    };
+    $page = $history($this->controller);
+    expect($page['kinds'])->toContain('dunning')->and($page['data'][0])->toMatchArray(['day' => '2026-10-23', 'kind' => 'dunning', 'text' => 'dunning:client_event.reminded', 'args' => ['number' => $invoice->number, 'level' => 1], 'amount_minor' => 119_000, 'currency' => 'EUR', 'file' => true]);
+    $this->get($page['data'][0]['href'])->assertOk();
+    // The amounts of a reminder are those of the invoice.
+    $role = Role::query()->create(['key' => 'reminds', 'name' => 'Reminds', 'user_type' => 'full'])->refresh();
+    app(RoleManager::class)->grant($role, ['crm.view', 'dunning.view'], null);
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, $role);
+    expect($history($user->fresh())['kinds'])->toBe([]);
+});

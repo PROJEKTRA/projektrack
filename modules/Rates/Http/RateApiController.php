@@ -13,8 +13,11 @@ use App\Http\Controllers\Controller;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Domain\ExchangeRate;
+use Modules\Rates\Domain\Margins;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -28,8 +31,10 @@ class RateApiController extends Controller
 {
     private const array RULE = ['type' => 'object', 'required' => ['id', 'scope', 'rate', 'currency', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'kind' => ['type' => 'string'], 'scope' => ['type' => 'string'], 'scope_id' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null']], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null']]]];
 
+    private const array MARGIN = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'number', 'name', 'currency', 'minutes', 'sales_minor', 'cost_minor', 'margin_minor', 'without_sales', 'without_cost'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'name' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'minutes' => ['type' => 'integer'], 'sales_minor' => ['type' => 'integer'], 'cost_minor' => ['type' => 'integer'], 'margin_minor' => ['type' => ['integer', 'null']], 'without_sales' => ['type' => 'integer'], 'without_cost' => ['type' => 'integer']]]]]];
+
     #[ApiOperation(
-        summary: 'A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.',
+        summary: 'A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A sales rate is above 0 (work that is not charged is marked as not billable), a cost rate may be 0. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.',
         scope: 'rates:write',
         permission: 'rates.manage',
         response: self::RULE,
@@ -45,10 +50,51 @@ class RateApiController extends Controller
         return response()->json(self::ruleRow(RateController::addRule($request, $rates, $companies, $projects, $this->currentUser($request))), 201);
     }
 
+    #[ApiOperation(summary: 'Every rate per hour with its level, days and amount, also those that ended, the latest first, 100 per page ("page"); kind=sales or kind=cost keeps one kind. Cost rates only with rates.view_cost. Which one counts: the rate set for one entry, then work_package, contract, project, company, user, job_role, tenant. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::RULE], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]], tag: 'rates')]
+    public function rules(Request $request): JsonResponse
+    {
+        $request->validate(['kind' => ['sometimes', Rule::in(['sales', 'cost'])]]);
+        $page = RateRule::query()->when(! $this->currentUser($request)->can('rates.view_cost'), fn ($q) => $q->where('kind', 'sales'))
+            ->when($request->filled('kind'), fn ($q) => $q->where('kind', $request->string('kind')->toString()))
+            ->orderByDesc('valid_from')->orderByDesc('id')->paginate(100);
+
+        return response()->json(['data' => array_map(self::ruleRow(...), array_values($page->items())), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
+    }
+
+    private const array EXCHANGE = ['type' => 'object', 'required' => ['id', 'from_currency', 'to_currency', 'rate', 'rate_date'], 'properties' => ['id' => ['type' => 'string'], 'from_currency' => ['type' => 'string'], 'to_currency' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'rate_date' => ['type' => 'string', 'format' => 'date']]];
+
+    #[ApiOperation(summary: 'The stored exchange rates, the latest day first, 100 per page ("page"). One unit of from_currency is rate units of to_currency. EUR and BAM are fixed (1 EUR = 1.95583 BAM) and not in the list. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::EXCHANGE], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]], tag: 'rates')]
+    public function exchangeRates(): JsonResponse
+    {
+        $page = ExchangeRate::query()->orderByDesc('rate_date')->orderByDesc('id')->paginate(100);
+
+        return response()->json(['data' => array_map(self::exchangeRow(...), array_values($page->items())), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
+    }
+
+    #[ApiOperation(summary: 'Store the exchange rate of a day, today or before. One of the same pair and day is replaced; values already frozen and issued invoices stay. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: self::EXCHANGE, status: 201, request: ['type' => 'object', 'required' => ['from_currency', 'to_currency', 'rate', 'rate_date'], 'properties' => ['from_currency' => ['type' => 'string'], 'to_currency' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'rate_date' => ['type' => 'string', 'format' => 'date']]], tag: 'rates')]
+    public function addExchangeRate(Request $request, TenantContext $tenant, AuditLog $audit): JsonResponse
+    {
+        return response()->json(self::exchangeRow(RateController::addExchange($request, $tenant, $audit, $this->currentUser($request))), 201);
+    }
+
+    /** @return array<string, string> */
+    private static function exchangeRow(ExchangeRate $row): array
+    {
+        return ['id' => $row->id, 'from_currency' => $row->from_currency, 'to_currency' => $row->to_currency, 'rate' => $row->rate, 'rate_date' => $row->rate_date->toDateString()];
+    }
+
     #[ApiOperation(summary: 'End a rate on a day (valid_to, Y-m-d). Values already frozen stay. Needs rates.view_sales as well, and rates.view_cost for a cost rate.', scope: 'rates:write', permission: 'rates.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['valid_to'], 'properties' => ['valid_to' => ['type' => 'string', 'format' => 'date']]], tag: 'rates')]
     public function endRule(Request $request, string $rule, Rates $rates): JsonResponse
     {
         return response()->json(self::ruleRow(RateController::endRule($request, $rule, $rates, $this->currentUser($request))));
+    }
+
+    #[ApiOperation(summary: 'Approved time of a period (query: from and to, Y-m-d) for each project: minutes, sales value, cost and margin in minor units of the currency of the project. margin_minor is null for a project that is not billed by time, and while without_sales or without_cost is above 0. Needs rates.view_cost and rates.view_sales.', scope: 'rates:read', permission: 'rates.view_cost', response: self::MARGIN, tag: 'rates', invalid: true)]
+    public function margin(Request $request, Margins $margins): JsonResponse
+    {
+        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+
+        return response()->json(['data' => $margins->between($request->string('from')->toString(), $request->string('to')->toString())]);
     }
 
     #[ApiOperation(summary: 'Add a job role to the list of the company. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120]]], tag: 'rates')]
@@ -119,7 +165,7 @@ class RateApiController extends Controller
     )]
     public function endRole(Request $request, string $assignment, Rates $rates): JsonResponse
     {
-        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d', 'before:2100-01-01']]);
         $row = UserJobRole::query()->findOrFail(strtolower($assignment));
         $rates->endJobRole($row, $request->string('valid_to')->toString(), $this->currentUser($request));
 

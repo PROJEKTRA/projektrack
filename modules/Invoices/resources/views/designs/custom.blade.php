@@ -29,8 +29,8 @@
 <td style="width: 48%">
     <table class="facts">
         <tr><td class="label">{{ $t('invoices:document.issue_date') }}</td><td>{{ $format->day($i['issue_date']) }}</td></tr>
-        @if ($i['kind'] === 'invoice')<tr><td class="label">{{ $t('invoices:document.due_date') }}</td><td>{{ $format->day($i['due_date']) }}</td></tr>@endif
-        <tr><td class="label">{{ $t('invoices:document.service_period') }}</td><td>{{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td></tr>
+        @if ($i['kind'] === 'invoice' && ! (isset($i['advances']) && $i['gross_minor'] <= 0))<tr><td class="label">{{ $t('invoices:document.due_date') }}</td><td>{{ $format->day($i['due_date']) }}</td></tr>@endif
+        @empty($i['advance'])<tr><td class="label">{{ $t('invoices:document.service_period') }}</td><td>{{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td></tr>@endempty
         <tr><td class="label">{{ $t('invoices:document.customer_number') }}</td><td>{{ $bidi($i['buyer']['number']) }}</td></tr>
     </table>
 </td>

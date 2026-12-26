@@ -311,6 +311,17 @@ export const USERS = {
         secret: 'PHONEWIDTHSHEETS',
         locale: 'bs',
     },
+    // Release 0.27: the page of a customer, and the only person of the company small.localhost.
+    customerpage: {
+        email: 'e2e-customerpage@example.test',
+        secret: 'CUSTOMERPAGEAAAA',
+        locale: 'bs',
+    },
+    small: {
+        email: 'e2e-small@example.test',
+        secret: 'SMALLCOMPANYAAAA',
+        locale: 'bs',
+    },
 } as const;
 
 /**

@@ -4,8 +4,8 @@ Projektrack decides the cautious way until these are answered. Each answer gets 
 
 | No. | Question | What Projektrack does until then | Where |
 |---|---|---|---|
-| 1 | Bosnia and Herzegovina: on which expenses is input tax refunded (hotel, meals, taxi, fuel)? | Hotel and meals are billed with the tax on the receipt, all others without. | `ProjectExpenses::refunded()` |
-| 2 | May foreign value added tax on a receipt be left out when it is refunded in a refund procedure? | No: billed at the price paid. | `ProjectExpenses::refunded()` |
+| 1 | Bosnia and Herzegovina: on which expenses is input tax refunded (hotel, meals, taxi, fuel)? | Hotel and meals are billed with the tax on the receipt, all others without. | `ProjectExpenses::refunded()`; it also decides what an expense takes from a budget of money (S-1826) |
+| 2 | May foreign value added tax on a receipt be left out when it is refunded in a refund procedure? | No: billed at the price paid. | `ProjectExpenses::refunded()`; it also decides what an expense takes from a budget of money (S-1826) |
 | 3 | Which exchange rate counts for a re-billed expense: of its day or of the invoice? | The rate of its day, printed on the line. | `Invoices::converted()` |
 | 4 | How long must receipts be kept in Bosnia and Herzegovina, and is a scan enough? | Nothing is deleted after the first approval. | `Expenses::remove()` |
 | 5 | Does re-billed travel follow the tax rate and place of the main service in every case? | Yes; the person can choose the reduced rate. | `Invoices::addExpenses()` |
@@ -125,3 +125,24 @@ How a client gets invoices, and what counts as delivered (S-1803, 25.12.2026). B
 - Germany: when may an invoice to a public client still be on paper, and does the exception for small businesses hold there as well? The warning about the e-invoice does not appear for a small business and for amounts up to 250 EUR with tax.
 - May the handover of a cancelled invoice still be recorded, and how is a wrong entry corrected? Today both can be recorded, and an entry stays.
 - Bosnia and Herzegovina: which proof of delivery is asked for, and from when do the planned rules for electronic invoices apply?
+
+Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in Bosnia and Herzegovina outside the VAT system: the down payment is an invoice of its own with a number of the same series, and the final invoice shows the whole, each paid down payment less and what is left. For the accountant:
+
+- Bosnia and Herzegovina, outside the VAT system: is this form right, and does each of the two documents need a fiscal receipt of its own, and over which amount?
+- Does a down payment count for the limit of turnover on the day it is paid or on the day of the service?
+- Bosnia and Herzegovina, in the VAT system: which document is written at the payment, with which tax and in which period, and how does the final invoice take it off?
+- The seller enters the VAT system between the down payment and the final invoice. Is the tax due on the whole or on the rest? Today the final invoice is stopped.
+- A down payment that is not paid when the work is done: cancel it, or name it on the final invoice as open? Today it has to be settled or cancelled first.
+- Germany: down payments of a small business, and of a company in the VAT system (tax at the payment, § 13 (1) no. 1 a sentence 4 UStG; final invoice, § 14 (5) UStG). Not offered before the answer.
+- Fiscal receipt: the program asks for its number before the document is issued, so before the customer pays. Is a receipt over money not yet received right, or should a pro forma ask for the money and the down payment invoice follow the payment? This is the most important question.
+- Fiscal receipt of the final invoice: over the rest or over the whole, is the receipt of the down payment reversed first, and does its number have to stand on the final invoice?
+- Value in KM on an invoice in euros: today that of what is left to pay, so that both documents add up to the whole. Right, or the whole, or both?
+- Turnover over the end of the year: a down payment of 30,000 KM in December and the rest of 70,000 KM in January. Today the new year holds 70,000 KM; by the day of the service it would hold 100,000 KM and reach the limit.
+- Books: is a down payment income on the day it is issued, or an advance received until the service is done? The export names it "Down payment" and keeps the income account.
+- Content: does the final invoice have to name the day of payment too, and may "tax 0.00" stand there for a seller outside the VAT system?
+- Cents: with 17 % VAT three down payments of 33.33, 33.33 and 33.34 carry 5.67 of tax each, together 17.01, while the whole of 100.00 carries 17.00. The final invoice is then one cent below zero and is refused. Which document takes the cent? To be answered and tested before down payments open for sellers in the VAT system.
+- E-invoice of a final invoice with several down payments: the total paid before stands in its field, the single payments and their tax only in the notes. By what we read, Germany accepts that until 30.06.2030 (letter of the Ministry of Finance of 15.10.2026, read in a secondary source). Is that right, and what has to stand there afterwards?
+- Reminders: may fees and default interest be asked on a down payment that is not paid?
+- Germany, as the country of the customer: when does the customer owe the tax on a down payment (§ 13b UStG), and which day does the document need for it?
+
+Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

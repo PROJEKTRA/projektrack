@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Odredite cijene sata",
-    "description": "Važi najuža cijena: radni paket, ugovor, projekat, klijent, zaposlenik, radna uloga, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
+    "description": "Cijena postavljena za jedan unos vremena ima prednost pred svima. Zatim važi najuža cijena: radni paket, ugovor, projekat, klijent, zaposlenik, radna uloga, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
     "empty": "Još nema cijena. Vrijeme bez cijene nema vrijednost.",
     "end": "Završi",
     "end_title": "Završi ovu cijenu",
@@ -167,5 +167,8 @@
     "rights.manage": "Određivanje cijena sata",
     "rights.manage_help": "Određuje cijene sata, radne uloge, doplate i kursnu listu. Odobreno vrijeme zadržava svoju vrijednost. Potrebno je i pravo „Pregled prodajnih cijena sata“, a za trošak „Pregled troška rada i marže“.",
     "rights.override_entry": "Izmjena cijene pojedinog unosa vremena",
-    "rights.override_entry_help": "Daje jednom unosu vremena vlastitu prodajnu cijenu dok nije odobren. Potrebna su i prava „Pregled prodajnih cijena sata“ i „Pregled troška rada i marže“."
+    "rights.override_entry_help": "Daje jednom unosu vremena vlastitu prodajnu cijenu dok nije odobren. Potrebna su i prava „Pregled prodajnih cijena sata“ i „Pregled troška rada i marže“.",
+    "cost_person": "Vrijednost vremena uzima radnu ulogu u kojoj je knjiženo. Trošak uzima radnu ulogu koju osoba ima u firmi.",
+    "errors.sales_zero": "Prodajna cijena mora biti veća od 0. Rad koji se ne naplaćuje označite kao nenaplativ.",
+    "errors.role_similar": "Već postoji radna uloga „{name}“."
 }

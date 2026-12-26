@@ -45,7 +45,7 @@ interface ProjectMemberships
 
     /**
      * @param  list<string>  $projectRoleIds
-     * @return list<string> users who hold one of the roles in the project today
+     * @return list<string> users who hold one of the roles today, in the project or, with null, in any
      */
-    public function holding(string $projectId, array $projectRoleIds): array;
+    public function holding(?string $projectId, array $projectRoleIds): array;
 }

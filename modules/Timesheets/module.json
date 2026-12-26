@@ -79,6 +79,10 @@
         {
             "scope": "timesheets:write",
             "label_string": "timesheets:scopes.write"
+        },
+        {
+            "scope": "timesheets:approve",
+            "label_string": "timesheets:scopes.approve"
         }
     ]
 }

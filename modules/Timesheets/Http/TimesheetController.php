@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -70,6 +71,8 @@ class TimesheetController extends Controller
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
+            // Time nobody could approve: where to switch on that it is the person (S-1822).
+            'ownApproval' => $user->can('core.settings.manage') && $user->can('timesheets.approve') && ! $own->on($user) && $own->alone($user) ? route('admin.settings.index', absolute: false).'#settings-core' : null,
         ]);
     }
 
@@ -199,7 +202,22 @@ class TimesheetController extends Controller
             ];
         }
 
-        return Inertia::render('Timesheets::Calendar', ['month' => substr($first, 0, 7), 'today' => $today, 'days' => $days, 'total' => $total]);
+        // What a press on "Submit month" would hand in, said before (S-1825).
+        $last = CarbonImmutable::parse($first, 'UTC')->endOfMonth()->toDateString();
+        $mine = $entries->filter(fn (TimeEntry $e): bool => substr($e->work_date->toDateString(), 0, 7) === substr($first, 0, 7));
+        $open = $mine->whereIn('status', TimeEntry::EDITABLE);
+        $booked = $mine->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->all();
+
+        return Inertia::render('Timesheets::Calendar', [
+            'month' => substr($first, 0, 7), 'today' => $today, 'days' => $days, 'total' => $total,
+            'submit' => $user->can('timesheets.book') ? [
+                'locked' => TimePeriod::isLocked($first),
+                'minutes' => $open->sum('duration_minutes'),
+                'days' => $open->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->unique()->count(),
+                // Up to today: what lies ahead is not missing.
+                'missing' => $first > $today ? [] : array_values(array_diff($daysOff->workingDays($user->id, $first, min($last, $today)), $booked)),
+            ] : null,
+        ]);
     }
 
     /** A real calendar day (Y-m-d) between 2000 and 2100, else null. */
@@ -237,14 +255,16 @@ class TimesheetController extends Controller
         ]]);
     }
 
-    public function submit(Request $request, Timesheets $timesheets): RedirectResponse
+    public function submit(Request $request, Timesheets $timesheets, OwnApproval $own): RedirectResponse
     {
-        $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['date' => ['required_without:month', 'date_format:Y-m-d'], 'month' => ['date_format:Y-m', 'after:2000-01', 'before:2100-01']]);
+        $month = $request->input('month');
         $date = $request->string('date')->toString();
-        $count = $timesheets->submitWeek($this->currentUser($request), $date);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:submitted', ['count' => $count])]);
+        $count = is_string($month) ? $timesheets->submitBetween($this->currentUser($request), "{$month}-01", CarbonImmutable::parse("{$month}-01", 'UTC')->endOfMonth()->toDateString())
+            : $timesheets->submitWeek($this->currentUser($request), $date);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($own->on($this->currentUser($request)) && $count > 0 ? 'timesheets:submitted_own' : 'timesheets:submitted', ['count' => $count])]);
 
-        return to_route('timesheets.index', ['date' => $date]);
+        return is_string($month) ? to_route('timesheets.calendar', ['month' => $month]) : to_route('timesheets.index', ['date' => $date]);
     }
 
     /** @return array{workPackageId: string, date: string, minutes: int, description: string|null, jobRoleId: string|null} */

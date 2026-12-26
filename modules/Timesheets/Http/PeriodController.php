@@ -10,6 +10,7 @@ namespace Modules\Timesheets\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class PeriodController extends Controller
 {
-    public function index(Request $request, TenantContext $tenant, ProjectDirectory $projects): Response
+    public function index(Request $request, TenantContext $tenant, ProjectDirectory $projects, OwnApproval $own): Response
     {
         $month = $request->query('month');
         $start = CarbonImmutable::parse(is_string($month) && preg_match('/^20\d{2}-(0[1-9]|1[0-2])\z/', $month) === 1 ? "{$month}-01" : now($tenant->current()->timezone)->startOfMonth()->toDateString(), 'UTC');
@@ -42,7 +43,8 @@ class PeriodController extends Controller
             'next' => $start->addMonth()->format('Y-m'),
             'locked' => TimePeriod::isLocked($start->toDateString()),
             'canCorrect' => $this->currentUser($request)->can('timesheets.correct'),
-            'me' => $this->currentUser($request)->id,
+            // Nobody corrects their own time, but in a company of one person (S-1822).
+            'me' => $own->on($this->currentUser($request)) ? null : $this->currentUser($request)->id,
             'unapproved' => $inMonth()->where('status', '!=', 'approved')->count(),
             'previousPage' => $page->previousPageUrl(),
             'nextPage' => $page->nextPageUrl(),

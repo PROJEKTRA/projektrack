@@ -52,14 +52,20 @@ const contract = {
     minimum_minutes: 0,
 };
 
-function show(money: boolean, existing: boolean) {
+function show(
+    money: boolean,
+    existing: boolean,
+    currency: string | null = null,
+) {
     return mount(ContractDialog, {
         props: {
             projectId: 'p1',
             types: ['time_and_material'],
             money,
+            currency,
             open: true,
             contract: existing ? contract : null,
+            clientRounding: { rounding: 30, minimum: 45 },
         },
         global: {
             mocks: { $t: (key: string) => key },
@@ -97,4 +103,40 @@ describe('contract dialog and the hour budget (BL-124)', () => {
             expect('budget_minutes' in sent[0]).toBe(expected);
         },
     );
+
+    it('sends money only for who may see values, and the warnings as numbers (S-1826)', async () => {
+        const without = show(true, true);
+        expect(without.find('input[name="budget_minor"]').exists()).toBe(false);
+        await without.find('form').trigger('submit');
+        expect(sent[0]).not.toHaveProperty('budget_minor');
+        expect(sent[0].budget_warnings).toEqual([70, 90, 100]);
+
+        const w = show(true, true, 'EUR');
+        await w.find('input[name="budget_minor"]').setValue('12000,50');
+        await w.find('input[name="budget_warnings"]').setValue(' 50, 80;x ');
+        await w.find('form').trigger('submit');
+        expect(sent[1]).toMatchObject({
+            budget_minor: 1200050,
+            budget_warnings: [50, 80, 'x'],
+        });
+        await w.find('input[name="budget_warnings"]').setValue('');
+        await w.find('form').trigger('submit');
+        expect(sent[2].budget_warnings).toEqual([]);
+    });
+
+    it('makes a new contract as the client and keeps what one from before says (S-1836)', async () => {
+        const fresh = show(false, false);
+        await fresh.find('form').trigger('submit');
+        expect(sent[0]).toMatchObject({
+            rounding_minutes: '',
+            minimum_minutes: '',
+        });
+
+        const old = show(false, true);
+        await old.find('form').trigger('submit');
+        expect(sent[1]).toMatchObject({
+            rounding_minutes: '15',
+            minimum_minutes: '0',
+        });
+    });
 });

@@ -15,6 +15,8 @@ use App\Models\User;
 interface InvoiceDrafts
 {
     /**
+     * A draft for an order of another module. It keeps its currency: in another one it would not fit the order.
+     *
      * @param  list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string}>  $lines
      * @param  bool  $inAdvance  the service period may still run when it is issued; the person is warned
      * @return string id of the draft
@@ -31,6 +33,18 @@ interface InvoiceDrafts
      * @return string id of the draft
      */
     public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null, array $documents = []): string;
+
+    /** Whether a down payment can be written by this seller (S-1823). */
+    public function downPayments(): bool;
+
+    /**
+     * A draft of a down payment for something agreed: a percent of it, or an amount.
+     *
+     * @param  array<string, int>  $sums  net minor units of what was agreed, by tax class
+     * @param  string  $number  of the quote, named on the document
+     * @return string id of the draft
+     */
+    public function downPayment(string $companyId, ?string $projectId, string $currency, array $sums, ?int $percentPpm, ?int $amountMinor, string $number, User $actor): string;
 
     /**
      * The invoice that stands for this one: itself, or the replacement of a

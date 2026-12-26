@@ -7,6 +7,7 @@
 
 namespace Modules\Timesheets\Domain;
 
+use Carbon\CarbonImmutable;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 
@@ -20,5 +21,17 @@ final class NoDaysOff implements DaysOff, PublicHolidays
     public function between(string $userId, string $from, string $to): array
     {
         return [];
+    }
+
+    public function workingDays(string $userId, string $from, string $to): array
+    {
+        $days = [];
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+            if (! $day->isWeekend()) {
+                $days[] = $day->toDateString();
+            }
+        }
+
+        return $days;
     }
 }

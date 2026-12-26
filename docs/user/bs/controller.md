@@ -2,7 +2,7 @@
 
 Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Klijent i ugovor
 
 1. Otvorite **Klijenti**, izaberite **Novi klijent** i upišite **Naziv** i **Adresu za fakturisanje**.
@@ -11,6 +11,14 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 4. Dodajte kontakt s e-mailom i uključite **Prima fakture**. Izaberite **Sačuvaj**.
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
+
+Zaokruživanje i najmanje knjiženje računaju se pri odobravanju, za sve što jedna osoba u jednom danu knjiži za isti posao. Važi najbliže pravilo: ugovor, inače klijent, inače firma, i to za oba posebno. Primjer: firma zaokružuje na 15 minuta, klijent na 30, a jedan ugovor na 6. Od 35 minuta fakturiše se 45, kod tog klijenta 60, a po tom ugovoru 36.
+
+Pravilo firme postavlja administrator u postavkama pod **Projekti**. Pravilo klijenta stoji na njegovoj stranici pod **Zaokruživanje fakturisanog vremena**, uz pravo na ugovore cijele firme. Novi ugovor kaže **Kao klijent** i pokazuje vrijednost koja važi; možete izabrati drugu. Tako je i s ugovorom koji nastane iz ponude. Ako klijent plaća zaokruženo vrijeme, napišite to u ponudi: ona sama o tome ne govori. Ugovori od ranije zadržavaju svoje pravilo. Odobreno vrijeme se nikada ne mijenja, ni kada se za isti dan kasnije odobri još vremena.
+
+Ugovor može imati i **Budžet (iznos)**, bez poreza i u valuti projekta. Vidite ga uz pravo na budžete i na cijene sata. U njega se računaju odobreno naplativo vrijeme po svojim cijenama i odobreni troškovi koje plaća klijent. Trošak pripada projektu: ugovoru se računa samo kada projekat nema drugi ugovor. Ono što se ne može uračunati stoji uz brojke, na primjer vrijeme bez cijene ili iznos u drugoj valuti.
+
+**Upozorenja (procenti)** kažu pri kojem dijelu budžeta se obavještavaju vođe projekta i oni koji vode ugovore, posebno za sate i posebno za iznos: do pet brojeva, na primjer 50, 80. Bez broja niko ne dobija obavijest. Budžet nikada ne zaustavlja rad.
 
 Dok unosite porezne podatke, rečenica pod **Porez** kaže kako bi se faktura ovom klijentu danas oporezovala i zašto. Ako nešto nedostaje, na primjer PDV broj, to piše; klijenta ipak možete sačuvati. Ako državi bolje odgovara drugi porezni status, **Preuzmi** ga upisuje. To je samo pregled: faktura ponovo odlučuje na svoj dan. Vidite ga uz pravo za izmjenu poreznih podataka, kada su uključene ponude ili fakture. Za uslugu bez poreza iz Bosne i Hercegovine firmi u EU potreban je PDV broj klijenta.
 
@@ -32,13 +40,18 @@ Upitnik pored polja kaže čemu polje služi, s primjerom.
 
 **Kako fakture stižu** kaže kako ovaj klijent želi fakture: **E-mailom**, **U portalu klijenta** ili **Na papiru**. Bez izbora je to e-mail.
 
+**Historija** na stranici klijenta pokazuje u jednoj listi šta se s njim desilo: poslane i prihvaćene ili odbijene ponude, početak i zatvaranje projekata, odobrene servisne izvještaje, izdate, poslane, plaćene i stornirane fakture i opomene, najnovije prvo. Izaberite vrstu ili godinu; adresa stranice čuva izbor. Vidite samo ono što vaša prava dozvoljavaju. Za projekte zatvorene prije ove verzije kao dan stoji planirani kraj, ako je prošao.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Cijene
 
 1. Otvorite **Cijene sata** i izaberite **Nova cijena**.
 2. Izaberite **Važi za**, zatim **Cijenu po satu**, **Valutu** i **Od**. Izaberite **Sačuvaj**.
-3. Važi najuža cijena. Odredite cijene prije odobravanja vremena.
+3. Prvo važi cijena postavljena za jedan unos vremena, zatim najuža cijena. Odredite cijene prije odobravanja vremena. Dok nijedna cijena ne važi za projekat, to piše na njegovoj stranici.
 4. Cijenu zatvarate s **Završi**. Odobreno vrijeme koje ima vrijednost je zadržava.
+5. Prodajna cijena mora biti veća od 0: rad koji ne naplaćujete označite u radnom paketu kao nenaplativ. Trošak može biti 0.
+
+Osoba može na projektu raditi u drugoj radnoj ulozi nego u firmi. Vrijednost vremena tada uzima ulogu na projektu, a trošak ulogu u firmi.
 
 Cijena može važiti i za jedan **Ugovor**, a na projektu, klijentu ili ugovoru i samo za jednu radnu ulogu (**Samo za radnu ulogu**). Cijena ugovora važi za radne pakete povezane s tim ugovorom; cijena dogovorena na radnom paketu, na primjer iz ponude, ostaje.
 
@@ -53,6 +66,11 @@ S **Preimenuj** mijenjate naziv, a s **Povuci** prestajete koristiti ulogu. Povu
 **Obriši** radi samo za ulogu bez historije: bez cijene, vremena ili štoperice, ponavljajućeg knjiženja, stavke ponude i odobrenog vremena osobe dok ju je imala. S njom se uklanjaju dodjele osobama, projektima i radnim paketima, nakon što potvrdite popis. Radni paket bez druge uloge tada je otvoren svima na projektu. Uloga s historijom pokazuje gdje se navodi; umjesto brisanja je povucite.
 
 Cijene kod klijenta i ugovora: stranica klijenta i dijalog ugovora po ulozi pokazuju satnicu koja danas važi i odakle dolazi; **Dodaj cijenu** otvara dijalog cijene s već izabranim nivoom. Vidi ih samo onaj ko upravlja prodajnim cijenama. Cijene pojedine osobe ili radnog paketa nisu na ovoj listi.
+
+<!-- help: Quotes::Quote -->
+## Prilozi uz ponudu
+
+Na nacrtu ponude pod **Prilozi** izaberite **Dodaj prilog**: PDF, slike, Word, Excel, tekst ili CSV, do 25 MB po prilogu i najviše 10. Strelice mijenjaju redoslijed. PDF ponude navodi njihova imena, e-pošta ih nosi sa sobom, a stranica iza linka ih nudi za preuzimanje. Ako su zajedno veći od 10 MB, e-pošta nosi samo link i to kaže; kopija (CC, BCC) tada kaže da prilozi nisu uz nju. Nakon slanja prilozi se ne mogu mijenjati; nova verzija ih preuzima i tamo ih možete promijeniti. Kopija ponude (**Kopiraj**) ne preuzima priloge, jer može biti za drugog klijenta. Prilog koji provjera virusa zaključa ne šalje se i ne nudi.
 
 <!-- help: Quotes::Quote -->
 ## Potvrda narudžbe i otpremnica
@@ -80,6 +98,7 @@ Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**.
 2. Pročitajte fakturu. **Molimo provjerite** navodi šta se ne slaže, kupca koji niste vi i drugu fakturu s istim brojem. To vas nikad ne zaustavlja.
 3. Provjerite prijedlog projekta, radnog paketa i vrste troška, izmijenite ga ili dodajte redove, zatim izaberite **Potvrdi troškove**. Ono što izostavite ne pripada nijednom projektu.
 4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan, a ako je to bila greška, troškove možete potvrditi i kasnije.
+5. Je li ista kupovina već unesena kao trošak? Stranica to pita. **Isti trošak** znači da se u rezultatu računa samo faktura, **Dva troška** da se računaju oba.
 
 Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom, a kod poreza druge države to rade svi. Porez na promet Sjedinjenih Američkih Država uvijek je dio troška.
 
@@ -95,7 +114,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 ## Zaključenje mjeseca i korekcije
 
 1. Otvorite **Zaključenje mjeseca** i idite na mjesec. Provjerite koliko unosa nije odobreno.
-2. Odobreno vrijeme nije tačno? Izaberite **Ispravi**, upišite **Tačno vrijeme** i **Razlog**, zatim **Sačuvaj**. Vlastito vrijeme ne možete ispraviti.
+2. Odobreno vrijeme nije tačno? Izaberite **Ispravi**, upišite **Tačno vrijeme** i **Razlog**, zatim **Sačuvaj**. Vlastito vrijeme ne možete ispraviti. Izuzetak: radite sami i u postavkama je uključeno **Sam odobravam svoje vrijeme i troškove**.
 3. Izaberite **Zaključaj mjesec**. Više ne prima knjiženja, izmjene ni korekcije.
 4. Nešto treba izmijeniti? Izaberite **Otključaj mjesec** i navedite **Razlog**.
 
@@ -121,8 +140,9 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 
 - **Prihodi**: izdate fakture po datumu izdavanja, plaćene ili ne. Djelimični storni i storna umanjuju mjesec u kojem su izdati.
 - **Rashodi**: odobreni troškovi po danu nastanka, bez poreza koji dobijate nazad. Uz modul **Ulazne e-fakture** i fakture dobavljača koje niste odbili, po datumu izdavanja.
-- **Ne računa se**: nacrti, još neodobreni troškovi, iznosi u drugim valutama i troškovi koji ovdje nisu evidentirani, kao plaće ili najam. To nije dobit iz vaših poslovnih knjiga.
-- Trošak koji unesete kao trošak, a dobijete i kao e-fakturu, računa se dvaput.
+- **Ne računa se**: nacrti, još neodobreni troškovi, iznosi u drugim valutama bez kursa na dokumentu i troškovi koji ovdje nisu evidentirani, kao plaće ili najam. To nije dobit iz vaših poslovnih knjiga.
+- **Isti trošak dva puta**: ako je kupovina unesena kao trošak i primljena kao faktura dobavljača, računa se dva puta dok ne odgovorite na pitanje na stranici te fakture. Pita se za odobren trošak s istim iznosom i valutom, najviše 10 dana od datuma fakture. **Isti trošak** znači da se računa samo faktura, **Dva troška** da se računaju oba. Zapisi se ne mijenjaju, a odgovor možete povući. Potrebna su prava obrade ulaznih faktura i odobravanja troškova.
+- **Euri kod firme u KM**: faktura u eurima na kojoj piše protuvrijednost u KM računa se po tom fiksnom kursu, i kartica to kaže.
 - **Ko je vidi**: samo ko smije vidjeti fakture i odobravati troškove za cijelu firmu, a uz uključen modul i ulazne fakture. Po zadanim pravima to su administratori i kontroleri. Potrebni su **Fakture** te **Troškovi** ili **Ulazne e-fakture**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
@@ -138,6 +158,26 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt“ preko stranice i bez broja. Ništa se ne pohranjuje i broj se ne troši; to nije važeća faktura.
 
 Bez vremena s projekta? Pod **Nova faktura** izaberite **Slobodna faktura**. Prihvaćena ponuda bez fakture nalazi se pod **Iz ponude**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
+
+**Broj ugovora** stoji na fakturi i u e-fakturi. Upisuje se sam kada je sve vrijeme na nacrtu knjiženo na jedan ugovor; inače ga po potrebi upišite pod **Uredi**.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Avans i konačna faktura
+
+Avansom tražite dio iznosa prije nego što je posao urađen. Za sada je dostupan samo firmama u Bosni i Hercegovini koje nisu u sistemu PDV-a. Ostalima se ne nudi, jer pravila za njih još nisu potvrđena.
+
+1. Izaberite **Nova faktura**, zatim **Avans**. Izaberite projekat ili klijenta.
+2. Upišite dogovoreni iznos i postotak, ili samo iznos. Pod **Ugovor ili narudžba na koju se odnosi** upišite na šta se avans odnosi.
+3. Izdajte avansnu fakturu kao svaku drugu: dobija broj iz istog niza. Kada novac stigne, evidentirajte uplatu.
+4. Kada je posao urađen, napravite fakturu na cijeli iznos. U **Uredi** pod **Odbij avanse** označite avans. Faktura pokazuje cijeli iznos, svaki avans sa brojem i datumom, i koliko je ostalo za platiti.
+
+Iz prihvaćene ponude: na ponudi izaberite **Avans**. Ponuda ostaje otvorena za konačnu fakturu.
+
+- Svaki avans odbija se samo jednom i tek kada je plaćen. Neplaćeni dio prvo stornirajte.
+- Jedan avans ne može se podijeliti na više faktura. Uz mjesečno fakturisanje pišite avanse najviše do iznosa jedne fakture.
+- Konačnu fakturu ste odobrili u cijelosti i pišete novu? Avans i dalje drži stara faktura, pa vas nacrt na to upozorava i kaže kako da ga oslobodite.
+- Avansi su veći od konačne fakture? Prvo vratite razliku djelimičnim stornom avansa.
+- Avans koji je odbila izdata faktura ne može se stornirati dok se ne stornira ta faktura. Kada nju stornirate, avans je opet slobodan.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
@@ -162,7 +202,7 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
-XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
+XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. Prije izdavanja Projektrack provjerava zbirove, porez, jedinice i adrese e-fakture prema pravilima formata. Šta nije u redu piše riječima pod **Prije izdavanja fakture:**, a **Riješi** vodi na mjesto gdje se to ispravlja. Običan PDF se tako ne provjerava.
 
 Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne čuva, i čuva jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
 
@@ -195,7 +235,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite kodom iz aplikacije za autentifikaciju: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
 2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja.
-3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene** > **Kursna lista**. Kurs se ispisuje na fakturi, s danom kursa. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu.
+3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene** > **Kursna lista**. Pitanje pokazuje kurs, dan kursa i ukupan iznos prije i poslije. Kurs se ispisuje na fakturi, s danom kursa. Stavka čiju cijenu otada niste mijenjali dobija tačno raniju cijenu kad se vratite na prvu valutu; ako to važi za sve stavke, kurs se ne ispisuje. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu. Valutu zadržava i nacrt s troškovima, nacrt avansa i nacrt iz narudžbe, a stranica kaže zašto. Cijenu dogovorenu u ponudi ili ponavljajućoj fakturi možete preračunati, ali stranica to ne predlaže.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Cijene uloge i jednog unosa
@@ -204,6 +244,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 2. Radna uloga završava na određeni dan: vrijeme poslije toga uzima cijene bez uloge.
 3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta. Cijena važi za minute koje ste vidjeli. Ako se unosu kasnije dodaju minute, ona prestaje i ponovo važi uobičajena cijena; manje minuta ili drugi tekst je ne mijenjaju. Provjerite unos prije odobrenja i ponovo postavite cijenu ako treba važiti za sve minute. Ko je cijenu postavio, dobija obavijest, a revizijski zapisnik čuva staru. Odobreno vrijeme je drugačije: ako se kasnije ispravi, sve njegove minute zadržavaju cijenu s kojom je odobreno, i ručno postavljenu.
 4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
+5. Stranica projekta prikazuje **Maržu** svakog ugovora i radnog paketa, u iznosu i procentu, onima koji smiju vidjeti satnice i troškove: prodajna vrijednost manje trošak i ono što su dobavljači fakturisali. Kod fiksne cijene, mjesečnog paušala, održavanja i paketa sati uzima se ono što je do sada fakturisano. Faktura koju pišete slobodno, bez projekta, računa se kada na njoj stoji broj ugovora. Dok neko vrijeme nema vrijednost ili trošak, marža se ne prikazuje.
 
 <!-- help: Rates::Rates -->
 ## Više radnih uloga jedne osobe u projektu

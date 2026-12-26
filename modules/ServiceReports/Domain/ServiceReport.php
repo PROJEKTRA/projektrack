@@ -24,7 +24,9 @@ use LogicException;
  * @property string $tenant_id
  * @property string $number
  * @property int $version
- * @property string $project_id
+ * @property string|null $project_id null for a report over several projects (S-1827)
+ * @property list<string>|null $project_ids the projects of such a report
+ * @property int $left_out how many projects with time it leaves out
  * @property CarbonInterface $period_from
  * @property CarbonInterface $period_to
  * @property string $locale
@@ -37,10 +39,10 @@ use LogicException;
  * @property string|null $approved_by
  * @property CarbonInterface|null $outdated_at
  * @property CarbonInterface|null $created_at
- * @property string $scope project, work_package, contract or user (S-0953)
+ * @property string $scope project, work_package, contract or user (S-0953), company or person (S-1827)
  * @property string|null $scope_id
  */
-#[Fillable(['number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'entries', 'created_by', 'approved_at', 'approved_by', 'outdated_at', 'scope', 'scope_id'])]
+#[Fillable(['number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'entries', 'created_by', 'approved_at', 'approved_by', 'outdated_at', 'scope', 'scope_id', 'project_ids', 'left_out'])]
 class ServiceReport extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;
@@ -48,9 +50,15 @@ class ServiceReport extends Model implements ProjectScoped
     /** What may be set later, once each. */
     private const array MARKS = ['approved_at', 'approved_by', 'outdated_at'];
 
-    public function scopedProjectId(): string
+    public function scopedProjectId(): ?string
     {
         return $this->project_id;
+    }
+
+    /** @return list<string> the project of the report, or all of one over several */
+    public function projectIds(): array
+    {
+        return $this->project_id === null ? $this->project_ids ?? [] : [$this->project_id];
     }
 
     public function status(): string
@@ -157,6 +165,6 @@ class ServiceReport extends Model implements ProjectScoped
 
     protected function casts(): array
     {
-        return ['period_from' => 'date', 'period_to' => 'date', 'with_amounts' => 'boolean', 'version' => 'integer', 'approved_at' => 'datetime', 'outdated_at' => 'datetime'];
+        return ['period_from' => 'date', 'period_to' => 'date', 'with_amounts' => 'boolean', 'project_ids' => 'array', 'left_out' => 'integer', 'version' => 'integer', 'approved_at' => 'datetime', 'outdated_at' => 'datetime'];
     }
 }

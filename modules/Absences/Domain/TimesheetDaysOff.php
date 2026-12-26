@@ -10,6 +10,7 @@ namespace Modules\Absences\Domain;
 use App\Modules\TenantModules;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
+use Modules\Timesheets\Domain\NoDaysOff;
 
 /**
  * Tells the timesheet of a person which days are off; only the person sees it.
@@ -44,5 +45,15 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
         }
 
         return $days;
+    }
+
+    public function workingDays(string $userId, string $from, string $to): array
+    {
+        if (! $this->modules->isEnabled('absences')) {
+            return (new NoDaysOff)->workingDays($userId, $from, $to);
+        }
+        $off = $this->between($userId, $from, $to);
+
+        return array_values(array_filter($this->calendar->workingDays($userId, $from, $to), fn (string $day): bool => ! ($off[$day]['away'] ?? false)));
     }
 }

@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import CompanyLogoController from '@/actions/Modules/Crm/Http/CompanyLogoController';
+import HistoryController from '@/actions/Modules/Crm/Http/HistoryController';
 import ProspectController from '@/actions/Modules/Crm/Http/ProspectController';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,7 @@ import CompanyDialog from '../components/CompanyDialog.vue';
 import VatCheck from '../components/VatCheck.vue';
 import type { VatCheckData } from '../components/VatCheck.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
+import ClientRounding from '@/components/ClientRounding.vue';
 import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
@@ -37,6 +39,8 @@ const props = defineProps<{
     vatCheck?: VatCheckData | null;
     /** The hourly rates in force for this client, for who manages them (S-1721). */
     rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
+    /** The rounding of billed time of this client, for who may set it (S-1836). */
+    rounding?: InstanceType<typeof ClientRounding>['$props']['rounding'] | null;
 }>();
 
 defineOptions({
@@ -205,14 +209,21 @@ const facts = computed(() => {
                     </div>
                 </div>
             </div>
-            <Button
-                v-if="form.can.manage"
-                data-test="edit-company"
-                @click="open = true"
-            >
-                <Pencil class="size-4" />
-                {{ $t('crm:edit') }}
-            </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="secondary" data-test="history"
+                    ><Link :href="HistoryController.show(company.id)">{{
+                        $t('crm:history.title')
+                    }}</Link></Button
+                >
+                <Button
+                    v-if="form.can.manage"
+                    data-test="edit-company"
+                    @click="open = true"
+                >
+                    <Pencil class="size-4" />
+                    {{ $t('crm:edit') }}
+                </Button>
+            </div>
         </div>
 
         <div
@@ -332,6 +343,7 @@ const facts = computed(() => {
                 :manage="form.can.tax"
             />
             <RatesInForce v-if="rates" :rates="rates" />
+            <ClientRounding v-if="rounding" :rounding="rounding" />
         </div>
     </div>
 

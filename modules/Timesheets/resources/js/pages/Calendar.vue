@@ -4,11 +4,12 @@
 -->
 <script setup lang="ts">
 import TimesheetTabs from '../components/TimesheetTabs.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
@@ -29,6 +30,13 @@ const props = defineProps<{
     today: string;
     days: Day[];
     total: number;
+    /** What waits to be handed in; null for whoever books no time. */
+    submit: {
+        locked: boolean;
+        minutes: number;
+        days: number;
+        missing: string[];
+    } | null;
 }>();
 
 defineOptions({
@@ -42,6 +50,18 @@ defineOptions({
         ],
     }),
 });
+
+const form = useForm({});
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+
+function submitMonth(): void {
+    form.transform(() => ({ month: props.month })).post(
+        TimesheetController.submit.url(),
+        { preserveScroll: true },
+    );
+}
 
 const SHOWN = 3;
 const weeks = computed(() =>
@@ -112,6 +132,49 @@ function other(by: number): string {
                 ><bdi>{{ formatHours(total) }}</bdi></strong
             >
         </p>
+
+        <div v-if="submit" class="space-y-2" data-test="submit-box">
+            <p v-if="submit.locked" class="text-sm text-muted-foreground">
+                {{ $t('timesheets:month.locked') }}
+            </p>
+            <template v-else-if="submit.days > 0">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Button
+                        :disabled="form.processing"
+                        data-test="submit-month"
+                        @click="submitMonth"
+                        >{{ $t('timesheets:submit_month') }}</Button
+                    >
+                    <p class="text-sm" data-test="submit-ready">
+                        {{
+                            $t('timesheets:month.ready', {
+                                hours: formatHours(submit.minutes),
+                                days: submit.days,
+                            })
+                        }}
+                    </p>
+                </div>
+                <InputError
+                    :message="errors.description ?? errors.date ?? errors.month"
+                />
+            </template>
+            <p v-else class="text-sm text-muted-foreground">
+                {{ $t('timesheets:month.done') }}
+            </p>
+            <p
+                v-if="!submit.locked && submit.missing.length > 0"
+                class="text-sm text-muted-foreground"
+                data-test="submit-missing"
+            >
+                {{
+                    $t('timesheets:month.missing', {
+                        days: submit.missing
+                            .map((d) => formatDay(d))
+                            .join(', '),
+                    })
+                }}
+            </p>
+        </div>
 
         <div class="relative overflow-x-auto rounded-lg border">
             <table class="w-full min-w-[40rem] table-fixed text-sm">

@@ -12,7 +12,9 @@ use App\Models\User;
 /**
  * Approved reports as documents, for a module that shows them to a customer.
  *
- * @phpstan-type ReportDocument array{id: string, label: string, project_id: string, from: string, to: string, locale: string, with_amounts: bool, hash: string, current: bool}
+ * "project_ids" are the projects of a report, one or all of a report for a customer (S-1827), whose id is "company_id" then.
+ *
+ * @phpstan-type ReportDocument array{id: string, label: string, project_ids: list<string>, company_id: string|null, from: string, to: string, locale: string, with_amounts: bool, hash: string, current: bool}
  * @phpstan-type ReportPage array{title: string, seller: string, buyer: string, facts: list<array{label: string, value: string}>, columns: list<array{label: string, number: bool}>, rows: list<list<string>>, totals: list<array{label: string, value: string}>}
  */
 interface ReportDocuments
@@ -21,8 +23,8 @@ interface ReportDocuments
     public const int LIMIT = 200;
 
     /**
-     * Approved reports the user may see, with a further permission in their
-     * project, newest first. "current" is false when the time changed since or
+     * Approved reports the user may see, with a further permission in each
+     * of their projects, newest first. "current" is false when the time changed since or
      * a newer version exists.
      *
      * @return list<ReportDocument>

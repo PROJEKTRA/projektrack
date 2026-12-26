@@ -25,6 +25,8 @@ export type PeriodResult = {
     totals: { income: number; expense: number; result: number };
     /** Amounts in other currencies were left out. */
     partial: boolean;
+    /** Some are in it at the rate on the document. */
+    converted: boolean;
     links: { label: string; href: string }[];
 };
 

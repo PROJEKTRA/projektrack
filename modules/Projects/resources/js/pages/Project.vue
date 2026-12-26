@@ -61,7 +61,7 @@ const props = defineProps<{
     users: Option[];
     roles: Option[];
     contractTypes: string[];
-    categories: string[];
+    categories: { value: string; text: string; hidden: boolean }[];
     jobRoles: { id: string; name: string }[];
     /** The day where the company works (Y-m-d). */
     today: string;
@@ -207,6 +207,28 @@ function purchased(list: Figure[], minor: number | undefined): void {
     }
 }
 
+/** The margin (S-1828), only where all of it is known and there is something to show. */
+function margin(
+    list: Figure[],
+    minor: number | null | undefined,
+    percent: number | null | undefined,
+): void {
+    if (minor != null) {
+        list.push({
+            key: 'margin',
+            label: t('projects:figures.margin'),
+            value:
+                percent == null
+                    ? money(minor)
+                    : t('projects:figures.margin_of', {
+                          amount: money(minor),
+                          percent: formatNumber(percent),
+                      }),
+            alert: minor < 0,
+        });
+    }
+}
+
 function packageFigures(
     p: Pick<
         PackageTotals,
@@ -217,6 +239,8 @@ function packageFigures(
         | 'sales_minor'
         | 'without_sales'
         | 'without_cost'
+        | 'margin_minor'
+        | 'margin_percent'
     >,
 ): Figure[] {
     const list: Figure[] = [];
@@ -255,6 +279,10 @@ function packageFigures(
             label: t('projects:figures.value'),
             value: money(p.sales_minor),
         });
+    }
+
+    if (p.sales_minor || p.cost_minor || p.purchased_minor) {
+        margin(list, p.margin_minor, p.margin_percent);
     }
 
     return missing(list, p.without_sales, p.without_cost);
@@ -322,6 +350,48 @@ function contractFigures(c: ContractData): Figure[] {
                       value: hours(s.remaining_minutes),
                   },
         );
+    }
+
+    if (s.budget_minor !== undefined) {
+        const left = s.left_minor ?? 0;
+
+        list.push(
+            {
+                key: 'money_budget',
+                label: t('projects:figures.money_budget'),
+                value: money(s.budget_minor),
+            },
+            {
+                key: 'money_used',
+                label: t('projects:figures.money_used'),
+                value: money(s.used_minor ?? 0),
+            },
+            {
+                key: left < 0 ? 'money_over' : 'money_left',
+                label: t(
+                    `projects:figures.${left < 0 ? 'money_over' : 'money_left'}`,
+                ),
+                value: money(Math.abs(left)),
+                alert: left < 0,
+            },
+        );
+
+        if (s.expenses_minor) {
+            list.push({
+                key: 'expenses_counted',
+                label: t('projects:figures.expenses_counted'),
+                value: money(s.expenses_minor),
+            });
+        }
+
+        if (s.expenses_not_counted) {
+            list.push({
+                key: 'expenses_not_counted',
+                label: t('projects:figures.expenses_not_counted'),
+                value: formatNumber(s.expenses_not_counted),
+                alert: true,
+            });
+        }
     }
 
     list.push({
@@ -397,9 +467,20 @@ function contractFigures(c: ContractData): Figure[] {
         purchased(list, s.purchased_minor);
     }
 
+    if (s.margin_from_invoices === 1) {
+        list.push({
+            key: 'invoiced_net',
+            label: t('projects:figures.invoiced_net'),
+            value: money(s.invoiced_net_minor ?? 0),
+        });
+    }
+
+    margin(list, s.margin_minor, s.margin_percent);
+
     // Invoiced entries without a value in the project currency, and packages without a planned cost.
     for (const [key, count] of [
         ['invoiced_without_sales', s.invoiced_without_sales],
+        ['invoices_left_out', s.invoices_left_out],
         ['without_planned_cost', s.without_planned_cost],
     ] as const) {
         if (count) {
@@ -407,7 +488,7 @@ function contractFigures(c: ContractData): Figure[] {
                 key,
                 label: t(`projects:figures.${key}`),
                 value: formatNumber(count),
-                alert: key === 'invoiced_without_sales',
+                alert: key !== 'without_planned_cost',
             });
         }
     }
@@ -416,6 +497,13 @@ function contractFigures(c: ContractData): Figure[] {
 }
 
 /** Sales values are at the rates of the entries, rounded once per package and rate. */
+const marginShown = computed(() =>
+    [...props.project.work_packages, ...props.project.contracts].some((row) =>
+        'totals' in row && row.totals
+            ? 'margin_minor' in row.totals
+            : 'margin_minor' in row,
+    ),
+);
 const packageValues = computed(() =>
     props.project.work_packages.some((p) => p.sales_minor !== undefined),
 );
@@ -509,6 +597,19 @@ const contractValues = computed(() =>
             </Button>
         </div>
 
+        <p
+            v-if="project.rate_missing"
+            class="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
+            data-test="rate-missing"
+        >
+            {{ $t('projects:rate_missing') }}
+            <Link
+                :href="project.rate_missing"
+                class="text-link underline underline-offset-4"
+                >{{ $t('projects:rate_missing_add') }}</Link
+            >
+        </p>
+
         <KickoffPoints
             :project-id="project.id"
             :kickoff="kickoff"
@@ -592,8 +693,18 @@ const contractValues = computed(() =>
                     <Badge v-if="p.status === 'closed'" variant="outline">{{
                         $t('projects:status.closed')
                     }}</Badge>
+                    <span
+                        v-if="p.percent_complete > 0"
+                        class="text-muted-foreground tabular-nums"
+                        data-test="package-percent"
+                        >{{
+                            $t('projects:board.percent', {
+                                n: p.percent_complete,
+                            })
+                        }}</span
+                    >
                     <Badge v-if="p.service_category" variant="secondary">{{
-                        $t(`projects:category.${p.service_category}`)
+                        p.category_name
                     }}</Badge>
                     <span
                         v-if="
@@ -730,6 +841,9 @@ const contractValues = computed(() =>
                 data-test="package-value-note"
             >
                 {{ $t('projects:figures.value_note') }}
+                <template v-if="marginShown">{{
+                    $t('projects:figures.margin_note')
+                }}</template>
             </p>
         </section>
 
@@ -882,6 +996,9 @@ const contractValues = computed(() =>
                     data-test="contract-value-note"
                 >
                     {{ $t('projects:figures.value_note') }}
+                    <template v-if="marginShown">{{
+                        $t('projects:figures.margin_note')
+                    }}</template>
                 </p>
             </section>
         </div>
@@ -889,12 +1006,15 @@ const contractValues = computed(() =>
 
     <ProjectDialog v-model:open="editing" :meta="form" :project="project" />
     <ContractDialog
+        v-if="project.client_rounding"
         v-model:open="contractOpen"
         :project-id="project.id"
         :contract="contract"
         :types="contractTypes"
         :money="form.can.money"
+        :currency="form.can.sales ? project.currency : null"
         :fields="form.contractFields"
+        :client-rounding="project.client_rounding"
     />
     <PackageDialog
         v-model:open="packageOpen"

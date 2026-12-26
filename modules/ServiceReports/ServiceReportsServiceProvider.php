@@ -13,6 +13,7 @@ use App\DataReset\DataAreas;
 use App\Privacy\PersonalRecords;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Projects\Contracts\PackageReferences;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Contracts\ReportDocuments;
@@ -23,6 +24,7 @@ use Modules\ServiceReports\Domain\NoInvoices;
 use Modules\ServiceReports\Domain\PackageReports;
 use Modules\ServiceReports\Domain\PersonalReports;
 use Modules\ServiceReports\Domain\ReportAutomation;
+use Modules\ServiceReports\Domain\ReportEvents;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Contracts\TimeApproved;
@@ -42,6 +44,7 @@ class ServiceReportsServiceProvider extends ServiceProvider
         // A paste of work packages is not taken back while a report is made for one of them (BL-102).
         $this->app->tag([PackageReports::class], PackageReferences::TAG);
         $this->app->tag([PersonalReports::class], PersonalRecords::TAG);
+        $this->app->tag([ReportEvents::class], ClientEvents::TAG);
     }
 
     public function boot(): void

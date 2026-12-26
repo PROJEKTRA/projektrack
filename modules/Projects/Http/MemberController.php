@@ -13,6 +13,7 @@ use App\Authorization\RoleManager;
 use App\Http\Controllers\Controller;
 use App\Models\ProjectRole;
 use App\Models\User;
+use App\Users\OwnApproval;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ class MemberController extends Controller
         abort_unless($members->mayGive($actor, $model->id, ProjectRole::query()->findOrFail($row->project_role_id)), 403);
         DB::transaction(function () use ($row, $model, $audit, $actor, $permissions, $roles): void {
             $audit->record('projects.member.removed', $row, ['project' => $model->number, 'user' => $row->user_id], $actor);
+            app(OwnApproval::class)->settle();
             $row->delete();
             // A user who left the team owns and works on none of its packages (S-0942).
             app(WorkBreakdown::class)->release($model->id, $row->user_id);

@@ -2,7 +2,7 @@
 
 From customer to paid invoice. Your role requires two-factor sign-in: see the employee quick start.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Customer and contract
 
 1. Open **Customers**, choose **New customer** and enter **Name** and **Billing address**.
@@ -11,6 +11,14 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 4. Add a contact with email and turn on **Receives invoices**. Choose **Save**.
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
+
+Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
+
+An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. If the customer pays rounded time, write it in the quote: by itself it does not say so. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.
+
+A contract can also have a **Budget (amount)**, without tax and in the currency of the project. You see it with the rights to see budgets and hourly rates. The approved billable time at its rates and the approved expenses the customer pays count against it. An expense belongs to a project: it counts at the contract only when the project has no other. What cannot be counted stands beside the figures, for example time without a rate or an amount in another currency.
+
+**Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
 
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
@@ -32,13 +40,18 @@ A question mark beside a field says what the field is for, with an example.
 
 **How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
 
+**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, and reminders, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. For projects closed before this version the planned end stands as the day, when it is over.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
 
 1. Open **Hourly rates** and choose **New rate**.
 2. Choose **Applies to**, then **Rate per hour**, **Currency** and **From**. Choose **Save**.
-3. The most specific rate wins. Set rates before time is approved.
+3. The rate set for one time entry comes first, then the most specific rate. Set rates before time is approved. While no rate fits a project, its page says so.
 4. Use **End** to close a rate. Approved time that has a value keeps it.
+5. A sales rate must be above 0: mark work you do not charge as not billable in its work package. A cost rate may be 0.
+
+A person can work in a project in another job role than in the company. The value of the time then takes the role in the project, the cost the role in the company.
 
 A rate can also hold for one **Contract**, and on a project, customer or contract for one job role only (**Only for job role**). A contract rate prices the work packages linked to that contract; a price agreed on a work package, for example from a quote, stays.
 
@@ -53,6 +66,11 @@ Choose **Rename** to change a name, or **Retire** to stop using a role. A retire
 **Delete** works only for a role without history: no rate, no time or timer, no recurring booking, no quote line, and no approved time of a person while they held it. Its assignments to people, projects and work packages are removed with it, after you confirm the list. A work package without another role is then open to everybody on the project. A role with history says where it is named; retire it instead.
 
 Rates at a customer and a contract: the customer page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
+
+<!-- help: Quotes::Quote -->
+## Files with a quote
+
+On a draft quote choose **Add file** under **Files**: PDF, pictures, Word, Excel, text or CSV, up to 25 MB each and 10 files. The arrows change the order. The PDF of the quote lists their names, the email carries them, and the page behind the link offers them for download. When they are larger than 10 MB together, the email carries only the link and says so; a copy (CC, BCC) then says that the files are not with it. After sending, the files cannot change; a new version takes them along and there you can change them. A copy of a quote does not take the files along, because it can be for another customer. A file the virus scan locked is neither mailed nor offered.
 
 <!-- help: Quotes::Quote -->
 ## Order confirmation and delivery note
@@ -80,6 +98,7 @@ If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices*
 2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
 3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
 4. Not yours? Choose **Reject** and give a reason. The file is kept, and you can still confirm costs later if it was a mistake.
+5. Was the same purchase entered as an expense already? The page asks. **Same cost** means only the invoice counts in the result, **Two costs** that both do.
 
 The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country. Sales tax of the United States is always part of the cost.
 
@@ -95,7 +114,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.
-2. Approved time wrong? Choose **Correct**, enter **Right time** and **Reason**, then **Save**. You cannot correct your own time.
+2. Approved time wrong? Choose **Correct**, enter **Right time** and **Reason**, then **Save**. You cannot correct your own time. The exception: you work alone, and **I approve my own time and expenses** is on in the settings.
 3. Choose **Lock month**. It now takes no bookings, changes or corrections.
 4. Need to change something? Choose **Reopen month** and give a **Reason**.
 
@@ -121,8 +140,9 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 - **Income**: issued invoices by their issue date, paid or not. Credit notes and cancellations take off in the month they were issued.
 - **Expenses**: approved expenses by the day spent, without the tax you get back. With **Incoming e-invoices** on, also supplier invoices you have not rejected, by their issue date.
-- **Not counted**: drafts, expenses not yet approved, amounts in other currencies, and costs not recorded here, such as salaries or rent. It is not your profit for the books.
-- A cost that you enter as an expense and also receive as an e-invoice counts twice.
+- **Not counted**: drafts, expenses not yet approved, amounts in other currencies without a rate on the document, and costs not recorded here, such as salaries or rent. It is not your profit for the books.
+- **The same cost twice**: a purchase entered as an expense and received as a supplier invoice counts twice until you answer the question on the page of that invoice. It is asked for an approved expense of the same amount and currency, at most 10 days from the day of the invoice. **Same cost** means only the invoice counts, **Two costs** that both do. The records do not change, and you can take the answer back. You need the rights to process incoming invoices and to approve expenses.
+- **Euros in a company with KM**: an invoice in euros that states its value in KM counts at that fixed rate, and the card says so.
 - **Who sees it**: only who may see invoices and approve expenses for the whole company, and see incoming invoices when that module is on. By default these are administrators and controllers. It needs **Invoices**, and **Expenses** or **Incoming e-invoices**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
@@ -138,6 +158,26 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 Before issuing you can open **Preview**: the draft as a PDF with the mark "Draft" across the page and no number. Nothing is stored and no number is used; it is not a valid invoice.
 
 No project time? Under **New invoice** choose **Free invoice**. An accepted quote without an invoice is under **From a quote**. A draft you do not need: **More**, then **Discard draft**.
+
+The **Contract number** stands on the invoice and in the e-invoice. It is filled in when all time on the draft was booked on one contract; otherwise enter it under **Edit** if the customer needs it.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Down payment and final invoice
+
+A down payment asks for a part before the work is done. For now only companies in Bosnia and Herzegovina outside the VAT system can write one. It is not offered to others, because the rules for them are not settled yet.
+
+1. Choose **New invoice**, then **Down payment**. Choose a project or a customer.
+2. Enter the agreed sum and a percentage, or just an amount. Under **Contract or order it is for** say what it belongs to.
+3. Issue it like any invoice: it gets a number of the same series. Record the payment when the money arrives.
+4. When the work is done, write an invoice for the whole. Under **Edit**, at **Take off down payments**, tick the down payment. The invoice shows the whole, each down payment with number and day, and what is left to pay.
+
+From an accepted quote: choose **Down payment** on the quote. The quote stays open for its final invoice.
+
+- Each down payment is taken off once, and only when it is paid. Cancel or credit what is not paid first.
+- One down payment cannot be spread over several invoices. If you invoice every month, ask for no more than one invoice will hold.
+- You credited a final invoice in full and write a new one? The old invoice still holds the down payment, so the draft warns you and says how to free it.
+- The down payments are more than the final invoice? Give the difference back first, with a credit note to the down payment.
+- A down payment that an issued invoice takes off cannot be cancelled before that invoice is. Once it is, the down payment is free again.
 
 <!-- help: Invoices::Recurring -->
 ## Recurring invoices
@@ -162,7 +202,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 3. Choose **Record payment** and enter **Amount** and **Date**. Part payments are possible.
 4. **Open items** lists what is not paid yet, with days overdue.
 
-XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
+XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. Before an invoice is issued, Projektrack checks sums, tax, units and addresses of the e-invoice by the rules of the format. What is wrong is said in words under **Before the invoice can be issued:**, and **Solve** leads to where it is put right. A plain PDF is not checked in this way.
 
 The **Edit** editor of a draft is a page of its own. It changes everything at once, shows beside it how the invoice will print while you type (on narrow screens as a second step) without saving anything, and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. **Save draft** keeps the changes, **Finish** saves them and goes on to issuing the invoice, and leaving with unsaved changes asks first. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**. **Payment term (days)** is empty for the term of the customer; type a number, or pick the day in **Due date if issued today**, and the two stay in step. The due date of the invoice is counted in calendar days from the day it is issued. Drafts made from time, a report, a quote or a recurring invoice start with the term of the customer.
 
@@ -195,7 +235,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. An issued invoice is never changed. Choose **Correct** and confirm with a code from your authenticator app: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
 2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
-3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** > **Exchange rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
+3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** > **Exchange rates** first. The question shows the rate, its day and the total before and after. The rate is printed on the invoice, with its day. A line whose price you did not change since gets back exactly the price it had when you return to the first currency; when all lines do, no rate is printed. A draft from time or a service report keeps the currency of its project; copy it to change the currency. A draft with expenses, of a down payment or from an order keeps its currency too, and the page says why. A price that was agreed in a quote or in a recurring invoice can be converted, but the page does not suggest it.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Rates of a role and of one entry
@@ -204,6 +244,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 2. A job role ends on a day: time after it takes the rates without the role.
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen. The rate was given for the minutes you saw. If minutes are added to the entry later, it ends and the usual rate counts again; fewer minutes or another text do not change it. Check the entry before you approve, and set the rate again if it is meant for all minutes. The person who set the rate gets a notice, and the audit log keeps the old one. Approved time is different: if it is corrected later, all of its minutes keep the rate it was approved with, one set by hand too.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
+5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. An invoice you write by hand, without a project, counts when it names the number of the contract. While time has no value or no cost, no margin is shown.
 
 <!-- help: Rates::Rates -->
 ## Several job roles of one person in a project

@@ -97,7 +97,9 @@ Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie a
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.
 2. Wählen Sie **Woche einreichen**.
-3. Eingereichte und genehmigte Zeit steht grau unter der Zelle. Sie ist nicht mehr änderbar.
+3. Den ganzen Monat auf einmal? Öffnen Sie **Kalender**, wählen Sie den Monat und klicken Sie auf **Monat einreichen**. Neben der Schaltfläche steht, wie viele Stunden und Tage eingereicht werden, darunter die Arbeitstage ohne Zeit. Sie halten Sie nicht auf. Tage anderer Monate in derselben Woche bleiben Entwurf.
+4. Verlangt Ihre Firma eine Beschreibung und fehlt sie bei einem Eintrag, wird nichts eingereicht. Die Meldung nennt die Tage.
+5. Eingereichte und genehmigte Zeit steht grau unter der Zelle. Sie ist nicht mehr änderbar.
 
 <!-- help: Timesheets::Week -->
 ## Zurückgegebene Einträge
@@ -185,7 +187,7 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 <!-- help: Timesheets::Calendar -->
 ## Monat ansehen
 
-Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern.
+Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

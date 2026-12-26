@@ -13,6 +13,7 @@ use App\I18n\TenantLanguages;
 use App\Modules\ModuleRegistry;
 use App\Settings\SettingDefinition;
 use App\Settings\Settings;
+use App\Users\OwnApproval;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -26,9 +27,11 @@ use Inertia\Response;
  */
 class SettingsController extends Controller
 {
-    public function index(Settings $settings, ModuleRegistry $registry): Response
+    public function index(Request $request, Settings $settings, ModuleRegistry $registry, OwnApproval $own): Response
     {
         $groups = [];
+        // Settings that cannot be switched on now, with the reason.
+        $blocked = $own->alone($this->currentUser($request)) ? [] : [OwnApproval::SETTING => __('core:admin_settings.own_approval.not_alone')];
 
         foreach ($settings->definitions() as $component => $definitions) {
             $groups[] = [
@@ -36,7 +39,7 @@ class SettingsController extends Controller
                 'title' => $component === 'core'
                     ? __('core:admin_settings.core_title')
                     : __($registry->get($component)->nameString),
-                'fields' => array_map(fn (SettingDefinition $definition): array => $this->field($definition, $settings), $definitions),
+                'fields' => array_map(fn (SettingDefinition $definition): array => [...$this->field($definition, $settings), 'blocked' => $blocked[$definition->key()] ?? null], $definitions),
             ];
         }
 

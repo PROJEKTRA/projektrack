@@ -156,11 +156,9 @@ final class Directory implements ProjectDirectory
             ->pluck('id'));
     }
 
-    public function rounding(?string $contractId): array
+    public function roundings(array $of): array
     {
-        $contract = $contractId === null ? null : Contract::query()->find($contractId);
-
-        return ['rounding' => $contract->rounding_minutes ?? 1, 'minimum' => $contract->minimum_minutes ?? 0];
+        return app(Roundings::class)->counting($of);
     }
 
     public function lockForUpdate(string $projectId): void
@@ -217,7 +215,7 @@ final class Directory implements ProjectDirectory
             $result[$package->id] = [
                 'id' => $package->id, 'code' => $package->wbs_code, 'name' => $package->name, 'billable' => $package->billable,
                 'project_id' => $package->project_id, 'project' => $project->name ?? '', 'company_id' => $project->company_id ?? '',
-                // The service category key (WorkPackage::CATEGORIES), if any.
+                // The service category key (ServiceCategories), if any.
                 'category' => $package->service_category,
             ];
         }

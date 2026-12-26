@@ -95,7 +95,9 @@ Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenja
 
 1. Provjerite sedmicu. Krećite se s **Prethodna sedmica**, **Ova sedmica** i **Sljedeća sedmica**.
 2. Izaberite **Pošalji sedmicu**.
-3. Poslano i odobreno vrijeme stoji sivo ispod polja. Više ga ne možete mijenjati.
+3. Šaljete li cijeli mjesec odjednom? Otvorite **Kalendar**, izaberite mjesec i kliknite **Pošalji mjesec**. Pored dugmeta stoji koliko sati i dana ide, a ispod radni dani bez vremena. Oni vas ne zaustavljaju. Dani drugih mjeseci u istoj sedmici ostaju nacrt.
+4. Traži li vaša firma opis, a nekom unosu nedostaje, ne šalje se ništa. Poruka navodi dane.
+5. Poslano i odobreno vrijeme stoji sivo ispod polja. Više ga ne možete mijenjati.
 
 <!-- help: Timesheets::Week -->
 ## Vraćeni unosi
@@ -184,7 +186,7 @@ Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu
 <!-- help: Timesheets::Calendar -->
 ## Pogledajte svoj mjesec
 
-Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite.
+Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite. **Pošalji mjesec** odjednom šalje na odobrenje sve unose tog mjeseca.
 
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže

@@ -92,7 +92,7 @@ class RateController extends Controller
             'projectRoles' => $this->projectRoles($projects, now($tenant->current()->timezone)->toDateString()),
             // From Admin > Users (BL-071): the rate dialog opens for this person; another tenant's id finds nobody.
             'person' => is_string($request->query('user')) ? User::query()->whereKey($request->query('user'))->value('id') : null,
-            // From a client or a contract (S-1721): the dialog opens with that level chosen.
+            // From a client, a contract (S-1721) or a project (S-1831): the dialog opens with that level chosen.
             'prefill' => self::prefill($request, $companies, $projects),
         ]);
     }
@@ -103,6 +103,10 @@ class RateController extends Controller
         $company = $request->string('company')->lower()->toString();
         if ($company !== '') {
             return $companies->names([$company]) === [] ? null : ['scope' => 'company', 'scope_id' => $company];
+        }
+        $project = $request->string('project')->lower()->toString();
+        if ($project !== '') {
+            return $projects->projects([$project]) === [] ? null : ['scope' => 'project', 'scope_id' => $project];
         }
         $contract = $request->string('contract')->lower()->toString();
 
@@ -190,10 +194,13 @@ class RateController extends Controller
             'rate' => ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())],
             // A day no database takes would end in a server error.
-            'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1970-01-01'],
+            'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1970-01-01', 'before:2100-01-01'],
         ]);
         $kind = $request->string('kind', 'sales')->toString();
         abort_if($kind === 'cost' && ! $actor->can('rates.view_cost'), 403);
+        if ($kind === 'sales') {
+            self::mustBePositive($request->string('rate')->toString());
+        }
         $scope = $request->string('scope')->toString();
         $id = $scope === 'tenant' ? null : $request->string('scope_id')->lower()->toString();
         $known = match ($scope) {
@@ -216,6 +223,25 @@ class RateController extends Controller
         return $rates->add($scope, $id, str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('valid_from')->toString(), $actor, $kind, $role);
     }
 
+    /** Work that costs the customer nothing is marked as not billable; a sales rate of 0 is a slip (S-1831). */
+    private static function mustBePositive(string $rate): void
+    {
+        if (BigDecimal::of(str_replace(',', '.', $rate))->isZero()) {
+            throw ValidationException::withMessages(['rate' => __('rates:errors.sales_zero')]);
+        }
+    }
+
+    /** "consultant" beside "Consultant" would split the rates of one role (S-1831). */
+    private static function mustDiffer(string $name, ?string $than = null): void
+    {
+        $plain = fn (string $value): string => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($value)));
+        foreach (JobRole::query()->when($than !== null, fn ($q) => $q->whereKeyNot($than))->get(['id', 'name']) as $role) {
+            if ($plain($role->name) === $plain($name)) {
+                throw ValidationException::withMessages(['name' => __('rates:errors.role_similar', ['name' => $role->name])]);
+            }
+        }
+    }
+
     public function jobRole(Request $request, TenantContext $tenant, AuditLog $audit): RedirectResponse
     {
         self::addJobRole($request, $tenant, $audit, $this->currentUser($request));
@@ -226,7 +252,10 @@ class RateController extends Controller
     /** Shared by the web route and the API. */
     public static function addJobRole(Request $request, TenantContext $tenant, AuditLog $audit, User $actor): JobRole
     {
-        $request->validate(['name' => ['required', 'string', 'max:120', Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())]]);
+        $request->validate(['name' => ['required', 'string', 'max:120']]);
+        self::mustDiffer($request->string('name')->toString());
+        // After it: some databases take "a" and "A" for the same, and this message does not name the role there is.
+        $request->validate(['name' => [Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())]]);
         // The role and its audit entry: both or neither.
         $role = DB::transaction(function () use ($request, $audit, $actor): JobRole {
             $role = JobRole::query()->create(['name' => $request->string('name')->toString()]);
@@ -242,10 +271,12 @@ class RateController extends Controller
     public static function changeJobRole(Request $request, string $id, TenantContext $tenant, AuditLog $audit, User $actor): JobRole
     {
         $found = JobRole::query()->findOrFail(strtolower($id));
-        $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())->ignore($found->id)],
-            'retired' => ['sometimes', 'boolean'],
-        ]);
+        $request->validate(['name' => ['required', 'string', 'max:120'], 'retired' => ['sometimes', 'boolean']]);
+        // Two that were alike before can still be retired under the name they have.
+        if ($request->string('name')->toString() !== $found->name) {
+            self::mustDiffer($request->string('name')->toString(), $found->id);
+        }
+        $request->validate(['name' => [Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())->ignore($found->id)]]);
 
         return DB::transaction(function () use ($request, $found, $audit, $actor): JobRole {
             $role = JobRole::query()->whereKey($found->id)->lockForUpdate()->firstOrFail();
@@ -358,7 +389,7 @@ class RateController extends Controller
     /** A job role ends on a day (BL-038). */
     public function endRole(Request $request, string $assignment, Rates $rates): RedirectResponse
     {
-        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d', 'before:2100-01-01']]);
         $rates->endJobRole(UserJobRole::query()->findOrFail(strtolower($assignment)), $request->string('valid_to')->toString(), $this->currentUser($request));
 
         return back();
@@ -380,6 +411,7 @@ class RateController extends Controller
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())],
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
+        self::mustBePositive($request->string('rate')->toString());
         $rates->setEntryRate(strtolower($entry), str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('reason')->toString(), $actor);
     }
 
@@ -411,14 +443,21 @@ class RateController extends Controller
         ]);
     }
 
-    /** A stored exchange rate of a day. BAM and EUR are fixed by law and not editable. */
     public function exchange(Request $request, TenantContext $tenant, AuditLog $audit): RedirectResponse
+    {
+        self::addExchange($request, $tenant, $audit, $this->currentUser($request));
+
+        return to_route('rates.index');
+    }
+
+    /** A stored exchange rate of a day; BAM and EUR are fixed by law and not editable. Shared by the web route and the API. */
+    public static function addExchange(Request $request, TenantContext $tenant, AuditLog $audit, User $actor): ExchangeRate
     {
         $currency = ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())];
         $request->validate([
             'from_currency' => $currency, 'to_currency' => [...$currency, 'different:from_currency'],
             'rate' => ['required', 'string', 'regex:/^\d{1,9}([.,]\d{1,10})?\z/'],
-            'rate_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now($tenant->current()->timezone)->toDateString()],
+            'rate_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1970-01-01', 'before_or_equal:'.now($tenant->current()->timezone)->toDateString()],
         ]);
         $pair = [$request->string('from_currency')->toString(), $request->string('to_currency')->toString()];
         $rate = str_replace(',', '.', $request->string('rate')->toString());
@@ -430,15 +469,16 @@ class RateController extends Controller
         if (! BigDecimal::of($rate)->isPositive() || BigDecimal::of($rate)->isGreaterThan(1_000_000)) {
             throw ValidationException::withMessages(['rate' => __('rates:errors.exchange')]);
         }
+
         // A typing error can be replaced; values already frozen stay as they are.
-        DB::transaction(function () use ($pair, $rate, $date, $request, $audit): void {
+        return DB::transaction(function () use ($pair, $rate, $date, $actor, $audit): ExchangeRate {
             $old = ExchangeRate::query()->where('from_currency', $pair[0])->where('to_currency', $pair[1])->whereDate('rate_date', $date)->lockForUpdate()->first();
             ExchangeRate::query()->whereKey($old?->id)->delete();
-            $row = ExchangeRate::query()->create(['from_currency' => $pair[0], 'to_currency' => $pair[1], 'rate' => $rate, 'rate_date' => $date, 'created_by' => $this->currentUser($request)->id]);
-            $audit->record('rates.exchange.added', $row, ['pair' => implode('/', $pair), 'rate' => $rate, 'replaces' => $old?->rate, 'date' => $date], $this->currentUser($request));
-        });
+            $row = ExchangeRate::query()->create(['from_currency' => $pair[0], 'to_currency' => $pair[1], 'rate' => $rate, 'rate_date' => $date, 'created_by' => $actor->id]);
+            $audit->record('rates.exchange.added', $row, ['pair' => implode('/', $pair), 'rate' => $rate, 'replaces' => $old?->rate, 'date' => $date], $actor);
 
-        return to_route('rates.index');
+            return $row;
+        });
     }
 
     /**
@@ -462,7 +502,7 @@ class RateController extends Controller
     /** Shared by the web route and the API. */
     public static function endRule(Request $request, string $rule, Rates $rates, User $actor): RateRule
     {
-        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d', 'before:2100-01-01']]);
         $model = RateRule::query()->findOrFail(strtolower($rule));
         abort_if($model->kind === 'cost' && ! $actor->can('rates.view_cost'), 404);
         $rates->end($model, $request->string('valid_to')->toString(), $actor);

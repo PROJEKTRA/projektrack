@@ -3,18 +3,27 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 
 const props = defineProps<{
+    /** Whom and which month there is something of to decide on. */
+    people: { value: string; text: string }[];
+    months: string[];
+    filters: { person: string; month: string };
+    /** Entries beyond those shown; they cannot be decided unseen. */
+    left: number;
+    /** When the list was read; what is handed in again later is not decided with it. */
+    seen: string;
     entries: {
         id: string;
         date: string;
@@ -41,7 +50,37 @@ defineOptions({
 });
 
 const chosen = ref<string[]>([]);
-const form = useForm({ ids: [] as string[], decision: 'approve', reason: '' });
+const filters = ref({ ...props.filters });
+// Another list is on the page: what was chosen in the one before is not decided with it.
+watch(
+    () => props.filters,
+    (now) => {
+        filters.value = { ...now };
+        chosen.value = [];
+    },
+);
+const query = (values: typeof props.filters) => ({
+    person: values.person || undefined,
+    month: values.month || undefined,
+});
+
+function filter(): void {
+    router.get(ApprovalController.index.url(), query(filters.value), {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+const minutes = computed(() =>
+    props.entries.reduce((sum, e) => sum + e.duration_minutes, 0),
+);
+const form = useForm({
+    ids: [] as string[],
+    decision: 'approve',
+    reason: '',
+    seen: '',
+});
 const all = computed({
     get: () =>
         props.entries.length > 0 &&
@@ -53,7 +92,8 @@ const all = computed({
 function decide(decision: string): void {
     form.ids = chosen.value;
     form.decision = decision;
-    form.post(ApprovalController.decide.url(), {
+    form.seen = props.seen;
+    form.post(ApprovalController.decide.url({ query: query(props.filters) }), {
         preserveScroll: true,
         onSuccess: () => {
             chosen.value = [];
@@ -72,10 +112,50 @@ function decide(decision: string): void {
             :description="$t('timesheets:approvals.description')"
         />
 
+        <form
+            v-if="people.length > 0"
+            class="grid gap-4 sm:max-w-xl sm:grid-cols-2"
+            @submit.prevent
+        >
+            <SelectField
+                v-model="filters.person"
+                name="person"
+                :label="$t('timesheets:field.user')"
+                :errors="{}"
+                :options="[
+                    { value: '', text: $t('timesheets:approvals.all_people') },
+                    ...people,
+                ]"
+                @change="filter"
+            />
+            <SelectField
+                v-model="filters.month"
+                name="month"
+                :label="$t('timesheets:approvals.month')"
+                :errors="{}"
+                :options="[
+                    { value: '', text: $t('timesheets:approvals.all_months') },
+                    ...months.map((m) => ({ value: m, text: formatMonth(m) })),
+                ]"
+                @change="filter"
+            />
+        </form>
+
         <p v-if="entries.length === 0" class="text-muted-foreground">
             {{ $t('timesheets:approvals.empty') }}
         </p>
         <template v-else>
+            <p class="font-medium" data-test="approvals-sum">
+                {{
+                    $t('timesheets:approvals.sum', {
+                        count: entries.length,
+                        hours: formatHours(minutes),
+                    })
+                }}
+            </p>
+            <p v-if="left > 0" role="status" data-test="approvals-left">
+                {{ $t('timesheets:approvals.left', { count: left }) }}
+            </p>
             <div class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
@@ -172,7 +252,13 @@ function decide(decision: string): void {
                         :placeholder="$t('timesheets:approvals.reason')"
                         :aria-label="$t('timesheets:approvals.reason')"
                     />
-                    <InputError :message="form.errors.reason" />
+                    <!-- A locked month is refused under "date". -->
+                    <InputError
+                        :message="
+                            form.errors.reason ??
+                            (form.errors as Record<string, string>).date
+                        "
+                    />
                 </div>
                 <Button
                     variant="secondary"

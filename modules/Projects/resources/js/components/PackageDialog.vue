@@ -10,6 +10,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { formatMinor } from '@/lib/money';
@@ -22,7 +23,7 @@ import type { CustomField, PackageData, ProjectDetails } from '../types';
 const props = defineProps<{
     project: ProjectDetails;
     workPackage: PackageData | null;
-    categories: string[];
+    categories: { value: string; text: string; hidden: boolean }[];
     /** Work roles of the rates module; the field is hidden without them (S-1710). */
     jobRoles: { id: string; name: string }[];
     /** Whether the user may see and set the planned cost (S-0942). */
@@ -46,6 +47,7 @@ function values() {
             p?.planned_cost_minor == null
                 ? ''
                 : formatMinor(p.planned_cost_minor, props.project.currency),
+        percent_complete: String(p?.percent_complete ?? 0),
         start_date: p?.start_date ?? null,
         end_date: p?.end_date ?? null,
         billable: p?.billable ?? true,
@@ -73,6 +75,12 @@ const people = computed(() => {
 
     return memberChoices(props.project.members, today);
 });
+// A package with others below takes its percent from them (S-1828).
+const hasBelow = computed(() =>
+    props.project.work_packages?.some(
+        (p) => p.parent_id === props.workPackage?.id,
+    ),
+);
 const assigneeError = computed(
     () =>
         errors.value.assignee_ids ??
@@ -108,8 +116,11 @@ function submit(): void {
     // The planned cost is sent only by those who may see cost.
     const request = form.transform(
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        ({ planned_cost_minor, role_ids, ...data }) => ({
+        ({ planned_cost_minor, role_ids, percent_complete, ...data }) => ({
             ...data,
+            ...(props.workPackage && !hasBelow.value
+                ? { percent_complete: percent_complete.trim() || '0' }
+                : {}),
             // Without work roles to choose from the dialog leaves the roles of the package as they are.
             ...(props.jobRoles.length > 0 ? { role_ids } : {}),
             parent_id: data.parent_id || null,
@@ -182,6 +193,37 @@ function submit(): void {
                 }))
             "
         />
+        <template v-if="workPackage">
+            <p v-if="hasBelow" class="self-end pb-2 text-sm">
+                {{
+                    $t('projects:percent_below', {
+                        n: workPackage.percent_complete,
+                    })
+                }}
+            </p>
+            <div v-else class="grid content-start gap-1.5">
+                <TextField
+                    v-model="form.percent_complete"
+                    name="percent_complete"
+                    inputmode="numeric"
+                    :label="$t('projects:field.percent_complete')"
+                    :errors="errors"
+                />
+                <Button
+                    v-if="
+                        form.status === 'closed' &&
+                        form.percent_complete !== '100'
+                    "
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="justify-self-start"
+                    data-test="percent-done"
+                    @click="form.percent_complete = '100'"
+                    >{{ $t('projects:percent_done') }}</Button
+                >
+            </div>
+        </template>
         <SelectField
             v-model="form.contract_id"
             name="contract_id"
@@ -202,10 +244,10 @@ function submit(): void {
             :errors="errors"
             :options="[
                 { value: '', text: t('projects:no_category') },
-                ...categories.map((value) => ({
-                    value,
-                    text: t(`projects:category.${value}`),
-                })),
+                ...categories.filter(
+                    (c) =>
+                        !c.hidden || c.value === workPackage?.service_category,
+                ),
             ]"
         />
         <TextField

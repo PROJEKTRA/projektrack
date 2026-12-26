@@ -7,8 +7,10 @@
 
 namespace Modules\Rates\Domain;
 
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -56,9 +58,36 @@ final class RatesInForce implements ClientRates, ContractRates
         return $result;
     }
 
+    public function missing(string $projectId, string $companyId, array $packageIds, array $contractIds, array $userIds, User $user): ?string
+    {
+        if (! $this->may($user)) {
+            return null;
+        }
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $inForce = fn (Builder $q) => $q->whereDate('valid_from', '<=', $today)->where(fn (Builder $q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $today));
+        $roles = Lists::strings([
+            ...UserJobRole::query()->whereIn('user_id', $userIds)->tap($inForce)->pluck('job_role_id'),
+            ...ProjectJobRole::query()->where('project_id', $projectId)->whereNull('removed_at')->pluck('job_role_id'),
+        ]);
+        $scopes = ['work_package' => $packageIds, 'contract' => $contractIds, 'project' => [$projectId], 'company' => [$companyId], 'user' => $userIds, 'job_role' => $roles];
+        $found = RateRule::query()->where('kind', 'sales')->tap($inForce)
+            // One for a role nobody has here prices nothing.
+            ->where(fn (Builder $q) => $q->whereNull('job_role_id')->orWhereIn('job_role_id', $roles))
+            ->where(function (Builder $q) use ($scopes): void {
+                $q->where('scope', 'tenant');
+                foreach (array_filter($scopes) as $scope => $ids) {
+                    $q->orWhere(fn (Builder $one) => $one->where('scope', $scope)->whereIn('scope_id', $ids));
+                }
+            })->exists();
+
+        return $found ? null : route('rates.index', ['project' => $projectId], absolute: false);
+    }
+
     private function may(User $user): bool
     {
-        return $this->modules->isEnabled('rates') && $user->can('rates.manage') && $user->can('rates.view_sales');
+        return $this->modules->isEnabled('rates') && $user->can('rates.manage') && $user->can('rates.view_sales')
+            // A token for projects alone does not read rates through them (SEC-26).
+            && (! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan('rates:read'));
     }
 
     /** @return Collection<int, JobRole> */

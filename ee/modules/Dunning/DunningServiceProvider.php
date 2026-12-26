@@ -14,10 +14,12 @@ use App\Models\User;
 use App\Privacy\ContactRecords;
 use App\Settings\CompanyBasics;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Dunning\Domain\ContactReminders;
 use Modules\Dunning\Domain\Dunning;
 use Modules\Dunning\Domain\DunningLevel;
 use Modules\Dunning\Domain\QueuedNotices;
+use Modules\Dunning\Domain\ReminderEvents;
 
 /**
  * Reminders for overdue invoices (PRD-INV-17, Business edition).
@@ -27,6 +29,7 @@ class DunningServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([QueuedNotices::class], QueuedMails::TAG);
+        $this->app->tag([ReminderEvents::class], ClientEvents::TAG);
         $this->app->tag([ContactReminders::class], ContactRecords::TAG);
     }
 

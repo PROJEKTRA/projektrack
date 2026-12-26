@@ -85,9 +85,10 @@ Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-peop
 
 1. Otvorite **Postavke** u glavnom meniju. Svaka grupa ima svoje dugme **Sačuvaj**.
 2. Pod **Opće** postavite **Jezik organizacije**, **Regionalni format** i **Vremensku zonu**.
-3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
+3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**. Pod **Projekti** postavite **Zaokruži na (minuta)** i **Najmanje knjiženje (minuta)**: važe gdje ni ugovor ni klijent ne kažu drugačije.
 4. Pod **Klijenti** postavite **Rok plaćanja novih klijenata (dana)**. Upisuje se pri dodavanju klijenta; postojeći klijenti zadržavaju svoj rok.
 5. Pod **Klijenti** uključujete i **Provjera PDV brojeva u javnom registru**. Na početku je isključena i tada se nijedan registar ne kontaktira. Kada je uključena i neko kod klijenta izabere **Provjeri sada**, PDV broj klijenta šalje se registru Evropske komisije (VIES), zajedno s vašim ako je iz zemlje EU. Ako je vaš PDV broj njemački, umjesto toga pita se njemački Savezni centralni porezni ured, a tamo se šalju i naziv i adresa klijenta. Bez tog klika ništa se ne šalje.
+6. Radite sami u firmi? Pod **Opće** uključite **Sam odobravam svoje vrijeme i troškove**. Što pošaljete, odmah je odobreno i može se fakturisati, a revizijski zapisnik bilježi da niko drugi nije pregledao. Kada u firmu dođe druga osoba koja može odobravati, postavka se sama isključi i dobijate obavijest; već odobreno ostaje odobreno.
 
 <!-- help: admin/Settings -->
 ## Potvrda identiteta
@@ -307,7 +308,7 @@ Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
 1. Odaberite raspored, boju, font i veličinu slova. U rasporedu **Vlastiti** birate i gdje stoje logotip i adresa klijenta.
 2. Promijenite redoslijed kolona stavki. Samo redni broj se može izostaviti.
 3. Dodajte tekst iznad stavki i ispod ukupnih iznosa. **Tekst zaglavlja** i **Tekst podnožja** su običan tekst do četiri reda i 200 znakova, za fakture, ponude i izvještaje o radu: zaglavlje na vrhu prve stranice, podnožje ispod podataka o firmi na svakoj stranici. Čuvaju se, pečate uz dokument i vraćaju kao i ostatak izgleda, a stoje i na stornima i djelimičnim stornima.
-4. Dodajte vlastita polja, na primjer broj ugovora. Popunjavaju se na svakom nacrtu preko **Dodatna polja**; na fakturi i u e-fakturi pojavljuju se samo polja označena za štampu.
+4. Dodajte vlastita polja, na primjer mjesto troška. Popunjavaju se na svakom nacrtu preko **Dodatna polja**; na fakturi i u e-fakturi pojavljuju se samo polja označena za štampu.
 5. Primjer pored obrasca (od širine 1024 piksela; na užim ekranima pod **Pregled**) prati vaš izbor dok mijenjate izgled, prije nego što ga sačuvate. Vlastita polja prikazuje kako su zadnji put sačuvana, a njegov kod za uplatu ne sadrži ništa za platiti. **Prikaži primjer** ga otvara u zasebnoj kartici.
 6. **QR kod za uplatu**: odaberite bez koda, kod generisan iz fakture ili vlastitu sliku koju vam je dala banka. Generisani kod štampa se na fakturama u eurima s računom (IBAN) iz zemlje SEPA područja i sadrži iznos i broj fakture. Vlastita slika (PNG ili JPG) štampa se takva kakva je; prvo je provjerite aplikacijom svoje banke. Djelimični storni, storna i Word kopija nemaju kod. Bankovni računi u Bosni i Hercegovini još nisu u SEPA: učitajte kod koji vam je dala banka.
 
@@ -335,6 +336,20 @@ Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati
 Ograničena polja ostaju zatvorena za osobe koje ne smiju vidjeti budžet. Ako smijete mijenjati postavke, ali ne i vidjeti budžet, ova stranica samo kaže da postoje i druga polja; kada sačuvate, ona ostaju kakva jesu. **Historija** projekta izostavlja svako vlastito polje koje čitalac ne smije vidjeti, bez naznake da nešto nedostaje, i nakon što je polje preimenovano ili uklonjeno. Revizijski zapisnik i dalje navodi nazive polja.
 
 Vlastita polja mogu imati i radni paketi i ugovori: izaberite ih pod **Polja za**. Nalaze se u prozoru radnog paketa ili ugovora i slijede ista pravila. Novo polje na ugovorima nikada ne mijenja izdanu fakturu.
+
+<!-- help: Projects::Categories -->
+## Kategorije usluga
+
+Otvorite **Projekti** > **Kategorije usluga**. Potrebno vam je pravo za izmjenu postavki.
+
+1. Svaki radni paket može imati kategoriju, a servisni izvještaji sabiraju sate svake od njih. Šest kategorija dolazi s programom. Upišite **Naziv** da neku nazovete drugačije, ili otvorite **Drugi nazivi u pojedinim jezicima** za jezike vaših dokumenata.
+2. Izaberite **Dodaj kategoriju** za vlastitu, na primjer obuku ili prevođenje.
+3. Označite **Sakrivena za nove radne pakete** za ono što vam ne treba. Radni paketi koji je imaju zadržavaju je. Kategorija koja dolazi s programom ili se koristi ne može se obrisati.
+4. Strelice određuju redoslijed u kojem ih radni paketi nude.
+5. Ako vaša država ima više poreznih klasa za usluge, izaberite **Poreznu klasu**. Uzimaju je stavke fakture nastale iz vremena ove kategorije, a vrijeme s različitim klasama nikad ne dijeli stavku. Koja usluga ima koju stopu odlučujete vi i vaš porezni savjetnik. Nacrt fakture kaže kada stavka vremena ima drugu klasu osim standardne.
+6. Izaberite **Sačuvaj**.
+
+Odobreni izvještaji, nacrti i izdane fakture ostaju kakvi jesu.
 
 <!-- help: admin/Setup admin/Basics -->
 ## Prvo podešavanje

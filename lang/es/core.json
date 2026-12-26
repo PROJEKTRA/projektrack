@@ -1729,5 +1729,18 @@
     "settings.appearance.compact_help": "Las listas, tablas y formularios están más juntos y se ve más a la vez. El texto conserva su tamaño. Vale en todos sus dispositivos.",
     "brand.logo_light": "Fondo claro detrás del logotipo",
     "brand.logo_preview": "El logotipo en la barra lateral",
-    "docs.tutorials": "Paso a paso"
+    "docs.tutorials": "Paso a paso",
+    "admin_settings.own_approval.label": "Apruebo yo mismo mis horas y mis gastos",
+    "admin_settings.own_approval.help": "Para una empresa de una sola persona. Lo que envía queda aprobado al momento y se puede facturar. El registro de auditoría anota que nadie más lo revisó. Termina por sí solo cuando llega otra persona que pueda aprobar.",
+    "admin_settings.own_approval.not_alone": "Ahora no es posible: otra persona de la empresa podría aprobar.",
+    "admin_settings.own_approval.ended": "{name} ya está en la empresa y podría aprobar. Sus horas y sus gastos ya no quedan aprobados al enviarlos.",
+    "notifications.types.own_approval_ended": "Fin de la aprobación propia",
+    "validation.attributes.percent": "porcentaje",
+    "validation.attributes.base": "importe base",
+    "validation.attributes.down_payments": "anticipos",
+    "validation.attributes.contract_number": "número de contrato",
+    "admin_settings.own_approval.before": "Hasta ahora {name} podía aprobar sus propias horas y gastos, porque no había nadie más. El registro de auditoría marca cada una de esas aprobaciones. Desde ahora, lo que envíe {name} espera a otra persona.",
+    "admin_settings.own_approval.page_only": "Esto solo se activa en la página de ajustes, por la persona a la que se aplica.",
+    "dashboard.result_converted": "Las facturas en euros están incluidas al tipo fijo que figura en ellas.",
+    "dashboard.result_other_rest": "Los demás importes en otras monedas no se incluyen."
 }

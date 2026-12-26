@@ -26,6 +26,7 @@ use LogicException;
  * @property int $days_after_due of the level when it was issued
  * @property CarbonInterface $issued_on
  * @property CarbonInterface $pay_until
+ * @property CarbonInterface|null $created_at
  * @property string $currency
  * @property int $open_minor
  * @property int $fee_minor of this reminder, without the earlier ones

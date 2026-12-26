@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -74,6 +75,7 @@ final class RoleManager
             throw new InvalidRoleChange('The last administrator of a tenant cannot lose the administrator role.');
         }
 
+        app(OwnApproval::class)->settle();
         $deleted = DB::table('user_roles')
             ->where('tenant_id', $this->tenant->id())
             ->where('user_id', $user->id)
@@ -130,6 +132,7 @@ final class RoleManager
             throw new InvalidRoleChange('The administrator role always keeps [core.roles.manage], so a tenant cannot lock itself out.');
         }
 
+        app(OwnApproval::class)->settle();
         $revoked = $this->deleteGrants('role_permissions', 'role_id', $role->id, $permissions);
 
         if ($revoked !== []) {
@@ -164,6 +167,7 @@ final class RoleManager
     {
         $this->sameTenant($role->tenant_id, $this->tenant->id());
 
+        app(OwnApproval::class)->settle();
         $revoked = $this->deleteGrants('project_role_permissions', 'project_role_id', $role->id, $permissions);
 
         if ($revoked !== []) {
@@ -262,6 +266,8 @@ final class RoleManager
             $user->saveQuietly();
             $this->changed();
         }
+        // S-1822: nobody approves their own time once another person could, whatever license that takes.
+        app(OwnApproval::class)->settle();
     }
 
     /**

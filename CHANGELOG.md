@@ -6,6 +6,40 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.27.0] „Jaglac“ - 2026-12-26
+
+### Added
+
+- A company of one person can approve its own time and expenses: a setting that marks each approval in the audit log as made without a second person, and ends by itself when somebody comes who could approve; both are told (S-1822). REST: `own_approval` in `/api/v1/company`, to read it and to switch it off.
+- Down payment and final invoice: a percentage or an amount before the work, for a customer, a project or an accepted quote; the final invoice shows the whole, each paid down payment less and what is left. Only for sellers in Bosnia and Herzegovina outside the VAT system so far (S-1823). REST: `/api/v1/invoices/down-payment`, `/api/v1/quotes/{quote}/down-payment`, `down_payments` in `PUT /api/v1/invoices/{invoice}`.
+- An invoice names the contract it is for, on the document and in the e-invoice (BT-12); filled in when all of its time is for one contract (S-1824). REST: `contract_number` in `PUT /api/v1/invoices/{invoice}/references`.
+- What is wrong with an e-invoice is said in words before it is issued, with the rule of the format and a link to where it is solved: sums, tax and its reason, units, addresses, account (S-1824). REST: `problem_details` in `GET /api/v1/invoices/{invoice}/preview`.
+- Hand in a whole month from the calendar, which says before how much goes in and which working days have no time; approvals are filtered by person and month, with their sum (S-1825). REST: `POST /api/v1/timesheets/submissions`, `GET` and `POST /api/v1/timesheets/approvals`, with the new scope `timesheets:approve`.
+- A week or a month with an entry that lacks a required description is not handed in, and the message names the days (S-1825).
+- A contract can have a budget of money beside the one of hours, with what is used and left, and up to five warnings of its own for both (S-1826). Automations can start from it. REST: `POST` and `PUT /api/v1/projects/{project}/contracts`.
+- One service report for a customer over all its projects, or on a person for the inside, with a sum for each project (S-1827). REST: `scope` takes `company` and `person`; new `GET /api/v1/service-reports` and `GET /api/v1/service-reports/{report}/download/{format}`.
+- The margin of every contract and work package on the page of the project, in amount and percent, for who may see rates and costs; percent complete is entered in the work package and goes up to the ones above it (S-1828). REST: `GET /api/v1/projects/{project}/figures`, `GET /api/v1/rates/margin`, `percent_complete` in the plan of a work package.
+- Service categories in the words of the company, in its order and languages, each with the tax class its invoice lines take (S-1829). REST: `GET` and `PUT /api/v1/projects/categories`.
+- The question about another currency of a draft shows the rate, its day and the total before and after; a line whose price was not changed gets back exactly its former price; the page says why a draft keeps its currency (S-1830). REST: `POST /api/v1/invoices/{invoice}/currency-preview`.
+- The page of a project says when no hourly rate fits it; the sentence on the order of rates names the rate of one entry and says that cost follows the person (S-1831). REST: `GET /api/v1/rates/rules`, `GET` and `POST /api/v1/rates/exchange`.
+- A payment of an expense that was undone stays visible with the expense: day, reference, who, when and why; only the one that stands counts (S-1832). REST: `undone_payments` in `GET /api/v1/expenses/approved`.
+- The page of an incoming invoice asks whether an expense of the same amount is the same cost; after a yes only the invoice counts in the result of the period (S-1833). REST: `PUT /api/v1/incoming-invoices/{invoice}/same-cost`.
+- Files on a quote: up to 10 go with the email and the link, are named on the document and sealed with the version (S-1835). REST: `GET`, `POST`, `PUT` and `DELETE /api/v1/quotes/{quote}/attachments`.
+- Rounding and the minimum of billed time can be set for the company and for a customer, not only on a contract; the nearest one counts, each of the two by itself. A new contract, also one made from a quote, is as the customer (S-1836). REST: `GET` and `PUT /api/v1/projects/rounding` and `/api/v1/projects/rounding/{company}`; `rounding_minutes` and `minimum_minutes` of a contract may be null or left out.
+- The history of a customer: quotes, projects, service reports, invoices, payments and reminders in one list, filtered by kind and year, each module by its own rights (S-1834). REST: `GET /api/v1/crm/companies/{company}/history`.
+- Invoices in euros of a company with KM count in the result of the period at the rate sealed in them, and the card says so (S-1833).
+
+### Changed
+
+- A new sales rate must be above 0 and a first or last day of a rate before the year 2100; a job role whose name differs only in case or spaces is refused with the name of the one there is. What was saved before stays (S-1831).
+- The list of time to approve shows the billed time by the rule that counts now, not by the one of the day it was booked (S-1836).
+
+### Security
+
+- The kind of an uploaded file is judged by the ending of the name it is kept under: before, a very long name could hide the ending of a program.
+- A token without `rates:read` no longer gets the hourly rates of contracts with a project.
+- The bytes of a file are deleted only when the change that deletes it is final.
+
 ## [0.26.0] „Perunika“ - 2026-12-26
 
 ### Added

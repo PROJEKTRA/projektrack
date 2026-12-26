@@ -13,7 +13,7 @@
 <p>{{ $bidi($i['buyer']['name']) }}<br>{{ $bidi($i['buyer']['address']['line1']) }}<br>@if ($i['buyer']['address']['line2']){{ $bidi($i['buyer']['address']['line2']) }}<br>@endif{{ $bidi($buyerPlace) }}@if ($i['buyer']['address']['country_code'] !== $i['seller']['country'])<br>{{ $bidi($country($i['buyer']['address']['country_code'])) }}@endif @if ($i['buyer']['tax']['tax_number'])<br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['buyer']['tax']['tax_number']) }}@endif @if ($i['buyer']['tax']['vat_id'])<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['buyer']['tax']['vat_id']) }}@endif</p>
 <h1>{{ $title }} {{ $bidi($i['number']) }}</h1>
 <table class="plain">
-    <tr><td>{{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}</td><td>{{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td><td>{{ $t('invoices:document.customer_number') }}: {{ $bidi($i['buyer']['number']) }}</td></tr>
+    <tr><td>{{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}</td>@empty($i['advance'])<td>{{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td>@endempty<td>{{ $t('invoices:document.customer_number') }}: {{ $bidi($i['buyer']['number']) }}</td></tr>
 </table>
 @include('invoices::designs.references')
 <br>

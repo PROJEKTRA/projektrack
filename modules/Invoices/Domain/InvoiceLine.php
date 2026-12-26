@@ -29,8 +29,10 @@ use LogicException;
  * @property int $net_minor
  * @property int $discount_ppm discount of the line, in millionths
  * @property string|null $expense_id a line of an expense; it is added and removed, not edited
+ * @property string|null $prior_price the price before the draft was converted, until this one is changed (S-1830)
+ * @property string|null $prior_currency
  */
-#[Fillable(['invoice_id', 'position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm'])]
+#[Fillable(['invoice_id', 'position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm', 'prior_price', 'prior_currency'])]
 class InvoiceLine extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -51,6 +53,6 @@ class InvoiceLine extends Model
 
     protected function casts(): array
     {
-        return ['position' => 'integer', 'minutes' => 'integer', 'quantity' => 'decimal:4', 'unit_price' => 'decimal:4', 'net_minor' => 'integer', 'discount_ppm' => 'integer'];
+        return ['position' => 'integer', 'minutes' => 'integer', 'quantity' => 'decimal:4', 'unit_price' => 'decimal:4', 'prior_price' => 'decimal:4', 'net_minor' => 'integer', 'discount_ppm' => 'integer'];
     }
 }

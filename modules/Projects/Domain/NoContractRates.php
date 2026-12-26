@@ -16,4 +16,9 @@ final class NoContractRates implements ContractRates
     {
         return [];
     }
+
+    public function missing(string $projectId, string $companyId, array $packageIds, array $contractIds, array $userIds, User $user): ?string
+    {
+        return null;
+    }
 }

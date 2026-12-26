@@ -14,6 +14,7 @@ use App\Files\FileStore;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
@@ -26,6 +27,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Expenses\Contracts\BilledExpenses;
+use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -43,6 +45,8 @@ final class Expenses
         private readonly BilledExpenses $billed,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
+        private readonly OwnApproval $own,
+        private readonly BudgetWatch $budgets,
     ) {}
 
     public function today(): string
@@ -125,12 +129,17 @@ final class Expenses
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.none')]);
             }
 
+            // Nobody else could decide (S-1822).
+            if ($this->own->on($user)) {
+                $this->approve($user, array_values($rows->map(fn (Expense $e): string => $e->id)->all()));
+            }
+
             return $rows->count();
         }, 3);
     }
 
     /**
-     * Expenses of others on projects the user decides on. Who decides only on a project does
+     * Expenses of others on projects the user decides on, and the own ones in a company of one person (S-1822). Who decides only on a project does
      * not decide on others who do, so two leads cannot approve each other; that takes the role
      * in the company.
      *
@@ -138,18 +147,19 @@ final class Expenses
      */
     public function decidableBy(User $approver): Builder
     {
-        $query = Expense::query()->where('user_id', '!=', $approver->id)->where('status', '!=', 'draft');
+        $all = fn (): Builder => Expense::query()->where('status', '!=', 'draft')->when(! $this->own->on($approver), fn (Builder $q) => $q->where('user_id', '!=', $approver->id));
+        $query = $all();
         if ($this->permissions->allows($approver, 'expenses.approve')) {
             return $query;
         }
-        $people = Expense::query()->where('status', '!=', 'draft')->where('user_id', '!=', $approver->id)->distinct()->get(['project_id', 'user_id'])->groupBy('project_id')
+        $people = $all()->distinct()->get(['project_id', 'user_id'])->groupBy('project_id')
             ->filter(fn (Collection $rows, string $id): bool => $this->permissions->allows($approver, 'expenses.approve', $id));
         $users = User::query()->whereIn('id', $people->flatMap(fn (Collection $rows): array => $rows->pluck('user_id')->all())->unique()->values())->get()->keyBy('id');
 
-        return $query->where(function (Builder $any) use ($people, $users): void {
+        return $query->where(function (Builder $any) use ($people, $users, $approver): void {
             $any->whereRaw('1 = 0');
             foreach ($people as $id => $rows) {
-                $decide = $rows->map(fn (Expense $e): string => $e->user_id)->filter(fn (string $user): bool => ($found = $users->get($user)) === null || $this->permissions->allows($found, 'expenses.approve', (string) $id));
+                $decide = $rows->map(fn (Expense $e): string => $e->user_id)->filter(fn (string $user): bool => $user !== $approver->id && (($found = $users->get($user)) === null || $this->permissions->allows($found, 'expenses.approve', (string) $id)));
                 $any->orWhere(fn (Builder $q) => $q->where('project_id', $id)->whereNotIn('user_id', $decide->values()));
             }
         });
@@ -165,8 +175,9 @@ final class Expenses
             $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             foreach ($rows as $row) {
                 $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
-                $this->record('approved', $row, $approver);
+                $this->record('approved', $row, $approver, self::alone($row, $approver));
             }
+            $rows->where('rebillable', true)->unique('project_id')->each(fn (Expense $e) => $this->budgets->spent($e->project_id));
 
             return $rows->count();
         }, 3);
@@ -190,7 +201,7 @@ final class Expenses
             foreach ($rows as $row) {
                 $was = $row->status;
                 $row->update(['status' => 'rejected', 'reject_reason' => $reason, 'decided_by' => $approver->id, 'decided_at' => now()]);
-                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency], $approver);
+                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency, ...self::alone($row, $approver)], $approver);
             }
 
             return $rows;
@@ -250,7 +261,7 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 ExpensePayment::query()->create(['expense_id' => $row->id, 'paid_back_on' => $on, 'paid_by' => $user->id, 'reference' => $reference]);
-                $this->record('paid_back', $row, $user, ['paid_back_on' => $on, ...($reference === null ? [] : ['reference' => $reference])]);
+                $this->record('paid_back', $row, $user, ['paid_back_on' => $on, ...($reference === null ? [] : ['reference' => $reference]), ...self::alone($row, $user)]);
             }
 
             return $rows->count();
@@ -258,7 +269,7 @@ final class Expenses
     }
 
     /**
-     * Takes the mark back, with a reason. Who, when and why stay in the audit log.
+     * Takes the mark back, with a reason. The payment stays in the records as undone, with who, when and why (S-1832).
      *
      * @param  list<string>  $ids
      */
@@ -273,8 +284,12 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 $payment = $row->payment;
-                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason, ...($payment?->reference === null ? [] : ['reference' => $payment->reference])]);
-                $payment?->delete();
+                if ($payment === null) {
+                    continue;
+                }
+                UndoneExpensePayment::query()->create([...$payment->only(['id', 'expense_id', 'paid_back_on', 'paid_by', 'reference']), 'paid_at' => $payment->created_at, 'undone_by' => $user->id, 'undone_at' => now(), 'reason' => $reason]);
+                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment->paid_back_on->toDateString(), 'paid_by' => $payment->paid_by, 'reason' => $reason, ...($payment->reference === null ? [] : ['reference' => $payment->reference]), ...self::alone($row, $user)]);
+                $payment->delete();
             }
 
             return $rows->count();
@@ -388,6 +403,12 @@ final class Expenses
     private function record(string $what, Expense $expense, User $actor, array $more = []): void
     {
         $this->audit->record("expenses.{$what}", $expense, ['type' => $expense->type, 'amount_minor' => $expense->amount_minor, 'currency' => $expense->currency, 'receipt' => $expense->receipt_id !== null, ...$more], $actor);
+    }
+
+    /** @return array<string, bool> the mark of a decision on what is one's own (S-1822) */
+    private static function alone(Expense $expense, User $actor): array
+    {
+        return $expense->user_id === $actor->id ? ['approved_without_second_person' => true] : [];
     }
 
     private function drop(?string $file, User $user): void

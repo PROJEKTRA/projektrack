@@ -8,6 +8,7 @@
 namespace Modules\Quotes\Domain;
 
 use App\Documents\Numbers;
+use App\Files\FileStore;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\SharedLinks\SharedLinkRecipients;
@@ -33,9 +34,12 @@ final class QuoteLink implements SharedLinkRecipients, SharedLinkTarget
     /** Files per link and minute: each is rendered anew. */
     private const int PDFS = 10;
 
-    public const array ACTIONS = ['view', 'pdf', 'accept', 'decline'];
+    /** Downloads of files per link and minute (S-1835). */
+    private const int FILES = 30;
 
-    public function __construct(private readonly Quotes $quotes, private readonly QuotePdf $pdf, private readonly QuotePage $page) {}
+    public const array ACTIONS = ['view', 'pdf', 'file', 'accept', 'decline'];
+
+    public function __construct(private readonly Quotes $quotes, private readonly QuotePdf $pdf, private readonly QuotePage $page, private readonly QuoteFiles $files, private readonly FileStore $store) {}
 
     public function type(): string
     {
@@ -49,7 +53,7 @@ final class QuoteLink implements SharedLinkRecipients, SharedLinkTarget
 
     public function actions(): array
     {
-        return ['view' => false, 'pdf' => false, 'accept' => true, 'decline' => true];
+        return ['view' => false, 'pdf' => false, 'file' => false, 'accept' => true, 'decline' => true];
     }
 
     public function find(string $id): ?Model
@@ -83,6 +87,15 @@ final class QuoteLink implements SharedLinkRecipients, SharedLinkTarget
             RateLimiter::hit("quote-pdf:{$link->id}");
 
             return response($this->pdf->render($object->content()), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($object->quote->number).'-v'.$object->version.'.pdf"']);
+        }
+        if ($action === 'file') {
+            abort_if(RateLimiter::tooManyAttempts("quote-file:{$link->id}", self::FILES), 429);
+            RateLimiter::hit("quote-file:{$link->id}");
+            // By its number on this version, so the link opens nothing else.
+            $one = $this->files->offered($object->content())[$request->integer('n')] ?? null;
+            abort_if($one === null || $this->files->bytes($one['file']) === null, 404);
+
+            return $this->store->download($one['file'], false, $one['name']);
         }
         $back = substr($here, 0, (int) strrpos($here, '/'));
         try {

@@ -129,7 +129,8 @@ final class ReportFiles
     private function renderCsv(ServiceReport $report): string
     {
         $content = $report->content();
-        $head = ['date', 'user', 'package', 'minutes', 'description', ...($report->with_amounts ? ['rate', 'currency', 'amount'] : [])];
+        // One over several projects says of each row which it is.
+        $head = ['date', 'user', ...(isset($content['project_amounts']) ? ['project'] : []), 'package', 'minutes', 'description', ...($report->with_amounts ? ['rate', 'currency', 'amount'] : [])];
         $out = [array_map(fn (string $c): string => $this->strings->get("service_reports:column.{$c}", [], $report->locale), $head)];
         foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
             if (is_array($line)) {
@@ -138,6 +139,16 @@ final class ReportFiles
                 $line['amount'] = is_int($minor) && is_string($currency) ? Amount::decimal($minor, $currency) : '';
                 $out[] = array_map(fn (string $c): string => self::cell($line[$c] ?? ''), $head);
             }
+        }
+        // What the report does not show, as in the other files, and that one on a person is for the inside (S-1827).
+        $person = is_array($content['scope'] ?? null) && ($content['scope']['kind'] ?? null) === 'person';
+        foreach (['unvalued' => $content['unvalued'] ?? 0, $person ? 'left_out_person' : 'left_out' => $content['left_out'] ?? 0] as $note => $count) {
+            if (is_int($count) && $count > 0) {
+                $out[] = [self::cell($this->strings->get("service_reports:document.{$note}", ['count' => $count], $report->locale))];
+            }
+        }
+        if ($person) {
+            $out[] = [self::cell($this->strings->get('service_reports:document.internal', [], $report->locale))];
         }
         $csv = implode("\r\n", array_map(fn (array $row): string => implode(';', array_map(fn (string $v): string => '"'.str_replace('"', '""', $v).'"', $row)), $out))."\r\n";
 

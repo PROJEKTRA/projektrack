@@ -9,6 +9,7 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Projects\Http\CategoryController;
 use Modules\Projects\Http\ContractController;
 use Modules\Projects\Http\HistoryApiController;
 use Modules\Projects\Http\HistoryController;
@@ -20,6 +21,7 @@ use Modules\Projects\Http\PortfolioController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\ProjectFieldController;
+use Modules\Projects\Http\RoundingController;
 use Modules\Projects\Http\StatusReportApiController;
 use Modules\Projects\Http\StatusReportController;
 use Modules\Projects\Http\TemplateApiController;
@@ -48,6 +50,15 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
     });
+
+    // The service categories and their tax class (S-1829).
+    Route::controller(CategoryController::class)->middleware('permission:core.settings.manage')->prefix('categories')->name('categories.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
+    });
+
+    // Rounding of the time of a client (S-1836).
+    Route::put('rounding/{company}', [RoundingController::class, 'client'])->whereUlid('company')->middleware(['permission:projects.contracts.manage', 'throttle:60,1'])->name('rounding.client');
 
     Route::prefix('{project}')->whereUlid('project')->group(function () {
         Route::post('template', [TemplateController::class, 'keep'])->middleware(['permission:projects.manage,project', 'throttle:30,1'])->name('template');
@@ -117,6 +128,24 @@ Route::prefix('api/v1/projects/fields')->name('api.v1.projects.fields.')
         Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
     });
 
+Route::prefix('api/v1/projects/rounding')->name('api.v1.projects.rounding.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(RoundingController::class)->whereUlid('company')
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware(['permission:projects.contracts.manage', 'scope:projects:read'])->name('show');
+        Route::put('/', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
+        Route::get('{company}', 'apiClient')->middleware(['permission:projects.contracts.manage', 'scope:projects:read'])->name('client');
+        Route::put('{company}', 'apiSetClient')->middleware(['permission:projects.contracts.manage', 'scope:projects:write', 'throttle:60,1'])->name('client.update');
+    });
+
+Route::prefix('api/v1/projects/categories')->name('api.v1.projects.categories.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(CategoryController::class)
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware(['permission:projects.view,anywhere', 'scope:projects:read'])->name('show');
+        Route::put('/', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
+    });
+
 Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects', 'scope:projects:read'])
     ->controller(ProjectApiController::class)
@@ -125,7 +154,10 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::get('portfolio', [PortfolioController::class, 'api'])->name('portfolio');
         Route::get('latest-changes', [HistoryApiController::class, 'latest'])->name('latest_changes');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
+        Route::get('{project}/figures', 'figures')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures');
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
+        Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
+        Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');
         Route::put('{project}/contracts/{contract}/fields', [ProjectFieldController::class, 'apiContract'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.fields');
         Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
         Route::controller(KickoffController::class)->prefix('{project}/kickoff')->whereUlid(['project', 'point'])->name('kickoff.')->group(function () {

@@ -95,7 +95,9 @@ Under **What you worked on**, the day view lists tasks you changed or commented 
 
 1. Check the week. Use **Previous week**, **This week** and **Next week** to move.
 2. Choose **Submit week**.
-3. Submitted and approved time is shown in grey below the cell. You can no longer change it.
+3. A whole month at once? Open **Calendar**, choose the month and click **Submit month**. Beside the button you see how many hours and days go in, and below it the working days without time. They do not stop you. Days of other months in the same week stay drafts.
+4. If your company asks for a description and an entry has none, nothing is submitted. The message names the days.
+5. Submitted and approved time is shown in grey below the cell. You can no longer change it.
 
 <!-- help: Timesheets::Week -->
 ## Returned entries
@@ -184,7 +186,7 @@ Keys: **/** goes to the search, **c** creates a task, **j** and **k** move throu
 <!-- help: Timesheets::Calendar -->
 ## See your month
 
-Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it.
+Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it. **Submit month** sends all entries of that month for approval at once.
 
 <!-- help: Timesheets::Offline -->
 ## Book without a network

@@ -85,6 +85,12 @@
             "x-label": "core:admin_settings.email_notifications.label",
             "x-help": "core:admin_settings.email_notifications.help"
         },
+        "own_approval": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "core:admin_settings.own_approval.label",
+            "x-help": "core:admin_settings.own_approval.help"
+        },
         "confirmation_minutes": {
             "type": ["integer", "null"],
             "default": null,

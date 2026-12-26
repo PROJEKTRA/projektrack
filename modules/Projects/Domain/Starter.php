@@ -38,7 +38,7 @@ final class Starter implements ProjectStarter
             ], $actor, $lead->id, $custom);
             $contract = Contract::query()->create([
                 'project_id' => $row->id, 'number' => $project['contract_number'], 'contract_type' => $project['billing_model'] === 'fixed_price' ? 'fixed_price' : 'time_and_material',
-                'status' => 'active', 'start_date' => $project['start_date'], 'budget_minutes' => $project['budget_minutes'], 'rounding_minutes' => 1, 'minimum_minutes' => 0,
+                'status' => 'active', 'start_date' => $project['start_date'], 'budget_minutes' => $project['budget_minutes'],
             ]);
             $this->audit->record('projects.contract.created', $contract, ['number' => $contract->number], $actor);
             $ids = [];

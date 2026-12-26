@@ -26,8 +26,10 @@ use App\Privacy\ContactLinks;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Settings\Settings;
+use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
+use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
@@ -107,6 +109,13 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
         RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.$request->ip()));
+
+        // S-1822: only a company of one person approves its own time.
+        Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
+            if ($saving->component === 'core') {
+                app(OwnApproval::class)->check($saving->values, $saving->actor);
+            }
+        });
 
         // Webhooks (PRD-INT-02).
         Event::listen(Happened::class, fn (Happened $happened) => app(Webhooks::class)->happened($happened));

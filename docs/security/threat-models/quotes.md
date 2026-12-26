@@ -57,6 +57,8 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-01 | Elevation of privilege | Somebody makes projects and rates through a quote without the right to. | 1 | 2 | 2 | `quotes.convert` and `projects.create` are both needed; runs once per quote. | "makes a project with contract, budget, packages and the agreed rates, once", `CrossTenantHttpTest.php` | Mitigated |
 | D-01 | Denial of service | Large quotes or many files use up the server. | 1 | 2 | 2 | 200 lines per quote, amounts with an upper limit, `throttle` on files, sending and links, ten files a minute per link. | "refuses bad figures", "makes at most ten files a minute through one link" | Mitigated |
 | I-05 | Information disclosure | The search finds quotes for somebody who may not see them (S-1792). | 1 | 3 | 3 | The source asks for `quotes.view` and the module, and starts from the tenant scope. | `tests/Feature/Search/GlobalSearchTest.php` | Mitigated |
+| I-06 | Information disclosure | A file from inside reaches somebody it was not meant for: through the link, a copy of the quote or another quote (S-1835). | 2 | 3 | 6 | The link opens a file only by its number on that sealed version and ends with the link; 30 downloads per link and minute, each logged; drafts have no link; a file is found only through its own quote and the right to quotes; a copy of a quote takes none along. | "mails the files, offers them by the link", "lets only who writes quotes change them" | Mitigated |
+| T-05 | Tampering | A file is replaced after sending, or malware goes to a customer. | 1 | 3 | 3 | Hash of each file in the sealed content, compared with the bytes before mailing and offering; the model refuses changes; a file the scan locked is neither sent nor offered, and downloads carry a sandbox policy. | "seals them with the version", "neither sends nor offers a file the virus scan found infected" | Mitigated |
 
 ## 4. Residual risks
 
@@ -73,3 +75,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 2 | 10.12.2026 | After the independent review: links that end, the link and hash of a decision, files per link, seen drafts | security-engineer (retest pending) |
 | 3 | 21.12.2026 | S-1724: while the policy for external sharing is on, a copied link names its recipient, who is judged and kept on the link (also for sign-off links); the address is removed when a prospect is erased and with the link's log entry. Not verified: where the link is really sent. | security review of 21.12.2026 |
 | 4 | 25.12.2026 | Search (S-1792) | Findings of the security review of 25.12.2026 repaired, retest open |
+| 5 | 26.12.2026 | Files on a quote (S-1835) | security-engineer (review of 26.12.2026, 1 medium and 1 low repaired) |

@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Définissez les tarifs horaires",
-    "description": "Le tarif le plus spécifique l’emporte : lot de travail, contrat, projet, client, collaborateur, fonction, valeur par défaut de l’entreprise. Un nouveau tarif ne modifie jamais le temps validé.",
+    "description": "Le tarif défini pour une seule saisie de temps prime sur tous les autres. Ensuite, le tarif le plus spécifique l’emporte : lot de travail, contrat, projet, client, collaborateur, fonction, valeur par défaut de l’entreprise. Un nouveau tarif ne modifie jamais le temps validé.",
     "empty": "Aucun tarif pour l’instant. Le temps sans tarif n’a pas de valeur.",
     "end": "Mettre fin",
     "end_title": "Mettre fin à ce tarif",
@@ -167,5 +167,8 @@
     "rights.manage": "Définir les tarifs horaires",
     "rights.manage_help": "Définir les tarifs horaires, les fonctions, les majorations et les taux de change. Le temps validé garde sa valeur. Nécessite aussi « Voir les tarifs de vente », et pour les tarifs de coût « Voir les coûts et la marge ».",
     "rights.override_entry": "Modifier le tarif d’une saisie",
-    "rights.override_entry_help": "Donner à une saisie de temps son propre tarif de vente tant qu’elle n’est pas validée. Nécessite aussi « Voir les tarifs de vente » et « Voir les coûts et la marge »."
+    "rights.override_entry_help": "Donner à une saisie de temps son propre tarif de vente tant qu’elle n’est pas validée. Nécessite aussi « Voir les tarifs de vente » et « Voir les coûts et la marge ».",
+    "cost_person": "La valeur du temps suit la fonction dans laquelle il a été saisi. Le coût suit la fonction que la personne occupe dans l’entreprise.",
+    "errors.sales_zero": "Un tarif de vente doit être supérieur à 0. Marquez plutôt le travail non facturé comme non facturable.",
+    "errors.role_similar": "La fonction « {name} » existe déjà."
 }

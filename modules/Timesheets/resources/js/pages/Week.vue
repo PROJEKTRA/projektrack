@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import {
     computed,
     nextTick,
@@ -18,6 +18,7 @@ import {
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,6 +69,8 @@ const props = defineProps<{
     canBook: boolean;
     /** Days a recurring booking proposes. */
     proposals?: number;
+    /** Where a company of one person lets its own time count as approved. */
+    ownApproval?: string | null;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -154,6 +157,10 @@ const rowTotal = (id: string) =>
     props.days.reduce((sum, d) => sum + minutesOf(cells[key(id, d.date)]), 0);
 const weekTotal = computed(() =>
     props.days.reduce((sum, d) => sum + dayTotal(d.date), 0),
+);
+const handIn = useForm({});
+const refused = computed(
+    () => handIn.errors as Record<string, string | undefined>,
 );
 const anyDraft = computed(() => Object.values(cells).some((c) => c.saved > 0));
 
@@ -585,10 +592,11 @@ watch(selected, async (k, was) => {
             <Button
                 v-if="anyDraft"
                 data-test="submit-week"
+                :disabled="handIn.processing"
                 @click="
-                    router.post(TimesheetController.submit.url(), {
-                        date: from,
-                    })
+                    handIn
+                        .transform(() => ({ date: from }))
+                        .post(TimesheetController.submit.url())
                 "
                 >{{ $t('timesheets:submit') }}</Button
             >
@@ -598,6 +606,17 @@ watch(selected, async (k, was) => {
                 data-test="submit-hint"
             >
                 {{ $t('timesheets:submit_hint') }}
+            </p>
+            <InputError :message="refused.description ?? refused.date" />
+            <p
+                v-if="ownApproval"
+                class="text-sm text-muted-foreground"
+                data-test="own-approval"
+            >
+                {{ $t('timesheets:own_approval.hint') }}
+                <Link :href="ownApproval" class="underline">{{
+                    $t('timesheets:own_approval.link')
+                }}</Link>
             </p>
         </div>
     </div>

@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -199,4 +200,23 @@ describe('security review findings', function () {
 
         expect(StoredFile::query()->sole()->original_name)->toBe('photogpj.txt');
     });
+});
+
+it('looks at the ending of the name as it is kept, not of one that is cut later', function () {
+    upload(uploader(), UploadedFile::fake()->createWithContent(str_repeat('a', 196).'.bat.csv', 'a;b'))->assertUnprocessable();
+    expect(StoredFile::query()->count())->toBe(0);
+});
+
+it('keeps the bytes when the change that deletes a file is taken back', function () {
+    $user = uploader();
+    upload($user, UploadedFile::fake()->createWithContent('a.csv', 'a;b'))->assertCreated();
+    $file = StoredFile::query()->sole();
+    rescue(fn () => DB::transaction(function () use ($file, $user): void {
+        app(FileStore::class)->delete($file, $user);
+        throw new RuntimeException('Something later failed.');
+    }), report: false);
+    expect(StoredFile::query()->count())->toBe(1);
+    Storage::disk($file->disk)->assertExists($file->storage_key);
+    app(FileStore::class)->delete(StoredFile::query()->sole(), $user);
+    Storage::disk($file->disk)->assertMissing($file->storage_key);
 });

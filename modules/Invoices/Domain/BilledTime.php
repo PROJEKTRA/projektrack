@@ -100,6 +100,63 @@ final class BilledTime implements BilledWork
         return $result;
     }
 
+    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array
+    {
+        $plans = RecurringInvoice::query()->whereIn('contract_id', array_keys($contracts))->pluck('contract_id', 'id')->all();
+        $issued = fn () => Invoice::query()->whereNotNull('number')->select(['id', 'tenant_id', 'kind', 'status', 'currency', 'net_minor', 'project_id', 'contract_number', 'recurring_invoice_id', 'cancels_id', 'credits_id']);
+        // A monthly invoice, its corrected copy and one written by hand name no project: they belong to the customer and name the contract.
+        $documents = $issued()->where(fn ($q) => $q->where('project_id', $projectId)->orWhereIn('recurring_invoice_id', array_keys($plans))
+            ->orWhere(fn ($q) => $q->where('company_id', $companyId)->whereNull('project_id')->whereIn('contract_number', array_values($contracts))))->get()->keyBy('id');
+        // Their credit notes and cancellations, and what took a credit note back, name neither.
+        for ($open = $documents->whereNull('project_id')->keys()->all(); $open !== []; $open = $more->keys()->all()) {
+            $more = $issued()->where(fn ($q) => $q->whereIn('cancels_id', $open)->orWhereIn('credits_id', $open))->get()->keyBy('id')->diffKeys($documents);
+            $documents = $documents->union($more);
+        }
+        $passedOn = [];
+        foreach (InvoiceLine::query()->whereIn('invoice_id', $documents->keys())->whereNotNull('expense_id')->toBase()->get(['invoice_id', 'position']) as $line) {
+            if (is_string($line->invoice_id) && is_numeric($line->position)) {
+                $passedOn[$line->invoice_id][] = (int) $line->position;
+            }
+        }
+        $numbers = array_flip($contracts);
+        $only = count($contracts) === 1 ? array_key_first($contracts) : null;
+        $result = ['contracts' => [], 'left_out' => 0];
+        foreach ($documents as $document) {
+            // A cancellation or credit note goes where the invoice it corrects went.
+            $root = $document;
+            while (($corrected = $root->cancels_id ?? $root->credits_id) !== null && $documents->has($corrected)) {
+                $root = $documents->get($corrected) ?? $root;
+            }
+            $contract = $plans[$root->recurring_invoice_id ?? ''] ?? ($root->contract_number === null ? $only : $numbers[$root->contract_number] ?? null);
+            if (! is_string($contract) || $document->currency !== $currency) {
+                $result['left_out'] += $document->kind === 'invoice' && $document->status === 'finalized' ? 1 : 0;
+
+                continue;
+            }
+            $result['contracts'][$contract] = ($result['contracts'][$contract] ?? 0) + $document->net_minor - (isset($passedOn[$root->id]) ? self::onLines($document, $passedOn[$root->id]) : 0);
+        }
+
+        return $result;
+    }
+
+    /**
+     * What the lines at these positions count for in the net sum of an issued document, their share of a discount off.
+     *
+     * @param  list<int>  $positions
+     */
+    private static function onLines(Invoice $document, array $positions): int
+    {
+        $sum = 0;
+        $lines = Invoice::query()->findOrFail($document->id)->content()['lines'] ?? null;
+        foreach (is_array($lines) ? $lines : [] as $line) {
+            if (is_array($line) && in_array($line['position'] ?? null, $positions, true)) {
+                $sum += (is_int($line['net_minor'] ?? null) ? $line['net_minor'] : 0) - (is_int($line['discount_share_minor'] ?? null) ? $line['discount_share_minor'] : 0);
+            }
+        }
+
+        return $sum;
+    }
+
     public function hasInvoices(string $projectId): bool
     {
         return Invoice::query()->where('project_id', $projectId)->exists();

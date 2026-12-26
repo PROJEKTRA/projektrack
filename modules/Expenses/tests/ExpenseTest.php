@@ -19,6 +19,7 @@ use App\Modules\TenantModules;
 use App\Settings\CompanyBasics;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,6 +32,8 @@ use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpensePayment;
 use Modules\Expenses\Domain\ExpenseRate;
+use Modules\Expenses\Domain\PersonalExpenses;
+use Modules\Expenses\Domain\UndoneExpensePayment;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceExpense;
 use Modules\Invoices\Domain\InvoiceLine;
@@ -590,8 +593,10 @@ it('does not approve what was handed in again after the list was read', function
     decideExpenses([$expense->id], 'reject', 'Wrong', expUser('controller'));
     editExpense($expense, ['quantity' => '900'])->assertSessionHasNoErrors();
     $this->post('/expenses/submit', ['ids' => [$expense->id]]);
-    $this->actingAs($this->controller)->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve', 'seen' => $seen]);
-    expect($expense->refresh()->status)->toBe('submitted');
+    foreach ([$seen, CarbonImmutable::parse($seen)->setTimezone('+05:00')->toIso8601String()] as $moment) {
+        $this->actingAs($this->controller)->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve', 'seen' => $moment])->assertSessionHasNoErrors();
+        expect($expense->refresh()->status)->toBe('submitted');
+    }
 });
 
 it('tells a person once about several expenses that came back', function () {
@@ -799,6 +804,38 @@ it('takes the mark back only with a reason, and writes both down', function () {
     // It can be marked again, and the audit log keeps every step.
     payBack([$expense->id], '2026-11-05')->assertSessionHasNoErrors();
     expect(AuditEntry::query()->where('action', 'like', 'expenses.paid_back%')->count())->toBe(3);
+});
+
+it('keeps an undone payment in the records, and counts only the one that stands (S-1832)', function () {
+    $expense = approvedExpense(enterExpense());
+    $this->actingAs($this->controller)->post('/expenses/approvals/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05', 'reference' => 'TR-1'])->assertSessionHasNoErrors();
+    $first = DB::table('expense_payments')->sole();
+    $this->travel(2)->hours();
+    $other = expUser('controller');
+    undoPayBack([$expense->id], 'Transfer was returned', $other)->assertSessionHasNoErrors();
+    $row = fn (string $query = ''): ?array => collect($this->actingAs($this->controller)->get("/expenses/approvals?month=2026-11{$query}")->assertOk()->inertiaProps('decided'))->firstWhere('id', $expense->id);
+    $undone = ['paid_back_on' => '2026-11-05', 'reference' => 'TR-1', 'paid_by' => $this->controller->name, 'undone_at' => now()->toIso8601String(), 'undone_by' => $other->name, 'reason' => 'Transfer was returned'];
+    expect($row())->toMatchArray(['paid_back_on' => null, 'paid_reference' => null, 'undone_payments' => [$undone]])
+        ->and($row('&payment=open'))->not->toBeNull()->and($row('&payment=paid'))->toBeNull()
+        // The bank may still know it by its id.
+        ->and(UndoneExpensePayment::query()->sole()->id)->toBe($first->id);
+
+    // Paid again: both are known, only the second counts.
+    $this->post('/expenses/approvals/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05', 'reference' => 'TR-2'])->assertSessionHasNoErrors();
+    expect($row('&payment=paid'))->toMatchArray(['paid_back_on' => '2026-11-05', 'paid_reference' => 'TR-2', 'undone_payments' => [$undone]]);
+    $file = (string) $this->get('/expenses/approvals/export?month=2026-11&payment=paid')->assertOk()->getContent();
+    expect(substr_count($file, $expense->id))->toBe(1)->and($file)->toContain('TR-2')->not->toContain('TR-1');
+    // Undone twice: the latest comes first.
+    $this->travel(1)->hours();
+    undoPayBack([$expense->id], 'Again wrong')->assertSessionHasNoErrors();
+    expect(array_column($row()['undone_payments'] ?? [], 'reason'))->toBe(['Again wrong', 'Transfer was returned'])
+        // The person who asks for the own data gets them too.
+        ->and(array_column(app(PersonalExpenses::class)->export(User::query()->findOrFail($expense->user_id))['expenses'][0]['payments_undone'], 'because'))->toBe(['Again wrong', 'Transfer was returned'])
+        ->and(fn () => UndoneExpensePayment::query()->firstOrFail()->update(['reason' => 'Other']))->toThrow(LogicException::class)
+        ->and(fn () => UndoneExpensePayment::query()->firstOrFail()->delete())->toThrow(LogicException::class);
+    // The person sees whether it is paid, not the mistakes of who pays.
+    $own = collect($this->actingAs($this->employee)->get('/expenses?month=2026-11')->inertiaProps('expenses'))->firstWhere('id', $expense->id);
+    expect($own)->not->toBeNull()->not->toHaveKey('undone_payments');
 });
 
 it('does not give back an expense that was paid back', function () {

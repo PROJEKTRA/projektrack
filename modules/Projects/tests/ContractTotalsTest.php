@@ -462,7 +462,7 @@ it('warns at the hour budget of a contract only for time booked on it, not for t
     $this->package->update(['contract_id' => $this->other->id]);
     ctApproved($this->package, '2026-11-04', 30);
 
-    expect(ContractBudgetAlert::query()->where('contract_id', $this->contract->id)->pluck('threshold_pct')->all())->toBe([70])
+    expect(ContractBudgetAlert::query()->where('contract_id', $this->contract->id)->where('budget', 'hours')->pluck('threshold_pct')->all())->toBe([70])
         ->and(ContractBudgetAlert::query()->where('contract_id', $this->other->id)->count())->toBe(0)
         ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 30, 'remaining_minutes' => 570]);
 });
@@ -522,6 +522,8 @@ it('shows a parent work package with its own figures and with those of its sub-p
         ->and($parent['including_children'])->toBe([
             'planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105,
             'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0, 'purchased_minor' => 0,
+            // One of them stands on a contract with an agreed price (S-1828).
+            'margin_minor' => null, 'margin_percent' => null,
         ])
         ->and(ctPackage($this->controller, $child)['including_children'])->toMatchArray(['planned_minutes' => 180, 'booked_minutes' => 75, 'approved_minutes' => 45, 'sales_minor' => 7500, 'planned_cost_minor' => 20000, 'without_planned_cost' => 1, 'cost_minor' => 4500])
         // A package without sub-packages has only its own figures.

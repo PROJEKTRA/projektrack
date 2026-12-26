@@ -87,9 +87,10 @@ Programme verwenden `POST /api/v1/outside-people/data` und `POST /api/v1/outside
 
 1. Öffnen Sie **Einstellungen** im Hauptmenü. Jede Gruppe hat ihr eigenes **Speichern**.
 2. Legen Sie unter **Allgemein** **Sprache der Organisation**, **Regionales Format** und **Zeitzone** fest.
-3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest.
+3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest. Setzen Sie unter **Projekte** **Aufrunden auf (Minuten)** und **Mindestbuchung (Minuten)**: Sie gelten, wo weder Vertrag noch Kunde etwas anderes sagen.
 4. Legen Sie unter **Kunden** das **Zahlungsziel neuer Kunden (Tage)** fest. Es wird beim Anlegen eines Kunden vorausgefüllt; bestehende Kunden behalten ihres.
 5. Unter **Kunden** schalten Sie auch **USt-IdNr. beim öffentlichen Register prüfen** ein. Anfangs ist es aus, und dann wird nie ein Register gefragt. Ist es an und wählt jemand bei einem Kunden **Jetzt prüfen**, geht die USt-IdNr. des Kunden an das Register der Europäischen Kommission (VIES), zusammen mit Ihrer eigenen, wenn sie aus einem EU-Land ist. Ist Ihre eigene USt-IdNr. deutsch, wird stattdessen das Bundeszentralamt für Steuern gefragt, und Name und Anschrift des Kunden gehen ebenfalls dorthin. Ohne diesen Klick wird nichts gesendet.
+6. Arbeiten Sie allein? Schalten Sie unter **Allgemein** **Ich genehmige meine Zeiten und Spesen selbst** ein. Was Sie einreichen, ist sofort genehmigt und kann abgerechnet werden, und das Prüfprotokoll hält fest, dass niemand sonst geprüft hat. Kommt eine weitere Person in die Firma, die genehmigen könnte, schaltet sich die Einstellung von selbst aus und Sie erhalten eine Nachricht; Genehmigtes bleibt genehmigt.
 
 <!-- help: admin/Settings -->
 ## Identität bestätigen
@@ -309,7 +310,7 @@ Einmal in der Woche sieht das Programm nach, wohin Ihre Adressen führen. Führt
 1. Wählen Sie Aufbau, Farbe, Schrift und Schriftgröße. Im **eigenen Aufbau** wählen Sie auch, wo Logo und Kundenadresse stehen.
 2. Ändern Sie die Reihenfolge der Spalten. Nur die Positionsnummer kann entfallen.
 3. Ergänzen Sie einen Text über den Positionen und unter den Summen. **Kopftext** und **Fußtext** sind reiner Text mit bis zu vier Zeilen und 200 Zeichen, für Rechnungen, Angebote und Leistungsnachweise: der Kopftext oben auf der ersten Seite, der Fußtext unter den Firmendaten auf jeder Seite. Sie werden wie das übrige Aussehen aufbewahrt, mit dem Dokument festgehalten und wiederhergestellt und stehen auch auf Stornos und Rechnungskorrekturen.
-4. Legen Sie eigene Felder an, etwa eine Vertragsnummer. Sie füllen sie je Entwurf über **Zusätzliche Felder** aus; nur zum Druck markierte Felder erscheinen auf der Rechnung und in der E-Rechnung.
+4. Legen Sie eigene Felder an, etwa eine Kostenstelle. Sie füllen sie je Entwurf über **Zusätzliche Felder** aus; nur zum Druck markierte Felder erscheinen auf der Rechnung und in der E-Rechnung.
 5. Das Muster neben dem Formular (ab 1024 Pixel Breite; auf schmaleren Bildschirmen unter **Vorschau**) folgt Ihrer Auswahl, während Sie das Aussehen ändern, noch vor dem Speichern. Eigene Felder zeigt es wie zuletzt gespeichert, und sein Zahlungscode enthält nichts zum Bezahlen. **Muster anzeigen** öffnet es in einem eigenen Tab.
 6. **QR-Code zum Bezahlen**: Wählen Sie keinen Code, einen aus der Rechnung erzeugten Code oder Ihr eigenes Bild von der Bank. Der erzeugte Code wird auf Rechnungen in Euro mit einem Konto (IBAN) aus dem SEPA-Raum gedruckt und enthält Betrag und Rechnungsnummer. Ihr eigenes Bild (PNG oder JPG) wird unverändert gedruckt; prüfen Sie es zuerst mit Ihrer Banking-App. Rechnungskorrekturen, Stornos und die Word-Kopie tragen keinen Code. Konten in Bosnien und Herzegowina gehören noch nicht zu SEPA: Laden Sie den Code Ihrer Bank hoch.
 
@@ -337,6 +338,20 @@ Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen ge�
 Eingeschränkte Felder bleiben für alle verschlossen, die das Budget nicht sehen dürfen. Dürfen Sie die Einstellungen ändern, aber das Budget nicht sehen, sagt diese Seite nur, dass es weitere Felder gibt; beim Speichern bleiben sie, wie sie sind. Der **Verlauf** des Projekts lässt jedes eigene Feld weg, das der Leser nicht sehen darf, ohne Hinweis darauf, dass etwas fehlt, auch nachdem das Feld umbenannt oder entfernt wurde. Das Prüfprotokoll nennt die Felder weiterhin.
 
 Auch Arbeitspakete und Verträge können eigene Felder haben: Wählen Sie sie unter **Felder für**. Sie stehen im Fenster des Arbeitspakets oder des Vertrags und folgen denselben Regeln. Ein neues Feld an Verträgen ändert nie eine ausgestellte Rechnung.
+
+<!-- help: Projects::Categories -->
+## Leistungsarten
+
+Öffnen Sie **Projekte** > **Leistungsarten**. Sie brauchen das Recht, die Einstellungen zu ändern.
+
+1. Jedes Arbeitspaket kann eine Leistungsart haben, und Leistungsnachweise summieren die Stunden jeder Art. Sechs gehören zum Programm. Geben Sie einen **Namen** ein, um eine anders zu nennen, oder öffnen Sie **Andere Namen in einzelnen Sprachen** für die Sprachen Ihrer Dokumente.
+2. Wählen Sie **Leistungsart hinzufügen** für eine eigene, zum Beispiel Schulung oder Übersetzung.
+3. Aktivieren Sie **Für neue Arbeitspakete ausgeblendet**, was Sie nicht brauchen. Arbeitspakete, die sie haben, behalten sie. Eine Leistungsart, die zum Programm gehört oder verwendet wird, lässt sich nicht löschen.
+4. Die Pfeile bestimmen die Reihenfolge, in der Arbeitspakete sie anbieten.
+5. Kennt Ihr Land mehrere Steuerklassen für Leistungen, wählen Sie die **Steuerklasse**. Rechnungspositionen aus Zeit dieser Leistungsart übernehmen sie, und Zeit mit verschiedenen Klassen teilt sich nie eine Position. Welche Leistung welchen Satz hat, entscheiden Sie mit Ihrer Steuerberatung. Der Rechnungsentwurf sagt, wenn eine Zeitposition eine andere Klasse als den Regelsatz hat.
+6. Wählen Sie **Speichern**.
+
+Freigegebene Leistungsnachweise, Entwürfe und ausgestellte Rechnungen bleiben, wie sie sind.
 
 <!-- help: admin/Setup admin/Basics -->
 ## Ersteinrichtung

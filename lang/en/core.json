@@ -1729,5 +1729,18 @@
     "settings.appearance.compact_help": "Lists, tables and forms are closer together, so you see more at once. The text keeps its size. It counts on all your devices.",
     "brand.logo_light": "Light background behind the logo",
     "brand.logo_preview": "The logo on the sidebar",
-    "docs.tutorials": "Step by step"
+    "docs.tutorials": "Step by step",
+    "admin_settings.own_approval.label": "I approve my own time and expenses",
+    "admin_settings.own_approval.help": "For a company of one person. What you hand in counts as approved at once and can be invoiced. The audit log notes that nobody else looked at it. Ends by itself when another person who could approve comes.",
+    "admin_settings.own_approval.not_alone": "Not possible now: another person in the company could approve.",
+    "admin_settings.own_approval.ended": "{name} is now in the company and could approve. Your own time and expenses no longer count as approved when you hand them in.",
+    "notifications.types.own_approval_ended": "Approving the own time ended",
+    "validation.attributes.percent": "percent",
+    "validation.attributes.base": "sum",
+    "validation.attributes.down_payments": "down payments",
+    "validation.attributes.contract_number": "contract number",
+    "admin_settings.own_approval.before": "Until now {name} could approve the own time and expenses, since nobody else was there. The audit log marks every such approval. From now on what {name} hands in waits for another person.",
+    "admin_settings.own_approval.page_only": "This can be switched on only on the page of the settings, by the person it is for.",
+    "dashboard.result_converted": "Invoices in euros are included at the fixed rate printed on them.",
+    "dashboard.result_other_rest": "Other amounts in other currencies are left out."
 }

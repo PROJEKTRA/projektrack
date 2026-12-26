@@ -31,6 +31,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property int $amber_percent
  * @property CarbonInterface|null $checks_closed_at
+ * @property CarbonInterface|null $closed_at
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['number', 'name', 'company_id', 'status', 'billing_model', 'start_date', 'end_date', 'budget_minutes', 'budget_minor', 'currency', 'amber_percent'])]
 class Project extends Model implements ProjectScoped
@@ -60,8 +62,18 @@ class Project extends Model implements ProjectScoped
         };
     }
 
+    protected static function booted(): void
+    {
+        // The day it was closed, for the history of the client (S-1834); open again, there is none.
+        static::saving(function (Project $project): void {
+            if ($project->isDirty('status')) {
+                $project->closed_at = $project->status === 'closed' ? now() : null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'budget_minutes' => 'integer', 'budget_minor' => 'integer', 'amber_percent' => 'integer', 'checks_closed_at' => 'datetime'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'budget_minutes' => 'integer', 'budget_minor' => 'integer', 'amber_percent' => 'integer', 'checks_closed_at' => 'datetime', 'closed_at' => 'datetime'];
     }
 }

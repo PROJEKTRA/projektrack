@@ -67,8 +67,13 @@ export type ContractData = {
     end_date: string | null;
     /** Only for those who may see the budget (BL-124). */
     budget_minutes?: number | null;
-    rounding_minutes: number;
-    minimum_minutes: number;
+    /** At which percentages the budgets warn; for the same people. */
+    budget_warnings?: number[];
+    /** In the currency of the project, only for who may see values as well (S-1826). */
+    budget_minor?: number | null;
+    /** Null: as the client (S-1836). */
+    rounding_minutes: number | null;
+    minimum_minutes: number | null;
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
     totals?: ContractTotals;
@@ -96,6 +101,12 @@ export type ContractTotals = {
     billable_minutes: number;
     budget_minutes?: number | null;
     remaining_minutes?: number | null;
+    /** Only where the contract has a budget of money. */
+    budget_minor?: number;
+    used_minor?: number;
+    left_minor?: number;
+    expenses_minor?: number;
+    expenses_not_counted?: number;
     invoiced_minutes?: number;
     not_invoiced_minutes?: number;
     sales_minor?: number;
@@ -111,6 +122,14 @@ export type ContractTotals = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
+    /** 1: from what was invoiced so far, as at a fixed price; 0: from the value of the time. */
+    margin_from_invoices?: number;
+    invoiced_net_minor?: number;
+    /** Issued invoices of the project that name no contract of it. */
+    invoices_left_out?: number;
 };
 
 export type PackageData = {
@@ -123,6 +142,7 @@ export type PackageData = {
     planned_minutes: number | null;
     billable: boolean;
     service_category: string | null;
+    category_name?: string | null;
     start_date: string | null;
     end_date: string | null;
     booked_minutes: number;
@@ -143,6 +163,9 @@ export type PackageData = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
     /** Only a package with sub-packages: its figures with those of every package below it (P-5). */
     including_children?: PackageTotals;
 };
@@ -165,11 +188,18 @@ export type PackageTotals = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
 };
 
 export type ProjectDetails = ProjectRow & {
+    /** Where to set a rate while none can price the hours of the project (S-1831). */
+    rate_missing?: string | null;
     company_id: string;
     currency: string;
+    /** What a contract that is "as the client" takes (S-1836). */
+    client_rounding: { rounding: number; minimum: number } | null;
     amber_percent: number;
     start_date: string | null;
     end_date: string | null;
@@ -203,6 +233,8 @@ export type ProjectFormMeta = {
         contracts: boolean;
         wbs: boolean;
         cost?: boolean;
+        /** Whether values may be seen: the budget of money of a contract. */
+        sales?: boolean;
     };
 };
 

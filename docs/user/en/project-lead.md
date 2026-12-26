@@ -33,6 +33,8 @@ A template can say which roles the project needs. When you use it, choose the pe
 6. Arrange packages with the arrows: **Move up**, **Move down**, **Move under the package above**, **Move one level up**.
 7. Done with a package? Choose **Edit work package**, set **Status** to **Closed** and choose **Save**.
 
+Under **Percent complete** enter how far a package is, from 0 to 100. It shows in the list, on the board and in the plan. A package with others below it takes its percent from them, weighted by planned hours; a package without planned hours weighs as much as the others do on average.
+
 Under **Work packages**, **Board** shows the packages that have nothing under them in three columns: not started, in progress and closed. Who may change the work breakdown closes or reopens a package by dragging it or with **Move to**.
 
 Under **Work packages**, **Paste from spreadsheet** creates several packages at once. Copy rows in your spreadsheet and paste them into the box. Columns are separated by tabs, or by semicolons if the text has no tab. Under each column say what it holds: **Name**, **Planned hours** (1:30, 1.5 or 2) or **Parent (WBS code)**, the code of a package that already exists such as 2.1; leave it empty for the top level. Tick **The first row is a header and is not used** if your rows start with column titles. The preview marks every row as correct or names the error. Up to 200 rows fit at once. All rows are created or none: nothing happens until every row is correct. After the paste, **Undo** removes exactly the new packages. It works only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, and no package below them that came from elsewhere. No rate rule, surcharge rule or service report may be set for one of them either, none of them may have been edited or moved since the paste, and the paste may not be older than 24 hours (exactly 24 hours is still fine). Otherwise it says why and nothing is removed. The History of the project keeps the new packages, the paste and the undo.
@@ -52,9 +54,10 @@ People need an account first. Your administrator invites them.
 ## Approve time
 
 1. Open **Approve time**. It lists submitted time in your projects, never your own.
-2. Select entries, or use the box in the header (**Select all**).
-3. All in order? Choose **Approve**.
-4. Something wrong? Select the entries, type a **Reason** and choose **Return**. The person gets a notification.
+2. For the month of one person choose the **Person** and the **Month**. The line above the table says how many entries and hours that is. The page shows up to 500 entries and says how many more there are.
+3. Select entries, or use the box in the header (**Select all**).
+4. All in order? Choose **Approve**.
+5. Something wrong? Select the entries, type a **Reason** and choose **Return**. The person gets a notification.
 
 Approved time never changes. Your controller books corrections.
 
@@ -72,6 +75,10 @@ A report never changes. It carries the legal name of your company from the invoi
 When two job roles of one work package have the same rate, an approved service report and an invoice made from the time can differ by one cent: the report rounds once for each work package and rate, the invoice once for each job role. The project page then keeps that cent as not invoiced. This is accepted rounding, not an error.
 
 For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
+
+One report over several projects: under **Report for** choose **Customer, all projects**, then the customer. It has a sum for each project and one for all; amounts in different currencies are never added. With **Person, all projects** you get the time of one person with all customers. That report says **For internal use only**: it is not signed, not sent to a customer and not invoiced. An invoice is always made for one project.
+
+Such a report holds only projects in which you may make reports. If others have time in the period, the page says how many, without their names, and the report cannot be approved. Someone with the right in all of them makes it then.
 
 
 <!-- help: Projects::Projects Projects::Project -->
@@ -110,7 +117,7 @@ Open **Expenses** > **To approve**. You see the expenses of others on the projec
 
 An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.
 
-Who may approve in the company also marks approved expenses as paid back: select them under **Approved**, choose the day and click **Mark as paid back**. The day is not in the future and not before the approval. The amounts do not change. **Show** filters the list by open or paid back, and **Export CSV** saves what is shown. All shows the expenses of the month they were spent in, Paid back those paid back in the month shown, and Open every approved expense not paid back yet, from any month. You may add a reference of the payment (up to 120 characters, for example the bank reference); it is shown beside the day. The file holds the expense id, quantity, rate, who approved and when, who paid back, the receipt, the reference, and the amount and tax both in minor units and as decimals of the currency. To take the mark back, select the expenses, enter a reason and click **Undo paid back**; who, when and why is kept in the log. A paid back expense cannot be given back before the mark is taken back.
+Who may approve in the company also marks approved expenses as paid back: select them under **Approved**, choose the day and click **Mark as paid back**. The day is not in the future and not before the approval. The amounts do not change. **Show** filters the list by open or paid back, and **Export CSV** saves what is shown. All shows the expenses of the month they were spent in, Paid back those paid back in the month shown, and Open every approved expense not paid back yet, from any month. You may add a reference of the payment (up to 120 characters, for example the bank reference); it is shown beside the day. The file holds the expense id, quantity, rate, who approved and when, who paid back, the receipt, the reference, and the amount and tax both in minor units and as decimals of the currency. To take the mark back, select the expenses, enter a reason and click **Undo paid back**. The undone payment stays with the expense, with its day, reference, who, when and why, and only the payment that stands counts. A paid back expense cannot be given back before the mark is taken back.
 
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Plan tasks and sprints

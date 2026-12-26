@@ -146,7 +146,13 @@ final class Pdf
             $pdf->SetWatermarkText($watermark, 0.12);
             $pdf->showWatermarkText = true;
         }
-        $pdf->WriteHTML($html);
+        // The library refuses a text longer than this limit of PHP.
+        $limit = ini_set('pcre.backtrack_limit', (string) max((int) ini_get('pcre.backtrack_limit'), strlen($html) + 1));
+        try {
+            $pdf->WriteHTML($html);
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
 
         /** @var string $bytes */
         $bytes = $pdf->Output('', Destination::STRING_RETURN);

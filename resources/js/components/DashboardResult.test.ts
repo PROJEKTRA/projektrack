@@ -46,6 +46,7 @@ function card(more: Partial<PeriodResult> = {}): VueWrapper {
                 expense: [2000, 3000, 0],
                 totals: { income: 15000, expense: 5000, result: 10000 },
                 partial: false,
+                converted: false,
                 links: [
                     { label: 'write', href: '/invoices?new=1' },
                     { label: 'enter', href: '/expenses?new=1' },
@@ -112,6 +113,16 @@ describe('result of the period', () => {
     it('says so when amounts in other currencies are left out', () => {
         expect(card({ partial: true }).text()).toContain(
             'core:dashboard.result_other',
+        );
+    });
+
+    it('says that converted amounts are in it, and that others are not (S-1833)', () => {
+        expect(card().text()).not.toContain('result_converted');
+        const some = card({ converted: true }).text();
+        expect(some).toContain('core:dashboard.result_converted');
+        expect(some).not.toContain('result_other');
+        expect(card({ converted: true, partial: true }).text()).toContain(
+            'core:dashboard.result_other_rest',
         );
     });
 });

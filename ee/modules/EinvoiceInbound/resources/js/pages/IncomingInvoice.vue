@@ -93,6 +93,16 @@ const props = defineProps<{
         /** Another copy of this bill that is paid. */
         twin_paid: { id: string; number: string } | null;
         allocations: (Share & { project: string; package: string })[];
+        /** Expenses that may be the same cost; "same" is null while nobody answered. */
+        same_costs: {
+            id: string;
+            spent_on: string;
+            person: string;
+            description: string;
+            amount_minor: number;
+            currency: string;
+            same: boolean | null;
+        }[];
     };
     can: boolean;
     /** The right and a license to mark it paid. */
@@ -233,6 +243,18 @@ const choices = computed(() => [
 ]);
 
 const reopening = useForm({});
+const comparing = useForm<{ expense_id: string; same: boolean | null }>({
+    expense_id: '',
+    same: null,
+});
+
+function answer(expense: string, same: boolean | null): void {
+    comparing.expense_id = expense;
+    comparing.same = same;
+    comparing.put(IncomingInvoiceController.sameCost.url(props.invoice.id), {
+        preserveScroll: true,
+    });
+}
 const rejecting = ref(false);
 const rejection = useForm({ reason: '' });
 </script>
@@ -368,6 +390,73 @@ const rejection = useForm({ reason: '' });
                     $t(`einvoice_inbound:problem.${p}`)
                 }}</template>
             </p>
+        </section>
+
+        <section
+            v-if="invoice.same_costs.length"
+            class="space-y-3 rounded-lg border p-4 text-sm"
+            data-test="same-costs"
+        >
+            <h2 class="font-medium">
+                {{ $t('einvoice_inbound:same_cost.title') }}
+            </h2>
+            <div
+                v-for="e in invoice.same_costs"
+                :key="e.id"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
+                <p class="min-w-0 grow basis-80">
+                    <bdi>{{
+                        $t(
+                            e.same === null
+                                ? 'einvoice_inbound:same_cost.ask'
+                                : e.same
+                                  ? 'einvoice_inbound:same_cost.is'
+                                  : 'einvoice_inbound:same_cost.is_not',
+                            {
+                                day: formatDay(e.spent_on),
+                                person: e.person,
+                                description: e.description,
+                                amount: formatMoney(e.amount_minor, e.currency),
+                            },
+                        )
+                    }}</bdi>
+                </p>
+                <template v-if="e.same === null">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        class="min-h-10"
+                        data-test="same-cost-yes"
+                        :disabled="comparing.processing"
+                        @click="answer(e.id, true)"
+                        >{{ $t('einvoice_inbound:same_cost.yes') }}</Button
+                    >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        class="min-h-10"
+                        data-test="same-cost-no"
+                        :disabled="comparing.processing"
+                        @click="answer(e.id, false)"
+                        >{{ $t('einvoice_inbound:same_cost.no') }}</Button
+                    >
+                </template>
+                <Button
+                    v-else
+                    type="button"
+                    variant="ghost"
+                    class="min-h-10"
+                    data-test="same-cost-undo"
+                    :disabled="comparing.processing"
+                    @click="answer(e.id, null)"
+                    >{{ $t('einvoice_inbound:same_cost.undo') }}</Button
+                >
+            </div>
+            <p class="text-muted-foreground">
+                {{ $t('einvoice_inbound:same_cost.help') }}
+            </p>
+            <InputError :message="comparing.errors.expense_id" />
         </section>
 
         <div class="grid gap-4 text-sm md:grid-cols-3">

@@ -4,7 +4,7 @@ Vom Kunden zur bezahlten Rechnung. Ihre Rolle verlangt die Zwei-Faktor-Anmeldung
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Kunde und Vertrag
 
 1. Öffnen Sie **Kunden**, wählen Sie **Neuer Kunde** und erfassen Sie **Name** und **Rechnungsadresse**.
@@ -13,6 +13,14 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 4. Ergänzen Sie einen Kontakt mit E-Mail und schalten Sie **Erhält Rechnungen** ein. Wählen Sie **Speichern**.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
+
+Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36.
+
+Die Regel der Firma setzt die Administration in den Einstellungen unter **Projekte**. Die Regel eines Kunden steht auf seiner Seite unter **Rundung der berechneten Zeit**, mit dem Recht auf Verträge der ganzen Firma. Ein neuer Vertrag sagt **Wie der Kunde** und zeigt den Wert, der gilt; Sie können einen anderen wählen. Das gilt auch für einen Vertrag aus einem Angebot. Zahlt der Kunde gerundete Zeit, schreiben Sie es in das Angebot: Von selbst sagt es das nicht. Verträge von früher behalten ihre Regel. Freigegebene Zeit ändert sich nie, auch wenn für denselben Tag später mehr freigegeben wird.
+
+Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Währung des Projekts. Sie sehen es mit den Rechten für Budgets und Stundensätze. Dagegen zählen die freigegebene abrechenbare Zeit zu ihren Sätzen und die freigegebenen Auslagen, die der Kunde zahlt. Eine Auslage gehört zum Projekt: Sie zählt beim Vertrag nur, wenn das Projekt keinen anderen hat. Was nicht gezählt werden kann, steht bei den Zahlen, etwa Zeit ohne Satz oder ein Betrag in anderer Währung.
+
+**Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
 
 Während Sie die Steuerdaten erfassen, sagt ein Satz unter **Steuer**, wie eine Rechnung an diesen Kunden heute besteuert würde und warum. Fehlt etwas, etwa die USt-IdNr., steht es dort; speichern können Sie trotzdem. Passt ein anderer Steuerstatus besser zum Land, trägt **Übernehmen** ihn ein. Das ist eine Vorschau: Die Rechnung entscheidet an ihrem Tag neu. Sie sehen sie mit dem Recht, Steuerdaten zu ändern, wenn Angebote oder Rechnungen eingeschaltet sind. Eine Leistung ohne Steuer aus Bosnien und Herzegowina an ein Unternehmen in der EU braucht die USt-IdNr. des Kunden.
 
@@ -34,13 +42,18 @@ Ein Fragezeichen neben einem Feld sagt, wozu das Feld da ist, mit einem Beispiel
 
 **Weg der Rechnungen** sagt, wie dieser Kunde Rechnungen möchte: **Per E-Mail**, **Im Portal des Kunden** oder **Auf Papier**. Ohne Wahl ist es E-Mail.
 
+**Verlauf** auf der Seite eines Kunden zeigt in einer Liste, was mit ihm geschah: gesendete und angenommene oder abgelehnte Angebote, Beginn und Abschluss von Projekten, freigegebene Leistungsnachweise, ausgestellte, gesendete, bezahlte und stornierte Rechnungen und Mahnungen, das Neueste zuerst. Wählen Sie eine Art oder ein Jahr; die Adresse der Seite behält die Auswahl. Sie sehen nur, was Ihre Rechte erlauben. Bei Projekten, die vor dieser Version abgeschlossen wurden, steht das geplante Ende als Tag, wenn es vorbei ist.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Stundensätze
 
 1. Öffnen Sie **Stundensätze** und wählen Sie **Neuer Satz**.
 2. Wählen Sie **Gilt für**, dann **Satz pro Stunde**, **Währung** und **Ab**. Wählen Sie **Speichern**.
-3. Der genaueste Satz gilt. Legen Sie Sätze fest, bevor Zeit genehmigt wird.
+3. Zuerst gilt der Satz für eine einzelne Zeitbuchung, danach der genaueste Satz. Legen Sie Sätze fest, bevor Zeit freigegeben wird. Solange kein Satz für ein Projekt gilt, steht das auf seiner Seite.
 4. Mit **Beenden** schließen Sie einen Satz. Bereits bewertete Zeit behält ihren Wert.
+5. Ein Verkaufssatz muss über 0 liegen: Markieren Sie Arbeit, die Sie nicht berechnen, im Arbeitspaket als nicht abrechenbar. Ein Kostensatz darf 0 sein.
+
+Eine Person kann in einem Projekt in einer anderen Rolle arbeiten als in der Firma. Der Wert der Zeit folgt dann der Rolle im Projekt, die Kosten der Rolle in der Firma.
 
 Ein Satz kann auch für einen **Vertrag** gelten und bei Projekt, Kunde oder Vertrag nur für eine Rolle (**Nur für Rolle**). Ein Vertragssatz bewertet die Arbeitspakete, die mit dem Vertrag verknüpft sind; ein auf dem Arbeitspaket vereinbarter Preis, etwa aus einem Angebot, bleibt.
 
@@ -55,6 +68,11 @@ Mit **Umbenennen** ändern Sie einen Namen, mit **Stilllegen** legen Sie eine Ro
 **Löschen** geht nur bei einer Rolle ohne Vergangenheit: kein Satz, keine Zeit und kein Timer, keine wiederkehrende Buchung, keine Angebotsposition und keine freigegebene Zeit einer Person, solange sie die Rolle hatte. Ihre Zuweisungen an Personen, Projekte und Arbeitspakete werden mit entfernt, nachdem Sie die Liste bestätigt haben. Ein Arbeitspaket ohne weitere Rolle steht dann allen im Projekt offen. Eine Rolle mit Vergangenheit zeigt, wo sie genannt wird; legen Sie sie stattdessen still.
 
 Sätze beim Kunden und im Vertrag: Die Kundenseite und der Vertragsdialog zeigen je Rolle den heute gültigen Stundensatz und seine Herkunft; **Satz hinzufügen** öffnet den Dialog mit dieser Ebene. Nur wer Verkaufssätze verwaltet, sieht sie. Sätze einer einzelnen Person oder eines Arbeitspakets stehen nicht in dieser Liste.
+
+<!-- help: Quotes::Quote -->
+## Anhänge zu einem Angebot
+
+Wählen Sie auf dem Entwurf eines Angebots unter **Anhänge** **Datei anfügen**: PDF, Bilder, Word, Excel, Text oder CSV, je bis 25 MB und höchstens 10 Dateien. Die Pfeile ändern die Reihenfolge. Das PDF des Angebots nennt ihre Namen, die E-Mail nimmt sie mit, und die Seite hinter dem Link bietet sie zum Herunterladen an. Sind sie zusammen größer als 10 MB, enthält die E-Mail nur den Link und sagt das; eine Kopie (CC, BCC) sagt dann, dass die Anlagen nicht dabei sind. Nach dem Senden sind die Anhänge nicht mehr änderbar; eine neue Version übernimmt sie, und dort können Sie sie ändern. Eine Kopie des Angebots übernimmt die Anhänge nicht, weil sie für einen anderen Kunden sein kann. Eine Datei, die der Virenscan gesperrt hat, wird weder versendet noch angeboten.
 
 <!-- help: Quotes::Quote -->
 ## Auftragsbestätigung und Lieferschein
@@ -82,6 +100,7 @@ Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnun
 2. Lesen Sie die Rechnung. **Bitte prüfen** nennt, was nicht aufgeht, einen Käufer, der nicht Sie sind, und eine zweite Rechnung mit derselben Nummer. Es hält Sie nie auf.
 3. Prüfen Sie den Vorschlag für Projekt, Arbeitspaket und Kostenart, ändern Sie ihn oder fügen Sie Zeilen hinzu, dann wählen Sie **Kosten bestätigen**. Was Sie weglassen, gehört zu keinem Projekt.
 4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten, und bei einem Irrtum können Sie die Kosten auch später bestätigen.
+5. Wurde derselbe Kauf schon als Auslage erfasst? Die Seite fragt danach. **Dieselben Kosten** heißt, im Ergebnis zählt nur die Rechnung, **Zwei Kosten**, beide zählen.
 
 Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer, bei ausländischer Steuer tun das alle. Die Verkaufssteuer der Vereinigten Staaten gehört immer zu den Kosten.
 
@@ -97,7 +116,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.
-2. Genehmigte Zeit falsch? Wählen Sie **Korrigieren**, geben Sie **Richtige Zeit** und **Grund** ein, dann **Speichern**. Eigene Zeit können Sie nicht korrigieren.
+2. Genehmigte Zeit falsch? Wählen Sie **Korrigieren**, geben Sie **Richtige Zeit** und **Grund** ein, dann **Speichern**. Eigene Zeit können Sie nicht korrigieren. Ausnahme: Sie arbeiten allein, und in den Einstellungen ist **Ich genehmige meine Zeiten und Spesen selbst** eingeschaltet.
 3. Wählen Sie **Monat sperren**. Er nimmt keine Buchungen, Änderungen oder Korrekturen mehr an.
 4. Doch etwas zu ändern? Wählen Sie **Monat wieder öffnen** und nennen Sie einen **Grund**.
 
@@ -123,8 +142,9 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 
 - **Einnahmen**: ausgestellte Rechnungen nach Ausstellungsdatum, bezahlt oder nicht. Rechnungskorrekturen und Stornos mindern den Monat, in dem sie ausgestellt wurden.
 - **Ausgaben**: genehmigte Auslagen nach dem Ausgabetag, ohne die Steuer, die Sie zurückbekommen. Mit **Eingehende E-Rechnungen** auch nicht abgelehnte Lieferantenrechnungen nach ihrem Ausstellungsdatum.
-- **Nicht gezählt**: Entwürfe, noch nicht genehmigte Auslagen, Beträge in anderen Währungen und hier nicht erfasste Kosten wie Gehälter oder Miete. Es ist nicht der Gewinn Ihrer Buchhaltung.
-- Kosten, die Sie als Auslage erfassen und auch als E-Rechnung erhalten, zählen doppelt.
+- **Nicht gezählt**: Entwürfe, noch nicht genehmigte Auslagen, Beträge in anderen Währungen ohne Kurs auf dem Dokument und hier nicht erfasste Kosten wie Gehälter oder Miete. Es ist nicht der Gewinn Ihrer Buchhaltung.
+- **Dieselben Kosten zweimal**: Ein Kauf, der als Auslage erfasst und als Lieferantenrechnung empfangen wurde, zählt doppelt, bis Sie die Frage auf der Seite dieser Rechnung beantworten. Gefragt wird bei einer freigegebenen Auslage mit gleichem Betrag und gleicher Währung, höchstens 10 Tage vom Rechnungstag entfernt. **Dieselben Kosten** heißt, nur die Rechnung zählt, **Zwei Kosten**, beide zählen. Die Belege ändern sich nicht, und Sie können die Antwort zurücknehmen. Nötig sind die Rechte, Eingangsrechnungen zu bearbeiten und Auslagen freizugeben.
+- **Euro bei einer Firma in KM**: Eine Rechnung in Euro, die ihren Wert in KM nennt, zählt zu diesem festen Kurs, und die Karte sagt das.
 - **Wer sie sieht**: nur wer Rechnungen sehen und Auslagen für die ganze Firma genehmigen darf und bei eingeschaltetem Modul auch Eingangsrechnungen sieht. Standardmäßig sind das Administratoren und Controller. Nötig sind **Rechnungen** sowie **Auslagen** oder **Eingehende E-Rechnungen**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->
@@ -140,6 +160,26 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 Vor dem Ausstellen können Sie die **Vorschau** öffnen: der Entwurf als PDF mit dem Vermerk „Entwurf“ quer über der Seite und ohne Nummer. Nichts wird gespeichert und keine Nummer verbraucht; es ist keine gültige Rechnung.
 
 Keine Projektzeit? Wählen Sie unter **Neue Rechnung** die **Freie Rechnung**. Ein angenommenes Angebot ohne Rechnung steht unter **Aus einem Angebot**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
+
+Die **Vertragsnummer** steht auf der Rechnung und in der E-Rechnung. Sie wird eingetragen, wenn alle Zeiten des Entwurfs auf einen Vertrag gebucht sind; sonst tragen Sie sie unter **Bearbeiten** ein, falls der Kunde sie braucht.
+
+<!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
+## Anzahlung und Schlussrechnung
+
+Mit einer Anzahlung verlangen Sie einen Teil, bevor die Arbeit getan ist. Vorerst können das nur Unternehmen in Bosnien und Herzegowina außerhalb des Mehrwertsteuersystems. Anderen wird sie nicht angeboten, weil die Regeln für sie noch nicht geklärt sind.
+
+1. Wählen Sie **Neue Rechnung**, dann **Anzahlung**. Wählen Sie ein Projekt oder einen Kunden.
+2. Geben Sie die vereinbarte Summe und einen Prozentsatz ein, oder nur einen Betrag. Unter **Vertrag oder Auftrag, zu dem sie gehört** nennen Sie, worum es geht.
+3. Stellen Sie sie aus wie jede Rechnung: Sie erhält eine Nummer aus derselben Reihe. Erfassen Sie die Zahlung, wenn das Geld da ist.
+4. Ist die Arbeit getan, schreiben Sie eine Rechnung über das Ganze. Haken Sie unter **Bearbeiten** bei **Anzahlungen abziehen** die Anzahlung an. Die Rechnung zeigt das Ganze, jede Anzahlung mit Nummer und Tag, und was noch zu zahlen ist.
+
+Aus einem angenommenen Angebot: Wählen Sie im Angebot **Anzahlung**. Das Angebot bleibt für die Schlussrechnung offen.
+
+- Jede Anzahlung wird einmal abgezogen, und erst, wenn sie bezahlt ist. Stornieren oder korrigieren Sie zuerst, was nicht bezahlt ist.
+- Eine Anzahlung lässt sich nicht auf mehrere Rechnungen verteilen. Rechnen Sie monatlich ab, verlangen Sie höchstens so viel, wie eine Rechnung aufnimmt.
+- Sie haben eine Schlussrechnung ganz gutgeschrieben und schreiben eine neue? Die alte Rechnung hält die Anzahlung noch; der Entwurf warnt Sie und sagt, wie Sie sie frei bekommen.
+- Die Anzahlungen sind höher als die Schlussrechnung? Geben Sie den Unterschied zuerst mit einer Rechnungskorrektur zur Anzahlung zurück.
+- Eine Anzahlung, die eine ausgestellte Rechnung abzieht, lässt sich erst nach dieser Rechnung stornieren. Danach ist die Anzahlung wieder frei.
 
 <!-- help: Invoices::Recurring -->
 ## Wiederkehrende Rechnungen
@@ -164,7 +204,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 3. Wählen Sie **Zahlung erfassen** und geben Sie **Betrag** und **Datum** ein. Teilzahlungen sind möglich.
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 
-XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
+XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. Vor dem Ausstellen prüft Projektrack Summen, Steuer, Einheiten und Adressen der E-Rechnung nach den Regeln des Formats. Was nicht stimmt, steht in Worten unter **Bevor die Rechnung ausgestellt werden kann:**, und **Beheben** führt an die richtige Stelle. Ein einfaches PDF wird so nicht geprüft.
 
 Der Editor des Entwurfs (**Bearbeiten**) ist eine eigene Seite. Er ändert alles auf einmal, zeigt daneben schon beim Tippen, wie die Rechnung gedruckt aussieht (auf schmalen Bildschirmen als zweiten Schritt), ohne etwas zu speichern, und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. **Entwurf speichern** behält die Änderungen, **Abschließen** speichert sie und führt weiter zum Ausstellen der Rechnung, und beim Verlassen mit nicht gespeicherten Änderungen wird zuerst gefragt. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**. **Zahlungsziel (Tage)** bleibt leer, wenn das des Kunden gilt; geben Sie eine Zahl ein oder wählen Sie den Tag unter **Fällig am, wenn heute ausgestellt**, beide Felder bleiben im Gleichschritt. Die Fälligkeit der Rechnung zählt in Kalendertagen ab dem Ausstellungstag. Entwürfe aus Zeiten, einem Bericht, einem Angebot oder einer wiederkehrenden Rechnung beginnen mit dem Zahlungsziel des Kunden.
 
@@ -197,7 +237,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit einem Code aus Ihrer Authenticator-App: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
 2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
-3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze** > **Wechselkurse**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
+3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze** > **Wechselkurse**. Die Frage zeigt den Kurs, seinen Tag und die Summe vorher und nachher. Der Kurs steht mit seinem Tag auf der Rechnung. Eine Position, deren Preis Sie seither nicht geändert haben, bekommt genau ihren früheren Preis zurück, wenn Sie zur ersten Währung zurückkehren; gilt das für alle, steht kein Kurs auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern. Auch ein Entwurf mit Auslagen, einer Anzahlung oder aus einer Bestellung behält seine Währung, und die Seite sagt, warum. Einen Preis, der in einem Angebot oder einer wiederkehrenden Rechnung vereinbart wurde, können Sie umrechnen, die Seite schlägt es aber nicht vor.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Sätze einer Rolle und einer Buchung
@@ -206,6 +246,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 2. Eine Rolle endet an einem Tag: Zeit danach nimmt die Sätze ohne die Rolle.
 3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren. Der Satz gilt für die Minuten, die Sie gesehen haben. Kommen später Minuten zur Buchung hinzu, endet er, und der übliche Satz gilt wieder; weniger Minuten oder ein anderer Text ändern ihn nicht. Prüfen Sie die Buchung vor der Freigabe und setzen Sie den Satz neu, wenn er für alle Minuten gelten soll. Wer den Satz gesetzt hat, bekommt eine Nachricht, und das Prüfprotokoll behält den alten. Bei genehmigter Zeit ist es anders: Wird sie später korrigiert, behalten alle ihre Minuten den Satz, mit dem sie genehmigt wurde, auch einen von Hand gesetzten.
 4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
+5. Die Seite eines Projekts zeigt die **Marge** jedes Vertrags und Arbeitspakets, als Betrag und in Prozent, für alle, die Stundensätze und Kosten sehen dürfen: Verkaufswert abzüglich Kosten und Rechnungen von Lieferanten. Bei Festpreis, Pauschale, Wartung und Stundenpaket zählt stattdessen, was bisher berechnet wurde. Eine frei geschriebene Rechnung ohne Projekt zählt, wenn auf ihr die Vertragsnummer steht. Solange Zeit ohne Wert oder ohne Kosten vorliegt, erscheint keine Marge.
 
 <!-- help: Rates::Rates -->
 ## Mehrere Rollen einer Person in einem Projekt

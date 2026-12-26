@@ -10,6 +10,7 @@ namespace App\Http\Middleware;
 use App\Api\ApiTokens;
 use App\Auth\Confirmation;
 use App\Settings\Settings;
+use App\Users\OwnApproval;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -114,7 +115,7 @@ final class RequireFreshConfirmation
         };
     }
 
-    /** A new value of a secret setting, other bank details of the company, or a longer grace period. */
+    /** A new value of a secret setting, other bank details of the company, approving the own time, or a longer grace period. */
     private function weakensSecurity(Request $request): bool
     {
         $component = $request->route('component');
@@ -132,6 +133,11 @@ final class RequireFreshConfirmation
 
             // A field left out is cleared by the save (App\Settings\Settings::save).
             if (in_array($definition->key(), self::PAYEE, true) && $definition->cast($value) !== $this->settings->get($definition->key())) {
+                return true;
+            }
+
+            // The rule of two people for time and money ends with it (S-1822).
+            if ($definition->key() === OwnApproval::SETTING && $definition->cast($value) === true && $this->settings->get($definition->key()) !== true) {
                 return true;
             }
 

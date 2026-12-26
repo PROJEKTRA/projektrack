@@ -32,6 +32,7 @@ use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
 use Modules\Expenses\Domain\Expenses;
+use Modules\Expenses\Domain\UndoneExpensePayment;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -168,7 +169,7 @@ class ExpenseController extends Controller
         $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500'], 'seen' => ['nullable', 'date']]);
         $ids = self::ids($request);
 
-        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
+        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')?->utc()) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
     }
 
     public static function paying(Request $request, User $user, Expenses $expenses): int
@@ -344,14 +345,22 @@ class ExpenseController extends Controller
      */
     private static function rows(Collection $expenses, ProjectDirectory $projects, bool $people): array
     {
-        $names = $people ? User::query()->whereIn('id', $expenses->pluck('user_id')->unique()->values())->get()->keyBy('id') : null;
-        $expenses->loadMissing('payment');
+        $expenses->loadMissing($people ? ['payment', 'undonePayments'] : ['payment']);
+        $undone = $people ? $expenses->flatMap(fn (Expense $e): Collection => $e->undonePayments) : collect();
+        $names = $people ? User::query()->whereIn('id', [...$expenses->pluck('user_id'), ...$undone->pluck('paid_by'), ...$undone->pluck('undone_by')])->get()->keyBy('id') : null;
         $of = $projects->projects(array_values($expenses->map(fn (Expense $e): string => $e->project_id)->unique()->all()));
 
         return array_values($expenses->map(fn (Expense $e): array => [
             ...$e->only(['id', 'project_id', 'type', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'status', 'reject_reason']),
             'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(), 'paid_reference' => $e->payment?->reference,
-            ...($names === null ? [] : ['person' => $names->get($e->user_id)->name ?? '']),
+            ...($names === null ? [] : [
+                'person' => $names->get($e->user_id)->name ?? '',
+                // Payments taken back stay visible to who decides on the expense (S-1832); they count nowhere.
+                'undone_payments' => array_values($e->undonePayments->map(fn (UndoneExpensePayment $p): array => [
+                    'paid_back_on' => $p->paid_back_on->toDateString(), 'reference' => $p->reference, 'paid_by' => $names->get($p->paid_by)->name ?? '',
+                    'undone_at' => $p->undone_at->toIso8601String(), 'undone_by' => $names->get($p->undone_by)->name ?? '', 'reason' => $p->reason,
+                ])->all()),
+            ]),
         ])->all());
     }
 

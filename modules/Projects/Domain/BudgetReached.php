@@ -10,7 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Notifications\AppNotice;
 
 /**
- * A contract budget reached a threshold (S-0941).
+ * A contract budget reached a threshold (S-0941), in hours or in money (S-1826).
  */
 class BudgetReached extends AppNotice
 {
@@ -18,6 +18,7 @@ class BudgetReached extends AppNotice
         private readonly string $contract,
         private readonly int $threshold,
         private readonly string $projectId,
+        private readonly string $budget = 'hours',
     ) {}
 
     public function type(): string
@@ -27,7 +28,7 @@ class BudgetReached extends AppNotice
 
     public function message(): string
     {
-        return 'projects:notice.budget';
+        return $this->budget === 'money' ? 'projects:notice.budget_money' : 'projects:notice.budget';
     }
 
     /** @return array<string, scalar> */

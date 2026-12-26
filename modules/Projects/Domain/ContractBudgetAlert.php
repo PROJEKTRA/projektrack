@@ -18,9 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $tenant_id
  * @property string $contract_id
+ * @property string $budget hours or money
  * @property int $threshold_pct
  */
-#[Fillable(['contract_id', 'threshold_pct'])]
+#[Fillable(['contract_id', 'budget', 'threshold_pct'])]
 class ContractBudgetAlert extends Model
 {
     use BelongsToTenant, HasUlids;

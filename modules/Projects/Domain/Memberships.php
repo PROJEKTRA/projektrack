@@ -66,9 +66,9 @@ final class Memberships implements ProjectMemberships
         return Lists::strings($this->current($user)->distinct()->pluck('project_id'));
     }
 
-    public function holding(string $projectId, array $projectRoleIds): array
+    public function holding(?string $projectId, array $projectRoleIds): array
     {
-        return Lists::strings($this->today()->where('project_id', $projectId)->whereIn('project_role_id', $projectRoleIds)->distinct()->pluck('user_id'));
+        return Lists::strings($this->today()->when($projectId !== null, fn ($q) => $q->where('project_id', $projectId))->whereIn('project_role_id', $projectRoleIds)->distinct()->pluck('user_id'));
     }
 
     /** @return list<string> */

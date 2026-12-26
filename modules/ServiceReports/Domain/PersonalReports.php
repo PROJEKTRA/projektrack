@@ -10,6 +10,7 @@ namespace Modules\ServiceReports\Domain;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\PersonalRecords;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
 
 /** The reports a person made or approved, and work of the person no client got a report of (R21-7). */
@@ -24,8 +25,10 @@ final readonly class PersonalReports implements PersonalRecords
 
     public function export(User $person): array
     {
-        return ['service_reports' => array_values(ServiceReport::query()->where('created_by', $person->id)->orWhere('approved_by', $person->id)->orderBy('id')->get()->map(fn (ServiceReport $r): array => [
+        return ['service_reports' => array_values(ServiceReport::query()->where('created_by', $person->id)->orWhere('approved_by', $person->id)->orWhere(fn (Builder $q) => $q->whereIn('scope', ['user', 'person'])->where('scope_id', $person->id))->orderBy('id')->get()->map(fn (ServiceReport $r): array => [
             'number' => $r->number, 'made' => $r->created_by === $person->id ? $r->created_at?->toIso8601ZuluString() : null, 'approved' => $r->approved_by === $person->id ? $r->approved_at?->toIso8601ZuluString() : null,
+            // Reports on the time of the person, whoever made them (S-1827).
+            'about' => in_array($r->scope, ['user', 'person'], true) && $r->scope_id === $person->id,
         ])->all())];
     }
 
@@ -33,7 +36,7 @@ final readonly class PersonalReports implements PersonalRecords
     {
         $left = $this->modules->isEnabled('service_reports') ? $this->time->billableOf($person->id) : [];
         if ($left !== []) {
-            foreach (ServiceReport::query()->whereNotNull('approved_at')->select(['id', 'tenant_id', 'entries'])->lazyById(200) as $report) {
+            foreach (ServiceReport::query()->whereNotNull('approved_at')->where('scope', '!=', 'person')->select(['id', 'tenant_id', 'entries'])->lazyById(200) as $report) {
                 $left = array_diff_key($left, array_flip($report->entryIds() ?? []));
             }
             // Time corrected to nothing before any report has nothing to tell a client.

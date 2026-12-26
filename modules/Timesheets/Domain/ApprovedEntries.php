@@ -9,10 +9,12 @@ namespace Modules\Timesheets\Domain;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
+/** @phpstan-import-type ApprovedRow from ApprovedTime */
 final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
     /**
@@ -37,7 +39,26 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
 
     public function between(string $projectId, string $from, string $to): array
     {
-        $entries = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')
+        return $this->rows(TimeEntry::query()->where('project_id', $projectId), $from, $to);
+    }
+
+    public function ofProjects(array $projectIds, string $from, string $to): array
+    {
+        return $this->rows(TimeEntry::query()->whereIn('project_id', $projectIds), $from, $to);
+    }
+
+    public function ofPerson(string $userId, string $from, string $to): array
+    {
+        return $this->rows(TimeEntry::query()->where('user_id', $userId), $from, $to);
+    }
+
+    /**
+     * @param  EloquentBuilder<TimeEntry>  $query
+     * @return list<ApprovedRow>
+     */
+    private function rows(EloquentBuilder $query, string $from, string $to): array
+    {
+        $entries = $query->where('status', 'approved')
             ->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderBy('work_date')->orderBy('id')->get();
         $users = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->get()->keyBy('id');
 
@@ -110,6 +131,11 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     public function openCount(string $projectId, string $from, string $to): int
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
+    }
+
+    public function openOfPerson(string $userId, array $projectIds, string $from, string $to): int
+    {
+        return TimeEntry::query()->where('user_id', $userId)->whereIn('project_id', $projectIds)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
     }
 
     public function worked(string $projectId, string $userId): bool

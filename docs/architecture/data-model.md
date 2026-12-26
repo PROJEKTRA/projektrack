@@ -936,8 +936,9 @@ erDiagram
         int budget_minutes
         bigint budget_minor
         char3 currency
-        json alert_thresholds
-        ulid rounding_rule_id
+        json budget_warnings
+        int rounding_minutes
+        int minimum_minutes
         string leitweg_id
         ulid signed_file_id
     }
@@ -951,17 +952,24 @@ erDiagram
     contract_budget_alerts {
         ulid id PK
         ulid contract_id FK
+        string budget
         int threshold_pct
-        string metric
-        string period_key
-        datetime triggered_at
+        datetime created_at
+    }
+    client_roundings {
+        ulid id PK
+        ulid company_id FK
+        int rounding_minutes
+        int minimum_minutes
     }
     service_categories {
         ulid id PK
         string key
-        string name_string
-        bool billable_default
-        bool is_active
+        string name
+        json names
+        bool hidden
+        string rate_class
+        int sort_order
     }
     service_category_translations {
         ulid id PK
@@ -1068,7 +1076,6 @@ erDiagram
     work_packages ||--o{ work_packages : "parent of"
     contracts ||--o{ work_packages : funds
     service_categories ||--o{ work_packages : classifies
-    service_categories ||--o{ service_category_translations : "translated in"
     work_packages ||--o{ work_package_assignees : "assigned to"
     projects ||--o{ milestones : marks
     projects ||--o{ plan_dependencies : sequences
@@ -1084,8 +1091,10 @@ erDiagram
 | projects | Unique `(tenant_id, key)`, unique `(tenant_id, number)`; index `(tenant_id, company_id, status)`. `billing_model` = time_and_material, fixed_price, retainer, hour_package, mixed, internal. | 0.9 |
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
+| client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
+| service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(contract_id, job_role_id, period)`; `period` = month, quarter, term. | 0.9 |
-| contract_budget_alerts | Unique `(contract_id, metric, threshold_pct, period_key)`: each alert fires once. | 0.9 |
+| contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
@@ -1205,15 +1214,6 @@ erDiagram
         string rule_key
         json config
     }
-    rounding_rules {
-        ulid id PK
-        string scope_type
-        ulid scope_id
-        int increment_minutes
-        string mode
-        int minimum_minutes
-        date valid_from
-    }
     expense_rates {
         ulid id PK
         string type
@@ -1295,8 +1295,8 @@ erDiagram
 | time_correction_requests | A correction creates a reversal and a new correction entry; original stays unchanged. | 0.9 |
 | recurring_bookings, recurring_booking_answers | Built in 0.13 in place of the rules and proposals in the diagram: a rule of one person with days of the week as bits (Monday 1), minutes, validity and, since 0.18, the job role it books in (`job_role_id`, null: the main one). Proposals are computed and not stored; an answer (booked or not) is unique per `(tenant_id, recurring_booking_id, work_date)`, so nothing is booked twice. | 0.13 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
-| rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
 | expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
+| undone_expense_payments | A payment of an expense that was taken back, moved here from `expense_payments` with its id, plus who, when and why; append only. Sums, exports and the bank read only `expense_payments` (S-1832). | 0.27 |
 | invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |
 | absence_away_periods | The days between leaving and coming back, one row for each time a person is activated again; no hours to work are counted in them. | 0.24 |
 | absence_working_times, absence_time_adjustments | Built in 0.13 in the absences module in place of the models in the diagram: the minutes of each weekday per person from a day on, unique `(tenant_id, user_id, valid_from)`. Adjustments (overtime brought along or paid out) are append-only, the reason is encrypted. | 0.13 |
@@ -1465,6 +1465,9 @@ erDiagram
         ulid id PK
         string number
         ulid report_preset_id FK
+        ulid project_id FK
+        json project_ids
+        int left_out
         string scope_type
         ulid scope_id
         date period_start
@@ -1721,6 +1724,7 @@ erDiagram
 | quotes | Unique `(tenant_id, number)`. `status` = draft, sent, accepted, declined, expired. | 0.10 (0.9 should-have) |
 | quote_versions | Unique `(quote_id, version_no)`; frozen when sent. Displayed as Q-2026-014 v2. | 0.10 |
 | quote_lines | `line_type` = hours_by_role, fixed, material, license, text. Optional and alternative items via `is_optional`, `alternative_group`. Cost columns hidden by field permission. | 0.10 |
+| quote_files | Unique `(tenant_id, quote_version_id, file_id)`; order by `position`. Only those of a draft change; later versions point to the same file (S-1835). | 0.27 |
 | quote_acceptances | Online acceptance evidence; append-only. | 0.10 |
 | quote_costing_exports, quote_costing_imports | XLSX with formulas; re-import produces a new version, never edits a sent one. | 0.10 |
 | quote_conversions | Unique `(quote_version_id)` and `(tenant_id, idempotency_key)`: one-click conversion runs once. | 0.10 |
@@ -1962,7 +1966,7 @@ erDiagram
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| invoices | Unique `(tenant_id, number)` when set; index `(tenant_id, company_id, status)`, `(tenant_id, due_date, status)`. `invoice_type` = standard, time_and_material, fixed_price, down_payment, final, recurring, credit_note, cancellation. Number, snapshots, amounts and `content_hash` set in the finalize transaction; afterwards only `status` and `open_minor` change. | 0.9 |
+| invoices | Unique `(tenant_id, number)` when set; index `(tenant_id, company_id, status)`, `(tenant_id, due_date, status)`. `invoice_type` = standard, time_and_material, fixed_price, down_payment, final, recurring, credit_note, cancellation. Number, snapshots, amounts and `content_hash` set in the finalize transaction; afterwards only `status` and `open_minor` change. As built, a down payment has `advance` set, and `taken_off_by_id` names the final invoice that takes it off (one only, freed when that invoice is cancelled); `net_minor`, `tax_minor` and `gross_minor` of a final invoice are what is left, the whole stands in the sealed content (S-1823). `origin` says quote or order for a draft made from one; a converted line keeps `prior_price` and `prior_currency` until its price changes (S-1830). | 0.9, 0.27 |
 | invoice_lines, invoice_tax_lines | Immutable after finalize. Tax lines grouped per category and rate (multiple rates per invoice). | 0.9 |
 | invoice_line_sources | `source_type` = time_entry, expense, service_report_version, quote_line, milestone, subscription_item. `claim_key` = `source_type:source_id` while the invoice is not cancelled, NULL after cancellation: a unique index prevents double billing on every engine. | 0.9 |
 | invoice_cancellations | A cancellation invoice mirrors the original with negated amounts; the original is never changed except `status`. US tenants see "credit memo" labels on the same structure. | 0.9 |
@@ -2169,6 +2173,7 @@ erDiagram
 | einvoice_validations | One row per validation level that ran (`validator` = xsd, projektrack_rules, kosit_service) with version, so the report states honestly which levels ran (ADR-0008). Incoming invoices use the same table and are never blocked by results. | 0.9 |
 | incoming_mailboxes, incoming_mails | Built in 0.13 in place of inbound_addresses in the diagram, owned by einvoice_inbound. One mailbox per tenant, password encrypted; read over IMAP, never changed. `incoming_mails` says what became of each mail (sender and subject encrypted), kept for 90 days. | 0.13 |
 | incoming_invoices, incoming_invoice_allocations, incoming_invoice_payments | Built in 0.13. Original stored unchanged, unique `(tenant_id, original_sha256)`; the same number of the same supplier is only a warning, because a corrected invoice may carry it. The invoice as read is kept in `content` with its hash, so there is no table of lines; nothing read from it changes afterwards. Amounts of a credit note are negative. An allocation holds the amount in the currency of the invoice and, frozen at the rate of its day, in that of the project. Projects read the sums through the contract `PurchasedCosts`. An invoice typed in by a person (S-1748) has `syntax` = manual, no fingerprint and maybe no file. A payment (S-1749 from the bank, S-1754 by hand with an encrypted note) is a row next to the invoice; `active_key` holds the invoice while the payment counts and is unique per tenant, so an invoice is paid once; taken back, the key is empty and the row marked reversed. | 0.13 |
+| incoming_same_costs | The answer of a person whether an expense and an incoming invoice are the same cost, one for each pair. `active_key` holds the expense while the answer is yes and is unique per tenant, so one invoice only stands for it. The expense is of another module, so there is no foreign key; expenses read the answers through the contract `ReplacedExpenses`. Rejecting the invoice removes a yes (S-1833). | 0.27 |
 | incoming_invoice_allocations | Proposed (rules or AI) until confirmed by a person. | 0.10 (AI proposals 1.1) |
 | fiscal_references | `system` = external (A-05: "issued via external fiscal system"), or an adapter key (BA, HR) from 2.0. | 0.9 |
 

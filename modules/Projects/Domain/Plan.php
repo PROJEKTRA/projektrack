@@ -26,7 +26,7 @@ use Modules\Projects\Contracts\PlanSources;
  *
  * @phpstan-import-type Piece from PlanSource
  *
- * @phpstan-type Item array{key: string, type: string, id: string, parent: string|null, code: string, name: string, start: string|null, end: string|null, done: bool, people: list<string>, href: string|null, editable: bool, from: string|null, to: string|null, summary: bool}
+ * @phpstan-type Item array{key: string, type: string, id: string, parent: string|null, code: string, name: string, start: string|null, end: string|null, done: bool, percent?: int, people: list<string>, href: string|null, editable: bool, from: string|null, to: string|null, summary: bool}
  * @phpstan-type Link array{id: string, from: string, to: string, kind: string, lag: int, late: bool}
  */
 final class Plan
@@ -175,11 +175,12 @@ final class Plan
         $names = User::query()->whereIn('id', [...$packages->pluck('owner_id')->filter()->all(), ...array_merge(...array_values($of))])->pluck('name', 'id')->all();
         $href = route('projects.show', $project->id, false);
         $pieces = [];
+        $percent = Progress::of($packages);
         foreach ($packages as $p) {
             $people = array_unique([...($p->owner_id === null ? [] : [$p->owner_id]), ...($of[$p->id] ?? [])]);
             $pieces[] = [
                 'key' => "package:{$p->id}", 'type' => 'package', 'id' => $p->id, 'parent' => $p->parent_id === null ? null : "package:{$p->parent_id}", 'code' => $p->wbs_code, 'name' => $p->name,
-                'start' => $p->start_date?->toDateString(), 'end' => $p->end_date?->toDateString(), 'done' => $p->status === 'closed',
+                'start' => $p->start_date?->toDateString(), 'end' => $p->end_date?->toDateString(), 'done' => $p->status === 'closed', 'percent' => $percent[$p->id],
                 'people' => array_values(array_map(fn (string $id): string => $names[$id] ?? '', $people)), 'href' => $href, 'editable' => $manage,
             ];
         }

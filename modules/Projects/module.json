@@ -81,6 +81,7 @@
       "project": true
     }
   },
+  "settings_schema": "settings.schema.json",
   "role_defaults": {
     "service_agent": [
       "projects.view"

@@ -9,7 +9,9 @@ namespace Modules\Timesheets\Http;
 
 use App\Ai\Gateway;
 use App\Api\ApiOperation;
+use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,12 @@ class TimesheetApiController extends Controller
         'type' => 'object',
         'required' => ['id', 'date', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
         'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'job_role_id' => ['type' => ['string', 'null']], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
+    ];
+
+    private const array WAITING = [
+        ...self::ENTRY,
+        'required' => ['id', 'date', 'user_id', 'person', 'project_id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
+        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string']],
     ];
 
     #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days).', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY]]], tag: 'timesheets')]
@@ -131,5 +139,58 @@ class TimesheetApiController extends Controller
     public function improve(Request $request, Gateway $gateway): JsonResponse
     {
         return response()->json(TimesheetController::clearer($request, $gateway, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(
+        summary: 'Hand in the drafts and returned entries of the token user between two dates ("from", "to", at most 93 days), for example a month. All of them or none: a closed month or a missing description refuses the whole. In a company of one person that approves its own time they are approved at once.',
+        scope: 'timesheets:write',
+        permission: 'timesheets.book',
+        response: ['type' => 'object', 'required' => ['submitted'], 'properties' => ['submitted' => ['type' => 'integer', 'description' => 'How many entries were handed in']]],
+        request: ['type' => 'object', 'required' => ['from', 'to'], 'properties' => ['from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date']]],
+        tag: 'timesheets',
+    )]
+    public function submit(Request $request, Timesheets $timesheets): JsonResponse
+    {
+        return response()->json(['submitted' => $timesheets->submitBetween($this->currentUser($request), ...self::period($request))]);
+    }
+
+    #[ApiOperation(
+        summary: 'Submitted time the token user may decide on, at most 500 entries, of one person ("user_id") or month ("month", YYYY-MM) if you like. "left" says how many more there are.',
+        scope: 'timesheets:approve',
+        response: ['type' => 'object', 'required' => ['data', 'left', 'seen'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WAITING], 'seen' => ['type' => 'string', 'format' => 'date-time', 'description' => 'To be sent back with a decision.'], 'left' => ['type' => 'integer']]],
+        tag: 'timesheets',
+    )]
+    public function approvals(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
+        $request->validate(['user_id' => ['nullable', 'ulid'], 'month' => ['nullable', 'date_format:Y-m', 'after:2000-01', 'before:2100-01']]);
+        $seen = now()->toIso8601String();
+        [$entries, $left] = ApprovalController::waiting($timesheets, $user, $request->filled('user_id') ? $request->string('user_id')->lower()->toString() : null, $request->filled('month') ? $request->string('month')->toString() : null);
+        $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->pluck('name', 'id');
+
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? ''])->all(), 'left' => $left, 'seen' => $seen]);
+    }
+
+    #[ApiOperation(
+        summary: 'Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped, and with "seen", the time the list was read, entries handed in again since.',
+        scope: 'timesheets:approve',
+        response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]],
+        request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ApprovalController::SHOWN], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]],
+        tag: 'timesheets',
+    )]
+    public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    {
+        return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $permissions, $this->currentUser($request))]);
+    }
+
+    /** @return array{from: string, to: string} */
+    private static function period(Request $request): array
+    {
+        $request->validate(['from' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $last = CarbonImmutable::parse($request->string('from')->toString(), 'UTC')->addDays(93)->toDateString();
+        $request->validate(['to' => ["before_or_equal:{$last}"]]);
+
+        return ['from' => $request->string('from')->toString(), 'to' => $request->string('to')->toString()];
     }
 }

@@ -31,15 +31,16 @@ class SignoffController extends Controller
 {
     public function index(Request $request, ReportDocuments $reports, ProjectDirectory $projects, CompanyDirectory $companies, Permissions $permissions): Response
     {
-        $rows = self::rows($this->currentUser($request), $reports, $projects, $permissions);
-        $companyOf = array_map(fn (array $p): string => $p['company_id'], $projects->projects(array_values(array_unique(array_column($rows, 'project_id')))));
+        $rows = self::rows($this->currentUser($request), $reports, $projects, $companies, $permissions);
+        $companyOf = array_map(fn (array $p): string => $p['company_id'], $projects->projects(array_values(array_unique(array_filter(array_column($rows, 'project_id'), is_string(...))))));
+        $companyIds = array_map(fn (array $r): string => $r['company_id'] ?? $companyOf[$r['project_id'] ?? ''] ?? '', array_combine(array_column($rows, 'id'), $rows));
         $addresses = [];
-        foreach (array_unique($companyOf) as $id) {
+        foreach (array_unique($companyIds) as $id) {
             $addresses[$id] = $companies->contactAddresses($id);
         }
 
         return Inertia::render('Signoff::Signoffs', [
-            'reports' => array_map(fn (array $r): array => [...$r, 'recipients' => $addresses[$companyOf[$r['project_id']] ?? ''] ?? []], $rows),
+            'reports' => array_map(fn (array $r): array => [...$r, 'recipients' => $addresses[$companyIds[$r['id']] ?? ''] ?? []], $rows),
             'link' => $request->session()->get('signoff_link'),
             'linkNeedsRecipient' => app(ExternalSharing::class)->active(),
             'linkUntil' => $request->session()->get('signoff_link_until'),
@@ -73,7 +74,7 @@ class SignoffController extends Controller
     public static function mail(Request $request, string $id, ReportDocuments $reports, Signoffs $signoffs, ProjectDirectory $projects, CompanyDirectory $companies, User $user): int
     {
         $report = $reports->get($id, $user, Signoffs::PERMISSION);
-        $company = $projects->projects([$report['project_id']])[$report['project_id']]['company_id'] ?? null;
+        $company = $report['company_id'] ?? array_values($projects->projects($report['project_ids']))[0]['company_id'] ?? null;
         // Only contacts of the customer: whoever gets the mail can approve.
         $request->validate(['recipients' => ['required', 'list', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($company === null ? [] : $companies->contactAddresses($company))]]);
         $recipients = array_values(array_filter($request->array('recipients'), is_string(...)));
@@ -101,13 +102,14 @@ class SignoffController extends Controller
      * The approved reports of the projects the user asks customers for, with
      * their request. Address and browser only for who may see the evidence.
      *
-     * @return list<array{id: string, label: string, project_id: string, project: string, from: string, to: string, current: bool, status: string|null, events: list<array{kind: string, name: string, at: string, comment: string|null, mailed_to: string|null, handed_by: string|null, ip: string|null, browser: string|null, hash: string|null}>, mails: list<array{recipient: string, status: string}>}>
+     * @return list<array{id: string, label: string, project_id: string|null, company_id: string|null, project: string, from: string, to: string, current: bool, status: string|null, events: list<array{kind: string, name: string, at: string, comment: string|null, mailed_to: string|null, handed_by: string|null, ip: string|null, browser: string|null, hash: string|null}>, mails: list<array{recipient: string, status: string}>}>
      */
-    public static function rows(User $user, ReportDocuments $reports, ProjectDirectory $projects, Permissions $permissions): array
+    public static function rows(User $user, ReportDocuments $reports, ProjectDirectory $projects, CompanyDirectory $companies, Permissions $permissions): array
     {
         abort_unless(in_array(Signoffs::PERMISSION, $permissions->anywhere($user), true), 403);
         $documents = $reports->approved($user, Signoffs::PERMISSION);
-        $names = $projects->projects(array_values(array_unique(array_column($documents, 'project_id'))));
+        $names = $projects->projects(array_values(array_unique(array_merge([], ...array_column($documents, 'project_ids')))));
+        $customers = $companies->names(array_values(array_unique(array_filter(array_column($documents, 'company_id')))));
         $requests = SignoffRequest::query()->whereIn('report_id', array_column($documents, 'id'))->with(['events', 'deliveries'])->get()->keyBy('report_id');
         $users = User::query()->whereKey($requests->flatMap(fn (SignoffRequest $r) => $r->events->pluck('user_id'))->filter()->unique()->values()->all())->pluck('name', 'id');
         $rows = [];
@@ -119,9 +121,11 @@ class SignoffController extends Controller
             }
             // How the link that was answered came to the customer.
             $mailed = $asked?->deliveries->whereNotNull('shared_link_id')->pluck('recipient', 'shared_link_id');
-            $evidence = $permissions->allows($user, 'signoff.view_evidence', $d['project_id']);
+            $evidence = array_all($d['project_ids'], fn (string $id): bool => $permissions->allows($user, 'signoff.view_evidence', $id));
+            // A report for a customer has no project of its own and shows the customer (S-1827).
+            $project = $d['company_id'] === null ? $d['project_ids'][0] ?? null : null;
             $rows[] = [
-                'id' => $d['id'], 'label' => $d['label'], 'project_id' => $d['project_id'], 'project' => $names[$d['project_id']]['name'] ?? '', 'from' => $d['from'], 'to' => $d['to'], 'current' => $d['current'],
+                'id' => $d['id'], 'label' => $d['label'], 'project_id' => $project, 'company_id' => $d['company_id'], 'project' => $names[$project ?? '']['name'] ?? $customers[$d['company_id'] ?? ''] ?? '', 'from' => $d['from'], 'to' => $d['to'], 'current' => $d['current'],
                 'status' => $asked?->status,
                 'events' => $asked === null ? [] : array_values($asked->events->map(fn (SignoffEvent $e): array => [
                     'kind' => $e->kind, 'name' => $e->name, 'at' => $e->occurred_at->toIso8601String(), 'comment' => $e->comment,

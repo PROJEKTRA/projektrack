@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Domain\Money\Amount;
+use Brick\Math\BigDecimal;
 use Brick\Money\Currency;
 use DOMDocument;
 use DOMElement;
@@ -30,11 +31,15 @@ final class EInvoice
 
     private const string QDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100';
 
-    private const array UNITS = ['piece' => 'C62', 'hour' => 'HUR', 'day' => 'DAY', 'flat' => 'LS'];
-
     private DOMDocument $xml;
 
     private string $currency = '';
+
+    private const string CAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
+
+    private const string CBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
+
+    public function __construct(private readonly EInvoiceRules $rules) {}
 
     /**
      * What the format needs beyond a normal invoice.
@@ -61,8 +66,60 @@ final class EInvoice
         ]));
     }
 
-    /** @param array<array-key, mixed> $c sealed content of the invoice */
+    /**
+     * The e-invoice of an invoice, or why it can not be one, in the language of the person.
+     *
+     * @param  array<array-key, mixed>  $c  sealed content of the invoice
+     */
     public function write(array $c): string
+    {
+        $xml = $this->cii($c);
+        $problems = array_values(array_filter($this->problemsOf($c, $xml), fn (array $p): bool => $p['stops']));
+        if ($problems !== []) {
+            // The messages can quote the invoice, so they stay out of the log.
+            throw ValidationException::withMessages(['invoice' => array_map(fn (array $p): string => $p['text'], $problems)]);
+        }
+
+        return $this->inFormat($c, $xml);
+    }
+
+    /**
+     * What stops the e-invoice of this content or is only a hint, each with the code of the rule and the field to look at (S-1824).
+     *
+     * @param  array<array-key, mixed>  $c
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
+     */
+    public function problems(array $c): array
+    {
+        return $this->problemsOf($c, $this->cii($c));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $c
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
+     */
+    private function problemsOf(array $c, string $xml): array
+    {
+        $problems = [];
+        foreach ($this->schemaErrors($xml) as $error) {
+            // Only the place: the message can quote what stands there.
+            $place = preg_match("/Element '(?:\\{[^}]*\\})?([^']+)'/", $error->message, $m) === 1 ? $m[1] : "{$error->line}";
+            $code = "XSD-{$error->code}";
+            $problems["{$code}|{$place}"] = ['code' => $code, 'field' => '', 'text' => __('invoices:einvoice.unknown', ['code' => $code, 'place' => $place]), 'stops' => true];
+        }
+        // What was issued before these rules can always be taken back: a correction repeats the data of its invoice.
+        if ($problems === [] && self::text($c, 'kind') === 'invoice') {
+            $other = $this->inFormat($c, $xml);
+            foreach ([...$this->rules->problems($xml), ...($other === $xml ? [] : $this->rules->problems($other))] as $p) {
+                $problems[$p['key'].implode('|', $p['values'])] ??= ['code' => $p['code'], 'field' => $p['field'], 'text' => __($p['key'], $p['values']), 'stops' => $p['stops']];
+            }
+        }
+
+        return array_values($problems);
+    }
+
+    /** @param array<array-key, mixed> $c */
+    private function cii(array $c): string
     {
         // A credit note (381) states what is given back as positive amounts (EN 16931, BR-CO-15).
         $credit = self::text($c, 'kind') === 'credit_note';
@@ -90,7 +147,8 @@ final class EInvoice
         $document = $this->add($root, 'rsm:ExchangedDocument');
         $this->add($document, 'ram:ID', self::text($c, 'number'));
         $this->add($document, 'ram:TypeCode', match (true) {
-            self::text($c, 'kind') === 'invoice' => '380',
+            // A down payment is a prepayment invoice; XRechnung does not know that type and takes the partial one (BR-DE-17, S-1823).
+            self::text($c, 'kind') === 'invoice' => ($c['advance'] ?? false) !== true ? '380' : ($xrechnung ? '326' : '386'),
             $credit => '381',
             default => '384',
         });
@@ -125,6 +183,11 @@ final class EInvoice
         if (self::text($c, 'kind') === 'invoice' && self::text($c, 'bank_charges') !== '') {
             $notes[] = self::text($labels, 'invoices:document.bank_charges.'.self::text($c, 'bank_charges'));
         }
+        // Each down payment with its tax, as on the page: the format has one amount for all of them (S-1823).
+        foreach (self::rows($c['advances'] ?? null) as $advance) {
+            $notes[] = strtr(self::text($labels, 'invoices:document.advance_note'), ['{number}' => self::text($advance, 'number'), '{date}' => self::text($advance, 'date'),
+                '{net}' => $this->amount(self::int($advance, 'net_minor')), '{tax}' => $this->amount(self::int($advance, 'tax_minor')), '{total}' => $this->amount(self::int($advance, 'gross_minor')).' '.$this->currency]);
+        }
         // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
         if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
             $notes = [implode("\n", $notes)];
@@ -148,6 +211,10 @@ final class EInvoice
         if (self::text($c, 'po_number') !== '') {
             $this->add($this->add($agreement, 'ram:BuyerOrderReferencedDocument'), 'ram:IssuerAssignedID', self::text($c, 'po_number'));
         }
+        // BT-12, the contract (S-1824).
+        if (self::text($c, 'contract_number') !== '') {
+            $this->add($this->add($agreement, 'ram:ContractReferencedDocument'), 'ram:IssuerAssignedID', self::text($c, 'contract_number'));
+        }
         // BT-122, a supporting document: the approved service report version the invoice bills.
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {
@@ -164,24 +231,57 @@ final class EInvoice
         }
 
         $delivery = $this->add($transaction, 'ram:ApplicableHeaderTradeDelivery');
-        $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));
+        // A down payment asks for money before the work: it has no day of delivery and no period (BT-72, BG-14).
+        if (($c['advance'] ?? null) !== true) {
+            $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));
+        }
         $this->settlement($this->add($transaction, 'ram:ApplicableHeaderTradeSettlement'), $c, $seller);
 
-        $out = (string) $this->xml->saveXML();
-        $problems = $this->validate($out);
-        if ($problems !== []) {
-            // The messages can quote the invoice, so they stay out of the log.
-            throw ValidationException::withMessages(['invoice' => __('invoices:errors.einvoice')]);
-        }
+        return (string) $this->xml->saveXML();
+    }
 
-        // The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
-        if (self::text($buyer, 'einvoice_format') !== 'xrechnung_ubl') {
+    /**
+     * The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
+     *
+     * @param  array<array-key, mixed>  $c
+     */
+    private function inFormat(array $c, string $out): string
+    {
+        if (self::text(self::map($c['buyer'] ?? null), 'einvoice_format') !== 'xrechnung_ubl') {
             return $out;
         }
+        $credit = self::text($c, 'kind') === 'credit_note';
         $ubl = XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString();
         $project = self::text(self::map($c['project'] ?? null), 'number');
 
+        // A cancellation names the document it cancels, and that alone.
+        $ubl = self::allAdvances($ubl, self::text($c, 'cancels') !== '' ? [] : array_slice(self::rows($c['advances'] ?? null), 1));
+
         return $credit && $project !== '' ? self::creditProject($ubl, $project) : $ubl;
+    }
+
+    /**
+     * The library writes the first invoice an invoice refers to; a final invoice names every down payment (BG-3).
+     *
+     * @param  list<array<array-key, mixed>>  $more
+     */
+    private static function allAdvances(string $ubl, array $more): string
+    {
+        $doc = new DOMDocument;
+        $doc->loadXML($ubl, LIBXML_NONET);
+        $first = $doc->getElementsByTagNameNS(self::CAC, 'BillingReference')->item(0);
+        if ($more === [] || $first === null) {
+            return $ubl;
+        }
+        foreach (array_reverse($more) as $advance) {
+            $reference = $doc->createElementNS(self::CAC, 'cac:BillingReference');
+            $document = $reference->appendChild($doc->createElementNS(self::CAC, 'cac:InvoiceDocumentReference'));
+            $document->appendChild($doc->createElementNS(self::CBC, 'cbc:ID'))->appendChild($doc->createTextNode(self::text($advance, 'number')));
+            $document->appendChild($doc->createElementNS(self::CBC, 'cbc:IssueDate', self::text($advance, 'date')));
+            $first->parentNode?->insertBefore($reference, $first->nextSibling);
+        }
+
+        return (string) $doc->saveXML();
     }
 
     /**
@@ -190,8 +290,7 @@ final class EInvoice
      */
     private static function creditProject(string $ubl, string $project): string
     {
-        $cac = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
-        $cbc = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
+        [$cac, $cbc] = [self::CAC, self::CBC];
         $doc = new DOMDocument;
         $doc->loadXML($ubl, LIBXML_NONET);
         $root = $doc->documentElement ?? throw new \LogicException('UBL without root');
@@ -243,15 +342,20 @@ final class EInvoice
     /** @return list<string> problems against the schema of EN 16931 */
     public function validate(string $xml): array
     {
+        return array_map(fn (\LibXMLError $e): string => trim($e->message), $this->schemaErrors($xml));
+    }
+
+    /** @return list<\LibXMLError> */
+    private function schemaErrors(string $xml): array
+    {
         $document = new DOMDocument;
         $before = libxml_use_internal_errors(true);
         try {
-            if (! $document->loadXML($xml, LIBXML_NONET)) {
-                return ['not XML'];
+            if ($document->loadXML($xml, LIBXML_NONET)) {
+                $document->schemaValidate(base_path('vendor/horstoeko/zugferd/src/schema/FACTUR-X_EN16931.xsd'));
             }
-            $document->schemaValidate(base_path('vendor/horstoeko/zugferd/src/schema/FACTUR-X_EN16931.xsd'));
 
-            return array_map(fn (\LibXMLError $e): string => trim($e->message), libxml_get_errors());
+            return libxml_get_errors();
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($before);
@@ -268,7 +372,7 @@ final class EInvoice
         // Time is billed in minutes at the price of 60, so nothing is rounded twice.
         $minutes = is_int($line['minutes'] ?? null) ? $line['minutes'] : null;
         $quantity = $minutes === null ? self::text($line, 'quantity') : (string) $minutes;
-        $unit = $minutes === null ? (self::UNITS[self::text($line, 'unit')] ?? 'C62') : 'MIN';
+        $unit = $minutes === null ? (EInvoiceRules::UNITS[self::text($line, 'unit')] ?? self::text($line, 'unit')) : 'MIN';
         $price = self::text($line, 'unit_price');
         if (str_starts_with($price, '-')) {
             // A price is never negative (BR-27); the quantity is.
@@ -362,6 +466,10 @@ final class EInvoice
      */
     private function settlement(DOMElement $s, array $c, array $seller): void
     {
+        // The amounts of the whole; what was paid before and what is left follow from it (BT-113, BT-115).
+        $due = self::int($c, 'gross_minor');
+        $xrechnung = str_starts_with(self::text(self::map($c['buyer'] ?? null), 'einvoice_format'), 'xrechnung');
+        $c = [...$c, ...self::map($c['before_advances'] ?? null)];
         $this->add($s, 'ram:InvoiceCurrencyCode', $this->currency);
         if (self::text($seller, 'iban') !== '') {
             $means = $this->add($s, 'ram:SpecifiedTradeSettlementPaymentMeans');
@@ -386,13 +494,16 @@ final class EInvoice
             if ($code !== null) {
                 $this->add($tax, 'ram:ExemptionReasonCode', $code);
             }
-            if ($category !== 'O') {
+            // Outside the tax there is no rate, but XRechnung wants one in every group (BR-DE-14).
+            if ($category !== 'O' || $xrechnung) {
                 $this->add($tax, 'ram:RateApplicablePercent', self::percent(self::int($group, 'rate_ppm')));
             }
         }
-        $period = $this->add($s, 'ram:BillingSpecifiedPeriod');
-        $this->date($this->add($period, 'ram:StartDateTime'), self::text($c, 'service_from'));
-        $this->date($this->add($period, 'ram:EndDateTime'), self::text($c, 'service_to'));
+        if (($c['advance'] ?? null) !== true) {
+            $period = $this->add($s, 'ram:BillingSpecifiedPeriod');
+            $this->date($this->add($period, 'ram:StartDateTime'), self::text($c, 'service_from'));
+            $this->date($this->add($period, 'ram:EndDateTime'), self::text($c, 'service_to'));
+        }
         // BG-20, the part of the discount on the whole invoice in each tax group.
         foreach (self::rows($c['groups'] ?? null) as $group) {
             if (self::int($group, 'discount_minor') !== 0) {
@@ -416,13 +527,23 @@ final class EInvoice
         $this->add($sum, 'ram:TaxBasisTotalAmount', $this->amount(self::int($c, 'net_minor')));
         $this->add($sum, 'ram:TaxTotalAmount', $this->amount(self::int($c, 'tax_minor')), ['currencyID' => $this->currency]);
         $this->add($sum, 'ram:GrandTotalAmount', $this->amount(self::int($c, 'gross_minor')));
-        $this->add($sum, 'ram:DuePayableAmount', $this->amount(self::int($c, 'gross_minor')));
-        if (self::text($c, 'cancels') !== '') {
+        if (isset($c['before_advances'])) {
+            $this->add($sum, 'ram:TotalPrepaidAmount', $this->amount(self::int($c, 'gross_minor') - $due));
+        }
+        $this->add($sum, 'ram:DuePayableAmount', $this->amount($due));
+        $documents = self::text($c, 'cancels') !== '' ? [[self::text($c, 'cancels'), self::text($c, 'cancels_date')]]
+            : array_map(fn (array $a): array => [self::text($a, 'number'), self::text($a, 'date')], self::rows($c['advances'] ?? null));
+        // The schema the official check uses has room for one (D16B; that of ZUGFeRD itself would take more). Of several down payments none is named here: a list with one of
+        // them would be wrong, and the notes name all. For UBL the others are added after the conversion.
+        if (count($documents) > 1 && self::text(self::map($c['buyer'] ?? null), 'einvoice_format') !== 'xrechnung_ubl') {
+            $documents = [];
+        }
+        foreach ($documents as [$number, $date]) {
             $reference = $this->add($s, 'ram:InvoiceReferencedDocument');
-            $this->add($reference, 'ram:IssuerAssignedID', self::text($c, 'cancels'));
+            $this->add($reference, 'ram:IssuerAssignedID', $number);
             // BT-26, the issue date of the referenced document.
-            if (self::text($c, 'cancels_date') !== '') {
-                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', self::text($c, 'cancels_date')), ['format' => '102']);
+            if ($date !== '') {
+                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', $date), ['format' => '102']);
             }
         }
     }
@@ -460,7 +581,10 @@ final class EInvoice
 
     private static function percent(int $ppm): string
     {
-        return Amount::decimal(intdiv($ppm, 100), 'EUR');
+        // At least two decimals, and all four of a rate such as 8.875 % (BR-CO-17).
+        $exact = BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
+
+        return (string) ($exact->getScale() < 2 ? $exact->toScale(2) : $exact);
     }
 
     /** @param array<string, string> $attributes */

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { router } from '@inertiajs/vue3';
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
+import { requestJson } from '@/lib/requestJson';
 import PdfPreview from '@/components/PdfPreview.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,10 @@ vi.mock('@/i18n/formats', () => ({
     formatMoney: (v: number) => String(v),
     formatNumber: (v: number, digits = 0) =>
         digits ? v.toFixed(digits).replace('.', ',') : String(v),
+}));
+vi.mock('@/lib/requestJson', () => ({
+    requestJson: vi.fn(async () => ({ ok: false, message: null })),
+    xsrfToken: () => '',
 }));
 vi.mock('@/lib/rateClasses', () => ({ rateClasses: () => [] }));
 
@@ -243,11 +248,11 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
     const choice = (page: ReturnType<typeof show>) =>
         page.findAll('select-field-stub[name="currency"]');
 
-    const same = show({ currency_fixed: false, client_currency: null });
+    const same = show({ currency_kept: null, client_currency: null });
     expect(button(same, 'currency')).toBeDefined();
     expect(button(same, 'currency-convert')).toBeUndefined();
 
-    const other = show({ currency_fixed: false, client_currency: 'BAM' });
+    const other = show({ currency_kept: null, client_currency: 'BAM' });
     expect(other.find('[data-test="currency-notice"]').exists()).toBe(true);
     // Said again where the draft is checked before issuing, and tied to the button.
     expect(other.find('[data-test="warnings"]').text()).toContain(
@@ -257,16 +262,47 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
     expect(
         button(other, 'currency-convert')!.attributes('aria-describedby'),
     ).toBe(other.find('[data-test="currency-notice"]').attributes('id'));
+    vi.mocked(requestJson).mockResolvedValueOnce({
+        ok: true,
+        data: {
+            currency: 'BAM',
+            rate: {
+                from: 'EUR',
+                to: 'BAM',
+                rate: '1.95583',
+                date: '2026-12-01',
+            },
+            restored: 1,
+            converted: 2,
+            before: { currency: 'EUR', net_minor: 100, gross_minor: null },
+            after: { currency: 'BAM', net_minor: 196, gross_minor: 230 },
+        },
+    });
     button(other, 'currency-convert')!.vm.$emit('click');
-    await other.vm.$nextTick();
+    await flushPromises();
+    // What it does stands there before it is done (S-1830); without a decided tax the amount before tax.
+    const words = other.find('[data-test="conversion"]').text();
+    expect(words).toContain('invoices:currency_rate');
+    expect(words).toContain('invoices:currency_restored');
+    expect(words).toContain('100');
+    expect(words).toContain('230');
     expect(choice(other)[0].attributes('modelvalue')).toBe('BAM');
     // The dialog confirms a conversion by its name, not as "Save".
     expect(other.find('[save="invoices:currency_convert"]').exists()).toBe(
         true,
     );
 
+    // An agreed price is said in the question.
+    expect(other.find('[data-test="agreed"]').exists()).toBe(false);
+    const agreed = show({
+        currency_kept: null,
+        client_currency: null,
+        agreed: true,
+    });
+    expect(agreed.find('[data-test="agreed"]').exists()).toBe(true);
+
     // A draft from time keeps the place, without a choice.
-    const fixed = show({ currency_fixed: true, client_currency: null });
+    const fixed = show({ currency_kept: 'Time', client_currency: null });
     expect(button(fixed, 'currency')).toBeDefined();
     expect(choice(fixed)).toHaveLength(0);
 });
@@ -322,17 +358,77 @@ it('previews what is typed in the editor, without saving it (S-1703)', async () 
     expect(send).not.toHaveBeenCalled();
 });
 
+it('leads each problem to where it is solved (S-1824)', async () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                problems: [
+                    { text: 'At the customer', url: '/crm/x', edit: false },
+                    {
+                        text: 'On the draft',
+                        url: null,
+                        edit: true,
+                        field: 'draft.lines',
+                    },
+                    {
+                        text: 'The currency',
+                        url: null,
+                        edit: true,
+                        field: 'draft.currency',
+                    },
+                    { text: 'Nowhere', url: null, edit: false },
+                ],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { DraftEditor: { template: '<div><slot /></div>' } },
+        },
+    });
+    expect(
+        page.findAll('[data-test="problem-link"]').map((l) => l.attributes()),
+    ).toEqual([expect.objectContaining({ href: '/crm/x' })]);
+    expect(page.findComponent(DraftEditor).exists()).toBe(false);
+    const [draft, currency] = page.findAll('[data-test="problem-edit"]');
+    // The editor has no field for the currency: its own window opens.
+    await currency.trigger('click');
+    expect(page.findComponent(DraftEditor).exists()).toBe(false);
+    expect((page.vm as unknown as { dialog: string }).dialog).toBe('currency');
+    await draft.trigger('click');
+    expect(page.findComponent(DraftEditor).exists()).toBe(true);
+});
+
 it('saves what was typed before "Finish" runs the issue flow, and asks nothing while something is missing (S-1742)', async () => {
     const send = vi.spyOn(router, 'put').mockImplementation(() => {});
     send.mockClear();
-    const open = async (problems: string[]) => {
+    const open = async (texts: string[]) => {
         const page = shallowMount(Invoice, {
             props: {
                 invoice: {
                     ...invoice,
                     status: 'draft',
                     number: null,
-                    problems,
+                    problems: texts.map((text) => ({
+                        text,
+                        url: null,
+                        edit: false,
+                    })),
                 },
                 today: '2026-12-01',
                 currencies: ['EUR'],
@@ -602,3 +698,70 @@ it.each([
         expect(page.text()).not.toContain('invoices:handover.email');
     },
 );
+
+// S-1823
+it('shows the whole, each down payment less and what is left, and sends the chosen ones', async () => {
+    const advance = (number: string, taken: boolean) => ({
+        id: `id-${number}`,
+        number,
+        date: '2026-11-05',
+        net_minor: 300,
+        tax_minor: 0,
+        gross_minor: 300,
+        open_minor: 0,
+        taken,
+    });
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                service_from: '2026-11-01',
+                net_minor: 700,
+                gross_minor: 700,
+                total: { groups: [], net_minor: 1000, gross_minor: 1000 },
+                advances: [advance('A-1', true), advance('A-2', false)],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: false,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            catalog: [],
+            textBlocks: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: {
+                FormDialog: { template: '<div><slot /></div>' },
+                DraftEditor: { template: '<div><slot /></div>' },
+            },
+        },
+    });
+    expect(page.find('[data-test=whole]').text()).toBe('1000');
+    expect(page.findAll('[data-test=less-down-payment]')).toHaveLength(1);
+    expect(page.find('[data-test=less-down-payment]').text()).toContain('-300');
+    expect(page.find('[data-test=gross]').text()).toBe('700');
+
+    page.findAllComponents(Button)
+        .find((b) => b.attributes('data-test') === 'edit-invoice')!
+        .vm.$emit('click');
+    await page.vm.$nextTick();
+    const boxes = page.findAll<HTMLInputElement>(
+        '[data-test=down-payments] input',
+    );
+    expect(boxes.map((b) => b.element.checked)).toEqual([true, false]);
+    await boxes[1].setValue(true);
+    expect(page.findComponent(LiveLines).props('body')).toMatchObject({
+        down_payments: ['id-A-1', 'id-A-2'],
+    });
+});

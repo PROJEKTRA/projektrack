@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
@@ -50,7 +52,8 @@ class WorkPackageController extends Controller
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
         // An update changes what is sent; name and billing may be left as they are.
-        $row->fill($this->values($request, $model, ['sometimes', 'required']));
+        self::ensurePercent($request, $row);
+        $row->fill($this->values($request, $model, ['sometimes', 'required'], $row->service_category));
         $people = self::people($request, $row);
         $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);
         DB::transaction(function () use ($request, $row, $people, $wbs, $audit, $fields, $own): void {
@@ -112,9 +115,10 @@ class WorkPackageController extends Controller
 
     /**
      * @param  list<string>  $given  the rule for what a new package must have
+     * @param  string|null  $category  the one it has: kept also when it is hidden
      * @return array<string, mixed>
      */
-    private function values(Request $request, Project $project, array $given = ['required']): array
+    private function values(Request $request, Project $project, array $given = ['required'], ?string $category = null): array
     {
         self::ensureCost($request, $this->currentUser($request), $project);
         /** @var array<string, mixed> $values */
@@ -132,10 +136,18 @@ class WorkPackageController extends Controller
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'percent_complete' => ['sometimes', 'integer', 'between:0,100'],
             'billable' => [...$given, 'boolean'],
-            'service_category' => ['nullable', Rule::in(WorkPackage::CATEGORIES)],
+            'service_category' => ['nullable', Rule::in(array_keys(array_filter(app(Categories::class)->all(), fn (array $c): bool => ! $c['hidden'] || $c['key'] === $category)))],
         ])->validate();
 
         return $values;
+    }
+
+    /** A package with others below it takes its percent from them (S-1828). */
+    public static function ensurePercent(Request $request, WorkPackage $package): void
+    {
+        if ($request->exists('percent_complete') && WorkPackage::query()->where('parent_id', $package->id)->exists()) {
+            throw ValidationException::withMessages(['percent_complete' => __('projects:errors.percent_below')]);
+        }
     }
 
     /** The planned cost is a cost figure: only those who may see cost send it (S-0942), a token with rates:write (SEC-26). */

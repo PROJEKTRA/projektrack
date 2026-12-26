@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import QuoteFiles from '../components/QuoteFiles.vue';
 import QuoteForm from '../components/QuoteForm.vue';
 import { marginPercent, shown } from '../figures';
 import type { CatalogChoice, Role, Version } from '../types';
@@ -81,6 +82,8 @@ const props = defineProps<{
         send: boolean;
         convert: boolean;
         invoice: boolean;
+        /** A part before the work is done (S-1823). */
+        down_payment?: boolean;
         costs: boolean;
         contacts: boolean;
         /** May make the order confirmation (S-1731). */
@@ -133,6 +136,9 @@ const decidable = computed(
         ['sent', 'expired'].includes(props.version.status),
 );
 const open = computed(() => isLatest.value && props.version.status === 'sent');
+const draft = computed(
+    () => isLatest.value && props.version.status === 'draft',
+);
 const extras = computed(() =>
     props.version.lines.filter((l) => l.choice !== 'included'),
 );
@@ -150,7 +156,13 @@ async function closeEditor(): Promise<void> {
     editButton.value?.$el.focus?.();
 }
 type Dialog =
-    'send' | 'decide' | 'project' | 'discard' | 'duplicate' | 'invoice';
+    | 'send'
+    | 'decide'
+    | 'project'
+    | 'discard'
+    | 'duplicate'
+    | 'invoice'
+    | 'advance';
 const dialog = ref<'' | Dialog>('');
 const visible = (name: Dialog) =>
     computed({
@@ -326,6 +338,8 @@ const invoice = useForm({
     service_from: props.today,
     service_to: props.today,
 });
+const advancing = visible('advance');
+const advance = useForm({ how: 'percent', percent: '30', amount: '' });
 function errorsOf(form: { errors: unknown }) {
     return form.errors as Record<string, string | undefined>;
 }
@@ -493,6 +507,17 @@ function errorsOf(form: { errors: unknown }) {
                     data-test="quote-invoice"
                     @click="invoicing = true"
                     >{{ $t('quotes:invoice.create') }}</Button
+                >
+                <Button
+                    v-if="
+                        can.down_payment &&
+                        version.status === 'accepted' &&
+                        !quote.invoiced
+                    "
+                    variant="secondary"
+                    data-test="quote-down-payment"
+                    @click="advancing = true"
+                    >{{ $t('quotes:down_payment.create') }}</Button
                 >
                 <template v-if="version.status === 'accepted'">
                     <Button v-if="confirmation" as-child variant="secondary"
@@ -821,6 +846,13 @@ function errorsOf(form: { errors: unknown }) {
         <p v-if="version.closing" class="text-sm whitespace-pre-line">
             <bdi>{{ version.closing }}</bdi>
         </p>
+        <QuoteFiles
+            v-if="version.files.length || (can.create && draft)"
+            :quote-id="quote.id"
+            :files="version.files"
+            :draft="can.create && draft"
+            :next="can.create && open"
+        />
         <section v-if="deliveries.length" class="space-y-2 text-sm">
             <h2 class="font-medium">{{ $t('quotes:deliveries') }}</h2>
             <ul>
@@ -1092,6 +1124,59 @@ function errorsOf(form: { errors: unknown }) {
             required
         />
         <InputError class="sm:col-span-2" :message="errorsOf(invoice).quote" />
+    </FormDialog>
+    <FormDialog
+        v-model:open="advancing"
+        :title="$t('quotes:down_payment.create')"
+        :description="
+            $t('quotes:down_payment.confirm', {
+                amount: money(version.net_minor),
+            })
+        "
+        :save="$t('invoices:create')"
+        :processing="advance.processing"
+        @submit="
+            advance
+                .transform(({ how, percent, amount }) =>
+                    how === 'percent' ? { percent } : { amount },
+                )
+                .post(QuoteController.downPayment.url(quote.id))
+        "
+    >
+        <SelectField
+            v-model="advance.how"
+            name="how"
+            :label="$t('invoices:down_payment.how')"
+            :errors="errorsOf(advance)"
+            :options="
+                ['percent', 'amount'].map((value) => ({
+                    value,
+                    text: $t(`invoices:down_payment.${value}`),
+                }))
+            "
+        />
+        <TextField
+            v-if="advance.how === 'percent'"
+            v-model="advance.percent"
+            name="percent"
+            inputmode="decimal"
+            :label="$t('invoices:down_payment.percent')"
+            :errors="errorsOf(advance)"
+            required
+        />
+        <TextField
+            v-else
+            v-model="advance.amount"
+            name="amount"
+            inputmode="decimal"
+            :label="$t('invoices:down_payment.amount')"
+            :errors="errorsOf(advance)"
+            required
+        />
+        <InputError
+            class="sm:col-span-2"
+            :message="errorsOf(advance).quote ?? errorsOf(advance).down_payment"
+        />
     </FormDialog>
     <FormDialog
         :open="takingBack !== null"

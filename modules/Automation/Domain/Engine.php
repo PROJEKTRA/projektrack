@@ -272,7 +272,7 @@ final class Engine
     private function holds(Rule $rule, array $content, array $trigger, Happened $happened, User $owner): bool
     {
         // Nobody learns through a rule what they may not see.
-        if (! $this->permissions->allows($owner, $trigger['permission'], $happened->projectId ?? $rule->project_id)) {
+        if (! $this->definition->sees($trigger, $owner, $happened->projectId ?? $rule->project_id)) {
             return false;
         }
 
