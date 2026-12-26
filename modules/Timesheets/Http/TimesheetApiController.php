@@ -9,7 +9,6 @@ namespace Modules\Timesheets\Http;
 
 use App\Ai\Gateway;
 use App\Api\ApiOperation;
-use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -32,7 +31,7 @@ class TimesheetApiController extends Controller
     private const array WAITING = [
         ...self::ENTRY,
         'required' => ['id', 'date', 'user_id', 'person', 'project_id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
-        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string']],
+        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'for' => ['type' => ['object', 'null'], 'description' => 'Whose deputy the token user is for this entry (S-1844); null when they decide by their own right.', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
     ];
 
     #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days); with the scope work:read also the part of each on tasks.', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ENTRY, 'properties' => [...self::ENTRY['properties'], 'tasks' => ['type' => 'array', 'description' => 'Key and title are null where you do not see the task any more.', 'items' => ['type' => 'object', 'required' => ['issue_id', 'minutes'], 'properties' => ['issue_id' => ['type' => 'string'], 'key' => ['type' => ['string', 'null']], 'title' => ['type' => ['string', 'null']], 'minutes' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]]]]]]], tag: 'timesheets')]
@@ -170,16 +169,18 @@ class TimesheetApiController extends Controller
         response: ['type' => 'object', 'required' => ['data', 'left', 'seen'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WAITING], 'seen' => ['type' => 'string', 'format' => 'date-time', 'description' => 'To be sent back with a decision.'], 'left' => ['type' => 'integer']]],
         tag: 'timesheets',
     )]
-    public function approvals(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    public function approvals(Request $request, Timesheets $timesheets): JsonResponse
     {
         $user = $this->currentUser($request);
-        abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
+        abort_unless($timesheets->decides($user), 403);
         $request->validate(['user_id' => ['nullable', 'ulid'], 'month' => ['nullable', 'date_format:Y-m', 'after:2000-01', 'before:2100-01']]);
         $seen = now()->toIso8601String();
         [$entries, $left] = ApprovalController::waiting($timesheets, $user, $request->filled('user_id') ? $request->string('user_id')->lower()->toString() : null, $request->filled('month') ? $request->string('month')->toString() : null);
         $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->pluck('name', 'id');
 
-        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? ''])->all(), 'left' => $left, 'seen' => $seen]);
+        $for = array_map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name], $timesheets->decidesFor($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
+
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? '', 'for' => $for[$e->id] ?? null])->all(), 'left' => $left, 'seen' => $seen]);
     }
 
     #[ApiOperation(
@@ -189,9 +190,9 @@ class TimesheetApiController extends Controller
         request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ApprovalController::SHOWN], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]],
         tag: 'timesheets',
     )]
-    public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    public function decide(Request $request, Timesheets $timesheets): JsonResponse
     {
-        return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $permissions, $this->currentUser($request))]);
+        return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $this->currentUser($request))]);
     }
 
     /** @return array{from: string, to: string} */

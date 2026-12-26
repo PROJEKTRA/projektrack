@@ -44,6 +44,8 @@ type Entry = {
     status: string;
     reject_reason: string | null;
     correction: boolean;
+    /** Who approved it, and whose deputy that was (S-1844). */
+    approved?: { by: string; for: string | null } | null;
 };
 type Cell = {
     text: string;
@@ -587,6 +589,33 @@ watch(selected, async (k, was) => {
         noteBox.value?.scrollIntoView?.({ block: 'nearest' });
     }
 });
+
+/** Who approved what of the week, with the days. */
+const approvals = computed(() => {
+    const found = new Map<
+        string,
+        { by: string; for: string | null; days: Set<string> }
+    >();
+    for (const e of props.entries) {
+        if (e.approved) {
+            const key = JSON.stringify([e.approved.by, e.approved.for]);
+            const one = found.get(key) ?? { ...e.approved, days: new Set() };
+            one.days.add(e.date);
+            found.set(key, one);
+        }
+    }
+
+    return [...found.values()].map((a) =>
+        t(a.for ? 'timesheets:approved_by_for' : 'timesheets:approved_by', {
+            by: a.by,
+            for: a.for ?? '',
+            days: [...a.days]
+                .sort()
+                .map((d) => formatDay(d))
+                .join(', '),
+        }),
+    );
+});
 </script>
 
 <template>
@@ -639,6 +668,14 @@ watch(selected, async (k, was) => {
                 }}</Link></Button
             >
         </div>
+
+        <ul
+            v-if="approvals.length > 0"
+            class="space-y-1 text-sm text-muted-foreground"
+            data-test="approved-by"
+        >
+            <li v-for="line in approvals" :key="line">{{ line }}</li>
+        </ul>
 
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 

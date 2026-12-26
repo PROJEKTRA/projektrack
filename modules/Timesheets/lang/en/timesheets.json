@@ -227,5 +227,9 @@
     "tasks.add": "Add a task",
     "tasks.search": "Key or words of the title",
     "tasks.mine": "Without words: your open tasks. Only tasks in work packages you may book on are found.",
-    "tasks.none": "No task found."
+    "tasks.none": "No task found.",
+    "approvals.stands_for": "You also decide for {people}; the date in brackets is the last day of the absence.",
+    "approvals.for": "For {name}",
+    "approved_by": "Approved by {by}: {days}",
+    "approved_by_for": "Approved by {by} for {for}: {days}"
 }

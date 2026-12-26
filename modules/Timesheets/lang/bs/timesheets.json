@@ -227,5 +227,9 @@
     "tasks.add": "Dodaj zadatak",
     "tasks.search": "Oznaka ili riječi iz naslova",
     "tasks.mine": "Bez riječi: vaši otvoreni zadaci. Nalaze se samo zadaci u radnim paketima na koje smijete upisati vrijeme.",
-    "tasks.none": "Nijedan zadatak nije pronađen."
+    "tasks.none": "Nijedan zadatak nije pronađen.",
+    "approvals.stands_for": "Odlučujete i za {people}; datum u zagradi je zadnji dan odsustva.",
+    "approvals.for": "Za: {name}",
+    "approved_by": "Odobrio/la {by}: {days}",
+    "approved_by_for": "Odobrio/la {by} za: {for}, {days}"
 }

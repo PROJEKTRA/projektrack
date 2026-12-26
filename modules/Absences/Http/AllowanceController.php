@@ -116,7 +116,7 @@ class AllowanceController extends Controller
         $regions = UserRegion::query()->get()->keyBy('user_id');
         $chosen = ChosenApprover::query()->get()->keyBy('user_id');
 
-        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, 'approver_id' => $chosen->get($u->id)?->approver_id, ...$balances[$u->id]])->all());
+        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, 'approver_id' => $chosen->get($u->id)?->by_lead ? Approvers::LEAD : $chosen->get($u->id)?->approver_id, ...$balances[$u->id]])->all());
     }
 
     /** @return list<array{id: string, day: string, name: string}> */
@@ -145,7 +145,10 @@ class AllowanceController extends Controller
             'region' => ['nullable', Rule::in(Holidays::REGIONS)],
             // The day the holidays count from; needed once hours or absences exist (S-1788).
             'region_from' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
-            'approver_id' => ['nullable', 'ulid', function (string $attribute, mixed $value, callable $fail) use ($user): void {
+            'approver_id' => ['nullable', 'string', function (string $attribute, mixed $value, callable $fail) use ($user): void {
+                if ($value === Approvers::LEAD) {
+                    return;
+                }
                 $id = is_string($value) ? strtolower($value) : '';
                 if ($id === $user->id || User::query()->whereKey($id)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->doesntExist()) {
                     $fail(__('absences:errors.approver'));

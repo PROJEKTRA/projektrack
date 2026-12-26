@@ -95,7 +95,7 @@ class TimesheetsServiceProvider extends ServiceProvider
                 $minutes = (int) TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->sum('duration_minutes');
                 $cards[] = ['label' => 'timesheets:dashboard.week', 'value' => sprintf('%s%d:%02d', $minutes < 0 ? '-' : '', intdiv(abs($minutes), 60), abs($minutes) % 60), 'href' => route('timesheets.index', absolute: false)];
             }
-            if (in_array('timesheets.approve', $this->app->make(Permissions::class)->anywhere($user), true)) {
+            if ($this->app->make(Timesheets::class)->decides($user)) {
                 $cards[] = ['label' => 'timesheets:dashboard.approvals', 'value' => (string) $this->app->make(Timesheets::class)->pendingFor($user)->count(), 'href' => route('timesheets.approvals.index', absolute: false)];
             }
 

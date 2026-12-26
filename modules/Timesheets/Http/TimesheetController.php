@@ -56,6 +56,7 @@ class TimesheetController extends Controller
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
         [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
+        $names = User::query()->whereIn('id', [...$entries->pluck('approved_by'), ...$entries->pluck('approved_for')])->pluck('name', 'id');
 
         return Inertia::render('Timesheets::Week', [
             'from' => $from,
@@ -67,6 +68,8 @@ class TimesheetController extends Controller
                 'date' => $e->work_date->toDateString(),
                 'correction' => $e->corrects_id !== null,
                 'job_role_id' => $rowOf($e),
+                // Who approved it, and whose deputy that was (S-1844).
+                'approved' => $e->approved_by === null ? null : ['by' => $names->get($e->approved_by) ?? '', 'for' => $names->get($e->approved_for ?? '')],
             ])->all(),
             // What of it is on tasks (S-1842); null without tasks.
             'tasks' => $tasks->of($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())),

@@ -309,5 +309,10 @@
     "team.nobody": "No está previsto que nadie trabaje",
     "team.fewest": "Mínimo en un día",
     "team.there_help": "Cuántas de las personas mostradas trabajan ese día; medio día cuenta la mitad. Los festivos y los días sin horario no cuentan como previstos.",
-    "team.days_away": "Días de ausencia"
+    "team.days_away": "Días de ausencia",
+    "manage.lead": "Los responsables de los proyectos",
+    "settings.deputies_decide": "Los sustitutos aprueban horas y gastos",
+    "settings.deputies_decide_help": "Mientras dura la ausencia aprobada de quien aprueba, el sustituto indicado puede aprobar lo que esa persona puede, nunca lo propio. Desactivado, un sustituto solo decide sobre ausencias.",
+    "stands_for": "Sustituye a {name} hasta el {date} y aprueba horas y gastos en su lugar.",
+    "stands_for_factor": "Sustituye a {name} hasta el {date}. Para aprobar horas y gastos en su lugar, configure primero la autenticación de dos factores en sus ajustes de seguridad."
 }

@@ -170,5 +170,9 @@
     "hint.tax": "The amount of tax as it stands on the receipt, not the rate. Example: 19.00 for 119.00 with 19 percent. Leave it empty for receipts from abroad.",
     "payment.undone": "{count, plural, one {# undone payment} other {# undone payments}}",
     "payment.undone_line": "Paid back on {day} ({paid_by}), undone {when} ({undone_by})",
-    "payment.undone_reference": "Reference: {reference}"
+    "payment.undone_reference": "Reference: {reference}",
+    "approvals.stands_for": "You also decide for {people}; the date in brackets is the last day of the absence.",
+    "approvals.for": "For {name}",
+    "approvals.by": "Approved by {by}",
+    "approvals.by_for": "{by} for {for}"
 }

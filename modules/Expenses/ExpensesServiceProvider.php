@@ -7,7 +7,6 @@
 
 namespace Modules\Expenses;
 
-use App\Authorization\Permissions;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
@@ -85,8 +84,8 @@ class ExpensesServiceProvider extends ServiceProvider
                 'link' => $user->can('expenses.submit') ? ['label' => 'core:dashboard.result_enter_expense', 'href' => route('expenses.index', ['new' => 1], absolute: false)] : null,
             ];
         });
-        $this->app->make(Dashboard::class)->add('expenses', fn (User $user): array => in_array('expenses.approve', $this->app->make(Permissions::class)->anywhere($user), true)
-            ? [['label' => 'expenses:dashboard.approvals', 'value' => (string) $this->app->make(Expenses::class)->decidableBy($user)->where('status', 'submitted')->count(), 'href' => route('expenses.approvals.index', absolute: false)]]
+        $this->app->make(Dashboard::class)->add('expenses', fn (User $user): array => $this->app->make(Expenses::class)->decides($user)
+            ? [['label' => 'expenses:dashboard.approvals', 'value' => (string) $this->app->make(Expenses::class)->waitingFor($user)->count(), 'href' => route('expenses.approvals.index', absolute: false)]]
             : []);
     }
 }

@@ -95,3 +95,55 @@ it('says which month the open and the paid back list follow, and nothing for all
     expect(hint('paid').text()).toBe('expenses:approvals.paid_in_month');
     expect(hint(null).exists()).toBe(false);
 });
+
+it('names who approved an expense, and for whom as a deputy (S-1844)', () => {
+    const text = (decided: object | null) =>
+        mount(Approvals, {
+            props: {
+                month: '2026-08',
+                previous: '2026-07',
+                next: '2026-09',
+                waiting: [],
+                decided: [
+                    {
+                        id: '1',
+                        status: 'approved',
+                        paid_back_on: null,
+                        decided,
+                    },
+                ],
+                limit: 100,
+                seen: '',
+                payment: null,
+                standsFor: [{ name: 'Amra', until: '2026-08-14' }],
+                tabs: { own: true, approve: true, manage: false },
+            } as never,
+            shallow: true,
+            global: {
+                mocks: {
+                    $t: (key: string, args?: object) =>
+                        key + JSON.stringify(args ?? ''),
+                },
+                stubs: {
+                    ExpenseTable: {
+                        props: ['rows'],
+                        template:
+                            '<div><slot v-for="r in rows" :row="r" /></div>',
+                    },
+                },
+            },
+        });
+
+    expect(text(null).find('[data-test="decided-by"]').exists()).toBe(false);
+    expect(text(null).find('[data-test="stands-for"]').text()).toContain(
+        'Amra',
+    );
+    expect(
+        text({ by: 'Emir', for: null }).find('[data-test="decided-by"]').text(),
+    ).toContain('Emir');
+    expect(
+        text({ by: 'Emir', for: 'Amra' })
+            .find('[data-test="decided-by"]')
+            .text(),
+    ).toContain('by_for');
+});

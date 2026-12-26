@@ -227,5 +227,9 @@
     "tasks.add": "Añadir una tarea",
     "tasks.search": "Clave o palabras del título",
     "tasks.mine": "Sin palabras: sus tareas abiertas. Solo se encuentran tareas de paquetes de trabajo en los que puede registrar tiempo.",
-    "tasks.none": "No se encontró ninguna tarea."
+    "tasks.none": "No se encontró ninguna tarea.",
+    "approvals.stands_for": "También decide por {people}; la fecha entre paréntesis es el último día de ausencia.",
+    "approvals.for": "Por {name}",
+    "approved_by": "Aprobado por {by}: {days}",
+    "approved_by_for": "Aprobado por {by} en lugar de {for}: {days}"
 }

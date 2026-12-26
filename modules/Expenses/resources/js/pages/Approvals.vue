@@ -40,6 +40,8 @@ const props = defineProps<{
     canPay: boolean;
     /** Today in the time zone of the company. */
     today: string;
+    /** Whose deputy the person is today (S-1844). */
+    standsFor?: { name: string; until: string }[];
     tabs: Tabs;
 }>();
 
@@ -184,6 +186,21 @@ function returnApproved(): void {
             :description="$t('expenses:approvals.description')"
         />
         <ExpenseTabs :tabs="tabs" current="approvals" />
+
+        <p
+            v-if="standsFor && standsFor.length > 0"
+            class="rounded-lg border p-4 text-sm"
+            role="status"
+            data-test="stands-for"
+        >
+            {{
+                $t('expenses:approvals.stands_for', {
+                    people: standsFor
+                        .map((s) => `${s.name} (${formatDay(s.until)})`)
+                        .join(', '),
+                })
+            }}
+        </p>
 
         <EmptyState
             v-if="waiting.length === 0"
@@ -355,6 +372,21 @@ function returnApproved(): void {
                                 </li>
                             </ul>
                         </details>
+                        <span
+                            v-if="row.decided"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="decided-by"
+                            >{{
+                                $t('expenses:approvals.by', {
+                                    by: row.decided.for
+                                        ? $t('expenses:approvals.by_for', {
+                                              by: row.decided.by,
+                                              for: row.decided.for,
+                                          })
+                                        : row.decided.by,
+                                })
+                            }}</span
+                        >
                         <template v-if="invoiceOf(row)">
                             <Link
                                 v-if="invoiceOf(row)?.href"

@@ -309,5 +309,10 @@
     "team.nobody": "Personne n’est prévu",
     "team.fewest": "Minimum sur un jour",
     "team.there_help": "Combien des personnes affichées travaillent ce jour ; une demi-journée compte pour moitié. Les jours fériés et les jours sans temps de travail ne comptent pas comme prévus.",
-    "team.days_away": "Jours d’absence"
+    "team.days_away": "Jours d’absence",
+    "manage.lead": "Les responsables des projets",
+    "settings.deputies_decide": "Les remplaçants approuvent les temps et les frais",
+    "settings.deputies_decide_help": "Pendant l’absence approuvée d’un approbateur, le remplaçant indiqué peut approuver ce que celui-ci peut approuver, jamais ce qui lui est propre. Désactivé, un remplaçant ne décide que des absences.",
+    "stands_for": "Vous remplacez {name} jusqu’au {date} et approuvez les temps et les frais à sa place.",
+    "stands_for_factor": "Vous remplacez {name} jusqu’au {date}. Pour approuver les temps et les frais à sa place, configurez d’abord la double authentification dans vos paramètres de sécurité."
 }

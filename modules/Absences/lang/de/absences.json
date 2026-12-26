@@ -309,5 +309,10 @@
     "team.nobody": "Niemand ist eingeplant",
     "team.fewest": "Wenigste an einem Tag",
     "team.there_help": "Wie viele der gezeigten Personen an dem Tag arbeiten; ein halber Tag zählt halb. Feiertage und Tage ohne Arbeitszeit zählen nicht als geplant.",
-    "team.days_away": "Tage abwesend"
+    "team.days_away": "Tage abwesend",
+    "manage.lead": "Die Projektleiter",
+    "settings.deputies_decide": "Vertretungen geben Zeiten und Spesen frei",
+    "settings.deputies_decide_help": "Solange die genehmigte Abwesenheit einer freigebenden Person läuft, kann die darin genannte Vertretung freigeben, was diese Person darf, nie das Eigene. Ausgeschaltet entscheidet eine Vertretung nur über Abwesenheiten.",
+    "stands_for": "Sie vertreten {name} bis {date} und geben dafür Zeiten und Spesen frei.",
+    "stands_for_factor": "Sie vertreten {name} bis {date}. Um dafür Zeiten und Spesen freizugeben, richten Sie zuerst die Zwei-Faktor-Anmeldung in Ihren Sicherheitseinstellungen ein."
 }

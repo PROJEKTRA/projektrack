@@ -12481,6 +12481,31 @@
                                                         ],
                                                         "maxLength": 120
                                                     },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
                                                     "undone_payments": {
                                                         "type": "array",
                                                         "description": "Only in the list of the approver.",
@@ -12806,6 +12831,31 @@
                                                         ],
                                                         "maxLength": 120
                                                     },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
                                                     "undone_payments": {
                                                         "type": "array",
                                                         "description": "Only in the list of the approver.",
@@ -13082,6 +13132,31 @@
                                                             "null"
                                                         ],
                                                         "maxLength": 120
+                                                    },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only in the list of the approver: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
                                                     },
                                                     "undone_payments": {
                                                         "type": "array",
@@ -66506,6 +66581,21 @@
                                                     },
                                                     "project_id": {
                                                         "type": "string"
+                                                    },
+                                                    "for": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Whose deputy the token user is for this entry (S-1844); null when they decide by their own right.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }

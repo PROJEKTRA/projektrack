@@ -60,7 +60,7 @@ function absenceUser(string $role): User
 
 function absenceRegion(string $region): void
 {
-    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false], test()->controller);
+    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], test()->controller);
     app()->forgetScopedInstances();
 }
 

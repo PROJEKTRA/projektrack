@@ -47,7 +47,7 @@ beforeEach(function () {
     $this->deputy = ($this->person)('Dina');
     $this->ana = ($this->person)('Ana');
     $this->settings = function (array $values): void {
-        app(Settings::class)->save('absences', ['region' => 'none', 'vacation_days' => 20, 'second_step' => false, ...$values], $this->hr);
+        app(Settings::class)->save('absences', ['region' => 'none', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, ...$values], $this->hr);
         app()->forgetScopedInstances();
     };
     $this->ask = function (User $user, string $from, string $to, array $more = []): AbsenceRequest {

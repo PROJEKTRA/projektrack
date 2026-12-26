@@ -35,7 +35,11 @@ const props = defineProps<{
         description: string | null;
         rate_by_hand: boolean;
         role?: string | null;
+        /** The person the user decides for as a deputy (S-1844). */
+        for?: string | null;
     }[];
+    /** Whose deputy the user is today. */
+    standsFor?: { name: string; until: string }[];
 }>();
 
 defineOptions({
@@ -111,6 +115,21 @@ function decide(decision: string): void {
             :title="$t('timesheets:approvals.title')"
             :description="$t('timesheets:approvals.description')"
         />
+
+        <p
+            v-if="standsFor && standsFor.length > 0"
+            class="rounded-lg border p-4 text-sm"
+            role="status"
+            data-test="stands-for"
+        >
+            {{
+                $t('timesheets:approvals.stands_for', {
+                    people: standsFor
+                        .map((s) => `${s.name} (${formatDay(s.until)})`)
+                        .join(', '),
+                })
+            }}
+        </p>
 
         <form
             v-if="people.length > 0"
@@ -202,6 +221,16 @@ function decide(decision: string): void {
                             </td>
                             <td class="px-3 py-2">
                                 <bdi>{{ e.user }}</bdi>
+                                <span
+                                    v-if="e.for"
+                                    class="block text-xs"
+                                    data-test="entry-for"
+                                    >{{
+                                        $t('timesheets:approvals.for', {
+                                            name: e.for,
+                                        })
+                                    }}</span
+                                >
                             </td>
                             <td class="px-3 py-2">
                                 <bdi>{{ formatDay(e.date) }}</bdi>

@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- A deputy approves time and expenses while an approver is away, where the company switches it on: only what that person may approve, never the own, only while the approved absence runs, and every approval says for whom (S-1844). The leads of a person's projects can be chosen to decide on their absences. REST: `for` in `GET /api/v1/timesheets/approvals` and `GET /api/v1/expenses/approvals`, `project_lead` as `approver_id` in `PUT /api/v1/absences/people/{person}`.
 - Team calendar for the people of one project and for a whole year, with a row that says how many work on each day (S-1843). REST: `project_id` and `view=year` in `GET /api/v1/absences/team`, with `planned` and `there` for each day.
 - Tasks as rows in the week: open a work package, enter time on its tasks or without a task, and add a task by key or words; the work package is always the sum. A work package can no longer be set to less than its tasks have (S-1842). REST: `issue_id` (with the scope `work:write`) and `without_task` in `PUT /api/v1/timesheets/entries`, `tasks` in `GET /api/v1/timesheets/entries` (with `work:read`).
 - Plan hours of a job role in a contract, for each month, each quarter or the whole contract; the page of the project shows what is used and left, and the warnings of the contract hold for each period. Planning inside the company, on no document, and nobody is stopped (S-1841). REST: `GET` and `PUT /api/v1/projects/{project}/contracts/{contract}/quotas`.

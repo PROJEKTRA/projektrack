@@ -8,6 +8,7 @@
 namespace Modules\Expenses\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\OnBehalf;
 use App\Authorization\Permissions;
 use App\Domain\Money\Amount;
 use App\Files\FileStore;
@@ -38,6 +39,8 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 final class Expenses
 {
+    private const string APPROVE = 'expenses.approve';
+
     public function __construct(
         private readonly ProjectDirectory $projects,
         private readonly Permissions $permissions,
@@ -46,6 +49,7 @@ final class Expenses
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
         private readonly OwnApproval $own,
+        private readonly OnBehalf $behalf,
         private readonly BudgetWatch $budgets,
     ) {}
 
@@ -122,7 +126,7 @@ final class Expenses
         return DB::transaction(function () use ($user, $ids): int {
             $rows = Expense::query()->where('user_id', $user->id)->whereIn('id', $ids)->whereIn('status', Expense::EDITABLE)->lockForUpdate()->get();
             foreach ($rows as $row) {
-                $row->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null, 'decided_by' => null, 'decided_at' => null]);
+                $row->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null, 'decided_by' => null, 'decided_for' => null, 'decided_at' => null]);
                 $this->record('submitted', $row, $user);
             }
             if ($rows->isEmpty()) {
@@ -136,6 +140,38 @@ final class Expenses
 
             return $rows->count();
         }, 3);
+    }
+
+    /** Whether the user approves expenses, also only as the deputy of somebody who is away (S-1844). */
+    public function decides(User $user): bool
+    {
+        return $this->behalf->decides($user, self::APPROVE);
+    }
+
+    /**
+     * What waits for the user, with what waits for who is away and whose deputy they are (S-1844). A deputy decides
+     * on what waits, and gets no part in what is approved or paid.
+     *
+     * @return Builder<Expense>
+     */
+    public function waitingFor(User $approver): Builder
+    {
+        return $this->behalf->query($approver, self::APPROVE, Expense::query()->where('status', 'submitted'), $this->waiting(...));
+    }
+
+    /**
+     * @param  Collection<int, Expense>  $expenses
+     * @return array<string, User> for whom a deputy decides on each expense; own decisions are left out
+     */
+    public function decidesFor(User $approver, Collection $expenses): array
+    {
+        return $this->behalf->of($approver, self::APPROVE, array_values($expenses->map(fn (Expense $e): string => $e->id)->all()), $this->waiting(...));
+    }
+
+    /** @return Builder<Expense> */
+    private function waiting(User $approver): Builder
+    {
+        return $this->decidableBy($approver)->where('status', 'submitted');
     }
 
     /**
@@ -172,10 +208,11 @@ final class Expenses
     public function approve(User $approver, array $ids, ?CarbonInterface $seen = null): int
     {
         return DB::transaction(function () use ($approver, $ids, $seen): int {
-            $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
+            $rows = $this->waitingFor($approver)->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
+            $for = $this->decidesFor($approver, $rows);
             foreach ($rows as $row) {
-                $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
-                $this->record('approved', $row, $approver, self::alone($row, $approver));
+                $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_for' => $for[$row->id]->id ?? null, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
+                $this->record('approved', $row, $approver, [...self::alone($row, $approver), ...self::behalf($for[$row->id] ?? null)]);
             }
             $rows->where('rebillable', true)->unique('project_id')->each(fn (Expense $e) => $this->budgets->spent($e->project_id));
 
@@ -191,7 +228,8 @@ final class Expenses
     public function giveBack(User $approver, array $ids, string $reason): int
     {
         $rows = DB::transaction(function () use ($approver, $ids, $reason): Collection {
-            $rows = $this->decidableBy($approver)->whereIn('status', ['submitted', 'approved'])->whereIn('id', $ids)->lockForUpdate()->get();
+            $rows = Expense::query()->whereIn('id', $ids)->where(fn (Builder $q) => $q->whereIn('id', $this->waitingFor($approver)->select('id'))->orWhereIn('id', $this->decidableBy($approver)->where('status', 'approved')->select('id')))->lockForUpdate()->get();
+            $for = $this->decidesFor($approver, $rows);
             if ($this->billed->invoices(array_values($rows->map(fn (Expense $e): string => $e->id)->all())) !== []) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.billed')]);
             }
@@ -200,8 +238,8 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 $was = $row->status;
-                $row->update(['status' => 'rejected', 'reject_reason' => $reason, 'decided_by' => $approver->id, 'decided_at' => now()]);
-                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency, ...self::alone($row, $approver)], $approver);
+                $row->update(['status' => 'rejected', 'reject_reason' => $reason, 'decided_by' => $approver->id, 'decided_for' => $for[$row->id]->id ?? null, 'decided_at' => now()]);
+                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency, ...self::alone($row, $approver), ...self::behalf($for[$row->id] ?? null)], $approver);
             }
 
             return $rows;
@@ -299,7 +337,7 @@ final class Expenses
     /** The receipt, for the person and for who decides on the expense. */
     public function receipt(Expense $expense, User $user): StoredFile
     {
-        abort_unless($expense->user_id === $user->id || $this->decidableBy($user)->whereKey($expense->id)->exists(), 404);
+        abort_unless($expense->user_id === $user->id || $this->decidableBy($user)->whereKey($expense->id)->exists() || $this->waitingFor($user)->whereKey($expense->id)->exists(), 404);
         $file = StoredFile::query()->findOrFail($expense->receipt_id ?? abort(404));
         if ($expense->user_id !== $user->id) {
             $this->record('receipt_opened', $expense, $user);
@@ -409,6 +447,12 @@ final class Expenses
     private static function alone(Expense $expense, User $actor): array
     {
         return $expense->user_id === $actor->id ? ['approved_without_second_person' => true] : [];
+    }
+
+    /** @return array<string, string> the mark of a decision a deputy made (S-1844) */
+    private static function behalf(?User $person): array
+    {
+        return $person === null ? [] : ['stands_in_for' => $person->id];
     }
 
     private function drop(?string $file, User $user): void

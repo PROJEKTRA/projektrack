@@ -53,3 +53,46 @@ it('says why a decision was refused, also when the month is locked', async () =>
     await nextTick();
     expect(page.text()).toContain('November is locked');
 });
+
+it('says whose deputy the person is, above the list and at each entry (S-1844)', () => {
+    const entry = {
+        id: 'e1',
+        date: '2026-08-04',
+        user: 'Sara',
+        project: 'One',
+        package: 'Work',
+        duration_minutes: 60,
+        billable_minutes: 60,
+        description: null,
+        rate_by_hand: false,
+    };
+    const page = (more: object) =>
+        mount(Approvals, {
+            props: {
+                people: [],
+                months: [],
+                filters: { person: '', month: '' },
+                left: 0,
+                seen: '',
+                entries: [
+                    { ...entry, for: 'Amra' },
+                    { ...entry, id: 'e2' },
+                ],
+                ...more,
+            },
+            global: {
+                mocks: {
+                    $t: (id: string, args?: object) =>
+                        id + JSON.stringify(args ?? ''),
+                },
+            },
+        });
+    const shown = page({ standsFor: [{ name: 'Amra', until: '2026-08-14' }] });
+    expect(shown.find('[data-test="stands-for"]').text()).toContain(
+        'Amra (2026-08-14)',
+    );
+    expect(shown.findAll('[data-test="entry-for"]')).toHaveLength(1);
+    expect(
+        page({ standsFor: [] }).find('[data-test="stands-for"]').exists(),
+    ).toBe(false);
+});

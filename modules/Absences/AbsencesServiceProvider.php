@@ -7,6 +7,7 @@
 
 namespace Modules\Absences;
 
+use App\Authorization\StandIns;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
@@ -21,6 +22,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\Deputies;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
 use Modules\Absences\Domain\PersonalAbsences;
@@ -46,6 +48,7 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);
         $this->app->bind(Availability::class, OutOfOffice::class);
+        $this->app->bind(StandIns::class, Deputies::class);
     }
 
     public function boot(): void

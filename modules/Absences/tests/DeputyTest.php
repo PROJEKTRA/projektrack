@@ -1,0 +1,277 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Authorization\Permissions;
+use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\Approvers;
+use Modules\Absences\Domain\ChosenApprover;
+use Modules\Crm\Domain\Company;
+use Modules\Expenses\Domain\Expense;
+use Modules\Expenses\Domain\Expenses;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * S-1844: Amra leads the project and is away from 3 to 14 August; Emir is her deputy. Sara works in the project.
+ */
+beforeEach(function () {
+    foreach (['absences', 'timesheets', 'expenses'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    $this->travelTo('2026-08-05 09:00:00');
+    $this->amra = depUser('Amra');
+    $this->emir = depUser('Emir');
+    $this->sara = depUser('Sara');
+    $this->boss = depUser('Boss', 'admin');
+    $company = Company::query()->create(['number' => 'C-1', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $this->company = $company;
+    $this->project = depProject('P-1', ['amra' => 'project_lead', 'emir' => 'project_member', 'sara' => 'project_member']);
+    $this->other = depProject('P-2', ['emir' => 'project_member', 'sara' => 'project_member']);
+    depSwitch(true);
+});
+
+function depUser(string $name, string $role = 'employee'): User
+{
+    $user = User::factory()->withTwoFactor()->create(['name' => $name, 'locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+/** @param array<string, string> $people */
+function depProject(string $number, array $people): Project
+{
+    $project = Project::query()->create(['number' => $number, 'name' => "Project {$number}", 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    foreach ($people as $name => $role) {
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => test()->{$name}->id, 'project_role_id' => ProjectRole::query()->where('key', $role)->firstOrFail()->id]);
+    }
+    app(Permissions::class)->flush();
+    app()->forgetScopedInstances();
+
+    return $project;
+}
+
+function depSwitch(bool $on): void
+{
+    app(Settings::class)->save('absences', ['deputies_decide' => $on], test()->boss, only: true);
+    app()->forgetScopedInstances();
+}
+
+/** @param array<string, mixed> $more */
+function depAway(array $more = []): AbsenceRequest
+{
+    return AbsenceRequest::query()->create(['user_id' => test()->amra->id, 'type' => 'vacation', 'start_date' => '2026-08-03', 'end_date' => '2026-08-14', 'half_start' => false, 'half_end' => false, 'halves' => 20, 'status' => 'approved', 'deputy_id' => test()->emir->id, ...$more]);
+}
+
+function depTime(User $user, ?Project $project = null, string $day = '2026-08-04'): TimeEntry
+{
+    $project ??= test()->project;
+    $package = app(WorkBreakdown::class)->add($project, ['name' => "Work {$user->name}", 'billable' => true], null);
+    $entry = app(Timesheets::class)->book($user, $package->id, $day, 60, 'Work');
+    app(Timesheets::class)->submitBetween($user, $day, $day);
+
+    return TimeEntry::query()->findOrFail($entry?->id);
+}
+
+function depExpense(User $user, ?Project $project = null): Expense
+{
+    return Expense::query()->create(['user_id' => $user->id, 'project_id' => ($project ?? test()->project)->id, 'type' => 'hotel', 'spent_on' => '2026-08-04', 'description' => 'Hotel', 'amount_minor' => 10000, 'tax_minor' => 0, 'currency' => 'EUR', 'rebillable' => false, 'status' => 'submitted', 'submitted_at' => now()]);
+}
+
+/** @return list<string> */
+function depPending(User $user): array
+{
+    app(TenantContext::class)->set(Tenant::query()->firstOrFail());
+    app()->forgetScopedInstances();
+
+    return array_values(app(Timesheets::class)->pendingFor($user)->pluck('id')->all());
+}
+
+/** @return list<string> */
+function depWaiting(User $user): array
+{
+    app()->forgetScopedInstances();
+
+    return array_values(app(Expenses::class)->waitingFor($user)->pluck('id')->all());
+}
+
+it('lets the deputy approve time and expenses while the approver is away, and says for whom', function () {
+    depAway();
+    [$time, $expense] = [depTime($this->sara), depExpense($this->sara)];
+
+    $this->actingAs($this->emir)->get('/timesheets/approvals')->assertOk()->assertInertia(fn ($page) => $page->where('entries.0.id', $time->id)->where('entries.0.for', 'Amra')->where('standsFor.0.name', 'Amra')->where('standsFor.0.until', '2026-08-14'));
+    $this->get('/expenses/approvals')->assertOk()->assertInertia(fn ($page) => $page->where('waiting.0.id', $expense->id)->where('waiting.0.for', 'Amra')->where('standsFor.0.name', 'Amra'));
+    $this->post('/timesheets/approvals', ['ids' => [$time->id], 'decision' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+
+    app(TenantContext::class)->set($this->tenant);
+    expect($time->refresh())->status->toBe('approved')->approved_by->toBe($this->emir->id)->approved_for->toBe($this->amra->id)
+        ->and($expense->refresh())->status->toBe('approved')->decided_by->toBe($this->emir->id)->decided_for->toBe($this->amra->id)
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.approved')->firstOrFail()->contextData()['stands_in_for'])->toBe($this->amra->id)
+        ->and(AuditEntry::query()->where('action', 'expenses.approved')->firstOrFail()->contextData()['stands_in_for'])->toBe($this->amra->id);
+    // On the page: for the person in the week, for the approver in the approved expenses.
+    $this->flushSession();
+    $this->actingAs($this->sara)->get('/timesheets?date=2026-08-04')->assertInertia(fn ($page) => $page->where('entries.0.approved', ['by' => 'Emir', 'for' => 'Amra']));
+    $this->actingAs($this->amra)->get('/expenses/approvals?month=2026-08')->assertInertia(fn ($page) => $page->where('decided.0.decided', ['by' => 'Emir', 'for' => 'Amra']));
+});
+
+it('lets the deputy send back as well', function () {
+    depAway();
+    [$time, $expense] = [depTime($this->sara), depExpense($this->sara)];
+    $this->actingAs($this->emir)->post('/timesheets/approvals', ['ids' => [$time->id], 'decision' => 'reject', 'reason' => 'Which task?'])->assertSessionHasNoErrors();
+    $this->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'reject', 'reason' => 'Receipt'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect($time->refresh()->status)->toBe('rejected')->and($expense->refresh())->status->toBe('rejected')->decided_for->toBe($this->amra->id)
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.rejected')->firstOrFail()->contextData()['stands_in_for'])->toBe($this->amra->id);
+    // Handed in again, the old decision is gone.
+    app(Expenses::class)->submit($this->sara, [$expense->id]);
+    expect($expense->refresh())->decided_for->toBeNull();
+});
+
+it('lends the right only while the absence runs', function (Closure $given, string $now) {
+    $given();
+    $this->travelTo($now);
+    [$time, $expense] = [depTime($this->sara, day: '2026-07-30'), depExpense($this->sara)];
+    expect(depPending($this->emir))->toBe([])->and(depWaiting($this->emir))->toBe([]);
+    $this->actingAs($this->emir)->get('/timesheets/approvals')->assertForbidden();
+    $this->get('/expenses/approvals')->assertForbidden();
+    $this->post('/timesheets/approvals', ['ids' => [$time->id], 'decision' => 'approve'])->assertForbidden();
+})->with([
+    'before' => [fn () => fn () => depAway(), '2026-08-02 09:00:00'],
+    'after' => [fn () => fn () => depAway(), '2026-08-15 09:00:00'],
+    'cancelled' => [fn () => fn () => depAway(['status' => 'cancelled']), '2026-08-05 09:00:00'],
+    'only asked for' => [fn () => fn () => depAway(['status' => 'requested']), '2026-08-05 09:00:00'],
+    'works away' => [fn () => fn () => depAway(['type' => 'remote']), '2026-08-05 09:00:00'],
+    'switched off' => [fn () => function (): void {
+        depAway();
+        depSwitch(false);
+    }, '2026-08-05 09:00:00'],
+]);
+
+it('counts the first and the last day', function (string $now) {
+    depAway();
+    $this->travelTo($now);
+    $time = depTime($this->sara, day: '2026-07-30');
+    expect(depPending($this->emir))->toBe([$time->id]);
+})->with(['2026-08-03 09:00:00', '2026-08-14 20:00:00']);
+
+it('never lets the deputy decide on the own time and expenses, nor on what the approver may not', function () {
+    depAway();
+    $mine = [depTime($this->emir), depExpense($this->emir)];
+    $hers = [depTime($this->amra), depExpense($this->amra)];
+    $elsewhere = [depTime($this->sara, $this->other), depExpense($this->sara, $this->other)];
+
+    expect(depPending($this->emir))->toBe([])->and(depWaiting($this->emir))->toBe([]);
+    $this->actingAs($this->emir)->post('/timesheets/approvals', ['ids' => [$mine[0]->id, $hers[0]->id, $elsewhere[0]->id], 'decision' => 'approve']);
+    $this->post('/expenses/approvals', ['ids' => [$mine[1]->id, $hers[1]->id, $elsewhere[1]->id], 'decision' => 'approve']);
+    expect(TimeEntry::query()->where('status', 'approved')->count())->toBe(0)->and(Expense::query()->where('status', 'approved')->count())->toBe(0);
+});
+
+it('lends no other right: no paying back, no approved expenses, no accounts, no absences', function () {
+    depAway(['user_id' => $this->boss->id]);
+    $expense = depExpense($this->sara);
+    $expense->update(['status' => 'approved', 'decided_by' => $this->boss->id, 'approved_at' => now()]);
+    $asked = AbsenceRequest::query()->create(['user_id' => $this->sara->id, 'type' => 'vacation', 'start_date' => '2026-09-01', 'end_date' => '2026-09-01', 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'requested']);
+
+    $this->actingAs($this->emir)->get('/expenses/approvals?month=2026-08')->assertOk()->assertInertia(fn ($page) => $page->where('decided', [])->where('canPay', false));
+    $this->post('/expenses/approvals/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-08-05'])->assertForbidden();
+    $this->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'reject', 'reason' => 'No']);
+    $this->get('/admin/users')->assertForbidden();
+    $this->get('/projects/'.$this->other->id.'/contracts')->assertStatus(404);
+    app(TenantContext::class)->set($this->tenant);
+    expect($expense->refresh()->status)->toBe('approved')->and($asked->refresh()->status)->toBe('requested')
+        ->and(app(Expenses::class)->decidableBy($this->emir)->count())->toBe(0);
+});
+
+it('asks the deputy for a second factor where the approver needs one', function () {
+    depAway(['user_id' => $this->boss->id]);
+    $this->emir->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
+    depTime($this->sara);
+    expect(depPending($this->emir->fresh()))->toBe([]);
+    $this->actingAs($this->emir->fresh())->get('/absences')->assertInertia(fn ($page) => $page->where('standsFor.0.name', 'Boss')->where('standsFor.0.secondFactor', true));
+    // A lead of a project needs none, and neither does the deputy.
+    depAway();
+    expect(depPending($this->emir->fresh()))->toHaveCount(1);
+});
+
+it('does not hand the right on to the deputy of a deputy', function () {
+    depAway();
+    AbsenceRequest::query()->create(['user_id' => $this->emir->id, 'type' => 'vacation', 'start_date' => '2026-08-04', 'end_date' => '2026-08-06', 'half_start' => false, 'half_end' => false, 'halves' => 6, 'status' => 'approved', 'deputy_id' => $this->sara->id]);
+    $third = depUser('Third');
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $third->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app(Permissions::class)->flush();
+    depTime($third);
+    expect(depPending($this->sara))->toBe([])->and(depPending($this->emir))->toHaveCount(1);
+});
+
+it('keeps what the deputy may decide anyway as the own decision', function () {
+    depAway();
+    $time = depTime($this->sara, $this->other);
+    DB::table('project_members')->where('project_id', $this->other->id)->where('user_id', $this->emir->id)->update(['project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app(Permissions::class)->flush();
+    depPending($this->emir);
+    app(Timesheets::class)->approve($this->emir, [$time->id]);
+    expect($time->refresh())->status->toBe('approved')->approved_for->toBeNull();
+});
+
+it('names over the API for whom a person decides', function () {
+    // Tokens are for who may manage them.
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage'], $this->boss);
+    depAway();
+    depTime($this->sara);
+    depExpense($this->sara);
+    $secret = app(ApiTokens::class)->create($this->emir->fresh(), 't', ['timesheets:approve', 'expenses:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    app()->forgetScopedInstances();
+    $this->withToken($secret)->getJson('/api/v1/timesheets/approvals')->assertOk()->assertJsonPath('data.0.for', ['id' => $this->amra->id, 'name' => 'Amra']);
+    $this->getJson('/api/v1/expenses/approvals')->assertOk()->assertJsonPath('data.0.for', 'Amra');
+});
+
+it('lets the leads of the projects decide on absences where that was chosen (S-1844)', function () {
+    $ask = fn (User $who): AbsenceRequest => AbsenceRequest::query()->create(['user_id' => $who->id, 'type' => 'vacation', 'start_date' => '2026-09-01', 'end_date' => '2026-09-01', 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'requested']);
+    $this->actingAs($this->boss)->put("/absences/people/{$this->sara->id}", ['year' => 2026, 'halves' => 40, 'carried_halves' => 0, 'approver_id' => 'project_lead'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $second = depUser('Second');
+    ProjectMember::query()->create(['project_id' => $this->other->id, 'user_id' => $second->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app(Permissions::class)->flush();
+    app()->forgetScopedInstances();
+
+    expect(ChosenApprover::query()->firstOrFail())->by_lead->toBeTrue()->approver_id->toBeNull()
+        ->and(app(Approvers::class)->of($this->sara->id))->toEqualCanonicalizing([$this->amra->id, $second->id])
+        ->and(app(Approvers::class)->peopleOf($this->amra->id))->toBe([$this->sara->id])
+        ->and(app(Approvers::class)->peopleOf($this->emir->id))->toBe([]);
+    // One of them is enough.
+    $asked = $ask($this->sara);
+    expect(app(Absences::class)->decide($second, [$asked->id], true, null))->toBe(1)->and($asked->refresh()->status)->toBe('approved');
+    $people = $this->actingAs($this->boss)->get('/absences/manage?year=2026')->inertiaProps('people');
+    expect(collect($people)->firstWhere('id', $this->sara->id)['approver_id'])->toBe('project_lead');
+});
+
+it('asks whoever holds the right when a person has no project or leads it alone', function () {
+    $free = depUser('Free');
+    foreach ([$free, $this->amra] as $person) {
+        ChosenApprover::query()->create(['user_id' => $person->id, 'approver_id' => null, 'by_lead' => true]);
+        expect(app(Approvers::class)->of($person->id))->toBe([]);
+    }
+    expect(app(Absences::class)->mayDecideOn($this->boss, $free->id))->toBeTrue();
+});

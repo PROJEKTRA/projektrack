@@ -7,6 +7,7 @@
 
 namespace Modules\Absences\Http;
 
+use App\Authorization\StandIn;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -22,6 +23,7 @@ use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\Approvers;
 use Modules\Absences\Domain\Conflicts;
+use Modules\Absences\Domain\Deputies;
 use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\WorkedTime;
@@ -31,7 +33,7 @@ use Modules\Timesheets\Contracts\WorkedTime;
  */
 class AbsenceController extends Controller
 {
-    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Conflicts $conflicts): Response
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Conflicts $conflicts, Deputies $deputies): Response
     {
         $user = $this->currentUser($request);
         $year = self::year($request, $calendar);
@@ -45,6 +47,8 @@ class AbsenceController extends Controller
             'today' => $calendar->today(),
             // Only when the form asks (PRD-ABS-06).
             'conflicts' => Inertia::optional(fn (): array => self::conflicts($request, $user, $conflicts)),
+            // For whom the user decides on time and expenses today (S-1844).
+            'standsFor' => array_map(fn (StandIn $s): array => ['name' => $s->person->name, 'until' => $s->until, 'secondFactor' => $deputies->asksSecondFactor($s, $user)], $deputies->all($user)),
             'tabs' => self::tabs($user),
         ]);
     }

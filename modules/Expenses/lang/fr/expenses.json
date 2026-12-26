@@ -170,5 +170,9 @@
     "hint.tax": "Le montant de la taxe tel qu’il figure sur le justificatif, pas le taux. Exemple : 20,00 pour 120,00 à 20 pour cent. Laissez vide pour les justificatifs étrangers.",
     "payment.undone": "{count, plural, one {# paiement annulé} many {# paiements annulés} other {# paiements annulés}}",
     "payment.undone_line": "Remboursé le {day} ({paid_by}), annulé le {when} ({undone_by})",
-    "payment.undone_reference": "Référence : {reference}"
+    "payment.undone_reference": "Référence : {reference}",
+    "approvals.stands_for": "Vous décidez aussi pour {people} ; la date entre parenthèses est le dernier jour d’absence.",
+    "approvals.for": "Pour {name}",
+    "approvals.by": "Approuvé par {by}",
+    "approvals.by_for": "{by} pour {for}"
 }

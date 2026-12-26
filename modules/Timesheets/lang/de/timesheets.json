@@ -227,5 +227,9 @@
     "tasks.add": "Aufgabe hinzufügen",
     "tasks.search": "Schlüssel oder Wörter des Titels",
     "tasks.mine": "Ohne Wörter: Ihre offenen Aufgaben. Gefunden werden nur Aufgaben in Arbeitspaketen, auf die Sie buchen dürfen.",
-    "tasks.none": "Keine Aufgabe gefunden."
+    "tasks.none": "Keine Aufgabe gefunden.",
+    "approvals.stands_for": "Sie entscheiden auch für {people}; der Tag in Klammern ist der letzte der Abwesenheit.",
+    "approvals.for": "Für {name}",
+    "approved_by": "Freigegeben von {by}: {days}",
+    "approved_by_for": "Freigegeben von {by} für {for}: {days}"
 }

@@ -176,6 +176,12 @@ final class Absences
         return $approver->id !== $userId && ($this->permissions->allows($approver, 'absences.approve') || in_array($approver->id, $this->chosen->of($userId), true));
     }
 
+    /** @return list<string>|null the people mayDecideOn() is true for, asked once for a whole list; null: everybody else */
+    public function decidesOn(User $approver): ?array
+    {
+        return $this->permissions->allows($approver, 'absences.approve') ? null : $this->chosen->peopleOf($approver->id);
+    }
+
     /** Whether the user decides on anybody. */
     public function decides(User $user): bool
     {
@@ -264,14 +270,16 @@ final class Absences
     /**
      * Other active people who may decide on the person's absences.
      *
-     * ponytail: asks the permissions of every user; look the roles up when a tenant has thousands.
+     * shortcut: asks the permissions of every user; look the roles up when a tenant has thousands.
      *
      * @return Collection<int, User>
      */
     private function approversOf(User $user): Collection
     {
+        $chosen = $this->chosen->of($user->id);
+
         return User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->whereKeyNot($user->id)->get()
-            ->filter(fn (User $u): bool => $this->mayDecideOn($u, $user->id))->values()->toBase();
+            ->filter(fn (User $u): bool => $this->permissions->allows($u, 'absences.approve') || in_array($u->id, $chosen, true))->values()->toBase();
     }
 
     /**

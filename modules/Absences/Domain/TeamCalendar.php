@@ -90,9 +90,9 @@ final class TeamCalendar
         $off = $this->calendar->off($ids, $from, $to);
         $rows = [];
         $away = [];
-        $decidesOn = [];
+        $decidesOn = $this->absences->decidesOn($viewer);
         foreach (AbsenceDay::query()->with('request')->whereIn('user_id', $ids)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)->orderBy('day')->orderBy('id')->get() as $day) {
-            $decides = $decidesOn[$day->user_id] ??= $this->absences->mayDecideOn($viewer, $day->user_id);
+            $decides = $viewer->id !== $day->user_id && ($decidesOn === null || in_array($day->user_id, $decidesOn, true));
             $waiting = $day->request->status === 'requested';
             // A request nobody decided on yet is between the person and who decides.
             if ($waiting && $viewer->id !== $day->user_id && ! $decides) {

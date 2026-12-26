@@ -309,5 +309,10 @@
     "team.nobody": "Niko ne treba da radi",
     "team.fewest": "Najmanje u danu",
     "team.there_help": "Koliko prikazanih osoba radi tog dana; pola dana se računa kao pola. Praznici i dani bez radnog vremena se ne računaju kao planirani.",
-    "team.days_away": "Dani odsustva"
+    "team.days_away": "Dani odsustva",
+    "manage.lead": "Voditelji projekata",
+    "settings.deputies_decide": "Zamjenici odobravaju vrijeme i troškove",
+    "settings.deputies_decide_help": "Dok traje odobreno odsustvo osobe koja odobrava, zamjenik naveden u njemu može odobriti ono što ona smije, nikad svoje. Kad je isključeno, zamjenik odlučuje samo o odsustvima.",
+    "stands_for": "Zamjenjujete osobu {name} do {date} i za nju odobravate vrijeme i troškove.",
+    "stands_for_factor": "Zamjenjujete osobu {name} do {date}. Da biste za nju odobravali vrijeme i troškove, prvo podesite dvofaktorsku prijavu u svojim sigurnosnim postavkama."
 }

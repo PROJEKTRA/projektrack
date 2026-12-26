@@ -170,5 +170,9 @@
     "hint.tax": "مبلغ مالیات همان‌طور که روی رسید آمده، نه نرخ آن. نمونه: 19.00 از 119.00 با ۱۹ درصد. برای رسیدهای خارجی خالی بگذارید.",
     "payment.undone": "{count, plural, one {# پرداخت لغوشده} other {# پرداخت لغوشده}}",
     "payment.undone_line": "بازپرداخت در {day} ({paid_by})، لغو در {when} ({undone_by})",
-    "payment.undone_reference": "مرجع: {reference}"
+    "payment.undone_reference": "مرجع: {reference}",
+    "approvals.stands_for": "برای {people} نیز تصمیم می‌گیرید؛ تاریخ داخل پرانتز آخرین روز غیبت است.",
+    "approvals.for": "به‌جای {name}",
+    "approvals.by": "تأیید توسط {by}",
+    "approvals.by_for": "{by} به‌جای {for}"
 }

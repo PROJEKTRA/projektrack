@@ -234,7 +234,11 @@ function addDay(): void {
                             }}
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <bdi>{{ names.get(p.approver_id ?? '') }}</bdi>
+                            <template v-if="p.approver_id === 'project_lead'">{{
+                                $t('absences:manage.lead')
+                            }}</template><bdi v-else>{{
+                                names.get(p.approver_id ?? '')
+                            }}</bdi>
                         </td>
                         <td
                             v-for="figure in figures"
@@ -362,6 +366,7 @@ function addDay(): void {
             :errors="errors"
             :options="[
                 { value: '', text: $t('absences:manage.no_approver') },
+                { value: 'project_lead', text: $t('absences:manage.lead') },
                 ...people
                     .filter((p) => p.id !== editing?.id)
                     .map((p) => ({ value: p.id, text: p.name })),

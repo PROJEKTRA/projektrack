@@ -227,5 +227,9 @@
     "tasks.add": "Ajouter une tâche",
     "tasks.search": "Clé ou mots du titre",
     "tasks.mine": "Sans mots : vos tâches ouvertes. Seules les tâches des lots de travaux sur lesquels vous pouvez saisir du temps sont trouvées.",
-    "tasks.none": "Aucune tâche trouvée."
+    "tasks.none": "Aucune tâche trouvée.",
+    "approvals.stands_for": "Vous décidez aussi pour {people} ; la date entre parenthèses est le dernier jour d’absence.",
+    "approvals.for": "Pour {name}",
+    "approved_by": "Approuvé par {by} : {days}",
+    "approved_by_for": "Approuvé par {by} pour {for} : {days}"
 }

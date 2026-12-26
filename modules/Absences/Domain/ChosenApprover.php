@@ -17,12 +17,18 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property string $id
  * @property string $user_id
- * @property string $approver_id
+ * @property string|null $approver_id null when the leads of the projects decide
+ * @property bool $by_lead
  */
-#[Fillable(['user_id', 'approver_id'])]
+#[Fillable(['user_id', 'approver_id', 'by_lead'])]
 class ChosenApprover extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected $table = 'absence_approvers';
+
+    protected function casts(): array
+    {
+        return ['by_lead' => 'boolean'];
+    }
 }

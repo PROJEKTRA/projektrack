@@ -309,5 +309,10 @@
     "team.nobody": "Nobody is planned to work",
     "team.fewest": "Fewest on a day",
     "team.there_help": "How many of the people shown work on the day; half a day counts half. Public holidays and days without working time do not count as planned.",
-    "team.days_away": "Days absent"
+    "team.days_away": "Days absent",
+    "manage.lead": "The leads of the projects",
+    "settings.deputies_decide": "Deputies approve time and expenses",
+    "settings.deputies_decide_help": "While the approved absence of an approver runs, the deputy named in it can approve what the approver may, never the own. Off, a deputy only decides on absences.",
+    "stands_for": "You stand in for {name} until {date} and approve time and expenses for them.",
+    "stands_for_factor": "You stand in for {name} until {date}. To approve time and expenses for them, set up two-factor authentication in your security settings first."
 }

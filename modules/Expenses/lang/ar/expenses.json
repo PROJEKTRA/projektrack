@@ -170,5 +170,9 @@
     "hint.tax": "مبلغ الضريبة كما يظهر في الإيصال، وليس النسبة. مثال: 19.00 من 119.00 بنسبة 19 بالمئة. اتركه فارغًا للإيصالات من الخارج.",
     "payment.undone": "{count, plural, zero {لا دفعات ملغاة} one {دفعة ملغاة واحدة} two {دفعتان ملغاتان} few {# دفعات ملغاة} many {# دفعة ملغاة} other {# دفعة ملغاة}}",
     "payment.undone_line": "رُدّ في {day} ({paid_by})، وأُلغي في {when} ({undone_by})",
-    "payment.undone_reference": "المرجع: {reference}"
+    "payment.undone_reference": "المرجع: {reference}",
+    "approvals.stands_for": "تقرر أيضًا نيابة عن {people}؛ التاريخ بين القوسين هو آخر يوم للغياب.",
+    "approvals.for": "نيابة عن {name}",
+    "approvals.by": "وافق {by}",
+    "approvals.by_for": "{by} نيابة عن {for}"
 }

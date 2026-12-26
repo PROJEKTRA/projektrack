@@ -8,6 +8,7 @@
 namespace Modules\Timesheets\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\OnBehalf;
 use App\Authorization\Permissions;
 use App\Automation\Happened;
 use App\I18n\Formats;
@@ -40,6 +41,8 @@ final class Timesheets implements TimeBooking
     /** Characters of a description: 10,000 of four bytes still fit a TEXT column of MySQL. */
     public const int DESCRIPTION = 10000;
 
+    private const string APPROVE = 'timesheets.approve';
+
     public function __construct(
         private readonly ProjectDirectory $projects,
         private readonly Permissions $permissions,
@@ -50,6 +53,7 @@ final class Timesheets implements TimeBooking
         private readonly DaysOff $daysOff,
         private readonly BookingRoles $roles,
         private readonly OwnApproval $own,
+        private readonly OnBehalf $behalf,
     ) {}
 
     /**
@@ -334,8 +338,29 @@ final class Timesheets implements TimeBooking
         }
     }
 
-    /** @return Builder<TimeEntry> submitted entries the user may decide on: of others, and the own ones in a company of one person (S-1822) */
+    /** Whether the user approves time, also only as the deputy of somebody who is away (S-1844). */
+    public function decides(User $user): bool
+    {
+        return $this->behalf->decides($user, self::APPROVE);
+    }
+
+    /** @return Builder<TimeEntry> submitted entries the user may decide on, with those of who is away and whose deputy they are (S-1844) */
     public function pendingFor(User $approver): Builder
+    {
+        return $this->behalf->query($approver, self::APPROVE, TimeEntry::query()->where('status', 'submitted'), $this->decidableBy(...));
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, User> for whom a deputy decides on each entry; own decisions are left out
+     */
+    public function decidesFor(User $approver, array $ids): array
+    {
+        return $this->behalf->of($approver, self::APPROVE, $ids, $this->decidableBy(...));
+    }
+
+    /** @return Builder<TimeEntry> submitted entries the user may decide on by the own right: of others, and the own ones in a company of one person (S-1822) */
+    private function decidableBy(User $approver): Builder
     {
         $query = TimeEntry::query()->where('status', 'submitted')->when(! $this->own->on($approver), fn (Builder $q) => $q->where('user_id', '!=', $approver->id));
         if ($this->permissions->allows($approver, 'timesheets.approve')) {
@@ -361,6 +386,7 @@ final class Timesheets implements TimeBooking
             // People first, entries then, as in a booking: the cells of a person are decided one after the other.
             User::query()->whereIn('id', $owners)->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
+            $for = $this->decidesFor($approver, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all()));
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 // Time booked before the person had jobs in the project takes the main one, as the week shows it (BL-113).
@@ -369,11 +395,11 @@ final class Timesheets implements TimeBooking
                 $rule = $this->cellRule($entry);
                 [$minutes, $billed] = $this->cellSums($entry);
                 $entry->update([
-                    'status' => 'approved', 'approved_by' => $approver->id, 'approved_at' => now(),
+                    'status' => 'approved', 'approved_by' => $approver->id, 'approved_for' => $for[$entry->id]->id ?? null, 'approved_at' => now(),
                     'billable_minutes' => $rule['billable'] ? max(0, Rounding::billable($minutes + $entry->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0,
                     'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
                 ]);
-                $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'], ...($entry->user_id === $approver->id ? ['approved_without_second_person' => true] : [])], $approver);
+                $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'], ...($entry->user_id === $approver->id ? ['approved_without_second_person' => true] : []), ...(isset($for[$entry->id]) ? ['stands_in_for' => $for[$entry->id]->id] : [])], $approver);
                 $this->announce($entry);
             }
             $entries->groupBy(fn (TimeEntry $e): string => $e->contract_id ?? '')->each(fn (Collection $of, string $contract) => $this->watchBudget($contract, array_values($of->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->unique()->all())));
@@ -391,11 +417,12 @@ final class Timesheets implements TimeBooking
             // People first, entries then, in the order a booking takes them.
             User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get()->all();
+            $for = $this->decidesFor($approver, array_values(array_map(fn (TimeEntry $e): string => $e->id, $entries)));
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $cut = 0;
                 $entry->update([...$this->mergeCell($entry, $cut), 'status' => 'rejected', 'reject_reason' => $reason]);
-                $this->audit->record('timesheets.entry.rejected', $entry, $cut > 0 ? ['description_cut' => $cut] : [], $approver);
+                $this->audit->record('timesheets.entry.rejected', $entry, [...($cut > 0 ? ['description_cut' => $cut] : []), ...(isset($for[$entry->id]) ? ['stands_in_for' => $for[$entry->id]->id] : [])], $approver);
                 if ($cut > 0) {
                     $shortened[$entry->user_id] ??= $entry->work_date->toDateString();
                 }

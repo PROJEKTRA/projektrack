@@ -52,6 +52,8 @@ const props = defineProps<{
     deputies: { value: string; text: string }[];
     today: string;
     conflicts?: Conflict[];
+    /** For whom the user decides on time and expenses today (S-1844). */
+    standsFor?: { name: string; until: string; secondFactor: boolean }[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
 
@@ -156,6 +158,23 @@ function cancel(): void {
             >
         </div>
         <AbsenceTabs :tabs="tabs" current="own" />
+
+        <ul
+            v-if="standsFor && standsFor.length > 0"
+            class="space-y-1 rounded-lg border p-4 text-sm"
+            data-test="stands-for"
+        >
+            <li v-for="s in standsFor" :key="s.name">
+                {{
+                    $t(
+                        s.secondFactor
+                            ? 'absences:stands_for_factor'
+                            : 'absences:stands_for',
+                        { name: s.name, date: formatDay(s.until) },
+                    )
+                }}
+            </li>
+        </ul>
 
         <section class="space-y-3 rounded-lg border p-4" data-test="balance">
             <div class="flex flex-wrap items-center justify-between gap-2">
