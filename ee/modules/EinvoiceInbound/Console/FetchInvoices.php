@@ -30,6 +30,9 @@ class FetchInvoices extends Command
     /** Processes per company and run. */
     private const int TRIES = 10;
 
+    /** After them the rest of the mails of a company waits for the next run. */
+    private const int SECONDS = 300;
+
     protected $signature = 'projektrack:einvoices:fetch {--tenant= : Only this company, in this process}';
 
     protected $description = 'Take in e-invoices from the mailboxes of the companies';
@@ -49,7 +52,7 @@ class FetchInvoices extends Command
                 continue;
             }
             // Ends without a word when the memory is gone (255); the mail that did it is marked, so go on after it.
-            for ($i = 0, $code = 255; $i < self::TRIES && ! in_array($code, [0, 1], true); $i++) {
+            for ($i = 0, $code = 255, $until = microtime(true) + self::SECONDS; $i < self::TRIES && microtime(true) < $until && ! in_array($code, [0, 1], true); $i++) {
                 try {
                     $result = Process::path(base_path())->timeout(600)->run([PHP_BINARY, 'artisan', 'projektrack:einvoices:fetch', "--tenant={$tenant->slug}"]);
                 } catch (ProcessTimedOutException) {

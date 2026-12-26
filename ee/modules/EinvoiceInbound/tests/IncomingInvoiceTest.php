@@ -60,6 +60,7 @@ use Modules\EinvoiceInbound\Domain\Unreadable;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkBreakdown;
+use Mpdf\Mpdf;
 use Smalot\PdfParser\Config;
 
 /*
@@ -394,6 +395,7 @@ function inPdf(array $objects): string
     return "{$pdf}xref\n0 {$size}\n0000000000 65535 f \n{$at}trailer\n<</Size {$size}/Root 1 0 R>>\nstartxref\n".strlen($pdf)."\n%%EOF";
 }
 
+// A font asks for as many steps as it likes: no text is read here, so none is started.
 it('refuses a small PDF that would keep the reader busy for hours', function (array $objects, bool $refused) {
     $read = fn () => (new BoundedPdfParser(new Config, 10_000_000))->parseContent(inPdf($objects));
     $refused ? expect($read)->toThrow(Error::class, 'too much work')->and(fn () => (new InvoiceReader)->read(inPdf($objects)))->toThrow(Unreadable::class, 'no_xml') : expect($read()->getPages())->toHaveCount(1);
@@ -409,12 +411,12 @@ it('refuses a small PDF that would keep the reader busy for hours', function (ar
 
     return [
         'a usual one' => [$page + [4 => $map("<0000> <FFFF> <0000>\n"), 5 => $font], false],
-        'a wide range of characters' => [$page + [4 => $map("<0000> <0FFFFF> <0041>\n"), 5 => $font], true],
-        'many fonts with one map' => [$page + [4 => $map("<0000> <FFFF> <0000>\n")] + array_fill(5, 10, $font), true],
+        'a wide range of characters' => [$page + [4 => $map("<0000> <0FFFFF> <0041>\n"), 5 => $font], false],
+        'many fonts with one map' => [$page + [4 => $map("<0000> <FFFF> <0000>\n")] + array_fill(5, 10, $font), false],
         'pages in pages' => [$tree + [22 => '<</Type/Pages/Kids[]>>'], true],
-        'a range that never ends' => [$page + [4 => $map("<FFFFFFFFFFFFFFFFFFFF> <FFFFFFFFFFFFFFFFFFFF> <00>\n"), 5 => $font], true],
-        'values that only look like pairs' => [$page + [4 => $map("<00> <00> <FFFFFFFFFF><00>\n"), 5 => $font], true],
-        'a map as a text' => [$page + [4 => '<<>>', 5 => '<</Type/Font/Subtype/Type0/ToUnicode(\376\377'.implode(array_map(fn (string $c): string => "\\000{$c}", str_split("beginbfrange <00> <FFFFFFFF> <00>\n endbfrange"))).')>>'], true],
+        'a range that never ends' => [$page + [4 => $map("<FFFFFFFFFFFFFFFFFFFF> <FFFFFFFFFFFFFFFFFFFF> <00>\n"), 5 => $font], false],
+        'values that only look like pairs' => [$page + [4 => $map("<00> <00> <FFFFFFFFFF><00>\n"), 5 => $font], false],
+        'a map as a text' => [$page + [4 => '<<>>', 5 => '<</Type/Font/Subtype/Type0/ToUnicode(\376\377'.implode(array_map(fn (string $c): string => "\\000{$c}", str_split("beginbfrange <00> <FFFFFFFF> <00>\n endbfrange"))).')>>'], false],
         'one page again and again' => [[1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids['.str_repeat('3 0 R ', 30_000).']>>', 3 => '<</Type/Page>>'], true],
         'pages in themselves' => [[1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids[3 0 R]>>', 3 => '<</Type/Pages/Kids[2 0 R]>>'], true],
     ];
@@ -460,6 +462,15 @@ it('goes on with the next company when the mailbox of one takes too long (retest
     });
     $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
     expect($asked)->toBe(["--tenant={$this->tenant->slug}", '--tenant=zz-next']);
+});
+
+it('reads the invoice in a PDF with many fonts (retest of 0.29)', function () {
+    $pdf = new Mpdf(['tempDir' => sys_get_temp_dir()]);
+    $pdf->SetAssociatedFiles([['name' => 'factur-x.xml', 'mime' => 'text/xml', 'description' => 'x', 'AFRelationship' => 'Alternative', 'content' => inXml()]]);
+    foreach (['dejavusans', 'dejavuserif'] as $family) {
+        $pdf->WriteHTML("<div style=\"font-family: {$family}\">a <b>b</b> <i>c</i> <b><i>d</i></b></div>");
+    }
+    expect((new InvoiceReader)->read($pdf->OutputBinaryData())['number'])->toBe('RE-2026-77');
 });
 
 it('refuses files that unpack to far more than they are', function () {
