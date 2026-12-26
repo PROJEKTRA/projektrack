@@ -18,8 +18,8 @@ final class PlainXml
     /** Of one element. Each is compared with all others, so many take minutes. */
     private const int MAX_ATTRIBUTES = 100;
 
-    /** Of a whole part, for the same reason; an office file has some thirty. */
-    private const int MAX_NAMESPACES = 200;
+    /** Of a whole part, for the same reason; an office file has some thirty, and two for each bar drawn in a cell. */
+    private const int MAX_NAMESPACES = 500;
 
     /**
      * Whether it is UTF-8 without definitions of its own words and without more attributes or namespaces than any

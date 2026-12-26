@@ -117,7 +117,7 @@ final class XlsxSheet
                     }
                     [$letters, $number] = Coordinate::coordinateFromString($xml->getAttribute('r') ?? Coordinate::stringFromColumnIndex($column + 1).$row);
                     $column = Coordinate::columnIndexFromString($letters);
-                    if ((int) $number > self::LAST_ROW) {
+                    if ((int) $number > self::LAST_ROW && ! $xml->isEmptyElement) {
                         ($this->refuse)('too_many', self::LAST_ROW);
                     }
                     $cell = $xml->isEmptyElement || $column > $columns ? null : ['row' => (int) $number, 'type' => (string) $xml->getAttribute('t'), 'style' => (int) $xml->getAttribute('s'), 'formula' => false, 'value' => null, 'text' => ''];
@@ -184,7 +184,7 @@ final class XlsxSheet
         $value = $cell['value'];
 
         return match ($cell['type']) {
-            's' => $value === null || $value === '' ? '' : (ctype_digit($value) ? $texts[(int) $value] ?? null : null) ?? throw new RuntimeException('A cell points to no text.'),
+            's' => $value === null || $value === '' ? '' : (ctype_digit(trim($value)) ? $texts[(int) trim($value)] ?? null : null) ?? throw new RuntimeException('A cell points to no text.'),
             'inlineStr' => $cell['formula'] ? $value : StringHelper::controlCharacterOOXML2PHP($cell['text']),
             'b' => $value === null ? null : $value !== '0' && $value !== '',
             'str', 'e', 'd' => $value,
@@ -209,10 +209,10 @@ final class XlsxSheet
         };
     }
 
-    /** Whether a number looks as it is. */
+    /** Whether a number is shown as it is: it looks so, or the library shows another one (with conditions, and with a word beside "General"). */
     private static function plain(string $format): bool
     {
-        return in_array(strtolower($format), ['general', '@'], true);
+        return $format === '@' || preg_match('/general|\[[<>=]/i', $format) === 1;
     }
 
     /** Whether a letter of a day or a time is left without what is only printed, room, colours and currencies. */
