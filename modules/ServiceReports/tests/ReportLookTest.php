@@ -23,6 +23,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\Surcharges;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\ApprovedDocuments;
 use Modules\ServiceReports\Domain\ReportBatch;
@@ -191,6 +192,49 @@ it('has the same sums with every choice, to the minute and to the cent', functio
     'newest first' => [['order' => 'date_desc']],
 ]);
 
+it('has the same sums with several rates, a surcharge and a correction, in all four files and in every group', function (array $look) {
+    app(Rates::class)->add('work_package', $this->alpha->id, '133.33', 'EUR', '2026-05-09', $this->controller);
+    app(Surcharges::class)->add(['kind' => 'weekend', 'scope' => 'tenant', 'scope_id' => null, 'mode' => 'percent', 'value' => '50', 'currency' => null, 'valid_from' => '2026-05-09'], $this->controller);
+    app()->forgetScopedInstances();
+    // A Saturday, a Monday, and an entry that was wrong.
+    foreach ([[$this->emir, $this->alpha, '2026-05-09', 20], [$this->zora, $this->alpha, '2026-05-11', 50], [$this->zora, $this->beta, '2026-05-12', 20]] as $i => [$user, $package, $date, $minutes]) {
+        $entry = app(Timesheets::class)->book($user, $package->id, $date, $minutes, 'Task '.($i + 6));
+        app(Timesheets::class)->submitBetween($user, $date, $date);
+        app(Timesheets::class)->approve($this->controller, [(string) $entry?->id]);
+    }
+    app(Timesheets::class)->correct($this->controller, $entry->refresh(), 35, 'forgot a quarter');
+
+    [$plain, $report] = [lookReport(null)->content(), lookReport($look)];
+    $content = $report->content();
+    expect($plain['minutes'])->toBe(225)->and($content['minutes'])->toBe(225)->and($content['amounts'])->toEqual($plain['amounts']);
+    $says = number_format($plain['amounts']['EUR'] / 100, 2);
+    expect(lookHtml($report))->toContain($says)->toContain('3:45')->and(html_entity_decode(lookWord($report)))->toContain($says)->toContain('3:45');
+    $csv = lookCsv($report);
+    $minutes = array_search('Minutes', $csv[0], true);
+    expect(array_sum(array_map(fn (array $row): int => (int) $row[$minutes], array_slice($csv, 1))))->toBe(225);
+
+    $sheet = lookSheet($report);
+    $total = collect(range(1, 60))->first(fn (int $r): bool => $sheet->getCell("A{$r}")->getValue() === 'Total');
+    $columns = array_flip(array_filter($sheet->rangeToArray('A1:J1')[0], is_string(...)));
+    [$hours, $amount, $text] = array_map(fn (string $c): string => chr(65 + $columns[$c]), ['Hours', 'Amount', 'Description']);
+    $worth = fn (int $r): int => (int) round((float) $sheet->getCell("{$hours}{$r}")->getCalculatedValue() * 1440);
+    expect($worth($total))->toBe(225)->and((int) round((float) $sheet->getCell("{$amount}{$total}")->getCalculatedValue() * 100))->toBe($plain['amounts']['EUR']);
+    // Each head of a group is worth the rows below it.
+    $groups = [];
+    foreach (range(2, $total - 1) as $r) {
+        if ($sheet->getCell("{$text}{$r}")->getValue() === null) {
+            $groups[] = ['says' => $worth($r), 'rows' => 0];
+        } elseif ($groups !== []) {
+            $groups[count($groups) - 1]['rows'] += $worth($r);
+        }
+    }
+    expect(array_column($groups, 'says'))->toBe(array_column($groups, 'rows'))->and(count($groups))->toBe(($look['group'] ?? null) === null ? 0 : 2);
+})->with([
+    'by package' => [['columns' => ['user', 'package'], 'group' => 'package']],
+    'by person' => [['columns' => ['user', 'package'], 'group' => 'user', 'order' => 'date_desc']],
+    'newest first' => [['order' => 'date_desc']],
+]);
+
 it('shows date, hours and text always, and the package as long as there are amounts', function () {
     $bare = lookReport(['columns' => []], ['with_amounts' => false]);
     expect(lookCsv($bare)[0])->toBe(['Date', 'Minutes', 'Description'])
@@ -264,7 +308,11 @@ it('starts a new version with the look of the version before, whatever is kept s
     $look = ['columns' => ['package'], 'group' => 'package', 'order' => 'date_desc', 'locale' => 'bs'];
     $first = lookReport($look, ['with_amounts' => false]);
     $this->post("/service-reports/{$first->id}/approve")->assertSessionHasNoErrors();
+    $files = fn (): array => array_map(fn (string $as): string => hash('sha256', app(ReportFiles::class)->bytes($first->refresh(), $as, $this->controller)), ['pdf', 'docx', 'xlsx', 'csv']);
+    $approved = $files();
     lookReport(['columns' => ['user', 'package', 'role']], ['keep_look' => true]);
+    // The approved one stays, byte for byte.
+    expect($files())->toBe($approved);
     $next = app(Reports::class)->newVersion($first->refresh(), $this->controller);
     expect($next->version)->toBe(2)->and($next->content()['look'])->toEqual($look)->and($next->locale)->toBe('bs');
 
@@ -298,6 +346,9 @@ it('keeps the projects together in a report over several', function () {
     $report = lookReport(['columns' => ['user'], 'group' => 'project', 'order' => 'date_desc'], ['project_id' => null, 'scope' => 'company', 'scope_id' => $this->company->id, 'with_amounts' => false]);
     $html = lookHtml($report);
     expect(lookOrder($html))->toBe(['Task 5', 'Task 4', 'Task 3', 'Task 2', 'Task 1', 'Task 6'])->and($html)->toMatch('/P-00002 Support\s*\|\s*1:00/')
+        // With amounts the same money as without groups.
+        ->and(($grouped = lookReport(['columns' => ['user', 'package'], 'group' => 'project'], $all = ['project_id' => null, 'scope' => 'company', 'scope_id' => $this->company->id]))->content()['amounts'])->toEqual(lookReport(null, $all)->content()['amounts'])
+        ->and(lookHtml($grouped))->toContain(number_format($grouped->content()['amounts']['EUR'] / 100, 2))
         // A report of one project has nothing to group there.
         ->and(lookReport(['group' => 'project'])->content())->not->toHaveKey('look');
 });
@@ -356,4 +407,17 @@ it('shows job role and category in no file when they are not chosen', function (
     // As before without a look of its own.
     $usual = lookReport(null);
     expect(json_encode(lookSheet($usual)->toArray()))->toContain('Hours per job role')->and(lookHtml($usual))->toContain('Hours per job role');
+});
+
+it('goes back to the filtered list after a report is approved, and to the whole one after a new report (QA of 0.28, M2)', function () {
+    $approve = fn (ServiceReport $report) => $this->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    // Without a list before it, and from another page, the plain list.
+    $approve(lookReport(null))->assertRedirect('/service-reports');
+    $this->get('/dashboard')->assertOk();
+    $approve(lookReport(null))->assertRedirect('/service-reports');
+    $this->get($list = '/service-reports?month=last&status=draft')->assertOk();
+    // A new report could be hidden by the filter.
+    $report = lookReport(null);
+    $approve($report)->assertRedirect($list);
+    $this->post("/service-reports/{$report->id}/versions")->assertSessionHasNoErrors()->assertRedirect($list);
 });

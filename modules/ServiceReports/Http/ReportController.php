@@ -203,7 +203,15 @@ class ReportController extends Controller
         $count = $mails->send(self::mailInput($request), $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:send.queued', ['count' => $count])]);
 
-        return to_route('service_reports.index');
+        return self::toList();
+    }
+
+    /** The list as it was filtered, else the whole one. */
+    private static function toList(): RedirectResponse
+    {
+        $list = route('service_reports.index');
+
+        return strtok(url()->previous(), '?') === $list ? back() : redirect()->to($list);
     }
 
     /** @return list<array{company_id: string, recipients: list<string>, report_ids: list<string>}> shared with the API */
@@ -260,7 +268,7 @@ class ReportController extends Controller
         $reports->approve($model, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:approved', ['number' => $model->label()])]);
 
-        return to_route('service_reports.index');
+        return self::toList();
     }
 
     /** The next version of an approved report, under the same number (S-0957). */
@@ -271,7 +279,7 @@ class ReportController extends Controller
         $next = $reports->newVersion($model, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:version_created', ['number' => $next->label()])]);
 
-        return to_route('service_reports.index');
+        return self::toList();
     }
 
     public function pdf(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse

@@ -250,6 +250,10 @@ describe('tasks in the week (S-1842)', () => {
         expect(sent[0]).not.toHaveProperty('description');
         expect(w.text()).toContain('No day left');
         expect(at(w, '1').text()).toBe('3:00');
+        // Which note had how much could not be brought back: no undo is offered.
+        await type(w, 'AB-1', '20');
+        expect(sent).toHaveLength(2);
+        expect(w.find('[data-test="undo"]').exists()).toBe(false);
     });
 
     it('adds a task below its work package', async () => {

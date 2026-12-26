@@ -8,6 +8,12 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Own Word templates for service reports: for a customer, a language, both or all. The program writes the rows, groups and sums, so the DOCX file says the same as the PDF, which keeps its look; a sample with invented data shows the result before a report goes out. A template with macros, comments or parts from elsewhere is refused (S-1850). REST: `GET`, `POST` and `DELETE /api/v1/service-reports/templates`, `GET /api/v1/service-reports/templates/{template}/sample` and `/starter/{locale}`.
+
+## [0.28.0] „Šeboj“ - 2026-12-26
+
+### Added
+
 - Filters and saved views for the expenses to approve (person, project, only waiting ones), service reports (customer, project, status) and the team calendar (project, view), with "last month" that moves on with the day (S-1852). REST: `month`, `user_id`, `project_id` for expenses, `status`, `company_id`, `project_id`, `month` in `GET /api/v1/service-reports`; the lists `expenses`, `service_reports` and `team_calendar` in `/api/v1/views`.
 - Drag a work package to its place in the breakdown, with the mouse or a long press; the new number is said, one press takes the move back, and nothing moves when somebody else changed the order meanwhile (S-1851). REST: `POST /api/v1/projects/{project}/work-packages/{package}/move`, `wbs_seen` in the project.
 - Read a changed costing back into the quote: quantity, cost, price and discount of the downloaded XLSX, every change shown with the new total before it counts, and a choice for each line that somebody changed in the quote meanwhile (S-1849). REST: `POST /api/v1/quotes/{quote}/costing`, with `preview` for a trial run.
@@ -21,12 +27,13 @@ Release notes for users: `resources/release-notes/`.
 - Plan hours of a job role in a contract, for each month, each quarter or the whole contract; the page of the project shows what is used and left, and the warnings of the contract hold for each period. Planning inside the company, on no document, and nobody is stopped (S-1841). REST: `GET` and `PUT /api/v1/projects/{project}/contracts/{contract}/quotas`.
 - Choose what stands in a service report: person, work package, job role and service category, groups, order and language, with the same sums in every file; without the person no name is in the files. The choice can be kept for a customer, and a new version looks like the one before (S-1840). REST: `look` in `POST /api/v1/service-reports`, `GET` and `PUT /api/v1/service-reports/looks/{company}`.
 - E-invoices are also checked by the official rules of EN 16931 and XRechnung before they are issued, where the operator runs the KoSIT validator beside Projektrack (`KOSIT_VALIDATOR_URL`, off by default). A refusal is said in words, hints stop nothing, and without an answer the invoice is issued with a note for the company (S-1838). REST: `POST /api/v1/invoices/{invoice}/check`, `official_check` of an invoice.
-- Send the approved service reports of a period by e-mail: one mail for each customer and contact with all of its reports as PDF, looked through before it goes; what stays here says why, and the list shows when and to whom a report went (S-1837). It needs the new right "Send service reports", which administrators, controllers and project leads have. REST: `GET /api/v1/service-reports/mails`, `POST /api/v1/service-reports/send`, `GET /api/v1/service-reports/deliveries`.
+- Send the approved service reports of a period by e-mail: one mail for each customer and contact with all of its reports as PDF, looked through before it goes; what stays here says why, and the list shows when and to whom a report went (S-1837). It needs the new right "Send service reports": an update gives it to administrators, controllers and project leads, as far as these roles may approve reports; roles you made yourself do not get it. REST: `GET /api/v1/service-reports/mails`, `POST /api/v1/service-reports/send`, `GET /api/v1/service-reports/deliveries`.
 
 ### Security
 
 - A reminder with its invoice asks before it goes to an address that is new for the customer, as the invoice does (S-1845). REST: `confirmed_recipients` in `POST /api/v1/dunning` and `POST /api/v1/dunning/notices/{notice}/send`; without it such an address is refused.
-- A small spreadsheet that repeats one long text in every cell is refused before it takes the memory of the server, for every import.
+- A failed mail of an invoice to an address that is new for the customer goes out again over the API only with `confirmed_recipients` (S-1845).
+- A small spreadsheet that repeats one long text in every cell, or holds masses of formats, conditions, rows or pieces of text, is refused before it takes the memory or the time of the server, for every import.
 - The audit log says who moved a work package, from where to where.
 
 ## [0.27.0] „Jaglac“ - 2026-12-26

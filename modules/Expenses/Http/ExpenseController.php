@@ -295,8 +295,10 @@ class ExpenseController extends Controller
             return self::waitingIn($user, $expenses, $address)->count();
         }
         $today = $expenses->today();
+        // Without a choice the page shows both.
+        $waiting = isset($address['payment']) ? 0 : self::waitingIn($user, $expenses, $address)->count();
 
-        return self::narrowed(self::approvedIn($user, $expenses, MovingMonth::of($address['month'] ?? null, $today) ?? substr($today, 0, 7), $address['payment'] ?? null), $address)->reorder()->count();
+        return $waiting + self::narrowed(self::approvedIn($user, $expenses, MovingMonth::of($address['month'] ?? null, $today) ?? substr($today, 0, 7), $address['payment'] ?? null), $address)->reorder()->count();
     }
 
     /** @return list<string> */

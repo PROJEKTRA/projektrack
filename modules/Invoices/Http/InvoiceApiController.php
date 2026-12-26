@@ -12,6 +12,7 @@ use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Settings\Settings;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -752,10 +753,16 @@ class InvoiceApiController extends Controller
         return response()->json(['delivered_on' => $request->string('delivered_on')->toString()], 201);
     }
 
-    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, tag: 'invoices')]
-    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): JsonResponse
+    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, request: ['type' => 'object', 'properties' => ['confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The address of the mail, where it is still new for the customer (422 without).']]], tag: 'invoices')]
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit, InvoiceMails $mails): JsonResponse
     {
-        InvoiceController::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        $request->validate(['confirmed_recipients' => ['nullable', 'list', 'max:20'], 'confirmed_recipients.*' => ['string', 'max:254']]);
+        $found = Invoice::query()->findOrFail($invoice);
+        $again = InvoiceDelivery::query()->where('invoice_id', $found->id)->findOrFail($delivery);
+        if ($again->status === 'failed') {
+            $mails->ensureConfirmed($mails->unknown($found->company_id, [$again->recipient]), Lists::strings($request->array('confirmed_recipients')));
+        }
+        InvoiceController::queueAgain($found, $delivery, $audit, $this->currentUser($request));
 
         return response()->json(['queued' => 1], 202);
     }

@@ -81,7 +81,8 @@ class AbsenceController extends Controller
             return to_route('absences.index', ['year' => $row->start_date->year]);
         }
         // Three months stay as they were; one month goes where the absence is.
-        $shown = self::months($request->query('view')) === 3 ? self::month($request->query('month')) : null;
+        $month = $request->query('month');
+        $shown = self::months($request->query('view')) === 3 && is_string($month) && MovingMonth::of($month, $row->start_date->toDateString()) !== null ? $month : null;
         $project = $request->query('project_id');
 
         return to_route('absences.team', [...($shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']), ...(is_string($project) && $project !== '' ? ['project_id' => $project] : [])]);

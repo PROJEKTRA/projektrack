@@ -75,6 +75,7 @@ This first version covers the approval, the stored files, the outdated mark, the
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
 | Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets, or, in a company where nobody else could approve, is marked as approved without one (S-1822); the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Open: proposed after the independent security review (L-2), awaiting the product owner | 31.01.2027 |
+| Whoever may make reports in one project of a customer keeps the look for all of its projects: they can put the names back in, or choose a language in which a report with amounts cannot be invoiced. | The look is for the customer, not for the project. The change is in the audit log, a person looks at each report and approves it, and a new version is in the language of the customer again. | Open: low, awaiting the owner | with 0.28 |
 
 ## 9. Change log
 
@@ -83,5 +84,5 @@ This first version covers the approval, the stored files, the outdated mark, the
 | 1 | 08.12.2026 | Approval, stored files, outdated mark, versions, invoice from a report | security-engineer |
 | 2 | 26.12.2026 | Reports over several projects, list and files through the API (S-1827) | security-engineer (review of 26.12.2026, 3 medium and 8 low repaired) |
 | 3 | 26.12.2026 | Approved reports by mail (S-1837) | security-engineer (review of 26.12.2026, 6 low repaired) |
-| 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | security-engineer (open); finance (review of 26.12.2026, 1 high and 5 low repaired) |
+| 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | security-engineer (review of 26.12.2026, 1 low written down in section 8); finance (review of 26.12.2026, 1 high and 5 low repaired) |
 | 5 | 26.12.2026 | Own DOCX templates (S-1850) | open |

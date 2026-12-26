@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import { lowControls, sideways, signIn } from './support';
 import type { TestUser } from './support';
 
-// Pages of release 0.28 on a tablet: time from the search (S-1847) and on tasks in the week (S-1840), a costing read
+// Pages of release 0.28 on a tablet: time from the search (S-1847) and on tasks in the week (S-1842), a costing read
 // back (S-1849), views of expenses, reports and the team calendar (S-1852), and all of it from right to left.
 test.use({
     viewport: { width: 768, height: 1024 },

@@ -32,6 +32,8 @@ test('creates a project and structures it', async ({ page }) => {
         .getByRole('button', { name: 'Pomjeri pod paket iznad' })
         .click();
     await expect(backend).toContainText('1.1');
+    // The message above the list moves the rows down: measure after it.
+    await expect(page.getByTestId('package-moved')).toContainText('1.1');
 
     // S-1851: with the pointer to the top level before the other one, and back with one press.
     const grip = backend.getByTestId('package-grip');

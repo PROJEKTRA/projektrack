@@ -193,4 +193,8 @@ it('stays on the three months after an absence is cancelled there', function () 
 
     $this->actingAs($this->boss)->post("/absences/{$request->id}/cancel?month=2026-11&view=quarter", ['reason' => 'No'])
         ->assertRedirect('/absences/team?month=2026-11&view=quarter');
+    // Also where the month is one that moves on (QA of 0.28, L1).
+    $request = ($this->ask)($this->ana, '2026-12-08', '2026-12-08');
+    $this->actingAs($this->boss)->post("/absences/{$request->id}/cancel?month=last&view=quarter", ['reason' => 'No'])
+        ->assertRedirect('/absences/team?month=last&view=quarter');
 });

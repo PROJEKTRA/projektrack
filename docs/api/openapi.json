@@ -28738,6 +28738,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -28767,7 +28777,26 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The address of the mail, where it is still new for the customer (422 without)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/invoices/{invoice}/discount": {
@@ -46069,7 +46098,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now. Right in the project: projects.wbs.manage.",
+                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now, so a token also needs projects:read. Right in the project: projects.wbs.manage.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {

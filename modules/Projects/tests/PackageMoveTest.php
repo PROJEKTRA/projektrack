@@ -11,6 +11,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Str;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -91,9 +92,22 @@ it('moves over the API with the order it read, and answers the new one', functio
     $this->postJson("{$base}/work-packages/".pmId('Build').'/move', ['place' => 0, 'seen' => $seen])->assertUnprocessable()->assertJsonValidationErrors('seen');
     $this->postJson("{$base}/work-packages/".pmId('Print').'/move', ['parent_id' => pmId('Print'), 'place' => 0])->assertUnprocessable()->assertJsonValidationErrors('parent_id');
     $this->postJson("{$base}/work-packages/".strtolower((string) Str::ulid()).'/move', ['place' => 0])->assertNotFound();
+    // The answer names every package: writing alone is not enough (second security review of 0.28, L2).
+    app(TenantContext::class)->set($this->tenant);
+    $write = app(ApiTokens::class)->create($this->lead, 't', ['projects:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($write)->postJson("{$base}/work-packages/".pmId('Print').'/move', ['parent_id' => null, 'place' => 1])->assertForbidden();
 });
 
 it('writes down who moved a package, from where to where', function () {
     pmMove('Print', 'Design', 0, pmSeen())->assertSessionHasNoErrors();
     expect(AuditEntry::query()->where('action', 'projects.work_package.moved')->sole()->contextData())->toEqual(['from' => ['parent_id' => pmId('Design'), 'code' => '1.3'], 'to' => ['parent_id' => pmId('Design'), 'code' => '1.1']]);
+});
+
+it('starts from where a package stands now, also when it was read before somebody else moved it (security review of 0.28, L6)', function () {
+    $read = WorkPackage::query()->findOrFail(pmId('Print'));
+    pmMove('Print', 'Build', 0, pmSeen())->assertSessionHasNoErrors();
+    app(WorkBreakdown::class)->move($this->project, $read, pmId('Design'), 0);
+    expect(pmCodes()['Print'])->toBe('1.1')
+        ->and(AuditEntry::query()->where('action', 'projects.work_package.moved')->orderByDesc('seq')->firstOrFail()->contextData()['from'])->toEqual(['parent_id' => pmId('Build'), 'code' => '2.1']);
 });

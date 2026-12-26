@@ -151,6 +151,23 @@ describe('team calendar', () => {
         expect(get.mock.calls[0]![0]).toContain('project_id=p1');
     });
 
+    it('leaves the year for last month (QA of 0.28, L2)', () => {
+        const months = Array.from({ length: 12 }, (_, i) => ({
+            month: `2026-${String(i + 1).padStart(2, '0')}`,
+            away: [],
+            elsewhere: [],
+            waiting: 0,
+        }));
+        const last = (view: string, people?: object[]) =>
+            mountTeam({ view, ...(people ? { people } : {}) })
+                .get('[data-test="team-last-month"]')
+                .attributes('href');
+        expect(last('quarter')).toContain('view=quarter');
+        const href = last('year', [{ id: 'u1', name: 'Ana', months }]);
+        expect(href).toContain('month=last');
+        expect(href).not.toContain('view=');
+    });
+
     it('shows a year with a row for each person and opens a month', () => {
         const months = Array.from({ length: 12 }, (_, i) => ({
             month: `2026-${String(i + 1).padStart(2, '0')}`,

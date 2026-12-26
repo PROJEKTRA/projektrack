@@ -281,7 +281,7 @@ it('leaves out a line with a cell that is no number it could take, and says whic
 })->with([
     'text' => ['H2', 'soon', 'unit_price'], 'empty' => ['H2', null, 'unit_price'], 'below zero' => ['H2', -5, 'unit_price'], 'too much' => ['E2', 1e11, 'quantity'],
     'an error' => ['H2', '=1/0', 'unit_price'], 'more than all' => ['I2', 10, 'discount_ppm'], 'comma as text' => ['H2', '1,234', 'unit_price'],
-    'thousands as text' => ['H2', '1.234', 'unit_price'], 'a power that fills the memory' => ['H2', '1e999999999', 'unit_price'], 'a power that takes the time' => ['E2', '1e-40000000', 'quantity'],
+    'thousands as text' => ['H2', '1.234', 'unit_price'], 'thousands with a space' => ['H2', '1.234 ', 'unit_price'], 'a power that fills the memory' => ['H2', '1e999999999', 'unit_price'], 'a power that takes the time' => ['E2', '1e-40000000', 'quantity'],
 ]);
 
 it('keeps the cost of the quote where the file says nothing', function () {
