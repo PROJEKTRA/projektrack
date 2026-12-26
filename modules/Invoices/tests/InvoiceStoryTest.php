@@ -189,7 +189,7 @@ it('blocks issuing without customer address or service period and says so on the
     Address::query()->where('owner_type', 'company')->where('owner_id', $this->company->id)->delete();
 
     expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('customer_address');
-    expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'))->toContain('The customer has no billing address.');
+    expect(array_column($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'), 'text'))->toContain('The customer has no billing address.');
     $this->post("/invoices/{$invoice->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
     expect($invoice->refresh()->number)->toBeNull();
 
@@ -449,7 +449,8 @@ it('never seals an e-invoice that fails the schema, and says so in the language 
         $refused = $e;
     }
     expect($refused)->not->toBeNull()
-        ->and($refused?->errors()['invoice'][0])->toBe(__('invoices:errors.einvoice', [], 'bs'))->not->toBe(__('invoices:errors.einvoice', [], 'en'));
+        // The code and the place, in the language of the person, never what stands there (S-1824).
+        ->and($refused?->errors()['invoice'][0])->toStartWith('E-faktura ne bi bila ispravna')->toContain('XSD-')->toContain('BilledQuantity')->not->toContain('two');
 });
 
 // S-0937 Demo dataset: people, three months, synthetic data, demo rates (companies, projects, reports and drafts are in InvoiceTest).

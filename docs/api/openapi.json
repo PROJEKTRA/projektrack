@@ -16444,6 +16444,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -16955,6 +16963,10 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "down_payment": {
+                                                        "type": "boolean",
+                                                        "description": "An invoice that asks for a part before the work; a payment has none."
                                                     }
                                                 }
                                             }
@@ -20669,6 +20681,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -21412,6 +21432,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -23556,6 +23584,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -24060,6 +24096,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -24731,6 +24775,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -25267,6 +25319,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -25774,6 +25834,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -26280,6 +26348,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -26826,6 +26902,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -27455,6 +27539,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -28178,6 +28270,14 @@
                                             "null"
                                         ]
                                     },
+                                    "contract_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60,
+                                        "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                    },
                                     "bank_charges": {
                                         "type": [
                                             "string",
@@ -28498,6 +28598,14 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "contract_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60,
+                                        "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                     },
                                     "bank_charges": {
                                         "type": [
@@ -28828,6 +28936,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -29376,6 +29492,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -29890,6 +30014,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -30432,6 +30564,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -30968,6 +31108,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -31638,6 +31786,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -32173,6 +32329,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -32672,6 +32836,7 @@
                                     "type": "object",
                                     "required": [
                                         "problems",
+                                        "problem_details",
                                         "warnings",
                                         "notices",
                                         "totals",
@@ -32682,6 +32847,31 @@
                                             "type": "array",
                                             "items": {
                                                 "type": "string"
+                                            }
+                                        },
+                                        "problem_details": {
+                                            "type": "array",
+                                            "description": "Every problem in words, also those of the e-invoice, which \"problems\" does not name. Nothing is issued before this list is empty.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "code",
+                                                    "field",
+                                                    "text"
+                                                ],
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "description": "A key of \"problems\", or the code of the rule of the format."
+                                                    },
+                                                    "field": {
+                                                        "type": "string",
+                                                        "description": "Where it is solved: seller.* in the settings of the company, buyer.* at the customer, draft.* on the invoice; empty when no field is known."
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    }
+                                                }
                                             }
                                         },
                                         "warnings": {
@@ -32800,7 +32990,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Purchase order number, ship to, bank costs and term of payment of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.",
+                "summary": "Purchase order number, contract number, ship to, bank costs and term of payment of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.",
                 "x-scope": "invoices:write",
                 "responses": {
                     "200": {
@@ -32931,6 +33121,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -33343,6 +33541,14 @@
                                             "null"
                                         ]
                                     },
+                                    "contract_number": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60,
+                                        "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                    },
                                     "ship_to": {
                                         "type": [
                                             "object",
@@ -33665,6 +33871,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [
@@ -34210,6 +34424,14 @@
                                                 "null"
                                             ]
                                         },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
+                                        },
                                         "ship_to": {
                                             "type": [
                                                 "object",
@@ -34716,6 +34938,14 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "contract_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 60,
+                                            "description": "The contract the invoice is for, also in the e-invoice (BT-12)."
                                         },
                                         "ship_to": {
                                             "type": [

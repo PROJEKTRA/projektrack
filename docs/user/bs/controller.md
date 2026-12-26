@@ -139,6 +139,8 @@ Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt�
 
 Bez vremena s projekta? Pod **Nova faktura** izaberite **Slobodna faktura**. Prihvaćena ponuda bez fakture nalazi se pod **Iz ponude**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
 
+**Broj ugovora** stoji na fakturi i u e-fakturi. Upisuje se sam kada je sve vrijeme na nacrtu knjiženo na jedan ugovor; inače ga po potrebi upišite pod **Uredi**.
+
 <!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
 ## Avans i konačna faktura
 
@@ -152,6 +154,8 @@ Avansom tražite dio iznosa prije nego što je posao urađen. Za sada je dostupa
 Iz prihvaćene ponude: na ponudi izaberite **Avans**. Ponuda ostaje otvorena za konačnu fakturu.
 
 - Svaki avans odbija se samo jednom i tek kada je plaćen. Neplaćeni dio prvo stornirajte.
+- Jedan avans ne može se podijeliti na više faktura. Uz mjesečno fakturisanje pišite avanse najviše do iznosa jedne fakture.
+- Konačnu fakturu ste odobrili u cijelosti i pišete novu? Avans i dalje drži stara faktura, pa vas nacrt na to upozorava i kaže kako da ga oslobodite.
 - Avansi su veći od konačne fakture? Prvo vratite razliku djelimičnim stornom avansa.
 - Avans koji je odbila izdata faktura ne može se stornirati dok se ne stornira ta faktura. Kada nju stornirate, avans je opet slobodan.
 
@@ -178,7 +182,7 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
-XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
+XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. Prije izdavanja Projektrack provjerava zbirove, porez, jedinice i adrese e-fakture prema pravilima formata. Šta nije u redu piše riječima pod **Prije izdavanja fakture:**, a **Riješi** vodi na mjesto gdje se to ispravlja. Običan PDF se tako ne provjerava.
 
 Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne čuva, i čuva jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
 

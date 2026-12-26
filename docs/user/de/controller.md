@@ -141,6 +141,8 @@ Vor dem Ausstellen können Sie die **Vorschau** öffnen: der Entwurf als PDF mit
 
 Keine Projektzeit? Wählen Sie unter **Neue Rechnung** die **Freie Rechnung**. Ein angenommenes Angebot ohne Rechnung steht unter **Aus einem Angebot**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
 
+Die **Vertragsnummer** steht auf der Rechnung und in der E-Rechnung. Sie wird eingetragen, wenn alle Zeiten des Entwurfs auf einen Vertrag gebucht sind; sonst tragen Sie sie unter **Bearbeiten** ein, falls der Kunde sie braucht.
+
 <!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
 ## Anzahlung und Schlussrechnung
 
@@ -154,6 +156,8 @@ Mit einer Anzahlung verlangen Sie einen Teil, bevor die Arbeit getan ist. Vorers
 Aus einem angenommenen Angebot: Wählen Sie im Angebot **Anzahlung**. Das Angebot bleibt für die Schlussrechnung offen.
 
 - Jede Anzahlung wird einmal abgezogen, und erst, wenn sie bezahlt ist. Stornieren oder korrigieren Sie zuerst, was nicht bezahlt ist.
+- Eine Anzahlung lässt sich nicht auf mehrere Rechnungen verteilen. Rechnen Sie monatlich ab, verlangen Sie höchstens so viel, wie eine Rechnung aufnimmt.
+- Sie haben eine Schlussrechnung ganz gutgeschrieben und schreiben eine neue? Die alte Rechnung hält die Anzahlung noch; der Entwurf warnt Sie und sagt, wie Sie sie frei bekommen.
 - Die Anzahlungen sind höher als die Schlussrechnung? Geben Sie den Unterschied zuerst mit einer Rechnungskorrektur zur Anzahlung zurück.
 - Eine Anzahlung, die eine ausgestellte Rechnung abzieht, lässt sich erst nach dieser Rechnung stornieren. Danach ist die Anzahlung wieder frei.
 
@@ -180,7 +184,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 3. Wählen Sie **Zahlung erfassen** und geben Sie **Betrag** und **Datum** ein. Teilzahlungen sind möglich.
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 
-XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
+XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. Vor dem Ausstellen prüft Projektrack Summen, Steuer, Einheiten und Adressen der E-Rechnung nach den Regeln des Formats. Was nicht stimmt, steht in Worten unter **Bevor die Rechnung ausgestellt werden kann:**, und **Beheben** führt an die richtige Stelle. Ein einfaches PDF wird so nicht geprüft.
 
 Der Editor des Entwurfs (**Bearbeiten**) ist eine eigene Seite. Er ändert alles auf einmal, zeigt daneben schon beim Tippen, wie die Rechnung gedruckt aussieht (auf schmalen Bildschirmen als zweiten Schritt), ohne etwas zu speichern, und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. **Entwurf speichern** behält die Änderungen, **Abschließen** speichert sie und führt weiter zum Ausstellen der Rechnung, und beim Verlassen mit nicht gespeicherten Änderungen wird zuerst gefragt. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**. **Zahlungsziel (Tage)** bleibt leer, wenn das des Kunden gilt; geben Sie eine Zahl ein oder wählen Sie den Tag unter **Fällig am, wenn heute ausgestellt**, beide Felder bleiben im Gleichschritt. Die Fälligkeit der Rechnung zählt in Kalendertagen ab dem Ausstellungstag. Entwürfe aus Zeiten, einem Bericht, einem Angebot oder einer wiederkehrenden Rechnung beginnen mit dem Zahlungsziel des Kunden.
 

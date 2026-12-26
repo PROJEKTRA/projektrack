@@ -233,7 +233,7 @@ Scenario: Several contracts
 Scenario: Typed in
   Given a free draft
   When a person with the right invoices.create enters a contract number
-  Then it is kept, with at most 50 characters
+  Then it is kept, with at most 60 characters, as the number of a contract itself
 
 Scenario: Each problem in words
   Given a draft with a wrong electronic address and a unit the format does not know

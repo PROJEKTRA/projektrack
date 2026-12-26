@@ -67,7 +67,7 @@ class InvoiceApiController extends Controller
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
             // Of a draft as entered, of an issued document as sealed.
-            'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
+            'po_number' => ['type' => ['string', 'null']], 'contract_number' => ['type' => ['string', 'null'], 'maxLength' => 60, 'description' => 'The contract the invoice is for, also in the e-invoice (BT-12).'], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
             'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null], 'description' => 'Who bears the costs of the bank transfer; null states nothing.'],
             // Of a draft as entered; an issued document says it with its due date.
@@ -110,7 +110,7 @@ class InvoiceApiController extends Controller
             ...self::DRAFT_INPUT['properties'],
             'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']],
             'discount' => ['type' => ['string', 'null'], 'description' => 'Discount on the whole draft in percent, up to two decimals.'],
-            'po_number' => ['type' => ['string', 'null']], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]],
+            'po_number' => ['type' => ['string', 'null']], 'contract_number' => ['type' => ['string', 'null'], 'maxLength' => 60, 'description' => 'The contract the invoice is for, also in the e-invoice (BT-12).'], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]],
             'payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'],
             'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'values' => ['type' => 'object', 'description' => 'Own fields, key => value.'],
@@ -164,9 +164,11 @@ class InvoiceApiController extends Controller
         permission: 'invoices.view',
         response: [
             'type' => 'object',
-            'required' => ['problems', 'warnings', 'notices', 'totals', 'seen'],
+            'required' => ['problems', 'problem_details', 'warnings', 'notices', 'totals', 'seen'],
             'properties' => [
-                'problems' => ['type' => 'array', 'items' => ['type' => 'string']], 'warnings' => ['type' => 'array', 'items' => ['type' => 'string']], 'notices' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'problems' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'problem_details' => ['type' => 'array', 'description' => 'Every problem in words, also those of the e-invoice, which "problems" does not name. Nothing is issued before this list is empty.', 'items' => ['type' => 'object', 'required' => ['code', 'field', 'text'], 'properties' => ['code' => ['type' => 'string', 'description' => 'A key of "problems", or the code of the rule of the format.'], 'field' => ['type' => 'string', 'description' => 'Where it is solved: seller.* in the settings of the company, buyer.* at the customer, draft.* on the invoice; empty when no field is known.'], 'text' => ['type' => 'string']]]],
+                'warnings' => ['type' => 'array', 'items' => ['type' => 'string']], 'notices' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'totals' => ['type' => ['object', 'null'], 'properties' => ['currency' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => 'integer'], 'groups' => ['type' => 'array', 'items' => ['type' => 'object']]]],
                 'to_pay_minor' => ['type' => ['integer', 'null'], 'description' => 'What the down payments that are taken off leave of the total.'],
                 'seen' => ['type' => ['string', 'null']],
@@ -183,6 +185,7 @@ class InvoiceApiController extends Controller
 
         return response()->json([
             'problems' => $preview['problems'],
+            'problem_details' => $invoices->problems($model, $preview),
             'warnings' => $preview['warnings'],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
@@ -459,11 +462,11 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Purchase order number, ship to, bank costs and term of payment of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.',
+        summary: 'Purchase order number, contract number, ship to, bank costs and term of payment of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
-        request: ['type' => 'object', 'properties' => ['payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]], 'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
+        request: ['type' => 'object', 'properties' => ['payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'], 'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]], 'po_number' => ['type' => ['string', 'null']], 'contract_number' => ['type' => ['string', 'null'], 'maxLength' => 60, 'description' => 'The contract the invoice is for, also in the e-invoice (BT-12).'], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
         tag: 'invoices',
     )]
     public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
@@ -728,7 +731,7 @@ class InvoiceApiController extends Controller
             ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
             'down_payment' => $i->advance, 'taken_off_by_id' => $i->taken_off_by_id, 'down_payments' => InvoiceController::advances($i, $content),
             'before_down_payments' => $content === null ? (($preview['rest'] ?? null) === null || $preview['totals'] === null ? null : ['net_minor' => $preview['totals']->netMinor, 'tax_minor' => $preview['totals']->taxMinor, 'gross_minor' => $preview['totals']->grossMinor(), 'groups' => $preview['totals']->groups]) : ($content['before_advances'] ?? null),
-            'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null),
+            'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null), 'contract_number' => $content === null ? $i->contract_number : ($content['contract_number'] ?? null),
             'ship_to' => $content === null ? $i->ship_to : ($content['ship_to'] ?? null),
             'discount_ppm' => $content === null ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
             'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),

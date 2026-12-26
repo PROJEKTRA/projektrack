@@ -322,17 +322,62 @@ it('previews what is typed in the editor, without saving it (S-1703)', async () 
     expect(send).not.toHaveBeenCalled();
 });
 
+it('leads each problem to where it is solved (S-1824)', async () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                problems: [
+                    { text: 'At the customer', url: '/crm/x', edit: false },
+                    { text: 'On the draft', url: null, edit: true },
+                    { text: 'Nowhere', url: null, edit: false },
+                ],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { DraftEditor: { template: '<div><slot /></div>' } },
+        },
+    });
+    expect(
+        page.findAll('[data-test="problem-link"]').map((l) => l.attributes()),
+    ).toEqual([expect.objectContaining({ href: '/crm/x' })]);
+    expect(page.findComponent(DraftEditor).exists()).toBe(false);
+    expect(page.findAll('[data-test="problem-edit"]')).toHaveLength(1);
+    await page.find('[data-test="problem-edit"]').trigger('click');
+    expect(page.findComponent(DraftEditor).exists()).toBe(true);
+});
+
 it('saves what was typed before "Finish" runs the issue flow, and asks nothing while something is missing (S-1742)', async () => {
     const send = vi.spyOn(router, 'put').mockImplementation(() => {});
     send.mockClear();
-    const open = async (problems: string[]) => {
+    const open = async (texts: string[]) => {
         const page = shallowMount(Invoice, {
             props: {
                 invoice: {
                     ...invoice,
                     status: 'draft',
                     number: null,
-                    problems,
+                    problems: texts.map((text) => ({
+                        text,
+                        url: null,
+                        edit: false,
+                    })),
                 },
                 today: '2026-12-01',
                 currencies: ['EUR'],

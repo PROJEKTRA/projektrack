@@ -47,7 +47,7 @@ final class InvoiceFilter
             coalesce(sum(case when status = 'draft' then 1 else 0 end), 0) as drafts,
             coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor < gross_minor + credited_minor then 1 else 0 end), 0) as open_count,
             coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor < gross_minor + credited_minor and due_date < ? then 1 else 0 end), 0) as overdue_count,
-            coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor >= gross_minor + credited_minor and paid_minor > 0 then 1 else 0 end), 0) as paid_count",
+            coalesce(sum(case when kind = 'invoice' and status = 'finalized' and paid_minor >= gross_minor + credited_minor and (paid_minor > 0 or gross_minor = 0) then 1 else 0 end), 0) as paid_count",
             [$today],
         )->first();
 
@@ -86,7 +86,7 @@ final class InvoiceFilter
             '' => null,
             'open' => $issued($query)->whereRaw('paid_minor < gross_minor + credited_minor'),
             'overdue' => $issued($query)->whereRaw('paid_minor < gross_minor + credited_minor')->whereDate('due_date', '<', $today),
-            'paid' => $issued($query)->whereRaw('paid_minor >= gross_minor + credited_minor')->where('paid_minor', '>', 0),
+            'paid' => $issued($query)->whereRaw('paid_minor >= gross_minor + credited_minor')->where(fn (Builder $q) => $q->where('paid_minor', '>', 0)->orWhere('gross_minor', 0)),
             default => $query->where('status', $status),
         };
         $direction = ($filters['dir'] ?? '') === 'asc' ? 'asc' : 'desc';

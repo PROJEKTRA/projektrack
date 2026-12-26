@@ -134,5 +134,13 @@ Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in B
 - The seller enters the VAT system between the down payment and the final invoice. Is the tax due on the whole or on the rest? Today the final invoice is stopped.
 - A down payment that is not paid when the work is done: cancel it, or name it on the final invoice as open? Today it has to be settled or cancelled first.
 - Germany: down payments of a small business, and of a company in the VAT system (tax at the payment, § 13 (1) no. 1 a sentence 4 UStG; final invoice, § 14 (5) UStG). Not offered before the answer.
+- Fiscal receipt: the program asks for its number before the document is issued, so before the customer pays. Is a receipt over money not yet received right, or should a pro forma ask for the money and the down payment invoice follow the payment? This is the most important question.
+- Fiscal receipt of the final invoice: over the rest or over the whole, is the receipt of the down payment reversed first, and does its number have to stand on the final invoice?
+- Value in KM on an invoice in euros: today that of what is left to pay, so that both documents add up to the whole. Right, or the whole, or both?
+- Turnover over the end of the year: a down payment of 30,000 KM in December and the rest of 70,000 KM in January. Today the new year holds 70,000 KM; by the day of the service it would hold 100,000 KM and reach the limit.
+- Books: is a down payment income on the day it is issued, or an advance received until the service is done? The export names it "Down payment" and keeps the income account.
+- Content: does the final invoice have to name the day of payment too, and may "tax 0.00" stand there for a seller outside the VAT system?
+- Reminders: may fees and default interest be asked on a down payment that is not paid?
+- Germany, as the country of the customer: when does the customer owe the tax on a down payment (§ 13b UStG), and which day does the document need for it?
 
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "Fin de la aprobación propia",
     "validation.attributes.percent": "porcentaje",
     "validation.attributes.base": "importe base",
-    "validation.attributes.down_payments": "anticipos"
+    "validation.attributes.down_payments": "anticipos",
+    "validation.attributes.contract_number": "número de contrato"
 }

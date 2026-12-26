@@ -30,11 +30,11 @@ final class EInvoice
 
     private const string QDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100';
 
-    private const array UNITS = ['piece' => 'C62', 'hour' => 'HUR', 'day' => 'DAY', 'flat' => 'LS'];
-
     private DOMDocument $xml;
 
     private string $currency = '';
+
+    public function __construct(private readonly EInvoiceRules $rules) {}
 
     /**
      * What the format needs beyond a normal invoice.
@@ -61,8 +61,60 @@ final class EInvoice
         ]));
     }
 
-    /** @param array<array-key, mixed> $c sealed content of the invoice */
+    /**
+     * The e-invoice of an invoice, or why it can not be one, in the language of the person.
+     *
+     * @param  array<array-key, mixed>  $c  sealed content of the invoice
+     */
     public function write(array $c): string
+    {
+        $xml = $this->cii($c);
+        $problems = $this->problemsOf($c, $xml);
+        if ($problems !== []) {
+            // The messages can quote the invoice, so they stay out of the log.
+            throw ValidationException::withMessages(['invoice' => array_map(fn (array $p): string => $p['text'], $problems)]);
+        }
+
+        return $this->inFormat($c, $xml);
+    }
+
+    /**
+     * What stops the e-invoice of this content, each with the code of the rule and the field to look at (S-1824).
+     *
+     * @param  array<array-key, mixed>  $c
+     * @return list<array{code: string, field: string, text: string}>
+     */
+    public function problems(array $c): array
+    {
+        return $this->problemsOf($c, $this->cii($c));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $c
+     * @return list<array{code: string, field: string, text: string}>
+     */
+    private function problemsOf(array $c, string $xml): array
+    {
+        $problems = [];
+        foreach ($this->schemaErrors($xml) as $error) {
+            // Only the place: the message can quote what stands there.
+            $place = preg_match("/Element '(?:\\{[^}]*\\})?([^']+)'/", $error->message, $m) === 1 ? $m[1] : "{$error->line}";
+            $code = "XSD-{$error->code}";
+            $problems["{$code}|{$place}"] = ['code' => $code, 'field' => '', 'text' => __('invoices:einvoice.unknown', ['code' => $code, 'place' => $place])];
+        }
+        // What was issued before these rules can always be taken back: a correction repeats the data of its invoice.
+        if ($problems === [] && self::text($c, 'kind') === 'invoice') {
+            $other = $this->inFormat($c, $xml);
+            foreach ([...$this->rules->problems($xml), ...($other === $xml ? [] : $this->rules->problems($other))] as $p) {
+                $problems[$p['key'].implode('|', $p['values'])] ??= ['code' => $p['code'], 'field' => $p['field'], 'text' => __($p['key'], $p['values'])];
+            }
+        }
+
+        return array_values($problems);
+    }
+
+    /** @param array<array-key, mixed> $c */
+    private function cii(array $c): string
     {
         // A credit note (381) states what is given back as positive amounts (EN 16931, BR-CO-15).
         $credit = self::text($c, 'kind') === 'credit_note';
@@ -154,6 +206,10 @@ final class EInvoice
         if (self::text($c, 'po_number') !== '') {
             $this->add($this->add($agreement, 'ram:BuyerOrderReferencedDocument'), 'ram:IssuerAssignedID', self::text($c, 'po_number'));
         }
+        // BT-12, the contract (S-1824).
+        if (self::text($c, 'contract_number') !== '') {
+            $this->add($this->add($agreement, 'ram:ContractReferencedDocument'), 'ram:IssuerAssignedID', self::text($c, 'contract_number'));
+        }
         // BT-122, a supporting document: the approved service report version the invoice bills.
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {
@@ -170,20 +226,26 @@ final class EInvoice
         }
 
         $delivery = $this->add($transaction, 'ram:ApplicableHeaderTradeDelivery');
-        $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));
+        // A down payment asks for money before the work: it has no day of delivery and no period (BT-72, BG-14).
+        if (($c['advance'] ?? null) !== true) {
+            $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));
+        }
         $this->settlement($this->add($transaction, 'ram:ApplicableHeaderTradeSettlement'), $c, $seller);
 
-        $out = (string) $this->xml->saveXML();
-        $problems = $this->validate($out);
-        if ($problems !== []) {
-            // The messages can quote the invoice, so they stay out of the log.
-            throw ValidationException::withMessages(['invoice' => __('invoices:errors.einvoice')]);
-        }
+        return (string) $this->xml->saveXML();
+    }
 
-        // The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
-        if (self::text($buyer, 'einvoice_format') !== 'xrechnung_ubl') {
+    /**
+     * The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
+     *
+     * @param  array<array-key, mixed>  $c
+     */
+    private function inFormat(array $c, string $out): string
+    {
+        if (self::text(self::map($c['buyer'] ?? null), 'einvoice_format') !== 'xrechnung_ubl') {
             return $out;
         }
+        $credit = self::text($c, 'kind') === 'credit_note';
         $ubl = XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString();
         $project = self::text(self::map($c['project'] ?? null), 'number');
 
@@ -249,15 +311,20 @@ final class EInvoice
     /** @return list<string> problems against the schema of EN 16931 */
     public function validate(string $xml): array
     {
+        return array_map(fn (\LibXMLError $e): string => trim($e->message), $this->schemaErrors($xml));
+    }
+
+    /** @return list<\LibXMLError> */
+    private function schemaErrors(string $xml): array
+    {
         $document = new DOMDocument;
         $before = libxml_use_internal_errors(true);
         try {
-            if (! $document->loadXML($xml, LIBXML_NONET)) {
-                return ['not XML'];
+            if ($document->loadXML($xml, LIBXML_NONET)) {
+                $document->schemaValidate(base_path('vendor/horstoeko/zugferd/src/schema/FACTUR-X_EN16931.xsd'));
             }
-            $document->schemaValidate(base_path('vendor/horstoeko/zugferd/src/schema/FACTUR-X_EN16931.xsd'));
 
-            return array_map(fn (\LibXMLError $e): string => trim($e->message), libxml_get_errors());
+            return libxml_get_errors();
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($before);
@@ -274,7 +341,7 @@ final class EInvoice
         // Time is billed in minutes at the price of 60, so nothing is rounded twice.
         $minutes = is_int($line['minutes'] ?? null) ? $line['minutes'] : null;
         $quantity = $minutes === null ? self::text($line, 'quantity') : (string) $minutes;
-        $unit = $minutes === null ? (self::UNITS[self::text($line, 'unit')] ?? 'C62') : 'MIN';
+        $unit = $minutes === null ? (EInvoiceRules::UNITS[self::text($line, 'unit')] ?? self::text($line, 'unit')) : 'MIN';
         $price = self::text($line, 'unit_price');
         if (str_starts_with($price, '-')) {
             // A price is never negative (BR-27); the quantity is.
@@ -399,9 +466,11 @@ final class EInvoice
                 $this->add($tax, 'ram:RateApplicablePercent', self::percent(self::int($group, 'rate_ppm')));
             }
         }
-        $period = $this->add($s, 'ram:BillingSpecifiedPeriod');
-        $this->date($this->add($period, 'ram:StartDateTime'), self::text($c, 'service_from'));
-        $this->date($this->add($period, 'ram:EndDateTime'), self::text($c, 'service_to'));
+        if (($c['advance'] ?? null) !== true) {
+            $period = $this->add($s, 'ram:BillingSpecifiedPeriod');
+            $this->date($this->add($period, 'ram:StartDateTime'), self::text($c, 'service_from'));
+            $this->date($this->add($period, 'ram:EndDateTime'), self::text($c, 'service_to'));
+        }
         // BG-20, the part of the discount on the whole invoice in each tax group.
         foreach (self::rows($c['groups'] ?? null) as $group) {
             if (self::int($group, 'discount_minor') !== 0) {

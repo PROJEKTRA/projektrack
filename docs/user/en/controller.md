@@ -139,6 +139,8 @@ Before issuing you can open **Preview**: the draft as a PDF with the mark "Draft
 
 No project time? Under **New invoice** choose **Free invoice**. An accepted quote without an invoice is under **From a quote**. A draft you do not need: **More**, then **Discard draft**.
 
+The **Contract number** stands on the invoice and in the e-invoice. It is filled in when all time on the draft was booked on one contract; otherwise enter it under **Edit** if the customer needs it.
+
 <!-- help: Invoices::Invoices Invoices::Invoice Quotes::Quote -->
 ## Down payment and final invoice
 
@@ -152,6 +154,8 @@ A down payment asks for a part before the work is done. For now only companies i
 From an accepted quote: choose **Down payment** on the quote. The quote stays open for its final invoice.
 
 - Each down payment is taken off once, and only when it is paid. Cancel or credit what is not paid first.
+- One down payment cannot be spread over several invoices. If you invoice every month, ask for no more than one invoice will hold.
+- You credited a final invoice in full and write a new one? The old invoice still holds the down payment, so the draft warns you and says how to free it.
 - The down payments are more than the final invoice? Give the difference back first, with a credit note to the down payment.
 - A down payment that an issued invoice takes off cannot be cancelled before that invoice is. Once it is, the down payment is free again.
 
@@ -178,7 +182,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 3. Choose **Record payment** and enter **Amount** and **Date**. Part payments are possible.
 4. **Open items** lists what is not paid yet, with days overdue.
 
-XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
+XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. Before an invoice is issued, Projektrack checks sums, tax, units and addresses of the e-invoice by the rules of the format. What is wrong is said in words under **Before the invoice can be issued:**, and **Solve** leads to where it is put right. A plain PDF is not checked in this way.
 
 The **Edit** editor of a draft is a page of its own. It changes everything at once, shows beside it how the invoice will print while you type (on narrow screens as a second step) without saving anything, and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. **Save draft** keeps the changes, **Finish** saves them and goes on to issuing the invoice, and leaving with unsaved changes asks first. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**. **Payment term (days)** is empty for the term of the customer; type a number, or pick the day in **Due date if issued today**, and the two stay in step. The due date of the invoice is counted in calendar days from the day it is issued. Drafts made from time, a report, a quote or a recurring invoice start with the term of the customer.
 

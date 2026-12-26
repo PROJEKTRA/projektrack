@@ -105,7 +105,8 @@ type InvoiceData = {
     gross_minor: number | null;
     open_minor: number;
     overdue_days: number;
-    problems: string[];
+    /** What stops the draft, and where it is solved: a page, or its own editor (S-1824). */
+    problems: { text: string; url: string | null; edit: boolean }[];
     warnings?: string[];
     recurring: boolean;
     notices: string[];
@@ -121,6 +122,7 @@ type InvoiceData = {
     /** The currency of the client when a free draft is in another one (S-1705). */
     client_currency?: string | null;
     po_number: string | null;
+    contract_number?: string | null;
     /** The term of a draft in days, null for the one of the client, and that one. */
     payment_days?: number | null;
     client_payment_days?: number | null;
@@ -314,6 +316,7 @@ const edit = useForm({
     closing: '',
     discount: '',
     po_number: '',
+    contract_number: '',
     payment_days: '' as string | number,
     bank_charges: '',
     fiscal_reference: '',
@@ -596,6 +599,7 @@ function openEdit(): void {
     edit.closing = props.invoice.closing ?? '';
     edit.discount = percent(props.invoice.discount_ppm);
     edit.po_number = props.invoice.po_number ?? '';
+    edit.contract_number = props.invoice.contract_number ?? '';
     // A number, as the number field gives it back: else an unchanged term looks changed.
     edit.payment_days = props.invoice.payment_days ?? '';
     edit.bank_charges = props.invoice.bank_charges ?? '';
@@ -639,6 +643,7 @@ function editorInput({ other_place, ...d }: ReturnType<typeof edit.data>) {
     return {
         ...d,
         po_number: d.po_number || null,
+        contract_number: d.contract_number || null,
         payment_days: d.payment_days === '' ? null : d.payment_days,
         bank_charges: d.bank_charges || null,
         // Only when it was changed here, so a number entered meanwhile is not overwritten.
@@ -1060,7 +1065,25 @@ function finishEdit(): void {
         >
             <p class="font-medium">{{ $t('invoices:missing') }}</p>
             <ul class="list-disc ps-5">
-                <li v-for="p in invoice.problems" :key="p">{{ p }}</li>
+                <li v-for="p in invoice.problems" :key="p.text">
+                    {{ p.text }}
+                    <Link
+                        v-if="p.url"
+                        :href="p.url"
+                        class="inline-flex min-h-6 items-center underline pointer-coarse:min-h-10"
+                        data-test="problem-link"
+                        >{{ $t('invoices:solve') }}</Link
+                    >
+                    <button
+                        v-else-if="p.edit && can.create"
+                        type="button"
+                        class="inline-flex min-h-6 items-center underline pointer-coarse:min-h-10"
+                        data-test="problem-edit"
+                        @click="openEdit"
+                    >
+                        {{ $t('invoices:solve') }}
+                    </button>
+                </li>
             </ul>
         </div>
 
@@ -1575,6 +1598,13 @@ function finishEdit(): void {
                 name="po_number"
                 :maxlength="60"
                 :label="$t('invoices:document.po_number')"
+                :errors="editErrors"
+            />
+            <TextField
+                v-model="edit.contract_number"
+                name="contract_number"
+                :maxlength="60"
+                :label="$t('invoices:document.contract_number')"
                 :errors="editErrors"
             />
             <SelectField

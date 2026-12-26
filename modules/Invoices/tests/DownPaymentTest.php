@@ -12,12 +12,14 @@ use App\Modules\TenantModules;
 use App\Settings\CompanyBasics;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
@@ -307,8 +309,8 @@ it('counts the supply once in the books', function () {
     downService()->finalizeUnseen($final->refresh(), $this->admin);
     $documents = array_filter(app(Ledger::class)->entries('2026-01-01', '2026-12-31'), fn (array $e): bool => $e['type'] === 'invoice');
     expect(array_sum(array_column($documents, 'net_minor')))->toBe(1_000_000);
-    // The limit of 100,000 KM: 9,000,000 before this, so it is reached with the supply once and not twice.
-    expect(Invoice::query()->whereNotNull('number')->sum('net_minor'))->toEqual(1_000_000);
+    // The accountant sees which one was asked for before the work.
+    expect(array_column(app(Ledger::class)->table('2026-01-01', '2026-12-31')['rows'], 1))->toBe(['Down payment', 'Invoice', 'Payment']);
 });
 
 it('works with VAT when the rules are switched on', function () {
@@ -441,4 +443,113 @@ it('shows on the page what was paid before, what can be taken off and what is to
 
     config(['projektrack.down_payments' => []]);
     $this->get('/invoices')->assertInertia(fn (AssertableInertia $page) => $page->component('Invoices::Invoices', false)->where('downPayments', false));
+});
+
+it('counts the supply once for the limit of turnover, over the end of the year too', function () {
+    $warned = fn (Invoice $draft): bool => array_intersect(downService()->preview($draft->refresh())['warnings'], ['vat_threshold', 'vat_threshold_crossed']) !== [];
+    $advance = downIssued(6_000_000);
+    $final = downFinal('70000');
+    downService()->takeOff($final, [$advance->id], $this->admin);
+    // 60,000 KM asked for and 10,000 KM left: 70,000 KM, not 130,000 KM.
+    expect($warned($final))->toBeFalse();
+    downService()->finalizeUnseen($final, $this->admin);
+    expect($warned(downFinal('9000')))->toBeFalse()->and($warned(downFinal('30000')))->toBeTrue();
+    // The new year starts at nothing.
+    $this->travelTo('2027-01-05 09:00:00');
+    app()->forgetScopedInstances();
+    expect($warned(downFinal('30000')))->toBeFalse();
+});
+
+it('says that a down payment is held by an invoice given back in full', function () {
+    $advance = downIssued(300_000);
+    $first = downFinal();
+    downService()->takeOff($first, [$advance->id], $this->admin);
+    $first = downService()->finalizeUnseen($first->refresh(), $this->admin)->refresh();
+    downService()->pay($first, '2026-07-05', 700_000, null, $this->admin);
+    $second = downFinal();
+    // While the first stands, the down payment is where it belongs.
+    expect(downService()->preview($second)['warnings'])->not->toContain('advance_held');
+    downService()->credit($first->refresh(), [1 => 700_000], 'Written anew', $this->admin);
+    expect(downService()->preview($second)['warnings'])->toContain('advance_held');
+    expect(implode(' ', $this->get("/invoices/{$second->id}")->inertiaProps('invoice.warnings')))->toContain((string) $advance->number)->toContain((string) $first->number);
+});
+
+it('says nothing when the down payments paid the whole invoice', function () {
+    $advance = downIssued(1_000_000);
+    $first = downFinal();
+    downService()->takeOff($first, [$advance->id], $this->admin);
+    $first = downService()->finalizeUnseen($first->refresh(), $this->admin)->refresh();
+    expect($first->gross_minor)->toBe(0)->and(downService()->preview(downFinal())['warnings'])->not->toContain('advance_held');
+    // Nothing is to pay: no day, no terms, and it stands with the paid ones.
+    $text = html_entity_decode(strip_tags(downHtml($first)));
+    expect($text)->not->toContain('Due date')->not->toContain('Please pay by');
+    $this->get('/invoices?status=paid')->assertInertia(fn (AssertableInertia $p) => $p->where('counts.paid', 2)->has('invoices.data', 2));
+    expect(app(Drafts::class)->state($first->id)['void'] ?? null)->toBeFalse();
+});
+
+it('says that a down payment is in another draft or in another currency', function () {
+    $advance = downIssued(300_000);
+    $first = downFinal();
+    downService()->takeOff($first, [$advance->id], $this->admin);
+    $second = downFinal();
+    expect(downService()->preview($second)['warnings'])->toContain('advance_in_draft')->not->toContain('advance_left');
+
+    downService()->discard($first->refresh(), $this->admin);
+    downService()->changeCurrency($second->refresh(), 'EUR', $this->admin);
+    expect(downService()->preview($second->refresh())['warnings'])->toContain('advance_currency')->not->toContain('advance_left');
+    expect(implode(' ', $this->get("/invoices/{$second->id}")->inertiaProps('invoice.warnings')))->toContain((string) $advance->number);
+});
+
+it('says on a correction too that a down payment was forgotten', function () {
+    downIssued(300_000);
+    $wrong = downService()->finalizeUnseen(downFinal(), $this->admin)->refresh();
+    $correction = downService()->correct($wrong, $this->admin);
+    expect(downService()->preview($correction)['warnings'])->toContain('advance_left');
+});
+
+it('says on a second down payment that the first one is not taken off yet', function () {
+    $draft = fn (): Invoice => downService()->downPayment($this->customer->id, null, 'BAM', ['standard' => 1_000_000], 600_000, null, 'Q-1', $this->admin);
+    expect(downService()->preview($draft())['warnings'])->not->toContain('advance_more');
+    downIssued(600_000);
+    expect(downService()->preview($draft())['warnings'])->toContain('advance_more')->not->toContain('advance_left');
+});
+
+it('takes a down payment off although the customer has a VAT number since', function () {
+    $customer = downCustomer(['currency' => 'EUR'], 'EUR', 'DE');
+    DB::table('company_tax_profiles')->where('company_id', $customer->id)->update(['vat_id' => null]);
+    $advance = downIssued(300_000, true, $customer);
+    DB::table('company_tax_profiles')->where('company_id', $customer->id)->update(['vat_id' => 'DE123456789']);
+    $final = downFinal('10000', $customer);
+    downService()->takeOff($final, [$advance->id], $this->admin);
+    expect($advance->content()['groups'][0]['category'])->not->toBe(downService()->preview($final->refresh())['totals']->groups[0]['category'])
+        ->and(downProblems($final))->toBe([])->and($final->refresh()->net_minor)->toBe(700_000);
+});
+
+it('gives the KM value of what is to pay, so both documents add up to the whole', function () {
+    $customer = downCustomer(['currency' => 'EUR'], 'EUR', 'DE');
+    $advance = downIssued(300_000, true, $customer);
+    $final = downFinal('10000', $customer);
+    downService()->takeOff($final, [$advance->id], $this->admin);
+    $issued = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh();
+    expect([$advance->content()['counter']['gross_minor'], $issued->content()['counter']['gross_minor']])->toBe([586_749, 1_369_081]);
+    $back = downService()->cancel($issued, $this->admin)->refresh();
+    expect($back->content()['counter']['gross_minor'])->toBe(-1_369_081);
+});
+
+it('claims no delivery in the e-invoice of a down payment', function (string $format) {
+    $customer = downCustomer(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06', 'currency' => 'EUR'], 'EUR', 'DE');
+    $advance = downIssued(300_000, false, $customer);
+    $note = downService()->credit($advance, [1 => 100_000], 'Less', $this->admin)->refresh();
+    foreach ([$advance, $note] as $document) {
+        expect((string) $document->content()['xml'])->not->toMatch('/ActualDelivery|BillingSpecifiedPeriod|InvoicePeriod/');
+    }
+    expect((string) downService()->finalizeUnseen(downFinal('100', $customer), $this->admin)->refresh()->content()['xml'])->toMatch('/ActualDelivery/');
+})->with(['zugferd', 'xrechnung_cii', 'xrechnung_ubl']);
+
+it('lets go of a down payment that is given back in full while a draft holds it', function () {
+    $advance = downIssued(300_000, false);
+    $final = downFinal();
+    downService()->takeOff($final, [$advance->id], $this->admin);
+    downService()->credit($advance->refresh(), [1 => 300_000], 'Not needed', $this->admin);
+    expect($advance->refresh()->taken_off_by_id)->toBeNull()->and($final->refresh()->net_minor)->toBe(1_000_000)->and(downProblems($final))->toBe([]);
 });

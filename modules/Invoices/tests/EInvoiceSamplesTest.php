@@ -13,6 +13,7 @@ use App\Settings\Settings;
 use Illuminate\Support\Facades\File;
 use Modules\Crm\Domain\Companies;
 use Modules\Invoices\Domain\EInvoice;
+use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 
@@ -64,6 +65,26 @@ it('writes samples for the official validators', function (string $name, string 
     // BT-11: the invoice of a project (BL-066).
     File::put("{$folder}/{$name}-project.xml", app(EInvoice::class)->write([...$invoice->refresh()->content(), 'project' => ['number' => 'P-00012', 'name' => 'Synthetic project']]));
     File::put("{$folder}/{$name}-project-credit.xml", app(EInvoice::class)->write([...$documents['credit']->refresh()->content(), 'project' => ['number' => 'P-00012', 'name' => 'Synthetic project']]));
+    // BT-12: the invoice of a contract (S-1824).
+    File::put("{$folder}/{$name}-contract.xml", app(EInvoice::class)->write([...$invoice->refresh()->content(), 'contract_number' => 'C-2026-004']));
+    // Two down payments, the final invoice that takes them off, and that one cancelled (S-1823).
+    if ($seller === 'BA-free') {
+        $service = app(Invoices::class);
+        $advances = array_map(function (int $net) use ($service, $company, $user, $today): Invoice {
+            $asked = $service->downPayment($company->id, null, 'EUR', ['standard' => $net], null, $net, 'C-2026-004', $user);
+            $service->setFiscalReference($asked, 'BF-1002', null, $user);
+            $asked = $service->finalizeUnseen($asked->refresh(), $user)->refresh();
+            $service->pay($asked, $today, $asked->gross_minor, null, $user);
+
+            return $asked->refresh();
+        }, [30_000, 10_000]);
+        $final = $draft();
+        $service->takeOff($final, array_map(fn (Invoice $a): string => $a->id, $advances), $user);
+        $final = $service->finalizeUnseen($final->refresh(), $user)->refresh();
+        foreach (['advance' => $advances[0], 'final' => $final, 'final-cancellation' => $service->cancel($final, $user)->refresh(), 'advance-credit' => $service->credit($advances[0]->refresh(), [1 => 1000], 'Discount', $user)->refresh()] as $kind => $document) {
+            File::put("{$folder}/{$name}-{$kind}.xml", (string) $document->content()['xml']);
+        }
+    }
 })->with(function () {
     $line = fn (string $quantity, string $price, string $class = 'standard', string $unit = 'hour'): array => ['description' => 'Synthetic service', 'quantity' => $quantity, 'unit' => $unit, 'unit_price' => $price, 'rate_class' => $class];
     foreach (['zugferd', 'xrechnung_cii', 'xrechnung_ubl'] as $format) {

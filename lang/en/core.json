@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "Approving the own time ended",
     "validation.attributes.percent": "percent",
     "validation.attributes.base": "sum",
-    "validation.attributes.down_payments": "down payments"
+    "validation.attributes.down_payments": "down payments",
+    "validation.attributes.contract_number": "contract number"
 }

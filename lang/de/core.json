@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "Eigene Genehmigung beendet",
     "validation.attributes.percent": "Prozentsatz",
     "validation.attributes.base": "Summe",
-    "validation.attributes.down_payments": "Anzahlungen"
+    "validation.attributes.down_payments": "Anzahlungen",
+    "validation.attributes.contract_number": "Vertragsnummer"
 }

@@ -22,7 +22,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
  * statement of account of a customer and the sales tax by jurisdiction
  * (PRD-US-03, PRD-US-05). Reads only; amounts come from the sealed documents.
  *
- * @phpstan-type Entry array{date: string, type: string, number: string, company_id: string, net_minor: int, tax_minor: int, gross_minor: int, currency: string, due_date: string|null}
+ * @phpstan-type Entry array{date: string, type: string, number: string, company_id: string, net_minor: int, tax_minor: int, gross_minor: int, currency: string, due_date: string|null, down_payment?: bool}
  */
 final class Ledger
 {
@@ -59,7 +59,7 @@ final class Ledger
     {
         $entries = [];
         foreach ($this->documents($companyId)->whereDate('issue_date', '>=', $from)->whereDate('issue_date', '<=', $to)->get() as $i) {
-            $entries[] = ['date' => (string) $i->issue_date?->toDateString(), 'type' => $i->kind, 'number' => (string) $i->number, 'company_id' => $i->company_id, 'net_minor' => $i->net_minor, 'tax_minor' => $i->tax_minor, 'gross_minor' => $i->gross_minor, 'currency' => $i->currency, 'due_date' => $i->kind === 'invoice' ? $i->due_date?->toDateString() : null];
+            $entries[] = ['date' => (string) $i->issue_date?->toDateString(), 'type' => $i->kind, 'number' => (string) $i->number, 'company_id' => $i->company_id, 'net_minor' => $i->net_minor, 'tax_minor' => $i->tax_minor, 'gross_minor' => $i->gross_minor, 'currency' => $i->currency, 'due_date' => $i->kind === 'invoice' ? $i->due_date?->toDateString() : null, 'down_payment' => $i->advance];
         }
         $payments = InvoicePayment::query()->whereDate('paid_on', '>=', $from)->whereDate('paid_on', '<=', $to)
             ->when($companyId !== null, fn ($q) => $q->whereIn('invoice_id', $this->documents($companyId)->select('id')))->get();
@@ -151,7 +151,7 @@ final class Ledger
         $locale = app(TenantLanguages::class)->official(app()->getLocale());
         $rows = [];
         foreach ($entries as $e) {
-            $rows[] = [$e['date'], (string) __('invoices:accounting.type.'.$e['type'], [], $locale), $e['number'], $companies[$e['company_id']]['number'], $companies[$e['company_id']]['name'], ...array_map(fn (int $minor): string => Amount::decimal($minor, $e['currency']), [$e['net_minor'], $e['tax_minor'], $e['gross_minor']]), $e['currency'], (string) $e['due_date']];
+            $rows[] = [$e['date'], (string) __('invoices:accounting.type.'.(($e['down_payment'] ?? false) ? 'down_payment' : $e['type']), [], $locale), $e['number'], $companies[$e['company_id']]['number'], $companies[$e['company_id']]['name'], ...array_map(fn (int $minor): string => Amount::decimal($minor, $e['currency']), [$e['net_minor'], $e['tax_minor'], $e['gross_minor']]), $e['currency'], (string) $e['due_date']];
         }
 
         return ['head' => array_map(fn (string $c): string => (string) __("invoices:accounting.column.{$c}", [], $locale), ['date', 'type', 'number', 'customer_number', 'customer', 'net', 'tax', 'gross', 'currency', 'due_date']), 'rows' => $rows];

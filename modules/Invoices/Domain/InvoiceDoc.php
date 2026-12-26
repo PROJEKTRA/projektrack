@@ -115,6 +115,9 @@ final class InvoiceDoc
         if (self::text($c, 'po_number') !== '') {
             $line($t('invoices:document.po_number').': '.$iso(self::text($c, 'po_number')));
         }
+        if (self::text($c, 'contract_number') !== '') {
+            $line($t('invoices:document.contract_number').': '.$iso(self::text($c, 'contract_number')));
+        }
         $shipTo = self::map($c['ship_to'] ?? null);
         if ($shipTo !== []) {
             $line($t('invoices:document.ship_to').': '.$iso(implode(', ', array_filter([self::text($shipTo, 'line1'), self::text($shipTo, 'line2'), UsStates::place(self::text($shipTo, 'postal_code'), self::text($shipTo, 'city'), self::text($shipTo, 'region'), self::text($shipTo, 'country_code'))]))));

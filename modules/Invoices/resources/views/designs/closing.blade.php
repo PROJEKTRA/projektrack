@@ -8,7 +8,7 @@
 @foreach ($i['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
 @isset($i['reason'])<p>{{ $i['reason'] }}</p>@endisset
 @if ($i['kind'] === 'invoice' && ! (isset($i['advances']) && $i['gross_minor'] <= 0))<p>{{ $t('invoices:document.pay_until', ['date' => $format->day($i['due_date'])]) }}@isset($i['payment']['days']) {{ $t('invoices:document.terms', ['days' => $i['payment']['days']]) }}@endisset</p>@endif
-@if ($i['kind'] === 'invoice')@foreach (['remittance', 'late_fee'] as $text)@isset($i['payment'][$text])<p>{!! nl2br(e($i['payment'][$text])) !!}</p>@endisset @endforeach @endif
-@if ($i['kind'] === 'invoice' && isset($i['bank_charges']))<p>{{ $t('invoices:document.bank_charges.'.$i['bank_charges']) }}</p>@endif
+@if ($i['kind'] === 'invoice' && ! (isset($i['advances']) && $i['gross_minor'] <= 0))@foreach (['remittance', 'late_fee'] as $text)@isset($i['payment'][$text])<p>{!! nl2br(e($i['payment'][$text])) !!}</p>@endisset @endforeach @endif
+@if ($i['kind'] === 'invoice' && isset($i['bank_charges']) && ! (isset($i['advances']) && $i['gross_minor'] <= 0))<p>{{ $t('invoices:document.bank_charges.'.$i['bank_charges']) }}</p>@endif
 @if (is_string($qr))<div style="margin: 2mm 0 3mm"><img class="payment-qr" src="{{ $qr }}" alt="" style="width: 34mm"><br><span class="small">{{ $t('invoices:document.scan_to_pay') }}</span></div>@endif
 @if (is_string($design['outro'] ?? null))<p>{!! nl2br(e($design['outro'])) !!}</p>@endif

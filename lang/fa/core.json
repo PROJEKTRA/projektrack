@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "پایان تأیید زمان خود",
     "validation.attributes.percent": "درصد",
     "validation.attributes.base": "مبلغ پایه",
-    "validation.attributes.down_payments": "پیش‌پرداخت‌ها"
+    "validation.attributes.down_payments": "پیش‌پرداخت‌ها",
+    "validation.attributes.contract_number": "شماره قرارداد"
 }

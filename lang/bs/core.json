@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "Kraj odobravanja vlastitog vremena",
     "validation.attributes.percent": "postotak",
     "validation.attributes.base": "osnovica",
-    "validation.attributes.down_payments": "avansi"
+    "validation.attributes.down_payments": "avansi",
+    "validation.attributes.contract_number": "broj ugovora"
 }

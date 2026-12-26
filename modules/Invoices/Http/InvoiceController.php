@@ -216,7 +216,7 @@ class InvoiceController extends Controller
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
-                'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
+                'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'contract_number' => $i->contract_number, 'ship_to' => $i->ship_to,
                 'payment_days' => $i->isDraft() ? $i->payment_days : null,
                 'client_payment_days' => $i->isDraft() ? ($companies->billing($i->company_id, $i->service_to->toDateString())['payment_days'] ?? 0) : null,
                 'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
@@ -230,7 +230,7 @@ class InvoiceController extends Controller
                 'advances' => self::advances($i, $content),
                 'total' => $content['before_advances'] ?? (($preview['rest'] ?? null) === null ? null : ['groups' => $preview['totals']->groups ?? [], 'net_minor' => $preview['totals']?->netMinor, 'gross_minor' => $preview['totals']?->grossMinor()]),
                 'taken_off_by' => $i->taken_off_by_id === null ? null : Invoice::query()->findOrFail($i->taken_off_by_id)->only(['id', 'number']),
-                'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
+                'problems' => $preview === null ? [] : self::problems($i, $invoices->problems($i, $preview), $user),
                 'notices' => $content['notices'] ?? ($preview === null ? [] : $invoices->noticeTexts($preview)),
                 'cancels' => $i->cancels_id === null ? null : Invoice::query()->findOrFail($i->cancels_id)->only(['id', 'number']),
                 'credit_notes' => Invoice::query()->where('credits_id', $i->id)->orderBy('number')->get()->map(fn (Invoice $c): array => $c->only(['id', 'number']))->all(),
@@ -238,7 +238,8 @@ class InvoiceController extends Controller
                 'override_case' => $i->override_case,
                 'seen' => $preview['seen'] ?? null,
                 'warnings' => [
-                    ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
+                    ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), array_values(array_filter($preview['warnings'] ?? [], fn (string $w): bool => ! str_starts_with($w, 'advance_')))),
+                    ...($i->isDraft() ? array_map(fn (array $a): string => __("invoices:warning.{$a['warning']}", ['number' => $a['number'], 'by' => $a['by']]), app(Advances::class)->left($i)) : []),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],
@@ -266,6 +267,21 @@ class InvoiceController extends Controller
             'country' => $tenant->current()->country_code,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
+    }
+
+    /**
+     * Each problem leads to where it is solved, for who may go there (S-1824).
+     *
+     * @param  list<array{code: string, field: string, text: string}>  $problems
+     * @return list<array{text: string, url: string|null, edit: bool}>
+     */
+    private static function problems(Invoice $i, array $problems, User $user): array
+    {
+        return array_map(fn (array $p): array => ['text' => $p['text'], 'edit' => str_starts_with($p['field'], 'draft.'), 'url' => match (true) {
+            str_starts_with($p['field'], 'seller.') && $user->can('core.settings.manage') => route('admin.settings.index', absolute: false).'#settings-invoices',
+            str_starts_with($p['field'], 'buyer.') && $user->can('crm.view') => route('crm.companies.show', $i->company_id, absolute: false),
+            default => null,
+        }], $problems);
     }
 
     /**
@@ -672,17 +688,20 @@ class InvoiceController extends Controller
     /**
      * Only what is sent: a value that is left out stays as the draft has it, sent empty it is taken off.
      *
-     * @return array{payment_days?: int|null, po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}
+     * @return array{payment_days?: int|null, po_number?: string|null, contract_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}
      */
     public static function referencesInput(Request $request): array
     {
         $request->validate([
-            'payment_days' => ['nullable', 'integer', 'between:0,365'], 'bank_charges' => ['nullable', 'string', Rule::in(['payer', 'shared', 'payee'])], 'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
+            'payment_days' => ['nullable', 'integer', 'between:0,365'], 'bank_charges' => ['nullable', 'string', Rule::in(['payer', 'shared', 'payee'])], 'po_number' => ['nullable', 'string', 'max:60'], 'contract_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
             'ship_to.line1' => ['required_with:ship_to', 'string', 'max:191'], 'ship_to.line2' => ['nullable', 'string', 'max:191'], 'ship_to.postal_code' => ['nullable', 'string', 'max:20'],
             'ship_to.city' => ['required_with:ship_to', 'string', 'max:120'], 'ship_to.region' => ['nullable', 'string', 'max:120'], 'ship_to.country_code' => ['required_with:ship_to', 'string', Rule::in(Countries::CODES)],
         ]);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
         $changes = $request->has('po_number') ? ['po_number' => $text('po_number')] : [];
+        if ($request->has('contract_number')) {
+            $changes['contract_number'] = $text('contract_number');
+        }
         if ($request->has('bank_charges')) {
             $changes['bank_charges'] = $text('bank_charges');
         }

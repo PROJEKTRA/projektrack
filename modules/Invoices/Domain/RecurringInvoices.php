@@ -170,7 +170,7 @@ final class RecurringInvoices
                 throw ValidationException::withMessages(['company_id' => __('invoices:recurring.error_currency', ['currency' => $plan->currency])]);
             }
             $invoice = $this->invoices->draft($plan->company_id, $from->toDateString(), $to->toDateString(), $plan->lines, null);
-            $invoice->update(['recurring_invoice_id' => $plan->id, 'billed_in_advance' => $plan->in_advance]);
+            $invoice->update(['contract_number' => $plan->contract_id === null ? null : $this->projects->contract($plan->contract_id)['number'] ?? null, 'recurring_invoice_id' => $plan->id, 'billed_in_advance' => $plan->in_advance]);
             $plan->update(['periods_done' => $plan->periods_done + 1, 'problem' => null]);
             $this->audit->record('invoices.recurring_drafted', $invoice, ['recurring_invoice' => $plan->id, 'title' => $plan->title, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
 

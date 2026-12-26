@@ -218,3 +218,9 @@ Rules:
 | BL-204 | Clearing old files of quotes and reminders when the time to keep them is over. | Plan of 0.27 (E12) | 26.12.2026 | open |
 | BL-205 | Leave that ends by law: days of the year before that go away on a day. | Plan of 0.27 (E12) | 26.12.2026 | open |
 | BL-206 | Down payments for sellers in the VAT system and in other countries; today only for sellers in Bosnia and Herzegovina outside the VAT system. Waits for the accountant (docs/decisions/open-tax-questions.md). | S-1823 | 26.12.2026 | open |
+| BL-207 | Down payments with VAT, before they are switched on for anybody: three down payments can be a cent of tax more than the whole and then stop the final invoice; a negative group of another tax stops it too; a credit note on the rest works out its tax from the rate; the parts of US sales tax are not reduced. | Finance review of S-1823 | 26.12.2026 | open |
+| BL-208 | A down payment cannot be taken off the invoice of a license order without the order losing its match (`Orders.php`), although the draft offers it. | Finance review of S-1823 | 26.12.2026 | open |
+| BL-209 | The chart of the last twelve months on the dashboard leaves credit notes out, so it can be higher than the result of the period. | Finance review of S-1823 | 26.12.2026 | open |
+| BL-210 | Limit of turnover: a credit note to a down payment of the year before is not counted, so both years together can hold a little more than was invoiced. It warns too early, never too late. | Finance review of S-1823 | 26.12.2026 | open |
+| BL-211 | A hint when the same fiscal receipt number is entered on two invoices. | Finance review of S-1823 | 26.12.2026 | open |
+| BL-212 | A hard limit for all down payments of one quote together; today the draft warns (`advance_more`). | Finance review of S-1823 | 26.12.2026 | open |

@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "انتهاء اعتماد الوقت الشخصي",
     "validation.attributes.percent": "النسبة المئوية",
     "validation.attributes.base": "المبلغ الأساسي",
-    "validation.attributes.down_payments": "الدفعات المقدمة"
+    "validation.attributes.down_payments": "الدفعات المقدمة",
+    "validation.attributes.contract_number": "رقم العقد"
 }

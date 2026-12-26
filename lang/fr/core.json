@@ -1737,5 +1737,6 @@
     "notifications.types.own_approval_ended": "Fin de l’approbation de ses propres temps",
     "validation.attributes.percent": "pourcentage",
     "validation.attributes.base": "montant de base",
-    "validation.attributes.down_payments": "acomptes"
+    "validation.attributes.down_payments": "acomptes",
+    "validation.attributes.contract_number": "numéro de contrat"
 }
