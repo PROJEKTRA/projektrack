@@ -61383,7 +61383,7 @@
                     "timesheets"
                 ],
                 "summary": "Submitted time the token user may decide on, at most 500 entries, of one person (\"user_id\") or month (\"month\", YYYY-MM) if you like. \"left\" says how many more there are.",
-                "x-scope": "timesheets:read",
+                "x-scope": "timesheets:approve",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -61393,7 +61393,8 @@
                                     "type": "object",
                                     "required": [
                                         "data",
-                                        "left"
+                                        "left",
+                                        "seen"
                                     ],
                                     "properties": {
                                         "data": {
@@ -61455,6 +61456,11 @@
                                                 }
                                             }
                                         },
+                                        "seen": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "description": "To be sent back with a decision."
+                                        },
                                         "left": {
                                             "type": "integer"
                                         }
@@ -61500,8 +61506,8 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped.",
-                "x-scope": "timesheets:write",
+                "summary": "Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped, and with \"seen\", the time the list was read, entries handed in again since.",
+                "x-scope": "timesheets:approve",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -61593,6 +61599,13 @@
                                             "null"
                                         ],
                                         "maxLength": 500
+                                    },
+                                    "seen": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
                                     }
                                 }
                             }

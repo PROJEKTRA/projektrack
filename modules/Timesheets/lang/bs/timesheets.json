@@ -218,5 +218,6 @@
     "approvals.all_months": "Svi mjeseci",
     "approvals.sum": "{count, plural, one {# unos} few {# unosa} other {# unosa}}, {hours}",
     "approvals.left": "{count, plural, one {Još # unos nije prikazan.} few {Još # unosa nisu prikazana.} other {Još # unosa nije prikazano.}} Izaberite osobu ili mjesec ili prvo obradite ove.",
-    "errors.description_missing": "Ništa nije poslano. Od {minutes} minuta potreban je opis, a nedostaje na: {days}"
+    "errors.description_missing": "Ništa nije poslano. Od {minutes} minuta potreban je opis, a nedostaje na: {days}",
+    "scopes.approve": "Pregled i odobravanje vremena koje su drugi poslali"
 }

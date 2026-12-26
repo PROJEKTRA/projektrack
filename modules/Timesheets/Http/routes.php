@@ -66,8 +66,8 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
         Route::delete('timer', 'discardTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.discard');
         Route::post('submissions', 'submit')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('submit');
         // Project leads decide in their projects only: the query holds the right, as on the page.
-        Route::get('approvals', 'approvals')->middleware(['scope:timesheets:read', 'access:self'])->name('approvals');
-        Route::post('approvals', 'decide')->middleware(['scope:timesheets:write', 'access:self'])->name('decide');
+        Route::get('approvals', 'approvals')->middleware(['scope:timesheets:approve', 'access:self'])->name('approvals');
+        Route::post('approvals', 'decide')->middleware(['scope:timesheets:approve', 'access:self'])->name('decide');
         Route::post('timer/stop', 'stopTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.stop');
     });
 

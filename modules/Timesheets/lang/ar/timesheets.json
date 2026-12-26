@@ -218,5 +218,6 @@
     "approvals.all_months": "كل الأشهر",
     "approvals.sum": "{count, plural, zero {# قيد} one {قيد واحد} two {قيدان} few {# قيود} many {# قيدًا} other {# قيد}}، {hours}",
     "approvals.left": "{count, plural, zero {لا قيود أخرى.} one {قيد آخر غير معروض.} two {قيدان آخران غير معروضين.} few {# قيود أخرى غير معروضة.} many {# قيدًا آخر غير معروض.} other {# قيد آخر غير معروض.}} اختر شخصًا أو شهرًا، أو بتّ في هذه أولًا.",
-    "errors.description_missing": "لم يُقدَّم شيء. الوصف مطلوب بدءًا من هذا العدد من الدقائق: {minutes}، وهو ناقص في: {days}"
+    "errors.description_missing": "لم يُقدَّم شيء. الوصف مطلوب بدءًا من هذا العدد من الدقائق: {minutes}، وهو ناقص في: {days}",
+    "scopes.approve": "عرض الوقت الذي قدّمه الآخرون والبتّ فيه"
 }

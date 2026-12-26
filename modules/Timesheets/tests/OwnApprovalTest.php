@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -233,6 +235,63 @@ it('ends when a role that others hold gets the right to approve', function () {
     expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
 });
 
+it('tells the right people when a role brings the right to somebody who is there already', function () {
+    // Ceca is in the company longer than the setting; an employee has nothing to do with it.
+    $ceca = ownPerson('employee');
+    $other = ownPerson('employee');
+    $role = ownRole('expenses.view');
+    app(RoleManager::class)->assign($ceca, $role);
+    ownSwitch();
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_viewer')->firstOrFail(), ['timesheets.approve']);
+    app()->forgetScopedInstances();
+    expect(app(Settings::class)->get('core.own_approval'))->toBeTrue();
+    app(RoleManager::class)->assign($this->owner, $role);
+    app(RoleManager::class)->grant($role, ['expenses.approve']);
+
+    $told = fn (User $user): array => AppNotification::query()->where('user_id', $user->id)->where('type', 'core.own_approval_ended')->get()->map(fn (AppNotification $n): string => (string) json_encode($n->getAttributes()))->all();
+    expect($told($this->owner))->toHaveCount(1)->and($told($this->owner)[0])->toContain('own_approval.ended')->toContain($ceca->name)
+        ->and($told($ceca))->toHaveCount(1)->and($told($ceca)[0])->toContain('own_approval.before')->toContain($this->owner->name)
+        ->and($told($other))->toBe([])
+        ->and(AuditEntry::query()->where('action', 'settings.changed')->orderByDesc('seq')->firstOrFail()->contextData())->toMatchArray(['because_of' => [$ceca->id]]);
+});
+
+it('counts for the person who switched it on, nobody else', function () {
+    ownSwitch();
+    $second = ownPerson('employee');
+    // Amra loses the right, somebody else gets it later: that person never confirmed anything.
+    DB::table('user_roles')->where('user_id', $this->owner->id)->delete();
+    app(RoleManager::class)->assign($second, ownRole('timesheets.view', 'timesheets.approve'));
+    app()->forgetScopedInstances();
+    expect(app(OwnApproval::class)->on($second->fresh()))->toBeFalse();
+});
+
+it('does not come back when the right of the second person is taken away', function (Closure $take) {
+    $role = ownRole('timesheets.view', 'timesheets.approve');
+    $second = ownPerson('employee');
+    app(RoleManager::class)->assign($second, $role);
+    // As two requests at the same moment can leave it.
+    Setting::query()->create(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'core.own_approval', 'value' => true, 'updated_by' => $this->owner->id]);
+    app()->forgetScopedInstances();
+    $take($second, $role);
+    app()->forgetScopedInstances();
+    expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
+})->with([
+    'the role' => [fn (User $u, Role $r) => app(RoleManager::class)->revoke($u, $r)],
+    'the right of the role' => [fn (User $u, Role $r) => app(RoleManager::class)->revokePermissions($r, ['timesheets.approve'])],
+]);
+
+it('tells who was sent away for a while what happened meanwhile', function () {
+    $second = ownPerson('controller');
+    $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()])->post("/admin/users/{$second->id}/deactivate")->assertRedirect();
+    app()->forgetScopedInstances();
+    ownSwitch();
+    ownHandIn();
+    ownSwitch(false);
+    $this->actingAs($this->owner)->post("/admin/users/{$second->id}/reactivate")->assertSessionHasNoErrors()->assertRedirect();
+    $notice = AppNotification::query()->where('user_id', $second->id)->where('type', 'core.own_approval_ended')->sole();
+    expect(json_encode($notice->getAttributes()))->toContain('own_approval.before')->toContain($this->owner->name);
+});
+
 it('tells the person who comes that the time before was approved without a second person', function () {
     ownSwitch();
     $second = ownPerson('controller');
@@ -250,7 +309,7 @@ it('lets a second person come when the mail about it cannot be sent', function (
 it('is cleared when a person who could approve leaves, so it never comes back by itself', function () {
     $second = ownPerson('controller');
     // As two requests at the same moment can leave it: stored although somebody else is there.
-    Setting::query()->create(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'core.own_approval', 'value' => true]);
+    Setting::query()->create(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'core.own_approval', 'value' => true, 'updated_by' => $this->owner->id]);
     app()->forgetScopedInstances();
     $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()])->post("/admin/users/{$second->id}/deactivate")->assertSessionHasNoErrors()->assertRedirect();
     app()->forgetScopedInstances();

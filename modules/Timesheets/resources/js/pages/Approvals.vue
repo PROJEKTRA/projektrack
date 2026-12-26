@@ -22,6 +22,8 @@ const props = defineProps<{
     filters: { person: string; month: string };
     /** Entries beyond those shown; they cannot be decided unseen. */
     left: number;
+    /** When the list was read; what is handed in again later is not decided with it. */
+    seen: string;
     entries: {
         id: string;
         date: string;
@@ -73,7 +75,12 @@ function filter(): void {
 const minutes = computed(() =>
     props.entries.reduce((sum, e) => sum + e.duration_minutes, 0),
 );
-const form = useForm({ ids: [] as string[], decision: 'approve', reason: '' });
+const form = useForm({
+    ids: [] as string[],
+    decision: 'approve',
+    reason: '',
+    seen: '',
+});
 const all = computed({
     get: () =>
         props.entries.length > 0 &&
@@ -85,6 +92,7 @@ const all = computed({
 function decide(decision: string): void {
     form.ids = chosen.value;
     form.decision = decision;
+    form.seen = props.seen;
     form.post(ApprovalController.decide.url({ query: query(props.filters) }), {
         preserveScroll: true,
         onSuccess: () => {

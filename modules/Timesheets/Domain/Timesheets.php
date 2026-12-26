@@ -18,6 +18,7 @@ use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -306,17 +307,20 @@ final class Timesheets implements TimeBooking
         return $query->whereIn('project_id', $ids->values());
     }
 
-    /** @param list<string> $ids */
-    public function approve(User $approver, array $ids): int
+    /**
+     * @param  list<string>  $ids
+     * @param  CarbonInterface|null  $seen  when the list was read; what was handed in again since is left out
+     */
+    public function approve(User $approver, array $ids, ?CarbonInterface $seen = null): int
     {
         // Whose entries, read before the transaction: its first read is then the lock, and what it reads after
         // waiting is current, also a work role deleted meanwhile (S-1746). An entry never changes its person.
         $owners = TimeEntry::query()->whereIn('id', $ids)->pluck('user_id')->unique()->all();
 
-        return DB::transaction(function () use ($approver, $ids, $owners): int {
+        return DB::transaction(function () use ($approver, $ids, $owners, $seen): int {
             // People first, entries then, as in a booking: the cells of a person are decided one after the other.
             User::query()->whereIn('id', $owners)->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
-            $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get();
+            $entries = $this->pendingFor($approver)->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 // Time booked before the person had jobs in the project takes the main one, as the week shows it (BL-113).
@@ -332,6 +336,7 @@ final class Timesheets implements TimeBooking
                 $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'], ...($entry->user_id === $approver->id ? ['approved_without_second_person' => true] : [])], $approver);
                 $this->announce($entry);
             }
+            $entries->unique('contract_id')->each(fn (TimeEntry $e) => $this->watchBudget($e->contract_id));
 
             return $entries->count();
         }, 3);
@@ -475,6 +480,7 @@ final class Timesheets implements TimeBooking
             $this->audit->record('timesheets.entry.corrected', $correction, ['entry' => $entry->id, 'minutes' => $correction->duration_minutes, ...($entry->user_id === $actor->id ? ['approved_without_second_person' => true] : [])], $actor);
 
             $this->announce($correction);
+            $this->watchBudget($correction->contract_id);
 
             return $correction;
         }, 3);
@@ -630,13 +636,17 @@ final class Timesheets implements TimeBooking
 
     private function announce(TimeEntry $entry): void
     {
-        // The budget of the contract the time was booked on, counting only time booked on it (P-4).
-        $contract = $entry->contract_id;
-        if ($contract !== null) {
-            // Read with a lock, so a parallel approval is counted.
-            $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
-        }
         event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id, $entry->contract_id, $entry->job_role_id));
+    }
+
+    /** The budget of the contract the time was booked on, counting only time booked on it (P-4). */
+    private function watchBudget(?string $contract): void
+    {
+        if ($contract === null) {
+            return;
+        }
+        // Read with a lock, so a parallel approval is counted.
+        $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
     }
 
     private function ensureOpen(string $date): void

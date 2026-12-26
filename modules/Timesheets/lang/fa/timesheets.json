@@ -218,5 +218,6 @@
     "approvals.all_months": "همه ماه‌ها",
     "approvals.sum": "{count, plural, one {# مورد} other {# مورد}}، {hours}",
     "approvals.left": "{count, plural, one {# مورد دیگر نمایش داده نشده است.} other {# مورد دیگر نمایش داده نشده است.}} شخص یا ماهی را انتخاب کنید، یا نخست درباره این‌ها تصمیم بگیرید.",
-    "errors.description_missing": "چیزی ارسال نشد. از {minutes} دقیقه به بالا شرح الزامی است و در این روزها نیست: {days}"
+    "errors.description_missing": "چیزی ارسال نشد. از {minutes} دقیقه به بالا شرح الزامی است و در این روزها نیست: {days}",
+    "scopes.approve": "دیدن ساعت کار ارسالی دیگران و تصمیم‌گیری درباره آن"
 }

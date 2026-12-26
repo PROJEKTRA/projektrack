@@ -218,5 +218,6 @@
     "approvals.all_months": "Todos los meses",
     "approvals.sum": "{count, plural, one {# registro} many {# registros} other {# registros}}, {hours}",
     "approvals.left": "{count, plural, one {# registro más no se muestra.} many {# registros más no se muestran.} other {# registros más no se muestran.}} Elija una persona o un mes, o decida primero sobre estos.",
-    "errors.description_missing": "No se envió nada. A partir de {minutes} minutos se requiere una descripción y falta en: {days}"
+    "errors.description_missing": "No se envió nada. A partir de {minutes} minutos se requiere una descripción y falta en: {days}",
+    "scopes.approve": "Ver y decidir sobre las horas enviadas por otras personas"
 }

@@ -10,12 +10,15 @@ namespace App\Users;
 use App\Audit\AuditLog;
 use App\Authorization\ProjectMemberships;
 use App\Authorization\UserType;
+use App\Models\AuditEntry;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OwnApprovalEnded;
 use App\Settings\Settings;
 use App\Support\Lists;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -53,10 +56,21 @@ final readonly class OwnApproval
                 ->orWhereIn('id', $this->memberships->holding(null, $giving('project_role_permissions', 'project_role_id'))));
     }
 
-    /** Whether the person may decide on what is their own; the right to approve is asked besides. */
+    /** Whether the person may decide on what is their own: who switched it on, nobody else. The right to approve is asked besides. */
     public function on(User $user): bool
     {
-        return $this->settings()->get(self::SETTING) === true && $this->alone($user);
+        return $this->settings()->get(self::SETTING) === true && $this->holder() === $user->id && $this->alone($user);
+    }
+
+    private function holder(): ?string
+    {
+        return $this->stored()->first()?->updated_by;
+    }
+
+    /** @return Builder<Setting> */
+    private function stored(): Builder
+    {
+        return Setting::query()->where('scope_type', 'tenant')->where('scope_id', '')->where('key', self::SETTING);
     }
 
     /** @param  array<string, mixed>  $values  the settings about to be stored */
@@ -67,27 +81,52 @@ final readonly class OwnApproval
         }
     }
 
-    /** A person came or got a role: once more than one could approve it ends, and both sides are told. */
-    public function secondPerson(User $came): void
+    /**
+     * Ends it once somebody besides the person it is for could decide, and tells both sides. Called after
+     * somebody gets a right, and before somebody loses one: nothing left over may count again then.
+     */
+    public function settle(): bool
     {
         if ($this->settings()->get(self::SETTING) !== true) {
-            return;
+            return false;
         }
-        $before = $this->others($came)->get();
-        if ($before->isEmpty() || $before->every(fn (User $user): bool => $this->alone($user))) {
-            return;
+        $holder = User::query()->find($this->holder());
+        $others = $holder === null ? new Collection : $this->others($holder)->get();
+        if ($holder !== null && $others->isEmpty()) {
+            return false;
         }
         // Of two people who come at once one ends it.
-        if (Setting::query()->where('scope_type', 'tenant')->where('scope_id', '')->where('key', self::SETTING)->toBase()->delete() === 0) {
-            return;
+        if ($this->stored()->toBase()->delete() === 0) {
+            return false;
         }
         $this->settings()->forget();
-        $this->audit->record('settings.changed', null, ['component' => 'core', 'keys' => ['own_approval'], 'changes' => ['own_approval' => ['from' => true, 'to' => false]], 'because_of' => $came->id]);
-        // Only once it is stored, and no trouble with a mail server keeps anybody out.
-        DB::afterCommit(function () use ($before, $came): void {
-            $before->each(fn (User $user) => rescue(fn () => $user->notify(new OwnApprovalEnded($came->name))));
-            rescue(fn () => $came->notify(new OwnApprovalEnded($before->implode('name', ', '), before: true)));
-        });
+        $this->audit->record('settings.changed', null, ['component' => 'core', 'keys' => ['own_approval'], 'changes' => ['own_approval' => ['from' => true, 'to' => false]], 'because_of' => $others->modelKeys()]);
+        if ($holder !== null) {
+            $this->tell($holder, $others->implode('name', ', '));
+            $others->each(fn (User $user) => $this->tell($user, $holder->name, before: true));
+        }
+
+        return true;
+    }
+
+    /** Somebody is back: told as well when it was on and off again while they were away. */
+    public function returned(User $user, CarbonInterface $left): void
+    {
+        if ($this->settle()) {
+            return;
+        }
+        $by = AuditEntry::query()->where('action', 'settings.changed')->where('occurred_at', '>=', $left)->whereNotNull('actor_id')->orderBy('seq')->get()
+            ->first(fn (AuditEntry $e): bool => data_get($e->contextData(), 'changes.own_approval.to') === true)?->actor_id;
+        $person = $by === null || $by === $user->id ? null : User::query()->find($by);
+        if ($person !== null) {
+            $this->tell($user, $person->name, before: true);
+        }
+    }
+
+    /** Only once it is stored, and no trouble with a mail server keeps anybody out. */
+    private function tell(User $user, string $name, bool $before = false): void
+    {
+        DB::afterCommit(fn () => rescue(fn () => $user->notify(new OwnApprovalEnded($name, $before))));
     }
 
     /** Lives for one request only. */

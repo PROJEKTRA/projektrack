@@ -20,6 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -205,6 +206,34 @@ it('says how many entries are left beyond those shown', function () {
     $this->post('/timesheets/approvals', ['ids' => array_fill(0, 501, $row['id']), 'decision' => 'approve'])->assertSessionHasErrors('ids');
 });
 
+it('does not approve what was changed and handed in again since the list was read', function () {
+    $entry = monthBook('2026-06-01', 60);
+    app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
+    $seen = $this->actingAs($this->controller)->get('/timesheets/approvals')->inertiaProps('seen');
+    $this->travel(5)->minutes();
+    app(Timesheets::class)->reject($this->controller, [$entry->id], 'Too short');
+    $entry->refresh()->update(['duration_minutes' => 480]);
+    app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
+    $this->post('/timesheets/approvals', ['ids' => [$entry->id], 'decision' => 'approve', 'seen' => $seen])->assertSessionHasNoErrors()->assertRedirect();
+    expect($entry->refresh()->status)->toBe('submitted');
+    $this->post('/timesheets/approvals', ['ids' => [$entry->id], 'decision' => 'approve', 'seen' => now()->toIso8601String()])->assertRedirect();
+    expect($entry->refresh()->status)->toBe('approved');
+});
+
+it('reads the time of a contract once for a whole approval, not once for each entry', function () {
+    $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-9', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 100]);
+    foreach (range(1, 5) as $day) {
+        monthBook("2026-06-0{$day}", 30)->update(['contract_id' => $contract->id]);
+    }
+    app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
+    $reads = 0;
+    DB::listen(function ($q) use (&$reads): void {
+        $reads += (int) (str_contains($q->sql, 'from "time_entries"') && str_contains($q->sql, '"contract_id" = ?') && in_array('approved', $q->bindings, true) && ! str_contains($q->sql, '"user_id"'));
+    });
+    expect(app(Timesheets::class)->approve($this->controller, TimeEntry::query()->pluck('id')->all()))->toBe(5)->and($reads)->toBe(1)
+        ->and(DB::table('contract_budget_alerts')->where('contract_id', $contract->id)->count())->toBe(3);
+});
+
 it('hands in and approves over the API with the scopes and rights of the page', function () {
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->sole(), ['core.api_tokens.manage'], monthUser('admin'));
     app()->forgetScopedInstances();
@@ -221,8 +250,12 @@ it('hands in and approves over the API with the scopes and rights of the page', 
 
     app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->sole(), ['core.api_tokens.manage']);
     app()->forgetScopedInstances();
+    // A token given for the own time neither lists nor decides on that of others.
     Sanctum::actingAs($this->controller->fresh(), ['timesheets:read', 'timesheets:write']);
-    $this->getJson('/api/v1/timesheets/approvals?month=2026-05')->assertOk()->assertExactJson(['data' => [], 'left' => 0]);
+    $this->getJson('/api/v1/timesheets/approvals')->assertForbidden();
+    $this->postJson('/api/v1/timesheets/approvals', ['ids' => [$id], 'decision' => 'approve'])->assertForbidden();
+    Sanctum::actingAs($this->controller->fresh(), ['timesheets:approve']);
+    $this->getJson('/api/v1/timesheets/approvals?month=2026-05')->assertOk()->assertJsonPath('data', [])->assertJsonPath('left', 0);
     $this->getJson("/api/v1/timesheets/approvals?month=2026-06&user_id={$this->employee->id}")->assertOk()->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.person', $this->employee->name)->assertJsonPath('data.0.date', '2026-06-01')->assertJsonPath('left', 0);
     $this->postJson('/api/v1/timesheets/approvals', ['ids' => [$id], 'decision' => 'reject'])->assertUnprocessable()->assertJsonValidationErrors('reason');
     $this->postJson('/api/v1/timesheets/approvals', ['ids' => [$id], 'decision' => 'approve'])->assertOk()->assertExactJson(['decided' => 1]);
@@ -241,7 +274,7 @@ it('shows a project lead over the API and in the filters only what the own proje
     app(Timesheets::class)->submitBetween($this->employee, '2026-05-01', '2026-06-30');
 
     expect($this->actingAs($lead->fresh())->get('/timesheets/approvals')->inertiaProps('months'))->toBe(['2026-05']);
-    Sanctum::actingAs($lead->fresh(), ['timesheets:read', 'timesheets:write']);
+    Sanctum::actingAs($lead->fresh(), ['timesheets:approve']);
     $this->getJson('/api/v1/timesheets/approvals')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.project_id', $this->project->id);
     $this->postJson('/api/v1/timesheets/approvals', ['ids' => [TimeEntry::query()->whereDate('work_date', '2026-06-02')->sole()->id], 'decision' => 'approve'])->assertOk()->assertExactJson(['decided' => 0]);
 });

@@ -156,8 +156,8 @@ class TimesheetApiController extends Controller
 
     #[ApiOperation(
         summary: 'Submitted time the token user may decide on, at most 500 entries, of one person ("user_id") or month ("month", YYYY-MM) if you like. "left" says how many more there are.',
-        scope: 'timesheets:read',
-        response: ['type' => 'object', 'required' => ['data', 'left'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WAITING], 'left' => ['type' => 'integer']]],
+        scope: 'timesheets:approve',
+        response: ['type' => 'object', 'required' => ['data', 'left', 'seen'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WAITING], 'seen' => ['type' => 'string', 'format' => 'date-time', 'description' => 'To be sent back with a decision.'], 'left' => ['type' => 'integer']]],
         tag: 'timesheets',
     )]
     public function approvals(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
@@ -165,17 +165,18 @@ class TimesheetApiController extends Controller
         $user = $this->currentUser($request);
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
         $request->validate(['user_id' => ['nullable', 'ulid'], 'month' => ['nullable', 'date_format:Y-m', 'after:2000-01', 'before:2100-01']]);
+        $seen = now()->toIso8601String();
         [$entries, $left] = ApprovalController::waiting($timesheets, $user, $request->filled('user_id') ? $request->string('user_id')->lower()->toString() : null, $request->filled('month') ? $request->string('month')->toString() : null);
         $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->pluck('name', 'id');
 
-        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? ''])->all(), 'left' => $left]);
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? ''])->all(), 'left' => $left, 'seen' => $seen]);
     }
 
     #[ApiOperation(
-        summary: 'Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped.',
-        scope: 'timesheets:write',
+        summary: 'Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped, and with "seen", the time the list was read, entries handed in again since.',
+        scope: 'timesheets:approve',
         response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]],
-        request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ApprovalController::SHOWN], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500]]],
+        request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ApprovalController::SHOWN], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]],
         tag: 'timesheets',
     )]
     public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse

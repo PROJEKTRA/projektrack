@@ -42,6 +42,7 @@ class ApprovalController extends Controller
         $months = $timesheets->pendingFor($user)->select('work_date')->distinct()->get()->map(fn (TimeEntry $e): string => $e->work_date->format('Y-m'))->unique()->sort()->values()->all();
         $person = $people->contains('id', $request->query('person')) ? $request->string('person')->toString() : null;
         $month = in_array($request->query('month'), $months, true) ? $request->string('month')->toString() : null;
+        $seen = now()->toIso8601String();
         [$entries, $left] = self::waiting($timesheets, $user, $person, $month);
         $packages = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
 
@@ -65,6 +66,8 @@ class ApprovalController extends Controller
             'months' => $months,
             'filters' => ['person' => $person ?? '', 'month' => $month ?? ''],
             'left' => $left,
+            // Sent back with a decision, so nothing handed in again meanwhile is approved unseen.
+            'seen' => $seen,
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'duration_minutes', 'billable_minutes', 'description']),
                 'date' => $e->work_date->toDateString(),
@@ -103,14 +106,15 @@ class ApprovalController extends Controller
     public static function decided(Request $request, Timesheets $timesheets, Permissions $permissions, User $user): int
     {
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
-        /** @var array{ids: list<string>, decision: string, reason?: string|null} $data */
+        /** @var array{ids: list<string>, decision: string, reason?: string|null, seen?: string|null} $data */
         $data = Validator::make($request->all(), [
             'ids' => ['required', 'list', 'min:1', 'max:'.self::SHOWN],
             'ids.*' => ['ulid'],
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500'],
+            'seen' => ['nullable', 'date'],
         ])->validate();
 
-        return $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids']) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
+        return $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids'], $request->date('seen')) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
     }
 }

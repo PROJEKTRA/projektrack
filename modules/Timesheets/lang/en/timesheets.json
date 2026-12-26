@@ -218,5 +218,6 @@
     "approvals.all_months": "All months",
     "approvals.sum": "{count, plural, one {# entry} other {# entries}}, {hours}",
     "approvals.left": "{count, plural, one {# more entry is not shown.} other {# more entries are not shown.}} Choose a person or a month, or decide on these first.",
-    "errors.description_missing": "Nothing was submitted. From {minutes} minutes a description is required, and it is missing on: {days}"
+    "errors.description_missing": "Nothing was submitted. From {minutes} minutes a description is required, and it is missing on: {days}",
+    "scopes.approve": "See and decide on the time others handed in"
 }

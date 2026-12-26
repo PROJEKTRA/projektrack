@@ -218,5 +218,6 @@
     "approvals.all_months": "Alle Monate",
     "approvals.sum": "{count, plural, one {# Zeitbuchung} other {# Zeitbuchungen}}, {hours}",
     "approvals.left": "{count, plural, one {# weitere Zeitbuchung wird nicht angezeigt.} other {# weitere Zeitbuchungen werden nicht angezeigt.}} Wählen Sie eine Person oder einen Monat, oder entscheiden Sie zuerst über diese.",
-    "errors.description_missing": "Es wurde nichts eingereicht. Ab {minutes} Minuten ist eine Beschreibung erforderlich; sie fehlt am: {days}"
+    "errors.description_missing": "Es wurde nichts eingereicht. Ab {minutes} Minuten ist eine Beschreibung erforderlich; sie fehlt am: {days}",
+    "scopes.approve": "Eingereichte Zeiten anderer sehen und entscheiden"
 }

@@ -307,7 +307,7 @@ Scenario: A rule of the company
   Then the rule runs once for that month with its hours, not once for each week
 ```
 
-New: `POST api/v1/timesheets/submissions` with `from` and `to` (timesheets:write, timesheets.book), `GET` and `POST api/v1/timesheets/approvals` (timesheets:read and timesheets:write, timesheets.approve). They are taken forward from part 3 of E09 (PRD-CORE-12).
+New: `POST api/v1/timesheets/submissions` with `from` and `to` (timesheets:write, timesheets.book), `GET` and `POST api/v1/timesheets/approvals` (timesheets:approve, a scope of its own, since a token for the own time was not given for that of others). They are taken forward from part 3 of E09 (PRD-CORE-12).
 
 Finance review is needed: days, time zone, a month across a change of the clock.
 

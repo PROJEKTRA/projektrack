@@ -348,7 +348,7 @@ final readonly class People
                 throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
             }
             // Nothing stored while two could approve comes back when one of them leaves (S-1822).
-            app(OwnApproval::class)->secondPerson($locked);
+            app(OwnApproval::class)->settle();
             $locked->forceFill(['deactivated_at' => now()])->save();
             $this->sessions->endAll($locked);
             $this->links->revokeAllBy($locked, $actor);
@@ -373,7 +373,7 @@ final readonly class People
             $locked->forceFill(['deactivated_at' => null])->save();
             event(new PersonReturned($locked, $left, $actor));
             $this->audit->record('users.reactivated', $locked, [], $actor);
-            app(OwnApproval::class)->secondPerson($locked);
+            app(OwnApproval::class)->returned($locked, $left);
         });
     }
 
