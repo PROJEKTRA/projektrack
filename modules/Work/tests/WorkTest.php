@@ -1224,7 +1224,7 @@ it('keeps a finished card on the board over all projects as long as its project 
     $task = workIssue('Old');
     $this->post("/tasks/{$task->id}/move", ['status' => 'done']);
     Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(20)]);
-    $titles = fn () => collect($this->actingAs($this->lead)->get('/tasks?view=board')->inertiaProps('issues'))->pluck('title')->all();
+    $titles = fn () => collect($this->actingAs($this->lead)->get('/tasks?view=board')->viewData('page')['props']['issues'])->pluck('title')->all();
 
     // The usual 14 days, then what the project has set, longer or shorter.
     expect($titles())->toBe([]);

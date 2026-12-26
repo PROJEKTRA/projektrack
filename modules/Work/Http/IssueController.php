@@ -12,7 +12,6 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\StoredFile;
 use App\Models\User;
-use App\Support\PlainProp;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -92,8 +91,8 @@ class IssueController extends Controller
             'moves' => isset($list['moves']) ? (object) $list['moves'] : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, ...Filters::LOOK, 'pql', 'kept']), is_string(...)),
-            'issues' => new PlainProp($list['data']), 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
-            'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? new PlainProp($reader->options($project)) : null,
+            'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
+            'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
             'opened' => $this->opened($request, $access, $reader, $user),
             'newProject' => $this->newProject($user),
         ]);
