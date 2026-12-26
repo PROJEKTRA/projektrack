@@ -9,6 +9,7 @@ namespace App\Console\Commands;
 
 use App\Audit\AuditLog;
 use App\Console\MigrationState;
+use App\Installation\Installation;
 use App\Licensing\Trial;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -32,10 +33,7 @@ use Throwable;
  */
 class Install extends Command
 {
-    private const array EXTENSIONS = ['bcmath', 'ctype', 'curl', 'dom', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo', 'session', 'sodium', 'tokenizer', 'xml', 'xmlreader', 'xmlwriter', 'zip'];
-
-    /** Values of the template that must be replaced. */
-    private const string PLACEHOLDER = 'CHANGE-ME';
+    private Installation $installation;
 
     protected $signature = 'projektrack:install
         {--slug= : Short technical name of the company, for example "acme"}
@@ -51,8 +49,9 @@ class Install extends Command
 
     protected $description = 'Install on plain hosting, or take a newer release into use';
 
-    public function handle(): int
+    public function handle(Installation $installation): int
     {
+        $this->installation = $installation;
         $env = $this->laravel->environmentFilePath();
 
         if (! is_file($env)) {
@@ -70,14 +69,13 @@ class Install extends Command
         }
 
         // One run at a time: a second one (a double start, cron and operator) stops.
-        $lock = @fopen(storage_path('framework/install.lock'), 'c');
+        $lock = $installation->lock();
         if ($lock === false) {
             $this->error('The folder '.storage_path('framework').' is not writable.');
 
             return self::FAILURE;
         }
-        if (! flock($lock, LOCK_EX | LOCK_NB)) {
-            fclose($lock);
+        if ($lock === null) {
             $this->error('Another installation or update is running. Run the command again when it has finished.');
 
             return self::FAILURE;
@@ -86,8 +84,7 @@ class Install extends Command
         try {
             return $this->install();
         } finally {
-            flock($lock, LOCK_UN);
-            fclose($lock);
+            $installation->unlock($lock);
         }
     }
 
@@ -221,22 +218,14 @@ class Install extends Command
 
     private function writeEnvironment(string $env): int
     {
-        $template = file_get_contents(base_path('deploy/amp/env.example'));
-        $key = 'base64:'.base64_encode(Encrypter::generateKey(config()->string('app.cipher')));
-
-        // Never over an existing file, and readable by its owner only.
-        $mask = umask(0077);
-        $handle = is_string($template) ? @fopen($env, 'x') : false;
-        umask($mask);
-        if ($handle === false || fwrite($handle, str_replace('APP_KEY=', 'APP_KEY='.$key, $template)) === false) {
+        if (! $this->installation->writeEnvironment()) {
             $this->error("{$env} cannot be written.");
 
             return self::FAILURE;
         }
-        fclose($handle);
 
         $this->info("Written {$env}.");
-        $this->line('Replace every '.self::PLACEHOLDER.' in it, keep a copy of APP_KEY in a safe place, and run the command again.');
+        $this->line('Replace every '.Installation::PLACEHOLDER.' in it, keep a copy of APP_KEY in a safe place, and run the command again.');
 
         return self::SUCCESS;
     }
@@ -244,24 +233,10 @@ class Install extends Command
     /** @return list<string> */
     private function problems(): array
     {
-        $problems = [];
-        $extensions = [...self::EXTENSIONS, match (config('database.default')) {
-            'mysql', 'mariadb' => 'pdo_mysql',
-            'pgsql' => 'pdo_pgsql',
-            default => 'pdo_sqlite',
-        }];
-
-        foreach ($extensions as $extension) {
-            if (! extension_loaded($extension)) {
-                $problems[] = "The PHP extension {$extension} is missing. Enable it in the hosting panel.";
-            }
-        }
-
-        foreach ([storage_path('app'), storage_path('framework'), storage_path('logs'), base_path('bootstrap/cache')] as $folder) {
-            if (! is_dir($folder) || ! is_writable($folder)) {
-                $problems[] = "The folder {$folder} is missing or not writable.";
-            }
-        }
+        $problems = [
+            ...array_map(fn (string $extension): string => "The PHP extension {$extension} is missing. Enable it in the hosting panel.", $this->installation->missingExtensions(config()->string('database.default'))),
+            ...array_map(fn (string $folder): string => "The folder {$folder} is missing or not writable.", $this->installation->unusableFolders()),
+        ];
 
         // Scheduled tasks start each job as a process.
         if (! function_exists('proc_open')) {
@@ -276,16 +251,15 @@ class Install extends Command
         }
 
         $url = config('app.url');
-        $parts = is_string($url) ? parse_url($url) : false;
-        $host = is_array($parts) ? ($parts['host'] ?? '') : '';
-        $scheme = is_array($parts) ? ($parts['scheme'] ?? '') : '';
-        $local = str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
-        if ($host === '' || str_contains($host, self::PLACEHOLDER)) {
-            $problems[] = 'APP_URL is not the address of this installation.';
-        } elseif (preg_match('/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i', $host) !== 1) {
-            $problems[] = 'APP_URL needs a host name with a dot, for example app.example.com; on a test machine test.localhost.';
-        } elseif ($scheme !== 'https' && ! $local) {
-            $problems[] = 'APP_URL must start with https://.';
+        $local = is_string($url) && Installation::isTestHost((string) parse_url($url, PHP_URL_HOST));
+        $address = match ($this->installation->addressProblem($url)) {
+            'missing' => 'APP_URL is not the address of this installation.',
+            'name' => 'APP_URL needs a host name with a dot, for example app.example.com; on a test machine test.localhost.',
+            'https' => 'APP_URL must start with https://.',
+            default => null,
+        };
+        if ($address !== null) {
+            $problems[] = $address;
         }
         if (config('app.debug') === true && ! $local) {
             $problems[] = 'APP_DEBUG must be false.';
@@ -296,7 +270,7 @@ class Install extends Command
         if (config('mail.default') === 'smtp') {
             foreach (['mail.mailers.smtp.host' => 'MAIL_HOST', 'mail.mailers.smtp.username' => 'MAIL_USERNAME', 'mail.mailers.smtp.password' => 'MAIL_PASSWORD', 'mail.from.address' => 'MAIL_FROM_ADDRESS'] as $path => $name) {
                 $value = config($path);
-                if (is_string($value) && str_contains($value, self::PLACEHOLDER)) {
+                if (is_string($value) && str_contains($value, Installation::PLACEHOLDER)) {
                     $problems[] = "{$name} is not filled in.";
                 }
             }

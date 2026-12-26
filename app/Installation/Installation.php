@@ -1,0 +1,168 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Installation;
+
+use Dotenv\Dotenv;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Encryption\Encrypter;
+use Throwable;
+
+/**
+ * What projektrack:install and the pages of the installer share (S-1874):
+ * the checks of the server and the address, writing .env, and the lock.
+ */
+class Installation
+{
+    private const array EXTENSIONS = ['bcmath', 'ctype', 'curl', 'dom', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo', 'session', 'sodium', 'tokenizer', 'xml', 'xmlreader', 'xmlwriter', 'zip'];
+
+    /** Values of the template that must be replaced. */
+    public const string PLACEHOLDER = 'CHANGE-ME';
+
+    public function __construct(private readonly Application $app) {}
+
+    /** @return list<string> PHP extensions this server lacks */
+    public function missingExtensions(string $driver): array
+    {
+        $extensions = [...self::EXTENSIONS, match ($driver) {
+            'mysql', 'mariadb' => 'pdo_mysql',
+            'pgsql' => 'pdo_pgsql',
+            default => 'pdo_sqlite',
+        }];
+
+        return array_values(array_filter($extensions, fn (string $extension): bool => ! extension_loaded($extension)));
+    }
+
+    /** @return list<string> folders that are missing or not writable */
+    public function unusableFolders(): array
+    {
+        return array_values(array_filter(
+            [storage_path('app'), storage_path('framework'), storage_path('logs'), base_path('bootstrap/cache')],
+            fn (string $folder): bool => ! is_dir($folder) || ! is_writable($folder),
+        ));
+    }
+
+    /** Why the address cannot be used: "missing", "name" (no name with a dot) or "https", null when it can. */
+    public function addressProblem(mixed $url): ?string
+    {
+        $parts = is_string($url) ? parse_url($url) : false;
+        $host = is_array($parts) ? ($parts['host'] ?? '') : '';
+
+        return match (true) {
+            $host === '' || str_contains($host, self::PLACEHOLDER) => 'missing',
+            preg_match('/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i', $host) !== 1 => 'name',
+            ($parts['scheme'] ?? '') !== 'https' && ! self::isTestHost($host) => 'https',
+            default => null,
+        };
+    }
+
+    /** Names that never lead to a server on the internet. */
+    public static function isTestHost(string $host): bool
+    {
+        return str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
+    }
+
+    /**
+     * Writes .env from the template with a new key: never over an existing file, readable by its owner only.
+     *
+     * @param  array<string, string>  $values  name => value; without them the placeholders stay
+     */
+    public function writeEnvironment(#[\SensitiveParameter] array $values = []): bool
+    {
+        $template = file_get_contents(base_path('deploy/amp/env.example'));
+        if (! is_string($template)) {
+            return false;
+        }
+        $content = $this->withValues($template, ['APP_KEY' => 'base64:'.base64_encode(Encrypter::generateKey(config()->string('app.cipher')))] + $values);
+        if ($content === null) {
+            return false;
+        }
+
+        $mask = umask(0077);
+        $handle = @fopen($this->app->environmentFilePath(), 'x');
+        umask($mask);
+        if ($handle === false) {
+            return false;
+        }
+        $written = fwrite($handle, $content) === strlen($content);
+        fclose($handle);
+        if (! $written) {
+            // Made by this call: half a file would look like an installation.
+            @unlink($this->app->environmentFilePath());
+        }
+
+        return $written;
+    }
+
+    /**
+     * The lines of the names with the values, null when a value would not come back as it was given.
+     *
+     * @param  array<string, string>  $values
+     */
+    private function withValues(string $content, #[\SensitiveParameter] array $values): ?string
+    {
+        foreach ($values as $name => $value) {
+            $line = $name.'='.self::quoted($value);
+            $content = preg_replace_callback('/^'.$name.'=.*$/m', fn (): string => $line, $content, 1, $found);
+            if ($content === null || $found !== 1) {
+                return null;
+            }
+        }
+        try {
+            $read = Dotenv::parse($content);
+        } catch (Throwable) {
+            return null;
+        }
+        foreach ($values as $name => $value) {
+            if (($read[$name] ?? null) !== self::kept($value)) {
+                return null;
+            }
+        }
+
+        return $content;
+    }
+
+    private static function quoted(string $value): string
+    {
+        $value = self::kept($value);
+
+        return preg_match('/\A[A-Za-z0-9+\/=:._@-]*\z/', $value) === 1 ? $value : '"'.strtr($value, ['\\' => '\\\\', '"' => '\\"', '$' => '\\$']).'"';
+    }
+
+    /** The framework reads "null", "true" and the like as such and takes quotes around a value away: one more pair keeps it as it is. */
+    private static function kept(string $value): string
+    {
+        return preg_match('/\A(\(?(true|false|null|empty)\)?|([\'"]).*\3)\z/is', $value) === 1 ? '"'.$value.'"' : $value;
+    }
+
+    /**
+     * One installation or update at a time, by the command and by the page: a second one stops.
+     *
+     * @return resource|false|null the lock, null while another run holds it, false when the folder is not writable
+     */
+    public function lock()
+    {
+        $lock = @fopen(storage_path('framework/install.lock'), 'c');
+        if ($lock === false) {
+            return false;
+        }
+        if (! flock($lock, LOCK_EX | LOCK_NB)) {
+            fclose($lock);
+
+            return null;
+        }
+
+        return $lock;
+    }
+
+    /** @param  resource  $lock */
+    public function unlock($lock): void
+    {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
