@@ -42,12 +42,12 @@ final class InvoiceTime implements Action
 
     public function takes(): array
     {
-        return ['project' => 'text', 'from' => 'day', 'to' => 'day'];
+        return ['project' => 'name', 'from' => 'day', 'to' => 'day'];
     }
 
     public function scopes(): array
     {
-        return ['invoices:read', 'invoices:write'];
+        return ['invoices:read', 'invoices:write', 'projects:read'];
     }
 
     public function may(User $user): bool

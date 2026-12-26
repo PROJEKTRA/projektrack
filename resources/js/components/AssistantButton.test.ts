@@ -18,9 +18,9 @@ const page = vi.hoisted(() => ({
 vi.mock('@inertiajs/vue3', () => ({ usePage: () => page.now }));
 
 let wrapper: ReturnType<typeof mount>;
-const start = (commandWindow: boolean) => {
+const start = (commandWindow: boolean, id = 'u1') => {
     page.now = reactive({
-        props: { commandWindow, auth: { user: { id: 'u1' } } },
+        props: { commandWindow, auth: { user: { id } } },
     });
     wrapper = mount(AssistantButton, {
         shallow: true,
@@ -69,6 +69,18 @@ describe('the button of the assistant (S-1861)', () => {
         assistantText.value = 'of the first person';
         page.now.props.auth.user = { id: 'u2' };
         await nextTick();
+        expect(assistantText.value).toBe('');
+    });
+
+    // A page without the button can stand between, such as an error or a shared link (review of 0.30).
+    it('forgets it also when the other person comes over a page without the button', () => {
+        start(true);
+        assistantText.value = 'of the first person';
+        wrapper.unmount();
+        start(true);
+        expect(assistantText.value).toBe('of the first person');
+        wrapper.unmount();
+        start(true, 'u2');
         expect(assistantText.value).toBe('');
     });
 });

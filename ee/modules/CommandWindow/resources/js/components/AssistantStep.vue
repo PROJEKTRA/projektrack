@@ -280,6 +280,13 @@ const setHours = (field: Field, value: string): void =>
                             })
                         }}
                     </p>
+                    <p
+                        v-if="field.note"
+                        class="mt-1.5 text-xs break-words text-muted-foreground"
+                        data-test="assistant-field-note"
+                    >
+                        {{ field.note }}
+                    </p>
                 </div>
             </div>
             <p v-if="step.note" class="text-sm text-muted-foreground">

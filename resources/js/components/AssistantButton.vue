@@ -10,7 +10,7 @@ import { useEventListener } from '@vueuse/core';
 import { computed, defineAsyncComponent, watch } from 'vue';
 import type { Component } from 'vue';
 import { Button } from '@/components/ui/button';
-import { assistantOpen, forgetAssistant } from '@/lib/assistant';
+import { assistantOpen, forgetAssistantOf } from '@/lib/assistant';
 
 const [load] = Object.values(
     import.meta.glob<{ default: Component }>(
@@ -24,8 +24,8 @@ const there = computed(
     () => Assistant !== null && page.props.commandWindow === true,
 );
 
-// Also when the session ended without "Log out" and somebody else signed in.
-watch(() => page.props.auth.user?.id, forgetAssistant);
+// Also when the session ended without "Log out" and somebody else signed in, with pages between that have no button.
+watch(() => page.props.auth.user?.id, forgetAssistantOf, { immediate: true });
 
 useEventListener('keydown', (event: KeyboardEvent) => {
     if (

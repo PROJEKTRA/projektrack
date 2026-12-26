@@ -174,5 +174,6 @@
     "roles.used.contract_quotas": "{count, plural, one {ساعت‌ها در # قرارداد} other {ساعت‌ها در # قرارداد}}",
     "assistant.add_rate": "تعیین نرخ ساعت یک پروژه",
     "assistant.no_project": "چنین پروژه‌ای پیدا نشد.",
-    "assistant.project": "پروژه"
+    "assistant.project": "پروژه",
+    "assistant.not_hour": "قیمت برای یک روز یا ماه است، نه یک ساعت: بهای یک ساعت را وارد کنید."
 }

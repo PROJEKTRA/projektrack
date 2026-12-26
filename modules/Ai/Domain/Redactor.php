@@ -17,8 +17,8 @@ final class Redactor
     private const array PATTERNS = [
         'EMAIL' => '/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/u',
         'IBAN' => '/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/',
-        // Not a date such as 01.12.2026.
-        'PHONE' => '/(?<![\w.])(?!\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\b)(?:\+|0)\d[\d ().\/-]{5,}\d(?!\w)/',
+        // Not a date such as 01.12.2026, 01/12/2026 or 01-12-26.
+        'PHONE' => '/(?<![\w.])(?!\d{1,2}([.\/-])\s?\d{1,2}\1\s?(?:\d{4}|\d{2})(?![\d\/-]))(?!\d{1,2}\.\s(?:19|20)\d{2}(?!\d))(?:\+|0)\d[\d ().\/-]{5,}\d(?!\w)/',
     ];
 
     /** @var array<string, string> placeholder => what it stands for */

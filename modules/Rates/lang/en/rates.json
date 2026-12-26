@@ -174,5 +174,6 @@
     "roles.used.contract_quotas": "{count, plural, one {hours in # contract} other {hours in # contracts}}",
     "assistant.add_rate": "Set the hourly rate of a project",
     "assistant.no_project": "No such project was found.",
-    "assistant.project": "Project"
+    "assistant.project": "Project",
+    "assistant.not_hour": "The price is for a day or a month, not for an hour: enter what one hour costs."
 }

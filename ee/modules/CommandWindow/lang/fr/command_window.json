@@ -16,7 +16,7 @@
     "leaves": "Seul le texte que vous saisissez est envoyé au fournisseur d’IA de votre entreprise ; vos listes et vos enregistrements ne le sont pas.",
     "line_add": "Ajouter une ligne",
     "line_description": "Description",
-    "line_price": "Prix unitaire",
+    "line_price": "Prix unitaire, hors taxe",
     "line_quantity": "Quantité",
     "line_remove": "Retirer la ligne {number}",
     "line_unit": "Unité",

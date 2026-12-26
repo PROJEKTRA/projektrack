@@ -1788,5 +1788,9 @@
     "assistant.take": "Reprendre : {value}",
     "admin_settings.handed": "Rempli à partir de votre document, pas encore enregistré. Vérifiez et enregistrez.",
     "setup.papers": "Remplir à partir d'un papier à en-tête ou d'une ancienne facture",
-    "setup.papers_hint": "L'assistant lit le document, vous voyez le texte avant l'envoi et vous enregistrez vous-même les données sur la page des paramètres."
+    "setup.papers_hint": "L'assistant lit le document, vous voyez le texte avant l'envoi et vous enregistrez vous-même les données sur la page des paramètres.",
+    "assistant.partly": "Trouvé par une partie du nom : vérifiez que c'est le bon.",
+    "assistant.with_tax": "Les prix comprennent la taxe, mais ici ils sont hors taxe : saisissez-les hors taxe.",
+    "assistant.other_currency": "Les prix sont en {currency} : saisissez-les dans la devise du client.",
+    "assistant.standard_rate": "Chaque ligne a le taux de taxe normal ; modifiez-le dans le brouillon là où un autre s'applique."
 }

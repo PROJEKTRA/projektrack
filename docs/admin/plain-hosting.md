@@ -98,7 +98,7 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 2. From then on cron writes an encrypted, signed backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once. Without `BACKUP_SIGNING_KEY` the backup is not signed; the command and the system check warn about that.
 3. Copy the backups off the server regularly, together with one copy of `.env`: a backup does not hold it, and without `APP_KEY` encrypted values are lost.
 
-To rotate `APP_KEY`, put the old key into `APP_PREVIOUS_KEYS` (comma separated) when you set the new one: queued mail and chat jobs are encrypted with `APP_KEY`, so without the old key in `APP_PREVIOUS_KEYS` the jobs that are still queued fail.
+Until 0.31 a new `APP_KEY` also means that bank accounts entered before are no longer recognised on a new statement: rotate it only when it may have become known. To rotate `APP_KEY`, put the old key into `APP_PREVIOUS_KEYS` (comma separated) when you set the new one: queued mail and chat jobs are encrypted with `APP_KEY`, so without the old key in `APP_PREVIOUS_KEYS` the jobs that are still queued fail.
 
 The system check warns when the newest backup is older than 26 hours or not signed, and on MySQL or MariaDB when a table does not support transactions (MyISAM): a failed restore or update cannot be taken back there.
 

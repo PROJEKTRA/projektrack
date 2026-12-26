@@ -901,5 +901,9 @@
     "assistant.set_up_seller": "Datos de nuestra empresa",
     "assistant.seller_note": "Aquí no se guarda nada: se rellena la página de ajustes y se guarda allí. La situación de IVA queda como está allí.",
     "assistant.seller_iban": "El IBAN del documento no es válido y se omitió.",
-    "assistant.seller_same": "Nada en el documento difiere de los ajustes."
+    "assistant.seller_same": "Nada en el documento difiere de los ajustes.",
+    "assistant.seller_other": "El documento es de {name}, no de su empresa. Se han omitido la cuenta bancaria, el NIF-IVA y el registro.",
+    "assistant.seller_status": "El documento dice que no se cobra IVA. Compruebe la situación de IVA en los ajustes.",
+    "assistant.seller_vat": "El NIF-IVA del documento no tiene la forma de su país y se ha omitido.",
+    "assistant.seller_bic": "El documento tiene un IBAN pero no BIC: compruebe que el BIC de los ajustes le corresponde."
 }

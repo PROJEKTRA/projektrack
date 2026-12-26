@@ -71,8 +71,12 @@ final class ChangeCompany implements Action
         throw new Refused('cannot');
     }
 
-    /** The one with the same VAT number, or the same name in the same town. Two such are for a person to tell apart. */
-    public function find(Given $given): ?Company
+    /**
+     * Those with the same VAT number, else the same name in the same town. Two such are for a person to tell apart.
+     *
+     * @return list<Company>
+     */
+    public function find(Given $given): array
     {
         $active = fn () => Company::query()->where('status', 'active')->orderBy('id')->limit(2);
         $vat = VatId::normalize($given->text('vat_id') ?? '');
@@ -84,24 +88,43 @@ final class ChangeCompany implements Action
                 ->whereIn('id', DB::table('addresses')->where('tenant_id', $this->tenant->id())->where('owner_type', 'company')->where('city', $city)->select('owner_id'))->get()->all();
         }
 
-        return count($found) === 1 ? $found[0] : null;
+        return array_values($found);
     }
 
     public function step(Company $company, Given $given, User $user): Step
     {
         $now = $this->companies->describe($company);
+        $stored = fn (string $path): string => is_string($kept = Arr::get($now, $path)) ? $kept : '';
         $fields = [Field::choice('company', 'crm:assistant.there', [['value' => $company->id, 'text' => "{$company->number} {$company->name}"]])];
+        $note = [];
+        $name = $given->text('name');
+        if ($name !== null && ! self::same($name, $company->name) && ! self::same($name, (string) $company->legal_name)) {
+            $note[] = __('crm:assistant.other_name', ['name' => $name]);
+        }
+        // Another country has another tax: that is no change of an address.
+        $country = $given->text('country');
+        $moved = $country !== null && $stored('address.country_code') !== '' && $country !== $stored('address.country_code');
+        if ($moved) {
+            $note[] = __('crm:assistant.other_country');
+        }
         foreach (self::FIELDS as $key => $path) {
             $said = $given->text($key);
-            $kept = Arr::get($now, $path);
-            $kept = is_string($kept) ? $kept : '';
-            $field = $said === null ? null : Field::change($path, 'crm:field.'.self::LABELS[$key], $said, $kept);
+            // Nothing is taken by itself, also where nothing is stored: a document can say anything about a customer.
+            $field = $said === null || $moved ? null : Field::change($path, 'crm:field.'.self::LABELS[$key], $said, $stored($path), false);
             if ($field !== null) {
                 $fields[] = $field->from($given, $key);
+                if ($key === 'vat_id') {
+                    $note[] = __('crm:assistant.vat_from_start');
+                }
             }
         }
+        if (count($fields) > 1) {
+            $note = [__('crm:assistant.there_differs'), ...$note];
+        } elseif ($note === []) {
+            $note = [__('crm:assistant.there_same')];
+        }
 
-        return new Step($fields, $company->name, 'company', (string) __(count($fields) === 1 ? 'crm:assistant.there_same' : 'crm:assistant.there_differs'), 'change_company', $company->id);
+        return new Step($fields, $company->name, 'company', implode(' ', array_filter($note, is_string(...))), 'change_company', $company->id);
     }
 
     public function run(User $user, array $values): Done
@@ -134,7 +157,7 @@ final class ChangeCompany implements Action
         return $done;
     }
 
-    private static function same(string $one, string $other): bool
+    public static function same(string $one, string $other): bool
     {
         $plain = fn (string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($text));
 

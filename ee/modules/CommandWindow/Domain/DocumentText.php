@@ -26,6 +26,8 @@ final class DocumentText
     /** Characters a person sees and sends at once. */
     public const int LONGEST = 20_000;
 
+    private const int MOST_BYTES = 1_000_000;
+
     private const int PDF_PAGES = 50;
 
     private const int PDF_SECONDS = 15;
@@ -65,20 +67,23 @@ final class DocumentText
         } else {
             $text = mb_check_encoding($bytes, 'UTF-8') ? $bytes : (string) mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
         }
+        $long = strlen($text) > self::MOST_BYTES;
         $text = self::plain($text);
         if ($text === '') {
             self::refuse('no_text');
         }
 
-        return ['text' => mb_substr($text, 0, self::LONGEST), 'cut' => mb_strlen($text) > self::LONGEST, 'rows' => $rows];
+        return ['text' => mb_substr($text, 0, self::LONGEST), 'cut' => $long || mb_strlen($text) > self::LONGEST, 'rows' => $rows];
     }
 
     /** Short lines without what nobody can see: a person reads what is sent. */
     public static function plain(string $text): string
     {
-        $text = mb_scrub($text, 'UTF-8');
+        // The picture of a contact card goes first. The rest is far more than is read: millions of short lines would take all memory.
+        $text = (string) preg_replace('~^[ \t]?[A-Za-z0-9+/=]{60,}[ \t]*\r?\n?~m', '', $text);
+        $text = mb_scrub(substr(ltrim($text), 0, self::MOST_BYTES), 'UTF-8');
         // Also marks that change the direction or have no width: they could hide words from who reads it.
-        $text = (string) preg_replace('/[\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{FEFF}\x{00AD}\x{E0000}-\x{E007F}]|[^\P{Cc}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $text));
+        $text = (string) preg_replace('/[\x{034F}\x{061C}\x{115F}\x{1160}\x{180B}-\x{180F}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{2800}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{00AD}\x{E0000}-\x{E007F}\x{E0100}-\x{E01EF}]|[^\P{Cc}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $text));
         $lines = [];
         foreach (explode("\n", $text) as $line) {
             $line = trim((string) preg_replace('/\s+/u', ' ', $line));

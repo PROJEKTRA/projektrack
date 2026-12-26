@@ -38,6 +38,9 @@ final class Interpreter
 
     public const int MOST = 20;
 
+    /** One item of a quote or invoice, each key with its kind. */
+    private const array ITEM = ['description' => 'text', 'quantity' => 'number', 'unit' => 'word', 'price' => 'number'];
+
     private const string TASK = <<<'TEXT'
         Today is %s. The command is what a person typed into the application. Answer with {"steps":[...],"more":false}. Each step is one of these JSON objects, with these keys and no others; a key is null when the command does not say it:
         %s
@@ -88,13 +91,15 @@ final class Interpreter
     public function read(string $text, string $purpose, ?string $words, User $user, array $page = []): array
     {
         $offered = $this->purposes->actions($purpose, $user);
+        // One receipt is one expense, so that it is not entered twice.
+        $most = $purpose === 'expense' ? 1 : self::MOST;
         $now = now($this->tenant->current()->timezone);
         $lines = explode("\n", DocumentText::plain($text));
         $numbered = implode("\n", array_map(fn (int $i, string $line): string => ($i + 1).": {$line}", array_keys($lines), $lines));
         $answer = $this->gateway->ask($user, Purposes::USE_CASE, ['documents' => $numbered, ...($words === null ? [] : ['commands' => $words])],
-            sprintf(self::DOCUMENT, "{$now->toDateString()}, a {$now->englishDayOfWeek}", Purposes::WORDS[$purpose], self::shapes($offered), self::MOST));
+            sprintf(self::DOCUMENT, "{$now->toDateString()}, a {$now->englishDayOfWeek}", Purposes::WORDS[$purpose], self::shapes($offered), $most));
 
-        return $this->steps($answer, $offered, $user, new Context($page), $lines);
+        return $this->steps($answer, $offered, $user, new Context($page), $lines, $most);
     }
 
     /** @param array<string, Action> $actions */
@@ -109,13 +114,13 @@ final class Interpreter
      * @param  list<string>|null  $lines  of the document, null for a typed command
      * @return array{request: string, outcome: string, message: string|null, link: array{url: string, text: string}|null, more: bool, steps: list<Proposed>}
      */
-    private function steps(Answer $answer, array $offered, User $user, Context $context, ?array $lines): array
+    private function steps(Answer $answer, array $offered, User $user, Context $context, ?array $lines, int $most = self::MOST): array
     {
         $given = is_array($answer->fields['steps'] ?? null) ? array_values($answer->fields['steps']) : [];
         $steps = [];
         $link = null;
         $last = null;
-        foreach (array_slice($given, 0, self::MOST) as $one) {
+        foreach (array_slice($given, 0, $most) as $one) {
             $one = is_array($one) ? $one : [];
             $action = is_string($one['action'] ?? null) ? $offered[$one['action']] ?? null : null;
             try {
@@ -145,7 +150,7 @@ final class Interpreter
         return [
             'request' => $answer->request, 'outcome' => $filled ? 'proposal' : ($last === null ? 'cannot' : $last->why),
             'message' => $filled ? null : ($steps[0]['message'] ?? self::text('command_window:cannot')), 'link' => $link,
-            'more' => count($given) > self::MOST || ($answer->fields['more'] ?? false) === true, 'steps' => $filled ? $steps : [],
+            'more' => count($given) > $most || ($answer->fields['more'] ?? false) === true, 'steps' => $filled ? $steps : [],
         ];
     }
 
@@ -215,16 +220,15 @@ final class Interpreter
             }
             $value = self::value($given[$key] ?? null, $kind);
             $line = is_int($from[$key] ?? null) ? $from[$key] - 1 : -1;
-            if ($value === null || $value === false || ! isset($lines[$line]) || ! self::stands($value, $kind, $lines[$line].' '.($lines[$line + 1] ?? ''))) {
-                $values[$key] = null;
-
-                continue;
+            // "yes", and which of the given words fits, is what the model makes of the whole document.
+            $source = is_string($value) && $kind !== 'yes' && isset($lines[$line]) ? Evidence::of($value, $kind, $lines[$line], $lines[$line + 1] ?? '') : null;
+            $values[$key] = $value === true || ($kind === 'word' && $value !== false) || $source !== null ? $value : null;
+            if ($source !== null) {
+                $sources[$key] = $source;
             }
-            $values[$key] = $value;
-            $sources[$key] = mb_substr($lines[$line], 0, 200);
         }
 
-        return new Given($values, $sources);
+        return new Given($values, $sources, implode("\n", $lines));
     }
 
     /**
@@ -234,47 +238,23 @@ final class Interpreter
     private static function items(mixed $given, array $lines): ?array
     {
         $items = [];
-        foreach (is_array($given) ? array_slice($given, 0, 50) : [] as $item) {
-            $line = is_array($item) && is_int($item['line'] ?? null) ? $item['line'] - 1 : -1;
-            if (! is_array($item) || ! isset($lines[$line])) {
-                continue;
+        $given = array_filter(is_array($given) ? array_slice($given, 0, 50) : [], fn (mixed $item): bool => is_array($item) && is_int($item['line'] ?? null) && isset($lines[$item['line'] - 1]));
+        $starts = array_column($given, 'line');
+        foreach ($given as $item) {
+            $line = $item['line'];
+            // The cells of one row of a table often stand below each other in the text of a PDF, but the next item is not of this one.
+            $end = min([$line + 6, ...array_filter($starts, fn (mixed $other): bool => $other > $line)]);
+            $near = implode(' ', array_slice($lines, $line - 1, $end - $line));
+            $read = [];
+            foreach (self::ITEM as $key => $kind) {
+                // A value that can not be, such as a price below zero, is left for the person.
+                $value = self::value($item[$key] ?? null, $kind);
+                $read[$key] = is_string($value) && Evidence::of($value, $kind, $near, cells: true) !== null ? $value : null;
             }
-            unset($item['line']);
-            $read = self::lines([$item]);
-            if (! is_array($read)) {
-                continue;
-            }
-            // The cells of one row of a table often stand below each other in the text of a PDF.
-            $near = implode(' ', array_slice($lines, $line, 6));
-            foreach ($read[0] as $key => $value) {
-                if ($value !== null && ! self::stands($value, in_array($key, ['quantity', 'price'], true) ? 'number' : 'text', $near)) {
-                    $read[0][$key] = null;
-                }
-            }
-            $items[] = [...$read[0], 'source' => mb_substr($lines[$line], 0, 200)];
+            $items[] = [...$read, 'source' => Evidence::around($lines[$line - 1], 0)];
         }
 
         return $items === [] ? null : $items;
-    }
-
-    /** What the program can check itself: figures, days, addresses and numbers must stand where the model says. */
-    private static function stands(string|true $value, string $kind, string $text): bool
-    {
-        $only = fn (string $not, string $of): string => (string) preg_replace($not, '', mb_strtolower($of));
-        if ($value === true) {
-            return true;
-        }
-        if ($kind === 'number') {
-            return str_contains($only('/\D/', $text), $only('/\D/', $value));
-        }
-        if ($kind === 'day') {
-            preg_match_all('/\d+/', $text, $m);
-            $numbers = array_map(intval(...), $m[0]);
-
-            return (in_array((int) substr($value, 0, 4), $numbers, true) || in_array((int) substr($value, 2, 2), $numbers, true)) && in_array((int) substr($value, 8), $numbers, true);
-        }
-
-        return preg_match('/[\d@]/', $value) !== 1 || str_contains($only('/[^\p{L}\p{N}]/u', $text), $only('/[^\p{L}\p{N}]/u', $value));
     }
 
     /** @return string|bool|null false for a value of another kind; "yes" is true or null */
@@ -296,6 +276,9 @@ final class Interpreter
             $kind === 'day' => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $value, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : false,
             $kind === 'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d\z/', $value) === 1 ? $value : false,
             $kind === 'number' => preg_match('/^\d{1,10}(\.\d{1,4})?\z/', $value) === 1 ? $value : false,
+            $kind === 'percent' => preg_match('/^(100|\d{1,2}(\.\d{1,2})?)\z/', $value) === 1 ? $value : false,
+            $kind === 'currency' => Evidence::currency($value),
+            $kind === 'country' => strtoupper($value),
             default => $value,
         };
     }
@@ -311,14 +294,14 @@ final class Interpreter
         }
         $lines = [];
         foreach ($value as $line) {
-            if (! is_array($line) || array_diff(array_keys($line), ['description', 'quantity', 'unit', 'price']) !== []) {
+            if (! is_array($line) || array_diff_key($line, self::ITEM) !== []) {
                 return false;
             }
-            $read = ['description' => self::value($line['description'] ?? null, 'text'), 'quantity' => self::value($line['quantity'] ?? null, 'number'), 'unit' => self::value($line['unit'] ?? null, 'text'), 'price' => self::value($line['price'] ?? null, 'number')];
+            $read = array_map(fn (string $kind, string $key): string|bool|null => self::value($line[$key] ?? null, $kind), self::ITEM, array_keys(self::ITEM));
             if (in_array(false, $read, true)) {
                 return false;
             }
-            $lines[] = array_map(fn (string|bool|null $v): ?string => is_string($v) ? $v : null, $read);
+            $lines[] = array_combine(array_keys(self::ITEM), array_map(fn (string|bool|null $v): ?string => is_string($v) ? $v : null, $read));
         }
 
         return $lines;

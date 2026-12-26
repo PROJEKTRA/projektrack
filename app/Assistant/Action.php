@@ -30,9 +30,10 @@ interface Action
 
     /**
      * The keys the model may give, each with its kind: "text" (255 characters),
-     * "long" (5,000), "day", "time", "number", "yes" or "lines" (description, quantity, unit, price).
+     * "long" (5,000), "name" (stands in a document as it is), "word" (one of those the shape names),
+     * "day", "time", "number", "percent", "currency", "country", "yes" or "lines" (description, quantity, unit, price).
      *
-     * @return array<string, 'text'|'long'|'day'|'time'|'number'|'yes'|'lines'>
+     * @return array<string, 'text'|'long'|'name'|'word'|'day'|'time'|'number'|'percent'|'currency'|'country'|'yes'|'lines'>
      */
     public function takes(): array;
 

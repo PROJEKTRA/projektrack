@@ -16,7 +16,7 @@
     "leaves": "AI pružaocu vaše firme šalje se samo tekst koji upišete; vaši popisi i zapisi ne.",
     "line_add": "Dodaj stavku",
     "line_description": "Opis",
-    "line_price": "Cijena po jedinici",
+    "line_price": "Cijena po jedinici, bez poreza",
     "line_quantity": "Količina",
     "line_remove": "Ukloni stavku {number}",
     "line_unit": "Jedinica",

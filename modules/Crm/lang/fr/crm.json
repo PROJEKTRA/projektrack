@@ -233,5 +233,10 @@
     "assistant.change_company": "Ce client existe déjà",
     "assistant.there": "Client",
     "assistant.there_same": "Rien ne diffère de ce qui est enregistré.",
-    "assistant.there_differs": "Ce qui est enregistré reste, sauf si vous reprenez l'autre valeur."
+    "assistant.there_differs": "Ce qui est enregistré reste, sauf si vous reprenez l'autre valeur.",
+    "assistant.own": "C'est le numéro de TVA de votre propre entreprise, pas celui d'un client.",
+    "assistant.other_name": "Dans le document il s'appelle {name} : vérifiez que c'est la même entreprise.",
+    "assistant.other_country": "Le document indique un autre pays. La taxe change aussi : modifiez l'adresse sur la page du client.",
+    "assistant.vat_from_start": "Un numéro de TVA repris ici vaut aussi pour les jours passés. S'il n'est valable qu'à partir d'un certain jour, saisissez-le sur la page du client.",
+    "assistant.several": "Plusieurs clients ont ce numéro de TVA ou ce nom et cette ville. Regardez-les avant d'en ajouter un autre."
 }

@@ -84,7 +84,7 @@ final class BookTime implements Action
     public function run(User $user, array $values): Done
     {
         // Added to what the day already has: said twice is never written over.
-        [$entry] = TimesheetController::changed(Request::create('/', 'PUT', [...$values, 'add' => true]), $this->timesheets, $user);
+        [$entry] = TimesheetController::changed(Request::create('/', 'PUT', [...array_intersect_key($values, ['work_package_id' => 0, 'date' => 0, 'minutes' => 0, 'description' => 0]), 'add' => true]), $this->timesheets, $user);
         if ($entry === null) {
             throw ValidationException::withMessages(['minutes' => __('timesheets:assistant.no_time')]);
         }

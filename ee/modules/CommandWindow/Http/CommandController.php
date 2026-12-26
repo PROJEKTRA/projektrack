@@ -75,9 +75,9 @@ class CommandController extends Controller
             'link' => ['type' => ['object', 'null'], 'properties' => ['url' => ['type' => 'string'], 'text' => ['type' => 'string']]], 'more' => ['type' => 'boolean', 'description' => 'The command asked for more than 20 things.'],
             'steps' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['action', 'title', 'name', 'makes', 'fields', 'message', 'note'], 'properties' => [
                 'action' => self::TEXT, 'title' => self::TEXT, 'name' => self::TEXT, 'makes' => self::TEXT, 'message' => self::TEXT, 'note' => self::TEXT,
-                'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'kind', 'label', 'value', 'required', 'options', 'by', 'options_by', 'source'], 'properties' => [
+                'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'kind', 'label', 'value', 'required', 'options', 'by', 'options_by', 'source', 'note'], 'properties' => [
                     'name' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['text', 'long', 'day', 'time', 'amount', 'duration', 'country', 'choice', 'yes', 'lines']], 'label' => ['type' => 'string'], 'value' => ['description' => 'Text, true or false, or for "lines" a list of description, quantity, unit and price; null where nothing was said.'],
-                    'required' => ['type' => 'boolean'], 'options' => self::CHOICES, 'by' => self::TEXT, 'options_by' => ['type' => 'object', 'additionalProperties' => self::CHOICES], 'source' => self::TEXT,
+                    'required' => ['type' => 'boolean'], 'options' => self::CHOICES, 'by' => self::TEXT, 'options_by' => ['type' => 'object', 'additionalProperties' => self::CHOICES], 'source' => self::TEXT, 'note' => self::TEXT,
                 ]]],
             ]]],
         ]],

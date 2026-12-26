@@ -38,17 +38,17 @@ final class AddRate implements Action
 
     public function shape(): string
     {
-        return '{"action":"add_rate","project":name or number of the project,"rate":number the customer pays for one hour,"currency":three letters such as "BAM","from":day it begins}';
+        return '{"action":"add_rate","project":name or number of the project,"rate":number the customer pays,"per":what it is paid for, one of "hour","day","month","currency":three letters such as "BAM","start":day it begins}';
     }
 
     public function takes(): array
     {
-        return ['project' => 'text', 'rate' => 'number', 'currency' => 'text', 'from' => 'day'];
+        return ['project' => 'name', 'rate' => 'number', 'per' => 'word', 'currency' => 'currency', 'start' => 'day'];
     }
 
     public function scopes(): array
     {
-        return ['rates:read', 'rates:write'];
+        return ['rates:read', 'rates:write', 'projects:read'];
     }
 
     public function may(User $user): bool
@@ -59,14 +59,15 @@ final class AddRate implements Action
     public function propose(User $user, Given $given, Context $context): Step
     {
         $projects = array_map(fn (array $p): array => Names::option($p['id'], "{$p['number']} {$p['name']} ({$p['currency']})", $p['number'], $p['name']), $this->projects->active());
-        $currency = $given->text('currency');
+        // What a day or a month costs is no rate of an hour, and how many hours a day has is for the person to say.
+        $hour = ($given->text('per') ?? 'hour') === 'hour';
 
         return new Step([
             $context->choice('project', 'project', 'rates:assistant.project', $given->text('project'), $projects, 'rates:assistant.no_project')->from($given, 'project'),
-            Field::of('rate', 'rates:field.rate', $given->text('rate'), true, 'amount')->from($given, 'rate'),
-            Field::of('currency', 'rates:field.currency', $currency === null ? null : strtoupper($currency), true)->from($given, 'currency'),
-            Field::of('valid_from', 'rates:field.valid_from', $given->text('from') ?? ($given->document() ? null : now($this->tenant->current()->timezone)->toDateString()), true, 'day')->from($given, 'from'),
-        ]);
+            Field::of('rate', 'rates:field.rate', $hour ? $given->text('rate') : null, true, 'amount')->from($given, 'rate'),
+            Field::of('currency', 'rates:field.currency', $given->text('currency'), true)->from($given, 'currency'),
+            Field::of('valid_from', 'rates:field.valid_from', $given->text('start') ?? ($given->document() ? null : now($this->tenant->current()->timezone)->toDateString()), true, 'day')->from($given, 'start'),
+        ], note: $hour ? null : (string) __('rates:assistant.not_hour'));
     }
 
     public function run(User $user, array $values): Done

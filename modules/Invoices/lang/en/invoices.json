@@ -910,5 +910,9 @@
     "assistant.set_up_seller": "Data of our company",
     "assistant.seller_note": "Nothing is saved here: the settings page is filled in, and you save it there. The VAT status stays as it is there.",
     "assistant.seller_iban": "The IBAN in the document is not valid and was left out.",
-    "assistant.seller_same": "Nothing in the document differs from the settings."
+    "assistant.seller_same": "Nothing in the document differs from the settings.",
+    "assistant.seller_other": "The document is of {name}, not of your company. Bank account, VAT number and register were left out.",
+    "assistant.seller_status": "The document says that no VAT is charged. Check the VAT status in the settings.",
+    "assistant.seller_vat": "The VAT number in the document does not have the form of your country and was left out.",
+    "assistant.seller_bic": "The document has an IBAN but no BIC: check that the BIC in the settings belongs to it."
 }

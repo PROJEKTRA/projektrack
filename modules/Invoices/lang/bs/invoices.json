@@ -910,5 +910,9 @@
     "assistant.set_up_seller": "Podaci naše firme",
     "assistant.seller_note": "Ovdje se ništa ne čuva: popuni se stranica postavki, a vi je tamo sačuvate. PDV status ostaje kakav je tamo.",
     "assistant.seller_iban": "IBAN u dokumentu nije ispravan i izostavljen je.",
-    "assistant.seller_same": "Ništa u dokumentu se ne razlikuje od postavki."
+    "assistant.seller_same": "Ništa u dokumentu se ne razlikuje od postavki.",
+    "assistant.seller_other": "Dokument je od firme {name}, a ne od vaše. Bankovni račun, PDV broj i registar su izostavljeni.",
+    "assistant.seller_status": "U dokumentu piše da se PDV ne obračunava. Provjerite PDV status u postavkama.",
+    "assistant.seller_vat": "PDV broj u dokumentu nema oblik vaše države i izostavljen je.",
+    "assistant.seller_bic": "U dokumentu je IBAN bez BIC-a: provjerite da li BIC u postavkama pripada njemu."
 }

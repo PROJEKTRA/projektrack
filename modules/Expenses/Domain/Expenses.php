@@ -350,6 +350,13 @@ final class Expenses
         return $file;
     }
 
+    /** Whether the person has an expense of the same day and amount: a receipt given twice. */
+    public function isThere(User $user, string $day, string $amount, string $currency): bool
+    {
+        return Amount::isCurrency($currency) && preg_match(Amount::pattern($currency), $amount) === 1
+            && Expense::query()->where('user_id', $user->id)->whereDate('spent_on', $day)->where('currency', $currency)->where('amount_minor', Money::of($amount, $currency)->getMinorAmount()->toInt())->exists();
+    }
+
     /**
      * @param  ExpenseData  $data
      * @param  Expense|null  $before  the expense as it was; on its own project and day it can be corrected after the project ended

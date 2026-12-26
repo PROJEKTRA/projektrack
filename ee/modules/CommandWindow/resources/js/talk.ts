@@ -32,6 +32,8 @@ export type Field = {
     by: string | null;
     options_by: Record<string, Option[]>;
     source: string | null;
+    /** What to know about this one value. */
+    note?: string | null;
 };
 export type Proposed = {
     action: string | null;

@@ -22,6 +22,17 @@ export const handedFile = shallowRef<File | null>(null);
 /** Company data from a document (S-1865), by setting: the settings page fills them in and the person saves them there. */
 export const handedSettings = shallowRef<Record<string, unknown> | null>(null);
 
+let whose: string | undefined;
+
+/** What was said belongs to one person. */
+export function forgetAssistantOf(user: string | undefined): void {
+    if (whose !== undefined && user !== whose) {
+        forgetAssistant();
+    }
+
+    whose = user;
+}
+
 /** Nothing of it is left for the next person at this device. */
 export function forgetAssistant(): void {
     assistantOpen.value = false;

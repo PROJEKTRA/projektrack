@@ -12,6 +12,7 @@ use App\Assistant\Action;
 use App\Assistant\Actions;
 use App\Assistant\ExactReader;
 use App\Files\FileStore;
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Illuminate\Http\UploadedFile;
@@ -64,7 +65,9 @@ final class Purposes
     /** @return list<string> */
     public function offered(User $user): array
     {
-        return array_values(array_filter(array_keys(self::OF), fn (string $purpose): bool => isset($this->actions($purpose, $user)[self::MAIN[$purpose]])));
+        return array_values(array_filter(array_keys(self::OF), fn (string $purpose): bool => isset($this->actions($purpose, $user)[self::MAIN[$purpose]])
+            // The page that saves it asks a person for more than a token has.
+            && ! ($purpose === 'company' && $user->currentAccessToken() instanceof ApiToken)));
     }
 
     /** @return array<string, Action> what may be proposed for it */

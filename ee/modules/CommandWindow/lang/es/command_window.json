@@ -16,7 +16,7 @@
     "leaves": "Solo el texto que escribe se envía al proveedor de IA de su empresa; sus listas y registros no se envían.",
     "line_add": "Añadir línea",
     "line_description": "Descripción",
-    "line_price": "Precio por unidad",
+    "line_price": "Precio por unidad, sin impuesto",
     "line_quantity": "Cantidad",
     "line_remove": "Quitar la línea {number}",
     "line_unit": "Unidad",

@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { business, lowControls, sideways, signIn } from './support';
 
-// The assistant (S-1861 to S-1864) on a tablet: a small server here answers in place of a model.
+// The assistant (S-1861 to S-1866) on a tablet: a small server here answers in place of a model.
 test.use({
     viewport: { width: 768, height: 1024 },
     hasTouch: true,
@@ -19,6 +19,8 @@ test.use({
 const SHOTS = 'test-results/zz-030';
 let model: Server;
 let steps: object[] = [];
+/** What it reads from a picture. */
+const receipt = 'Taxi test\n01.12.2026\nUkupno 25,50 KM';
 let asked = '';
 
 test.beforeAll(async () => {
@@ -34,7 +36,9 @@ test.beforeAll(async () => {
                         {
                             finish_reason: 'stop',
                             message: {
-                                content: JSON.stringify({ steps, more: false }),
+                                content: body.includes('image_url')
+                                    ? receipt
+                                    : JSON.stringify({ steps, more: false }),
                             },
                         },
                     ],
@@ -197,6 +201,64 @@ test('a contract becomes a customer with where each value stands, and a list goe
     await expect(page).toHaveURL(/\/crm\/companies/);
     await expect(page.getByTestId('file-name')).toHaveText('klijenti.csv');
     await expect(window(page)).toHaveCount(0);
+});
+
+test('a photo of a receipt is read only when asked, compared, and kept with the expense', async ({
+    page,
+}) => {
+    test.slow();
+    await signIn(page, 'p30photo');
+    const paper = await page.context().newPage();
+    await paper.setContent(
+        '<body style="font:32px serif;background:#eee"><h1>Taxi test</h1><p>01.12.2026</p><p>Ukupno 25,50 KM</p>',
+    );
+    const photo = await paper.screenshot({ type: 'jpeg' });
+    await paper.close();
+    await page.goto('/expenses');
+    await page.getByTestId('assistant').tap();
+    asked = '';
+    await page.getByTestId('assistant-file').setInputFiles({
+        name: 'taxi.jpg',
+        mimeType: 'image/jpeg',
+        buffer: photo,
+    });
+    await expect(page.getByTestId('assistant-picture')).toContainText(
+        'E2E model',
+    );
+    await fits(page, 'photo');
+    expect(asked).toBe('');
+
+    await page.getByTestId('assistant-look').tap();
+    const text = window(page).locator('textarea[name="text"]');
+    await expect(text).toHaveValue(receipt);
+    expect(asked.includes('"image_url"')).toBe(true);
+    await page
+        .getByTestId('assistant-document')
+        .locator('select[name="purpose"]')
+        .selectOption('expense');
+    await fits(page, 'photo-text');
+    steps = [
+        {
+            action: 'enter_expense',
+            kind: 'transport',
+            day: '2026-12-01',
+            amount: 25.5,
+            currency: 'BAM',
+            description: 'Taxi test',
+            from: { kind: 1, day: 2, amount: 3, currency: 3, description: 1 },
+        },
+    ];
+    await page.getByTestId('assistant-fill').tap();
+    const form = page.getByTestId('assistant-step');
+    await expect(form).toHaveCount(1);
+    await form.locator('select[name="project"]').selectOption({
+        label: 'E2E-1 Report project',
+    });
+    await fits(page, 'photo-expense');
+    await page.getByTestId('assistant-confirm').tap();
+    await expect(page.getByTestId('assistant-done')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('main')).toContainText('Taxi test');
 });
 
 test('lines of an invoice from right to left', async ({ page }) => {

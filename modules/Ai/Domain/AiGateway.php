@@ -202,11 +202,24 @@ final class AiGateway implements Gateway
         if (! is_array($found)) {
             throw new ModelFailed('form', $in, $out);
         }
-        array_walk_recursive($found, function (mixed &$value) use ($redactor): void {
-            $value = is_string($value) ? $redactor->restore($value) : $value;
-        });
 
-        return $found;
+        return self::restored($found, $redactor);
+    }
+
+    /**
+     * Also the keys: a person can be called like one of them.
+     *
+     * @param  array<array-key, mixed>  $found
+     * @return array<array-key, mixed>
+     */
+    private static function restored(array $found, Redactor $redactor): array
+    {
+        $all = [];
+        foreach ($found as $key => $value) {
+            $all[is_string($key) ? $redactor->restore($key) : $key] = is_array($value) ? self::restored($value, $redactor) : (is_string($value) ? $redactor->restore($value) : $value);
+        }
+
+        return $all;
     }
 
     /** @param array<string, scalar> $args */

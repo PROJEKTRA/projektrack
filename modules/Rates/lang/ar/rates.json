@@ -174,5 +174,6 @@
     "roles.used.contract_quotas": "{count, plural, zero {لا ساعات في عقود} one {ساعات في عقد واحد} two {ساعات في عقدين} few {ساعات في # عقود} many {ساعات في # عقدًا} other {ساعات في # عقد}}",
     "assistant.add_rate": "تحديد سعر الساعة لمشروع",
     "assistant.no_project": "لم يُعثر على مثل هذا المشروع.",
-    "assistant.project": "المشروع"
+    "assistant.project": "المشروع",
+    "assistant.not_hour": "السعر ليوم أو لشهر وليس لساعة: أدخل تكلفة الساعة الواحدة."
 }

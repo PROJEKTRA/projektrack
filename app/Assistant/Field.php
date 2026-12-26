@@ -20,6 +20,9 @@ final class Field implements JsonSerializable
     /** Where in the document the value is from; null for a typed command (S-1864). */
     public ?string $source = null;
 
+    /** What the person has to know about this one value. */
+    public ?string $note = null;
+
     /**
      * @param  'text'|'long'|'day'|'time'|'amount'|'duration'|'country'|'choice'|'yes'|'lines'  $kind
      * @param  string  $label  id of its string
@@ -53,8 +56,12 @@ final class Field implements JsonSerializable
         return new self($name, 'choice', $label, $value ?? ($required && count($options) === 1 ? $options[0]['value'] : null), $required, $options);
     }
 
-    /** What is stored beside what was said: it stays unless the person takes the other; null when both are the same. */
-    public static function change(string $name, string $label, string $said, string $kept): ?self
+    /**
+     * What is stored beside what was said: it stays unless the person takes the other; null when both are the same.
+     *
+     * @param  bool  $fill  where nothing is stored, what was said is chosen
+     */
+    public static function change(string $name, string $label, string $said, string $kept, bool $fill = true): ?self
     {
         $plain = fn (string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($text));
         if ($plain($said) === $plain($kept)) {
@@ -64,7 +71,7 @@ final class Field implements JsonSerializable
         return self::choice($name, $label, [
             ...($kept === '' ? [] : [['value' => $kept, 'text' => (string) __('core:assistant.keep', ['value' => $kept])]]),
             ['value' => $said, 'text' => (string) __('core:assistant.take', ['value' => $said])],
-        ], $kept !== '', $kept === '' ? $said : $kept);
+        ], $kept !== '', $kept !== '' ? $kept : ($fill ? $said : null));
     }
 
     /** Says where in the document it is from. */
@@ -106,7 +113,7 @@ final class Field implements JsonSerializable
     {
         return [
             'name' => $this->name, 'kind' => $this->kind, 'label' => __($this->label), 'value' => $this->value, 'required' => $this->required, 'options' => $this->options,
-            'by' => $this->by, 'options_by' => (object) $this->optionsBy, 'source' => $this->source,
+            'by' => $this->by, 'options_by' => (object) $this->optionsBy, 'source' => $this->source, 'note' => $this->note,
         ];
     }
 }

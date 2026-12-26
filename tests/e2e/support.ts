@@ -185,6 +185,11 @@ export const USERS = {
         secret: 'ASSISTANTPAPERAA',
         locale: 'bs',
     },
+    p30photo: {
+        email: 'e2e-p30photo@example.test',
+        secret: 'ASSISTANTPHOTOAA',
+        locale: 'bs',
+    },
     p30ar: {
         email: 'e2e-p30ar@example.test',
         secret: 'ASSISTANTRIGHTAA',

@@ -1788,5 +1788,9 @@
     "assistant.take": "Take: {value}",
     "admin_settings.handed": "Filled in from your document, and not saved yet. Check it and save.",
     "setup.papers": "Fill in from a letterhead or an old invoice",
-    "setup.papers_hint": "The assistant reads the document, you see its text before it is sent, and you save the data yourself on the settings page."
+    "setup.papers_hint": "The assistant reads the document, you see its text before it is sent, and you save the data yourself on the settings page.",
+    "assistant.partly": "Found by a part of the name: check that it is the right one.",
+    "assistant.with_tax": "The prices include tax, but here they are without it: enter them without tax.",
+    "assistant.other_currency": "The prices are in {currency}: enter them in the currency of the customer.",
+    "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due."
 }

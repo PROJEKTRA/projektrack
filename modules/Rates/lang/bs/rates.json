@@ -174,5 +174,6 @@
     "roles.used.contract_quotas": "{count, plural, one {sati u # ugovoru} few {sati u # ugovora} other {sati u # ugovora}}",
     "assistant.add_rate": "Postavi cijenu sata projekta",
     "assistant.no_project": "Takav projekat nije pronađen.",
-    "assistant.project": "Projekat"
+    "assistant.project": "Projekat",
+    "assistant.not_hour": "Cijena je za dan ili mjesec, a ne za sat: upišite koliko košta jedan sat."
 }

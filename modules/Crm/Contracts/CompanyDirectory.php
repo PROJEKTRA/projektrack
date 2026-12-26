@@ -107,4 +107,7 @@ interface CompanyDirectory
      * of that day (Y-m-d): "invalid", "differs", "unchecked" or null (S-1799).
      */
     public function vatIdHint(string $id, string $vatId, string $country, string $day): ?string;
+
+    /** Whether a VAT number has the form of its country, however it is spaced. */
+    public function isVatId(string $vatId, string $country): bool;
 }

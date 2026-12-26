@@ -1788,5 +1788,9 @@
     "assistant.take": "Preuzmi: {value}",
     "admin_settings.handed": "Popunjeno iz vašeg dokumenta i još nije sačuvano. Provjerite i sačuvajte.",
     "setup.papers": "Popuni iz memoranduma ili stare fakture",
-    "setup.papers_hint": "Asistent čita dokument, vi vidite tekst prije slanja, a podatke sami sačuvate na stranici postavki."
+    "setup.papers_hint": "Asistent čita dokument, vi vidite tekst prije slanja, a podatke sami sačuvate na stranici postavki.",
+    "assistant.partly": "Pronađeno po dijelu naziva: provjerite da li je to pravi.",
+    "assistant.with_tax": "Cijene su sa porezom, a ovdje se upisuju bez njega: upišite cijene bez poreza.",
+    "assistant.other_currency": "Cijene su u valuti {currency}: upišite ih u valuti klijenta.",
+    "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga."
 }

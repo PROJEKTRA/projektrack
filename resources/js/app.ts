@@ -8,6 +8,7 @@ import { ConfigProvider } from 'reka-ui';
 import { createApp, h, ref } from 'vue';
 import type { DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
+import { forgetAssistant } from '@/lib/assistant';
 import { forgetGuides } from '@/lib/help';
 import { setFormats } from '@/i18n/formats';
 import type { FormatsMeta } from '@/i18n/formats';
@@ -61,9 +62,10 @@ function follow(event: { detail: { page: Page<SharedPageProps> } }): void {
         Boolean(event.detail.page.props.auth?.user?.compact),
     );
 
-    // Signed out, whichever way: the guides leave the device (S-1817).
+    // Signed out, whichever way: the guides leave the device (S-1817), and what was said to the assistant.
     if (!event.detail.page.props.auth?.user) {
         forgetGuides();
+        forgetAssistant();
     }
 
     brandName.value = String(event.detail.page.props.name ?? '');

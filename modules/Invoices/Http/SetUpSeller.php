@@ -17,6 +17,8 @@ use App\Assistant\Step;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Support\Iban;
+use App\Tenancy\TenantContext;
+use Modules\Crm\Contracts\CompanyDirectory;
 
 /**
  * The own company from a letterhead or an old invoice (S-1865). It only fills in
@@ -32,7 +34,13 @@ final class SetUpSeller implements Action
         'bank' => 'invoices.bank', 'iban' => 'invoices.iban', 'bic' => 'invoices.bic', 'phone' => 'invoices.contact_phone', 'email' => 'invoices.contact_email', 'payment_days' => 'crm.payment_days',
     ];
 
-    public function __construct(private readonly Settings $settings) {}
+    /** Of another company they would send its money, or its tax, to the wrong place. */
+    private const array OF_ONE_COMPANY = ['tax_number', 'vat_id', 'register_number', 'register_court', 'directors', 'bank', 'iban', 'bic'];
+
+    /** Says that it charges no VAT, in the languages of the program. */
+    private const string NO_VAT = '/§\s*19\b.{0,20}UStG|Kleinunternehmer|small (?:business|enterprise)|not registered for VAT|ni(?:je|smo) (?:u sistemu PDV|(?:registrovan\S* )?PDV obveznik)|franchise (?:en base )?de TVA|293 ?B|r[ée]gimen de franquicia/iu';
+
+    public function __construct(private readonly Settings $settings, private readonly CompanyDirectory $companies, private readonly TenantContext $tenant) {}
 
     public function key(): string
     {
@@ -51,7 +59,7 @@ final class SetUpSeller implements Action
 
     public function takes(): array
     {
-        return [...array_fill_keys(array_keys(self::FIELDS), 'text'), 'payment_days' => 'number'];
+        return [...array_fill_keys(array_keys(self::FIELDS), 'name'), 'payment_days' => 'number'];
     }
 
     public function scopes(): array
@@ -67,28 +75,44 @@ final class SetUpSeller implements Action
     public function propose(User $user, Given $given, Context $context): Step
     {
         $fields = [];
-        $note = __('invoices:assistant.seller_note');
+        $stored = fn (string $setting): string => is_scalar($kept = $this->settings->get($setting)) ? (string) $kept : '';
+        $note = [__('invoices:assistant.seller_note')];
+        $name = $given->text('name');
+        $other = $name !== null && $stored('invoices.legal_name') !== '' && Field::change('name', '', $name, $stored('invoices.legal_name')) !== null;
+        if ($other) {
+            $note[] = __('invoices:assistant.seller_other', ['name' => $name]);
+        }
+        if ($given->says(self::NO_VAT)) {
+            $note[] = __('invoices:assistant.seller_status');
+        }
         foreach (self::FIELDS as $key => $setting) {
             $said = $given->text($key);
-            if ($said === null) {
+            if ($said === null || ($other && in_array($key, self::OF_ONE_COMPANY, true))) {
                 continue;
             }
             if ($key === 'iban' && ! Iban::valid($said)) {
-                $note .= ' '.__('invoices:assistant.seller_iban');
+                $note[] = __('invoices:assistant.seller_iban');
 
                 continue;
             }
-            $kept = $this->settings->get($setting);
-            $field = Field::change($setting, str_replace('.', ':settings.', $setting), $said, is_scalar($kept) ? (string) $kept : '');
+            if ($key === 'vat_id' && ! $this->companies->isVatId($said, $this->tenant->current()->country_code)) {
+                $note[] = __('invoices:assistant.seller_vat');
+
+                continue;
+            }
+            $field = Field::change($setting, str_replace('.', ':settings.', $setting), $said, $stored($setting));
             if ($field !== null) {
                 $fields[] = $field->from($given, $key);
+                if ($key === 'iban' && $given->text('bic') === null) {
+                    $note[] = __('invoices:assistant.seller_bic');
+                }
             }
         }
         if ($fields === []) {
             throw Refused::noMatch('invoices:assistant.seller_same');
         }
 
-        return new Step($fields, note: $note, page: route('admin.settings.index', [], false));
+        return new Step($fields, note: implode(' ', array_filter($note, is_string(...))), page: route('admin.settings.index', [], false));
     }
 
     /** Never here: the page asks who it is and checks what is saved. */

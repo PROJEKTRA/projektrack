@@ -178,5 +178,8 @@
     "approvals.everything": "Wartende und freigegebene",
     "approvals.only_waiting": "Nur wartende",
     "assistant.enter_expense": "Spesen erfassen",
-    "assistant.no_project": "Kein Projekt dieses Namens, auf das Sie an diesem Tag Spesen erfassen können."
+    "assistant.no_project": "Kein Projekt dieses Namens, auf das Sie an diesem Tag Spesen erfassen können.",
+    "assistant.no_tax": "Auf dem Beleg wurde kein Steuerbetrag gelesen. Steht dort einer, tragen Sie ihn ein.",
+    "assistant.same": "Sie haben schon eine Ausgabe mit diesem Tag und Betrag: Prüfen Sie, ob es derselbe Beleg ist.",
+    "assistant.by_rate": "Kilometer und Tage werden nach dem Satz der Firma bezahlt: Der genannte Betrag wurde weggelassen."
 }

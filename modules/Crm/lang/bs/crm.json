@@ -233,5 +233,10 @@
     "assistant.change_company": "Ovaj klijent već postoji",
     "assistant.there": "Klijent",
     "assistant.there_same": "Ništa se ne razlikuje od sačuvanog.",
-    "assistant.there_differs": "Sačuvano ostaje, osim ako preuzmete drugu vrijednost."
+    "assistant.there_differs": "Sačuvano ostaje, osim ako preuzmete drugu vrijednost.",
+    "assistant.own": "Ovo je PDV broj vaše firme, a ne klijenta.",
+    "assistant.other_name": "U dokumentu se zove {name}: provjerite da li je to ista firma.",
+    "assistant.other_country": "U dokumentu je druga država. S njom se mijenja i porez: adresu promijenite na stranici klijenta.",
+    "assistant.vat_from_start": "PDV broj preuzet ovdje vrijedi i za dane prije današnjeg. Ako vrijedi tek od određenog dana, upišite ga na stranici klijenta.",
+    "assistant.several": "Više klijenata ima ovaj PDV broj ili ovaj naziv i mjesto. Pogledajte ih prije nego što dodate novog."
 }

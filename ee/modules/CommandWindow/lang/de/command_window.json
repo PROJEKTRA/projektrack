@@ -16,7 +16,7 @@
     "leaves": "Nur der eingegebene Text wird an den KI-Anbieter Ihres Unternehmens gesendet; Ihre Listen und Datensätze nicht.",
     "line_add": "Position hinzufügen",
     "line_description": "Beschreibung",
-    "line_price": "Preis je Einheit",
+    "line_price": "Preis je Einheit, ohne Steuer",
     "line_quantity": "Menge",
     "line_remove": "Position {number} entfernen",
     "line_unit": "Einheit",

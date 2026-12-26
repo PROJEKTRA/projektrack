@@ -9101,7 +9101,8 @@
                                                                 "options",
                                                                 "by",
                                                                 "options_by",
-                                                                "source"
+                                                                "source",
+                                                                "note"
                                                             ],
                                                             "properties": {
                                                                 "name": {
@@ -9177,6 +9178,12 @@
                                                                     }
                                                                 },
                                                                 "source": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "note": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"

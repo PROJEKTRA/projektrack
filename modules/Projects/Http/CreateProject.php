@@ -44,12 +44,12 @@ final class CreateProject implements Action
 
     public function takes(): array
     {
-        return ['name' => 'text', 'customer' => 'text', 'start' => 'day', 'end' => 'day', 'billing' => 'text'];
+        return ['name' => 'text', 'customer' => 'name', 'start' => 'day', 'end' => 'day', 'billing' => 'word'];
     }
 
     public function scopes(): array
     {
-        return ['projects:read', 'projects:write'];
+        return ['projects:read', 'projects:write', 'crm:read'];
     }
 
     public function may(User $user): bool

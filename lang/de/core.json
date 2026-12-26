@@ -1788,5 +1788,9 @@
     "assistant.take": "Übernehmen: {value}",
     "admin_settings.handed": "Aus Ihrem Dokument ausgefüllt und noch nicht gespeichert. Bitte prüfen und speichern.",
     "setup.papers": "Aus einem Briefkopf oder einer alten Rechnung ausfüllen",
-    "setup.papers_hint": "Der Assistent liest das Dokument, Sie sehen den Text vor dem Senden und speichern die Daten selbst auf der Seite Einstellungen."
+    "setup.papers_hint": "Der Assistent liest das Dokument, Sie sehen den Text vor dem Senden und speichern die Daten selbst auf der Seite Einstellungen.",
+    "assistant.partly": "Über einen Teil des Namens gefunden: Prüfen Sie, ob es der richtige ist.",
+    "assistant.with_tax": "Die Preise enthalten die Steuer, hier stehen sie ohne: Tragen Sie die Preise ohne Steuer ein.",
+    "assistant.other_currency": "Die Preise sind in {currency}: Tragen Sie sie in der Währung des Kunden ein.",
+    "assistant.standard_rate": "Jede Position hat den Regelsteuersatz; ändern Sie ihn im Entwurf, wo ein anderer gilt."
 }

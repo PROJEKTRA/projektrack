@@ -10,11 +10,12 @@ namespace Modules\EinvoiceInbound\Domain;
 use App\Assistant\ExactReader;
 use App\I18n\Formats;
 use App\Models\User;
+use App\Settings\Settings;
 
 /** An e-invoice given to the assistant is read by the program and taken in as on the page of supplier invoices (S-1864). */
 final class AssistantReader implements ExactReader
 {
-    public function __construct(private readonly InvoiceReader $reader, private readonly Formats $formats) {}
+    public function __construct(private readonly InvoiceReader $reader, private readonly Formats $formats, private readonly Settings $settings) {}
 
     public function module(): string
     {
@@ -26,6 +27,13 @@ final class AssistantReader implements ExactReader
         try {
             $invoice = $this->reader->read($bytes);
         } catch (Unreadable) {
+            return null;
+        }
+
+        // Our own invoice to a customer is none of a supplier; its text can still be read.
+        $plain = fn (mixed $id): string => is_string($id) ? strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '', $id)) : '';
+        $own = $plain($this->settings->get('invoices.vat_id'));
+        if ($own !== '' && $own === $plain($invoice['seller']['vat_id'])) {
             return null;
         }
 

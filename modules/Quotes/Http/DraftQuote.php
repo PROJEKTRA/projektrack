@@ -39,17 +39,17 @@ final class DraftQuote implements Action
 
     public function shape(): string
     {
-        return '{"action":"draft_quote","customer":name or number of the customer,"title":what is offered,"lines":list of {"description","quantity":number,"unit":one of "hour","day","piece","flat","price":number for one unit}}';
+        return '{"action":"draft_quote","customer":name or number of the customer,"title":what is offered,"lines":list of {"description","quantity":number,"unit":one of "hour","day","piece","flat","price":number for one unit without tax},"with_tax":true when the prices include tax,"currency":three letters of the prices such as "BAM","discount":percent off the whole}';
     }
 
     public function takes(): array
     {
-        return ['customer' => 'text', 'title' => 'text', 'lines' => 'lines'];
+        return ['customer' => 'name', 'title' => 'text', 'lines' => 'lines', 'with_tax' => 'yes', 'currency' => 'currency', 'discount' => 'percent'];
     }
 
     public function scopes(): array
     {
-        return ['quotes:read', 'quotes:write'];
+        return ['quotes:read', 'quotes:write', 'crm:read'];
     }
 
     public function may(User $user): bool
@@ -62,11 +62,15 @@ final class DraftQuote implements Action
         $currencies = $this->companies->currencies();
         $companies = array_map(fn (array $c): array => Names::option($c['id'], "{$c['number']} {$c['name']} ({$currencies[$c['id']]})", $c['number'], $c['name']), $this->companies->choices());
 
+        $company = $context->choice('company', 'company_id', 'quotes:field.company', $given->text('customer'), $companies, 'quotes:assistant.no_company')->from($given, 'customer');
+        [$lines, $note] = $context->items($given, $company, $currencies);
+
         return new Step([
-            $context->choice('company', 'company_id', 'quotes:field.company', $given->text('customer'), $companies, 'quotes:assistant.no_company')->from($given, 'customer'),
+            $company,
             Field::of('title', 'quotes:field.title', $given->text('title'), true)->from($given, 'title'),
-            Field::lines('lines', 'quotes:lines', $given->lines('lines'), Field::words('core:assistant.unit.', QuoteLine::UNITS)),
-        ], note: (string) __('quotes:assistant.draft'));
+            Field::lines('lines', 'quotes:lines', $lines, Field::words('core:assistant.unit.', QuoteLine::UNITS)),
+            ...($given->text('discount') === null ? [] : [Field::of('discount', 'quotes:field.discount', $given->text('discount'), kind: 'amount')->from($given, 'discount')]),
+        ], note: __('quotes:assistant.draft').$note);
     }
 
     public function run(User $user, array $values): Done
@@ -76,9 +80,9 @@ final class DraftQuote implements Action
             $quote = QuoteController::newQuote(Request::create('/', 'POST', array_intersect_key($values, ['company_id' => 0, 'title' => 0])), $this->quotes, $user);
             $lines = array_map(fn (mixed $l): mixed => ! is_array($l) ? $l : ['description' => $l['description'] ?? null, 'quantity' => $l['quantity'] ?? null, 'unit' => $l['unit'] ?? null, 'unit_price' => $l['price'] ?? null,
                 'kind' => ($l['unit'] ?? null) === 'hour' ? 'hours' : 'fixed', 'rate_class' => 'standard', 'choice' => 'included'], is_array($values['lines'] ?? null) ? array_values($values['lines']) : []);
-            if ($lines !== []) {
+            if ($lines !== [] || isset($values['discount'])) {
                 $version = $quote->latest();
-                $data = QuoteController::input(Request::create('/', 'PUT', ['title' => $quote->title, 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing, 'lines' => $lines]));
+                $data = QuoteController::input(Request::create('/', 'PUT', ['title' => $quote->title, 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing, 'lines' => $lines, 'discount' => $values['discount'] ?? null]));
                 $this->quotes->save($quote, $data, $user, $user->can('rates.view_cost'));
             }
 

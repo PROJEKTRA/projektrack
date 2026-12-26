@@ -16,7 +16,7 @@
     "leaves": "Only the text you type is sent to the AI provider of your company; your lists and records are not.",
     "line_add": "Add item",
     "line_description": "Description",
-    "line_price": "Price per unit",
+    "line_price": "Price per unit, without tax",
     "line_quantity": "Quantity",
     "line_remove": "Remove item {number}",
     "line_unit": "Unit",

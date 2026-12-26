@@ -38,12 +38,12 @@ final class InvoiceQuote implements Action
 
     public function shape(): string
     {
-        return '{"action":"invoice_quote","quote":number of the accepted quote, else its customer or title}';
+        return '{"action":"invoice_quote","quote":number of the accepted quote, else its customer or title,"from":first day of the service,"to":last day}';
     }
 
     public function takes(): array
     {
-        return ['quote' => 'text'];
+        return ['quote' => 'text', 'from' => 'day', 'to' => 'day'];
     }
 
     public function scopes(): array
@@ -63,13 +63,17 @@ final class InvoiceQuote implements Action
             throw Refused::noMatch('quotes:assistant.no_quote');
         }
 
-        return new Step([Field::choice('quote', 'quotes:assistant.quote', array_map(fn (array $q): array => ['value' => $q['id'], 'text' => "{$q['number']} {$q['company']}: {$q['title']}"], $found))], note: (string) __('invoices:assistant.draft'));
+        return new Step([
+            Field::choice('quote', 'quotes:assistant.quote', array_map(fn (array $q): array => ['value' => $q['id'], 'text' => "{$q['number']} {$q['company']}: {$q['title']}"], $found)),
+            // Empty as on the page: then the day the invoice is made.
+            Field::of('service_from', 'invoices:field.from', $given->text('from') ?? $given->text('to'), kind: 'day'), Field::of('service_to', 'invoices:field.to', $given->text('to') ?? $given->text('from'), kind: 'day'),
+        ], note: (string) __('invoices:assistant.draft'));
     }
 
     public function run(User $user, array $values): Done
     {
         $quote = Quote::query()->findOrFail(is_string($values['quote'] ?? null) ? $values['quote'] : '');
-        $id = QuoteController::newInvoice(Request::create('/', 'POST'), $quote, $this->quotes, $user);
+        $id = QuoteController::newInvoice(Request::create('/', 'POST', array_intersect_key($values, ['service_from' => 0, 'service_to' => 0])), $quote, $this->quotes, $user);
 
         return new Done($id, (string) __('invoices:assistant.made'), route('invoices.show', $id, false));
     }

@@ -164,4 +164,9 @@ final class Directory implements CompanyDirectory
 
         return $company === null ? null : app(VatRegister::class)->hint($company, $vatId, $country, $day);
     }
+
+    public function isVatId(string $vatId, string $country): bool
+    {
+        return VatId::isValid(VatId::normalize($vatId), $country);
+    }
 }

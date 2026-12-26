@@ -309,6 +309,11 @@ it('hides addresses, numbers and names and puts them back', function () {
         ->and($redactor->restore($hidden))->toBe($text);
 });
 
+// Without its day an expense or invoice can not be read from a document (finance review of 0.30).
+it('does not take a day for a telephone number', function (string $day) {
+    expect((new Redactor([]))->hide("Date {$day}, tel. 061/123-456"))->toContain($day)->not->toContain('123-456');
+})->with(['01/02/2027', '01-02-2027', '01.02.27', '01/02/27', '01. 02. 2027']);
+
 it('refuses a text it cannot hide instead of sending it as it is', function () {
     // Not valid UTF-8: the patterns fail on it, and what they could not hide must not leave.
     expect(fn () => (new Redactor(['Ana']))->hide("ana@primjer.ba \xC3\x28"))->toThrow(ModelFailed::class);

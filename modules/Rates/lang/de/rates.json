@@ -174,5 +174,6 @@
     "roles.used.contract_quotas": "{count, plural, one {Stunden in # Vertrag} other {Stunden in # Verträgen}}",
     "assistant.add_rate": "Stundensatz eines Projekts festlegen",
     "assistant.no_project": "Ein solches Projekt wurde nicht gefunden.",
-    "assistant.project": "Projekt"
+    "assistant.project": "Projekt",
+    "assistant.not_hour": "Der Preis gilt für einen Tag oder Monat, nicht für eine Stunde: Tragen Sie ein, was eine Stunde kostet."
 }

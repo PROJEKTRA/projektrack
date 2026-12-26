@@ -27,9 +27,8 @@ final class Names
         if ($wanted === null) {
             return $all;
         }
-        $wanted = self::fold($wanted);
-        $exact = array_values(array_filter($all, fn (mixed $one): bool => in_array($wanted, array_map(self::fold(...), $names($one)), true)));
-        $words = self::words($wanted);
+        $exact = array_values(array_filter($all, fn (mixed $one): bool => self::whole($wanted, $names($one))));
+        $words = self::words(self::fold($wanted));
         if ($exact !== [] || $words === []) {
             return $exact;
         }
@@ -39,6 +38,16 @@ final class Names
 
             return array_all($words, fn (string $word): bool => array_any($have, fn (string $h): bool => str_starts_with($h, $word)));
         })));
+    }
+
+    /**
+     * Whether it is a whole number or name, not only some of its words.
+     *
+     * @param  list<string>  $names
+     */
+    public static function whole(string $wanted, array $names): bool
+    {
+        return in_array(self::fold($wanted), array_map(self::fold(...), $names), true);
     }
 
     /** @return array{value: string, text: string, names: list<string>} something to choose, and what it can be called */
