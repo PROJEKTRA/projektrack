@@ -152,22 +152,21 @@ it('stops at a small file that would take minutes or the memory (security review
     'many cells' => [3000, 60, 'too_large', 0],
     'more than a list ever has' => [5000, 60, 'too_large', 0],
     'many rows' => [30_000, 1, 'too_many', 5000],
-    'more rows than are counted' => [100_000, 1, 'too_large', 0],
+    'more rows than a file has' => [100_000, 1, 'too_many', 5000],
 ]);
 
-it('stops at a small file whose elements take the memory or the time outside of cells (security review of 0.28, M1)', function (string $part, string $before, string $element, int $times) {
-    // Prefix and encoding say nothing about what an element costs.
+it('takes no more time or memory for a small file full of elements a list does not need (security review of 0.28, M1)', function (string $part, string $before, string $element, int $times, string $why = '') {
     $file = sheetWith(wideSheet(2, 2), $part, fn (string $xml): string => str_contains($xml, $before) ? str_replace($before, $before.str_repeat($element, $times), $xml) : '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si>'.str_repeat($element, $times).'</si></sst>');
     expect(strlen($file))->toBeLessThan(1_000_000);
     $from = sheetSeconds();
     memory_reset_peak_usage();
     $start = memory_get_usage();
-    expect(tableError($file))->toBe(__('core:table.too_large'))->and(sheetSeconds() - $from)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $start)->toBeLessThan(96_000_000);
+    expect(tableError($file))->toBe($why === '' ? '' : __("core:table.{$why}"))->and(sheetSeconds() - $from)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $start)->toBeLessThan(96_000_000);
 })->with([
     'formats' => ['xl/styles.xml', '<cellXfs count="1">', '<xf/>', 20_000],
     'formats of numbers' => ['xl/styles.xml', '<numFmts count="0"/>', '<numFmts><numFmt numFmtId="200" formatCode="0.0"/></numFmts>', 5000],
     'pieces of a text' => ['xl/sharedStrings.xml', '@@', '<r><rPr/><t>a</t></r>', 100_000],
-    'pieces of a text with a prefix' => ['xl/sharedStrings.xml', '@@', '<x:r xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:t>a</x:t></x:r>', 40_000],
+    'pieces of a text with a prefix' => ['xl/sharedStrings.xml', '@@', '<x:r xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:t>a</x:t></x:r>', 40_000, 'not_table'],
     'conditions' => ['xl/worksheets/sheet1.xml', '</sheetData>', '<conditionalFormatting sqref="A1"><cfRule type="expression" priority="1"><formula>1</formula></cfRule></conditionalFormatting>', 20_000],
     'empty rows' => ['xl/worksheets/sheet1.xml', '<sheetData>', '<row ht="20"/>', 150_000],
     'merged cells' => ['xl/worksheets/sheet1.xml', '</sheetData>', '<mergeCell ref="A9:B9"/>', 20_000],
@@ -201,12 +200,17 @@ it('cannot be led around what it counts (second security review of 0.28, M1 to M
         // Each of these columns is as wide as the sheet.
         'columns behind a comment' => [$columns('<!-- <cols></cols> -->'), ''],
         'columns with a prefix' => [$columns('', '<a-b:cols xmlns:a-b="http://schemas.openxmlformats.org/spreadsheetml/2006/main">', '</a-b:cols >'), ''],
-        'columns that are never closed' => [fn (string $file): string => sheetWith($file, 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('<sheetData>', str_repeat('<cols>', 100_000).'<sheetData>', $xml)), 'too_large'],
+        'columns that are never closed' => [fn (string $file): string => sheetWith($file, 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('<sheetData>', str_repeat('<cols>', 100_000).'<sheetData>', $xml)), 'not_table'],
         'formats behind two marks of the byte order' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => "\xEF\xBB\xBF\xEF\xBB\xBF".$formats($xml)), 'not_table'],
         'formats behind an error' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => str_replace('<cellXfs', '<a b=c/><cellXfs', $formats($xml))), 'not_table'],
-        'attributes nobody wrote' => [fn (string $file): string => sheetWith($file, 'xl/more.xml', fn (): string => '<!DOCTYPE a [<!ATTLIST q '.implode(' ', array_map(fn (int $i): string => "b{$i} CDATA \"x\"", range(1, 2000))).'>]><a>'.str_repeat('<q/>', 19_000).'</a>'), 'not_table'],
-        'one sheet 2,000 times' => [fn (string $file): string => sheetWith($file, 'xl/workbook.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheet [^>]*/>~', fn (array $m): string => str_repeat($m[0], 2000), $xml)), 'too_large'],
-        'an element of 60,000 attributes' => [fn (string $file): string => sheetWith($file, 'xl/more.xml', fn (): string => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 60_000))).'/>'), 'too_large'],
+        'attributes nobody wrote' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (): string => '<!DOCTYPE a [<!ATTLIST q '.implode(' ', array_map(fn (int $i): string => "b{$i} CDATA \"x\"", range(1, 2000))).'>]><a>'.str_repeat('<q/>', 19_000).'</a>'), 'not_table'],
+        'one sheet 2,000 times' => [fn (string $file): string => sheetWith($file, 'xl/workbook.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheet [^>]*/>~', fn (array $m): string => str_repeat($m[0], 2000), $xml)), ''],
+        'an element of 60,000 attributes' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (): string => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 60_000))).'/>'), 'not_table'],
+        // Third review: a question to the whole part hidden in a number, the book named 5,000 times, one sheet read again and again, names compared with names.
+        'a question instead of a number' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (string $xml): string => str_replace(['<numFmts count="0"/>', '<cellXfs count="1">'], ['<numFmts count="1"><numFmt numFmtId="200" formatCode="0"/></numFmts>'.str_repeat('<q/>', 2000), '<cellXfs count="1"><xf numFmtId="count(//*[count(//*[count(//*)&gt;0])&gt;0])"/>'], $xml)), ''],
+        'one book 5,000 times' => [fn (string $file): string => sheetWith($file, '_rels/.rels', fn (string $xml): string => (string) preg_replace_callback('~<Relationship [^>]*officeDocument"[^>]*/>~', fn (array $m): string => str_repeat($m[0], 5000), $xml)), ''],
+        'one sheet of 40,000 empty rows 40 times' => [fn (string $file): string => sheetWith(sheetWith($file, 'xl/workbook.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheet [^>]*/>~', fn (array $m): string => str_repeat($m[0], 40), $xml)), 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('</sheetData>', str_repeat('<row ht="20" s="0" customFormat="1"/>', 40_000).'</sheetData>', $xml)), ''],
+        'names within names' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (): string => str_repeat('<a'.implode('', array_map(fn (int $i): string => " xmlns:p{$i}=\"u\"", range(1, 99))).'>', 240).str_repeat('<q'.implode('', array_map(fn (int $i): string => " p1:a{$i}=\"\"", range(1, 90))).'/>', 3000).str_repeat('</a>', 240)), 'not_table'],
     ];
 });
 
@@ -261,3 +265,9 @@ it('stops at a small file whose cells all repeat one long text, and leaves nothi
         expect(glob(sys_get_temp_dir().'/tab*') ?: [])->toBe($before);
     }
 })->with(['plain' => ['<t>'.str_repeat('a', 32_000).'</t>'], 'in pieces' => [str_repeat('<r><t>a</t></r>', 2000)]]);
+
+it('reads texts, numbers and formulas as a spreadsheet program shows and stores them', function () {
+    $file = sheetWith(sheetWith(wideSheet(1, 1), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace('~<sheetData>.*</sheetData>~s', '<sheetData><row><c t="s"><v>0</v></c><c t="inlineStr"><is><t>in_x000A_line</t></is></c><c t="b"><v>1</v></c><c><v>1e999999999</v></c></row>'
+        .'<row r="3"><c r="B3"><f>1+1</f></c><c><f>1+1</f><v>2.5</v></c><c t="e"><v>#REF!</v></c><c t="str"><f>A1</f><v>1.234</v></c></row></sheetData>', $xml)), 'xl/sharedStrings.xml', fn (): string => '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><r><t>Word</t></r><r><t> two</t></r><rPh sb="0" eb="1"><t>sound</t></rPh></si></sst>');
+    expect(TableFile::cells($file))->toBe([1 => ['Word two', "in\nline", '#', '#'], 3 => ['', '#', '2.5', '#REF!', '#']]);
+});

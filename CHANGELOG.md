@@ -29,7 +29,7 @@ Release notes for users: `resources/release-notes/`.
 
 - A reminder with its invoice asks before it goes to an address that is new for the customer, as the invoice does (S-1845). REST: `confirmed_recipients` in `POST /api/v1/dunning` and `POST /api/v1/dunning/notices/{notice}/send`; without it such an address is refused.
 - A failed mail of an invoice to an address that is new for the customer goes out again over the API only with `confirmed_recipients` (S-1845).
-- A small spreadsheet that repeats one long text in every cell, or holds masses of formats, conditions, rows or pieces of text, is refused before it takes the memory or the time of the server, for every import.
+- Every import reads a spreadsheet by itself now, only its first sheet and from the front to the end. A small file made to take the memory or the time of the server no longer can.
 - The audit log says who moved a work package, from where to where.
 
 ## [0.27.0] „Jaglac“ - 2026-12-26
