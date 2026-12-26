@@ -294,6 +294,7 @@ it('names what a template lacks, what the program does not know and what needs a
     'twice, once inside a line' => [fn () => tplBody(tplP('see ${rows}')), 'not_alone', '${rows}'],
     'a number no program shows' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<x:gone xmlns:x="urn:x">'.tplP('${number}').'</x:gone>', tplBody()), 'missing', '${number}'],
     'a number for a program nobody has' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:u="urn:u"><mc:Choice Requires="u">'.tplP('${number}').'</mc:Choice><mc:Fallback/></mc:AlternateContent>', tplBody()), 'missing', '${number}'],
+    'a number in no run' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<w:p><w:t>${number}</w:t></w:p>', tplBody()), 'missing', '${number}'],
     'a number in a made-up drawing' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<w:p><w:r><x:a xmlns:x="urn:schemas-microsoft-com:made-up"><w:txbxContent>'.tplP('${number}').'</w:txbxContent></x:a></w:r></w:p>', tplBody()), 'missing', '${number}'],
     'a number in the second of two branches' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice/><mc:Fallback>'.tplP('${number}').'</mc:Fallback></mc:AlternateContent>', tplBody()), 'missing', '${number}'],
 ]);
@@ -318,7 +319,10 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'an embedded file' => [fn (): string => tplFile(tplBody(), ['word/embeddings/oleObject1.bin' => 'x']), 'macros'],
         'a page to load' => [fn (): string => tplFile(tplBody(), ['word/part.html' => 'x']), 'macros'],
         'a picture from elsewhere' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'https://else.example/a.png'],
-        'a document template from elsewhere' => [fn (): string => tplFile(tplBody(), ['word/_rels/settings.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/attachedTemplate\" Target=\"file:///c:/x.dotm\" TargetMode=\"External\"/>")]), 'links', 'file:///c:/x.dotm'],
+        'a document template of another part' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/attachedTemplate\" Target=\"file:///c:/x.dotm\" TargetMode=\"External\"/>")]), 'links', 'file:///c:/x.dotm'],
+        'a picture from the document template' => [fn (): string => tplFile(tplBody(), ['word/settings.xml' => '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:pict r:id="t1"/></w:settings>', 'word/_rels/settings.xml.rels' => $rels("<Relationship Id=\"t1\" Type=\"{$type}/attachedTemplate\" Target=\"file:///c:/x.dotm\" TargetMode=\"External\"/>")]), 'links', 't1'],
+        'text among the words of a field, but in no run' => [fn (): string => tplFile(tplBody($begin.'<w:t>'.$load.'</w:t><w:r><w:instrText> DATE </w:instrText></w:r>'.$end)), 'links', 'INCLUDEPICTURE "https://else.example/p.p'],
+        'thousands of fields over several parts' => [fn (): string => tplFile(tplBody(), array_fill_keys(['word/styles.xml', 'word/numbering.xml'], '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'.str_repeat('<w:fldSimple w:instr="PAGE"/>', 2_600).'</w:p>')), 'file'],
         'a link to a file' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"file://else/share\" TargetMode=\"External\"/>")]), 'links', 'file://else/share'],
         'a field that loads' => [fn (): string => tplFile(tplBody($field(' INCLUDE', 'TEXT "c:\\x.txt" '))), 'links', 'INCLUDETEXT "c:\x.txt"'],
         'a field that starts a program' => [fn (): string => tplFile(tplBody('<w:p><w:fldSimple w:instr=" DDEAUTO cmd "/></w:p>')), 'links', 'DDEAUTO cmd'],
@@ -462,8 +466,8 @@ it('gives the customer nothing about the people and programs behind the template
     $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     $rels = fn (string ...$of): string => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', array_map(fn (string $t, string $kind): string => "<Relationship Id=\"r{$kind}\" Type=\"{$type}/{$kind}\" Target=\"{$t}\"/>", $of, array_keys($of))).'</Relationships>';
     tplSave(tplFile(tplBody('<w:sdt><w:sdtPr><w:dataBinding w:xpath="/a" w:storeItemID="{x}"/></w:sdtPr><w:sdtContent>'.tplP('${hours}').'</w:sdtContent></w:sdt>'), [
-        '_rels/.rels' => $rels(...['officeDocument' => 'word/document.xml', 'extended-properties' => 'docProps/app.xml', 'custom-properties' => 'docProps/custom.xml', 'thumbnail' => 'docProps/thumbnail.png']),
-        'docProps/app.xml' => '<Properties><Manager>Inside Person</Manager><Company>Inside Person</Company></Properties>', 'docProps/custom.xml' => '<Properties><a>Inside Person</a></Properties>', 'docProps/thumbnail.png' => 'Inside Person',
+        '_rels/.rels' => $rels(...['officeDocument' => 'word/document.xml', 'extended-properties' => 'docProps/app.xml', 'custom-properties' => 'docProps/custom.xml', 'thumbnail' => 'docProps/Thumbnail.png']),
+        'docProps/app.xml' => '<Properties><Manager>Inside Person</Manager><Company>Inside Person</Company></Properties>', 'docProps/custom.xml' => '<Properties><a>Inside Person</a></Properties>', 'docProps/Thumbnail.png' => 'Inside Person',
         'customXml/item1.xml' => '<a>Inside Person</a>', 'word/people.xml' => '<people><person>Inside Person</person></people>', 'word/comments.xml' => '<comments/>',
         'word/_rels/document.xml.rels' => $rels(people: 'people.xml', comments: 'comments.xml', customXml: '../customXml/item1.xml', styles: 'styles.xml'), 'word/styles.xml' => '<styles/>',
         '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>',
@@ -545,9 +549,10 @@ it('looks through a template in thousands of pieces and attributes quickly (secu
     $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     $links = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', array_map(fn (int $i): string => "<Relationship Id=\"r{$i}\" Type=\"{$type}/hyperlink\" Target=\"https://e.example\" TargetMode=\"External\"/>", range(1, 900))).'</Relationships>';
     $names = '<w:p>'.str_repeat('<w:hyperlink r:id="r899" r:a="b" r:c="d"/>', 20_000).'</w:p>';
-    foreach ([tplFile(tplBody($pieces)), tplFile(tplBody($names), ['word/_rels/document.xml.rels' => $links])] as $file) {
+    $nested = '<w:p>'.str_repeat('<w:r><w:rPr><w:vanish/></w:rPr>', 100).str_repeat('<w:x/>', 100_000).str_repeat('</w:r>', 100).'</w:p>';
+    foreach ([tplFile(tplBody($pieces)), tplFile(tplBody($nested)), tplFile(tplBody($names), ['word/_rels/document.xml.rels' => $links])] as $file) {
         // Under a coverage driver every line costs many times more.
-        expect($time(fn () => tplSave($file)->assertSessionHasNoErrors()))->toBeLessThan(extension_loaded('pcov') ? 60 : 6);
+        expect($time(fn () => tplSave($file)->assertSessionHasNoErrors()))->toBeLessThan(extension_loaded('pcov') ? 60 : 4);
     }
 });
 
@@ -573,4 +578,14 @@ it('takes what an office program writes in an ordinary file (security review of 
         'word/_rels/document.xml.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"#Bookmark1\"/><Relationship Id=\"r2\" Type=\"{$type}/image\" Target=\"media/image1.JPG\"/></Relationships>",
     ]))->assertSessionHasNoErrors();
     expect(array_keys(tplParts(tplDocx(tplReport()))))->not->toContain($label)->toContain('word/media/image1.JPG');
+});
+
+it('takes a template made from the letter template of the company, and never gives its place on (security review of 0.29)', function () {
+    $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    tplSave(tplFile(tplBody(), [
+        'word/settings.xml' => "<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"{$type}\"><w:zoom/><w:attachedTemplate r:id=\"r1\"/></w:settings>",
+        'word/_rels/settings.xml.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/attachedTemplate\" Target=\"file:///C:/Inside/Letter.dotx\" TargetMode=\"External\"/></Relationships>",
+    ]))->assertSessionHasNoErrors()->assertRedirect();
+    $all = implode('', tplParts(tplDocx(tplReport())));
+    expect($all)->toContain('w:zoom')->not->toContain('attachedTemplate')->not->toContain('Letter.dotx');
 });
