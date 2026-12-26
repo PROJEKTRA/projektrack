@@ -522,7 +522,7 @@
     "figures.margin": "Margen",
     "figures.margin_of": "{amount} ({percent} %)",
     "figures.invoiced_net": "Facturado hasta ahora (neto), base del margen",
-    "figures.invoices_left_out": "Facturas sin contrato",
+    "figures.invoices_left_out": "Facturas no contadas (sin contrato o en otra moneda)",
     "figures.margin_note": "Margen: valor de venta menos coste y coste de proveedores. Con precio fijo, cuota, mantenimiento y bolsa de horas toma lo facturado hasta ahora, neto y sin gastos repercutidos. No se muestra mientras haya horas sin valor o sin coste.",
     "categories.title": "Categorías de servicios",
     "categories.description": "Los tipos de servicio de sus paquetes de trabajo, con sus palabras y en su orden.",

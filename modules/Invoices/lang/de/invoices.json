@@ -859,5 +859,7 @@
     "client_event.cancellation": "Storno {number} ausgestellt",
     "client_event.paid": "Zahlung zu {number}",
     "client_event.sent": "{number} per E-Mail gesendet",
-    "client_event.handed_over": "{number} übergeben"
+    "client_event.handed_over": "{number} übergeben",
+    "client_event.refunded": "Rückzahlung zu {number}",
+    "client_event.down_payment": "Anzahlungsrechnung {number} ausgestellt"
 }

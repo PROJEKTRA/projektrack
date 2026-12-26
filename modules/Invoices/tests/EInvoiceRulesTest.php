@@ -149,7 +149,7 @@ it('says each problem in words and leads to its field', function () {
 
     $problems = $this->get("/invoices/{$draft->id}")->inertiaProps('invoice.problems');
     // The official rules only warn of the address, so it stops nothing here either.
-    expect($problems)->toBe([['text' => __('invoices:einvoice.unit', ['line' => '1']), 'edit' => true, 'url' => null]])
+    expect($problems)->toBe([['text' => __('invoices:einvoice.unit', ['line' => '1']), 'field' => 'draft.lines', 'edit' => true, 'url' => null]])
         ->and($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->toContain(__('invoices:einvoice.buyer_address'));
 
     Sanctum::actingAs($this->admin, ['invoices:read', 'invoices:write']);

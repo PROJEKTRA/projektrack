@@ -116,6 +116,6 @@ class ApprovalController extends Controller
             'seen' => ['nullable', 'date'],
         ])->validate();
 
-        return $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids'], $request->date('seen')) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
+        return $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids'], $request->date('seen')?->utc()) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
     }
 }

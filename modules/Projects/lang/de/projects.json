@@ -522,7 +522,7 @@
     "figures.margin": "Marge",
     "figures.margin_of": "{amount} ({percent} %)",
     "figures.invoiced_net": "Bisher abgerechnet (netto), Basis der Marge",
-    "figures.invoices_left_out": "Rechnungen ohne Vertrag",
+    "figures.invoices_left_out": "Nicht gezählte Rechnungen (ohne Vertrag oder in anderer Währung)",
     "figures.margin_note": "Marge: Verkaufswert abzüglich Kosten und Kosten von Lieferanten. Bei Festpreis, Pauschale, Wartung und Stundenpaket zählt stattdessen, was bisher abgerechnet wurde, netto und ohne weiterberechnete Auslagen. Sie erscheint nicht, solange Zeit keinen Wert oder keine Kosten hat.",
     "categories.title": "Leistungsarten",
     "categories.description": "Die Arten von Leistungen Ihrer Arbeitspakete, in Ihren Worten und Ihrer Reihenfolge.",

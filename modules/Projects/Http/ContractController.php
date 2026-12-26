@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\ContractBudgetAlert;
@@ -112,8 +113,8 @@ class ContractController extends Controller
             $this->audit->record('projects.contract.updated', $row, ['fields' => $changed], $user);
             $this->fields->of('contract')->put($row, $own, $user);
             // A budget may be used up already when it is entered.
-            if (array_intersect(['budget_minor', 'budget_warnings'], $changed) !== []) {
-                $this->watch->spent($row->project_id);
+            if (array_intersect(['budget_minutes', 'budget_minor', 'budget_warnings'], $changed) !== []) {
+                $this->watch->approved($row->id, fn (): int => array_sum(array_map(fn (array $p): int => $p['contracts'][$row->id]['minutes'] ?? 0, app(ApprovedMinutes::class)->byWorkPackage($row->project_id))));
             }
         });
 

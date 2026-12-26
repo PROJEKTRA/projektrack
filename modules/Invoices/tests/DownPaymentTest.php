@@ -26,6 +26,7 @@ use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Ledger;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 
 /*
@@ -441,6 +442,31 @@ it('takes customer and currency from the project', function () {
     $this->post('/invoices/down-payment', ['project_id' => $project->id, 'amount' => '250,50'])->assertSessionHasNoErrors()->assertRedirect();
     $draft = Invoice::query()->where('advance', true)->sole();
     expect($draft->project_id)->toBe($project->id)->and($draft->company_id)->toBe($this->customer->id)->and($draft->net_minor)->toBe(25_050);
+});
+
+it('names the contract when the reference is the number of one of the customer', function () {
+    $project = Project::query()->create(['number' => 'P-9', 'name' => 'Nine', 'company_id' => $this->customer->id, 'status' => 'active', 'currency' => 'BAM', 'billing_model' => 'fixed_price']);
+    foreach (['SOW-1', 'SOW-2'] as $number) {
+        Contract::query()->create(['project_id' => $project->id, 'number' => $number, 'contract_type' => 'fixed_price', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    }
+    foreach ([[['project_id' => $project->id], 'SOW-2', 'SOW-2'], [['company_id' => $this->customer->id], 'SOW-1', 'SOW-1'], [['project_id' => $project->id], 'Order 5', null]] as [$for, $reference, $contract]) {
+        Invoice::query()->where('advance', true)->get()->each(fn (Invoice $i) => downService()->discard($i, $this->admin));
+        $this->post('/invoices/down-payment', [...$for, 'amount' => '250', 'reference' => $reference])->assertSessionHasNoErrors()->assertRedirect();
+        expect(Invoice::query()->where('advance', true)->sole()->contract_number)->toBe($contract);
+    }
+});
+
+it('offers to fill in the fiscal number only to who can', function () {
+    $draft = downFinal();
+    $draft->update(['fiscal_reference' => null]);
+    $edit = fn (User $user): array => array_column(array_filter((array) $this->actingAs($user)->get("/invoices/{$draft->id}")->inertiaProps('invoice.problems'), fn (array $p): bool => $p['field'] === 'draft.fiscal_reference'), 'edit');
+    expect($edit($this->admin))->toBe([true]);
+    $role = Role::query()->create(['key' => 'writer', 'name' => 'Writer'])->refresh();
+    app(RoleManager::class)->grant($role, ['invoices.view', 'invoices.create'], $this->admin);
+    $writer = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($writer, $role);
+    app()->forgetScopedInstances();
+    expect($edit($writer))->toBe([false]);
 });
 
 it('needs the right to write invoices', function () {

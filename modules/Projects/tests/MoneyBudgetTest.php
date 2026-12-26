@@ -273,6 +273,9 @@ it('warns at once when a budget is entered that is used up already', function ()
     mbApproved('2026-11-03', 420);
     $this->actingAs($this->controller)->put($this->url, mbInput(['budget_minor' => 100_000]))->assertSessionHasNoErrors()->assertRedirect();
     expect(mbTold($this->controller))->toBe(['projects:notice.budget_money 70']);
+    // Hours as well: seven of eight.
+    $this->put($this->url, mbInput(['budget_minor' => 100_000, 'budget_minutes' => 480]))->assertSessionHasNoErrors()->assertRedirect();
+    expect(mbTold($this->controller))->toContain('projects:notice.budget 70')->toHaveCount(2);
 });
 
 it('keeps the currency of the company while a contract has a budget of money', function () {

@@ -186,7 +186,7 @@ Keys: **/** goes to the search, **c** creates a task, **j** and **k** move throu
 <!-- help: Timesheets::Calendar -->
 ## See your month
 
-Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it.
+Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it. **Submit month** sends all entries of that month for approval at once.
 
 <!-- help: Timesheets::Offline -->
 ## Book without a network

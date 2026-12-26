@@ -137,4 +137,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | 1 | 08.12.2026 | Initial model: customers, tax profile, contacts, sites, API, `CompanyDirectory` | security-engineer (pending) |
 | 2 | 24.12.2026 | Import of customers from a CSV file (S-1753): entry points, limits, what the preview reveals, tax defaults | security-engineer (pending) |
 | 3 | 25.12.2026 | VAT number at the public registers (S-1799), sample data (S-1798), spreadsheets in the import (S-1795) | security-engineer (pending) |
-| 4 | 26.12.2026 | History of a customer over all modules (S-1834) | security-engineer (pending) |
+| 4 | 26.12.2026 | History of a customer over all modules (S-1834) | security-engineer (review of 26.12.2026, no finding) |

@@ -367,7 +367,18 @@ it('leads each problem to where it is solved (S-1824)', async () => {
                 number: null,
                 problems: [
                     { text: 'At the customer', url: '/crm/x', edit: false },
-                    { text: 'On the draft', url: null, edit: true },
+                    {
+                        text: 'On the draft',
+                        url: null,
+                        edit: true,
+                        field: 'draft.lines',
+                    },
+                    {
+                        text: 'The currency',
+                        url: null,
+                        edit: true,
+                        field: 'draft.currency',
+                    },
                     { text: 'Nowhere', url: null, edit: false },
                 ],
             },
@@ -394,8 +405,12 @@ it('leads each problem to where it is solved (S-1824)', async () => {
         page.findAll('[data-test="problem-link"]').map((l) => l.attributes()),
     ).toEqual([expect.objectContaining({ href: '/crm/x' })]);
     expect(page.findComponent(DraftEditor).exists()).toBe(false);
-    expect(page.findAll('[data-test="problem-edit"]')).toHaveLength(1);
-    await page.find('[data-test="problem-edit"]').trigger('click');
+    const [draft, currency] = page.findAll('[data-test="problem-edit"]');
+    // The editor has no field for the currency: its own window opens.
+    await currency.trigger('click');
+    expect(page.findComponent(DraftEditor).exists()).toBe(false);
+    expect((page.vm as unknown as { dialog: string }).dialog).toBe('currency');
+    await draft.trigger('click');
     expect(page.findComponent(DraftEditor).exists()).toBe(true);
 });
 

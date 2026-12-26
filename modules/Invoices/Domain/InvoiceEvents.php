@@ -31,13 +31,14 @@ final readonly class InvoiceEvents implements ClientEvents
         $events = [];
         $issued = fn () => Invoice::query()->where('company_id', $companyId)->where('status', '!=', 'draft');
         // Plain rows: a client can have thousands.
-        $invoices = $issued()->toBase()->get(['id', 'kind', 'number', 'issue_date', 'finalized_at', 'gross_minor', 'currency'])->keyBy('id');
+        $invoices = $issued()->toBase()->get(['id', 'kind', 'number', 'issue_date', 'finalized_at', 'gross_minor', 'currency', 'advance'])->keyBy('id');
         foreach ($invoices as $i) {
-            $events[] = new ClientEvent(self::day($i->issue_date), self::text($i->finalized_at), 'invoices:client_event.'.self::text($i->kind), ['number' => self::text($i->number)], 'invoices.show', [self::text($i->id)], false, is_numeric($i->gross_minor) ? (int) $i->gross_minor : null, self::text($i->currency));
+            $events[] = new ClientEvent(self::day($i->issue_date), self::text($i->finalized_at), 'invoices:client_event.'.($i->kind === 'invoice' && (bool) $i->advance ? 'down_payment' : self::text($i->kind)), ['number' => self::text($i->number)], 'invoices.show', [self::text($i->id)], false, is_numeric($i->gross_minor) ? (int) $i->gross_minor : null, self::text($i->currency));
         }
         foreach (InvoicePayment::query()->whereIn('invoice_id', $issued()->select('id'))->toBase()->get(['invoice_id', 'paid_on', 'amount_minor', 'created_at']) as $p) {
             $i = $invoices[self::text($p->invoice_id)];
-            $events[] = new ClientEvent(self::day($p->paid_on), self::text($p->created_at), 'invoices:client_event.paid', ['number' => self::text($i->number)], 'invoices.show', [self::text($i->id)], false, is_numeric($p->amount_minor) ? (int) $p->amount_minor : null, self::text($i->currency));
+            $minor = is_numeric($p->amount_minor) ? (int) $p->amount_minor : null;
+            $events[] = new ClientEvent(self::day($p->paid_on), self::text($p->created_at), 'invoices:client_event.'.($minor < 0 ? 'refunded' : 'paid'), ['number' => self::text($i->number)], 'invoices.show', [self::text($i->id)], false, $minor, self::text($i->currency));
         }
         // One sending is one event, not one for each address in copy.
         foreach (InvoiceDelivery::query()->whereIn('invoice_id', $issued()->select('id'))->whereNotIn('kind', ['cc', 'bcc'])->whereIn('status', ['sent', 'delivered'])->toBase()->get(['invoice_id', 'kind', 'delivered_on', 'created_at']) as $d) {

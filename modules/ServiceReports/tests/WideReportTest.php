@@ -238,7 +238,7 @@ it('says how many projects are left out without their names, and does not let su
     expect($report->refresh()->approved_at)->toBeNull();
 
     // Said in the files as well, and by the API.
-    foreach (['docx', 'xlsx'] as $format) {
+    foreach (['docx', 'xlsx', 'csv'] as $format) {
         expect(wideText($report, $format))->toContain('1 project with time is missing');
     }
     // On a colleague only that there are others, never how many.
@@ -398,9 +398,12 @@ it('names time without a rate in every file and on the page of a signature', fun
     wideBook($this->emir, $bare[1], '2026-05-04', 60);
     $report = wideReport();
     expect($report->content()['unvalued'])->toBeGreaterThan(0);
-    foreach (['docx', 'xlsx'] as $format) {
+    foreach (['docx', 'xlsx', 'csv'] as $format) {
         expect(wideText($report, $format))->toMatch('/no rate and no amount/');
     }
+    // The columns of the table name the project of each row.
+    $rows = array_map(fn (string $row): array => str_getcsv($row, ';', escape: ''), explode("\r\n", wideText($report, 'csv')));
+    expect($rows[0][2])->toBe('Project')->and($rows[0][3])->toBe('Work package')->and(array_column(array_slice($rows, 1, 3), 2))->toContain('P-00005 Bare');
     expect(implode(' ', array_column(app(ReportDocuments::class)->page($report->id)['totals'], 'label')))->toMatch('/no rate and no amount/');
 });
 

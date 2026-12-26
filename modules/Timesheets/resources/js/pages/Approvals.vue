@@ -252,7 +252,13 @@ function decide(decision: string): void {
                         :placeholder="$t('timesheets:approvals.reason')"
                         :aria-label="$t('timesheets:approvals.reason')"
                     />
-                    <InputError :message="form.errors.reason" />
+                    <!-- A locked month is refused under "date". -->
+                    <InputError
+                        :message="
+                            form.errors.reason ??
+                            (form.errors as Record<string, string>).date
+                        "
+                    />
                 </div>
                 <Button
                     variant="secondary"

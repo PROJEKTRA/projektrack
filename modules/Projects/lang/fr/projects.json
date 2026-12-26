@@ -522,7 +522,7 @@
     "figures.margin": "Marge",
     "figures.margin_of": "{amount} ({percent} %)",
     "figures.invoiced_net": "Facturé à ce jour (HT), base de la marge",
-    "figures.invoices_left_out": "Factures sans contrat",
+    "figures.invoices_left_out": "Factures non comptées (sans contrat ou dans une autre devise)",
     "figures.margin_note": "Marge : valeur de vente moins le coût et le coût des fournisseurs. Pour un prix fixe, un forfait, une maintenance ou un forfait d’heures, elle prend ce qui a été facturé à ce jour, HT et sans les frais refacturés. Elle n’est pas affichée tant que du temps n’a pas de valeur ou de coût.",
     "categories.title": "Catégories de services",
     "categories.description": "Les types de services de vos lots de travail, avec vos mots et dans votre ordre.",

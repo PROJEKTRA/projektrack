@@ -850,5 +850,7 @@
     "client_event.cancellation": "صدر إلغاء {number}",
     "client_event.paid": "دفعة عن {number}",
     "client_event.sent": "أُرسل {number} بالبريد الإلكتروني",
-    "client_event.handed_over": "سُلّم {number}"
+    "client_event.handed_over": "سُلّم {number}",
+    "client_event.refunded": "استرداد مبلغ الفاتورة {number}",
+    "client_event.down_payment": "صدرت فاتورة الدفعة المقدمة {number}"
 }

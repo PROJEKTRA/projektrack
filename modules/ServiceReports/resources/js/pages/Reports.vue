@@ -546,13 +546,14 @@ function submit(): void {
             :errors="errors"
             :options="projects"
         />
-        <label
-            v-if="mayAmounts"
-            class="flex min-h-10 items-center gap-2 self-end text-sm"
-            ><input v-model="form.with_amounts" type="checkbox" />{{
-                $t('service_reports:field.with_amounts')
-            }}</label
-        >
+        <div v-if="mayAmounts" class="self-end">
+            <label class="flex min-h-10 items-center gap-2 text-sm"
+                ><input v-model="form.with_amounts" type="checkbox" />{{
+                    $t('service_reports:field.with_amounts')
+                }}</label
+            >
+            <InputError :message="errors.with_amounts" />
+        </div>
         <SelectField
             v-if="form.scope !== 'project'"
             v-model="form.scope_id"

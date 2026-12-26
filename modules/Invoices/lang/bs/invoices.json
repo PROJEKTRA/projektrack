@@ -859,5 +859,7 @@
     "client_event.cancellation": "Storno {number} izdat",
     "client_event.paid": "Uplata za {number}",
     "client_event.sent": "{number} poslano e-poštom",
-    "client_event.handed_over": "{number} uručeno"
+    "client_event.handed_over": "{number} uručeno",
+    "client_event.refunded": "Povrat za {number}",
+    "client_event.down_payment": "Izdata avansna faktura {number}"
 }

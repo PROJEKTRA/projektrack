@@ -522,7 +522,7 @@
     "figures.margin": "Marža",
     "figures.margin_of": "{amount} ({percent}%)",
     "figures.invoiced_net": "Fakturisano do sada (neto), osnova marže",
-    "figures.invoices_left_out": "Fakture bez navedenog ugovora",
+    "figures.invoices_left_out": "Fakture koje se ne računaju (bez navedenog ugovora ili u drugoj valuti)",
     "figures.margin_note": "Marža: prodajna vrijednost minus trošak i trošak dobavljača. Kod fiksne cijene, paušala, održavanja i paketa sati umjesto toga uzima ono što je do sada fakturisano, neto i bez proslijeđenih troškova. Ne prikazuje se dok vrijeme nema vrijednost ili trošak.",
     "categories.title": "Kategorije usluga",
     "categories.description": "Vrste usluga koje nude vaši radni paketi, vašim riječima i vašim redoslijedom.",

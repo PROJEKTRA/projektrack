@@ -98,6 +98,7 @@ Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**.
 2. Pročitajte fakturu. **Molimo provjerite** navodi šta se ne slaže, kupca koji niste vi i drugu fakturu s istim brojem. To vas nikad ne zaustavlja.
 3. Provjerite prijedlog projekta, radnog paketa i vrste troška, izmijenite ga ili dodajte redove, zatim izaberite **Potvrdi troškove**. Ono što izostavite ne pripada nijednom projektu.
 4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan, a ako je to bila greška, troškove možete potvrditi i kasnije.
+5. Je li ista kupovina već unesena kao trošak? Stranica to pita. **Isti trošak** znači da se u rezultatu računa samo faktura, **Dva troška** da se računaju oba.
 
 Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom, a kod poreza druge države to rade svi. Porez na promet Sjedinjenih Američkih Država uvijek je dio troška.
 

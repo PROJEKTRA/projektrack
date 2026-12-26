@@ -84,7 +84,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
-| 4 | 26.12.2026 | The same cost as an expense (S-1833) | Open |
+| 4 | 26.12.2026 | The same cost as an expense (S-1833) | security-engineer (review of 26.12.2026, 2 low repaired) |
 | 3 | 25.12.2026 | Costs by the VAT status of the day (S-1787) | Open |
 | 2 | 24.12.2026 | Invoices typed in, paid state from the bank and by hand, findings of the reviews of 24.12.2026 | Open |
 | 1 | 11.12.2026 | Initial model, with the repairs of SEC-66 to SEC-68 and SEC-72 to SEC-74 | security-engineer |

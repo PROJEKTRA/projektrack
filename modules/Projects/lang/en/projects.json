@@ -522,7 +522,7 @@
     "figures.margin": "Margin",
     "figures.margin_of": "{amount} ({percent}%)",
     "figures.invoiced_net": "Invoiced so far (net), basis of the margin",
-    "figures.invoices_left_out": "Invoices that name no contract",
+    "figures.invoices_left_out": "Invoices not counted (no contract named, or another currency)",
     "figures.margin_note": "Margin: sales value less cost and cost of suppliers. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead, net and without expenses passed on. It is not shown while time has no value or no cost.",
     "categories.title": "Service categories",
     "categories.description": "The kinds of service your work packages offer, in your own words and order.",

@@ -850,5 +850,7 @@
     "client_event.cancellation": "Anulación {number} emitida",
     "client_event.paid": "Pago de {number}",
     "client_event.sent": "{number} enviado por correo electrónico",
-    "client_event.handed_over": "{number} entregado"
+    "client_event.handed_over": "{number} entregado",
+    "client_event.refunded": "Reembolso de {number}",
+    "client_event.down_payment": "Factura de anticipo {number} emitida"
 }

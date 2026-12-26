@@ -850,5 +850,7 @@
     "client_event.cancellation": "ابطال {number} صادر شد",
     "client_event.paid": "پرداخت بابت {number}",
     "client_event.sent": "{number} با ایمیل ارسال شد",
-    "client_event.handed_over": "{number} تحویل داده شد"
+    "client_event.handed_over": "{number} تحویل داده شد",
+    "client_event.refunded": "بازپرداخت {number}",
+    "client_event.down_payment": "صورت‌حساب پیش‌پرداخت {number} صادر شد"
 }

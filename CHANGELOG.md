@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.27.0] „Jaglac“ - 2026-12-26
+
 ### Added
 
 - A company of one person can approve its own time and expenses: a setting that marks each approval in the audit log as made without a second person, and ends by itself when somebody comes who could approve; both are told (S-1822). REST: `own_approval` in `/api/v1/company`, to read it and to switch it off.

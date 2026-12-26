@@ -187,7 +187,7 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 <!-- help: Timesheets::Calendar -->
 ## Monat ansehen
 
-Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern.
+Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

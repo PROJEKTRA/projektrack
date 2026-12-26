@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
 const sent: Record<string, unknown>[] = [];
+const forms: { errors: Record<string, string> }[] = [];
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { render: () => null },
@@ -26,6 +27,7 @@ vi.mock('@inertiajs/vue3', () => ({
             post: () => sent.push(change()),
             clearErrors: () => {},
         });
+        forms.push(form as never);
 
         return form;
     },
@@ -99,5 +101,10 @@ describe('a report over several projects (S-1827)', () => {
             scope_id: 'c1',
             with_amounts: true,
         });
+
+        // Amounts one may not see in every project are refused, and it says so.
+        forms.forEach((form) => (form.errors = { with_amounts: 'Not here' }));
+        await nextTick();
+        expect(w.text()).toContain('Not here');
     });
 });

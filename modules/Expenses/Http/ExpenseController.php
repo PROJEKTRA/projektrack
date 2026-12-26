@@ -169,7 +169,7 @@ class ExpenseController extends Controller
         $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500'], 'seen' => ['nullable', 'date']]);
         $ids = self::ids($request);
 
-        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
+        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')?->utc()) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
     }
 
     public static function paying(Request $request, User $user, Expenses $expenses): int

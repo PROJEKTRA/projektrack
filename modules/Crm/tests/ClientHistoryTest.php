@@ -168,10 +168,21 @@ it('filters by kind and year, and an old address still opens', function () {
     hiInvoice($this->company, 'INV-2', '2026-01-04');
     expect(hiTexts(hiPage($this->admin, '?kind=invoices&year=2025')))->toBe(['2025-12-04 invoice INV-1'])
         ->and(hiPage($this->admin, '?kind=invoices&year=2025')['years'])->toBe(['2026', '2025'])
+        // The chosen year stays in the list also when this kind has nothing in it.
+        ->and(hiPage($this->admin, '?kind=projects&year=2026')['years'])->toBe(['2026', '2025'])
         ->and(hiTexts(hiPage($this->admin, '?year=2025')))->toBe(['2025-12-04 invoice INV-1', '2025-10-01 started P-00001'])
         ->and(hiPage($this->admin, '?kind=nothing')['data'])->toBe([])
         ->and(hiPage($this->admin, '?year=no&page=99')['data'])->toHaveCount(3)
         ->and(hiPage($this->admin, '?kind[]=x&year[]=y&page=-1')['data'])->toHaveCount(3);
+});
+
+it('calls money given back a refund and a down payment by its name', function () {
+    $invoice = hiInvoice($this->company, 'INV-1', '2026-12-04', ['advance' => true]);
+    InvoicePayment::query()->create(['invoice_id' => $invoice->id, 'paid_on' => '2026-12-10', 'amount_minor' => 4_000, 'recorded_by' => $this->admin->id]);
+    InvoicePayment::query()->create(['invoice_id' => $invoice->id, 'paid_on' => '2026-12-11', 'amount_minor' => -4_000, 'recorded_by' => $this->admin->id]);
+    $page = hiPage($this->admin);
+    expect(hiTexts($page))->toBe(['2026-12-11 refunded INV-1', '2026-12-10 paid INV-1', '2026-12-04 down_payment INV-1'])
+        ->and(__($page['data'][0]['text'], $page['data'][0]['args']))->toContain('INV-1')->not->toContain('client_event');
 });
 
 it('leaves out a module that is off', function () {

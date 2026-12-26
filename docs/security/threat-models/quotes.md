@@ -75,4 +75,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 2 | 10.12.2026 | After the independent review: links that end, the link and hash of a decision, files per link, seen drafts | security-engineer (retest pending) |
 | 3 | 21.12.2026 | S-1724: while the policy for external sharing is on, a copied link names its recipient, who is judged and kept on the link (also for sign-off links); the address is removed when a prospect is erased and with the link's log entry. Not verified: where the link is really sent. | security review of 21.12.2026 |
 | 4 | 25.12.2026 | Search (S-1792) | Findings of the security review of 25.12.2026 repaired, retest open |
-| 5 | 26.12.2026 | Files on a quote (S-1835) | security-engineer (pending) |
+| 5 | 26.12.2026 | Files on a quote (S-1835) | security-engineer (review of 26.12.2026, 1 medium and 1 low repaired) |

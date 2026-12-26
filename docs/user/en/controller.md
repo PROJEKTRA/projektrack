@@ -98,6 +98,7 @@ If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices*
 2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
 3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
 4. Not yours? Choose **Reject** and give a reason. The file is kept, and you can still confirm costs later if it was a mistake.
+5. Was the same purchase entered as an expense already? The page asks. **Same cost** means only the invoice counts in the result, **Two costs** that both do.
 
 The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country. Sales tax of the United States is always part of the cost.
 

@@ -186,7 +186,7 @@ Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu
 <!-- help: Timesheets::Calendar -->
 ## Pogledajte svoj mjesec
 
-Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite.
+Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite. **Pošalji mjesec** odjednom šalje na odobrenje sve unose tog mjeseca.
 
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže

@@ -107,7 +107,12 @@ type InvoiceData = {
     open_minor: number;
     overdue_days: number;
     /** What stops the draft, and where it is solved: a page, or its own editor (S-1824). */
-    problems: { text: string; url: string | null; edit: boolean }[];
+    problems: {
+        text: string;
+        url: string | null;
+        edit: boolean;
+        field: string;
+    }[];
     warnings?: string[];
     recurring: boolean;
     notices: string[];
@@ -1135,7 +1140,11 @@ function finishEdit(): void {
                         type="button"
                         class="inline-flex min-h-6 items-center underline pointer-coarse:min-h-10"
                         data-test="problem-edit"
-                        @click="openEdit"
+                        @click="
+                            p.field === 'draft.currency'
+                                ? openCurrency()
+                                : openEdit()
+                        "
                     >
                         {{ $t('invoices:solve') }}
                     </button>

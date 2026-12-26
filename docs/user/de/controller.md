@@ -100,6 +100,7 @@ Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnun
 2. Lesen Sie die Rechnung. **Bitte prüfen** nennt, was nicht aufgeht, einen Käufer, der nicht Sie sind, und eine zweite Rechnung mit derselben Nummer. Es hält Sie nie auf.
 3. Prüfen Sie den Vorschlag für Projekt, Arbeitspaket und Kostenart, ändern Sie ihn oder fügen Sie Zeilen hinzu, dann wählen Sie **Kosten bestätigen**. Was Sie weglassen, gehört zu keinem Projekt.
 4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten, und bei einem Irrtum können Sie die Kosten auch später bestätigen.
+5. Wurde derselbe Kauf schon als Auslage erfasst? Die Seite fragt danach. **Dieselben Kosten** heißt, im Ergebnis zählt nur die Rechnung, **Zwei Kosten**, beide zählen.
 
 Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer, bei ausländischer Steuer tun das alle. Die Verkaufssteuer der Vereinigten Staaten gehört immer zu den Kosten.
 

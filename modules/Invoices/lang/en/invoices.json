@@ -859,5 +859,7 @@
     "client_event.cancellation": "Cancellation {number} issued",
     "client_event.paid": "Payment for {number}",
     "client_event.sent": "{number} sent by e-mail",
-    "client_event.handed_over": "{number} handed over"
+    "client_event.handed_over": "{number} handed over",
+    "client_event.refunded": "Refund for {number}",
+    "client_event.down_payment": "Down payment invoice {number} issued"
 }

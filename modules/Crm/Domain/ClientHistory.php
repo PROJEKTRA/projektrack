@@ -46,10 +46,12 @@ final readonly class ClientHistory
             }
         }
         $years = array_keys(array_flip(array_map(fn (array $e): string => substr($e[1]->day, 0, 4), $all)));
-        rsort($years);
         if ($year !== null) {
+            // Also when the chosen kind has nothing in it: a filter that is on is seen.
+            $years = array_values(array_unique([...$years, (int) $year]));
             $all = array_values(array_filter($all, fn (array $e): bool => str_starts_with($e[1]->day, "{$year}-")));
         }
+        rsort($years);
         usort($all, fn (array $a, array $b): int => [$b[1]->day, $b[1]->order, $b[1]->to] <=> [$a[1]->day, $a[1]->order, $a[1]->to]);
         $pages = max(1, (int) ceil(count($all) / self::PER_PAGE));
         $page = min(max(1, $page), $pages);

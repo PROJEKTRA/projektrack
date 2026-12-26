@@ -153,7 +153,7 @@ final class Invoices
 
         return DB::transaction(function () use ($company, $projectId, $currency, $sums, $percentPpm, $all, $wanted, $reference, $today, $actor, $quote): Invoice {
             $invoice = $this->create($company, $projectId, $today, $today, $currency);
-            $invoice->update(['advance' => true]);
+            $invoice->update(['advance' => true, 'contract_number' => $this->contractNamed($company['id'], $projectId, $reference)]);
             $locale = $this->preview($invoice)['locale'];
             $format = $this->pdf->format($locale);
             $of = $quote ? $this->strings->get('invoices:document.quote_reference', ['number' => $reference], $locale) : $reference;
@@ -168,6 +168,15 @@ final class Invoices
 
             return $invoice->refresh();
         }, 3);
+    }
+
+    /** The reference when it is the number of a contract of this customer or project, so the invoice belongs to the contract. */
+    private function contractNamed(string $companyId, ?string $projectId, string $reference): ?string
+    {
+        $projects = $projectId === null ? array_column(array_filter($this->projects->all(), fn (array $p): bool => $p['company_id'] === $companyId), 'id') : [$projectId];
+        $contracts = $reference === '' ? [] : array_merge(...array_column($this->projects->outline($projects), 'contracts'));
+
+        return in_array($reference, array_column($contracts, 'number'), true) ? $reference : null;
     }
 
     /**

@@ -19,6 +19,7 @@ use App\Modules\TenantModules;
 use App\Settings\CompanyBasics;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -592,8 +593,10 @@ it('does not approve what was handed in again after the list was read', function
     decideExpenses([$expense->id], 'reject', 'Wrong', expUser('controller'));
     editExpense($expense, ['quantity' => '900'])->assertSessionHasNoErrors();
     $this->post('/expenses/submit', ['ids' => [$expense->id]]);
-    $this->actingAs($this->controller)->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve', 'seen' => $seen]);
-    expect($expense->refresh()->status)->toBe('submitted');
+    foreach ([$seen, CarbonImmutable::parse($seen)->setTimezone('+05:00')->toIso8601String()] as $moment) {
+        $this->actingAs($this->controller)->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve', 'seen' => $moment])->assertSessionHasNoErrors();
+        expect($expense->refresh()->status)->toBe('submitted');
+    }
 });
 
 it('tells a person once about several expenses that came back', function () {

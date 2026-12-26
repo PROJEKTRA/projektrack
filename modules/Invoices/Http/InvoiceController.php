@@ -282,11 +282,11 @@ class InvoiceController extends Controller
      * Each problem leads to where it is solved, for who may go there (S-1824).
      *
      * @param  list<array{code: string, field: string, text: string, stops: bool}>  $problems
-     * @return list<array{text: string, url: string|null, edit: bool}>
+     * @return list<array{text: string, url: string|null, edit: bool, field: string}>
      */
     private static function problems(Invoice $i, array $problems, User $user): array
     {
-        return array_map(fn (array $p): array => ['text' => $p['text'], 'edit' => str_starts_with($p['field'], 'draft.'), 'url' => match (true) {
+        return array_map(fn (array $p): array => ['text' => $p['text'], 'field' => $p['field'], 'edit' => str_starts_with($p['field'], 'draft.') && ($p['field'] !== 'draft.fiscal_reference' || $user->can('invoices.finalize')), 'url' => match (true) {
             str_starts_with($p['field'], 'seller.') && $user->can('core.settings.manage') => route('admin.settings.index', absolute: false).'#settings-invoices',
             str_starts_with($p['field'], 'buyer.') && $user->can('crm.view') => route('crm.companies.show', $i->company_id, absolute: false),
             default => null,

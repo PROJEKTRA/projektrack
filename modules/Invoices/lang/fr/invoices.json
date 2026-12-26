@@ -850,5 +850,7 @@
     "client_event.cancellation": "Annulation {number} émise",
     "client_event.paid": "Paiement pour {number}",
     "client_event.sent": "{number} envoyé par e-mail",
-    "client_event.handed_over": "{number} remis"
+    "client_event.handed_over": "{number} remis",
+    "client_event.refunded": "Remboursement pour {number}",
+    "client_event.down_payment": "Facture d’acompte {number} émise"
 }

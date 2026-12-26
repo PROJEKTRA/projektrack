@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -215,6 +216,8 @@ it('does not approve what was changed and handed in again since the list was rea
     $entry->refresh()->update(['duration_minutes' => 480]);
     app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
     $this->post('/timesheets/approvals', ['ids' => [$entry->id], 'decision' => 'approve', 'seen' => $seen])->assertSessionHasNoErrors()->assertRedirect();
+    // The same moment said with the clock of another place.
+    $this->post('/timesheets/approvals', ['ids' => [$entry->id], 'decision' => 'approve', 'seen' => CarbonImmutable::parse($seen)->setTimezone('+05:00')->toIso8601String()])->assertSessionHasNoErrors()->assertRedirect();
     expect($entry->refresh()->status)->toBe('submitted');
     $this->post('/timesheets/approvals', ['ids' => [$entry->id], 'decision' => 'approve', 'seen' => now()->toIso8601String()])->assertRedirect();
     expect($entry->refresh()->status)->toBe('approved');
