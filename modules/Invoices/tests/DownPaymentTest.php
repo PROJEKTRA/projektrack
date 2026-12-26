@@ -333,6 +333,21 @@ it('names every down payment in both forms of the e-invoice, in the order they w
     'UBL, three' => ['xrechnung_ubl', '/*/*[local-name()="BillingReference"]/*[local-name()="InvoiceDocumentReference"]/*[local-name()="ID"]', 3, 3],
 ]);
 
+// Naming the cancelled invoice beside only some of its down payments would read as a complete list.
+it('names only the cancelled invoice in the e-invoice that cancels a final invoice', function (string $format, string $path) {
+    $customer = downCustomer(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06', 'currency' => 'EUR'], 'EUR', 'DE');
+    $advances = array_map(fn (int $net): Invoice => downIssued($net, true, $customer), [300_000, 100_000]);
+    $final = downFinal('10000', $customer);
+    downService()->takeOff($final, array_map(fn (Invoice $i): string => $i->id, $advances), $this->admin);
+    $issued = downService()->finalizeUnseen($final->refresh(), $this->admin)->refresh();
+    $xml = downService()->cancel($issued, $this->admin)->refresh()->content()['xml'];
+    $x = new DOMXPath(tap(new DOMDocument, fn (DOMDocument $d) => $d->loadXML($xml)));
+    expect(array_map(fn (DOMNode $n): string => trim((string) $n->nodeValue), iterator_to_array($x->query($path), false)))->toBe([(string) $issued->number]);
+})->with([
+    'CII' => ['xrechnung_cii', '//*[local-name()="InvoiceReferencedDocument"]/*[local-name()="IssuerAssignedID"]'],
+    'UBL' => ['xrechnung_ubl', '/*/*[local-name()="BillingReference"]/*[local-name()="InvoiceDocumentReference"]/*[local-name()="ID"]'],
+]);
+
 it('counts a final invoice with nothing left to pay as paid, also for other modules', function () {
     $advance = downIssued(1_000_000);
     $final = downFinal();

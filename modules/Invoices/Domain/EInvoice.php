@@ -254,7 +254,8 @@ final class EInvoice
         $ubl = XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString();
         $project = self::text(self::map($c['project'] ?? null), 'number');
 
-        $ubl = self::allAdvances($ubl, array_slice(self::rows($c['advances'] ?? null), 1));
+        // A cancellation names the document it cancels, and that alone.
+        $ubl = self::allAdvances($ubl, self::text($c, 'cancels') !== '' ? [] : array_slice(self::rows($c['advances'] ?? null), 1));
 
         return $credit && $project !== '' ? self::creditProject($ubl, $project) : $ubl;
     }
@@ -532,7 +533,7 @@ final class EInvoice
         $this->add($sum, 'ram:DuePayableAmount', $this->amount($due));
         $documents = self::text($c, 'cancels') !== '' ? [[self::text($c, 'cancels'), self::text($c, 'cancels_date')]]
             : array_map(fn (array $a): array => [self::text($a, 'number'), self::text($a, 'date')], self::rows($c['advances'] ?? null));
-        // The schema has room for one (D16B). Of several down payments none is named here: a list with one of
+        // The schema the official check uses has room for one (D16B; that of ZUGFeRD itself would take more). Of several down payments none is named here: a list with one of
         // them would be wrong, and the notes name all. For UBL the others are added after the conversion.
         if (count($documents) > 1 && self::text(self::map($c['buyer'] ?? null), 'einvoice_format') !== 'xrechnung_ubl') {
             $documents = [];
