@@ -9,6 +9,7 @@ namespace App\Installation;
 
 use Dotenv\Dotenv;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Encryption\Encrypter;
 use Throwable;
 
@@ -23,7 +24,45 @@ class Installation
     /** Values of the template that must be replaced. */
     public const string PLACEHOLDER = 'CHANGE-ME';
 
-    public function __construct(private readonly Application $app) {}
+    public function __construct(private readonly Application $app, private readonly InstallerState $state) {}
+
+    /**
+     * Whether the pages of the installer answer: nothing is set up here yet, or they themselves have begun.
+     * An installation by the command, by Docker or by an older release never opens them. No query, and
+     * for an installation in use no more than one look for a file.
+     */
+    public function open(): bool
+    {
+        $bare = $this->bare();
+
+        return ($bare || $this->state->exists()) && ! is_file($this->mark()) && ($bare || $this->state->get('environment') === true);
+    }
+
+    /** Whether .env of a finished installation is gone. */
+    public function lost(): bool
+    {
+        return $this->bare() && is_file($this->mark());
+    }
+
+    /** No .env, and no settings from elsewhere, for example of a container. */
+    private function bare(): bool
+    {
+        return blank(config('app.key')) && ! is_file($this->app->environmentFilePath());
+    }
+
+    /** In storage/app, which goes along to the folder of a newer release and into every backup. */
+    private function mark(): string
+    {
+        return storage_path('app/installed');
+    }
+
+    /** Closes the pages of the installer for good, also when .env is lost later. */
+    public function close(): void
+    {
+        if (is_file($this->mark()) || @file_put_contents($this->mark(), now()->toIso8601ZuluString()."\n") !== false) {
+            $this->state->forget();
+        }
+    }
 
     /** @return list<string> PHP extensions this server lacks */
     public function missingExtensions(string $driver): array
@@ -124,6 +163,63 @@ class Installation
         }
 
         return $content;
+    }
+
+    /**
+     * Puts the keys for backups into the .env the pages have written; everything else in it stays.
+     *
+     * @param  array{public: string, signing: string}  $keys
+     */
+    public function keepBackupKeys(#[\SensitiveParameter] array $keys): bool
+    {
+        $file = $this->app->environmentFilePath();
+        $content = @file_get_contents($file);
+        $content = is_string($content) ? $this->withValues($content, ['BACKUP_PUBLIC_KEY' => $keys['public'], 'BACKUP_SIGNING_KEY' => $keys['signing']]) : null;
+        if ($content === null) {
+            return false;
+        }
+
+        // Whole or not at all: a request in between never reads half a file.
+        $mask = umask(0077);
+        $written = @file_put_contents($file.'.new', $content) === strlen($content) && @rename($file.'.new', $file);
+        umask($mask);
+        if (! $written) {
+            @unlink($file.'.new');
+        }
+
+        return $written;
+    }
+
+    /** @return array{done: int, total: int} migrations of this release in the database */
+    public function tables(): array
+    {
+        $migrator = $this->app->make(Migrator::class);
+        $files = $this->migrations($migrator);
+        $ran = $migrator->repositoryExists() ? $migrator->getRepository()->getRan() : [];
+
+        return ['done' => count(array_intersect(array_keys($files), $ran)), 'total' => count($files)];
+    }
+
+    /** Makes tables one migration after the other until the seconds are over: a web page has not the time for all. */
+    public function makeTables(float $seconds): void
+    {
+        $until = microtime(true) + $seconds;
+        $migrator = $this->app->make(Migrator::class);
+        if (! $migrator->repositoryExists()) {
+            $migrator->getRepository()->createRepository();
+        }
+        foreach (array_diff_key($this->migrations($migrator), array_flip($migrator->getRepository()->getRan())) as $file) {
+            $migrator->run([$file]);
+            if (microtime(true) >= $until) {
+                return;
+            }
+        }
+    }
+
+    /** @return array<string, string> name => file, in their order */
+    private function migrations(Migrator $migrator): array
+    {
+        return $migrator->getMigrationFiles([database_path('migrations'), ...$migrator->paths()]);
     }
 
     private static function quoted(string $value): string

@@ -126,6 +126,7 @@ class Install extends Command
         }
 
         if (Tenant::query()->exists()) {
+            $this->installation->close();
             $this->info('Installed. The data is kept; nothing else was changed.');
 
             return self::SUCCESS;
@@ -140,6 +141,10 @@ class Install extends Command
                 array_map(fn (string $name) => $this->option($name), ['slug', 'name', 'admin-email', 'admin-name', 'locale', 'country', 'currency', 'timezone']),
             ),
         ]);
+        // Also when only the mail failed: the company is there.
+        if (Tenant::query()->count() > 0) {
+            $this->installation->close();
+        }
         if ($created === self::SUCCESS && $this->option('trial') === true && $this->laravel->make(Trial::class)->start()) {
             $this->info('The trial of Business runs for '.Trial::DAYS.' days. Switch its modules on in Admin > Modules.');
         }
