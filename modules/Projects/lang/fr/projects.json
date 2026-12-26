@@ -501,5 +501,18 @@
     "hint.rounding": "Ce qu’une personne saisit en un jour pour le même travail est additionné, puis arrondi à ce pas pour la facture. Le temps saisi ne change pas. Exemple : avec 15, 50 minutes sont facturées comme 60.",
     "hint.minimum": "Ce qu’une personne saisit en un jour pour le même travail est facturé au moins pour ce nombre de minutes. Exemple : avec 30, un appel de 10 minutes est facturé comme 30. 0 signifie sans minimum.",
     "templates.left_out": "C’est fait, mais tout n’a pas trouvé place : au plus {limit} éléments de chaque type et 50 règles sont repris. Laissés de côté : lots de travail {packages}, jalons {milestones}, liens {links}, tâches {tasks}, règles {rules}.",
-    "errors.member_role": "Vous ne pouvez pas attribuer le rôle « {role} », car il comporte plus de droits que vous n’en avez dans ce projet. Laissez la place libre."
+    "errors.member_role": "Vous ne pouvez pas attribuer le rôle « {role} », car il comporte plus de droits que vous n’en avez dans ce projet. Laissez la place libre.",
+    "notice.budget_money": "Le contrat {contract} a utilisé {percent} % de son budget en argent.",
+    "auto.budget_money": "L’argent d’un contrat s’épuise",
+    "errors.budget_warnings": "Saisissez jusqu’à cinq nombres entiers différents de 1 à 200, séparés par des virgules.",
+    "field.budget_warnings": "Alertes (pourcentage)",
+    "hint.budget_warnings": "À partir de quelle part d’un budget le programme prévient les chefs de projet et les gestionnaires de contrats. Exemple : 50, 80. Vide : aucune alerte.",
+    "hint.contract_money": "Hors taxe, dans la monnaie du projet. Le temps facturable approuvé à ses tarifs et les frais approuvés payés par le client y sont comptés. Il n’arrête aucun travail. Exemple : 12000.",
+    "figures.money_budget": "Budget en argent",
+    "figures.money_used": "Argent utilisé",
+    "figures.money_left": "Argent restant",
+    "figures.money_over": "Argent hors budget",
+    "figures.expenses_counted": "Dont frais",
+    "figures.expenses_not_counted": "Frais non comptés (autre monnaie ou plusieurs contrats)",
+    "validation.attributes.budget_warnings": "alertes du budget"
 }

@@ -46,6 +46,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Projects\Contracts\PurchasedCosts;
+use Modules\Projects\Contracts\RebilledExpenses;
 use Modules\Projects\Contracts\TemplateParts;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
@@ -63,6 +64,7 @@ use Modules\Projects\Domain\NoJobRoleCatalog;
 use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\NothingPurchased;
+use Modules\Projects\Domain\NothingRebilled;
 use Modules\Projects\Domain\PersonalProjects;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
@@ -123,6 +125,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bindIf(BilledWork::class, NoFigures::class);
         // Incoming invoices rebind this (PRD-INV-14).
         $this->app->bindIf(PurchasedCosts::class, NothingPurchased::class);
+        $this->app->bindIf(RebilledExpenses::class, NothingRebilled::class);
     }
 
     public function boot(): void

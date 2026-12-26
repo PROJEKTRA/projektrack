@@ -22,31 +22,63 @@ final class Budgets implements BudgetWatch
 {
     public const array THRESHOLDS = [70, 90, 100];
 
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly Permissions $permissions, private readonly MoneyBudget $money) {}
 
     public function approved(string $contractId, callable $minutes): void
     {
         $contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first();
-        if ($contract === null || $contract->budget_minutes === null || $contract->budget_minutes === 0) {
+        if ($contract === null) {
             return;
         }
-        $minutes = $minutes();
-        $told = ContractBudgetAlert::query()->where('contract_id', $contract->id)->pluck('threshold_pct')->all();
-        $due = array_filter(self::THRESHOLDS, fn (int $t): bool => ! in_array($t, $told, true) && $minutes * 100 >= $contract->budget_minutes * $t);
+        if (($contract->budget_minutes ?? 0) > 0) {
+            $this->tell($contract, 'hours', $minutes(), $contract->budget_minutes ?? 0);
+        }
+        $this->money($contract->project_id, $contract->id);
+    }
+
+    public function spent(string $projectId): void
+    {
+        $this->money($projectId);
+    }
+
+    /** Once everything is stored: only then an approval at the same moment is counted, too. Trouble here undoes no approval. */
+    private function money(string $projectId, ?string $contractId = null): void
+    {
+        DB::afterCommit(fn () => rescue(function () use ($projectId, $contractId): void {
+            $contracts = Contract::query()->where('project_id', $projectId)->where('budget_minor', '>', 0)->when($contractId !== null, fn (Builder $q) => $q->whereKey($contractId))->pluck('id');
+            foreach ($contracts as $id) {
+                DB::transaction(function () use ($id): void {
+                    $contract = Contract::query()->whereKey($id)->lockForUpdate()->first();
+                    $project = $contract === null ? null : Project::query()->find($contract->project_id);
+                    if ($contract !== null && $project !== null) {
+                        $this->tell($contract, 'money', $this->money->used($contract, $project->currency), $contract->budget_minor ?? 0);
+                    }
+                }, 3);
+            }
+        }));
+    }
+
+    /** @param  'hours'|'money'  $budget */
+    private function tell(Contract $contract, string $budget, int $used, int $of): void
+    {
+        $told = ContractBudgetAlert::query()->where('contract_id', $contract->id)->where('budget', $budget)->max('threshold_pct');
+        $told = is_numeric($told) ? (int) $told : 0;
+        // Below the highest one that was told nothing is news, also when the warnings were changed since.
+        $due = array_values(array_filter($contract->warnings(), fn (int $t): bool => $t > $told && $used * 100 >= $of * $t));
         if ($due === []) {
             return;
         }
         foreach ($due as $threshold) {
-            ContractBudgetAlert::query()->create(['contract_id' => $contract->id, 'threshold_pct' => $threshold]);
+            ContractBudgetAlert::query()->create(['contract_id' => $contract->id, 'budget' => $budget, 'threshold_pct' => $threshold]);
         }
         // Several thresholds at once are one notice, with the highest.
-        $notice = new BudgetReached($contract->number, max($due), $contract->project_id);
-        DB::afterCommit(fn () => $this->recipients($contract)->each(fn (User $u) => $u->notify($notice)));
-        event(new Happened('projects.budget', null, $contract->project_id, null, ['reached' => array_values(array_map(strval(...), $due))], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($due), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
+        $notice = new BudgetReached($contract->number, max($due), $contract->project_id, $budget);
+        DB::afterCommit(fn () => $this->recipients($contract, $budget)->each(fn (User $u) => $u->notify($notice)));
+        event(new Happened($budget === 'money' ? 'projects.budget_money' : 'projects.budget', null, $contract->project_id, null, ['reached' => array_map(strval(...), $due)], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($due), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
     }
 
-    /** @return Collection<int, User> project leads of the project and everyone who manages contracts and may see the budget (BL-124) */
-    private function recipients(Contract $contract): Collection
+    /** @return Collection<int, User> project leads of the project and everyone who manages contracts and may see the budget (BL-124); of them for money only who may see values */
+    private function recipients(Contract $contract, string $budget): Collection
     {
         $lead = ProjectRole::query()->where('key', 'project_lead')->first();
         $today = now(app(TenantContext::class)->current()->timezone)->toDateString();
@@ -56,6 +88,7 @@ final class Budgets implements BudgetWatch
             ->pluck('user_id'));
 
         return User::query()->where('user_type', '!=', 'portal')->get()
-            ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || ($this->permissions->allows($u, 'projects.contracts.manage') && $this->permissions->allows($u, 'projects.budget.view', $contract->project_id)))->values();
+            ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || ($this->permissions->allows($u, 'projects.contracts.manage') && $this->permissions->allows($u, 'projects.budget.view', $contract->project_id)))
+            ->filter(fn (User $u): bool => $budget === 'hours' || ($this->permissions->allows($u, 'projects.budget.view', $contract->project_id) && $this->money->sees($u, $contract->project_id)))->values();
     }
 }

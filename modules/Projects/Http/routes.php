@@ -126,6 +126,8 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::get('latest-changes', [HistoryApiController::class, 'latest'])->name('latest_changes');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
+        Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
+        Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');
         Route::put('{project}/contracts/{contract}/fields', [ProjectFieldController::class, 'apiContract'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.fields');
         Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
         Route::controller(KickoffController::class)->prefix('{project}/kickoff')->whereUlid(['project', 'point'])->name('kickoff.')->group(function () {

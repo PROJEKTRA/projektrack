@@ -83,6 +83,7 @@ final class ProjectView
         $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get();
         // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
         $figures = $this->figures->of($project, $packages, $contracts, $user);
+        $money = $user->can('projects.budget.view', $project) && $this->figures->sees($user, $project->id)['sales'];
         $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
         $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
         // Own fields of the parts (S-1811, S-1812): a restricted one only for those who may see it on this project.
@@ -130,7 +131,8 @@ final class ProjectView
             ])->all(),
             'contracts' => $contracts->map(fn (Contract $c): array => [
                 ...$c->only(['id', 'number', 'contract_type', 'status', 'rounding_minutes', 'minimum_minutes']),
-                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes] : []),
+                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes, 'budget_warnings' => $c->warnings()] : []),
+                ...($money ? ['budget_minor' => $c->budget_minor] : []),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'fields' => (object) ($custom['contract'][$c->id] ?? []),

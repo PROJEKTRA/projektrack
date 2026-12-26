@@ -12,6 +12,10 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
+Ugovor može imati i **Budžet (iznos)**, bez poreza i u valuti projekta. Vidite ga uz pravo na budžete i na cijene sata. U njega se računaju odobreno naplativo vrijeme po svojim cijenama i odobreni troškovi koje plaća klijent. Trošak pripada projektu: ugovoru se računa samo kada projekat nema drugi ugovor. Ono što se ne može uračunati stoji uz brojke, na primjer vrijeme bez cijene ili iznos u drugoj valuti.
+
+**Upozorenja (procenti)** kažu pri kojem dijelu budžeta se obavještavaju vođe projekta i oni koji vode ugovore, posebno za sate i posebno za iznos: do pet brojeva, na primjer 50, 80. Bez broja niko ne dobija obavijest. Budžet nikada ne zaustavlja rad.
+
 Dok unosite porezne podatke, rečenica pod **Porez** kaže kako bi se faktura ovom klijentu danas oporezovala i zašto. Ako nešto nedostaje, na primjer PDV broj, to piše; klijenta ipak možete sačuvati. Ako državi bolje odgovara drugi porezni status, **Preuzmi** ga upisuje. To je samo pregled: faktura ponovo odlučuje na svoj dan. Vidite ga uz pravo za izmjenu poreznih podataka, kada su uključene ponude ili fakture. Za uslugu bez poreza iz Bosne i Hercegovine firmi u EU potreban je PDV broj klijenta.
 
 Ako lista klijenata kaže da neki imaju porezni status koji ne odgovara državi, izaberite **Prikaži ih**, otvorite svakog i ispravite porezni status. Do tada im se faktura ne izdaje. **Prikaži sve** vraća cijelu listu.

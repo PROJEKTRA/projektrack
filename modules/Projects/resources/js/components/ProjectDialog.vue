@@ -16,6 +16,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
+import { minor } from '../money';
 import type {
     Option,
     ProjectDetails,
@@ -154,16 +155,6 @@ function submit(): void {
             then,
         );
     }
-}
-
-function minor(text: string): number | string | null {
-    const match = /^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(text.trim());
-
-    return text === ''
-        ? null
-        : match
-          ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
-          : text;
 }
 </script>
 

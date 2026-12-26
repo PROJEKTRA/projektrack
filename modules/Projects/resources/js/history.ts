@@ -38,6 +38,7 @@ const LABELS: Record<string, string> = {
     end_date: 'projects:field.end_date',
     budget_minutes: 'projects:field.budget_hours',
     budget_minor: 'projects:field.budget',
+    budget_warnings: 'projects:field.budget_warnings',
     currency: 'projects:field.currency',
     amber_percent: 'projects:field.amber_percent',
     number: 'projects:field.number',

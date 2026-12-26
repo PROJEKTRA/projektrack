@@ -501,5 +501,18 @@
     "hint.rounding": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird addiert und für die Rechnung auf diesen Schritt aufgerundet. Die gebuchte Zeit bleibt, wie sie ist. Beispiel: Bei 15 werden 50 Minuten als 60 berechnet.",
     "hint.minimum": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird mit mindestens so vielen Minuten berechnet. Beispiel: Bei 30 wird ein Anruf von 10 Minuten als 30 berechnet. 0 bedeutet kein Mindestmaß.",
     "templates.left_out": "Erledigt, aber nicht alles fand Platz: Höchstens {limit} je Art und 50 Regeln kommen mit. Ausgelassen: Arbeitspakete {packages}, Meilensteine {milestones}, Verknüpfungen {links}, Vorgänge {tasks}, Regeln {rules}.",
-    "errors.member_role": "Sie dürfen die Rolle „{role}“ nicht vergeben, da sie mehr Rechte hat als Sie in diesem Projekt. Lassen Sie den Platz offen."
+    "errors.member_role": "Sie dürfen die Rolle „{role}“ nicht vergeben, da sie mehr Rechte hat als Sie in diesem Projekt. Lassen Sie den Platz offen.",
+    "notice.budget_money": "Der Vertrag {contract} hat {percent} % seines Geldbudgets verbraucht.",
+    "auto.budget_money": "Das Geldbudget eines Vertrags geht zur Neige",
+    "errors.budget_warnings": "Geben Sie bis zu fünf verschiedene ganze Zahlen von 1 bis 200 ein, durch Kommas getrennt.",
+    "field.budget_warnings": "Warnungen (Prozent)",
+    "hint.budget_warnings": "Ab welchem Anteil eines Budgets das Programm die Projektleitung und die Vertragsverwaltung benachrichtigt. Beispiel: 50, 80. Leer: keine Warnung.",
+    "hint.contract_money": "Ohne Steuer, in der Währung des Projekts. Genehmigte abrechenbare Zeit zu ihren Sätzen und genehmigte Auslagen, die der Kunde zahlt, zählen dagegen. Es stoppt keine Arbeit. Beispiel: 12000.",
+    "figures.money_budget": "Geldbudget",
+    "figures.money_used": "Geld verbraucht",
+    "figures.money_left": "Geld übrig",
+    "figures.money_over": "Geld über Budget",
+    "figures.expenses_counted": "Davon Auslagen",
+    "figures.expenses_not_counted": "Nicht gezählte Auslagen (andere Währung oder mehrere Verträge)",
+    "validation.attributes.budget_warnings": "Warnungen des Budgets"
 }

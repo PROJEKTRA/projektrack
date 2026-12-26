@@ -324,6 +324,48 @@ function contractFigures(c: ContractData): Figure[] {
         );
     }
 
+    if (s.budget_minor !== undefined) {
+        const left = s.left_minor ?? 0;
+
+        list.push(
+            {
+                key: 'money_budget',
+                label: t('projects:figures.money_budget'),
+                value: money(s.budget_minor),
+            },
+            {
+                key: 'money_used',
+                label: t('projects:figures.money_used'),
+                value: money(s.used_minor ?? 0),
+            },
+            {
+                key: left < 0 ? 'money_over' : 'money_left',
+                label: t(
+                    `projects:figures.${left < 0 ? 'money_over' : 'money_left'}`,
+                ),
+                value: money(Math.abs(left)),
+                alert: left < 0,
+            },
+        );
+
+        if (s.expenses_minor) {
+            list.push({
+                key: 'expenses_counted',
+                label: t('projects:figures.expenses_counted'),
+                value: money(s.expenses_minor),
+            });
+        }
+
+        if (s.expenses_not_counted) {
+            list.push({
+                key: 'expenses_not_counted',
+                label: t('projects:figures.expenses_not_counted'),
+                value: formatNumber(s.expenses_not_counted),
+                alert: true,
+            });
+        }
+    }
+
     list.push({
         key: 'billable',
         label: t('projects:figures.billable'),
@@ -894,6 +936,7 @@ const contractValues = computed(() =>
         :contract="contract"
         :types="contractTypes"
         :money="form.can.money"
+        :currency="form.can.sales ? project.currency : null"
         :fields="form.contractFields"
     />
     <PackageDialog

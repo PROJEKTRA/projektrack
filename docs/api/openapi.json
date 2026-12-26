@@ -37940,6 +37940,12 @@
                                                     "number": {
                                                         "type": "string"
                                                     },
+                                                    "budget_warnings": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
                                                     "fields": {
                                                         "type": "object",
                                                         "additionalProperties": {
@@ -37970,6 +37976,21 @@
                                                                     "integer",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "budget_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "used_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "left_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "expenses_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "expenses_not_counted": {
+                                                                "type": "integer"
                                                             },
                                                             "invoiced_minutes": {
                                                                 "type": "integer"
@@ -38071,6 +38092,418 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/projects/{project}/contracts": {
+            "post": {
+                "operationId": "api.v1.projects.contracts.store",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Add a contract to a project (S-1826). Hours as whole minutes, money in minor units of the project currency. \"budget_warnings\" are up to five percentages at which both budgets warn: null for 70, 90 and 100, an empty list for none. A budget of money needs projects.budget.view, rates.view_sales and the scope rates:read.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "number",
+                                    "contract_type",
+                                    "status",
+                                    "rounding_minutes",
+                                    "minimum_minutes"
+                                ],
+                                "properties": {
+                                    "number": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    },
+                                    "contract_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "framework",
+                                            "call_off",
+                                            "time_and_material",
+                                            "fixed_price",
+                                            "hour_package",
+                                            "retainer",
+                                            "maintenance"
+                                        ]
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "active",
+                                            "closed"
+                                        ]
+                                    },
+                                    "start_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "budget_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 60000000
+                                    },
+                                    "budget_minor": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 1000000000000
+                                    },
+                                    "budget_warnings": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "maxItems": 5,
+                                        "uniqueItems": true,
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 200
+                                        }
+                                    },
+                                    "rounding_minutes": {
+                                        "type": "integer",
+                                        "enum": [
+                                            1,
+                                            5,
+                                            6,
+                                            10,
+                                            15,
+                                            30,
+                                            60
+                                        ]
+                                    },
+                                    "minimum_minutes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 480
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/contracts/{contract}": {
+            "put": {
+                "operationId": "api.v1.projects.contracts.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Change a contract. A budget, the warnings and the days that are not sent stay as they are. A new budget warns again from its first percentage on. The hour budget needs projects.budget.view, the budget of money also rates.view_sales and the scope rates:read.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "number",
+                                    "contract_type",
+                                    "status",
+                                    "rounding_minutes",
+                                    "minimum_minutes"
+                                ],
+                                "properties": {
+                                    "number": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    },
+                                    "contract_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "framework",
+                                            "call_off",
+                                            "time_and_material",
+                                            "fixed_price",
+                                            "hour_package",
+                                            "retainer",
+                                            "maintenance"
+                                        ]
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "active",
+                                            "closed"
+                                        ]
+                                    },
+                                    "start_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "budget_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 60000000
+                                    },
+                                    "budget_minor": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 1000000000000
+                                    },
+                                    "budget_warnings": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "maxItems": 5,
+                                        "uniqueItems": true,
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 200
+                                        }
+                                    },
+                                    "rounding_minutes": {
+                                        "type": "integer",
+                                        "enum": [
+                                            1,
+                                            5,
+                                            6,
+                                            10,
+                                            15,
+                                            30,
+                                            60
+                                        ]
+                                    },
+                                    "minimum_minutes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 480
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/projects/{project}/contracts/{contract}/fields": {

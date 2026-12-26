@@ -12,6 +12,10 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
+A contract can also have a **Budget (amount)**, without tax and in the currency of the project. You see it with the rights to see budgets and hourly rates. The approved billable time at its rates and the approved expenses the customer pays count against it. An expense belongs to a project: it counts at the contract only when the project has no other. What cannot be counted stands beside the figures, for example time without a rate or an amount in another currency.
+
+**Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
+
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
 If the list of customers says that some have a tax status that does not fit the country, choose **Show them**, open each one and correct the tax status. Until then no invoice is issued to them. **Show all** brings back the whole list.

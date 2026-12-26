@@ -14,6 +14,7 @@ Release notes for users: `resources/release-notes/`.
 - What is wrong with an e-invoice is said in words before it is issued, with the rule of the format and a link to where it is solved: sums, tax and its reason, units, addresses, account (S-1824). REST: `problem_details` in `GET /api/v1/invoices/{invoice}/preview`.
 - Hand in a whole month from the calendar, which says before how much goes in and which working days have no time; approvals are filtered by person and month, with their sum (S-1825). REST: `POST /api/v1/timesheets/submissions`, `GET` and `POST /api/v1/timesheets/approvals`, with the new scope `timesheets:approve`.
 - A week or a month with an entry that lacks a required description is not handed in, and the message names the days (S-1825).
+- A contract can have a budget of money beside the one of hours, with what is used and left, and up to five warnings of its own for both (S-1826). Automations can start from it. REST: `POST` and `PUT /api/v1/projects/{project}/contracts`.
 
 ## [0.26.0] „Perunika“ - 2026-12-26
 

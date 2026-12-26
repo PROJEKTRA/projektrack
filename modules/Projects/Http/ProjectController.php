@@ -127,6 +127,8 @@ class ProjectController extends Controller
                 // The own fields of projects (BL-052) are a setting of the company.
                 'fields' => $user->can('core.settings.manage'),
                 'money' => $user->can('projects.budget.view', $on),
+                // The budget of money of a contract (S-1826).
+                'sales' => $project !== null && app(Figures::class)->sees($user, $project->id)['sales'],
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),
                 'wbs' => $project !== null && $user->can('projects.wbs.manage', $on),

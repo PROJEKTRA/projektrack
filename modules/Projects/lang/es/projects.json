@@ -501,5 +501,18 @@
     "hint.rounding": "Lo que una persona registra en un día para el mismo trabajo se suma y se redondea a este paso para la factura. El tiempo registrado no cambia. Ejemplo: con 15, 50 minutos se facturan como 60.",
     "hint.minimum": "Lo que una persona registra en un día para el mismo trabajo se factura al menos con estos minutos. Ejemplo: con 30, una llamada de 10 minutos se factura como 30. 0 significa sin mínimo.",
     "templates.left_out": "Hecho, pero no cupo todo: se llevan como máximo {limit} de cada tipo y 50 reglas. Quedaron fuera: paquetes de trabajo {packages}, hitos {milestones}, vínculos {links}, tareas {tasks}, reglas {rules}.",
-    "errors.member_role": "No puede asignar el rol «{role}», porque tiene más derechos que usted en este proyecto. Deje el puesto libre."
+    "errors.member_role": "No puede asignar el rol «{role}», porque tiene más derechos que usted en este proyecto. Deje el puesto libre.",
+    "notice.budget_money": "El contrato {contract} ha consumido el {percent} % de su presupuesto en dinero.",
+    "auto.budget_money": "El dinero de un contrato se agota",
+    "errors.budget_warnings": "Introduzca hasta cinco números enteros distintos del 1 al 200, separados por comas.",
+    "field.budget_warnings": "Avisos (porcentaje)",
+    "hint.budget_warnings": "A partir de qué parte de un presupuesto avisa el programa a los jefes de proyecto y a quienes gestionan contratos. Ejemplo: 50, 80. Vacío: ningún aviso.",
+    "hint.contract_money": "Sin impuestos, en la moneda del proyecto. Cuentan las horas facturables aprobadas a sus tarifas y los gastos aprobados que paga el cliente. No detiene ningún trabajo. Ejemplo: 12000.",
+    "figures.money_budget": "Presupuesto en dinero",
+    "figures.money_used": "Dinero consumido",
+    "figures.money_left": "Dinero restante",
+    "figures.money_over": "Dinero por encima del presupuesto",
+    "figures.expenses_counted": "De ello, gastos",
+    "figures.expenses_not_counted": "Gastos no contados (otra moneda o varios contratos)",
+    "validation.attributes.budget_warnings": "avisos del presupuesto"
 }

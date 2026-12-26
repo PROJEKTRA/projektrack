@@ -14,6 +14,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
+import { minor } from '../money';
 import type { ContractData, CustomField } from '../types';
 
 const props = defineProps<{
@@ -22,6 +23,8 @@ const props = defineProps<{
     types: string[];
     /** Whether the hour budget may be seen (projects.budget.view, BL-124). */
     money: boolean;
+    /** The currency of the budget of money for who may see values as well, else null (S-1826). */
+    currency?: string | null;
     /** Own fields of the company on contracts (S-1812). */
     fields?: CustomField[];
 }>();
@@ -38,6 +41,9 @@ function values() {
         end_date: c?.end_date ?? null,
         budget_minutes:
             c?.budget_minutes == null ? '' : formatHours(c.budget_minutes),
+        budget_minor:
+            c?.budget_minor == null ? '' : (c.budget_minor / 100).toFixed(2),
+        budget_warnings: (c?.budget_warnings ?? [70, 90, 100]).join(', '),
         rounding_minutes: String(c?.rounding_minutes ?? 15),
         minimum_minutes: c?.minimum_minutes ?? 0,
         fields: fieldValues(props.fields, c?.fields),
@@ -61,20 +67,34 @@ watch(open, (shown) => {
     }
 });
 
+/** What is no number stays as typed: the server names the mistake. */
+function percents(text: string): (number | string)[] {
+    return text
+        .split(/[,;،\s]+/)
+        .filter((part) => part !== '')
+        .map((part) => (/^\d+$/.test(part) ? Number(part) : part));
+}
+
 function submit(): void {
     // The hour budget of an existing contract only from those who may see it: the server
     // refuses it otherwise (BL-124).
-    const request = form.transform(({ budget_minutes, ...data }) => ({
-        ...data,
-        ...(!props.contract || props.money
-            ? {
-                  budget_minutes:
-                      budget_minutes === ''
-                          ? null
-                          : (parseHours(budget_minutes) ?? budget_minutes),
-              }
-            : {}),
-    }));
+    const request = form.transform(
+        ({ budget_minutes, budget_minor, budget_warnings, ...data }) => ({
+            ...data,
+            ...(props.money && props.currency
+                ? { budget_minor: minor(budget_minor) }
+                : {}),
+            ...(!props.contract || props.money
+                ? {
+                      budget_minutes:
+                          budget_minutes === ''
+                              ? null
+                              : (parseHours(budget_minutes) ?? budget_minutes),
+                      budget_warnings: percents(budget_warnings),
+                  }
+                : {}),
+        }),
+    );
     const then = {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -138,6 +158,22 @@ function submit(): void {
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"
             :hint="$t('projects:hint.budget_hours')"
+            :errors="errors"
+        />
+        <TextField
+            v-if="money && currency"
+            v-model="form.budget_minor"
+            name="budget_minor"
+            :label="`${$t('projects:field.budget')} · ${currency}`"
+            :hint="$t('projects:hint.contract_money')"
+            :errors="errors"
+        />
+        <TextField
+            v-if="!contract || money"
+            v-model="form.budget_warnings"
+            name="budget_warnings"
+            :label="$t('projects:field.budget_warnings')"
+            :hint="$t('projects:hint.budget_warnings')"
             :errors="errors"
         />
         <TextField

@@ -22,6 +22,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
@@ -225,6 +226,10 @@ final class Rates
             $count = $valued() - $before;
             if ($count > 0) {
                 $this->audit->record('rates.valued_later', null, ['entries' => $count], $actor);
+                foreach (array_unique(array_map(fn (TimeApproved $e): string => $e->projectId, $entries)) as $project) {
+                    // Asked for here: what watches the budgets needs the values of this class.
+                    app(BudgetWatch::class)->spent($project);
+                }
             }
 
             return $count;

@@ -67,6 +67,10 @@ export type ContractData = {
     end_date: string | null;
     /** Only for those who may see the budget (BL-124). */
     budget_minutes?: number | null;
+    /** At which percentages the budgets warn; for the same people. */
+    budget_warnings?: number[];
+    /** In the currency of the project, only for who may see values as well (S-1826). */
+    budget_minor?: number | null;
     rounding_minutes: number;
     minimum_minutes: number;
     /** What stands in the own fields the user may see, by field id. */
@@ -96,6 +100,12 @@ export type ContractTotals = {
     billable_minutes: number;
     budget_minutes?: number | null;
     remaining_minutes?: number | null;
+    /** Only where the contract has a budget of money. */
+    budget_minor?: number;
+    used_minor?: number;
+    left_minor?: number;
+    expenses_minor?: number;
+    expenses_not_counted?: number;
     invoiced_minutes?: number;
     not_invoiced_minutes?: number;
     sales_minor?: number;
@@ -203,6 +213,8 @@ export type ProjectFormMeta = {
         contracts: boolean;
         wbs: boolean;
         cost?: boolean;
+        /** Whether values may be seen: the budget of money of a contract. */
+        sales?: boolean;
     };
 };
 

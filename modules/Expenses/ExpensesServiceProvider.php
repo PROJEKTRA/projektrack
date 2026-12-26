@@ -27,6 +27,7 @@ use Modules\Expenses\Domain\PersonalExpenses;
 use Modules\Expenses\Domain\ProjectExpenses;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
+use Modules\Projects\Contracts\RebilledExpenses;
 
 /**
  * Expenses on projects (S-0999).
@@ -37,6 +38,7 @@ class ExpensesServiceProvider extends ServiceProvider
     {
         $this->app->tag([PersonalExpenses::class], PersonalRecords::TAG);
         $this->app->bind(BillableExpenses::class, ProjectExpenses::class);
+        $this->app->bind(RebilledExpenses::class, ProjectExpenses::class);
         $this->app->bind(ExpensePayables::class, PayeeAccounts::class);
         $this->app->bind(ExpensePayouts::class, Payouts::class);
         // Invoices rebind this.

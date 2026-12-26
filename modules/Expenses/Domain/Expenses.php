@@ -27,6 +27,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Expenses\Contracts\BilledExpenses;
+use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -45,6 +46,7 @@ final class Expenses
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
         private readonly OwnApproval $own,
+        private readonly BudgetWatch $budgets,
     ) {}
 
     public function today(): string
@@ -175,6 +177,7 @@ final class Expenses
                 $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
                 $this->record('approved', $row, $approver, self::alone($row, $approver));
             }
+            $rows->where('rebillable', true)->unique('project_id')->each(fn (Expense $e) => $this->budgets->spent($e->project_id));
 
             return $rows->count();
         }, 3);

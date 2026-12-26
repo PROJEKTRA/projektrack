@@ -501,5 +501,18 @@
     "hint.rounding": "What one person books on one day for the same work is added up and then rounded up to this step for the invoice. The booked time stays as it is. Example: with 15, 50 minutes are billed as 60.",
     "hint.minimum": "What one person books on one day for the same work is billed as at least so many minutes. Example: with 30, a call of 10 minutes is billed as 30. 0 means no minimum.",
     "templates.left_out": "Done, but not everything found a place: at most {limit} of each kind and 50 rules go along. Left out: work packages {packages}, milestones {milestones}, links {links}, tasks {tasks}, rules {rules}.",
-    "errors.member_role": "You may not give the role \"{role}\", as it holds more rights than you have in this project. Leave the place open."
+    "errors.member_role": "You may not give the role \"{role}\", as it holds more rights than you have in this project. Leave the place open.",
+    "notice.budget_money": "Contract {contract} has used {percent} % of its budget of money.",
+    "auto.budget_money": "The money of a contract runs low",
+    "errors.budget_warnings": "Enter up to five different whole numbers from 1 to 200, separated by commas.",
+    "field.budget_warnings": "Warnings (percent)",
+    "hint.budget_warnings": "At which share of a budget the program tells the project leads and who manages contracts. Example: 50, 80. Empty: no warning.",
+    "hint.contract_money": "Without tax, in the currency of the project. Approved billable time at its rates and approved expenses the customer pays count against it. It stops no work. Example: 12000.",
+    "figures.money_budget": "Budget of money",
+    "figures.money_used": "Money used",
+    "figures.money_left": "Money left",
+    "figures.money_over": "Money over budget",
+    "figures.expenses_counted": "Expenses in it",
+    "figures.expenses_not_counted": "Expenses not counted (other currency or several contracts)",
+    "validation.attributes.budget_warnings": "warnings of the budget"
 }

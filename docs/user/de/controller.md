@@ -14,6 +14,10 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
 
+Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Währung des Projekts. Sie sehen es mit den Rechten für Budgets und Stundensätze. Dagegen zählen die genehmigte abrechenbare Zeit zu ihren Sätzen und die genehmigten Auslagen, die der Kunde zahlt. Eine Auslage gehört zum Projekt: Sie zählt beim Vertrag nur, wenn das Projekt keinen anderen hat. Was nicht gezählt werden kann, steht bei den Zahlen, etwa Zeit ohne Satz oder ein Betrag in anderer Währung.
+
+**Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
+
 Während Sie die Steuerdaten erfassen, sagt ein Satz unter **Steuer**, wie eine Rechnung an diesen Kunden heute besteuert würde und warum. Fehlt etwas, etwa die USt-IdNr., steht es dort; speichern können Sie trotzdem. Passt ein anderer Steuerstatus besser zum Land, trägt **Übernehmen** ihn ein. Das ist eine Vorschau: Die Rechnung entscheidet an ihrem Tag neu. Sie sehen sie mit dem Recht, Steuerdaten zu ändern, wenn Angebote oder Rechnungen eingeschaltet sind. Eine Leistung ohne Steuer aus Bosnien und Herzegowina an ein Unternehmen in der EU braucht die USt-IdNr. des Kunden.
 
 Sagt die Kundenliste, dass bei einigen der Steuerstatus nicht zum Land passt, wählen Sie **Anzeigen**, öffnen jeden Kunden und berichtigen den Steuerstatus. Bis dahin wird ihnen keine Rechnung ausgestellt. **Alle anzeigen** bringt die ganze Liste zurück.

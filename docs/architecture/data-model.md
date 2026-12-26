@@ -936,7 +936,7 @@ erDiagram
         int budget_minutes
         bigint budget_minor
         char3 currency
-        json alert_thresholds
+        json budget_warnings
         ulid rounding_rule_id
         string leitweg_id
         ulid signed_file_id
@@ -951,10 +951,9 @@ erDiagram
     contract_budget_alerts {
         ulid id PK
         ulid contract_id FK
+        string budget
         int threshold_pct
-        string metric
-        string period_key
-        datetime triggered_at
+        datetime created_at
     }
     service_categories {
         ulid id PK
@@ -1085,7 +1084,7 @@ erDiagram
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
 | contract_role_quotas | Unique `(contract_id, job_role_id, period)`; `period` = month, quarter, term. | 0.9 |
-| contract_budget_alerts | Unique `(contract_id, metric, threshold_pct, period_key)`: each alert fires once. | 0.9 |
+| contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money: each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |

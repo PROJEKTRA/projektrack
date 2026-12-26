@@ -8,52 +8,52 @@ Order: worth for a service company of 1 to 50 people in Bosnia and Herzegovina, 
 
 ## Release 0.27
 
-| Story | What a person can do | Requirement | Priority | Size | Finance | Accountant | Builds on |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S-1822 | Approve and invoice time in a company of one person | BL-197, PRD-TIME-10 | Must | M | yes | no | `Timesheets`, `Expenses`, `Absences` (as a pattern) |
-| S-1823 | Write a down payment and a final invoice | PRD-INV-01, BL-031 | Must | L | yes | yes, for all but sellers in Bosnia and Herzegovina outside the VAT system | `Invoices`, `TaxEngine`, `EInvoice`, `Ledger` |
-| S-1824 | Name the contract and read what is wrong with an e-invoice | PRD-INV-11, PRD-INV-12 | Must | M | yes | no | `EInvoice::missing()`, `EInvoice::validate()` |
-| S-1825 | Hand in and approve a month | PRD-TIME-10 | Must | M | yes | no | `Timesheets::submitWeek()`, `ApprovalController` |
-| S-1826 | Set a budget of money and own warnings for a contract | PRD-PROJ-03, PRD-PROJ-04 | Must | M | yes | no | `Budgets`, `ContractController`, `Figures` |
-| S-1827 | Report to a client, or on a person, over all projects | PRD-REP-01 | Must | L | yes | no | `Reports`, `ReportFiles` |
-| S-1828 | See margin and enter percent complete | PRD-CTL-01 | Should | M | yes | no | `Margins`, `Figures`, `PackageDialog.vue` |
-| S-1829 | Use own service categories with their tax class | PRD-PROJ-06, BL-046 | Should | M | yes | no | `WorkPackage::CATEGORIES`, `Invoices::draftFromTime()` |
-| S-1830 | Change the currency of a draft without surprises | BL-147 | Should | M | yes | no; a question stays open | `Invoices::changeCurrency()`, `Invoice.vue` |
-| S-1831 | Know which rate counts and why | BL-155 | Should | M | yes | no | `Rates`, `RateController`, `RateApiController` |
-| S-1832 | Keep an undone payment of an expense in the records | BL-125 (part) | Should | S | yes | no | `Expenses::undoPayBack()`, `ExpensePayment` |
-| S-1833 | Trust the result of the period | BL-166 | Should | M | yes | no; one part put aside until the answer | `Dashboard::resultFor()`, `SameBill` |
-| S-1834 | Read the history of a client | PRD-CRM-05 (part) | Should | M | no | no | `CompanyController`, `ContactRecords` (as a pattern) |
-| S-1835 | Attach files to a quote | PRD-QUO-01, BL-079 (part) | Should | M | no | no | `FileStore`, `SendQuote`, `QuotePage` |
-| S-1836 | Round time by company, client or contract | PRD-TIME-08 | Should | M | yes | no | `Rounding`, `ProjectDirectory::rounding()` |
+| Story  | What a person can do                                       | Requirement               | Priority | Size | Finance | Accountant                                                                | Builds on                                              |
+| ------ | ---------------------------------------------------------- | ------------------------- | -------- | ---- | ------- | ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| S-1822 | Approve and invoice time in a company of one person        | BL-197, PRD-TIME-10       | Must     | M    | yes     | no                                                                        | `Timesheets`, `Expenses`, `Absences` (as a pattern)    |
+| S-1823 | Write a down payment and a final invoice                   | PRD-INV-01, BL-031        | Must     | L    | yes     | yes, for all but sellers in Bosnia and Herzegovina outside the VAT system | `Invoices`, `TaxEngine`, `EInvoice`, `Ledger`          |
+| S-1824 | Name the contract and read what is wrong with an e-invoice | PRD-INV-11, PRD-INV-12    | Must     | M    | yes     | no                                                                        | `EInvoice::missing()`, `EInvoice::validate()`          |
+| S-1825 | Hand in and approve a month                                | PRD-TIME-10               | Must     | M    | yes     | no                                                                        | `Timesheets::submitWeek()`, `ApprovalController`       |
+| S-1826 | Set a budget of money and own warnings for a contract      | PRD-PROJ-03, PRD-PROJ-04  | Must     | M    | yes     | no                                                                        | `Budgets`, `ContractController`, `Figures`             |
+| S-1827 | Report to a client, or on a person, over all projects      | PRD-REP-01                | Must     | L    | yes     | no                                                                        | `Reports`, `ReportFiles`                               |
+| S-1828 | See margin and enter percent complete                      | PRD-CTL-01                | Should   | M    | yes     | no                                                                        | `Margins`, `Figures`, `PackageDialog.vue`              |
+| S-1829 | Use own service categories with their tax class            | PRD-PROJ-06, BL-046       | Should   | M    | yes     | no                                                                        | `WorkPackage::CATEGORIES`, `Invoices::draftFromTime()` |
+| S-1830 | Change the currency of a draft without surprises           | BL-147                    | Should   | M    | yes     | no; a question stays open                                                 | `Invoices::changeCurrency()`, `Invoice.vue`            |
+| S-1831 | Know which rate counts and why                             | BL-155                    | Should   | M    | yes     | no                                                                        | `Rates`, `RateController`, `RateApiController`         |
+| S-1832 | Keep an undone payment of an expense in the records        | BL-125 (part)             | Should   | S    | yes     | no                                                                        | `Expenses::undoPayBack()`, `ExpensePayment`            |
+| S-1833 | Trust the result of the period                             | BL-166                    | Should   | M    | yes     | no; one part put aside until the answer                                   | `Dashboard::resultFor()`, `SameBill`                   |
+| S-1834 | Read the history of a client                               | PRD-CRM-05 (part)         | Should   | M    | no      | no                                                                        | `CompanyController`, `ContactRecords` (as a pattern)   |
+| S-1835 | Attach files to a quote                                    | PRD-QUO-01, BL-079 (part) | Should   | M    | no      | no                                                                        | `FileStore`, `SendQuote`, `QuotePage`                  |
+| S-1836 | Round time by company, client or contract                  | PRD-TIME-08               | Should   | M    | yes     | no                                                                        | `Rounding`, `ProjectDirectory::rounding()`             |
 
 ## The next number
 
-| Story | What a person can do | Requirement | Priority | Size | Finance | Accountant | Builds on |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| S-1837 | Send all reports of a period by e-mail | PRD-REP-07, BL-082 (part) | Should | M | no | no | `ReportBatch`, status report mail |
-| S-1838 | Check an e-invoice by the official rules | PRD-INV-12 | Should | M | yes | no | `EInvoice::validate()`, ADR-0008 |
-| S-1839 | Choose that a service is exempt from tax | PRD-INV-06 | Should | M | yes | yes, all of it | `TaxEngine::rateClasses()`, `TaxCase::Exempt` |
-| S-1840 | Choose columns, groups and order of a report | PRD-REP-04 | Should | M | yes | no | `Reports`, `ReportSheet`, `ReportDoc` |
-| S-1841 | Plan hours of a role in a contract | PRD-PROJ-03 | Should | M | yes | no | S-1826, `ProjectRoles` |
-| S-1842 | Enter time on tasks in the week | PRD-TIME-02 | Should | M | yes | no | `Week.vue`, `IssueTimes` |
-| S-1843 | See who is there: by project and by year | PRD-ABS-02 (part) | Should | M | yes | no | `TeamCalendar`, `Team.vue` |
-| S-1844 | Let a deputy approve time and expenses | PRD-ABS-03 (part), PRD-ABS-05 (part) | Should | M | yes | no | `Approvers`, `ChosenApprover` |
-| S-1845 | Mail invoices safely and clear old extra files | BL-089 | Should | M | no | no | `InvoiceController::send()`, `InvoiceDelivery` |
-| S-1846 | Carry leave over with open requests in view | BL-125 (part) | Should | S | yes | no | `Absences::balances`, carry-over in `Manage.vue` |
-| S-1847 | Book time from the command palette | PRD-TIME-03 | Should | S | yes | no | Palette action of BL-126 |
-| S-1848 | See which time was changed late | BL-125 (part) | Could | M | yes | no | `LateBookings`, `StatusReports` |
-| S-1849 | Read an adjusted costing sheet back | PRD-QUO-04, BL-079 (part) | Could | M | yes | no | `CostingSheet`, spreadsheet reader of S-1795 |
-| S-1850 | Use an own DOCX template for reports | PRD-REP-05, PRD-REP-06 | Could | L | yes | no | `ReportDoc`, `ReportFiles`, `FileStore` |
-| S-1851 | Drag work packages in the breakdown | PRD-PROJ-05 | Could | M | no | no | `Project.vue`, `WorkPackageController::move()` |
-| S-1852 | Save views of expenses, absences and reports | BL-191 | Could | M | no | no | `ListSource`, `SavedViews` |
-| S-1853 | Give a client a document design of its own | BL-067 (rest) | Could | M | no | no | `InvoiceDesign`, `DocumentLook.vue` |
-| S-1854 | Take leave by the hour | PRD-ABS-04 | Could | L | yes | no | `Absences`, `WorkingTimes` |
-| S-1855 | Look at a department | PRD-ABS-02 (rest) | Could | L | no | no | S-1843 |
-| S-1856 | Use the holidays of a town | BL-116 | Could | M | yes | no | `Holidays`, `UserRegion`, `Surcharges` |
-| S-1857 | Copy an invoice to the cent | BL-115 | Could | S | yes | no | `Invoices::copy()`, `copy_rounded` |
-| S-1858 | Invoice from another country of the EU | PRD-INV-08 | Could | L | yes | yes, for each country | `TaxEngine`, `Retention` |
-| S-1859 | Read telephone numbers in the usual form | PRD-US-01, BL-087 (part) | Could | S | no | no | `RegionalFormat`, `CompanyInput` |
-| S-1860 | Use holidays and overtime of more US states | PRD-US-06, BL-087 (part) | Could | M | yes | no | `Holidays`, `OvertimeLaw` |
+| Story  | What a person can do                           | Requirement                          | Priority | Size | Finance | Accountant            | Builds on                                        |
+| ------ | ---------------------------------------------- | ------------------------------------ | -------- | ---- | ------- | --------------------- | ------------------------------------------------ |
+| S-1837 | Send all reports of a period by e-mail         | PRD-REP-07, BL-082 (part)            | Should   | M    | no      | no                    | `ReportBatch`, status report mail                |
+| S-1838 | Check an e-invoice by the official rules       | PRD-INV-12                           | Should   | M    | yes     | no                    | `EInvoice::validate()`, ADR-0008                 |
+| S-1839 | Choose that a service is exempt from tax       | PRD-INV-06                           | Should   | M    | yes     | yes, all of it        | `TaxEngine::rateClasses()`, `TaxCase::Exempt`    |
+| S-1840 | Choose columns, groups and order of a report   | PRD-REP-04                           | Should   | M    | yes     | no                    | `Reports`, `ReportSheet`, `ReportDoc`            |
+| S-1841 | Plan hours of a role in a contract             | PRD-PROJ-03                          | Should   | M    | yes     | no                    | S-1826, `ProjectRoles`                           |
+| S-1842 | Enter time on tasks in the week                | PRD-TIME-02                          | Should   | M    | yes     | no                    | `Week.vue`, `IssueTimes`                         |
+| S-1843 | See who is there: by project and by year       | PRD-ABS-02 (part)                    | Should   | M    | yes     | no                    | `TeamCalendar`, `Team.vue`                       |
+| S-1844 | Let a deputy approve time and expenses         | PRD-ABS-03 (part), PRD-ABS-05 (part) | Should   | M    | yes     | no                    | `Approvers`, `ChosenApprover`                    |
+| S-1845 | Mail invoices safely and clear old extra files | BL-089                               | Should   | M    | no      | no                    | `InvoiceController::send()`, `InvoiceDelivery`   |
+| S-1846 | Carry leave over with open requests in view    | BL-125 (part)                        | Should   | S    | yes     | no                    | `Absences::balances`, carry-over in `Manage.vue` |
+| S-1847 | Book time from the command palette             | PRD-TIME-03                          | Should   | S    | yes     | no                    | Palette action of BL-126                         |
+| S-1848 | See which time was changed late                | BL-125 (part)                        | Could    | M    | yes     | no                    | `LateBookings`, `StatusReports`                  |
+| S-1849 | Read an adjusted costing sheet back            | PRD-QUO-04, BL-079 (part)            | Could    | M    | yes     | no                    | `CostingSheet`, spreadsheet reader of S-1795     |
+| S-1850 | Use an own DOCX template for reports           | PRD-REP-05, PRD-REP-06               | Could    | L    | yes     | no                    | `ReportDoc`, `ReportFiles`, `FileStore`          |
+| S-1851 | Drag work packages in the breakdown            | PRD-PROJ-05                          | Could    | M    | no      | no                    | `Project.vue`, `WorkPackageController::move()`   |
+| S-1852 | Save views of expenses, absences and reports   | BL-191                               | Could    | M    | no      | no                    | `ListSource`, `SavedViews`                       |
+| S-1853 | Give a client a document design of its own     | BL-067 (rest)                        | Could    | M    | no      | no                    | `InvoiceDesign`, `DocumentLook.vue`              |
+| S-1854 | Take leave by the hour                         | PRD-ABS-04                           | Could    | L    | yes     | no                    | `Absences`, `WorkingTimes`                       |
+| S-1855 | Look at a department                           | PRD-ABS-02 (rest)                    | Could    | L    | no      | no                    | S-1843                                           |
+| S-1856 | Use the holidays of a town                     | BL-116                               | Could    | M    | yes     | no                    | `Holidays`, `UserRegion`, `Surcharges`           |
+| S-1857 | Copy an invoice to the cent                    | BL-115                               | Could    | S    | yes     | no                    | `Invoices::copy()`, `copy_rounded`               |
+| S-1858 | Invoice from another country of the EU         | PRD-INV-08                           | Could    | L    | yes     | yes, for each country | `TaxEngine`, `Retention`                         |
+| S-1859 | Read telephone numbers in the usual form       | PRD-US-01, BL-087 (part)             | Could    | S    | no      | no                    | `RegionalFormat`, `CompanyInput`                 |
+| S-1860 | Use holidays and overtime of more US states    | PRD-US-06, BL-087 (part)             | Could    | M    | yes     | no                    | `Holidays`, `OvertimeLaw`                        |
 
 ## Proposed cut
 
@@ -358,6 +358,8 @@ Scenario: Without the right to see values
 Scenario: Contracts from before
   Then they keep 70, 90 and 100 percent and have no budget of money
 ```
+
+Decided while building: an expense has a project and no contract, so it counts at a contract only where the project has no other; otherwise it is counted among those not added. Expenses count with the amount an invoice takes from the receipt. The currency of a project is held while a contract has a budget of money.
 
 New: `POST api/v1/projects/{project}/contracts` and `PUT api/v1/projects/{project}/contracts/{contract}` (projects:write), with all fields of the dialog; taken forward from part 3 of E09.
 

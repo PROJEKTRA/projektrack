@@ -72,19 +72,21 @@ class ProjectApiController extends Controller
     /** Own fields of the company by field id; a restricted one needs projects.budget.view on the project (S-1811, S-1812). */
     private const array OWN = ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]];
 
-    /** Totals of a contract (S-0944, S-0945); the hour budget needs projects.budget.view, what was invoiced needs invoices.view and the scope invoices:read as well. */
+    /** Totals of a contract (S-0944, S-0945); the hour budget needs projects.budget.view, the budget of money (S-1826) also what sales values need, what was invoiced needs invoices.view and the scope invoices:read as well. */
     private const array CONTRACT = [
         'type' => 'object',
         'required' => ['id', 'number', 'totals'],
         'properties' => [
             'id' => ['type' => 'string'],
             'number' => ['type' => 'string'],
+            'budget_warnings' => ['type' => 'array', 'items' => self::INT],
             ...self::OWN,
             'totals' => [
                 'type' => 'object',
                 'required' => ['approved_minutes', 'billable_minutes'],
                 'properties' => [
                     'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
+                    'budget_minor' => self::INT, 'used_minor' => self::INT, 'left_minor' => self::INT, 'expenses_minor' => self::INT, 'expenses_not_counted' => self::INT,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
                     'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'invoiced_without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'without_planned_cost' => self::INT,
                     'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,

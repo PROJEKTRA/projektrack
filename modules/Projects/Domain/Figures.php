@@ -38,6 +38,7 @@ final class Figures
         private readonly WorkValues $values,
         private readonly BilledWork $billed,
         private readonly PurchasedCosts $purchases,
+        private readonly MoneyBudget $money,
     ) {}
 
     /**
@@ -137,17 +138,25 @@ final class Figures
         }
 
         $totals = [];
+        $expenses = null;
         foreach ($contracts as $contract) {
             $sum = $sums[$contract->id] ?? self::EMPTY;
             $approved = $sum['approved_minutes'] ?? 0;
             $billable = $sum['billable_minutes'] ?? 0;
             $sales = $sum['sales_minor'] ?? 0;
+            $money = [];
+            if ($budget && $sees['sales'] && $contract->budget_minor !== null) {
+                $expenses ??= $this->money->expenses($project->id, $project->currency);
+                $used = $sales + $expenses['expenses_minor'];
+                $money = ['budget_minor' => $contract->budget_minor, 'used_minor' => $used, 'left_minor' => $contract->budget_minor - $used, ...$expenses];
+            }
             // The budget is an effort budget: approved working time before rounding (ADR-0010).
             $totals[$contract->id] = [
                 'approved_minutes' => $approved,
                 'billable_minutes' => $billable,
                 // The hour budget only for those who may see the budget of the project (BL-124).
                 ...($budget ? ['budget_minutes' => $contract->budget_minutes, 'remaining_minutes' => $contract->budget_minutes === null ? null : $contract->budget_minutes - $approved] : []),
+                ...$money,
                 ...($sees['invoices'] ? ['invoiced_minutes' => $sum['invoiced_minutes'], 'not_invoiced_minutes' => $billable - $sum['invoiced_minutes']] : []),
                 ...($sees['sales'] ? ['sales_minor' => $sales, 'without_sales' => $sum['without_sales'] ?? 0] : []),
                 ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor'], 'invoiced_without_sales' => $sum['invoiced_without_sales']] : []),
