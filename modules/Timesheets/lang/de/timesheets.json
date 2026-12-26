@@ -204,5 +204,8 @@
     "rights.correct": "Freigegebene Zeiten korrigieren",
     "rights.correct_help": "Freigegebene Zeiten anderer korrigieren. Die Zeitbuchung bleibt bestehen, die Differenz wird als Korrektur gebucht. Braucht auch „Monate abschließen“.",
     "keys.week": "Von Feld zu Feld in der Woche; Eingabe geht nach unten",
-    "settings.day_warning_minutes_help": "Bucht jemand an einem Tag mehr, zeigt die Zeiterfassung eine Warnung. Speichern geht trotzdem. Beispiel: 600 für 10 Stunden."
+    "settings.day_warning_minutes_help": "Bucht jemand an einem Tag mehr, zeigt die Zeiterfassung eine Warnung. Speichern geht trotzdem. Beispiel: 600 für 10 Stunden.",
+    "submitted_own": "{count, plural, one {# Zeitbuchung eingereicht und genehmigt.} other {# Zeitbuchungen eingereicht und genehmigt.}}",
+    "own_approval.hint": "Niemand sonst in Ihrer Firma kann diese Zeit genehmigen, und nur genehmigte Zeit lässt sich abrechnen.",
+    "own_approval.link": "Eigene Zeit selbst genehmigen"
 }

@@ -36,7 +36,8 @@ const props = defineProps<{
     next: string;
     locked: boolean;
     canCorrect: boolean;
-    me: string;
+    /** Whose time cannot be corrected here; null in a company of one person. */
+    me: string | null;
     unapproved: number;
     previousPage: string | null;
     nextPage: string | null;

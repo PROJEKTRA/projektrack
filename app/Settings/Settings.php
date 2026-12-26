@@ -180,7 +180,7 @@ final class Settings
             }
         });
 
-        unset($this->stored[$this->tenants->id()]);
+        $this->forget();
 
         return $changed;
     }
@@ -248,6 +248,12 @@ final class Settings
 
             return null;
         }
+    }
+
+    /** Read again: the stored values were changed past this class. */
+    public function forget(): void
+    {
+        unset($this->stored[$this->tenants->id()]);
     }
 
     /** @return array<string, mixed> */

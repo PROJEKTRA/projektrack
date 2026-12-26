@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -72,6 +73,8 @@ class TimesheetController extends Controller
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
+            // Time nobody could approve: where to switch on that it is the person (S-1822).
+            'ownApproval' => $user->can('core.settings.manage') && $user->can('timesheets.approve') && ! $own->on($user) && $own->alone($user) ? route('admin.settings.index', absolute: false).'#settings-core' : null,
         ]);
     }
 
@@ -238,12 +241,12 @@ class TimesheetController extends Controller
         ]]);
     }
 
-    public function submit(Request $request, Timesheets $timesheets): RedirectResponse
+    public function submit(Request $request, Timesheets $timesheets, OwnApproval $own): RedirectResponse
     {
         $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
         $date = $request->string('date')->toString();
         $count = $timesheets->submitWeek($this->currentUser($request), $date);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:submitted', ['count' => $count])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($own->on($this->currentUser($request)) && $count > 0 ? 'timesheets:submitted_own' : 'timesheets:submitted', ['count' => $count])]);
 
         return to_route('timesheets.index', ['date' => $date]);
     }

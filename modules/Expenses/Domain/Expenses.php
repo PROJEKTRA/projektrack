@@ -14,6 +14,7 @@ use App\Files\FileStore;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
@@ -43,6 +44,7 @@ final class Expenses
         private readonly BilledExpenses $billed,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
+        private readonly OwnApproval $own,
     ) {}
 
     public function today(): string
@@ -125,12 +127,17 @@ final class Expenses
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.none')]);
             }
 
+            // Nobody else could decide (S-1822).
+            if ($this->own->on($user)) {
+                $this->approve($user, array_values($rows->map(fn (Expense $e): string => $e->id)->all()));
+            }
+
             return $rows->count();
         }, 3);
     }
 
     /**
-     * Expenses of others on projects the user decides on. Who decides only on a project does
+     * Expenses of others on projects the user decides on, and the own ones in a company of one person (S-1822). Who decides only on a project does
      * not decide on others who do, so two leads cannot approve each other; that takes the role
      * in the company.
      *
@@ -138,18 +145,19 @@ final class Expenses
      */
     public function decidableBy(User $approver): Builder
     {
-        $query = Expense::query()->where('user_id', '!=', $approver->id)->where('status', '!=', 'draft');
+        $all = fn (): Builder => Expense::query()->where('status', '!=', 'draft')->when(! $this->own->on($approver), fn (Builder $q) => $q->where('user_id', '!=', $approver->id));
+        $query = $all();
         if ($this->permissions->allows($approver, 'expenses.approve')) {
             return $query;
         }
-        $people = Expense::query()->where('status', '!=', 'draft')->where('user_id', '!=', $approver->id)->distinct()->get(['project_id', 'user_id'])->groupBy('project_id')
+        $people = $all()->distinct()->get(['project_id', 'user_id'])->groupBy('project_id')
             ->filter(fn (Collection $rows, string $id): bool => $this->permissions->allows($approver, 'expenses.approve', $id));
         $users = User::query()->whereIn('id', $people->flatMap(fn (Collection $rows): array => $rows->pluck('user_id')->all())->unique()->values())->get()->keyBy('id');
 
-        return $query->where(function (Builder $any) use ($people, $users): void {
+        return $query->where(function (Builder $any) use ($people, $users, $approver): void {
             $any->whereRaw('1 = 0');
             foreach ($people as $id => $rows) {
-                $decide = $rows->map(fn (Expense $e): string => $e->user_id)->filter(fn (string $user): bool => ($found = $users->get($user)) === null || $this->permissions->allows($found, 'expenses.approve', (string) $id));
+                $decide = $rows->map(fn (Expense $e): string => $e->user_id)->filter(fn (string $user): bool => $user !== $approver->id && (($found = $users->get($user)) === null || $this->permissions->allows($found, 'expenses.approve', (string) $id)));
                 $any->orWhere(fn (Builder $q) => $q->where('project_id', $id)->whereNotIn('user_id', $decide->values()));
             }
         });
@@ -165,7 +173,7 @@ final class Expenses
             $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             foreach ($rows as $row) {
                 $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
-                $this->record('approved', $row, $approver);
+                $this->record('approved', $row, $approver, $row->user_id === $approver->id ? ['approved_without_second_person' => true] : []);
             }
 
             return $rows->count();

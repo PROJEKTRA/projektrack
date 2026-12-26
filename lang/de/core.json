@@ -1729,5 +1729,10 @@
     "settings.appearance.compact_help": "Listen, Tabellen und Formulare rücken zusammen, Sie sehen mehr auf einmal. Die Schrift behält ihre Größe. Es gilt auf allen Ihren Geräten.",
     "brand.logo_light": "Heller Hintergrund hinter dem Logo",
     "brand.logo_preview": "Das Logo in der Seitenleiste",
-    "docs.tutorials": "Schritt für Schritt"
+    "docs.tutorials": "Schritt für Schritt",
+    "admin_settings.own_approval.label": "Ich genehmige meine Zeiten und Spesen selbst",
+    "admin_settings.own_approval.help": "Für eine Firma mit einer Person. Was Sie einreichen, gilt sofort als genehmigt und kann abgerechnet werden. Das Prüfprotokoll hält fest, dass niemand sonst geprüft hat. Endet von selbst, sobald eine weitere Person kommt, die genehmigen könnte.",
+    "admin_settings.own_approval.not_alone": "Zurzeit nicht möglich: Eine weitere Person der Firma könnte genehmigen.",
+    "admin_settings.own_approval.ended": "{name} gehört jetzt zur Firma und könnte genehmigen. Ihre eigenen Zeiten und Spesen gelten beim Einreichen nicht mehr als genehmigt.",
+    "notifications.types.own_approval_ended": "Eigene Genehmigung beendet"
 }

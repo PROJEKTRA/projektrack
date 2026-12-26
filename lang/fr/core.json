@@ -1729,5 +1729,10 @@
     "settings.appearance.compact_help": "Listes, tableaux et formulaires sont plus rapprochés : vous en voyez plus à la fois. Le texte garde sa taille. Cela vaut sur tous vos appareils.",
     "brand.logo_light": "Fond clair derrière le logo",
     "brand.logo_preview": "Le logo dans la barre latérale",
-    "docs.tutorials": "Pas à pas"
+    "docs.tutorials": "Pas à pas",
+    "admin_settings.own_approval.label": "J’approuve moi-même mes temps et mes frais",
+    "admin_settings.own_approval.help": "Pour une entreprise d’une seule personne. Ce que vous soumettez est aussitôt approuvé et peut être facturé. Le journal d’audit note que personne d’autre ne l’a vérifié. S’arrête de lui-même dès qu’une autre personne pouvant approuver arrive.",
+    "admin_settings.own_approval.not_alone": "Impossible pour le moment : une autre personne de l’entreprise pourrait approuver.",
+    "admin_settings.own_approval.ended": "{name} fait maintenant partie de l’entreprise et pourrait approuver. Vos temps et vos frais ne sont plus approuvés dès leur soumission.",
+    "notifications.types.own_approval_ended": "Fin de l’approbation de ses propres temps"
 }

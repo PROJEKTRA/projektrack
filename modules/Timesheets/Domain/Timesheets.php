@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Settings\Settings;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +46,7 @@ final class Timesheets implements TimeBooking
         private readonly TenantContext $tenant,
         private readonly DaysOff $daysOff,
         private readonly BookingRoles $roles,
+        private readonly OwnApproval $own,
     ) {}
 
     /**
@@ -230,7 +232,9 @@ final class Timesheets implements TimeBooking
         $minutes = [];
         /** @var list<string> $now the projects handed in with this call */
         $now = [];
-        $count = DB::transaction(function () use ($user, $from, $to, &$minutes, &$now): int {
+        /** @var list<string> $ids */
+        $ids = [];
+        $count = DB::transaction(function () use ($user, $from, $to, &$minutes, &$now, &$ids): int {
             $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
@@ -242,6 +246,7 @@ final class Timesheets implements TimeBooking
                 $minutes[$entry->project_id] = ($minutes[$entry->project_id] ?? 0) + $entry->duration_minutes;
             }
             $now = array_values($entries->map(fn (TimeEntry $e): string => $e->project_id)->unique()->all());
+            $ids = array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all());
 
             return $entries->count();
         }, 3);
@@ -252,15 +257,19 @@ final class Timesheets implements TimeBooking
             // The rules of a project are told its own hours only.
             event(new Happened('timesheets.submitted', null, null, $user->id, [], ['week.from' => $format->day($from), 'week.to' => $format->day($to), 'week.hours' => $hours($all)],
                 ['hours' => $all, 'project' => $now], array_map(fn (int $m): array => ['data' => ['hours' => $m], 'values' => ['week.hours' => $hours($m)]], array_intersect_key($minutes, array_flip($now)))));
+            // Nobody else could decide (S-1822); without the right to approve it waits as always.
+            if ($this->own->on($user)) {
+                $this->approve($user, $ids);
+            }
         }
 
         return $count;
     }
 
-    /** @return Builder<TimeEntry> submitted entries of others the user may decide on */
+    /** @return Builder<TimeEntry> submitted entries the user may decide on: of others, and the own ones in a company of one person (S-1822) */
     public function pendingFor(User $approver): Builder
     {
-        $query = TimeEntry::query()->where('status', 'submitted')->where('user_id', '!=', $approver->id);
+        $query = TimeEntry::query()->where('status', 'submitted')->when(! $this->own->on($approver), fn (Builder $q) => $q->where('user_id', '!=', $approver->id));
         if ($this->permissions->allows($approver, 'timesheets.approve')) {
             return $query;
         }
@@ -293,7 +302,7 @@ final class Timesheets implements TimeBooking
                     'billable_minutes' => $rule['billable'] ? max(0, Rounding::billable($minutes + $entry->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0,
                     'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
                 ]);
-                $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum']], $approver);
+                $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'], ...($entry->user_id === $approver->id ? ['approved_without_second_person' => true] : [])], $approver);
                 $this->announce($entry);
             }
 
@@ -405,7 +414,7 @@ final class Timesheets implements TimeBooking
             // Like a booking: two changes of one user's day wait for each other.
             $owner = User::query()->whereKey($original->user_id)->lockForUpdate()->firstOrFail();
             $entry = TimeEntry::query()->whereKey($original->id)->lockForUpdate()->firstOrFail();
-            abort_if($entry->user_id === $actor->id, 403);
+            abort_if($entry->user_id === $actor->id && ! $this->own->on($actor), 403);
             if ($entry->status !== 'approved' || $entry->corrects_id !== null) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.not_correctable')]);
             }
@@ -436,7 +445,7 @@ final class Timesheets implements TimeBooking
                 'status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'corrects_id' => $entry->id, 'correction_reason' => $reason,
                 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
             ]);
-            $this->audit->record('timesheets.entry.corrected', $correction, ['entry' => $entry->id, 'minutes' => $correction->duration_minutes], $actor);
+            $this->audit->record('timesheets.entry.corrected', $correction, ['entry' => $entry->id, 'minutes' => $correction->duration_minutes, ...($entry->user_id === $actor->id ? ['approved_without_second_person' => true] : [])], $actor);
 
             $this->announce($correction);
 

@@ -371,6 +371,7 @@ final readonly class People
             $locked->forceFill(['deactivated_at' => null])->save();
             event(new PersonReturned($locked, $left, $actor));
             $this->audit->record('users.reactivated', $locked, [], $actor);
+            app(OwnApproval::class)->secondPerson($locked);
         });
     }
 

@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use App\Users\OwnApproval;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -261,6 +262,8 @@ final class RoleManager
             $user->user_type = $type;
             $user->saveQuietly();
             $this->changed();
+            // S-1822: nobody approves their own time once another person could.
+            app(OwnApproval::class)->secondPerson($user);
         }
     }
 

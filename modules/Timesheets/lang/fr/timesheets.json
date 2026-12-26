@@ -204,5 +204,8 @@
     "rights.correct": "Corriger le temps validé",
     "rights.correct_help": "Corriger le temps validé des autres. La saisie reste et la différence est enregistrée comme correction. Nécessite aussi « Clôturer les mois ».",
     "keys.week": "De champ en champ dans la semaine ; Entrée descend",
-    "settings.day_warning_minutes_help": "Si quelqu’un saisit davantage en un jour, sa feuille de temps affiche un avertissement. L’enregistrement reste possible. Exemple : 600 pour 10 heures."
+    "settings.day_warning_minutes_help": "Si quelqu’un saisit davantage en un jour, sa feuille de temps affiche un avertissement. L’enregistrement reste possible. Exemple : 600 pour 10 heures.",
+    "submitted_own": "{count, plural, one {# saisie soumise et approuvée.} many {# saisies soumises et approuvées.} other {# saisies soumises et approuvées.}}",
+    "own_approval.hint": "Personne d’autre dans votre entreprise ne peut approuver ce temps, et seul le temps approuvé peut être facturé.",
+    "own_approval.link": "Approuver moi-même mon temps"
 }

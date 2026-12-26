@@ -68,6 +68,8 @@ const props = defineProps<{
     canBook: boolean;
     /** Days a recurring booking proposes. */
     proposals?: number;
+    /** Where a company of one person lets its own time count as approved. */
+    ownApproval?: string | null;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -598,6 +600,16 @@ watch(selected, async (k, was) => {
                 data-test="submit-hint"
             >
                 {{ $t('timesheets:submit_hint') }}
+            </p>
+            <p
+                v-if="ownApproval"
+                class="text-sm text-muted-foreground"
+                data-test="own-approval"
+            >
+                {{ $t('timesheets:own_approval.hint') }}
+                <Link :href="ownApproval" class="underline">{{
+                    $t('timesheets:own_approval.link')
+                }}</Link>
             </p>
         </div>
     </div>

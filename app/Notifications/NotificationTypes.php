@@ -26,6 +26,7 @@ final class NotificationTypes
         ['type' => 'core.passkey', 'label' => 'core:notifications.types.passkey', 'mandatory' => true],
         ['type' => 'core.account_connected', 'label' => 'core:notifications.types.account_connected', 'mandatory' => true],
         ['type' => 'core.address_lost', 'label' => 'core:notifications.types.address_lost', 'mandatory' => false],
+        ['type' => 'core.own_approval_ended', 'label' => 'core:notifications.types.own_approval_ended', 'mandatory' => false],
     ];
 
     public function __construct(

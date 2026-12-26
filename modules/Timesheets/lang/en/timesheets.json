@@ -204,5 +204,8 @@
     "rights.correct": "Correct approved time",
     "rights.correct_help": "Correct approved time of others. The entry stays, and the difference is booked as a correction. Also needs \"Close months\".",
     "keys.week": "From field to field in the week; Enter goes down",
-    "settings.day_warning_minutes_help": "When somebody books more on one day, their timesheet shows a warning. They can still save. Example: 600 for 10 hours."
+    "settings.day_warning_minutes_help": "When somebody books more on one day, their timesheet shows a warning. They can still save. Example: 600 for 10 hours.",
+    "submitted_own": "{count, plural, one {# entry handed in and approved.} other {# entries handed in and approved.}}",
+    "own_approval.hint": "Nobody else in your company can approve this time, and only approved time can be invoiced.",
+    "own_approval.link": "Approve my own time"
 }

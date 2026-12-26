@@ -1729,5 +1729,10 @@
     "settings.appearance.compact_help": "تتقارب القوائم والجداول والنماذج فترى المزيد دفعة واحدة. يحتفظ النص بحجمه. يسري ذلك على جميع أجهزتك.",
     "brand.logo_light": "خلفية فاتحة خلف الشعار",
     "brand.logo_preview": "الشعار في الشريط الجانبي",
-    "docs.tutorials": "خطوة بخطوة"
+    "docs.tutorials": "خطوة بخطوة",
+    "admin_settings.own_approval.label": "أعتمد أوقاتي ومصروفاتي بنفسي",
+    "admin_settings.own_approval.help": "لشركة من شخص واحد. ما تقدّمه يُعدّ معتمدًا فورًا ويمكن إصدار فاتورة به. يسجّل سجل التدقيق أن أحدًا آخر لم يراجعه. ينتهي تلقائيًا عند انضمام شخص آخر يمكنه الاعتماد.",
+    "admin_settings.own_approval.not_alone": "غير ممكن الآن: يوجد في الشركة شخص آخر يمكنه الاعتماد.",
+    "admin_settings.own_approval.ended": "أصبح {name} في الشركة ويمكنه الاعتماد. لم تعد أوقاتك ومصروفاتك تُعدّ معتمدة عند تقديمها.",
+    "notifications.types.own_approval_ended": "انتهاء اعتماد الوقت الشخصي"
 }

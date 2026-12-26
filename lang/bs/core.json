@@ -1729,5 +1729,10 @@
     "settings.appearance.compact_help": "Liste, tabele i obrasci su bliže jedni drugima, pa vidite više odjednom. Tekst zadržava veličinu. Važi na svim vašim uređajima.",
     "brand.logo_light": "Svijetla pozadina iza loga",
     "brand.logo_preview": "Logo na bočnoj traci",
-    "docs.tutorials": "Korak po korak"
+    "docs.tutorials": "Korak po korak",
+    "admin_settings.own_approval.label": "Sam odobravam svoje vrijeme i troškove",
+    "admin_settings.own_approval.help": "Za firmu s jednom osobom. Što pošaljete, odmah se računa kao odobreno i može se fakturisati. Revizijski zapisnik bilježi da niko drugi nije pregledao. Prestaje samo od sebe kada dođe druga osoba koja može odobravati.",
+    "admin_settings.own_approval.not_alone": "Trenutno nije moguće: u firmi postoji druga osoba koja može odobravati.",
+    "admin_settings.own_approval.ended": "{name} je sada u firmi i može odobravati. Vaše vrijeme i troškovi se više ne računaju kao odobreni čim ih pošaljete.",
+    "notifications.types.own_approval_ended": "Kraj odobravanja vlastitog vremena"
 }

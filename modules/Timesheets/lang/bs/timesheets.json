@@ -204,5 +204,8 @@
     "rights.correct": "Ispravka odobrenog vremena",
     "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“.",
     "keys.week": "Od polja do polja u sedmici; Enter ide na red ispod",
-    "settings.day_warning_minutes_help": "Ako neko u jednom danu knjiži više, njegova evidencija pokazuje upozorenje. Ipak može sačuvati. Primjer: 600 za 10 sati."
+    "settings.day_warning_minutes_help": "Ako neko u jednom danu knjiži više, njegova evidencija pokazuje upozorenje. Ipak može sačuvati. Primjer: 600 za 10 sati.",
+    "submitted_own": "{count, plural, one {# unos poslan i odobren.} few {# unosa poslana i odobrena.} other {# unosa poslano i odobreno.}}",
+    "own_approval.hint": "Niko drugi u vašoj firmi ne može odobriti ovo vrijeme, a fakturisati se može samo odobreno vrijeme.",
+    "own_approval.link": "Sam odobravam svoje vrijeme"
 }
