@@ -166,5 +166,6 @@
     "rights.approve": "Approve expenses",
     "rights.approve_help": "See the expenses of others with their amounts and approve or return them. For the whole company it also includes marking them as paid back, saving them as a file and changing the bank accounts of others. Also needs \"View own expenses\".",
     "rights.types_manage": "Set expense rates",
-    "rights.types_manage_help": "Set what a kilometer or a day away is worth. Expenses already entered keep their rate. To get to the page, \"View own expenses\" is needed as well."
+    "rights.types_manage_help": "Set what a kilometer or a day away is worth. Expenses already entered keep their rate. To get to the page, \"View own expenses\" is needed as well.",
+    "hint.tax": "The amount of tax as it stands on the receipt, not the rate. Example: 19.00 for 119.00 with 19 percent. Leave it empty for receipts from abroad."
 }

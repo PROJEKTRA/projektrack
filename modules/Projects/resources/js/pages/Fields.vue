@@ -85,7 +85,12 @@ function save(): void {
             id: f.id || null,
             options: f.type === 'select' ? lines(f.options) : [],
         })),
-    })).put(ProjectFieldController.update.url(), { preserveScroll: true });
+    })).put(ProjectFieldController.update.url(), {
+        preserveScroll: true,
+        // Saved: built anew from what the server has. A new field would go out without its id again,
+        // and the server would take it for another one and delete the first with its values.
+        preserveState: 'errors',
+    });
 }
 
 function move(index: number, by: number): void {

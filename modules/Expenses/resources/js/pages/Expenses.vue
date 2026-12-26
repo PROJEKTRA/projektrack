@@ -396,6 +396,7 @@ function remove(): void {
                         v-model="form.tax"
                         name="tax"
                         :label="$t('expenses:field.tax')"
+                        :hint="$t('expenses:hint.tax')"
                         :errors="errors"
                     />
                 </template>

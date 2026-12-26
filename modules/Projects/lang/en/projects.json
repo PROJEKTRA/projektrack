@@ -230,7 +230,7 @@
     "templates.title": "Project templates",
     "templates.show": "Show the work packages",
     "templates.kept": "Template saved.",
-    "templates.keep_hint": "Keeps packages, dates, milestones, dependencies, tasks, workflows, board columns and rules. People, the customer, booked time and amounts stay out, and so do rules that name one of them.",
+    "templates.keep_hint": "Keeps packages, dates, milestones, dependencies, tasks, workflows, board columns, rules, the list for the start and what stands in the own fields of the packages. Everybody who may start projects sees it. People, the customer, booked time and budgets stay out, and so do rules that name one of them.",
     "templates.keep": "Save as template",
     "templates.import": "Import",
     "templates.holds": "{packages, plural, one {# work package} other {# work packages}}, {milestones, plural, one {# milestone} other {# milestones}}, {tasks, plural, one {# task} other {# tasks}}.",
@@ -470,7 +470,7 @@
     "samples.move_after": "Afterwards",
     "copy": "Copy",
     "copy_name": "{name} (copy)",
-    "copy_hint": "The new project gets the work packages, milestones, links, tasks and the list for its start. The days count from the start date. People, hours, amounts, documents and comments are not copied.",
+    "copy_hint": "The new project gets the work packages with their own fields, milestones, links, tasks and the list for its start. The days count from the start date. People, hours, amounts, documents and comments are not copied.",
     "copied": "The project is copied.",
     "team.title": "People for this project",
     "team.hint": "The template needs these roles. A place can stay open.",
@@ -499,5 +499,7 @@
     "hint.budget": "The amount agreed for the project, without tax. It is for your overview and limits neither bookings nor invoices. Example: 12000.",
     "hint.amber_percent": "From this share of the hours on, the project is shown as nearly used up. Example: with 80 and a budget of 100 hours, from 80 booked hours on.",
     "hint.rounding": "What one person books on one day for the same work is added up and then rounded up to this step for the invoice. The booked time stays as it is. Example: with 15, 50 minutes are billed as 60.",
-    "hint.minimum": "What one person books on one day for the same work is billed as at least so many minutes. Example: with 30, a call of 10 minutes is billed as 30. 0 means no minimum."
+    "hint.minimum": "What one person books on one day for the same work is billed as at least so many minutes. Example: with 30, a call of 10 minutes is billed as 30. 0 means no minimum.",
+    "templates.left_out": "Done, but not everything found a place: at most {limit} of each kind and 50 rules go along. Left out: work packages {packages}, milestones {milestones}, links {links}, tasks {tasks}, rules {rules}.",
+    "errors.member_role": "You may not give the role \"{role}\", as it holds more rights than you have in this project. Leave the place open."
 }

@@ -144,6 +144,11 @@ export const USERS = {
         locale: 'bs',
     },
     // Status reports: an administrator, and one who writes and approves but may not mail.
+    copylead: {
+        email: 'e2e-copylead@example.test',
+        secret: 'COPYPROJECTLEADA',
+        locale: 'bs',
+    },
     status: {
         email: 'e2e-status@example.test',
         secret: 'ON2HE2LOM5ZXI4TJ',

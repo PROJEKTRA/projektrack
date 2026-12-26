@@ -58,7 +58,9 @@ class ProjectController extends Controller
         return Inertia::render('Projects::Project', [
             'project' => $view->details($model, $user),
             'origin' => $origin->of($model->id, $user),
-            'form' => self::form($user, $companies, $tenant, $model),
+            'form' => $form = self::form($user, $companies, $tenant, $model),
+            // A copy is a new project: other customers and rights than the one it comes from.
+            'copyForm' => $form['can']['copy'] ? self::form($user, $companies, $tenant, null) : null,
             'kickoff' => app(KickoffList::class)->read($model),
             // Leavers are not offered (BL-071).
             'users' => $mayMembers ? self::people() : [],
@@ -98,7 +100,7 @@ class ProjectController extends Controller
         return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{can: array<string, bool>, ...<string, mixed>} */
     public static function form(User $user, CompanyDirectory $companies, TenantContext $tenant, ?Project $project): array
     {
         $on = $project === null ? [] : [$project];

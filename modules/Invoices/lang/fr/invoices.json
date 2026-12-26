@@ -774,7 +774,7 @@
     "handover.portal": "Marquer comme déposée sur le portail",
     "handover.paper": "Marquer comme envoyée sur papier",
     "handover.help_portal": "Ce client reçoit ses factures dans son propre portail. Téléchargez le fichier, déposez-le là-bas et notez ici le jour. Rien n’est envoyé.",
-    "handover.help_paper": "Ce client reçoit ses factures sur papier. Imprimez le PDF, postez-le et notez ici le jour.",
+    "handover.help_paper": "Imprimez le PDF, postez-le et notez ici le jour.",
     "handover.save": "Noter",
     "handover.day": "Jour",
     "handover.reference_portal": "Numéro ou reçu du portail",

@@ -239,6 +239,7 @@ function submit(): void {
                                 v-model="form.tax.tax_number"
                                 name="tax.tax_number"
                                 :label="$t('crm:field.tax_number')"
+                                :hint="$t('crm:hint.tax_number')"
                                 :errors="errors"
                             />
                             <TextField

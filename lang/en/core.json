@@ -1673,7 +1673,7 @@
     "views.for": "Who sees it",
     "views.for_me": "Only me",
     "views.for_all": "Everybody who may open this list",
-    "views.what": "Filters, order and look are saved as you see them now. Everybody who opens the view sees only what they may see.",
+    "views.what": "Filters, order and look are saved as you see them now. Everybody who opens the view sees only the entries they may see, but reads the name and the filters of a shared view.",
     "views.tile": "Put on the dashboard",
     "views.untile": "Take off the dashboard",
     "views.left_out": "One of the filters of this view no longer fits and was left out.",

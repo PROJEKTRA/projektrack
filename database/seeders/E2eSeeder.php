@@ -100,6 +100,8 @@ class E2eSeeder extends Seeder
         'p16tv' => ['email' => 'e2e-p16tv@example.test', 'secret' => 'PAGETASKSVIEWERA', 'locale' => 'bs'],
         'p16ca' => ['email' => 'e2e-p16ca@example.test', 'secret' => 'PAGECALENDARADMN', 'locale' => 'bs'],
         'p16cv' => ['email' => 'e2e-p16cv@example.test', 'secret' => 'PAGECALENDARVIEW', 'locale' => 'bs'],
+        // A project lead without company-wide rights copies a project and keeps a view (tests/e2e/copy-view.spec.ts).
+        'copylead' => ['email' => 'e2e-copylead@example.test', 'secret' => 'COPYPROJECTLEADA', 'locale' => 'bs'],
         // The bank pages (tests/e2e/bank.spec.ts, S-1727): the only spec that signs in as this user.
         'bank' => ['email' => 'e2e-bank@example.test', 'secret' => 'BANKSTATEMENTSAA', 'locale' => 'bs'],
         // The transfer panel of an account (tests/e2e/bank-transfer.spec.ts): a user of its own, a code is accepted once.
@@ -232,6 +234,11 @@ class E2eSeeder extends Seeder
 
             // Somebody who can book on the project enters expenses (S-0999).
             ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+
+            // Leads that project and may start others, but has no right over the whole company.
+            app(RoleManager::class)->assign($users['copylead'], Role::query()->where('key', 'project_lead')->firstOrFail());
+            app(RoleManager::class)->revoke($users['copylead'], $admin);
+            ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['copylead']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
 
             // The portfolio (BL-053) with one project of each health: 90 of 60 minutes (red), 95 of 100 (amber), 60 of 600 (green).
             foreach ([['E2E-3', 'Portfolio red', 60, 90], ['E2E-4', 'Portfolio amber', 100, 95], ['E2E-5', 'Portfolio green', 600, 60]] as [$number, $name, $budget, $booked]) {

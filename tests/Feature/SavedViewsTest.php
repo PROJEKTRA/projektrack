@@ -8,12 +8,15 @@
 use App\Api\ApiTokens;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\AccountRecords;
 use App\SavedViews\SavedView;
 use App\SavedViews\SavedViews;
+use App\SavedViews\SavedViewTile;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
@@ -102,6 +105,12 @@ it('shares a view, not what it shows', function () {
     svSave('portfolio', ['status' => 'closed'], 'Private');
     $invoices = svSave('invoices', ['status' => 'overdue'], 'Overdue', true);
 
+    // Not told that there is something they may not see, and no number that would count something else (review of 0.26).
+    $this->actingAs($member)->get("/views/{$shared->id}")->assertRedirect();
+    expect(session('inertia.flash_data'))->toBeNull();
+    $this->put("/views/{$shared->id}/tile", ['tile' => true])->assertRedirect()->assertSessionHasNoErrors();
+    expect(app(SavedViews::class)->cards($member))->toBe([]);
+
     $this->actingAs($member)->get('/projects/portfolio')->assertInertia(fn (AssertableInertia $p) => $p->has('saved.views', 2)
         ->where('saved.views.0.name', 'Plain')->where('saved.views.0.own', false)
         // What others must not see is not in the address they get either.
@@ -148,6 +157,42 @@ it('refuses an empty view, a name twice and too many tiles, and changes an own o
     expect(SavedView::query()->find($view->id))->toBeNull();
 });
 
+it('gives the place of a tile back that nobody sees, and lets it be taken away (review of 0.26)', function () {
+    $this->actingAs($this->admin);
+    $views = array_map(fn (int $n): SavedView => svSave('invoices', ['q' => "n{$n}"], "N{$n}", true), range(1, 13));
+    $colleague = svUser('admin');
+    $this->actingAs($colleague);
+    foreach (array_slice($views, 0, 12) as $view) {
+        $this->put("/views/{$view->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    }
+    $views[0]->update(['shared' => false]);
+    $this->put("/views/{$views[12]->id}/tile", ['tile' => true])->assertRedirect()->assertSessionHasNoErrors();
+    $this->put("/views/{$views[0]->id}/tile", ['tile' => false])->assertRedirect()->assertSessionHasNoErrors();
+    expect(SavedViewTile::query()->where('user_id', $colleague->id)->pluck('view_id')->all())->not->toContain($views[0]->id)->toHaveCount(12);
+});
+
+it('shows no number once the client of the filter is gone (review of 0.26)', function () {
+    $this->actingAs($this->admin);
+    $view = SavedView::query()->create(['owner_id' => $this->admin->id, 'list' => 'invoices', 'name' => 'Old', 'address' => ['status' => 'open', 'company_id' => strtolower((string) Str::ulid())], 'shared' => false]);
+    $this->put("/views/{$view->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    expect(app(SavedViews::class)->cards($this->admin))->toBe([]);
+});
+
+it('lets who manages the settings remove a shared view of somebody who left, and nobody else (review of 0.26)', function () {
+    $owner = svUser('admin');
+    $this->actingAs($owner);
+    $shared = svSave('invoices', ['q' => 'Somebody'], 'About somebody', true);
+    $private = svSave('invoices', ['q' => 'x'], 'Private');
+    $owner->forceFill(['deactivated_at' => now()])->save();
+    $this->actingAs(svUser('controller'))->delete("/views/{$shared->id}")->assertNotFound();
+    $this->get('/invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('saved.views.0.removable', false));
+    $this->actingAs($this->admin)->get('/invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('saved.views.0.removable', true)->where('saved.views.0.own', false));
+    $this->delete("/views/{$private->id}")->assertNotFound();
+    $this->delete("/views/{$shared->id}")->assertRedirect();
+    expect(SavedView::query()->find($shared->id))->toBeNull()
+        ->and(AuditEntry::query()->where('action', 'views.removed')->sole()->contextData())->toEqual(['list' => 'invoices', 'name' => 'About somebody']);
+});
+
 it('hides views and tiles while the module is off', function () {
     $this->actingAs($this->admin);
     $view = svSave('quotes', ['status' => 'sent']);
@@ -169,4 +214,13 @@ it('does the same by the API, with the read scope of the module', function () {
     $this->postJson('/api/v1/views', ['list' => 'portfolio', 'name' => 'No', 'shared' => false, 'address' => ['status' => 'active']])->assertNotFound();
     $this->deleteJson("/api/v1/views/{$id}")->assertNoContent();
     expect(SavedView::query()->count())->toBe(0);
+});
+
+it('hands a person the filters of their views and what is on their dashboard (review of 0.26)', function () {
+    $this->actingAs($this->admin);
+    $view = svSave('invoices', ['q' => 'lipa'], 'Mine');
+    $this->put("/views/{$view->id}/tile", ['tile' => true])->assertRedirect();
+    $data = app(AccountRecords::class)->export($this->admin);
+    expect($data['saved_views'][0])->toEqual(['list' => 'invoices', 'name' => 'Mine', 'shared' => false, 'filters' => ['q' => 'lipa']])
+        ->and($data['dashboard_views'])->toBe([['list' => 'invoices', 'name' => 'Mine']]);
 });

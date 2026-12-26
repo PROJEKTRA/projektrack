@@ -783,7 +783,7 @@
     "handover.portal": "Označi kao predato u portalu",
     "handover.paper": "Označi kao poslano na papiru",
     "handover.help_portal": "Ovaj klijent prima fakture u vlastitom portalu. Preuzmite datoteku, učitajte je tamo i ovdje zabilježite dan. Ništa se ne šalje.",
-    "handover.help_paper": "Ovaj klijent prima fakture na papiru. Odštampajte PDF, pošaljite ga poštom i ovdje zabilježite dan.",
+    "handover.help_paper": "Odštampajte PDF, pošaljite ga poštom i ovdje zabilježite dan.",
     "handover.save": "Zabilježi",
     "handover.day": "Dan",
     "handover.reference_portal": "Broj ili potvrda iz portala",

@@ -54,6 +54,8 @@ const props = defineProps<{
     /** What the project was made from, for example a quote. */
     origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
+    /** For the window that copies: the choices of a new project. */
+    copyForm: ProjectFormMeta | null;
     /** What must be settled at its start (S-1805). */
     kickoff: Kickoff;
     users: Option[];
@@ -905,5 +907,10 @@ const contractValues = computed(() =>
     />
 
     <KeepDialog v-model:open="keeping" :project="project" />
-    <ProjectDialog v-model:open="copying" :meta="form" :copy-of="project" />
+    <ProjectDialog
+        v-if="copyForm"
+        v-model:open="copying"
+        :meta="copyForm"
+        :copy-of="project"
+    />
 </template>

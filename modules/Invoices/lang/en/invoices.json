@@ -783,7 +783,7 @@
     "handover.portal": "Mark as handed over in the portal",
     "handover.paper": "Mark as sent on paper",
     "handover.help_portal": "This customer gets invoices in a portal of its own. Download the file, upload it there and note the day here. Nothing is sent.",
-    "handover.help_paper": "This customer gets invoices on paper. Print the PDF, post it and note the day here.",
+    "handover.help_paper": "Print the PDF, post it and note the day here.",
     "handover.save": "Note it",
     "handover.day": "Day",
     "handover.reference_portal": "Number or receipt from the portal",

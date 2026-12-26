@@ -1673,7 +1673,7 @@
     "views.for": "Quién la ve",
     "views.for_me": "Solo yo",
     "views.for_all": "Quienes pueden abrir esta lista",
-    "views.what": "Se guardan los filtros, el orden y el aspecto tal como los ve ahora. Quien abre la vista ve solo lo que puede ver.",
+    "views.what": "Se guardan los filtros, el orden y el aspecto tal como los ve ahora. Quien abre la vista ve solo las entradas que puede ver, pero puede leer el nombre y los filtros de una vista compartida.",
     "views.tile": "Poner en el panel",
     "views.untile": "Quitar del panel",
     "views.left_out": "Un filtro de esta vista ya no sirve y se ha omitido.",

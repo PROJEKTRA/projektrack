@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import Fields from './Fields.vue';
 
+const sent = vi.hoisted(() => vi.fn());
+
 // Stand-ins for the Inertia pieces, not components of the app.
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<i />' },
@@ -19,7 +21,7 @@ vi.mock('@inertiajs/vue3', () => ({
             transform() {
                 return this;
             },
-            put: vi.fn(),
+            put: sent,
         }),
 }));
 
@@ -55,5 +57,12 @@ describe('own project fields', () => {
 
         expect(w.find('[data-slot="empty-state"]').exists()).toBe(false);
         expect(w.find('[data-test="save-fields"]').exists()).toBe(true);
+
+        // The page is built anew after a save, or a second one would send the new field without its id and delete the first (review of 0.26).
+        await w.get('form').trigger('submit');
+        expect(sent).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ preserveState: 'errors' }),
+        );
     });
 });

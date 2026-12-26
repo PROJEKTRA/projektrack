@@ -995,6 +995,7 @@ Scenario: Define
 Scenario: Fill in
   Given the right projects.wbs.manage
   Then the field stands in the window of a work package, and a required one is asked for new packages
+  And packages that the program makes itself (from a quote, a template, a copy, a sample) may be without it; it is asked for at the next change
 
 Scenario: Restricted
   Then value and name are hidden from who may not see them, on the page, in exports, in the history and by the API

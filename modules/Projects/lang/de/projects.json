@@ -230,7 +230,7 @@
     "templates.title": "Projektvorlagen",
     "templates.show": "Arbeitspakete zeigen",
     "templates.kept": "Vorlage gespeichert.",
-    "templates.keep_hint": "Behält Pakete, Termine, Meilensteine, Abhängigkeiten, Vorgänge, Arbeitsabläufe, Spalten des Boards und Regeln. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen, ebenso Regeln, die sie nennen.",
+    "templates.keep_hint": "Behält Pakete, Termine, Meilensteine, Abhängigkeiten, Vorgänge, Arbeitsabläufe, Spalten des Boards, Regeln, die Liste für den Start und den Inhalt der eigenen Felder der Pakete. Alle, die Projekte anlegen dürfen, sehen es. Personen, Kunde, gebuchte Zeit und Budgets bleiben draußen, ebenso Regeln, die sie nennen.",
     "templates.keep": "Als Vorlage speichern",
     "templates.import": "Importieren",
     "templates.holds": "{packages, plural, one {# Arbeitspaket} other {# Arbeitspakete}}, {milestones, plural, one {# Meilenstein} other {# Meilensteine}}, {tasks, plural, one {# Vorgang} other {# Vorgänge}}.",
@@ -470,7 +470,7 @@
     "samples.move_after": "Danach",
     "copy": "Kopieren",
     "copy_name": "{name} (Kopie)",
-    "copy_hint": "Das neue Projekt erhält Arbeitspakete, Meilensteine, Verknüpfungen, Vorgänge und die Liste für den Start. Die Tage zählen ab dem Startdatum. Personen, Stunden, Beträge, Dokumente und Kommentare werden nicht kopiert.",
+    "copy_hint": "Das neue Projekt erhält Arbeitspakete mit ihren eigenen Feldern, Meilensteine, Verknüpfungen, Vorgänge und die Liste für den Start. Die Tage zählen ab dem Startdatum. Personen, Stunden, Beträge, Dokumente und Kommentare werden nicht kopiert.",
     "copied": "Das Projekt ist kopiert.",
     "team.title": "Personen für dieses Projekt",
     "team.hint": "Die Vorlage braucht diese Rollen. Ein Platz kann offen bleiben.",
@@ -499,5 +499,7 @@
     "hint.budget": "Der für das Projekt vereinbarte Betrag ohne Steuer. Er dient Ihrer Übersicht und begrenzt weder Buchungen noch Rechnungen. Beispiel: 12000.",
     "hint.amber_percent": "Ab diesem Anteil der Stunden erscheint das Projekt als fast aufgebraucht. Beispiel: bei 80 und einem Budget von 100 Stunden ab 80 gebuchten Stunden.",
     "hint.rounding": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird addiert und für die Rechnung auf diesen Schritt aufgerundet. Die gebuchte Zeit bleibt, wie sie ist. Beispiel: Bei 15 werden 50 Minuten als 60 berechnet.",
-    "hint.minimum": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird mit mindestens so vielen Minuten berechnet. Beispiel: Bei 30 wird ein Anruf von 10 Minuten als 30 berechnet. 0 bedeutet kein Mindestmaß."
+    "hint.minimum": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird mit mindestens so vielen Minuten berechnet. Beispiel: Bei 30 wird ein Anruf von 10 Minuten als 30 berechnet. 0 bedeutet kein Mindestmaß.",
+    "templates.left_out": "Erledigt, aber nicht alles fand Platz: Höchstens {limit} je Art und 50 Regeln kommen mit. Ausgelassen: Arbeitspakete {packages}, Meilensteine {milestones}, Verknüpfungen {links}, Vorgänge {tasks}, Regeln {rules}.",
+    "errors.member_role": "Sie dürfen die Rolle „{role}“ nicht vergeben, da sie mehr Rechte hat als Sie in diesem Projekt. Lassen Sie den Platz offen."
 }

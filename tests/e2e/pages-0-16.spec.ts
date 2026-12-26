@@ -77,6 +77,20 @@ test('own fields: defined, filled, listed, and restricted for a viewer', async (
     );
     await page.getByTestId('save-fields').click();
     await saved;
+    // A second save on the page that is still open changes the new fields, it does not make them again.
+    const first = page.locator(`[name="fields.${before}.name"]`);
+    await expect(page.getByTestId('save-fields')).toBeEnabled();
+    await first.fill(`${centre} x`);
+    await first.fill(centre);
+    const second = page.waitForRequest(
+        (r) => r.method() === 'PUT' && r.url().endsWith('/projects/fields'),
+    );
+    await page.getByTestId('save-fields').click();
+    const sent = (await second).postDataJSON() as {
+        fields: { id: string | null }[];
+    };
+    expect(sent.fields.every((f) => Boolean(f.id))).toBe(true);
+    await (await second).response();
     await page.reload();
     await expect(page.locator(`[name="fields.${before}.name"]`)).toHaveValue(
         centre,

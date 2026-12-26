@@ -218,5 +218,6 @@
     "hint.vat_id": "Le numéro d’une entreprise pour la TVA, précédé du pays dans l’UE. Exemple : DE123456789. Si vous facturez la TVA, aucune facture ne peut être émise sans lui à une entreprise d’un autre pays de l’UE.",
     "hint.einvoice_format": "Dans une facture électronique, le programme du client peut lire les données. ZUGFeRD est un PDF qui contient les données. XRechnung ne contient que les données, comme le demandent les clients publics en Allemagne. Un PDF seul n’est pas une facture électronique.",
     "hint.leitweg_id": "L’adresse d’un client public en Allemagne pour les factures électroniques. Le client vous la donne, le plus souvent avec la commande. Exemple : 04011000-1234512345-06.",
-    "hint.delivery_channel": "Comment le client veut recevoir les factures. Avec « Dans un portail du client » et « Sur papier », le programme n’envoie rien : vous remettez la facture et y notez le jour."
+    "hint.delivery_channel": "Comment le client veut recevoir les factures. Avec « Dans un portail du client » et « Sur papier », le programme n’envoie rien : vous remettez la facture et y notez le jour.",
+    "hint.tax_number": "Le numéro du service des impôts, pas le numéro de TVA. En Bosnie-Herzégovine, le JIB à 13 chiffres. Exemple pour l’Allemagne : 99/999/99999."
 }

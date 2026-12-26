@@ -85,11 +85,13 @@ final class TasksInTemplate implements TemplatePart
             return [];
         }
         $tasks = [];
-        $issues = Issue::query()->where('project_id', $projectId)->orderBy('rank')->limit(self::MOST)->with('labels')->get();
+        $tools->left['tasks'] = max(0, Issue::query()->where('project_id', $projectId)->count() - self::MOST);
+        // Tasks before sub-tasks, so none that goes along loses what it hangs on as long as those fit.
+        $issues = Issue::query()->where('project_id', $projectId)->orderByRaw('CASE WHEN parent_id IS NULL THEN 0 ELSE 1 END')->orderBy('rank')->limit(self::MOST)->with('labels')->get();
         $level = fn (Issue $i): int => $this->types->find($i->issue_type_id)->level ?? 0;
         $n = 0;
         // What is above comes first, or there would be nothing to hang the others on.
-        foreach ($issues->sortByDesc($level) as $i) {
+        foreach ($issues->sortBy('rank')->sortByDesc($level) as $i) {
             $refs["issue:{$i->id}"] = 't'.(++$n);
             $tasks[] = [
                 'ref' => "t{$n}", 'title' => $i->title, 'description' => $i->description, 'type' => $this->types->find($i->issue_type_id)->standard ?? 'task',

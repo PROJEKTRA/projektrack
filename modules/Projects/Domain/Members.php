@@ -32,7 +32,11 @@ final class Members
     {
         $person = User::query()->findOrFail($personId);
         $role = ProjectRole::query()->findOrFail($roleId);
-        abort_unless($this->mayGive($actor, $project->id, $role), 403);
+        if (! $this->mayGive($actor, $project->id, $role)) {
+            // One of several places of a template: say which.
+            throw_if($field !== 'user_id', ValidationException::withMessages([$field => __('projects:errors.member_role', ['role' => $role->label()])]));
+            abort(403);
+        }
         // A leaver joins no project (BL-071).
         if ($person->deactivated_at !== null) {
             throw ValidationException::withMessages([$field => __('projects:errors.member_inactive')]);

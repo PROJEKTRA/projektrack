@@ -23,7 +23,9 @@ class TemplateApiController extends Controller
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
 
-    private const array PAYLOAD = ['type' => 'object', 'required' => ['format', 'name'], 'properties' => ['format' => ['type' => 'integer', 'enum' => [1]], 'name' => ['description' => 'A text, or texts by language.'], 'packages' => ['type' => 'array', 'items' => ['type' => 'object']], 'milestones' => ['type' => 'array', 'items' => ['type' => 'object']], 'links' => ['type' => 'array', 'items' => ['type' => 'object']], 'parts' => ['type' => 'object']]];
+    private const array MADE = ['type' => 'object', 'required' => ['id', 'left_out'], 'properties' => ['id' => ['type' => 'string'], 'left_out' => ['type' => ['string', 'null']]]];
+
+    private const array PAYLOAD = ['type' => 'object', 'required' => ['format', 'name'], 'properties' => ['format' => ['type' => 'integer', 'enum' => [1]], 'name' => ['description' => 'A text, or texts by language.'], 'packages' => ['type' => 'array', 'items' => ['type' => 'object']], 'milestones' => ['type' => 'array', 'items' => ['type' => 'object']], 'links' => ['type' => 'array', 'items' => ['type' => 'object']], 'parts' => ['type' => 'object'], 'team' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => 'How many people of each role the project needs, never who.'], 'kickoff' => ['type' => 'array', 'items' => ['type' => 'object'], 'description' => 'The list of the start; left out, the usual one.'], 'description' => ['description' => 'A text, or texts by language.'], 'category' => self::TEXT, 'billing_model' => self::TEXT]];
 
     private const array START = ['type' => 'object', 'required' => ['name', 'company_id', 'billing_model', 'currency'], 'properties' => ['name' => self::TEXT, 'company_id' => self::TEXT, 'billing_model' => self::TEXT, 'currency' => self::TEXT, 'start_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'end_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start.']]];
 
@@ -53,18 +55,18 @@ class TemplateApiController extends Controller
         return response()->json(['id' => $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'), TemplateController::team($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Copy a project: packages, milestones, dependencies, tasks, workflows, board columns, rules and the list of its start, with days counted from "start_date" (without it from today). People, booked time, expenses, documents, comments, files and amounts are not copied. It also takes the right projects.create.', scope: 'projects:write', permission: 'projects.manage,project', response: self::ID, request: self::START, status: 201, tag: 'projects')]
+    #[ApiOperation(summary: 'Copy a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, the own fields of the packages and the list of its start, with days counted from "start_date" (without it from today). People, booked time, expenses, documents, comments, files and amounts are not copied. "left_out" says what found no place, null when all went along: at most 300 of each kind and 50 rules. It also takes the right projects.create.', scope: 'projects:write', permission: 'projects.manage,project', response: self::MADE, request: self::START, status: 201, tag: 'projects')]
     public function copy(Request $request, string $project, ProjectInput $input, Templates $templates): JsonResponse
     {
         $user = $this->currentUser($request);
 
-        return response()->json(['id' => $templates->copy(Project::query()->findOrFail($project), $input->validate($request, $user, null), $user, $request->input('fields'))->id], 201);
+        return response()->json(['id' => $templates->copy(Project::query()->findOrFail($project), $input->validate($request, $user, null), $user, $request->input('fields'))->id, 'left_out' => $templates->leftOut()], 201);
     }
 
-    #[ApiOperation(summary: 'Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, the list of its start and how many people of each role it has, without people, customers, booked time or amounts.', scope: 'projects:write', permission: 'projects.manage,project', response: self::ID, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'description' => self::TEXT]], status: 201, tag: 'projects')]
+    #[ApiOperation(summary: 'Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, what stands in the own fields of the packages, the list of its start and how many people of each role it has, without people, customers, booked time or budgets. "left_out" says what found no place, null when all went along. Everybody who may start projects reads it, restricted own fields only with their right.', scope: 'projects:write', permission: 'projects.manage,project', response: self::MADE, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'description' => self::TEXT]], status: 201, tag: 'projects')]
     public function keep(Request $request, string $project, Templates $templates): JsonResponse
     {
-        return response()->json(['id' => TemplateController::keepFrom($request, $project, $templates, $this->currentUser($request))->id], 201);
+        return response()->json(['id' => TemplateController::keepFrom($request, $project, $templates, $this->currentUser($request))->id, 'left_out' => $templates->leftOut()], 201);
     }
 
     #[ApiOperation(summary: 'Delete a template of the company.', scope: 'projects:write', permission: 'projects.create', response: ['type' => 'null'], status: 204, tag: 'projects')]

@@ -52,7 +52,7 @@ class TemplateController extends Controller
     {
         $user = $this->currentUser($request);
         $copy = $templates->copy(Project::query()->findOrFail($project), $input->validate($request, $user, null), $user, $request->input('fields'));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:copied')]);
+        Inertia::flash('toast', ['type' => $templates->leftOut() === null ? 'success' : 'warning', 'message' => $templates->leftOut() ?? __('projects:copied')]);
 
         return to_route('projects.show', $copy->id);
     }
@@ -80,7 +80,7 @@ class TemplateController extends Controller
     public function keep(Request $request, string $project, Templates $templates): RedirectResponse
     {
         self::keepFrom($request, $project, $templates, $this->currentUser($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:templates.kept')]);
+        Inertia::flash('toast', ['type' => $templates->leftOut() === null ? 'success' : 'warning', 'message' => $templates->leftOut() ?? __('projects:templates.kept')]);
 
         return back();
     }

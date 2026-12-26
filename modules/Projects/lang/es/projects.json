@@ -230,7 +230,7 @@
     "templates.title": "Plantillas de proyecto",
     "templates.show": "Mostrar los paquetes de trabajo",
     "templates.kept": "Plantilla guardada.",
-    "templates.keep_hint": "Conserva paquetes, fechas, hitos, dependencias, tareas, flujos de trabajo, columnas del tablero y reglas. No incluye las personas, el cliente, las horas registradas ni los importes, ni tampoco las reglas que mencionan alguno de ellos.",
+    "templates.keep_hint": "Conserva paquetes, fechas, hitos, dependencias, tareas, flujos de trabajo, columnas del tablero, reglas, la lista de inicio y el contenido de los campos propios de los paquetes. Lo ve quien puede crear proyectos. No incluye las personas, el cliente, las horas registradas ni los presupuestos, ni tampoco las reglas que mencionan alguno de ellos.",
     "templates.keep": "Guardar como plantilla",
     "templates.import": "Importar",
     "templates.holds": "{packages, plural, one {# paquete de trabajo} many {# paquetes de trabajo} other {# paquetes de trabajo}}, {milestones, plural, one {# hito} many {# hitos} other {# hitos}}, {tasks, plural, one {# tarea} many {# tareas} other {# tareas}}.",
@@ -470,7 +470,7 @@
     "samples.move_after": "Después",
     "copy": "Copiar",
     "copy_name": "{name} (copia)",
-    "copy_hint": "El nuevo proyecto recibe los paquetes de trabajo, hitos, vínculos, tareas y la lista de inicio. Los días cuentan desde la fecha de inicio. No se copian personas, horas, importes, documentos ni comentarios.",
+    "copy_hint": "El nuevo proyecto recibe los paquetes de trabajo con sus campos propios, hitos, vínculos, tareas y la lista de inicio. Los días cuentan desde la fecha de inicio. No se copian personas, horas, importes, documentos ni comentarios.",
     "copied": "El proyecto está copiado.",
     "team.title": "Personas para este proyecto",
     "team.hint": "La plantilla necesita estos roles. Un puesto puede quedar libre.",
@@ -499,5 +499,7 @@
     "hint.budget": "El importe acordado para el proyecto, sin impuestos. Sirve para su control y no limita ni registros ni facturas. Ejemplo: 12000.",
     "hint.amber_percent": "A partir de esta parte de las horas, el proyecto aparece como casi agotado. Ejemplo: con 80 y un presupuesto de 100 horas, desde 80 horas registradas.",
     "hint.rounding": "Lo que una persona registra en un día para el mismo trabajo se suma y se redondea a este paso para la factura. El tiempo registrado no cambia. Ejemplo: con 15, 50 minutos se facturan como 60.",
-    "hint.minimum": "Lo que una persona registra en un día para el mismo trabajo se factura al menos con estos minutos. Ejemplo: con 30, una llamada de 10 minutos se factura como 30. 0 significa sin mínimo."
+    "hint.minimum": "Lo que una persona registra en un día para el mismo trabajo se factura al menos con estos minutos. Ejemplo: con 30, una llamada de 10 minutos se factura como 30. 0 significa sin mínimo.",
+    "templates.left_out": "Hecho, pero no cupo todo: se llevan como máximo {limit} de cada tipo y 50 reglas. Quedaron fuera: paquetes de trabajo {packages}, hitos {milestones}, vínculos {links}, tareas {tasks}, reglas {rules}.",
+    "errors.member_role": "No puede asignar el rol «{role}», porque tiene más derechos que usted en este proyecto. Deje el puesto libre."
 }

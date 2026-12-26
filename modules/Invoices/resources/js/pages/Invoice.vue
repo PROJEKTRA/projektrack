@@ -431,6 +431,10 @@ const mails = computed(() =>
 const handovers = computed(() =>
     props.deliveries.filter((d) => byHand.includes(d.kind)),
 );
+/** Also a customer who gets mails can have one invoice on paper. */
+const handWay = computed(() =>
+    props.channel === 'portal' ? 'portal' : 'paper',
+);
 const handover = useForm({ channel: '', delivered_on: '', reference: '' });
 const handoverErrors = computed(
     () => handover.errors as Record<string, string | undefined>,
@@ -438,7 +442,7 @@ const handoverErrors = computed(
 
 function openHandover(): void {
     Object.assign(handover, {
-        channel: props.channel,
+        channel: handWay.value,
         delivered_on: props.today,
         reference: '',
     });
@@ -922,11 +926,11 @@ function finishEdit(): void {
                         ></Button
                     >
                     <Button
-                        v-if="can.finalize && channel !== 'email'"
-                        variant="secondary"
+                        v-if="can.finalize"
+                        :variant="channel === 'email' ? 'ghost' : 'secondary'"
                         data-test="hand-over"
                         @click="openHandover"
-                        >{{ $t(`invoices:handover.${channel}`) }}</Button
+                        >{{ $t(`invoices:handover.${handWay}`) }}</Button
                     >
                     <Button
                         v-if="can.finalize"
@@ -1738,9 +1742,9 @@ function finishEdit(): void {
     </FormDialog>
     <FormDialog
         v-model:open="handingOver"
-        :title="$t(`invoices:handover.${channel}`)"
+        :title="$t(`invoices:handover.${handWay}`)"
         :description="
-            $t(`invoices:handover.help_${channel}`) +
+            $t(`invoices:handover.help_${handWay}`) +
             (hasXml ? ` ${$t('invoices:handover.help_xml')}` : '')
         "
         :save="$t('invoices:handover.save')"
@@ -1763,7 +1767,7 @@ function finishEdit(): void {
         <TextField
             v-model="handover.reference"
             name="reference"
-            :label="$t(`invoices:handover.reference_${channel}`)"
+            :label="$t(`invoices:handover.reference_${handWay}`)"
             :errors="handoverErrors"
             :maxlength="120"
         />

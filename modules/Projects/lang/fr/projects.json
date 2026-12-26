@@ -230,7 +230,7 @@
     "templates.title": "Modèles de projet",
     "templates.show": "Afficher les lots de travail",
     "templates.kept": "Modèle enregistré.",
-    "templates.keep_hint": "Conserve les lots, les dates, les jalons, les dépendances, les tâches, les workflows, les colonnes du tableau et les règles. Les personnes, le client, le temps saisi et les montants n’y figurent pas, ni les règles qui nomment l’un d’eux.",
+    "templates.keep_hint": "Conserve les lots, les dates, les jalons, les dépendances, les tâches, les workflows, les colonnes du tableau, les règles, la liste de démarrage et le contenu des champs personnalisés des lots. Toute personne pouvant créer des projets le voit. Les personnes, le client, le temps saisi et les budgets n’y figurent pas, ni les règles qui nomment l’un d’eux.",
     "templates.keep": "Enregistrer comme modèle",
     "templates.import": "Importer",
     "templates.holds": "{packages, plural, one {# lot de travail} many {# lots de travail} other {# lots de travail}}, {milestones, plural, one {# jalon} many {# jalons} other {# jalons}}, {tasks, plural, one {# tâche} many {# tâches} other {# tâches}}.",
@@ -470,7 +470,7 @@
     "samples.move_after": "Après",
     "copy": "Copier",
     "copy_name": "{name} (copie)",
-    "copy_hint": "Le nouveau projet reçoit les lots de travail, jalons, liens, tâches et la liste de démarrage. Les jours comptent à partir de la date de début. Personnes, heures, montants, documents et commentaires ne sont pas copiés.",
+    "copy_hint": "Le nouveau projet reçoit les lots de travail avec leurs champs personnalisés, jalons, liens, tâches et la liste de démarrage. Les jours comptent à partir de la date de début. Personnes, heures, montants, documents et commentaires ne sont pas copiés.",
     "copied": "Le projet est copié.",
     "team.title": "Personnes pour ce projet",
     "team.hint": "Le modèle a besoin de ces rôles. Une place peut rester libre.",
@@ -499,5 +499,7 @@
     "hint.budget": "Le montant convenu pour le projet, hors taxe. Il sert à votre suivi et ne limite ni les saisies ni les factures. Exemple : 12000.",
     "hint.amber_percent": "À partir de cette part des heures, le projet apparaît comme presque épuisé. Exemple : avec 80 et un budget de 100 heures, à partir de 80 heures saisies.",
     "hint.rounding": "Ce qu’une personne saisit en un jour pour le même travail est additionné, puis arrondi à ce pas pour la facture. Le temps saisi ne change pas. Exemple : avec 15, 50 minutes sont facturées comme 60.",
-    "hint.minimum": "Ce qu’une personne saisit en un jour pour le même travail est facturé au moins pour ce nombre de minutes. Exemple : avec 30, un appel de 10 minutes est facturé comme 30. 0 signifie sans minimum."
+    "hint.minimum": "Ce qu’une personne saisit en un jour pour le même travail est facturé au moins pour ce nombre de minutes. Exemple : avec 30, un appel de 10 minutes est facturé comme 30. 0 signifie sans minimum.",
+    "templates.left_out": "C’est fait, mais tout n’a pas trouvé place : au plus {limit} éléments de chaque type et 50 règles sont repris. Laissés de côté : lots de travail {packages}, jalons {milestones}, liens {links}, tâches {tasks}, règles {rules}.",
+    "errors.member_role": "Vous ne pouvez pas attribuer le rôle « {role} », car il comporte plus de droits que vous n’en avez dans ce projet. Laissez la place libre."
 }

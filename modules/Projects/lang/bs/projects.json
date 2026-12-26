@@ -230,7 +230,7 @@
     "templates.title": "Predlošci projekata",
     "templates.show": "Prikaži radne pakete",
     "templates.kept": "Predložak je sačuvan.",
-    "templates.keep_hint": "Čuva pakete, datume, prekretnice, zavisnosti, zadatke, tokove rada, kolone ploče i pravila. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze, kao ni pravila koja ih navode.",
+    "templates.keep_hint": "Čuva pakete, datume, prekretnice, zavisnosti, zadatke, tokove rada, kolone ploče, pravila, listu za početak i ono što piše u vlastitim poljima paketa. Vidi ga svako ko smije započeti projekat. Ljudi, klijent, upisano vrijeme i budžeti ne ulaze, kao ni pravila koja ih navode.",
     "templates.keep": "Sačuvaj kao predložak",
     "templates.import": "Uvezi",
     "templates.holds": "{packages, plural, one {# radni paket} few {# radna paketa} other {# radnih paketa}}, {milestones, plural, one {# prekretnica} few {# prekretnice} other {# prekretnica}}, {tasks, plural, one {# zadatak} few {# zadatka} other {# zadataka}}.",
@@ -470,7 +470,7 @@
     "samples.move_after": "Nakon selidbe",
     "copy": "Kopiraj",
     "copy_name": "{name} (kopija)",
-    "copy_hint": "Novi projekat dobija radne pakete, prekretnice, veze, zadatke i listu za početak. Dani se računaju od datuma početka. Ljudi, sati, iznosi, dokumenti i komentari se ne kopiraju.",
+    "copy_hint": "Novi projekat dobija radne pakete s njihovim vlastitim poljima, prekretnice, veze, zadatke i listu za početak. Dani se računaju od datuma početka. Ljudi, sati, iznosi, dokumenti i komentari se ne kopiraju.",
     "copied": "Projekat je kopiran.",
     "team.title": "Ljudi za ovaj projekat",
     "team.hint": "Predložak treba ove uloge. Mjesto može ostati otvoreno.",
@@ -499,5 +499,7 @@
     "hint.budget": "Iznos dogovoren za projekat, bez poreza. Služi vašem pregledu i ne ograničava ni knjiženja ni fakture. Primjer: 12000.",
     "hint.amber_percent": "Od ovog dijela sati projekat se prikazuje kao skoro potrošen. Primjer: uz 80 i budžet od 100 sati, od 80 knjiženih sati.",
     "hint.rounding": "Ono što jedna osoba u jednom danu knjiži za isti posao se sabere i za fakturu zaokruži naviše na ovaj korak. Knjiženo vrijeme ostaje kakvo jeste. Primjer: uz 15 se 50 minuta fakturiše kao 60.",
-    "hint.minimum": "Ono što jedna osoba u jednom danu knjiži za isti posao se fakturiše kao najmanje toliko minuta. Primjer: uz 30 se poziv od 10 minuta fakturiše kao 30. 0 znači bez najmanjeg vremena."
+    "hint.minimum": "Ono što jedna osoba u jednom danu knjiži za isti posao se fakturiše kao najmanje toliko minuta. Primjer: uz 30 se poziv od 10 minuta fakturiše kao 30. 0 znači bez najmanjeg vremena.",
+    "templates.left_out": "Urađeno, ali nije sve stalo: prenosi se najviše {limit} od svake vrste i 50 pravila. Izostavljeno: radni paketi {packages}, prekretnice {milestones}, veze {links}, zadaci {tasks}, pravila {rules}.",
+    "errors.member_role": "Ne možete dodijeliti ulogu „{role}“ jer ima više prava nego vi u ovom projektu. Ostavite mjesto otvorenim."
 }

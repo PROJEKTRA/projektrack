@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\KickoffList;
@@ -101,6 +102,55 @@ it('asks for a required own field and makes nothing without it', function () {
     expect(Project::query()->count())->toBe(1);
     $this->post("/projects/{$source->id}/copy", [...$this->values, 'name' => 'Again', 'fields' => [$field->id => '4711']])->assertSessionHasNoErrors()->assertRedirect();
     expect(Project::query()->count())->toBe(2);
+});
+
+it('offers a lead every customer for a copy, and takes what the window sends (review of 0.26)', function (bool $money) {
+    $source = psProject();
+    $other = Company::query()->create(['number' => 'C-00002', 'name' => 'Other', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $secret = ProjectField::query()->create(['name' => 'Margin', 'type' => 'text', 'options' => [], 'required' => false, 'restricted' => true, 'in_list' => false, 'sort_order' => 1]);
+    if ($money) {
+        // The right over budgets only as the lead of a project, not in the company.
+        DB::table('project_role_permissions')->insert(['tenant_id' => $this->admin->tenant_id, 'project_role_id' => psRole('project_lead')->id, 'permission_key' => 'projects.budget.view']);
+    }
+    $lead = psUser('project_lead');
+    psJoin($source, $lead, 'project_lead');
+    app()->forgetScopedInstances();
+    $form = [];
+    $this->actingAs($lead->fresh())->get("/projects/{$source->id}")->assertInertia(function (AssertableInertia $p) use (&$form, $money): void {
+        $p->where('form.can.copy', true)->where('form.can.money', $money);
+        $form = $p->toArray()['props']['copyForm'];
+    });
+    expect(array_column($form['companies'], 'text'))->toEqualCanonicalizing(['Demo', 'Other'])->and($form['can']['money'])->toBeFalse()->and(array_column($form['fields'], 'id'))->not->toContain($secret->id);
+    $this->post("/projects/{$source->id}/copy", [...$this->values, 'name' => 'Again', 'company_id' => $other->id, 'budget_minutes' => null, ...($form['can']['money'] ? ['budget_minor' => null] : []), 'fields' => array_fill_keys(array_column($form['fields'], 'id'), '')])->assertSessionHasNoErrors()->assertRedirect();
+    expect(Project::query()->where('name', 'Again')->sole()->company_id)->toBe($other->id);
+})->with([false, true]);
+
+it('says what a copy or a template had no place for (review of 0.26)', function () {
+    $source = psProject();
+    $first = Issue::query()->where('project_id', $source->id)->whereNull('parent_id')->orderBy('rank')->firstOrFail();
+    $rows = [];
+    $have = Issue::query()->where('project_id', $source->id)->count();
+    $number = Issue::query()->max('no');
+    foreach (range(1, 303 - $have) as $n) {
+        $rows[] = [...$first->getAttributes(), 'id' => strtolower((string) Str::ulid()), 'no' => $number + $n, 'title' => "More {$n}", 'rank' => 'zz'.str_pad((string) $n, 4, '0', STR_PAD_LEFT)];
+    }
+    foreach (array_chunk($rows, 50) as $chunk) {
+        DB::table($first->getTable())->insert($chunk);
+    }
+    $this->post("/projects/{$source->id}/copy", [...$this->values, 'name' => 'Again'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'warning'])->and(session('inertia.flash_data')['toast']['message'])->toContain('tasks 3, rules 0')
+        ->and(Issue::query()->where('project_id', Project::query()->where('name', 'Again')->sole()->id)->count())->toBe(300);
+    $this->post("/projects/{$source->id}/template", ['name' => 'Ours'])->assertSessionHasNoErrors();
+    expect(session('inertia.flash_data')['toast']['message'])->toContain('tasks 3, rules 0');
+});
+
+it('leaves an emptied list empty in a copy and in a template (review of 0.26)', function () {
+    $source = psProject();
+    $this->put("/projects/{$source->id}/kickoff", ['points' => []])->assertSessionHasNoErrors();
+    $this->post("/projects/{$source->id}/copy", [...$this->values, 'name' => 'Again'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->post("/projects/{$source->id}/template", ['name' => 'Ours'])->assertSessionHasNoErrors();
+    $this->post('/projects/templates/'.ProjectTemplate::query()->sole()->id.'/projects', [...$this->values, 'name' => 'Third'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(ProjectCheck::query()->count())->toBe(0);
 });
 
 it('lets only those copy who may start projects and manage this one', function () {
@@ -223,7 +273,7 @@ it('gives nobody more than the starter holds in the new project', function () {
     $starter = psUser('employee');
     app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['projects.create'], $this->admin);
     app()->forgetScopedInstances();
-    $this->actingAs($starter->fresh())->post("/projects/templates/{$template->id}/projects", [...$this->values, 'name' => 'Mine', 'team' => [['user_id' => $this->admin->id, 'project_role_id' => $strong->id]]])->assertForbidden();
+    $this->actingAs($starter->fresh())->post("/projects/templates/{$template->id}/projects", [...$this->values, 'name' => 'Mine', 'team' => [['user_id' => $this->admin->id, 'project_role_id' => $strong->id]]])->assertSessionHasErrors(['team.0.user_id' => 'You may not give the role "Strong", as it holds more rights than you have in this project. Leave the place open.']);
     expect(Project::query()->where('name', 'Mine')->exists())->toBeFalse();
 });
 
@@ -233,7 +283,7 @@ it('does all of it for an app', function () {
     $secret = app(ApiTokens::class)->create($this->admin->fresh(), 'App', ['projects:read', 'projects:write'], 30)['secret'];
     app('auth')->forgetGuards();
     $api = "/api/v1/projects/{$source->id}";
-    $id = $this->withToken($secret)->postJson("{$api}/copy", [...$this->values, 'name' => 'By app'])->assertCreated()->json('id');
+    $id = $this->withToken($secret)->postJson("{$api}/copy", [...$this->values, 'name' => 'By app'])->assertCreated()->assertJsonPath('left_out', null)->json('id');
     expect(Project::query()->findOrFail($id)->name)->toBe('By app');
     $points = $this->getJson("{$api}/kickoff")->assertOk()->json('points');
     $this->putJson("{$api}/kickoff/points/{$points[0]['id']}", ['done' => true])->assertOk()->assertJsonPath('points.0.done_by', $this->admin->name);

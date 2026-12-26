@@ -1673,7 +1673,7 @@
     "views.for": "Qui la voit",
     "views.for_me": "Moi uniquement",
     "views.for_all": "Toute personne autorisée à ouvrir cette liste",
-    "views.what": "Les filtres, l’ordre et l’apparence sont enregistrés tels que vous les voyez. Toute personne qui ouvre la vue ne voit que ce qu’elle a le droit de voir.",
+    "views.what": "Les filtres, l’ordre et l’apparence sont enregistrés tels que vous les voyez. Toute personne qui ouvre la vue ne voit que les entrées qu’elle a le droit de voir, mais peut lire le nom et les filtres d’une vue partagée.",
     "views.tile": "Placer sur le tableau de bord",
     "views.untile": "Retirer du tableau de bord",
     "views.left_out": "Un filtre de cette vue ne convient plus et a été laissé de côté.",

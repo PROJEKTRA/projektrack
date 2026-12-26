@@ -774,7 +774,7 @@
     "handover.portal": "Marcar como entregada en el portal",
     "handover.paper": "Marcar como enviada en papel",
     "handover.help_portal": "Este cliente recibe las facturas en su propio portal. Descargue el archivo, súbalo allí y anote aquí el día. No se envía nada.",
-    "handover.help_paper": "Este cliente recibe las facturas en papel. Imprima el PDF, envíelo por correo postal y anote aquí el día.",
+    "handover.help_paper": "Imprima el PDF, envíelo por correo postal y anote aquí el día.",
     "handover.save": "Anotar",
     "handover.day": "Día",
     "handover.reference_portal": "Número o recibo del portal",

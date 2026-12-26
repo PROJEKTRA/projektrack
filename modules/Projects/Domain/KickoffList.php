@@ -24,10 +24,10 @@ final class KickoffList
 
     public function __construct(private readonly Strings $strings, private readonly TenantContext $tenant, private readonly AuditLog $audit) {}
 
-    /** @param list<string> $texts of a template; without any the usual five in the language of the company */
-    public function begin(Project $project, array $texts = []): void
+    /** @param list<string>|null $texts of a template; null for the usual five in the language of the company */
+    public function begin(Project $project, ?array $texts = null): void
     {
-        $texts = array_slice($texts, 0, self::MAX) ?: $this->usual($this->tenant->current()->default_locale);
+        $texts = $texts !== null ? array_slice($texts, 0, self::MAX) : $this->usual($this->tenant->current()->default_locale);
         foreach ($texts as $i => $text) {
             ProjectCheck::query()->create(['project_id' => $project->id, 'text' => $text, 'sort_order' => $i + 1]);
         }

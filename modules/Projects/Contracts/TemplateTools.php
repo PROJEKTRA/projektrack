@@ -14,14 +14,17 @@ use Carbon\CarbonImmutable;
  * Friday) from the first day of the project, 0 being that day, so a plan
  * fits wherever it begins.
  */
-final readonly class TemplateTools
+final class TemplateTools
 {
     private const int MOST_DAYS = 5000;
 
-    private CarbonImmutable $first;
+    private readonly CarbonImmutable $first;
+
+    /** @var array<string, int> rows of each kind that found no place, as a template holds only so many */
+    public array $left = [];
 
     /** @param list<string> $locales languages to read texts in, best first */
-    public function __construct(?string $first, private array $locales)
+    public function __construct(?string $first, private readonly array $locales)
     {
         $day = CarbonImmutable::parse($first ?? 'today', 'UTC')->startOfDay();
         while ($day->isWeekend()) {

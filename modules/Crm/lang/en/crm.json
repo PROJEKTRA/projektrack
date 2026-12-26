@@ -218,5 +218,6 @@
     "hint.vat_id": "The number a business has for VAT, in the EU with the country in front. Example: DE123456789. If you charge VAT, no invoice can be issued to a business in another EU country without it.",
     "hint.einvoice_format": "In an electronic invoice the program of the customer can read the data. ZUGFeRD is a PDF with the data inside. XRechnung is only the data, as public customers in Germany ask for it. A PDF alone is no electronic invoice.",
     "hint.leitweg_id": "The address of a public customer in Germany for electronic invoices. The customer gives it to you, mostly with the order. Example: 04011000-1234512345-06.",
-    "hint.delivery_channel": "How the customer wants to get invoices. With \"In a portal of the customer\" and \"On paper\" the program sends nothing: you hand the invoice over and note the day on it."
+    "hint.delivery_channel": "How the customer wants to get invoices. With \"In a portal of the customer\" and \"On paper\" the program sends nothing: you hand the invoice over and note the day on it.",
+    "hint.tax_number": "The number of the tax office, not the VAT ID. In Bosnia and Herzegovina the JIB with 13 digits. Example for Germany: 99/999/99999."
 }

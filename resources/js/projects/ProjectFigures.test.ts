@@ -101,6 +101,7 @@ function page(packages: PackageData[]): VueWrapper {
         props: {
             project,
             kickoff: { closed: false, points: [] },
+            copyForm: null,
             form: {
                 companies: [],
                 billingModels: [],

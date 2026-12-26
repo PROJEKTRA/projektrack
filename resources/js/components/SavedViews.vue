@@ -153,14 +153,15 @@ function remove(view: SavedView): void {
                             : $t('core:views.edit')
                     }}</Button
                 >
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    data-test="remove-view"
-                    @click="remove(current)"
-                    >{{ $t('core:views.remove') }}</Button
-                >
             </template>
+            <Button
+                v-if="current.removable"
+                size="sm"
+                variant="ghost"
+                data-test="remove-view"
+                @click="remove(current)"
+                >{{ $t('core:views.remove') }}</Button
+            >
         </template>
         <Button
             v-if="current ? changed : !plain"

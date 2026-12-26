@@ -209,3 +209,4 @@ Rules:
 | BL-195 | Pages other than the help and the timesheet without a network. | S-1817 | 26.12.2026 | open |
 | BL-196 | The brand (name, logo, colour) has no address in the API. | S-1820 | 26.12.2026 | open |
 | BL-197 | A company of one person can not invoice booked time: nobody approves their own time. A free invoice is the way today. A setting for companies with a single full user, noted in the audit log, would close the gap. | Tutorials of 0.26 (S-1818) | 26.12.2026 | open, for 0.27 |
+| BL-198 | A wrong note that an invoice was handed over (way or day) can not be corrected; today a second note is added and both stay. | Review of 0.26 | 26.12.2026 | open |

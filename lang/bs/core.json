@@ -1673,7 +1673,7 @@
     "views.for": "Ko ga vidi",
     "views.for_me": "Samo ja",
     "views.for_all": "Svi koji smiju otvoriti ovu listu",
-    "views.what": "Čuvaju se filteri, redoslijed i izgled kakve sada vidite. Svako ko otvori pogled vidi samo ono što smije vidjeti.",
+    "views.what": "Čuvaju se filteri, redoslijed i izgled kakve sada vidite. Svako ko otvori pogled vidi samo unose koje smije vidjeti, ali može pročitati naziv i filtere podijeljenog pogleda.",
     "views.tile": "Stavi na početnu stranu",
     "views.untile": "Skloni s početne strane",
     "views.left_out": "Jedan od filtera ovog pogleda više ne važi i izostavljen je.",

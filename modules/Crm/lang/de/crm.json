@@ -218,5 +218,6 @@
     "hint.vat_id": "Die Nummer eines Unternehmens für die Umsatzsteuer, in der EU mit dem Land davor. Beispiel: DE123456789. Wenn Sie Umsatzsteuer berechnen, kann ohne sie keine Rechnung an ein Unternehmen in einem anderen EU-Land ausgestellt werden.",
     "hint.einvoice_format": "Bei einer elektronischen Rechnung kann das Programm des Kunden die Daten lesen. ZUGFeRD ist ein PDF mit den Daten darin. XRechnung sind nur die Daten, wie sie öffentliche Kunden in Deutschland verlangen. Ein PDF allein ist keine elektronische Rechnung.",
     "hint.leitweg_id": "Die Adresse eines öffentlichen Kunden in Deutschland für elektronische Rechnungen. Der Kunde nennt sie Ihnen, meist mit dem Auftrag. Beispiel: 04011000-1234512345-06.",
-    "hint.delivery_channel": "Wie der Kunde Rechnungen bekommen will. Bei „Im Portal des Kunden“ und „Auf Papier“ versendet das Programm nichts: Sie übergeben die Rechnung und vermerken dort den Tag."
+    "hint.delivery_channel": "Wie der Kunde Rechnungen bekommen will. Bei „Im Portal des Kunden“ und „Auf Papier“ versendet das Programm nichts: Sie übergeben die Rechnung und vermerken dort den Tag.",
+    "hint.tax_number": "Die Nummer des Finanzamts, nicht die USt-IdNr. In Bosnien und Herzegowina die JIB mit 13 Ziffern. Beispiel für Deutschland: 99/999/99999."
 }

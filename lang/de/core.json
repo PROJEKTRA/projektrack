@@ -1673,7 +1673,7 @@
     "views.for": "Wer sie sieht",
     "views.for_me": "Nur ich",
     "views.for_all": "Alle, die diese Liste öffnen dürfen",
-    "views.what": "Gespeichert werden Filter, Reihenfolge und Aussehen, wie Sie sie jetzt sehen. Wer die Ansicht öffnet, sieht nur, was er sehen darf.",
+    "views.what": "Gespeichert werden Filter, Reihenfolge und Aussehen, wie Sie sie jetzt sehen. Wer die Ansicht öffnet, sieht nur Einträge, die er sehen darf, liest bei einer geteilten Ansicht aber ihren Namen und ihre Filter.",
     "views.tile": "Auf die Startseite",
     "views.untile": "Von der Startseite nehmen",
     "views.left_out": "Ein Filter dieser Ansicht passt nicht mehr und wurde weggelassen.",

@@ -205,6 +205,12 @@ it('takes the values of work packages into a template, without what the starter 
     app()->forgetScopedInstances();
     expect($values($lead = partUser('project_lead')))->toEqual([$ids['Cost centre'] => 'K-1']);
     expect((string) $this->actingAs($lead)->get("/projects/templates/{$key}")->assertOk()->getContent())->not->toContain('twelve percent')->not->toContain($ids['Margin note'])->toContain('K-1');
+
+    // Whoever starts a project leads it: a right that comes only with that role opens nothing of the template (review of 0.26).
+    DB::table('project_role_permissions')->insert(['tenant_id' => $lead->tenant_id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id, 'permission_key' => 'projects.budget.view']);
+    app()->forgetScopedInstances();
+    expect($values(partUser('project_lead')))->toEqual([$ids['Cost centre'] => 'K-1']);
+
     $token = app(ApiTokens::class)->create($lead, 't', ['projects:read'], 30)['secret'];
     app('auth')->forgetGuards();
     expect((string) $this->withToken($token)->getJson("/api/v1/projects/templates/{$key}")->assertOk()->getContent())->not->toContain('twelve percent')->toContain('K-1');

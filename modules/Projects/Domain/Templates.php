@@ -48,6 +48,9 @@ final class Templates
     /** @var list<ProjectRole>|null */
     private ?array $roles = null;
 
+    /** @var array<string, int> what the last copy or kept template had no place for, by kind */
+    private array $left = [];
+
     public function __construct(
         private readonly Projects $projects,
         private readonly WorkBreakdown $packages,
@@ -89,7 +92,7 @@ final class Templates
     public function start(string $key, array $values, User $actor, mixed $fields = null, array $team = []): Project
     {
         return DB::transaction(function () use ($key, $values, $actor, $fields, $team): Project {
-            $project = $this->make($this->payload($key), $values, $actor, $fields);
+            $project = $this->make($this->file($key, $actor), $values, $actor, $fields);
             // Whoever starts a project leads it; it still takes the right over members to add others.
             abort_unless($team === [] || $this->permissions->allows($actor, 'projects.members.manage', $project->id), 403);
             foreach ($team as $i => $person) {
@@ -136,7 +139,8 @@ final class Templates
         $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
 
         return DB::transaction(function () use ($payload, $values, $actor, $tools, $lead, $custom): Project {
-            $points = array_values(array_filter(array_map(fn (array $row): ?string => $tools->text($row['text'] ?? null, 191), TemplateTools::rows($payload['kickoff'] ?? null, KickoffList::MAX)), is_string(...)));
+            // Without a list the usual one; one that is empty stays empty.
+            $points = ! is_array($payload['kickoff'] ?? null) ? null : array_values(array_filter(array_map(fn (array $row): ?string => $tools->text($row['text'] ?? null, 191), TemplateTools::rows($payload['kickoff'], KickoffList::MAX)), is_string(...)));
             $project = $this->projects->create($values, $actor, $lead->id, $custom, $points);
             $refs = [];
             foreach (TemplateTools::rows($payload['packages'] ?? null, self::MAX_ROWS) as $row) {
@@ -202,6 +206,9 @@ final class Templates
         $refs = [];
         $packages = [];
         $rows = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->limit(self::MAX_ROWS)->get();
+        foreach (['packages' => WorkPackage::class, 'milestones' => Milestone::class, 'links' => PlanDependency::class] as $kind => $model) {
+            $tools->left[$kind] = max(0, $model::query()->where('project_id', $project->id)->count() - self::MAX_ROWS);
+        }
         $own = $this->fields->of('work_package')->values(Lists::strings($rows->pluck('id')->all()), $this->fields->of('work_package')->visible($actor, $project));
         foreach ($rows as $i => $p) {
             $refs["package:{$p->id}"] = 'p'.($i + 1);
@@ -228,6 +235,8 @@ final class Templates
             }
         }
 
+        $this->left = array_filter($tools->left);
+
         $roles = ProjectRole::query()->get()->keyBy('id');
         $team = array_values(ProjectMember::query()->where('project_id', $project->id)->whereNull('left_on')->get()->groupBy('project_role_id')
             ->map(fn (Collection $members, string $role): array => ['role' => $roles->get($role)->key ?? '', 'name' => $roles->get($role)?->label() ?? '', 'count' => $members->count()])->sortBy('role')->all());
@@ -237,6 +246,12 @@ final class Templates
             'packages' => $packages, 'milestones' => $milestones, 'links' => $links, 'parts' => (object) $parts,
             'team' => $team, 'kickoff' => array_map(fn (string $text): array => ['text' => $text], $this->kickoff->texts($project)),
         ];
+    }
+
+    /** What the last copy or kept template had to leave out, as a sentence; null when all of it went along. */
+    public function leftOut(): ?string
+    {
+        return $this->left === [] ? null : (string) __('projects:templates.left_out', ['limit' => self::MAX_ROWS, 'packages' => 0, 'milestones' => 0, 'links' => 0, 'tasks' => 0, 'rules' => 0, ...$this->left]);
     }
 
     /** A template from a file. What is in it is read with care when a project is made, not here. */

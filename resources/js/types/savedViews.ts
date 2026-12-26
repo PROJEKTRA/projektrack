@@ -11,6 +11,8 @@ export type SavedView = {
     name: string;
     shared: boolean;
     own: boolean;
+    /** An own one, or a shared one for who manages the settings. */
+    removable: boolean;
     tile: boolean;
     address: Address;
 };

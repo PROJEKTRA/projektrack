@@ -43,7 +43,7 @@ final class Projects
      * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
      * @param  list<string>  $kickoff  points of the list of its start; without any the usual ones
      */
-    public function create(array $values, User $actor, string $leadRoleId, array $custom = [], array $kickoff = []): Project
+    public function create(array $values, User $actor, string $leadRoleId, array $custom = [], ?array $kickoff = null): Project
     {
         return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom, $kickoff): Project {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();

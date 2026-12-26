@@ -20,6 +20,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Contact;
 use Modules\Crm\Http\CompanyImport;
+use Modules\Crm\Http\CompanyImportController;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -342,4 +343,8 @@ it('takes the same list as a spreadsheet, with numbers and leading zeros as they
     expect(Company::query()->orderBy('number')->pluck('name')->all())->toBe(['First d.o.o.', 'Second GmbH'])
         ->and(Address::query()->orderBy('city')->pluck('postal_code')->all())->toBe(['01067', '72270'])
         ->and(CompanyTaxProfile::query()->whereNotNull('vat_id')->orderBy('vat_id')->pluck('vat_id')->all())->toBe(['036999999999', 'DE999999999']);
+});
+
+it('names every field it takes in the description of the API (review of 0.26)', function () {
+    expect(CompanyImportController::FIELDS)->toBe(array_keys(CompanyImport::FIELDS));
 });

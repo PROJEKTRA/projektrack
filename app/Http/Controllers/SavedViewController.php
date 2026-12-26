@@ -22,7 +22,7 @@ use Inertia\Inertia;
 class SavedViewController extends Controller
 {
     private const array VIEW = ['type' => 'object', 'required' => ['id', 'name', 'shared', 'own', 'tile', 'address'], 'properties' => [
-        'id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean'],
+        'id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'removable' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean'],
         'address' => ['type' => 'object'],
     ]];
 
@@ -88,7 +88,7 @@ class SavedViewController extends Controller
         return response()->json(['id' => $this->keep($request, $view, $views, $this->scopes($request))->id]);
     }
 
-    #[ApiOperation(summary: 'Remove an own view.', scope: 'core:write', status: 204)]
+    #[ApiOperation(summary: 'Remove an own view, or with core.settings.manage a shared one of somebody else.', scope: 'core:write', status: 204)]
     public function apiDestroy(Request $request, string $view, SavedViews $views): JsonResponse
     {
         $views->delete($view, $this->currentUser($request));
