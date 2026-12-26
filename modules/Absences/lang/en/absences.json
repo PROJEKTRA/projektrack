@@ -341,5 +341,10 @@
     "carry.later_hint": "What was entered for them stays. Enter by hand what they bring along.",
     "errors.carry_early": "Carry over from December of the year before on.",
     "errors.carry_by_hand": "The number of {name} was entered by hand or has no year before. Change it with Edit.",
-    "notice.deputy_ended": "{name} ended the work of your deputy from {from} to {to}. Nobody stands in for you now."
+    "notice.deputy_ended": "{name} ended the work of your deputy from {from} to {to}. Nobody stands in for you now.",
+    "region.de_by_catholic": "Bavaria, Catholic places (Assumption Day)",
+    "region.de_by_augsburg": "Bavaria, Augsburg",
+    "region.de_sn_catholic": "Saxony, places with Corpus Christi",
+    "region.de_th_catholic": "Thuringia, places with Corpus Christi",
+    "holiday.peace_festival": "Augsburg Peace Festival"
 }

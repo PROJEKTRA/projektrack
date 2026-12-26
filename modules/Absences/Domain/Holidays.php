@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_by_catholic', 'de_by_augsburg', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_sn_catholic', 'de_st', 'de_sh', 'de_th', 'de_th_catholic', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
@@ -29,14 +29,16 @@ final class Holidays
 
     /**
      * What a state adds, as the law stands in 2026: a day of the year, or days after Easter.
-     * Holidays of single towns (Augsburg, Catholic places of Bavaria, Saxony or Thuringia)
-     * are entered as company days; those save the vacation day but give no holiday surcharge.
+     * What only some of its places have is a region of its own (S-1856): the Catholic places of Bavaria, Augsburg among
+     * them, and those of Saxony and Thuringia. Which places those are is not kept here; a person chooses.
      */
     private const array DE_STATES = [
         'de_bb' => [0 => 'easter_sunday', 49 => 'whit_sunday', '10-31' => 'reformation'],
         'de_be' => ['03-08' => 'womens_day'],
         'de_bw' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
         'de_by' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_by_catholic' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '08-15' => 'assumption', '11-01' => 'all_saints'],
+        'de_by_augsburg' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '08-08' => 'peace_festival', '08-15' => 'assumption', '11-01' => 'all_saints'],
         'de_hb' => ['10-31' => 'reformation'],
         'de_he' => [60 => 'corpus_christi'],
         'de_hh' => ['10-31' => 'reformation'],
@@ -48,8 +50,10 @@ final class Holidays
         'de_sl' => [60 => 'corpus_christi', '08-15' => 'assumption', '11-01' => 'all_saints'],
         // The day of repentance is computed in germany().
         'de_sn' => ['10-31' => 'reformation'],
+        'de_sn_catholic' => [60 => 'corpus_christi', '10-31' => 'reformation'],
         'de_st' => ['01-06' => 'epiphany', '10-31' => 'reformation'],
         'de_th' => ['09-20' => 'childrens_day', '10-31' => 'reformation'],
+        'de_th_catholic' => [60 => 'corpus_christi', '09-20' => 'childrens_day', '10-31' => 'reformation'],
     ];
 
     /** Holidays a state gave once. */
@@ -110,7 +114,7 @@ final class Holidays
                 $days[is_int($rule) ? $easter->addDays($rule)->toDateString() : "{$year}-{$rule}"] = $key;
             }
         }
-        if ($region === 'de_sn') {
+        if (str_starts_with($region, 'de_sn')) {
             // The Wednesday before 23 November.
             $days[CarbonImmutable::parse("{$year}-11-23", 'UTC')->previous(CarbonImmutable::WEDNESDAY)->toDateString()] = 'repentance';
         }

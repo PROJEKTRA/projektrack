@@ -341,5 +341,10 @@
     "carry.later_hint": "Was für sie eingetragen ist, bleibt. Tragen Sie von Hand ein, was sie mitbringen.",
     "errors.carry_early": "Die Übernahme geht erst ab Dezember des Vorjahres.",
     "errors.carry_by_hand": "Die Zahl von {name} wurde von Hand eingetragen oder hat kein Vorjahr. Ändern Sie sie über Bearbeiten.",
-    "notice.deputy_ended": "{name} hat Ihre Vertretung vom {from} bis {to} beendet. Jetzt vertritt Sie niemand."
+    "notice.deputy_ended": "{name} hat Ihre Vertretung vom {from} bis {to} beendet. Jetzt vertritt Sie niemand.",
+    "region.de_by_catholic": "Bayern, katholische Orte (Mariä Himmelfahrt)",
+    "region.de_by_augsburg": "Bayern, Augsburg",
+    "region.de_sn_catholic": "Sachsen, Orte mit Fronleichnam",
+    "region.de_th_catholic": "Thüringen, Orte mit Fronleichnam",
+    "holiday.peace_festival": "Augsburger Friedensfest"
 }

@@ -403,7 +403,7 @@ final readonly class DocxTemplate
     }
 
     /** Without the characters XML knows no way to write: a part with one of them cannot be opened. */
-    private static function allowed(string $text): string
+    public static function allowed(string $text): string
     {
         return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text);
     }

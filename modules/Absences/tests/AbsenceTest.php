@@ -123,6 +123,11 @@ it('knows what each German state adds to the days of all of them', function (str
 })->with([
     ['de_bw', ['01-06', '06-04', '11-01']],
     ['de_by', ['01-06', '06-04', '11-01']],
+    // What only some places have (S-1856).
+    ['de_by_catholic', ['01-06', '06-04', '08-15', '11-01']],
+    ['de_by_augsburg', ['01-06', '06-04', '08-08', '08-15', '11-01']],
+    ['de_sn_catholic', ['06-04', '10-31', '11-18']],
+    ['de_th_catholic', ['06-04', '09-20', '10-31']],
     ['de_be', ['03-08']],
     ['de_bb', ['04-05', '05-24', '10-31']],
     ['de_hb', ['10-31']],

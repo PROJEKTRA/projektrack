@@ -314,8 +314,8 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'a picture from elsewhere' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'https://else.example/a.png'],
         'a document template from elsewhere' => [fn (): string => tplFile(tplBody(), ['word/_rels/settings.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/attachedTemplate\" Target=\"file:///c:/x.dotm\" TargetMode=\"External\"/>")]), 'links', 'file:///c:/x.dotm'],
         'a link to a file' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"file://else/share\" TargetMode=\"External\"/>")]), 'links', 'file://else/share'],
-        'a field that loads' => [fn (): string => tplFile(tplBody($field(' INCLUDE', 'TEXT "c:\\x.txt" '))), 'links', 'INCLUDETEXT'],
-        'a field that starts a program' => [fn (): string => tplFile(tplBody('<w:p><w:fldSimple w:instr=" DDEAUTO cmd "/></w:p>')), 'links', 'DDEAUTO'],
+        'a field that loads' => [fn (): string => tplFile(tplBody($field(' INCLUDE', 'TEXT "c:\\x.txt" '))), 'links', 'INCLUDETEXT "c:\x.txt"'],
+        'a field that starts a program' => [fn (): string => tplFile(tplBody('<w:p><w:fldSimple w:instr=" DDEAUTO cmd "/></w:p>')), 'links', 'DDEAUTO cmd'],
         'a comment' => [fn (): string => tplFile(tplBody(), ['word/comments.xml' => '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:comment w:id="0" w:author="A"/></w:comments>']), 'comments'],
         'a tracked change' => [fn (): string => tplFile(tplBody('<w:p><w:del w:id="1" w:author="A"><w:r><w:delText>30 percent off</w:delText></w:r></w:del></w:p>')), 'comments'],
         'an entity' => [fn (): string => tplFile(tplBody(), ['word/document.xml' => '<!DOCTYPE a [<!ENTITY b "c">]><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>']), 'file'],
@@ -460,6 +460,7 @@ it('writes a text with a character XML does not know', function () {
     $content = $report->content();
     [$content['company'], $content['lines'][0]['description']] = ["Muster\x0B GmbH", "Set\x0Bup"];
     $report->snapshot = json_encode($content, JSON_THROW_ON_ERROR);
+    $report->content_hash = hash('sha256', $report->snapshot);
     expect(tplText(tplDocx($report)))->toContain('Muster GmbH')->toContain('Setup');
 });
 
@@ -469,6 +470,7 @@ it('says in the DOCX, own or from a template, what the PDF says', function (Clos
     $report = tplReport(['with_amounts' => $amounts]);
     $content = $change($report->content());
     $report->snapshot = json_encode($content, JSON_THROW_ON_ERROR);
+    $report->content_hash = hash('sha256', $report->snapshot);
     $report->version = 2;
     $html = '';
     View::composer('service_reports::report', function ($view) use (&$html): void {
@@ -487,8 +489,8 @@ it('says in the DOCX, own or from a template, what the PDF says', function (Clos
     $labels = ['Service', 'report', 'Issued', 'by', 'Customer', 'Period', 'Project', 'Seller', 'Test', ...$words((string) ($content['seller'] ?? ''))];
     expect(array_diff($words($html), $words(str_replace("\u{200E}", '', tplParts(tplDocx($report))['word/document.xml'])), $labels))->toBe([]);
 })->with([
-    'a correction' => [fn (): Closure => fn (array $c): array => array_replace_recursive($c, ['lines' => [['correction' => true, 'minutes' => -80]]]), true],
-    'without amounts and sums' => [fn (): Closure => fn (array $c): array => [...$c, 'totals' => ['package' => $c['totals']['package'], 'user' => $c['totals']['user']], 'look' => ['columns' => [], 'group' => null, 'order' => 'date', 'sums' => []]], false],
-    'time without a rate, two currencies and a contract' => [fn (): Closure => fn (array $c): array => [...$c, 'unvalued' => 3, 'left_out' => 2, 'amounts' => ['EUR' => 12345, 'USD' => 6789], 'contracts' => [['number' => 'C-0042']]], true],
-    'one from before the choices of the look' => [fn (): Closure => fn (array $c): array => array_diff_key($c, ['look' => 1, 'scope' => 1, 'contracts' => 1, 'labels' => 1, 'format' => 1, 'left_out' => 1]), true],
+    'a correction' => [fn (array $c): array => array_replace_recursive($c, ['lines' => [['correction' => true, 'minutes' => -80]]]), true],
+    'without amounts and sums' => [fn (array $c): array => [...$c, 'totals' => ['package' => $c['totals']['package'], 'user' => $c['totals']['user']], 'look' => ['columns' => [], 'group' => null, 'order' => 'date', 'sums' => []]], false],
+    'time without a rate, two currencies and a contract' => [fn (array $c): array => [...$c, 'unvalued' => 3, 'left_out' => 2, 'amounts' => ['EUR' => 12345, 'USD' => 6789], 'contracts' => [['number' => 'C-0042']]], true],
+    'one from before the choices of the look' => [fn (array $c): array => array_diff_key($c, ['look' => 1, 'scope' => 1, 'contracts' => 1, 'labels' => 1, 'format' => 1, 'left_out' => 1]), true],
 ]);

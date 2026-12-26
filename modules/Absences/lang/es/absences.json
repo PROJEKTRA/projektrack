@@ -341,5 +341,10 @@
     "carry.later_hint": "Lo introducido para ellos se queda. Introduzca a mano lo que traen.",
     "errors.carry_early": "El traspaso es posible a partir de diciembre del año anterior.",
     "errors.carry_by_hand": "El número de {name} se introdujo a mano o no tiene año anterior. Cámbielo con Editar.",
-    "notice.deputy_ended": "{name} terminó su sustitución del {from} al {to}. Ahora nadie le sustituye."
+    "notice.deputy_ended": "{name} terminó su sustitución del {from} al {to}. Ahora nadie le sustituye.",
+    "region.de_by_catholic": "Baviera, municipios católicos (Asunción)",
+    "region.de_by_augsburg": "Baviera, Augsburgo",
+    "region.de_sn_catholic": "Sajonia, municipios con Corpus Christi",
+    "region.de_th_catholic": "Turingia, municipios con Corpus Christi",
+    "holiday.peace_festival": "Fiesta de la Paz de Augsburgo"
 }

@@ -337,7 +337,7 @@ final class ReportDoc
         $table->addRow(null, ['cantSplit' => true]);
         foreach ($cells as $i => $text) {
             // A run marked right to left lays out its punctuation right to left: Latin text and numbers keep their order without the mark (QA-13).
-            $table->addCell(null, $i === 0 && $first > 1 ? ['gridSpan' => $first] : [])->addText($text, ['bold' => $bold, 'rtl' => $rtl && self::rightToLeft($text)], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
+            $table->addCell(null, $i === 0 && $first > 1 ? ['gridSpan' => $first] : [])->addText(DocxTemplate::allowed($text), ['bold' => $bold, 'rtl' => $rtl && self::rightToLeft($text)], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
         }
     }
 
@@ -349,6 +349,7 @@ final class ReportDoc
      */
     private function line(Section $section, string $label, string $separator, string $value, bool $rtl, array $font = []): void
     {
+        $value = DocxTemplate::allowed($value);
         if (! $rtl) {
             $section->addText($label.$separator.$value, ['rtl' => false, ...$font], ['bidi' => false]);
 

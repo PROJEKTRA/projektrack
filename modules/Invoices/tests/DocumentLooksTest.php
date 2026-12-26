@@ -118,7 +118,7 @@ it('keeps the look of an issued invoice when the look changes or is deleted, and
     $issued = app(Invoices::class)->finalizeUnseen(dlDraft(), $this->admin);
     $draft = dlDraft();
     $sealed = $issued->content();
-    $pdf = $this->get("/invoices/{$issued->id}/pdf")->assertOk()->streamedContent();
+    $pdf = $this->get("/invoices/{$issued->id}/pdf")->assertOk()->getContent();
 
     $this->put("/invoices/design/looks/{$look->id}", ['name' => 'Studio', 'layout' => 'classic', 'color' => '#445566'])->assertRedirect('/invoices/design')->assertSessionHasNoErrors();
     expect(dlDesign($draft)['accent'])->toBe('#445566');
@@ -129,7 +129,7 @@ it('keeps the look of an issued invoice when the look changes or is deleted, and
         ->and(CustomerLook::query()->count())->toBe(0)
         ->and($issued->refresh()->content())->toEqual($sealed)
         ->and($sealed['design'])->toMatchArray(['layout' => 'modern', 'accent' => '#112233'])
-        ->and($this->get("/invoices/{$issued->id}/pdf")->assertOk()->streamedContent())->toBe($pdf)
+        ->and($this->get("/invoices/{$issued->id}/pdf")->assertOk()->getContent())->toBe($pdf)
         ->and(AuditEntry::query()->where('action', 'invoices.look_removed')->sole()->contextData())->toMatchArray(['name' => 'Studio', 'customers' => 1]);
     // An issued one can choose no other.
     $this->put("/invoices/{$issued->id}/look", ['look' => dlLook('New')->id])->assertSessionHasErrors();
@@ -220,7 +220,7 @@ it('knows no look and no customer of another company', function () {
     $draft = dlDraft();
     [$foreignLook, $foreignCustomer] = app(TenantContext::class)->run(Tenant::factory()->create(['slug' => 'dl-other']), fn (): array => [
         DocumentLook::query()->create(['name' => 'Foreign', 'options' => ['layout' => 'modern', 'color' => '#112233']])->id,
-        Company::query()->create(['number' => 'C-9', 'name' => 'Foreign', 'kind' => 'customer', 'status' => 'active'])->id,
+        Company::query()->create(['number' => 'C-9', 'name' => 'Foreign', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'])->id,
     ]);
     $own = dlLook('Studio');
     $this->put("/invoices/{$draft->id}/look", ['look' => $foreignLook])->assertSessionHasErrors('look');

@@ -341,5 +341,10 @@
     "carry.later_hint": "Ce qui a été saisi pour eux reste. Saisissez à la main ce qu’ils apportent.",
     "errors.carry_early": "Le report n’est possible qu’à partir de décembre de l’année précédente.",
     "errors.carry_by_hand": "Le nombre de {name} a été saisi à la main ou n’a pas d’année précédente. Changez-le avec Modifier.",
-    "notice.deputy_ended": "{name} a mis fin à votre remplacement du {from} au {to}. Personne ne vous remplace maintenant."
+    "notice.deputy_ended": "{name} a mis fin à votre remplacement du {from} au {to}. Personne ne vous remplace maintenant.",
+    "region.de_by_catholic": "Bavière, communes catholiques (Assomption)",
+    "region.de_by_augsburg": "Bavière, Augsbourg",
+    "region.de_sn_catholic": "Saxe, communes avec la Fête-Dieu",
+    "region.de_th_catholic": "Thuringe, communes avec la Fête-Dieu",
+    "holiday.peace_festival": "Fête de la paix d’Augsbourg"
 }

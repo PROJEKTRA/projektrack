@@ -341,5 +341,10 @@
     "carry.later_hint": "Ono što je za njih upisano ostaje. Ručno upišite šta donose sa sobom.",
     "errors.carry_early": "Prenosite tek od decembra prethodne godine.",
     "errors.carry_by_hand": "Broj za osobu {name} upisan je ručno ili nema prethodnu godinu. Promijenite ga putem Uredi.",
-    "notice.deputy_ended": "{name} je završio/la rad vašeg zamjenika od {from} do {to}. Sada vas niko ne mijenja."
+    "notice.deputy_ended": "{name} je završio/la rad vašeg zamjenika od {from} do {to}. Sada vas niko ne mijenja.",
+    "region.de_by_catholic": "Bavarska, katolička mjesta (Velika Gospa)",
+    "region.de_by_augsburg": "Bavarska, Augsburg",
+    "region.de_sn_catholic": "Saska, mjesta s Tijelovom",
+    "region.de_th_catholic": "Tiringija, mjesta s Tijelovom",
+    "holiday.peace_festival": "Augsburški praznik mira"
 }

@@ -11,11 +11,13 @@ Release notes for users: `resources/release-notes/`.
 - Looks with a name for the documents of single customers, and for one draft of an invoice or a quote: color, font, size, logo place, header and footer text (S-1853). The look of the draft counts first, then that of the customer, then that of the company; what is printed stays the same, and issued documents keep theirs. REST: `looks` in `GET /api/v1/invoices/design`, `POST`, `PUT` and `DELETE /api/v1/invoices/design/looks`, `PUT /api/v1/invoices/looks/customers/{company}`, `PUT /api/v1/invoices/{invoice}/look`, `PUT /api/v1/quotes/{quote}/look`.
 - Own Word templates for service reports: for a customer, a language, both or all. The program writes the rows, groups and sums, so the DOCX file says the same as the PDF, which keeps its look; a sample with invented data shows the result before a report goes out. A template with macros, comments or parts from elsewhere is refused (S-1850). REST: `GET`, `POST` and `DELETE /api/v1/service-reports/templates`, `GET /api/v1/service-reports/templates/{template}/sample` and `/starter/{locale}`.
 - Telephone numbers of contacts in the form of Bosnia and Herzegovina, Germany, Austria and the USA; a tap calls them. They stay stored as typed, and the API returns them so (S-1859).
+- Public holidays only some places of a German state have: Augsburg, the Catholic places of Bavaria, and the places with Corpus Christi in Saxony and Thuringia, for the company or one person, with the surcharge of a holiday (S-1856).
 
 ### Fixed
 
 - The DOCX file of a service report marks corrections, names the version, and like the PDF says the hours together also without sums (S-1850).
 - A copied or corrected invoice keeps the amount of its time lines to the cent, and its document and e-invoice show them as hours and minutes like the first one; a line is counted anew once its hours, price or discount change (S-1857).
+- A control character in the description of time no longer shows as `_x000B_` in the DOCX of a service report.
 
 ## [0.28.0] „Šeboj“ - 2026-12-26
 
