@@ -24,6 +24,10 @@ it.each([
     ['020 7946 0123', 'GB', 'bs-BA', '020 7946 0123', '02079460123'],
     ['555-0123', 'US', 'en-US', '555-0123', '5550123'],
     ['033 123 456', undefined, 'bs-BA', '033 123 456', '033123456'],
+    // Without its area nobody knows where it is (review of 0.29, L2).
+    ['4012345', 'DE', 'de-DE', '4012345', '4012345'],
+    ['33123456', 'BA', 'bs-BA', '33123456', '33123456'],
+    ['6641234567', 'AT', 'de-AT', '6641234567', '6641234567'],
 ])('writes %s of %s for %s as %s', (typed, country, reader, text, dial) => {
     expect(phone(typed, country, reader)).toEqual({
         text,
@@ -39,6 +43,25 @@ it('keeps a remark or an extension, and calls the number before it', () => {
     expect(phone('2125550123 ext. 12', 'US', 'en-US')).toEqual({
         text: '2125550123 ext. 12',
         href: 'tel:+12125550123',
+    });
+});
+
+it('calls the first of two numbers with a slash between them (review of 0.29, L1)', () => {
+    for (const [typed, country, dial] of [
+        ['033 123 456 / 061 222 333', 'BA', '+38733123456'],
+        ['0151/23456789 / 0170/1234567', 'DE', '+4915123456789'],
+        ['0711 / 12 34 56 / 0170 1234567', 'DE', '0711123456'],
+        ['212-555-0123 / 212-555-0199', 'US', '+12125550123'],
+    ]) {
+        expect(phone(typed, country, 'bs-BA')).toEqual({
+            text: typed,
+            href: `tel:${dial}`,
+        });
+    }
+    // Longer than any number, and nobody can tell where the first one ends.
+    expect(phone('033 123 456 061 222 333', 'BA', 'bs-BA')).toEqual({
+        text: '033 123 456 061 222 333',
+        href: null,
     });
 });
 

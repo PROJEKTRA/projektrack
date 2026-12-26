@@ -552,8 +552,11 @@ it('refuses ids of another tenant inside the input', function () {
     $this->put($at("admin/departments/{$department}"), ['name' => 'Taken over', 'people' => []])->assertNotFound();
     $this->delete($at("admin/departments/{$department}"))->assertNotFound();
     $this->post($at('admin/departments'), ['name' => 'Own', 'people' => [$ids['worker']]])->assertSessionHasErrors('people');
-    $this->get($at("absences/team?department_id={$department}"))->assertNotFound();
-    $this->get($at("absences/working-time?department_id={$department}"))->assertNotFound();
+    foreach (['absences/team', 'absences/working-time'] as $page) {
+        // As one that is gone: the own people without a department, and nothing of the other company.
+        $shown = $this->get($at("{$page}?department_id={$department}"))->assertOk();
+        expect($shown->inertiaProps('department'))->toBeNull()->and($shown->getContent())->not->toContain('Victim department')->not->toContain($ids['worker']);
+    }
 
     expect(xtState())->toBe($this->before);
     app(TenantContext::class)->run($this->other, function () {

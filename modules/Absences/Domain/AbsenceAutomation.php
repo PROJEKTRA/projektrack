@@ -20,7 +20,7 @@ final class AbsenceAutomation extends AutomationSource
     public function fields(string $trigger, User $user, ?string $projectId): array
     {
         return [
-            ['key' => 'days', 'label' => 'automation:field.days', 'kind' => 'number', 'unit' => 2],
+            ['key' => 'days', 'label' => 'automation:field.days', 'kind' => 'number', 'unit' => 2 * DayParts::HALF],
             // The kind of an absence is private: only for who may see reasons.
             ...($this->permissions->allows($user, 'absences.view_reasons') ? [['key' => 'type', 'label' => 'automation:field.type', 'kind' => 'choices', 'options' => array_map(fn (string $t): array => ['value' => $t, 'text' => (string) __("absences:type.{$t}")], array_keys(AbsenceRequest::TYPES))]] : []),
             ...($projectId === null ? [['key' => 'project', 'label' => 'automation:field.project', 'kind' => 'choices', 'options' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $this->projects->all())]] : []),

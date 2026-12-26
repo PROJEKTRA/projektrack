@@ -97,7 +97,7 @@ abstract class AppNotice extends Notification
     }
 
     /**
-     * Days are stored as Y-m-d and written the way the reader writes them.
+     * Days are stored as Y-m-d and written the way the reader writes them; a time of the day behind it stays.
      *
      * @param  array<string, scalar>  $arguments
      * @return array<string, scalar>
@@ -107,8 +107,8 @@ abstract class AppNotice extends Notification
         $format = app(Formats::class)->for($reader);
 
         foreach (['date', 'from', 'to'] as $key) {
-            if (is_string($value = $arguments[$key] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value) === 1) {
-                $arguments[$key] = $format->day($value);
+            if (is_string($value = $arguments[$key] ?? null) && preg_match('/^(\d{4}-\d{2}-\d{2})( \d{2}:\d{2})?\z/', $value, $at) === 1) {
+                $arguments[$key] = $format->day($at[1]).($at[2] ?? '');
             }
         }
 

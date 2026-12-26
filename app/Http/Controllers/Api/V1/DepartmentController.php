@@ -28,6 +28,11 @@ class DepartmentController extends Controller
         'properties' => ['name' => ['type' => 'string', 'maxLength' => 100], 'lead_id' => ['type' => ['string', 'null']], 'people' => ['type' => 'array', 'maxItems' => 2000, 'items' => ['type' => 'string'], 'description' => 'Everybody who is in it afterwards. Who is in another one moves.']],
     ];
 
+    private const array CHANGE = [
+        ...self::INPUT,
+        'properties' => [...self::INPUT['properties'], 'people_before' => ['type' => ['array', 'null'], 'maxItems' => 2000, 'items' => ['type' => 'string'], 'description' => 'The people as you read them. With it only who you added or took out changes, and what somebody else saved since then stays.']],
+    ];
+
     public function __construct(private readonly Departments $departments) {}
 
     #[ApiOperation(summary: 'The departments with the ids of their people.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::DEPARTMENT]]])]
@@ -42,7 +47,7 @@ class DepartmentController extends Controller
         return $this->one($this->departments->save($this->currentUser($request), null, $request->all()), 201);
     }
 
-    #[ApiOperation(summary: 'Change a department. Everything is replaced: without "lead_id" it has no lead.', scope: 'core:people', permission: 'core.users.manage', response: self::DEPARTMENT, request: self::INPUT)]
+    #[ApiOperation(summary: 'Change a department. Everything is replaced: without "lead_id" it has no lead.', scope: 'core:people', permission: 'core.users.manage', response: self::DEPARTMENT, request: self::CHANGE)]
     public function update(Request $request, string $department): JsonResponse
     {
         return $this->one($this->departments->save($this->currentUser($request), $department, $request->all()));

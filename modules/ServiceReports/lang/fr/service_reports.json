@@ -210,6 +210,7 @@
     "template.all_languages": "Toutes les langues",
     "template.sample": "Exemple",
     "template.remove": "Retirer",
+    "template.remove_question": "Retirer « {name} » pour : {customer} ? Le fichier sera supprimé. Les fichiers des rapports approuvés restent.",
     "template.start": "Partir d’un modèle qui fonctionne",
     "template.start_help": "Téléchargez-le, modifiez-le dans votre traitement de texte et envoyez-le ci-dessous.",
     "template.starter": "Télécharger le modèle",

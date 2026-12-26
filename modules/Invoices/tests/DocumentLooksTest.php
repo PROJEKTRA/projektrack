@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -257,4 +258,18 @@ it('does the same over the API', function () {
     // What is left of it on the drafts paints nothing and is not offered.
     expect(dlDesign($draft)['layout'])->toBe('classic')
         ->and($this->getJson('/api/v1/invoices/design')->json('looks'))->toBe([]);
+});
+
+it('says that a name is taken also when only the database finds it out (review of 0.29, L3)', function () {
+    $save = fn (string $name) => $this->from('/invoices/design')->post('/invoices/design/looks', ['name' => $name, 'layout' => 'modern']);
+    $save('Cafe')->assertSessionHasNoErrors();
+    // Two names in some databases, one in others: never an error page.
+    $save('Café')->assertRedirect('/invoices/design');
+    app(TenantContext::class)->set($this->tenant);
+    $count = DocumentLook::query()->count();
+    // Somebody else saves the same name between the check and the save.
+    DocumentLook::creating(fn (DocumentLook $look) => $look->newQuery()->toBase()->insert(['id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id, 'name' => $look->name, 'options' => '{}']));
+    $save('Studio')->assertRedirect('/invoices/design')->assertSessionHasErrors(['name' => __('invoices:looks.taken', [], 'en')]);
+    app(TenantContext::class)->set($this->tenant);
+    expect(DocumentLook::query()->count())->toBe($count);
 });

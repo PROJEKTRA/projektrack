@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use App\Users\Department;
 use App\Users\Departments;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** A person of the company with a role (S-1855). */
 function dptUser(string $role, string $name): User
@@ -111,6 +112,9 @@ it('does the same over the API', function () {
     $this->getJson('/api/v1/departments')->assertOk()->assertExactJson(['data' => [['id' => $id, 'name' => 'Design', 'lead_id' => $this->amra->id, 'people' => [$this->amra->id]]]]);
     $this->getJson("/api/v1/users?department_id={$id}")->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.department_id', $id);
     $this->getJson('/api/v1/users?department_id=01ARZ3NDEKTSV4RRFFQ69G5FAV')->assertNotFound();
+    // Read without Emir, so he stays; without what was read the list is the whole one.
+    $this->putJson("/api/v1/departments/{$id}", ['name' => 'Design', 'people' => [$this->amra->id, $this->emir->id]])->assertOk();
+    $this->putJson("/api/v1/departments/{$id}", ['name' => 'Design', 'people' => [], 'people_before' => [$this->amra->id]])->assertOk()->assertJsonPath('people', [$this->emir->id]);
     $this->putJson("/api/v1/departments/{$id}", ['name' => 'Design', 'people' => []])->assertOk()->assertJsonPath('people', []);
     $this->deleteJson("/api/v1/departments/{$id}")->assertNoContent();
     $this->deleteJson("/api/v1/departments/{$id}")->assertNotFound();
@@ -129,4 +133,56 @@ it('asks once for many people', function () {
     dptNew('Design', $people);
     DB::enableQueryLog();
     expect(count(app(Departments::class)->all()[0]['people']))->toBe(60)->and(count(DB::getQueryLog()))->toBeLessThan(4);
+});
+
+it('knows a name in any letters in every database, also when somebody was faster (review of 0.29, L4)', function () {
+    $taken = ['name' => __('validation.unique', ['attribute' => __('validation.attributes.name', [], 'bs')], 'bs')];
+    $design = dptNew('Čista Design', []);
+    $this->post('/admin/departments', ['name' => 'čista DESIGN', 'people' => []])->assertSessionHasErrors($taken);
+    // Its own name in other letters is no second one.
+    $this->put("/admin/departments/{$design->id}", ['name' => 'čista design', 'people' => []])->assertSessionHasNoErrors();
+    Department::creating(fn (Department $d) => DB::table('departments')->insert(['id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id, 'name' => $d->name]));
+    $this->post('/admin/departments', ['name' => 'Sales', 'people' => []])->assertSessionHasErrors($taken);
+    expect(Department::query()->pluck('name')->all())->toBe(['čista design']);
+});
+
+it('keeps what somebody else saved while the window was open (review of 0.29, L5)', function () {
+    [$lena, $dina] = [dptUser('employee', 'Lena Demo'), dptUser('employee', 'Dina Demo')];
+    $design = dptNew('Design', [$this->amra, $lena, $dina]);
+    $seen = collect($this->get('/admin/departments')->assertOk()->inertiaProps('departments'))->firstWhere('id', $design->id)['people'];
+    // Meanwhile Emir comes in and Dina goes to another one.
+    app(Departments::class)->save($this->admin, $design->id, ['name' => 'Design', 'people' => [$this->amra->id, $lena->id, $dina->id, $this->emir->id]]);
+    dptNew('Sales', [$dina]);
+
+    $this->put("/admin/departments/{$design->id}", ['name' => 'Design 2', 'lead_id' => null, 'people' => array_values(array_diff($seen, [$lena->id])), 'people_before' => array_map(strtoupper(...), $seen)])->assertSessionHasNoErrors();
+    expect(collect(app(Departments::class)->all())->map(fn (array $d): array => [$d['name'], $d['people']])->all())
+        ->toBe([['Design 2', [$this->amra->id, $this->emir->id]], ['Sales', [$dina->id]]])
+        ->and($lena->refresh()->department_id)->toBeNull();
+    $entry = AuditEntry::query()->where('action', 'departments.updated')->orderByDesc('seq')->firstOrFail();
+    expect($entry->contextData())->toEqual(['name' => 'Design 2', 'lead_id' => null, 'in' => [], 'out' => [$lena->id]]);
+    $this->put("/admin/departments/{$design->id}", ['name' => 'Design 2', 'people' => [], 'people_before' => 'x'])->assertSessionHasErrors('people_before');
+});
+
+it('comes back to the same department, search and page after an action (review of 0.29, L6)', function () {
+    $design = dptNew('Design', [$this->amra, $this->emir]);
+    $list = url("/admin/users?department_id={$design->id}&q=Demo");
+    $this->get($list)->assertOk();
+    $role = Role::query()->where('key', 'employee')->sole()->id;
+    $this->put("/admin/users/{$this->amra->id}", ['roles' => [$role]])->assertSessionHasNoErrors()->assertRedirect($list);
+    $this->post("/admin/users/{$this->amra->id}/deactivate")->assertRedirect($list);
+    $this->post("/admin/users/{$this->amra->id}/reactivate")->assertRedirect($list);
+    $this->post('/admin/users', ['name' => 'New Demo', 'email' => 'new@example.test', 'roles' => [$role]])->assertSessionHasNoErrors()->assertRedirect($list);
+    // From another page the whole list opens.
+    $this->get('/admin/departments')->assertOk();
+    $this->post("/admin/users/{$this->amra->id}/deactivate")->assertRedirect(url('/admin/users'));
+});
+
+it('shows the page before when the last person of a page is gone (review of 0.29, L6)', function () {
+    $people = User::factory()->count(100)->create(['name' => 'Demo'])->all();
+    $last = User::factory()->create(['name' => 'Zzz']);
+    $design = dptNew('Design', [...$people, $last]);
+    $list = url("/admin/users?department_id={$design->id}&page=2");
+    expect(array_column($this->get($list)->assertOk()->inertiaProps('users.data'), 'id'))->toBe([$last->id]);
+    $this->delete("/admin/users/{$last->id}")->assertSessionHasNoErrors()->assertRedirect($list);
+    $this->get($list)->assertRedirect("/admin/users?department_id={$design->id}&page=1");
 });

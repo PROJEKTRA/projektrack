@@ -16,9 +16,9 @@ use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
  * What an absence meets (PRD-ABS-06): people of the same projects who are
- * away as well, milestones and sprints. It warns and never refuses.
+ * away as well, milestones and sprints. It warns and never refuses. The times are only there for hours of one day.
  *
- * @phpstan-type Conflict array{kind: string, name: string, project: string|null, from: string, to: string, waiting: bool}
+ * @phpstan-type Conflict array{kind: string, name: string, project: string|null, from: string, to: string, from_time?: string|null, to_time?: string|null, waiting: bool}
  */
 final class Conflicts
 {
@@ -48,7 +48,7 @@ final class Conflicts
             $waiting = $request->status === 'requested';
             // A request nobody decided on yet is between the person and who decides.
             if (! $waiting || $request->user_id === $viewer->id || $this->absences->mayDecideOn($viewer, $request->user_id)) {
-                $found[] = ['kind' => 'person', 'name' => $names->get($request->user_id)->name ?? '', 'project' => null, 'from' => $request->start_date->toDateString(), 'to' => $request->end_date->toDateString(), 'waiting' => $waiting];
+                $found[] = ['kind' => 'person', 'name' => $names->get($request->user_id)->name ?? '', 'project' => null, 'from' => $request->start_date->toDateString(), 'to' => $request->end_date->toDateString(), ...($request->from_time === null ? [] : ['from_time' => $request->from_time, 'to_time' => $request->to_time]), 'waiting' => $waiting];
             }
         }
 

@@ -263,8 +263,22 @@ it('keeps the files of an approved report when the template changes or goes', fu
 });
 
 it('changes nothing about the PDF, and never the report on a person', function () {
+    $project = tplReport();
+    // What the page of the PDF is made of, down to its look and logo.
+    $page = function () use ($project): string {
+        $data = [];
+        View::composer('service_reports::report', function ($view) use (&$data): void {
+            $data = $view->getData();
+        });
+        expect(app(ReportFiles::class)->render($project, 'pdf'))->toStartWith('%PDF');
+
+        return view('service_reports::report', $data)->render();
+    };
+    [$pdf, $docx] = [$page(), tplText(tplDocx($project))];
+    expect($pdf)->toContain('Muster GmbH');
     tplSave(tplFile(tplBody(tplP('Our form'))))->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
+    expect(tplText(tplDocx($project)))->not->toBe($docx)->toContain('Our form')->and($page())->toBe($pdf);
     $report = tplReport(['project_id' => null, 'scope' => 'person', 'scope_id' => $this->emir->id, 'with_amounts' => false]);
     expect(tplText(tplDocx($report)))->not->toContain('Our form');
 });

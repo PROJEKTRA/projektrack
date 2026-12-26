@@ -133,9 +133,10 @@ class AbsenceController extends Controller
 
         $months = self::months($request->query('view'));
         $projects = $team->projects($user);
-        $project = self::project($request, $projects);
+        // One that is gone by now shows everybody, as in the list of users.
+        $project = Departments::chosen($request->query('project_id'), $projects);
         $departments = $team->departments($user);
-        $department = self::department($request, $departments);
+        $department = Departments::chosen($request->query('department_id'), $departments);
 
         return Inertia::render('Absences::Team', [
             'month' => $month,
@@ -310,7 +311,7 @@ class AbsenceController extends Controller
     }
 
     /**
-     * The project whose people are shown; one the user may not choose is not there.
+     * The project whose people the API shows; one the user may not choose is not there.
      *
      * @param  list<array{id: string, name: string}>  $projects
      */
@@ -326,7 +327,7 @@ class AbsenceController extends Controller
     }
 
     /**
-     * The department asked for, of those offered; another one is not there.
+     * The department the API is asked for, of those offered; another one is not there.
      *
      * @param  list<array{id: string, name: string}>  $departments
      */

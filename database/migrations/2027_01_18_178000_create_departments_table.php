@@ -22,12 +22,16 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['tenant_id', 'name']);
         });
-        Schema::table('users', fn (Blueprint $table) => $table->foreignUlid('department_id')->nullable()->constrained('departments')->nullOnDelete());
+        // No foreign key: with that of the lead it would be a circle, and a backup restores the tables one after the other. Departments::delete() empties it.
+        Schema::table('users', fn (Blueprint $table) => $table->ulid('department_id')->nullable()->index());
     }
 
     public function down(): void
     {
-        Schema::table('users', fn (Blueprint $table) => $table->dropConstrainedForeignId('department_id'));
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropIndex(['department_id']);
+            $table->dropColumn('department_id');
+        });
         Schema::dropIfExists('departments');
     }
 };

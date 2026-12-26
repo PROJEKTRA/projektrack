@@ -4,7 +4,9 @@
  */
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { router } from '@inertiajs/vue3';
 import { amountText, formatAmount } from '../halves';
+import ConflictList from '../components/ConflictList.vue';
 import Absences from './Absences.vue';
 import WorkingTime from './WorkingTime.vue';
 
@@ -159,6 +161,18 @@ describe('asking for leave by the hour', () => {
         expect(sent[1]).toMatchObject({ from_time: null, to_time: null });
     });
 
+    it('asks for the conflicts of the one day it is about (review of 0.29, L10)', async () => {
+        const wrapper = page(['vacation']);
+        const last = () => vi.mocked(router.reload).mock.lastCall?.[0]?.data;
+        await wrapper.get('[data-test="new-absence"]').trigger('click');
+        await wrapper.get('[name="end_date"]').setValue('2026-11-20');
+        expect(last()).toEqual({ from: '2026-11-17', to: '2026-11-20' });
+        await wrapper.get('[name="by_hour"]').setValue(true);
+        expect(last()).toEqual({ from: '2026-11-17', to: '2026-11-17' });
+        await wrapper.get('[name="by_hour"]').setValue(false);
+        expect(last()).toEqual({ from: '2026-11-17', to: '2026-11-20' });
+    });
+
     it('is not offered when the company does not allow it, and shows the hours left', async () => {
         const wrapper = page([]);
         await wrapper.get('[data-test="new-absence"]').trigger('click');
@@ -167,6 +181,29 @@ describe('asking for leave by the hour', () => {
             'absences:hours(2:00)',
         );
     });
+});
+
+it('says when a colleague is away for hours only (review of 0.29, L8)', () => {
+    const away = {
+        kind: 'person' as const,
+        name: 'Emir',
+        project: null,
+        from: '2026-11-17',
+        to: '2026-11-17',
+        waiting: false,
+    };
+    const wrapper = mount(ConflictList, {
+        props: {
+            conflicts: [
+                { ...away, from_time: '09:00', to_time: '11:00' },
+                away,
+            ],
+        },
+        global,
+    });
+    const [hours, day] = wrapper.findAll('li').map((li) => li.text());
+    expect(hours).toContain('2026-11-17, 09:00-11:00');
+    expect(day).toMatch(/2026-11-17$/);
 });
 
 it('shows what a new working time does to the vacation, once the typing is over', async () => {

@@ -659,12 +659,14 @@ it('shows only the people of a department, and offers only departments with some
     expect($seen($this->employee, '')['departments'])->toBe([['id' => $design, 'name' => 'Design']])
         ->and(array_column($seen($this->employee, "&department_id={$design}")['people'], 'id'))->toBe([$colleague->id])
         ->and(array_column($seen($this->controller, "&view=year&department_id={$sales}")['people'], 'id'))->toBe([$stranger->id]);
+    // One that is gone, or that the viewer may not know of, shows everybody they see (review of 0.29, L7).
+    $everybody = fn (string $query): array => [array_column($seen($this->employee, $query)['people'], 'id'), $seen($this->employee, $query)['department'], $seen($this->employee, $query)['project']];
     foreach (['month', 'quarter', 'year'] as $view) {
-        $this->actingAs($this->employee)->get("/absences/team?view={$view}&department_id={$sales}")->assertNotFound();
+        expect($everybody("&view={$view}&department_id={$sales}"))->toEqual($everybody("&view={$view}"))->not->toContain($stranger->id);
     }
     // Leading one shows nobody more.
     app(Departments::class)->save($this->controller, $sales, ['name' => 'Sales', 'lead_id' => $this->employee->id, 'people' => [$stranger->id]]);
-    $this->actingAs($this->employee)->get("/absences/team?department_id={$sales}")->assertNotFound();
+    expect($everybody("&department_id={$sales}"))->toEqual($everybody(''))->and($everybody('')[0])->not->toContain($stranger->id)->and($everybody('')[1])->toBeNull();
 
     $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
     app('auth')->forgetGuards();
@@ -684,7 +686,8 @@ it('shows only the people of a project, and offers only projects a person may ch
         ->and($names($this->controller, "&project_id={$other->id}"))->toBe([$colleague->id])
         ->and($this->actingAs($this->employee)->get('/absences/team')->inertiaProps('projects'))->toHaveCount(2);
     foreach (['month', 'quarter', 'year'] as $view) {
-        $this->actingAs($this->employee)->get("/absences/team?view={$view}&project_id={$other->id}")->assertNotFound();
+        expect($names($this->employee, "&view={$view}&project_id={$other->id}"))->toBe($names($this->employee, "&view={$view}"))
+            ->and($this->get("/absences/team?view={$view}&project_id={$other->id}")->inertiaProps('project'))->toBeNull();
     }
     // A cancellation comes back to the same choice.
     askAbsence($this->employee, '2026-11-16', '2026-11-16');

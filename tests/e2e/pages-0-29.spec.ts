@@ -98,17 +98,66 @@ async function departments(page: Page, name: string, shot: string) {
     await page.getByTestId('confirm-password-button').tap();
     await page.getByTestId('new-department').tap();
     await field(page, 'name').fill(name);
-    await page
+    const both = page
         .getByRole('dialog')
-        .locator('label', { hasText: /^\s*E2E p29(ar)?\b/ })
-        .first()
-        .tap();
+        .locator('label', { hasText: /^\s*E2E p29(ar)?\b/ });
+    await both.nth(0).tap();
+    await both.nth(1).tap();
     await fits(page, `department-${shot}`);
     await page.getByTestId('dialog-save').tap();
     await expect(
         page.getByTestId('department-row').filter({ hasText: name }),
     ).toBeVisible();
     await fits(page, `departments-${shot}`);
+
+    // The same department in the calendar, in the hours and in the list of users, where an action keeps it.
+    for (const [url, part] of [
+        ['/absences/team', 'team'],
+        ['/absences/working-time', 'hours'],
+        ['/admin/users', 'users'],
+    ]) {
+        await page.goto(url);
+        await page
+            .locator('select[name="department_id"]')
+            .selectOption({ label: name });
+        await expect(page).toHaveURL(/department_id=/);
+        await expect(
+            page.locator('tbody tr').filter({ hasText: 'E2E p29' }).first(),
+        ).toBeVisible();
+        await fits(page, `department-${part}-${shot}`);
+    }
+    // The roles of the other one, saved as they are; roles ask who it is once more.
+    await page.locator('button:has(+ [data-test="more"])').first().tap();
+    await page.getByTestId('dialog-save').tap();
+    await page.locator('#confirm-again').fill(RECOVERY_CODES[1]);
+    await page.getByTestId('confirm-again-submit').tap();
+    await expect(page.getByTestId('confirm-again')).toHaveCount(0);
+    await page.getByTestId('dialog-save').tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/department_id=/);
+}
+
+/** A look for customers under the tab "Customers", saved, and deleted again with the question answered. */
+async function looks(page: Page, tab: string, shot: string): Promise<void> {
+    await page.goto('/invoices/design');
+    await page.getByRole('button', { name: tab, exact: true }).tap();
+    await page.getByTestId('look-new').tap();
+    const form = page.getByTestId('look-form');
+    const name = `Studio ${Date.now().toString(36)}`;
+    await form.locator('[name="look_name"]').fill(name);
+    await form.locator('[name="look_layout"]').selectOption('modern');
+    await fits(page, `look-${shot}`);
+    await page.getByTestId('look-save').tap();
+    await expect(form).toHaveCount(0);
+    const row = page
+        .getByTestId('customer-looks')
+        .getByRole('listitem')
+        .filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await fits(page, `looks-${shot}`);
+    page.once('dialog', (question) => question.accept());
+    await row.locator('[data-test^="look-delete-"]').tap();
+    await expect(row).toHaveCount(0);
 }
 
 test('leave by the hour, departments, Word templates and looks', async ({
@@ -134,12 +183,11 @@ test('leave by the hour, departments, Word templates and looks', async ({
     const sample = page.waitForEvent('download');
     await page.getByTestId('template-sample').tap();
     expect((await sample).suggestedFilename()).toMatch(/\.docx$/);
+    page.once('dialog', (question) => question.accept());
     await page.getByTestId('template-remove').tap();
     await expect(page.getByTestId('template-row')).toHaveCount(0);
 
-    await page.goto('/invoices/design');
-    await expect(page.locator('h1').first()).toBeVisible();
-    await fits(page, 'looks-bs');
+    await looks(page, 'Klijenti', 'bs');
 });
 
 test('the same pages from right to left', async ({ page }) => {
@@ -149,12 +197,8 @@ test('the same pages from right to left', async ({ page }) => {
     await leave(page, 4, 'ar');
     await preview(page, 'p29', 'ar');
     await departments(page, `تصميم ${Date.now().toString(36)}`, 'ar');
-    for (const [url, shot] of [
-        ['/service-reports/templates', 'templates-ar'],
-        ['/invoices/design', 'looks-ar'],
-    ]) {
-        await page.goto(url);
-        await expect(page.locator('h1').first()).toBeVisible();
-        await fits(page, shot);
-    }
+    await page.goto('/service-reports/templates');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await fits(page, 'templates-ar');
+    await looks(page, 'العملاء', 'ar');
 });

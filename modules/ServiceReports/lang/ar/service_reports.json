@@ -210,6 +210,7 @@
     "template.all_languages": "كل اللغات",
     "template.sample": "نموذج",
     "template.remove": "إزالة",
+    "template.remove_question": "إزالة «{name}» لـ: {customer}؟ سيُحذف الملف. تبقى ملفات التقارير المعتمدة.",
     "template.start": "ابدأوا بقالب يعمل",
     "template.start_help": "نزّلوه وغيّروه في محرر النصوص ثم ارفعوه أدناه.",
     "template.starter": "تنزيل القالب",

@@ -74,7 +74,7 @@ final class Absences
             return $request;
         }, 3);
 
-        $approvers->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $user->name, ...self::period($request))));
+        $approvers->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $user->name, ...$request->span())));
         $this->raise('requested', $request, $user);
         if ($request->status === 'approved') {
             $this->raise('approved', $request, $user);
@@ -115,7 +115,7 @@ final class Absences
 
         foreach ($forwarded as $request) {
             $name = User::query()->find($request->user_id)->name ?? '';
-            $this->confirmers($request->user_id)->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $name, ...self::period($request))));
+            $this->confirmers($request->user_id)->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $name, ...$request->span())));
         }
         foreach ($decided as $request) {
             $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver);
@@ -150,7 +150,7 @@ final class Absences
         if ($actor->id !== $request->user_id) {
             $this->tellOwner($request, 'cancelled', $actor);
         } elseif ($request->decided_by !== null) {
-            User::query()->find($request->decided_by)?->notify(new AbsenceNotice('taken_back', $actor->name, ...self::period($request)));
+            User::query()->find($request->decided_by)?->notify(new AbsenceNotice('taken_back', $actor->name, ...$request->span()));
         }
     }
 
@@ -456,12 +456,6 @@ final class Absences
         return ['minutes' => $minutes, 'day_minutes' => $target];
     }
 
-    /** @param Collection<int, AbsenceDay> $days */
-    private static function halves(Collection $days): int
-    {
-        return array_sum($days->map(fn (AbsenceDay $d): int => $d->halves)->all());
-    }
-
     /** For rules. The kind of the absence is only for conditions of those who may see it, never for texts. */
     private function raise(string $what, AbsenceRequest $request, User $actor): void
     {
@@ -469,7 +463,7 @@ final class Absences
         $person = User::query()->findOrFail($request->user_id);
         $projects = $this->memberships->projectIds($person);
         event(new Happened("absences.{$what}", null, null, $actor->id, [], ['absence.person' => $person->name, 'absence.from' => $format->day($request->start_date->toDateString()), 'absence.to' => $format->day($request->end_date->toDateString())],
-            ['days' => self::halves(AbsenceDay::query()->where('request_id', $request->id)->get()), 'type' => [$request->type], 'project' => $projects], array_fill_keys($projects, ['data' => [], 'values' => []])));
+            ['days' => DayParts::sum(AbsenceDay::query()->where('request_id', $request->id)->get()), 'type' => [$request->type], 'project' => $projects], array_fill_keys($projects, ['data' => [], 'values' => []])));
     }
 
     private function release(AbsenceRequest $request): void
@@ -480,7 +474,7 @@ final class Absences
     /** @param 'approved'|'rejected'|'cancelled'|'deputy_ended' $what */
     private function tellOwner(AbsenceRequest $request, string $what, User $actor): void
     {
-        User::query()->findOrFail($request->user_id)->notify(new AbsenceNotice($what, $actor->name, ...self::period($request)));
+        User::query()->findOrFail($request->user_id)->notify(new AbsenceNotice($what, $actor->name, ...$request->span()));
     }
 
     /** @return array{}|array{stands_in_for: string} whose deputy decided (S-1844) */
@@ -495,7 +489,7 @@ final class Absences
     private function tellDeputy(AbsenceRequest $request, string $what): void
     {
         $deputy = $request->deputy_id === null ? null : User::query()->whereNull('deactivated_at')->find($request->deputy_id);
-        $deputy?->notify(new AbsenceNotice($what, User::query()->findOrFail($request->user_id)->name, ...self::period($request)));
+        $deputy?->notify(new AbsenceNotice($what, User::query()->findOrFail($request->user_id)->name, ...$request->span()));
     }
 
     /** @return array{from: string, to: string} */

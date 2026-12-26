@@ -97,7 +97,13 @@ function save(): void {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
     };
-    form.transform((d) => ({ ...d, lead_id: d.lead_id || null }));
+    // Who was in it when the window opened: whom somebody else added since then stays.
+    const before = edited.value?.people;
+    form.transform((d) => ({
+        ...d,
+        lead_id: d.lead_id || null,
+        ...(before && { people_before: before }),
+    }));
 
     if (edited.value) {
         form.put(DepartmentController.update.url(edited.value.id), options);

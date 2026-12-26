@@ -72,6 +72,14 @@ class AbsenceRequest extends Model
         return array_keys(array_filter(self::TYPES, fn (array $t): bool => ! $t['works']));
     }
 
+    /** @return array{from: string, to: string} first and last day for a notice, by the hour with the times */
+    public function span(): array
+    {
+        $hours = fn (?string $time): string => $time === null ? '' : " {$time}";
+
+        return ['from' => $this->start_date->toDateString().$hours($this->from_time), 'to' => $this->end_date->toDateString().$hours($this->to_time)];
+    }
+
     protected static function booted(): void
     {
         static::deleting(fn () => throw new LogicException('Absences are cancelled, not deleted.'));

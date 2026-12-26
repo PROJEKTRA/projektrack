@@ -432,3 +432,31 @@ it('reads the list of 60 reports with few queries for each', function () {
     DB::enableQueryLog();
     expect(smPlan()['customers'][0]['reports'])->toHaveCount(60)->and(count(DB::getQueryLog()))->toBeLessThan(110);
 });
+
+it('gives the right to send, with the update, only to the built-in roles that approve reports, and once (S-1837)', function () {
+    $manager = app(RoleManager::class);
+    $role = fn (string $key): Role => Role::query()->where('key', $key)->firstOrFail();
+    $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+    $custom = Role::query()->create(['key' => 'approver', 'name_string' => 'Approver', 'is_system' => false])->refresh();
+    $manager->grant($custom, ['service_reports.approve']);
+    // As before the update: nobody has it, and the controllers of this company do not approve.
+    $manager->revokePermissions($role('admin'), ['service_reports.send']);
+    $manager->revokePermissions($role('controller'), ['service_reports.send', 'service_reports.approve']);
+    $manager->revokeInProject($lead, ['service_reports.send']);
+    DB::table('tenant_upgrades')->delete();
+    $has = fn (): array => [
+        ...array_map(fn (Role $r): bool => DB::table('role_permissions')->where('role_id', $r->id)->where('permission_key', 'service_reports.send')->exists(), ['admin' => $role('admin'), 'controller' => $role('controller'), 'custom' => $custom]),
+        'lead' => DB::table('project_role_permissions')->where('project_role_id', $lead->id)->where('permission_key', 'service_reports.send')->exists(),
+    ];
+    $upgrade = fn () => (require base_path('modules/ServiceReports/Database/Migrations/2027_01_18_120000_create_service_report_deliveries_table.php'))->up();
+    expect($has())->toBe(['admin' => false, 'controller' => false, 'custom' => false, 'lead' => false]);
+
+    $upgrade();
+    expect($has())->toBe(['admin' => true, 'controller' => false, 'custom' => false, 'lead' => true])
+        ->and(AuditEntry::query()->where('action', 'upgrade.applied')->sole()->contextData())->toMatchArray(['step' => 'service_reports.send', 'granted' => ['admin', 'project:project_lead']]);
+
+    // What an administrator takes away afterwards stays away.
+    $manager->revokePermissions($role('admin'), ['service_reports.send']);
+    $upgrade();
+    expect($has()['admin'])->toBeFalse();
+});

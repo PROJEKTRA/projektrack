@@ -12,6 +12,8 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
+Telefon kontakta upišite kako želite: čuva se kako je upisan. Za Bosnu i Hercegovinu, Njemačku, Austriju i Sjedinjene Američke Države stranica ga prikazuje u obliku te države, čitaocima iz drugih država s pozivnim brojem države, a dodir na broj poziva. Broj bez pozivnog broja mjesta ili države, ili broj koji program ne može razlučiti, prikazuje se kako je upisan. Iza broja može stajati napomena. Od dva broja s kosom crtom između njih poziva se prvi: bolje je dodati drugi kontakt ili drugi broj napisati kao napomenu u zagradi.
+
 Zaokruživanje i najmanje knjiženje računaju se pri odobravanju, za sve što jedna osoba u jednom danu knjiži za isti posao. Važi najbliže pravilo: ugovor, inače klijent, inače firma, i to za oba posebno. Primjer: firma zaokružuje na 15 minuta, klijent na 30, a jedan ugovor na 6. Od 35 minuta fakturiše se 45, kod tog klijenta 60, a po tom ugovoru 36.
 
 Pravilo firme postavlja administrator u postavkama pod **Projekti**. Pravilo klijenta stoji na njegovoj stranici pod **Zaokruživanje fakturisanog vremena**, uz pravo na ugovore cijele firme. Novi ugovor kaže **Kao klijent** i pokazuje vrijednost koja važi; možete izabrati drugu. Tako je i s ugovorom koji nastane iz ponude. Ako klijent plaća zaokruženo vrijeme, napišite to u ponudi: ona sama o tome ne govori. Ugovori od ranije zadržavaju svoje pravilo. Odobreno vrijeme se nikada ne mijenja, ni kada se za isti dan kasnije odobri još vremena.

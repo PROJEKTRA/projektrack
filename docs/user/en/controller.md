@@ -12,6 +12,8 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
+Type the telephone number of a contact as you like: it is kept as typed. For Bosnia and Herzegovina, Germany, Austria and the United States the page shows it in the form of the country, to readers from elsewhere with the country code, and a tap on it calls. A number without its area or country code, or one the program cannot tell apart, is shown as typed. A remark can stand behind the number. Of two numbers with a slash between them the first one is called: better add a second contact or write the second number as a remark in brackets.
+
 Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
 
 An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. If the customer pays rounded time, write it in the quote: by itself it does not say so. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.

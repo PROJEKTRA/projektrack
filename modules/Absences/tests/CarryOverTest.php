@@ -168,7 +168,7 @@ it('shows a preview over the API and names the open requests in the answer', fun
     expect($row('data', $this->getJson('/api/v1/absences/carry-over?year=2027')))->toEqual(['id' => $this->emir->id, 'name' => $this->emir->name, 'carried' => 0, 'carries' => 6, 'waiting' => 4, 'done' => false, 'known' => true, 'by_hand' => false, 'came' => null, 'overdrawn' => 0])
         ->and(coCarried($this->emir))->toBeNull();
     $answer = $this->postJson('/api/v1/absences/carry-over', ['year' => 2027]);
-    expect($row('data', $answer))->toMatchArray(['carried' => 6])->and($answer->json('waiting'))->toBe([['id' => $this->emir->id, 'name' => $this->emir->name, 'halves' => 4]]);
+    expect($row('data', $answer))->toMatchArray(['carried' => 6])->and($answer->json('waiting'))->toBe([['id' => $this->emir->id, 'name' => $this->emir->name, 'halves' => 4, 'minutes' => 0]]);
     $this->getJson('/api/v1/absences/carry-over?year=1999')->assertUnprocessable();
 });
 

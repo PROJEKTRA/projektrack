@@ -79,10 +79,20 @@ function save(): void {
     });
 }
 
-function remove(id: string): void {
-    removal.delete(ReportTemplateController.destroy.url(id), {
-        preserveScroll: true,
-    });
+function remove(row: (typeof props.templates)[number]): void {
+    if (
+        window.confirm(
+            t('service_reports:template.remove_question', {
+                name: row.name,
+                customer:
+                    row.company ?? t('service_reports:template.all_customers'),
+            }),
+        )
+    ) {
+        removal.delete(ReportTemplateController.destroy.url(row.id), {
+            preserveScroll: true,
+        });
+    }
 }
 </script>
 
@@ -151,7 +161,7 @@ function remove(id: string): void {
                             :disabled="removal.processing"
                             :aria-label="`${$t('service_reports:template.remove')}: ${row.name}`"
                             data-test="template-remove"
-                            @click="remove(row.id)"
+                            @click="remove(row)"
                             >{{ $t('service_reports:template.remove') }}</Button
                         >
                     </div>

@@ -10,6 +10,7 @@ namespace Modules\Invoices\Domain;
 use App\Audit\AuditLog;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -81,26 +82,33 @@ final class DocumentLooks implements ClientLooks
     /** @param array<array-key, mixed> $options */
     public function save(?DocumentLook $look, string $name, array $options, User $actor): DocumentLook
     {
-        return DB::transaction(function () use ($look, $name, $options, $actor): DocumentLook {
-            // One at a time, so a name is taken once and the number of looks holds.
-            $all = DocumentLook::query()->orderBy('id')->lockForUpdate()->get();
-            if ($all->contains(fn (DocumentLook $other): bool => $other->id !== $look?->id && mb_strtolower($other->name) === mb_strtolower($name))) {
-                throw ValidationException::withMessages(['name' => __('invoices:looks.taken')]);
-            }
-            if ($look === null && $all->count() >= self::MAX) {
-                throw ValidationException::withMessages(['name' => __('invoices:looks.too_many', ['count' => self::MAX])]);
-            }
-            $before = $look === null ? null : ['name' => $look->name, ...self::clean($look->options)];
-            $values = ['name' => $name, 'options' => self::clean($options)];
-            if ($look === null) {
-                $look = DocumentLook::query()->create($values);
-            } else {
-                $look->update($values);
-            }
-            $this->audit->record('invoices.look_saved', $look, ['changes' => ['from' => $before, 'to' => ['name' => $name, ...$values['options']]]], $actor);
+        $taken = fn (): never => throw ValidationException::withMessages(['name' => __('invoices:looks.taken')]);
 
-            return $look;
-        });
+        try {
+            return DB::transaction(function () use ($look, $name, $options, $actor, $taken): DocumentLook {
+                // One at a time, so a name is taken once and the number of looks holds.
+                $all = DocumentLook::query()->orderBy('id')->lockForUpdate()->get();
+                if ($all->contains(fn (DocumentLook $other): bool => $other->id !== $look?->id && mb_strtolower($other->name) === mb_strtolower($name))) {
+                    $taken();
+                }
+                if ($look === null && $all->count() >= self::MAX) {
+                    throw ValidationException::withMessages(['name' => __('invoices:looks.too_many', ['count' => self::MAX])]);
+                }
+                $before = $look === null ? null : ['name' => $look->name, ...self::clean($look->options)];
+                $values = ['name' => $name, 'options' => self::clean($options)];
+                if ($look === null) {
+                    $look = DocumentLook::query()->create($values);
+                } else {
+                    $look->update($values);
+                }
+                $this->audit->record('invoices.look_saved', $look, ['changes' => ['from' => $before, 'to' => ['name' => $name, ...$values['options']]]], $actor);
+
+                return $look;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Somebody was faster, or the database takes "Café" and "Cafe" for one name.
+            $taken();
+        }
     }
 
     /** Customers and drafts that had it take the look that is next for them; what was issued keeps it. */
