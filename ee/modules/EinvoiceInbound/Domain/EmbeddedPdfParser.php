@@ -12,7 +12,6 @@ use Error;
 use Exception;
 use Smalot\PdfParser\Config;
 use Smalot\PdfParser\Document;
-use Smalot\PdfParser\Element;
 use Smalot\PdfParser\Element\ElementArray;
 use Smalot\PdfParser\Element\ElementXRef;
 use Smalot\PdfParser\Font;
@@ -31,14 +30,11 @@ use Smalot\PdfParser\RawData\RawDataParser;
  */
 final class EmbeddedPdfParser extends Parser
 {
-    /** Characters of all fonts and visits of all pages together; a page or a whole script have far fewer. */
+    /** Visits of all nodes of the page tree together. */
     private const int MOST_STEPS = 500_000;
 
     /** Pages of one PDF; for each the library copies the list of those before it. */
     private const int MOST_PAGES = 20_000;
-
-    /** In a range of characters; above it PHP counts no longer. */
-    private const int LAST_CODE = 0xFFFFFFFF;
 
     private const int SECONDS = 15;
 
@@ -139,12 +135,13 @@ final class EmbeddedPdfParser extends Parser
     {
         // A part of the trailer comes without a document.
         if ($document !== null) {
-            [$steps, $maps] = [0, []];
+            $steps = 0;
             foreach ($this->objects as $object) {
-                // A stream of its own, or a text in the font.
-                $map = $object instanceof Font ? self::entry($object, 'ToUnicode') : null;
-                $map = $this->target($map) ?? ($map instanceof ElementXRef ? null : $map);
-                $steps += ($map instanceof PDFObject || $map instanceof Element ? $maps[spl_object_id($map)] ??= self::characters($map->getContent()) : 0) + ($object instanceof Pages ? $this->visits($object) : 0);
+                // No text is read here, and the characters of a font can cost anything.
+                if ($object instanceof Font) {
+                    $object->setTable([]);
+                }
+                $steps += $object instanceof Pages ? $this->visits($object) : 0;
                 if ($steps > self::MOST_STEPS) {
                     throw new Error('The file asks for too much work.');
                 }
@@ -165,25 +162,6 @@ final class EmbeddedPdfParser extends Parser
     private function target(mixed $element): ?PDFObject
     {
         return $element instanceof ElementXRef ? $this->objects[$element->getId()] ?? null : null;
-    }
-
-    /** What the library writes down for the map of a font, one by one. */
-    private static function characters(mixed $map): int
-    {
-        if (! is_string($map)) {
-            return 0;
-        }
-        $count = intdiv(strlen($map), 16);
-        preg_match_all('/beginbfrange(.*?)endbfrange/s', $map, $sections);
-        foreach ($sections[1] as $section) {
-            // As the library reads them, or the pairs would be others.
-            preg_match_all('/<([0-9A-F]+)> *<([0-9A-F]+)> *(?:<[0-9A-F]+>|\[[\r\n<>0-9A-F ]+\])[ \r\n]+/i', $section, $ranges, PREG_SET_ORDER);
-            foreach ($ranges as [, $from, $to]) {
-                $count += max(hexdec($from), hexdec($to)) > self::LAST_CODE ? throw new Error('The file asks for too much work.') : (int) min(self::MOST_STEPS + 1, max(0, hexdec($to) - hexdec($from) + 1));
-            }
-        }
-
-        return $count;
     }
 
     private function visits(Pages $node): int
