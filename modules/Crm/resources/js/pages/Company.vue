@@ -20,6 +20,7 @@ import { languageName } from '@/lib/names';
 import Certificates from '../components/Certificates.vue';
 import type { Certificate } from '../components/Certificates.vue';
 import CompanyDialog from '../components/CompanyDialog.vue';
+import PhoneNumber from '../components/PhoneNumber.vue';
 import VatCheck from '../components/VatCheck.vue';
 import type { VatCheckData } from '../components/VatCheck.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
@@ -303,12 +304,24 @@ const facts = computed(() => {
                             class="ms-2"
                             >{{ $t('crm:field.invoice_recipient') }}</Badge
                         >
-                        <p class="text-muted-foreground">
+                        <p
+                            v-if="contact.position || contact.email"
+                            class="text-muted-foreground"
+                        >
                             <bdi>{{
-                                [contact.position, contact.email, contact.phone]
+                                [contact.position, contact.email]
                                     .filter(Boolean)
                                     .join(', ')
                             }}</bdi>
+                        </p>
+                        <p v-if="contact.phone" class="text-muted-foreground">
+                            <PhoneNumber
+                                :typed="contact.phone"
+                                :country="
+                                    company.address?.country_code ??
+                                    company.tax?.country_code
+                                "
+                            />
                         </p>
                     </li>
                 </ul>

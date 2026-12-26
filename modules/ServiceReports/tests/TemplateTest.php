@@ -432,7 +432,7 @@ it('gives the customer nothing about the people and programs behind the template
     $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     $rels = fn (string ...$of): string => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', array_map(fn (string $t, string $kind): string => "<Relationship Id=\"r{$kind}\" Type=\"{$type}/{$kind}\" Target=\"{$t}\"/>", $of, array_keys($of))).'</Relationships>';
     tplSave(tplFile(tplBody('<w:sdt><w:sdtPr><w:dataBinding w:xpath="/a" w:storeItemID="{x}"/></w:sdtPr><w:sdtContent>'.tplP('${hours}').'</w:sdtContent></w:sdt>'), [
-        '_rels/.rels' => $rels(officeDocument: 'word/document.xml', ...['extended-properties' => 'docProps/app.xml', 'custom-properties' => 'docProps/custom.xml', 'thumbnail' => 'docProps/thumbnail.png']),
+        '_rels/.rels' => $rels(...['officeDocument' => 'word/document.xml', 'extended-properties' => 'docProps/app.xml', 'custom-properties' => 'docProps/custom.xml', 'thumbnail' => 'docProps/thumbnail.png']),
         'docProps/app.xml' => '<Properties><Manager>Inside Person</Manager><Company>Inside Person</Company></Properties>', 'docProps/custom.xml' => '<Properties><a>Inside Person</a></Properties>', 'docProps/thumbnail.png' => 'Inside Person',
         'customXml/item1.xml' => '<a>Inside Person</a>', 'word/people.xml' => '<people><person>Inside Person</person></people>', 'word/comments.xml' => '<comments/>',
         'word/_rels/document.xml.rels' => $rels(people: 'people.xml', comments: 'comments.xml', customXml: '../customXml/item1.xml', styles: 'styles.xml'), 'word/styles.xml' => '<styles/>',

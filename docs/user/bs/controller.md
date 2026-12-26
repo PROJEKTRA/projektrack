@@ -240,7 +240,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 ## Ispravka, kopija i valuta
 
 1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite kodom iz aplikacije za autentifikaciju: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
-2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja.
+2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja. Redovi vremena zadržavaju iznos u cent dok im ne promijenite sate, cijenu ili popust.
 3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene** > **Kursna lista**. Pitanje pokazuje kurs, dan kursa i ukupan iznos prije i poslije. Kurs se ispisuje na fakturi, s danom kursa. Stavka čiju cijenu otada niste mijenjali dobija tačno raniju cijenu kad se vratite na prvu valutu; ako to važi za sve stavke, kurs se ne ispisuje. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu. Valutu zadržava i nacrt s troškovima, nacrt avansa i nacrt iz narudžbe, a stranica kaže zašto. Cijenu dogovorenu u ponudi ili ponavljajućoj fakturi možete preračunati, ali stranica to ne predlaže.
 
 <!-- help: Rates::Rates Rates::Margin -->
