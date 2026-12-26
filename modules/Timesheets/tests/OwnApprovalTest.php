@@ -11,13 +11,17 @@ use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Expenses\Domain\Expense;
+use Modules\Expenses\Domain\Expenses;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -140,14 +144,13 @@ it('needs the right to approve besides', function () {
         ->and(ownHandIn()->status)->toBe('submitted')->and(ownExpense()->status)->toBe('submitted');
 });
 
-it('ends for good when another full user comes, and tells the person', function () {
+it('ends for good when another person who could approve comes, and tells the person', function () {
     ownSwitch();
     $before = ownHandIn(60);
     $second = ownPerson('controller');
 
     expect(app(Settings::class)->get('core.own_approval'))->toBeFalse()
         ->and(AppNotification::query()->where('user_id', $this->owner->id)->where('type', 'core.own_approval_ended')->count())->toBe(1)
-        ->and(AppNotification::query()->where('user_id', $second->id)->where('type', 'core.own_approval_ended')->count())->toBe(0)
         ->and(AuditEntry::query()->where('action', 'settings.changed')->orderByDesc('seq')->firstOrFail()->contextData())->toMatchArray(['changes' => ['own_approval' => ['from' => true, 'to' => false]]]);
 
     // What was approved stays, what comes now waits for the other person.
@@ -160,7 +163,7 @@ it('ends for good when another full user comes, and tells the person', function 
     expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
 });
 
-it('ends when a full user comes back', function () {
+it('ends when such a person comes back', function () {
     $second = ownPerson('controller');
     $second->forceFill(['deactivated_at' => now()->subMonth()])->save();
     ownSwitch();
@@ -170,30 +173,100 @@ it('ends when a full user comes back', function () {
     expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
 });
 
-it('does not mind guests and light users', function () {
+it('does not mind people who cannot approve', function () {
     ownSwitch();
     ownPerson('employee');
 
     expect(app(Settings::class)->get('core.own_approval'))->toBeTrue()->and(ownHandIn()->status)->toBe('approved');
 });
 
-it('is refused while another person could approve, on the page and over the API', function () {
+it('is refused while another person could approve', function () {
     ownPerson('controller');
     $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()]);
     $this->get('/admin/settings')->assertInertia(fn (AssertableInertia $page) => $page->component('admin/Settings')
         ->where('groups.0.fields', fn ($fields): bool => collect($fields)->firstWhere('name', 'own_approval')['blocked'] === 'Not possible now: another person in the company could approve.'));
     $this->put('/admin/settings/core', [...app(Settings::class)->values('core'), 'own_approval' => true])->assertSessionHasErrors('own_approval');
 
-    $token = app(ApiTokens::class)->create($this->owner, 'Basics', ['core:admin'], 30)['secret'];
-    app('auth')->forgetGuards();
-    $this->withToken($token)->patchJson('/api/v1/company', ['own_approval' => true])->assertUnprocessable()->assertJsonValidationErrors('own_approval');
     expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
 });
 
-it('is switched over the API by the only person, and the rest of the basics stays', function () {
+it('is switched on by the person on the page only, and off over the API as well', function () {
     $token = app(ApiTokens::class)->create($this->owner, 'Basics', ['core:admin'], 30)['secret'];
-    $this->withToken($token)->patchJson('/api/v1/company', ['own_approval' => true])->assertOk()->assertJsonPath('values.own_approval', true)->assertJsonPath('values.country', app(TenantContext::class)->current()->country_code);
-    $this->patchJson('/api/v1/company', ['own_approval' => false])->assertOk()->assertJsonPath('values.own_approval', false);
+    $this->withToken($token)->patchJson('/api/v1/company', ['own_approval' => true])->assertUnprocessable()->assertJsonValidationErrors('own_approval');
+    expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
+    ownSwitch();
+    $this->patchJson('/api/v1/company', ['own_approval' => false])->assertOk()->assertJsonPath('values.own_approval', false)->assertJsonPath('values.country', app(TenantContext::class)->current()->country_code);
+});
+
+/** A role of the company's own, without a right that needs a full license. */
+function ownRole(string ...$rights): Role
+{
+    $role = Role::query()->create(['key' => 'own-'.count($rights), 'name' => 'Own'])->refresh();
+    app(RoleManager::class)->grant($role, $rights);
+
+    return $role;
+}
+
+it('goes by who may approve, not by the kind of license', function () {
+    // The accountant reads invoices with a full license and approves nothing: Amra is still the only one who can.
+    app(TenantModules::class)->enable('invoices');
+    ownSwitch();
+    $accountant = ownPerson('tax_adviser');
+    expect($accountant->user_type->value)->toBe('full')->and(app(Settings::class)->get('core.own_approval'))->toBeTrue()->and(ownHandIn()->status)->toBe('approved');
+
+    // Somebody with a light license who gets the right to approve ends it.
+    $light = ownPerson('employee');
+    expect(app(Settings::class)->get('core.own_approval'))->toBeTrue();
+    app(RoleManager::class)->assign($light, ownRole('timesheets.view', 'timesheets.approve'));
+    app()->forgetScopedInstances();
+    expect($light->fresh()->user_type->value)->toBe('light')->and(app(Settings::class)->get('core.own_approval'))->toBeFalse()
+        ->and(ownHandIn(30, '2026-11-04')->status)->toBe('submitted')
+        ->and(fn () => ownSwitch())->toThrow(ValidationException::class);
+});
+
+it('ends when a role that others hold gets the right to approve', function () {
+    ownSwitch();
+    $role = ownRole('expenses.view');
+    app(RoleManager::class)->assign(ownPerson('employee'), $role);
+    app(RoleManager::class)->grant($role, ['expenses.approve']);
+    app()->forgetScopedInstances();
+    expect(app(Settings::class)->get('core.own_approval'))->toBeFalse();
+});
+
+it('tells the person who comes that the time before was approved without a second person', function () {
+    ownSwitch();
+    $second = ownPerson('controller');
+    $notice = AppNotification::query()->where('user_id', $second->id)->where('type', 'core.own_approval_ended')->sole();
+    expect(json_encode($notice->getAttributes()))->toContain($this->owner->name)->toContain('own_approval.before');
+});
+
+it('lets a second person come when the mail about it cannot be sent', function () {
+    ownSwitch();
+    Notification::shouldReceive('send')->andThrow(new RuntimeException('No mail server'));
+    $second = ownPerson('controller');
+    expect($second->user_type->value)->toBe('full')->and(app(Settings::class)->get('core.own_approval'))->toBeFalse();
+});
+
+it('is cleared when a person who could approve leaves, so it never comes back by itself', function () {
+    $second = ownPerson('controller');
+    // As two requests at the same moment can leave it: stored although somebody else is there.
+    Setting::query()->create(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'core.own_approval', 'value' => true]);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()])->post("/admin/users/{$second->id}/deactivate")->assertSessionHasNoErrors()->assertRedirect();
+    app()->forgetScopedInstances();
+    expect($second->fresh()->deactivated_at)->not->toBeNull()->and(app(Settings::class)->get('core.own_approval'))->toBeFalse();
+});
+
+it('marks also the own payback, its undo and the own return in the audit log', function () {
+    ownSwitch();
+    $expense = ownExpense();
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    app(Expenses::class)->payBack($this->owner, [$expense->id], '2026-11-05');
+    app(Expenses::class)->undoPayBack($this->owner, [$expense->id], 'Wrong day');
+    app(Expenses::class)->giveBack($this->owner, [$expense->id], 'Wrong amount');
+    foreach (['paid_back', 'paid_back_undone', 'rejected'] as $what) {
+        expect(AuditEntry::query()->where('action', "expenses.{$what}")->sole()->contextData()['approved_without_second_person'] ?? false)->toBeTrue($what);
+    }
 });
 
 it('asks for a confirmation of its own when it is switched on', function () {

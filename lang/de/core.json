@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "Prozentsatz",
     "validation.attributes.base": "Summe",
     "validation.attributes.down_payments": "Anzahlungen",
-    "validation.attributes.contract_number": "Vertragsnummer"
+    "validation.attributes.contract_number": "Vertragsnummer",
+    "admin_settings.own_approval.before": "Bis jetzt konnte {name} die eigenen Zeiten und Spesen selbst genehmigen, weil sonst niemand da war. Das Prüfprotokoll kennzeichnet jede solche Genehmigung. Ab jetzt wartet, was {name} einreicht, auf eine andere Person.",
+    "admin_settings.own_approval.page_only": "Das lässt sich nur auf der Seite der Einstellungen einschalten, von der Person, für die es gilt."
 }

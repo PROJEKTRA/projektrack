@@ -114,7 +114,7 @@ What exists: nobody approves their own time (`Timesheets::pendingFor()`), nobody
 
 ```gherkin
 Scenario: Switch it on
-  Given Amra is the only active full user and holds the right core.settings.manage
+  Given nobody else who is active holds the right to approve time or expenses, in the company or in a project, and Amra holds the right core.settings.manage
   When she switches on "I approve my own time and expenses" and confirms with her password
   Then the page says what it means, and the audit log has it
 
@@ -129,19 +129,20 @@ Scenario: Expenses and corrections
   Then her expenses are approved the same way, she can record that they were paid back, and she can correct approved time by a correction entry
 
 Scenario: A second person comes
-  When a second full user becomes active
-  Then the setting is off from that moment, and Amra is told
+  When somebody else who could approve becomes active, with whatever license
+  Then the setting is off from that moment, and both are told
+  And an accountant who only reads invoices does not end it
   And what was approved stays approved, and her new time waits for the other person
 
-Scenario: A company with two people
-  Then the setting is shown as not possible, with the reason, and the API answers 422
+Scenario: A company with two people who could approve
+  Then the setting is shown as not possible, with the reason
 
 Scenario: Off
   Given Amra did not switch it on
   Then nothing changes, and the page of her time leads to the setting
 ```
 
-The API: a token with the scope core:admin changes the setting, as the five answers of S-1787. Handing in time by the API comes with S-1825; expenses have `POST api/v1/expenses/submit`.
+The API: a token with the scope core:admin reads the setting and switches it off; switching it on answers 422, because the page asks for a confirmation of its own and such a token may live for a year. Handing in time by the API comes with S-1825; expenses have `POST api/v1/expenses/submit`.
 
 Finance review is needed: time and money are frozen without a second person. Security review is needed: it takes away the rule of two people. Proposal for both: a guest or a light user does not count as a second person, since neither could approve.
 

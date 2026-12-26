@@ -54,9 +54,10 @@ Personen brauchen zuerst ein Konto. Die Administration lädt sie ein.
 ## Zeiten freigeben
 
 1. Öffnen Sie **Zeiten freigeben**. Hier steht eingereichte Zeit Ihrer Projekte, nie die eigene.
-2. Wählen Sie Einträge oder nutzen Sie das Kästchen im Tabellenkopf (**Alle auswählen**).
-3. Alles in Ordnung? Wählen Sie **Freigeben**.
-4. Etwas stimmt nicht? Wählen Sie die Einträge, geben Sie einen **Grund** ein und wählen Sie **Zurückgeben**. Die Person wird benachrichtigt.
+2. Für den Monat einer Person wählen Sie **Person** und **Monat**. Die Zeile über der Tabelle nennt Zeitbuchungen und Stunden. Die Seite zeigt bis zu 500 Zeitbuchungen und sagt, wie viele es noch gibt.
+3. Wählen Sie Einträge oder nutzen Sie das Kästchen im Tabellenkopf (**Alle auswählen**).
+4. Alles in Ordnung? Wählen Sie **Freigeben**.
+5. Etwas stimmt nicht? Wählen Sie die Einträge, geben Sie einen **Grund** ein und wählen Sie **Zurückgeben**. Die Person wird benachrichtigt.
 
 Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 

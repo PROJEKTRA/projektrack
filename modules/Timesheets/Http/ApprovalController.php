@@ -10,8 +10,11 @@ namespace Modules\Timesheets\Http;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -27,12 +30,19 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class ApprovalController extends Controller
 {
+    /** Entries on the page; what is not shown cannot be decided. */
+    public const int SHOWN = 500;
+
     public function index(Request $request, Timesheets $timesheets, ProjectDirectory $projects, Permissions $permissions): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
-        $entries = $timesheets->pendingFor($user)->orderBy('user_id')->orderBy('work_date')->orderBy('id')->limit(500)->get();
-        $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->get()->keyBy('id');
+        // Whom and which month there is something of to decide on (S-1825). A choice that is empty by now is none.
+        $people = User::query()->whereIn('id', $timesheets->pendingFor($user)->select('user_id')->distinct())->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
+        $months = $timesheets->pendingFor($user)->select('work_date')->distinct()->get()->map(fn (TimeEntry $e): string => $e->work_date->format('Y-m'))->unique()->sort()->values()->all();
+        $person = $people->contains('id', $request->query('person')) ? $request->string('person')->toString() : null;
+        $month = in_array($request->query('month'), $months, true) ? $request->string('month')->toString() : null;
+        [$entries, $left] = self::waiting($timesheets, $user, $person, $month);
         $packages = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
 
         $byHand = array_flip(app(RatesSetByHand::class)->among(array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
@@ -51,10 +61,14 @@ class ApprovalController extends Controller
         $jobs = $roles->names($entries->map($jobOf)->all());
 
         return Inertia::render('Timesheets::Approvals', [
+            'people' => $people->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
+            'months' => $months,
+            'filters' => ['person' => $person ?? '', 'month' => $month ?? ''],
+            'left' => $left,
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'duration_minutes', 'billable_minutes', 'description']),
                 'date' => $e->work_date->toDateString(),
-                'user' => $names->get($e->user_id)->name ?? '',
+                'user' => $people->firstWhere('id', $e->user_id)->name ?? '',
                 'package' => ($packages[$e->work_package_id]['code'] ?? '').' '.($packages[$e->work_package_id]['name'] ?? ''),
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
                 'rate_by_hand' => isset($byHand[$e->id]),
@@ -65,19 +79,38 @@ class ApprovalController extends Controller
 
     public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): RedirectResponse
     {
-        $user = $this->currentUser($request);
+        $count = self::decided($request, $timesheets, $permissions, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:decided', ['count' => $count])]);
+
+        return to_route('timesheets.approvals.index', array_filter(['person' => $request->query('person'), 'month' => $request->query('month')], fn (mixed $v): bool => is_string($v) && $v !== ''));
+    }
+
+    /**
+     * What waits for this person, the oldest of each person first, at most as many as fit on the page.
+     *
+     * @return array{0: Collection<int, TimeEntry>, 1: int} the entries, and how many more there are
+     */
+    public static function waiting(Timesheets $timesheets, User $user, ?string $person, ?string $month): array
+    {
+        $query = $timesheets->pendingFor($user)->when($person !== null, fn (Builder $q) => $q->where('user_id', $person))
+            ->when($month !== null, fn (Builder $q) => $q->whereDate('work_date', '>=', "{$month}-01")->whereDate('work_date', '<=', CarbonImmutable::parse("{$month}-01", 'UTC')->endOfMonth()->toDateString()));
+        $entries = (clone $query)->orderBy('user_id')->orderBy('work_date')->orderBy('id')->limit(self::SHOWN)->get();
+
+        return [$entries, $entries->count() < self::SHOWN ? 0 : $query->count() - self::SHOWN];
+    }
+
+    /** Approve or return what was chosen, for the page and the API. */
+    public static function decided(Request $request, Timesheets $timesheets, Permissions $permissions, User $user): int
+    {
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
         /** @var array{ids: list<string>, decision: string, reason?: string|null} $data */
         $data = Validator::make($request->all(), [
-            'ids' => ['required', 'list', 'min:1', 'max:500'],
+            'ids' => ['required', 'list', 'min:1', 'max:'.self::SHOWN],
             'ids.*' => ['ulid'],
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500'],
         ])->validate();
 
-        $count = $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids']) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:decided', ['count' => $count])]);
-
-        return to_route('timesheets.approvals.index');
+        return $data['decision'] === 'approve' ? $timesheets->approve($user, $data['ids']) : $timesheets->reject($user, $data['ids'], $data['reason'] ?? '');
     }
 }

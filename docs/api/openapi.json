@@ -7972,7 +7972,7 @@
                                                 },
                                                 "own_approval": {
                                                     "type": "boolean",
-                                                    "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
+                                                    "description": "The own time and expenses count as approved when they are handed in. Switched on by the person on the page of the settings, where it is confirmed; here it can be switched off. Ends by itself when another person comes who could approve."
                                                 }
                                             }
                                         },
@@ -8093,7 +8093,7 @@
                                                 },
                                                 "own_approval": {
                                                     "type": "boolean",
-                                                    "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
+                                                    "description": "The own time and expenses count as approved when they are handed in. Switched on by the person on the page of the settings, where it is confirmed; here it can be switched off. Ends by itself when another person comes who could approve."
                                                 }
                                             }
                                         },
@@ -8208,7 +8208,7 @@
                                     },
                                     "own_approval": {
                                         "type": "boolean",
-                                        "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
+                                        "description": "The own time and expenses count as approved when they are handed in. Switched on by the person on the page of the settings, where it is confirmed; here it can be switched off. Ends by itself when another person comes who could approve."
                                     }
                                 }
                             }
@@ -61371,6 +61371,231 @@
                 }
             }
         },
+        "/api/v1/timesheets/approvals": {
+            "get": {
+                "operationId": "api.v1.timesheets.approvals",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Submitted time the token user may decide on, at most 500 entries, of one person (\"user_id\") or month (\"month\", YYYY-MM) if you like. \"left\" says how many more there are.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "left"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "date",
+                                                    "user_id",
+                                                    "person",
+                                                    "project_id",
+                                                    "work_package_id",
+                                                    "duration_minutes",
+                                                    "billable_minutes",
+                                                    "status"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "work_package_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "job_role_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "duration_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "billable_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "user_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "person": {
+                                                        "type": "string"
+                                                    },
+                                                    "project_id": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "left": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api.v1.timesheets.decide",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Approve submitted entries, or return them with a reason. Ids the token user does not decide on are skipped.",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "decided"
+                                    ],
+                                    "properties": {
+                                        "decided": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "ids",
+                                    "decision"
+                                ],
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "maxItems": 500
+                                    },
+                                    "decision": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ]
+                                    },
+                                    "reason": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/timesheets/captured": {
             "post": {
                 "operationId": "api.v1.timesheets.capture",
@@ -62329,6 +62554,102 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/timesheets/submissions": {
+            "post": {
+                "operationId": "api.v1.timesheets.submit",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Hand in the drafts and returned entries of the token user between two dates (\"from\", \"to\", at most 93 days), for example a month. All of them or none: a closed month or a missing description refuses the whole. In a company of one person that approves its own time they are approved at once.",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "submitted"
+                                    ],
+                                    "properties": {
+                                        "submitted": {
+                                            "type": "integer",
+                                            "description": "How many entries were handed in"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "from",
+                                    "to"
+                                ],
+                                "properties": {
+                                    "from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/timesheets/timer": {

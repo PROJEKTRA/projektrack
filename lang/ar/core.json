@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "النسبة المئوية",
     "validation.attributes.base": "المبلغ الأساسي",
     "validation.attributes.down_payments": "الدفعات المقدمة",
-    "validation.attributes.contract_number": "رقم العقد"
+    "validation.attributes.contract_number": "رقم العقد",
+    "admin_settings.own_approval.before": "حتى الآن كان بإمكان {name} اعتماد الأوقات والمصروفات الخاصة لعدم وجود شخص آخر. يميّز سجل التدقيق كل اعتماد من هذا النوع. من الآن فصاعدًا ينتظر ما يقدّمه {name} شخصًا آخر.",
+    "admin_settings.own_approval.page_only": "لا يمكن تفعيل هذا إلا في صفحة الإعدادات، من الشخص المعني نفسه."
 }

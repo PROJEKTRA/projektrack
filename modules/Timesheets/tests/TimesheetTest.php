@@ -1176,6 +1176,11 @@ it('leaves days off, locked months and old days out of the proposals', function 
         {
             return ['2026-11-03' => ['label' => 'Holiday', 'away' => false, 'works' => false], '2026-11-05' => ['label' => 'Remote', 'away' => false, 'works' => true]];
         }
+
+        public function workingDays(string $userId, string $from, string $to): array
+        {
+            return [];
+        }
     });
     app()->forgetScopedInstances();
     app(RecurringBookings::class)->add($this->employee, ['work_package_id' => $this->package->id, 'days' => [2, 4], 'minutes' => 15, 'description' => null, 'valid_from' => '2026-01-01', 'valid_to' => null]);

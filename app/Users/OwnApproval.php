@@ -8,28 +8,49 @@
 namespace App\Users;
 
 use App\Audit\AuditLog;
+use App\Authorization\ProjectMemberships;
 use App\Authorization\UserType;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OwnApprovalEnded;
 use App\Settings\Settings;
+use App\Support\Lists;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * A company of one person approves its own time and expenses (S-1822), since nobody else could and an
  * invoice takes approved time only. Off until the person switches it on, and off again for good once
- * another full user is there: guests and light users cannot approve, so they do not count.
+ * somebody else is there who could approve, with whatever license and wherever the right comes from.
  */
 final readonly class OwnApproval
 {
     public const string SETTING = 'core.own_approval';
 
-    public function __construct(private AuditLog $audit) {}
+    /** Who holds one of them could look at the time or the expenses of somebody else. */
+    private const array DECIDES = ['timesheets.approve', 'expenses.approve'];
 
-    /** Whether nobody else could decide: the only active full user of the company. */
+    public function __construct(private AuditLog $audit, private ProjectMemberships $memberships) {}
+
+    /** Whether nobody else in the company could decide, in the company or in a project. */
     public function alone(User $user): bool
     {
-        return User::query()->where('user_type', UserType::Full)->whereNull('deactivated_at')->limit(2)->pluck('id')->all() === [$user->id];
+        return $this->others($user)->doesntExist();
+    }
+
+    /**
+     * The others who could decide. A right of a module that is off counts too: it may be on tomorrow.
+     *
+     * @return Builder<User>
+     */
+    private function others(User $user): Builder
+    {
+        $giving = fn (string $table, string $role): array => Lists::strings(DB::table($table)->where('tenant_id', $user->tenant_id)->whereIn('permission_key', self::DECIDES)->distinct()->pluck($role));
+
+        return User::query()->whereIn('user_type', [UserType::Full, UserType::Light])->whereNull('deactivated_at')->whereKeyNot($user->id)
+            ->where(fn (Builder $q) => $q->whereIn('id', DB::table('user_roles')->where('tenant_id', $user->tenant_id)->whereIn('role_id', $giving('role_permissions', 'role_id'))->select('user_id'))
+                ->orWhereIn('id', $this->memberships->holding(null, $giving('project_role_permissions', 'project_role_id'))));
     }
 
     /** Whether the person may decide on what is their own; the right to approve is asked besides. */
@@ -46,10 +67,14 @@ final readonly class OwnApproval
         }
     }
 
-    /** Another person came who could approve: it ends, and everybody it counted for is told. */
+    /** A person came or got a role: once more than one could approve it ends, and both sides are told. */
     public function secondPerson(User $came): void
     {
-        if ($came->user_type !== UserType::Full || $came->deactivated_at !== null || $this->settings()->get(self::SETTING) !== true || $this->alone($came)) {
+        if ($this->settings()->get(self::SETTING) !== true) {
+            return;
+        }
+        $before = $this->others($came)->get();
+        if ($before->isEmpty() || $before->every(fn (User $user): bool => $this->alone($user))) {
             return;
         }
         // Of two people who come at once one ends it.
@@ -58,7 +83,11 @@ final readonly class OwnApproval
         }
         $this->settings()->forget();
         $this->audit->record('settings.changed', null, ['component' => 'core', 'keys' => ['own_approval'], 'changes' => ['own_approval' => ['from' => true, 'to' => false]], 'because_of' => $came->id]);
-        User::query()->where('user_type', UserType::Full)->whereNull('deactivated_at')->whereKeyNot($came->id)->get()->each(fn (User $user) => $user->notify(new OwnApprovalEnded($came->name)));
+        // Only once it is stored, and no trouble with a mail server keeps anybody out.
+        DB::afterCommit(function () use ($before, $came): void {
+            $before->each(fn (User $user) => rescue(fn () => $user->notify(new OwnApprovalEnded($came->name))));
+            rescue(fn () => $came->notify(new OwnApprovalEnded($before->implode('name', ', '), before: true)));
+        });
     }
 
     /** Lives for one request only. */

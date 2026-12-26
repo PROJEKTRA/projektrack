@@ -9,7 +9,7 @@
     "approvals.select": "Seleccionar",
     "approvals.select_all": "Seleccionar todo",
     "approvals.title": "Aprobar horas",
-    "auto.submitted": "Alguien envía una semana",
+    "auto.submitted": "Alguien envía una semana o un mes",
     "cell_label": "{package}, {date}",
     "correct": "Corregir",
     "correct_description": "El registro se conserva. La diferencia se registra como corrección.",
@@ -207,5 +207,16 @@
     "settings.day_warning_minutes_help": "Si alguien registra más en un día, su hoja de horas muestra un aviso. Aun así puede guardar. Ejemplo: 600 para 10 horas.",
     "submitted_own": "{count, plural, one {# registro enviado y aprobado.} many {# registros enviados y aprobados.} other {# registros enviados y aprobados.}}",
     "own_approval.hint": "Nadie más en su empresa puede aprobar estas horas, y solo se pueden facturar las horas aprobadas.",
-    "own_approval.link": "Aprobar yo mismo mis horas"
+    "own_approval.link": "Aprobar yo mismo mis horas",
+    "submit_month": "Enviar mes",
+    "month.ready": "Por enviar: {hours} en {days, plural, one {# día} many {# días} other {# días}}",
+    "month.missing": "Días laborables sin horas: {days}",
+    "month.done": "No hay nada que enviar en este mes.",
+    "month.locked": "Este mes está bloqueado. Sus horas ya no se pueden enviar.",
+    "approvals.month": "Mes",
+    "approvals.all_people": "Todas las personas",
+    "approvals.all_months": "Todos los meses",
+    "approvals.sum": "{count, plural, one {# registro} many {# registros} other {# registros}}, {hours}",
+    "approvals.left": "{count, plural, one {# registro más no se muestra.} many {# registros más no se muestran.} other {# registros más no se muestran.}} Elija una persona o un mes, o decida primero sobre estos.",
+    "errors.description_missing": "No se envió nada. A partir de {minutes} minutos se requiere una descripción y falta en: {days}"
 }

@@ -52,9 +52,10 @@ People need an account first. Your administrator invites them.
 ## Approve time
 
 1. Open **Approve time**. It lists submitted time in your projects, never your own.
-2. Select entries, or use the box in the header (**Select all**).
-3. All in order? Choose **Approve**.
-4. Something wrong? Select the entries, type a **Reason** and choose **Return**. The person gets a notification.
+2. For the month of one person choose the **Person** and the **Month**. The line above the table says how many entries and hours that is. The page shows up to 500 entries and says how many more there are.
+3. Select entries, or use the box in the header (**Select all**).
+4. All in order? Choose **Approve**.
+5. Something wrong? Select the entries, type a **Reason** and choose **Return**. The person gets a notification.
 
 Approved time never changes. Your controller books corrections.
 

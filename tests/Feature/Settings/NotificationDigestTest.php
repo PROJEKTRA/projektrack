@@ -290,7 +290,7 @@ describe('the digest', function () {
         $user = digestUser();
         $user->notify(new DigestSample);
         app(Settings::class)->save('core', [
-            'default_locale' => 'bs', 'format_locale' => null, 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'email_notifications' => false,
+            'default_locale' => 'bs', 'format_locale' => null, 'timezone' => 'UTC', 'shared_link_max_days' => 90, 'shared_link_log_months' => 12, 'person_name_years' => 10, 'own_approval' => '0', 'email_notifications' => false,
         ], User::factory()->create());
         app()->forgetScopedInstances();
 

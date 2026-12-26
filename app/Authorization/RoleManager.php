@@ -262,9 +262,9 @@ final class RoleManager
             $user->user_type = $type;
             $user->saveQuietly();
             $this->changed();
-            // S-1822: nobody approves their own time once another person could.
-            app(OwnApproval::class)->secondPerson($user);
         }
+        // S-1822: nobody approves their own time once another person could, whatever license that takes.
+        app(OwnApproval::class)->secondPerson($user);
     }
 
     /**

@@ -9,7 +9,7 @@
     "approvals.select": "Auswählen",
     "approvals.select_all": "Alle auswählen",
     "approvals.title": "Zeiten freigeben",
-    "auto.submitted": "Jemand reicht eine Woche ein",
+    "auto.submitted": "Jemand reicht eine Woche oder einen Monat ein",
     "cell_label": "{package}, {date}",
     "correct": "Korrigieren",
     "correct_description": "Die Zeitbuchung bleibt bestehen. Die Differenz wird als Korrektur gebucht.",
@@ -207,5 +207,16 @@
     "settings.day_warning_minutes_help": "Bucht jemand an einem Tag mehr, zeigt die Zeiterfassung eine Warnung. Speichern geht trotzdem. Beispiel: 600 für 10 Stunden.",
     "submitted_own": "{count, plural, one {# Zeitbuchung eingereicht und genehmigt.} other {# Zeitbuchungen eingereicht und genehmigt.}}",
     "own_approval.hint": "Niemand sonst in Ihrer Firma kann diese Zeit genehmigen, und nur genehmigte Zeit lässt sich abrechnen.",
-    "own_approval.link": "Eigene Zeit selbst genehmigen"
+    "own_approval.link": "Eigene Zeit selbst genehmigen",
+    "submit_month": "Monat einreichen",
+    "month.ready": "Einzureichen: {hours} an {days, plural, one {# Tag} other {# Tagen}}",
+    "month.missing": "Arbeitstage ohne Zeit: {days}",
+    "month.done": "In diesem Monat gibt es nichts einzureichen.",
+    "month.locked": "Dieser Monat ist gesperrt. Zeiten daraus lassen sich nicht mehr einreichen.",
+    "approvals.month": "Monat",
+    "approvals.all_people": "Alle Personen",
+    "approvals.all_months": "Alle Monate",
+    "approvals.sum": "{count, plural, one {# Zeitbuchung} other {# Zeitbuchungen}}, {hours}",
+    "approvals.left": "{count, plural, one {# weitere Zeitbuchung wird nicht angezeigt.} other {# weitere Zeitbuchungen werden nicht angezeigt.}} Wählen Sie eine Person oder einen Monat, oder entscheiden Sie zuerst über diese.",
+    "errors.description_missing": "Es wurde nichts eingereicht. Ab {minutes} Minuten ist eine Beschreibung erforderlich; sie fehlt am: {days}"
 }

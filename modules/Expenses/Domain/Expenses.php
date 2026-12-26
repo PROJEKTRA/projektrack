@@ -173,7 +173,7 @@ final class Expenses
             $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             foreach ($rows as $row) {
                 $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
-                $this->record('approved', $row, $approver, $row->user_id === $approver->id ? ['approved_without_second_person' => true] : []);
+                $this->record('approved', $row, $approver, self::alone($row, $approver));
             }
 
             return $rows->count();
@@ -198,7 +198,7 @@ final class Expenses
             foreach ($rows as $row) {
                 $was = $row->status;
                 $row->update(['status' => 'rejected', 'reject_reason' => $reason, 'decided_by' => $approver->id, 'decided_at' => now()]);
-                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency], $approver);
+                $this->audit->record('expenses.rejected', $row, ['was' => $was, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency, ...self::alone($row, $approver)], $approver);
             }
 
             return $rows;
@@ -258,7 +258,7 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 ExpensePayment::query()->create(['expense_id' => $row->id, 'paid_back_on' => $on, 'paid_by' => $user->id, 'reference' => $reference]);
-                $this->record('paid_back', $row, $user, ['paid_back_on' => $on, ...($reference === null ? [] : ['reference' => $reference])]);
+                $this->record('paid_back', $row, $user, ['paid_back_on' => $on, ...($reference === null ? [] : ['reference' => $reference]), ...self::alone($row, $user)]);
             }
 
             return $rows->count();
@@ -281,7 +281,7 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 $payment = $row->payment;
-                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason, ...($payment?->reference === null ? [] : ['reference' => $payment->reference])]);
+                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason, ...($payment?->reference === null ? [] : ['reference' => $payment->reference]), ...self::alone($row, $user)]);
                 $payment?->delete();
             }
 
@@ -396,6 +396,12 @@ final class Expenses
     private function record(string $what, Expense $expense, User $actor, array $more = []): void
     {
         $this->audit->record("expenses.{$what}", $expense, ['type' => $expense->type, 'amount_minor' => $expense->amount_minor, 'currency' => $expense->currency, 'receipt' => $expense->receipt_id !== null, ...$more], $actor);
+    }
+
+    /** @return array<string, bool> the mark of a decision on what is one's own (S-1822) */
+    private static function alone(Expense $expense, User $actor): array
+    {
+        return $expense->user_id === $actor->id ? ['approved_without_second_person' => true] : [];
     }
 
     private function drop(?string $file, User $user): void

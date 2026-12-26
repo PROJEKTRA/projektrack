@@ -9,7 +9,7 @@
     "approvals.select": "Select",
     "approvals.select_all": "Select all",
     "approvals.title": "Approve time",
-    "auto.submitted": "Somebody hands in a week",
+    "auto.submitted": "Somebody hands in a week or a month",
     "cell_label": "{package}, {date}",
     "correct": "Correct",
     "correct_description": "The entry stays. The difference is booked as a correction.",
@@ -207,5 +207,16 @@
     "settings.day_warning_minutes_help": "When somebody books more on one day, their timesheet shows a warning. They can still save. Example: 600 for 10 hours.",
     "submitted_own": "{count, plural, one {# entry handed in and approved.} other {# entries handed in and approved.}}",
     "own_approval.hint": "Nobody else in your company can approve this time, and only approved time can be invoiced.",
-    "own_approval.link": "Approve my own time"
+    "own_approval.link": "Approve my own time",
+    "submit_month": "Submit month",
+    "month.ready": "To submit: {hours} on {days, plural, one {# day} other {# days}}",
+    "month.missing": "Working days without time: {days}",
+    "month.done": "Nothing to submit in this month.",
+    "month.locked": "This month is locked. Time in it can no longer be submitted.",
+    "approvals.month": "Month",
+    "approvals.all_people": "All people",
+    "approvals.all_months": "All months",
+    "approvals.sum": "{count, plural, one {# entry} other {# entries}}, {hours}",
+    "approvals.left": "{count, plural, one {# more entry is not shown.} other {# more entries are not shown.}} Choose a person or a month, or decide on these first.",
+    "errors.description_missing": "Nothing was submitted. From {minutes} minutes a description is required, and it is missing on: {days}"
 }

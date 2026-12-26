@@ -15,6 +15,7 @@ use App\Users\OwnApproval;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Country, currency, language, time zone and VAT status of the company (S-1787). */
 class CompanyBasicsController extends Controller
@@ -25,7 +26,7 @@ class CompanyBasicsController extends Controller
         'vat_status' => ['type' => 'string', 'enum' => ['registered', 'small_business', 'not_registered'], 'description' => 'Only while the module of invoices is switched on.'],
         'vat_status_from' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day of another VAT status; needed once documents exist. Services before it keep the old one. At most a year ahead.'],
         'vat_status_confirmed' => ['type' => 'boolean', 'description' => 'Send true after a 422 with "vat_status_confirm": it names documents of the time from that day on which were made with the old status.'],
-        'own_approval' => ['type' => 'boolean', 'description' => 'The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes.'],
+        'own_approval' => ['type' => 'boolean', 'description' => 'The own time and expenses count as approved when they are handed in. Switched on by the person on the page of the settings, where it is confirmed; here it can be switched off. Ends by itself when another person comes who could approve.'],
     ];
 
     private const array RESPONSE = [
@@ -54,9 +55,12 @@ class CompanyBasicsController extends Controller
     {
         /** @var array<string, mixed> $input */
         $input = $request->all();
+        // A long-lived token must not take away the second pair of eyes: the page asks for a confirmation.
+        if ($request->boolean('own_approval') && $settings->get(OwnApproval::SETTING) !== true) {
+            throw ValidationException::withMessages(['own_approval' => __('core:admin_settings.own_approval.page_only')]);
+        }
         DB::transaction(function () use ($basics, $settings, $input, $request): void {
             $basics->change($input, $this->currentUser($request));
-            // Not part of the page of the first questions: there it would need a confirmation of its own.
             $settings->save('core', array_intersect_key($input, ['own_approval' => true]), $this->currentUser($request), only: true);
         });
 

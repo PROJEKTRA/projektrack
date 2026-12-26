@@ -57,7 +57,7 @@ This first version covers the approval, the stored files, the outdated mark, the
 
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
-| Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets; the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Open: proposed after the independent security review (L-2), awaiting the product owner | 31.01.2027 |
+| Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets, or, in a company where nobody else could approve, is marked as approved without one (S-1822); the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Open: proposed after the independent security review (L-2), awaiting the product owner | 31.01.2027 |
 
 ## 9. Change log
 

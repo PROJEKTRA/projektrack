@@ -9,7 +9,7 @@
     "approvals.select": "تحديد",
     "approvals.select_all": "تحديد الكل",
     "approvals.title": "اعتماد الوقت",
-    "auto.submitted": "يقدّم شخص أسبوعًا",
+    "auto.submitted": "يقدّم شخص أسبوعًا أو شهرًا",
     "cell_label": "{package}، {date}",
     "correct": "تصحيح",
     "correct_description": "يبقى القيد. ويُسجَّل الفرق كتصحيح.",
@@ -207,5 +207,16 @@
     "settings.day_warning_minutes_help": "إذا سجّل شخص أكثر من ذلك في يوم واحد يعرض سجل ساعاته تحذيرًا، ويمكنه الحفظ مع ذلك. مثال: 600 تعني 10 ساعات.",
     "submitted_own": "{count, plural, zero {لا يوجد ما يُقدَّم.} one {تم تقديم قيد واحد واعتماده.} two {تم تقديم قيدين واعتمادهما.} few {تم تقديم # قيود واعتمادها.} many {تم تقديم # قيدًا واعتمادها.} other {تم تقديم # قيد واعتمادها.}}",
     "own_approval.hint": "لا يستطيع أحد آخر في شركتك اعتماد هذا الوقت، ولا يمكن إصدار فاتورة إلا بالوقت المعتمد.",
-    "own_approval.link": "اعتماد وقتي بنفسي"
+    "own_approval.link": "اعتماد وقتي بنفسي",
+    "submit_month": "تقديم الشهر",
+    "month.ready": "للتقديم: {hours} في {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
+    "month.missing": "أيام عمل بلا وقت: {days}",
+    "month.done": "لا يوجد ما يُقدَّم في هذا الشهر.",
+    "month.locked": "هذا الشهر مقفل. لم يعد بالإمكان تقديم الوقت فيه.",
+    "approvals.month": "الشهر",
+    "approvals.all_people": "كل الأشخاص",
+    "approvals.all_months": "كل الأشهر",
+    "approvals.sum": "{count, plural, zero {# قيد} one {قيد واحد} two {قيدان} few {# قيود} many {# قيدًا} other {# قيد}}، {hours}",
+    "approvals.left": "{count, plural, zero {لا قيود أخرى.} one {قيد آخر غير معروض.} two {قيدان آخران غير معروضين.} few {# قيود أخرى غير معروضة.} many {# قيدًا آخر غير معروض.} other {# قيد آخر غير معروض.}} اختر شخصًا أو شهرًا، أو بتّ في هذه أولًا.",
+    "errors.description_missing": "لم يُقدَّم شيء. الوصف مطلوب بدءًا من هذا العدد من الدقائق: {minutes}، وهو ناقص في: {days}"
 }

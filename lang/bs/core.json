@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "postotak",
     "validation.attributes.base": "osnovica",
     "validation.attributes.down_payments": "avansi",
-    "validation.attributes.contract_number": "broj ugovora"
+    "validation.attributes.contract_number": "broj ugovora",
+    "admin_settings.own_approval.before": "Do sada je važilo da {name} odobrava vlastito vrijeme i troškove jer nije bilo druge osobe. Revizijski zapisnik označava svako takvo odobrenje. Od sada ono što {name} pošalje čeka drugu osobu.",
+    "admin_settings.own_approval.page_only": "Ovo se može uključiti samo na stranici postavki, a uključuje ga osoba za koju važi."
 }

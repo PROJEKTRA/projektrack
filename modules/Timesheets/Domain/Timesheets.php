@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
@@ -226,8 +227,15 @@ final class Timesheets implements TimeBooking
     /** Submit the drafts and rejected entries of the week that holds the date. */
     public function submitWeek(User $user, string $date): int
     {
-        [$from, $to] = self::week($date);
+        return $this->submitBetween($user, ...self::week($date));
+    }
 
+    /**
+     * Submit the drafts and rejected entries of these days together: all of them or none (S-1825). The rules of
+     * the company hear of it once, with the hours of the whole period.
+     */
+    public function submitBetween(User $user, string $from, string $to): int
+    {
         /** @var array<string, int> $minutes for each project */
         $minutes = [];
         /** @var list<string> $now the projects handed in with this call */
@@ -235,7 +243,8 @@ final class Timesheets implements TimeBooking
         /** @var list<string> $ids */
         $ids = [];
         $count = DB::transaction(function () use ($user, $from, $to, &$minutes, &$now, &$ids): int {
-            $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->lockForUpdate()->get();
+            $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->orderBy('work_date')->orderBy('id')->lockForUpdate()->get();
+            $this->ensureDescribed($entries, $user);
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $entry->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null]);
@@ -264,6 +273,24 @@ final class Timesheets implements TimeBooking
         }
 
         return $count;
+    }
+
+    /**
+     * Time from before the company asked for a text, or before a day grew: said with its days, before anything is handed in.
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     */
+    private function ensureDescribed(Collection $entries, User $user): void
+    {
+        $from = $this->settings->get('timesheets.description_from_minutes');
+        if (! is_int($from) || $from <= 0) {
+            return;
+        }
+        $format = app(Formats::class)->for($user);
+        $days = $entries->filter(fn (TimeEntry $e): bool => $e->duration_minutes >= $from && trim((string) $e->description) === '')->map(fn (TimeEntry $e): string => $format->day($e->work_date->toDateString()))->unique();
+        if ($days->isNotEmpty()) {
+            throw ValidationException::withMessages(['description' => __('timesheets:errors.description_missing', ['minutes' => $from, 'days' => $days->implode(', ')])]);
+        }
     }
 
     /** @return Builder<TimeEntry> submitted entries the user may decide on: of others, and the own ones in a company of one person (S-1822) */

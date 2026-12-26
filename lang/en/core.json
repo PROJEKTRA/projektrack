@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "percent",
     "validation.attributes.base": "sum",
     "validation.attributes.down_payments": "down payments",
-    "validation.attributes.contract_number": "contract number"
+    "validation.attributes.contract_number": "contract number",
+    "admin_settings.own_approval.before": "Until now {name} could approve the own time and expenses, since nobody else was there. The audit log marks every such approval. From now on what {name} hands in waits for another person.",
+    "admin_settings.own_approval.page_only": "This can be switched on only on the page of the settings, by the person it is for."
 }

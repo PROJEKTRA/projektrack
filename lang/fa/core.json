@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "درصد",
     "validation.attributes.base": "مبلغ پایه",
     "validation.attributes.down_payments": "پیش‌پرداخت‌ها",
-    "validation.attributes.contract_number": "شماره قرارداد"
+    "validation.attributes.contract_number": "شماره قرارداد",
+    "admin_settings.own_approval.before": "تاکنون {name} می‌توانست زمان‌ها و هزینه‌های خود را تأیید کند، چون شخص دیگری نبود. گزارش ممیزی هر تأیید از این نوع را مشخص می‌کند. از این پس آنچه {name} ارسال می‌کند در انتظار شخص دیگری می‌ماند.",
+    "admin_settings.own_approval.page_only": "این گزینه فقط در صفحهٔ تنظیمات و توسط همان شخص فعال می‌شود."
 }

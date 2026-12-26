@@ -52,9 +52,10 @@ Ljudi prvo trebaju račun. Poziva ih administrator.
 ## Odobrite vrijeme
 
 1. Otvorite **Odobravanje vremena**. Tu je poslano vrijeme u vašim projektima, nikad vaše.
-2. Označite unose ili koristite polje u zaglavlju (**Izaberi sve**).
-3. Sve je u redu? Izaberite **Odobri**.
-4. Nešto nije u redu? Označite unose, upišite **Razlog** i izaberite **Vrati**. Osoba dobija obavijest.
+2. Za mjesec jedne osobe izaberite **Osoba** i **Mjesec**. Red iznad tabele kaže koliko je to unosa i sati. Stranica prikazuje do 500 unosa i kaže koliko ih još ima.
+3. Označite unose ili koristite polje u zaglavlju (**Izaberi sve**).
+4. Sve je u redu? Izaberite **Odobri**.
+5. Nešto nije u redu? Označite unose, upišite **Razlog** i izaberite **Vrati**. Osoba dobija obavijest.
 
 Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 

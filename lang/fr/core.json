@@ -1738,5 +1738,7 @@
     "validation.attributes.percent": "pourcentage",
     "validation.attributes.base": "montant de base",
     "validation.attributes.down_payments": "acomptes",
-    "validation.attributes.contract_number": "numéro de contrat"
+    "validation.attributes.contract_number": "numéro de contrat",
+    "admin_settings.own_approval.before": "Jusqu’à présent, {name} pouvait approuver ses propres temps et frais, faute d’une autre personne. Le journal d’audit signale chacune de ces approbations. Désormais, ce que {name} soumet attend une autre personne.",
+    "admin_settings.own_approval.page_only": "Cela ne s’active que sur la page des paramètres, par la personne concernée."
 }
