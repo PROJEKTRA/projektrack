@@ -877,5 +877,11 @@
     "official.state.off": "not checked: no service on this server",
     "official.state.unavailable": "not checked: the service gives no answer or has no rules for this format. You can still issue the invoice",
     "official.passed": "The official rules accepted this e-invoice when it was issued.",
-    "official.missing": "This e-invoice was issued without the check by the official rules, because the service gave no answer or has no rules for this format. The customer does not see this."
+    "official.missing": "This e-invoice was issued without the check by the official rules, because the service gave no answer or has no rules for this format. The customer does not see this.",
+    "send.new_address": "These addresses are no contact of the customer and never got an invoice of theirs: {addresses}. Check them before you send.",
+    "send.address_checked": "The addresses are right. Send there.",
+    "send.cleared": "Text and extra file deleted",
+    "settings.mail_months": "Delete texts and extra files of mails after (months)",
+    "settings.mail_months_help": "Your own text and the extra file of a mailed invoice are deleted here after this time, at least 6 months. Empty: they are kept. The invoice, its XML, when it was sent, to whom and with which result always stay. If the extra file belongs to the invoice, such as a list of hours, keep it elsewhere: it is deleted here only, not at the customer.",
+    "settings.mail_months_most": "At most {months} months, as long as an invoice is kept."
 }

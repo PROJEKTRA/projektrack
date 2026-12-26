@@ -765,3 +765,87 @@ it('shows the whole, each down payment less and what is left, and sends the chos
         down_payments: ['id-A-1', 'id-A-2'],
     });
 });
+
+it('asks for a look at an address that is new for the customer, again after it was changed', async () => {
+    const post = vi.spyOn(router, 'post').mockImplementation(() => {});
+    post.mockClear();
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice,
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: ['ana@customer.example'],
+            deliveries: [
+                {
+                    id: 'd1',
+                    kind: 'to',
+                    recipient: 'old@customer.example',
+                    status: 'failed',
+                    at: null,
+                    on: null,
+                    reference: null,
+                    by: null,
+                    cleared: true,
+                },
+            ],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: {
+                FormDialog: {
+                    template:
+                        '<form @submit.prevent="$emit(\'submit\')"><slot /></form>',
+                },
+            },
+        },
+    });
+    page.findAllComponents(Button)
+        .find((b) => b.attributes('data-test') === 'send')!
+        .vm.$emit('click');
+    const other = () =>
+        page
+            .findAllComponents(TextField)
+            .find((f) => f.attributes('name') === 'recipients_other')!;
+    const submit = async () => {
+        await page
+            .findAll('form')
+            .find((f) => f.html().includes('recipients_other'))!
+            .trigger('submit');
+
+        return post.mock.calls.at(-1)! as unknown as [
+            string,
+            Record<string, unknown>,
+            { onError: (e: Record<string, string>) => void },
+        ];
+    };
+
+    other().vm.$emit('update:modelValue', 'new@customer.example');
+    await page.vm.$nextTick();
+    expect(page.find('[data-test="new-address"]').exists()).toBe(false);
+    const [, first, visit] = await submit();
+    expect(first.confirmed_recipients).toEqual([]);
+    visit.onError({ confirmed_recipients: 'new@customer.example' });
+    await page.vm.$nextTick();
+    await page.find('[data-test="address-checked"]').setValue(true);
+    expect((await submit())[1].confirmed_recipients).toEqual([
+        'ana@customer.example',
+        'new@customer.example',
+    ]);
+
+    other().vm.$emit('update:modelValue', 'else@customer.example');
+    await page.vm.$nextTick();
+    expect((await submit())[1].confirmed_recipients).toEqual([]);
+
+    // A mail without its words and file is not sent again.
+    expect(page.text()).toContain('invoices:send.cleared');
+    expect(page.find('[data-test="retry-send"]').exists()).toBe(false);
+});

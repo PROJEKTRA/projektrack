@@ -204,6 +204,8 @@ const props = defineProps<{
         reference: string | null;
         /** Who noted it. */
         by: string | null;
+        /** Its text and extra file were deleted after the time of the company (S-1845). */
+        cleared?: boolean;
     }[];
     /** How this client gets invoices: email, portal or paper (S-1803). */
     channel: string;
@@ -412,6 +414,7 @@ const send = useForm({
     subject: '',
     message: '',
     attachment: null as File | null,
+    confirmed_recipients: [] as string[],
 });
 const sendErrors = computed(
     () => send.errors as Record<string, string | undefined>,
@@ -429,6 +432,7 @@ function openSend(): void {
         message: '',
         attachment: null,
     });
+    checked.value = false;
     send.clearErrors();
     dialog.value = 'send';
 }
@@ -453,12 +457,24 @@ function openAsked(): void {
     });
 }
 
+// An address that is new for the customer was looked at (S-1845); another one is asked for again.
+const checked = ref(false);
+const addresses = computed(() => [
+    ...send.recipients,
+    ...[send.other, send.cc, send.bcc].flatMap(typed),
+]);
+watch(
+    () => addresses.value.join(),
+    () => (checked.value = false),
+);
+
 function sendMail(): void {
     send.transform(({ other, ...d }) => ({
         ...d,
         recipients: [...d.recipients, ...typed(other)],
         cc: typed(d.cc),
         bcc: typed(d.bcc),
+        confirmed_recipients: checked.value ? addresses.value : [],
     })).post(InvoiceController.send.url(props.invoice.id), {
         ...close,
         forceFormData: true,
@@ -1461,8 +1477,15 @@ function finishEdit(): void {
                         >
                             {{ d.kind.toUpperCase() }}
                         </span>
+                        <span v-if="d.cleared" class="text-muted-foreground">
+                            {{ $t('invoices:send.cleared') }}
+                        </span>
                         <Button
-                            v-if="can.finalize && d.status === 'failed'"
+                            v-if="
+                                can.finalize &&
+                                d.status === 'failed' &&
+                                !d.cleared
+                            "
                             variant="ghost"
                             data-test="retry-send"
                             @click="
@@ -2098,6 +2121,20 @@ function finishEdit(): void {
             :label="$t('invoices:send.bcc')"
             :errors="sendErrors"
         />
+        <div
+            v-if="sendErrors.confirmed_recipients || checked"
+            class="space-y-2 rounded-lg border p-3 sm:col-span-2"
+            data-test="new-address"
+        >
+            <InputError :message="sendErrors.confirmed_recipients" />
+            <label class="flex min-h-11 items-center gap-2 text-sm"
+                ><input
+                    v-model="checked"
+                    type="checkbox"
+                    data-test="address-checked"
+                />{{ $t('invoices:send.address_checked') }}</label
+            >
+        </div>
         <InputError
             class="sm:col-span-2"
             :message="listError('cc') ?? listError('bcc')"

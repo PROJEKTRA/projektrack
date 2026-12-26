@@ -877,5 +877,11 @@
     "official.state.off": "nicht geprüft: kein Dienst auf diesem Server",
     "official.state.unavailable": "nicht geprüft: Der Dienst antwortet nicht oder hat keine Regeln für dieses Format. Sie können die Rechnung trotzdem ausstellen",
     "official.passed": "Die amtlichen Regeln haben diese E-Rechnung beim Ausstellen angenommen.",
-    "official.missing": "Diese E-Rechnung wurde ohne die Prüfung nach den amtlichen Regeln ausgestellt, weil der Dienst nicht geantwortet hat oder keine Regeln für dieses Format hat. Der Kunde sieht das nicht."
+    "official.missing": "Diese E-Rechnung wurde ohne die Prüfung nach den amtlichen Regeln ausgestellt, weil der Dienst nicht geantwortet hat oder keine Regeln für dieses Format hat. Der Kunde sieht das nicht.",
+    "send.new_address": "Diese Adressen sind kein Kontakt des Kunden und haben noch nie eine Rechnung von ihm erhalten: {addresses}. Prüfen Sie sie vor dem Senden.",
+    "send.address_checked": "Die Adressen stimmen. Dorthin senden.",
+    "send.cleared": "Text und Zusatzdatei gelöscht",
+    "settings.mail_months": "Texte und Zusatzdateien von E-Mails löschen nach (Monaten)",
+    "settings.mail_months_help": "Ihr eigener Text und die Zusatzdatei einer versendeten Rechnung werden hier nach dieser Zeit gelöscht, frühestens nach 6 Monaten. Leer: Sie bleiben. Die Rechnung, ihr XML, wann sie gesendet wurde, an wen und mit welchem Ergebnis bleiben immer. Gehört die Zusatzdatei zur Rechnung, etwa eine Stundenliste, bewahren Sie sie woanders auf: Gelöscht wird nur hier, nicht beim Kunden.",
+    "settings.mail_months_most": "Höchstens {months} Monate, so lange wie eine Rechnung aufbewahrt wird."
 }

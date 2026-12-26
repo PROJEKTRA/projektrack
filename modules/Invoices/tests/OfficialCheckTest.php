@@ -15,6 +15,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -293,3 +294,36 @@ it('understands the answers of the real validator', function (string $format) {
     $bad = app(OfficialCheck::class)->check(str_replace('>EUR<', '>XXQ<', $xml));
     expect($bad['state'])->toBe('failed')->and($bad['errors'][0]['code'])->not->toBe('');
 })->with(['xrechnung_cii', 'xrechnung_ubl', 'zugferd'])->skip(! getenv('KOSIT_VALIDATOR_URL'), 'needs the validator');
+
+/*
+ * The other tests answer in place of the service. These two ask over the network, or a fault of the client is never seen.
+ */
+it('hears a service that answers over the network, and stops one that does not end', function (string $body, string $state, bool $ready) {
+    $dir = storage_path('framework/testing/official-'.bin2hex(random_bytes(4)));
+    mkdir($dir, 0777, true);
+    file_put_contents("{$dir}/index.php", '<?php '.$body);
+    $port = (static function (): int {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $name = (string) stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        return (int) substr($name, (int) strrpos($name, ':') + 1);
+    })();
+    $server = Process::start([PHP_BINARY, '-S', "127.0.0.1:{$port}", "{$dir}/index.php"]);
+    try {
+        for ($i = 0; $i < 100 && ! @fsockopen('127.0.0.1', $port, timeout: 1); $i++) {
+            usleep(100_000);
+        }
+        Http::allowStrayRequests();
+        config(['projektrack.einvoice_check_url' => "http://127.0.0.1:{$port}"]);
+        expect(app(OfficialCheck::class)->answers())->toBe($ready)
+            ->and(app(OfficialCheck::class)->check('<Invoice/>')['state'])->toBe($state);
+    } finally {
+        $server->stop(1);
+        unlink("{$dir}/index.php");
+        rmdir($dir);
+    }
+})->with([
+    'a report' => ['echo "<report><assessment/></report>";', 'passed', true],
+    'without an end' => ['echo "<report>"; for ($i = 0; $i < 200; $i++) { echo str_repeat("x", 100000); }', 'unavailable', false],
+]);

@@ -27,9 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $subject own subject
  * @property string|null $message own message
  * @property string|null $attachment_file_id an extra file, never part of the sealed document
+ * @property CarbonInterface|null $cleared_at when words and extra file were deleted (S-1845)
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['invoice_id', 'recipient', 'status', 'sent_by', 'kind', 'subject', 'message', 'attachment_file_id', 'delivered_on', 'reference'])]
+#[Fillable(['invoice_id', 'recipient', 'status', 'sent_by', 'kind', 'subject', 'message', 'attachment_file_id', 'delivered_on', 'reference', 'cleared_at'])]
 class InvoiceDelivery extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -38,5 +39,5 @@ class InvoiceDelivery extends Model
     public const array BY_HAND = ['portal', 'paper'];
 
     /** @var array<string, string> */
-    protected $casts = ['delivered_on' => 'date'];
+    protected $casts = ['delivered_on' => 'date', 'cleared_at' => 'datetime'];
 }

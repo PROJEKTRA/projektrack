@@ -236,6 +236,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
             Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
         });
+        Route::get('retention', 'retention')->middleware(['scope:invoices:read', 'permission:core.settings.manage'])->name('retention.show');
+        Route::put('retention', 'setRetention')->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('retention.update');
         Route::middleware('scope:invoices:issue')->group(function () {
             Route::post('{invoice}/finalize', 'finalize')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('finalize');
             Route::post('{invoice}/cancel', 'cancel')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('cancel');

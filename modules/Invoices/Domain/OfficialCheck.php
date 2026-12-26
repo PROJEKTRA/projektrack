@@ -131,7 +131,12 @@ final readonly class OfficialCheck
         return Http::timeout($seconds)->connectTimeout(3)->withoutRedirecting()->withOptions([
             'proxy' => '',
             // Stopped while it arrives: a report without an end must not fill the memory.
-            'progress' => fn (int|float $expected, int|float $received) => $received <= self::MAX_BYTES ?: throw new RuntimeException('The answer is too large.'),
+            // It returns nothing: any other value would stop every answer.
+            'progress' => function (int|float $expected, int|float $received): void {
+                if ($received > self::MAX_BYTES) {
+                    throw new RuntimeException('The answer is too large.');
+                }
+            },
         ]);
     }
 
