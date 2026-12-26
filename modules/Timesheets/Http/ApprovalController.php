@@ -7,7 +7,8 @@
 
 namespace Modules\Timesheets\Http;
 
-use App\Authorization\Permissions;
+use App\Authorization\OnBehalf;
+use App\Authorization\StandIn;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Lists;
@@ -34,10 +35,10 @@ class ApprovalController extends Controller
     /** Entries on the page; what is not shown cannot be decided. */
     public const int SHOWN = 500;
 
-    public function index(Request $request, Timesheets $timesheets, ProjectDirectory $projects, Permissions $permissions): Response
+    public function index(Request $request, Timesheets $timesheets, ProjectDirectory $projects, OnBehalf $behalf): Response
     {
         $user = $this->currentUser($request);
-        abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
+        abort_unless($timesheets->decides($user), 403);
         // Whom and which month there is something of to decide on (S-1825). A choice that is empty by now is none.
         // Read once and plainly: with DISTINCT some databases went through all time ever booked.
         $pending = $timesheets->pendingFor($user)->toBase()->get(['user_id', 'work_date']);
@@ -62,12 +63,15 @@ class ApprovalController extends Controller
         }
         $jobOf = fn (TimeEntry $e): ?string => $e->job_role_id ?? $main[$e->user_id][$e->project_id][0]['id'] ?? null;
         $jobs = $roles->names($entries->map($jobOf)->all());
+        $for = $timesheets->decidesFor($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all()));
 
         return Inertia::render('Timesheets::Approvals', [
             'people' => $people->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
             'months' => $months,
             'filters' => ['person' => $person ?? '', 'month' => $month ?? ''],
             'left' => $left,
+            // Whose deputy the user is today (S-1844).
+            'standsFor' => array_map(fn (StandIn $s): array => ['name' => $s->person->name, 'until' => $s->until], $behalf->people($user, 'timesheets.approve')),
             // Sent back with a decision, so nothing handed in again meanwhile is approved unseen.
             'seen' => $seen,
             'entries' => $entries->map(fn (TimeEntry $e): array => [
@@ -78,13 +82,14 @@ class ApprovalController extends Controller
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
                 'rate_by_hand' => isset($byHand[$e->id]),
                 'role' => $jobs[$jobOf($e) ?? ''] ?? null,
+                'for' => isset($for[$e->id]) ? $for[$e->id]->name : null,
             ])->all(),
         ]);
     }
 
-    public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): RedirectResponse
+    public function decide(Request $request, Timesheets $timesheets): RedirectResponse
     {
-        $count = self::decided($request, $timesheets, $permissions, $this->currentUser($request));
+        $count = self::decided($request, $timesheets, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:decided', ['count' => $count])]);
 
         return to_route('timesheets.approvals.index', array_filter(['person' => $request->query('person'), 'month' => $request->query('month')], fn (mixed $v): bool => is_string($v) && $v !== ''));
@@ -106,9 +111,9 @@ class ApprovalController extends Controller
     }
 
     /** Approve or return what was chosen, for the page and the API. */
-    public static function decided(Request $request, Timesheets $timesheets, Permissions $permissions, User $user): int
+    public static function decided(Request $request, Timesheets $timesheets, User $user): int
     {
-        abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
+        abort_unless($timesheets->decides($user), 403);
         /** @var array{ids: list<string>, decision: string, reason?: string|null, seen?: string|null} $data */
         $data = Validator::make($request->all(), [
             'ids' => ['required', 'list', 'min:1', 'max:'.self::SHOWN],

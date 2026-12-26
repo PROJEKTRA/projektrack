@@ -47,7 +47,7 @@ beforeEach(function () {
     $this->deputy = ($this->person)('Dina');
     $this->ana = ($this->person)('Ana');
     $this->settings = function (array $values): void {
-        app(Settings::class)->save('absences', ['region' => 'none', 'vacation_days' => 20, 'second_step' => false, ...$values], $this->hr);
+        app(Settings::class)->save('absences', ['region' => 'none', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, ...$values], $this->hr);
         app()->forgetScopedInstances();
     };
     $this->ask = function (User $user, string $from, string $to, array $more = []): AbsenceRequest {
@@ -193,4 +193,8 @@ it('stays on the three months after an absence is cancelled there', function () 
 
     $this->actingAs($this->boss)->post("/absences/{$request->id}/cancel?month=2026-11&view=quarter", ['reason' => 'No'])
         ->assertRedirect('/absences/team?month=2026-11&view=quarter');
+    // Also where the month is one that moves on (QA of 0.28, L1).
+    $request = ($this->ask)($this->ana, '2026-12-08', '2026-12-08');
+    $this->actingAs($this->boss)->post("/absences/{$request->id}/cancel?month=last&view=quarter", ['reason' => 'No'])
+        ->assertRedirect('/absences/team?month=last&view=quarter');
 });

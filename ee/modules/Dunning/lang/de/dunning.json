@@ -107,5 +107,6 @@
     "rights.levels_manage": "Mahnstufen festlegen",
     "rights.levels_manage_help": "Festlegen, wann eine Mahnung hinausgeht, welche Gebühr und Zinsen sie hat und was darin steht. Braucht auch „Mahnungen ansehen“.",
     "undelivered": "Keine Zustellung vermerkt",
-    "client_event.reminded": "Mahnung {level, number} zu {number}"
+    "client_event.reminded": "Mahnung {level, number} zu {number}",
+    "addresses_checked": "Diese Adressen sind für den Kunden neu und stimmen. Dorthin senden."
 }

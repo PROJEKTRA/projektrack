@@ -64,7 +64,7 @@ function usualPerson(string $role): User
 /** The holidays from the beginning, as in a company that starts. */
 function usualRegion(string $region): void
 {
-    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false], test()->admin, only: true);
+    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], test()->admin, only: true);
 }
 
 /** Target minutes of a month, seen after its end. */

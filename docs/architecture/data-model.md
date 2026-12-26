@@ -948,6 +948,7 @@ erDiagram
         ulid job_role_id
         string period
         int quota_minutes
+        json told
     }
     contract_budget_alerts {
         ulid id PK
@@ -1092,8 +1093,9 @@ erDiagram
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
 | client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
+| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role: it names nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
-| contract_role_quotas | Unique `(contract_id, job_role_id, period)`; `period` = month, quarter, term. | 0.9 |
+| contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
 | contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
@@ -1559,6 +1561,22 @@ erDiagram
         text error
     }
 
+    service_report_deliveries {
+        ulid id PK
+        ulid mail_id
+        ulid service_report_id FK
+        string recipient
+        string status
+        ulid sent_by FK
+    }
+
+    report_looks {
+        ulid id PK
+        ulid company_id UK
+        json look
+    }
+
+    service_reports ||--o{ service_report_deliveries : "mailed in"
     report_presets ||--o{ report_preset_translations : "translated in"
     report_presets ||--o{ service_reports : generates
     service_reports ||--o{ service_report_versions : "versioned as"
@@ -1582,6 +1600,8 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 | service_report_versions | Unique `(service_report_id, version_no)`. Frozen versions are immutable; `snapshot` holds all rows, totals (per role, service category, work package, employee, grand total) and budget consumption as rendered. | 0.9 |
 | service_report_version_entries | Traceability from report to time entries; drives `time_entries.billing_status` = reported. | 0.9 |
 | service_report_files | One file per format per version (docx, pdf, xlsx, csv). XLSX totals are formulas. | 0.9 |
+| service_report_deliveries | One row for each report and address; the rows of one mail share `mail_id`. `status` = queued, sent, failed. The address is replaced after 365 days (S-1837). | 0.28 |
+| report_looks | Unique `(tenant_id, company_id)`. What the reports of a customer show, their groups, order and language; no row for the usual look. A report keeps its own look in its frozen content (S-1840). | 0.28 |
 | signoff_requests, signoff_events, signoff_deliveries | Built in 0.13 in place of service_report_signoffs in the diagram, owned by the signoff module (`ee/modules/Signoff`), which reads reports only through the contract `ReportDocuments`. One request per report version, unique `(tenant_id, report_id)`; an approved one does not change. Events are append-only evidence: kind, name, time, comment, SHA-256 of the report content, the link, and the IP address (encrypted). | 0.13 |
 | service_report_batches | ZIP or email for all reports of a period. | 0.9 |
 | service_report_schedules | Month-end generation, sent to project lead for review. | 0.10 |
@@ -1764,6 +1784,7 @@ erDiagram
         hash content_hash
         datetime finalized_at
         ulid finalized_by
+        string official_check "passed or missing, null when nobody was asked (S-1838)"
     }
     invoice_lines {
         ulid id PK

@@ -170,5 +170,6 @@
     "rights.override_entry_help": "Give a single time entry its own sales rate as long as it is not approved. Also needs \"View sales rates\" and \"View costs and margins\".",
     "cost_person": "The value of time takes the job role it was booked in. Its cost takes the job role the person has in the company.",
     "errors.sales_zero": "A sales rate must be above 0. Mark work that is not charged as not billable instead.",
-    "errors.role_similar": "There is already the job role \"{name}\"."
+    "errors.role_similar": "There is already the job role \"{name}\".",
+    "roles.used.contract_quotas": "{count, plural, one {hours in # contract} other {hours in # contracts}}"
 }

@@ -14,7 +14,7 @@ use Modules\Timesheets\Contracts\TeamHours;
  * Answers how many hours a team has (PRD-ABS-07). Who has no working time
  * of their own counts with eight hours from Monday to Friday.
  *
- * ponytail: a few queries per person; read all at once when teams get large.
+ * shortcut: a few queries per person; read all at once when teams get large.
  */
 final class HoursOfTeam implements TeamHours
 {

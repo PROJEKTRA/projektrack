@@ -73,7 +73,7 @@ final class ReportDoc
             $this->line($section, $t("service_reports:document.{$key}"), ': ', $value, $rtl);
         }
         // The preset and the contracts (S-0953), without their budget (BL-124); reports sealed before have neither.
-        if (in_array($scope['kind'] ?? null, ['work_package', 'user', 'person'], true)) {
+        if (in_array($scope['kind'] ?? null, ['work_package', 'user', 'person'], true) && self::text($scope, 'name') !== '') {
             $this->line($section, $t($scope['kind'] !== 'work_package' ? 'service_reports:column.user' : 'service_reports:column.package'), ': ', self::text($scope, 'name'), $rtl);
         }
         foreach (is_array($c['contracts'] ?? null) ? $c['contracts'] : [] as $contract) {
@@ -84,15 +84,21 @@ final class ReportDoc
         }
         $section->addTextBreak();
 
-        $heads = ['date', 'user', 'package', 'description', 'hours', ...($report->with_amounts ? ['rate', 'amount'] : [])];
+        $columns = ReportLook::columns($c);
+        // What the rows are grouped by stands above them (S-1840).
+        $shown = array_values(array_diff($columns, [ReportLook::of($c)['group']]));
+        $numbers = count($shown) + 2;
+        $heads = ['date', ...$shown, 'description', 'hours', ...($report->with_amounts ? ['rate', 'amount'] : [])];
         $table = $this->table($section, $rtl);
-        $this->row($table, array_map(fn (string $h): string => $t("service_reports:column.{$h}"), $heads), true, $rtl, 4);
-        foreach (is_array($c['lines'] ?? null) ? $c['lines'] : [] as $line) {
-            if (is_array($line)) {
+        $this->row($table, array_map(fn (string $h): string => $t("service_reports:column.{$h}"), $heads), true, $rtl, $numbers);
+        foreach (ReportLook::rows($c) as $line) {
+            if (isset($line['heading'])) {
+                $this->row($table, [self::text($line, 'heading'), self::hours($line['minutes'] ?? 0), ...($report->with_amounts ? ['', ''] : [])], true, $rtl, 1, $numbers);
+            } else {
                 $minor = $line['amount_minor'] ?? null;
                 $currency = $line['currency'] ?? null;
-                $cells = [$format->day(self::text($line, 'date')), self::text($line, 'user'), self::text($line, 'package'), self::text($line, 'description'), self::hours($line['minutes'] ?? 0)];
-                $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, 4);
+                $cells = [$format->day(self::text($line, 'date')), ...array_map(fn (string $k): string => self::text($line, $k), $shown), self::text($line, 'description'), self::hours($line['minutes'] ?? 0)];
+                $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, $numbers);
             }
         }
         // The basis of the amount, as in the PDF: rounded once per work package and rate.
@@ -107,8 +113,8 @@ final class ReportDoc
         }
         foreach (['project', 'package', 'user', 'role', 'category'] as $by) {
             $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
-            // Reports sealed before the totals per job role and service category have none.
-            if ($totals === null && in_array($by, ['project', 'role', 'category'], true)) {
+            // Reports sealed before the totals per job role and service category have none; what is left out has none either.
+            if (($totals === null && in_array($by, ['project', 'role', 'category'], true)) || ! in_array($by, ReportLook::sums($c), true)) {
                 continue;
             }
             $section->addTextBreak();
@@ -173,13 +179,14 @@ final class ReportDoc
     /**
      * @param  list<string>  $cells
      * @param  int  $numbers  from this column on numbers stand at the end
+     * @param  int  $first  over how many columns the first cell goes
      */
-    private function row(Table $table, array $cells, bool $bold, bool $rtl, int $numbers = 1): void
+    private function row(Table $table, array $cells, bool $bold, bool $rtl, int $numbers = 1, int $first = 1): void
     {
         $table->addRow(null, ['cantSplit' => true]);
         foreach ($cells as $i => $text) {
             // A run marked right to left lays out its punctuation right to left: Latin text and numbers keep their order without the mark (QA-13).
-            $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl && self::rightToLeft($text)], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
+            $table->addCell(null, $i === 0 && $first > 1 ? ['gridSpan' => $first] : [])->addText($text, ['bold' => $bold, 'rtl' => $rtl && self::rightToLeft($text)], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
         }
     }
 

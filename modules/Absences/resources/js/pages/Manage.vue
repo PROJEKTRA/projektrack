@@ -5,11 +5,13 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
 import UsualTimesController from '@/actions/Modules/Absences/Http/UsualTimesController';
 import FormDialog from '@/components/FormDialog.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,21 @@ type Person = {
     available?: number;
 };
 
+type Carried = {
+    id: string;
+    name: string;
+    carried: number;
+    carries: number;
+    /** In requests of the year before nobody decided on. */
+    waiting: number;
+    done: boolean;
+    /** Whether there is a year before to carry from. */
+    known: boolean;
+    by_hand: boolean;
+    came: string | null;
+    overdrawn: number;
+};
+
 const props = defineProps<{
     year: number;
     people: Person[];
@@ -41,6 +58,11 @@ const props = defineProps<{
     accrues: boolean;
     /** Most days taken along into the next year; null for all. */
     carryCap: number | null;
+    /** Half days of the carry-over into this year, by person (S-1846). */
+    carryOver: Carried[];
+    /** Whether the year may be carried into yet, and whether the year before still runs. */
+    carryOpen: boolean;
+    carryEarly: boolean;
     companyDays: { id: string; day: string; name: string }[];
     /** Whether the user may say what counts for everybody. */
     canSetUp: boolean;
@@ -70,14 +92,84 @@ const figures = computed(() =>
         ] as const
     ).filter((f) => f !== 'available' || props.accrues),
 );
-const carryOpen = ref(false);
+const asking = ref(false);
 const carry = useForm({ year: props.year });
+const waiting = computed(() => props.carryOver.filter((p) => p.waiting > 0));
+const leftOut = computed(() => waiting.value.filter((p) => p.done));
+// Since the carry-over more is left, or less: days taken after it would count twice.
+const changes = computed(() =>
+    [
+        {
+            key: 'less',
+            people: props.carryOver.filter(
+                (p) => p.done && p.carries < p.carried,
+            ),
+        },
+        {
+            key: 'more',
+            people: props.carryOver.filter(
+                (p) => p.done && p.carries > p.carried,
+            ),
+        },
+    ].filter((group) => group.people.length > 0),
+);
+const going = computed(() => props.carryOver.filter((p) => p.carries > 0));
+const sum = computed(() => going.value.reduce((all, p) => all + p.carries, 0));
+/** What to look at before the carry-over runs for everybody. */
+const notes = computed(() =>
+    (
+        [
+            {
+                key: 'waiting',
+                people: waiting.value,
+                says: (p: Carried) => formatHalves(p.waiting),
+            },
+            {
+                key: 'by_hand',
+                people: props.carryOver.filter((p) => p.by_hand),
+                says: (p: Carried) =>
+                    t('absences:carry.more_change', {
+                        from: formatHalves(p.carried),
+                        to: formatHalves(p.carries),
+                    }),
+            },
+            {
+                key: 'came',
+                people: props.carryOver.filter((p) => p.came && p.carries > 0),
+                says: (p: Carried) => formatHalves(p.carries),
+            },
+            {
+                key: 'overdrawn',
+                people: props.carryOver.filter((p) => p.overdrawn > 0),
+                says: (p: Carried) => formatHalves(p.overdrawn),
+            },
+            {
+                key: 'later',
+                people: props.carryOver.filter((p) => !p.known),
+                says: null,
+            },
+        ] as {
+            key: string;
+            people: Carried[];
+            says: ((p: Carried) => string) | null;
+        }[]
+    ).filter((note) => note.people.length > 0),
+);
+const carryError = computed(() => {
+    const e = carry.errors as Record<string, string | undefined>;
 
-function carryOver(): void {
+    return e.people ?? e.year;
+});
+
+function carryNow(only?: string): void {
     carry
-        .transform(() => ({ year: props.year }))
+        .transform(() => ({
+            year: props.year,
+            ...(only ? { people: [only] } : {}),
+        }))
         .post(AllowanceController.carry.url(), {
-            onSuccess: () => (carryOpen.value = false),
+            preserveScroll: true,
+            onSuccess: () => (asking.value = false),
         });
 }
 
@@ -166,10 +258,11 @@ function addDay(): void {
                 :href="(y) => AllowanceController.index({ query: { year: y } })"
             />
             <Button
+                v-if="carryOpen"
                 size="sm"
                 variant="ghost"
                 data-test="carry-over"
-                @click="carryOpen = true"
+                @click="asking = true"
                 >{{
                     $t('absences:carry.title', { year: String(year - 1) })
                 }}</Button
@@ -180,6 +273,77 @@ function addDay(): void {
                 }}</Link>
             </Button>
         </div>
+
+        <section
+            v-if="changes.length || leftOut.length"
+            class="space-y-3 rounded-lg border p-4 text-sm"
+            data-test="carry-rest"
+        >
+            <InputError :message="carryError" />
+            <div
+                v-for="group in changes"
+                :key="group.key"
+                class="space-y-2"
+                :data-test="`carry-${group.key}-list`"
+            >
+                <h2 class="font-medium">
+                    {{
+                        $t(`absences:carry.${group.key}_title`, {
+                            year: String(year - 1),
+                        })
+                    }}
+                </h2>
+                <p class="text-muted-foreground">
+                    {{ $t(`absences:carry.${group.key}_hint`) }}
+                </p>
+                <ul class="divide-y">
+                    <li
+                        v-for="p in group.people"
+                        :key="p.id"
+                        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
+                    >
+                        <span
+                            ><bdi>{{ p.name }}</bdi
+                            >:
+                            {{
+                                $t('absences:carry.more_change', {
+                                    from: formatHalves(p.carried),
+                                    to: formatHalves(p.carries),
+                                })
+                            }}</span
+                        >
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            :data-test="`carry-${group.key}`"
+                            :disabled="carry.processing"
+                            :aria-label="`${$t(`absences:carry.${group.key}_do`)}: ${p.name}`"
+                            @click="carryNow(p.id)"
+                            >{{ $t(`absences:carry.${group.key}_do`) }}</Button
+                        >
+                    </li>
+                </ul>
+            </div>
+            <p v-if="leftOut.length" data-test="carry-left-out">
+                {{
+                    $t('absences:carry.waiting_title', {
+                        year: String(year - 1),
+                    })
+                }}:
+                <template v-for="(p, i) in leftOut" :key="p.id"
+                    ><template v-if="i">, </template
+                    ><bdi
+                        >{{ p.name }} {{ formatHalves(p.waiting) }}</bdi
+                    ></template
+                >.
+                <Link
+                    v-if="tabs.approve"
+                    :href="AbsenceController.approvals()"
+                    class="inline-block py-1 underline underline-offset-4"
+                    >{{ $t('absences:carry.waiting_link') }}</Link
+                >
+            </p>
+        </section>
 
         <ScrollCue>
             <table class="w-full text-sm">
@@ -234,7 +398,11 @@ function addDay(): void {
                             }}
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap">
-                            <bdi>{{ names.get(p.approver_id ?? '') }}</bdi>
+                            <template v-if="p.approver_id === 'project_lead'">{{
+                                $t('absences:manage.lead')
+                            }}</template><bdi v-else>{{
+                                names.get(p.approver_id ?? '')
+                            }}</bdi>
                         </td>
                         <td
                             v-for="figure in figures"
@@ -360,8 +528,14 @@ function addDay(): void {
             name="approver_id"
             :label="$t('absences:field.approver')"
             :errors="errors"
+            :hint="
+                form.approver_id === 'project_lead'
+                    ? $t('absences:manage.lead_hint')
+                    : undefined
+            "
             :options="[
                 { value: '', text: $t('absences:manage.no_approver') },
+                { value: 'project_lead', text: $t('absences:manage.lead') },
                 ...people
                     .filter((p) => p.id !== editing?.id)
                     .map((p) => ({ value: p.id, text: p.name })),
@@ -369,7 +543,7 @@ function addDay(): void {
         />
     </FormDialog>
     <FormDialog
-        v-model:open="carryOpen"
+        v-model:open="asking"
         :title="$t('absences:carry.title', { year: String(year - 1) })"
         :description="
             carryCap === null
@@ -378,8 +552,62 @@ function addDay(): void {
         "
         :save="$t('absences:carry.do')"
         :processing="carry.processing"
-        @submit="carryOver"
-    />
+        @submit="carryNow()"
+    >
+        <div class="space-y-4 text-sm sm:col-span-2">
+            <p class="font-medium" data-test="carry-sum">
+                {{
+                    $t('absences:carry.sum', {
+                        days: formatHalves(sum),
+                        people: going.length,
+                    })
+                }}
+            </p>
+            <p v-if="carryEarly" role="note" data-test="carry-early">
+                {{ $t('absences:carry.early', { year: String(year - 1) }) }}
+            </p>
+            <InputError :message="carryError" />
+            <div
+                v-for="note in notes"
+                :key="note.key"
+                class="space-y-2"
+                :data-test="`carry-${note.key}`"
+            >
+                <p class="font-medium">
+                    {{
+                        $t(`absences:carry.${note.key}_title`, {
+                            year: String(year - 1),
+                        })
+                    }}
+                </p>
+                <ul class="max-h-60 divide-y overflow-y-auto rounded-lg border">
+                    <li
+                        v-for="p in note.people"
+                        :key="p.id"
+                        class="flex justify-between gap-4 px-3 py-2"
+                    >
+                        <bdi>{{ p.name }}</bdi>
+                        <bdi v-if="note.says" class="tabular-nums">{{
+                            note.says(p)
+                        }}</bdi>
+                    </li>
+                </ul>
+                <p v-if="note.key !== 'by_hand'" class="text-muted-foreground">
+                    {{
+                        $t(`absences:carry.${note.key}_hint`, {
+                            year: String(year - 1),
+                        })
+                    }}
+                </p>
+                <Link
+                    v-if="note.key === 'waiting' && tabs.approve"
+                    :href="AbsenceController.approvals()"
+                    class="inline-block py-2 underline underline-offset-4"
+                    >{{ $t('absences:carry.waiting_link') }}</Link
+                >
+            </div>
+        </div>
+    </FormDialog>
     <FormDialog
         v-model:open="dayOpen"
         :title="$t('absences:company_days.add')"

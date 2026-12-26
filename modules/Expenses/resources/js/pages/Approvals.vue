@@ -7,13 +7,17 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ClipboardCheck } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import ChoiceFilters from '@/components/ChoiceFilters.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { monthChoices } from '@/lib/months';
+import type { Address, SavedViewsBar } from '@/types/savedViews';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import MonthNav from '../components/MonthNav.vue';
@@ -36,10 +40,16 @@ const props = defineProps<{
     seen: string;
     /** What the list of approved expenses shows: open or paid; empty for all. */
     payment: string | null;
+    /** What the page is narrowed to, as in its address (S-1852). */
+    address: Address;
+    choices: Record<'people' | 'projects', { value: string; text: string }[]>;
+    saved: SavedViewsBar;
     /** Whether the person may mark expenses as paid back. */
     canPay: boolean;
     /** Today in the time zone of the company. */
     today: string;
+    /** Whose deputy the person is today (S-1844). */
+    standsFor?: { name: string; until: string }[];
     tabs: Tabs;
 }>();
 
@@ -121,9 +131,61 @@ const undoErrors = computed(
     () => undo.errors as Record<string, string | undefined>,
 );
 const filters = ['all', 'open', 'paid'] as const;
+const onlyWaiting = computed(() => props.address.state === 'waiting');
+// The person and the project stay chosen whatever the list below shows.
+const narrowed = computed(() => {
+    const { user_id, project_id } = props.address as Record<string, string>;
+
+    return {
+        ...(user_id ? { user_id } : {}),
+        ...(project_id ? { project_id } : {}),
+    };
+});
 const query = (payment: string | null) => ({
-    month: props.month,
+    ...narrowed.value,
+    month:
+        typeof props.address.month === 'string'
+            ? props.address.month
+            : props.month,
     ...(payment === null ? {} : { payment }),
+});
+const filterFields = computed(() => {
+    const all = { value: '', text: t('core:list.all') };
+
+    return [
+        {
+            name: 'state',
+            label: t('expenses:approvals.filter'),
+            options: [
+                { value: '', text: t('expenses:approvals.everything') },
+                {
+                    value: 'waiting',
+                    text: t('expenses:approvals.only_waiting'),
+                },
+            ],
+        },
+        {
+            name: 'user_id',
+            label: t('expenses:field.person'),
+            options: [all, ...props.choices.people],
+        },
+        {
+            name: 'project_id',
+            label: t('expenses:field.project'),
+            options: [all, ...props.choices.projects],
+        },
+        {
+            name: 'month',
+            label: t('core:list.month'),
+            options: monthChoices(
+                props.today,
+                onlyWaiting.value
+                    ? { text: t('core:list.all_months'), isThisMonth: false }
+                    : { text: t('core:list.this_month'), isThisMonth: true },
+                String(props.address.month ?? ''),
+            ),
+        },
+    ];
 });
 
 function decide(decision: string): void {
@@ -185,6 +247,28 @@ function returnApproved(): void {
         />
         <ExpenseTabs :tabs="tabs" current="approvals" />
 
+        <p
+            v-if="standsFor && standsFor.length > 0"
+            class="rounded-lg border p-4 text-sm"
+            role="status"
+            data-test="stands-for"
+        >
+            {{
+                $t('expenses:approvals.stands_for', {
+                    people: standsFor
+                        .map((s) => `${s.name} (${formatDay(s.until)})`)
+                        .join(', '),
+                })
+            }}
+        </p>
+
+        <SavedViews :saved="saved" :address="address" />
+        <ChoiceFilters
+            :url="ExpenseController.approvals.url()"
+            :filters="address"
+            :fields="filterFields"
+        />
+
         <EmptyState
             v-if="waiting.length === 0"
             :icon="ClipboardCheck"
@@ -232,7 +316,7 @@ function returnApproved(): void {
             </div>
         </template>
 
-        <section class="space-y-4">
+        <section v-if="!onlyWaiting" class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-medium">
                     {{ $t('expenses:approvals.approved') }}
@@ -244,7 +328,11 @@ function returnApproved(): void {
                     :to="
                         (m) =>
                             ExpenseController.approvals.url({
-                                query: { month: m },
+                                query: {
+                                    ...narrowed,
+                                    ...(payment === null ? {} : { payment }),
+                                    month: m,
+                                },
                             })
                     "
                 />
@@ -355,6 +443,21 @@ function returnApproved(): void {
                                 </li>
                             </ul>
                         </details>
+                        <span
+                            v-if="row.decided"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="decided-by"
+                            >{{
+                                $t('expenses:approvals.by', {
+                                    by: row.decided.for
+                                        ? $t('expenses:approvals.by_for', {
+                                              by: row.decided.by,
+                                              for: row.decided.for,
+                                          })
+                                        : row.decided.by,
+                                })
+                            }}</span
+                        >
                         <template v-if="invoiceOf(row)">
                             <Link
                                 v-if="invoiceOf(row)?.href"

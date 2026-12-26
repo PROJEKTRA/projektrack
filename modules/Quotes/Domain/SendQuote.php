@@ -16,6 +16,7 @@ use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
 use App\SharedLinks\SharedLinks;
 use App\Support\MailText;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -107,6 +108,8 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 }
             }
             try {
+                // Other mails of the day may have gone out before this one.
+                app(PlanLimit::class)->ensureMails('mails');
                 Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
             } catch (Throwable $e) {
                 // Without a queue the other mails of this send still have to go; with one it is tried again.

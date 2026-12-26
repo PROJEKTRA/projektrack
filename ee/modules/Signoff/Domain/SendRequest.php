@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -72,6 +73,8 @@ class SendRequest implements ShouldBeEncrypted, ShouldQueue
                 ->line($strings->get('signoff:mail.body', $args, $locale))
                 ->action($strings->get('signoff:mail.open', [], $locale), $made['url'])
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '');
+            // Other mails of the day may have gone out before this one.
+            app(PlanLimit::class)->ensureMails('mails');
             Notification::route('mail', $delivery->recipient)->notifyNow(new RequestMail($mail));
             $delivery->update(['status' => 'sent']);
         });

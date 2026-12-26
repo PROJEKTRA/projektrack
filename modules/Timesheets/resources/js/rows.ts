@@ -20,6 +20,14 @@ export type Package = {
     gone?: boolean;
 };
 
+/** A task whose time stands below its work package in the week (S-1842). */
+export type Task = {
+    id: string;
+    /** Neither key nor title: the person does not see the task any more. */
+    key: string | null;
+    title: string | null;
+};
+
 /** Without a job the key is the package itself, as everybody without jobs in projects sees it. */
 export const rowKey = (packageId: string, roleId?: string | null): string =>
     roleId ? `${packageId}:${roleId}` : packageId;

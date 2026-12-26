@@ -7,6 +7,8 @@
 
 namespace Modules\Invoices\Contracts;
 
+use Illuminate\Validation\ValidationException;
+
 /**
  * Issued invoices that are not paid, for modules that remind customers (PRD-INV-17).
  *
@@ -32,6 +34,24 @@ interface OpenInvoices
      * @return list<string> ids
      */
     public function undelivered(array $invoices): array;
+
+    /**
+     * Addresses that never got an invoice of their customer and are no contact of it, or only since a moment ago (S-1845).
+     *
+     * @param  array<string, list<string>>  $to  customer => addresses
+     * @return list<string> in small letters
+     */
+    public function newRecipients(array $to): array;
+
+    /**
+     * Refuses to send to a new address nobody said they looked at.
+     *
+     * @param  list<string>  $new
+     * @param  list<string>  $confirmed
+     *
+     * @throws ValidationException
+     */
+    public function ensureConfirmed(array $new, array $confirmed): void;
 
     /** The file of the invoice as it was issued. */
     public function pdf(string $id): string;

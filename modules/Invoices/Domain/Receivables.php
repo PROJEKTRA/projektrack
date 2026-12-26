@@ -15,7 +15,7 @@ final class Receivables implements OpenInvoices
 {
     private const int LIMIT = 500;
 
-    public function __construct(private readonly Originals $originals, private readonly CompanyDirectory $companies) {}
+    public function __construct(private readonly Originals $originals, private readonly CompanyDirectory $companies, private readonly InvoiceMails $mails) {}
 
     public function overdue(string $day, ?string $id = null): array
     {
@@ -43,6 +43,21 @@ final class Receivables implements OpenInvoices
                 ? $of->intersect(['sent', 'delivered'])->isEmpty()
                 : $of->isNotEmpty() && $of->intersect(['sent', 'delivered', 'queued'])->isEmpty();
         }), 'id');
+    }
+
+    public function newRecipients(array $to): array
+    {
+        $new = [];
+        foreach ($to as $companyId => $addresses) {
+            array_push($new, ...$this->mails->unknown((string) $companyId, array_map(mb_strtolower(...), $addresses)));
+        }
+
+        return array_values(array_unique($new));
+    }
+
+    public function ensureConfirmed(array $new, array $confirmed): void
+    {
+        $this->mails->ensureConfirmed($new, $confirmed);
     }
 
     public function pdf(string $id): string

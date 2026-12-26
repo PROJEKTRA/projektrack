@@ -80,6 +80,14 @@ const all = computed({
                     </td>
                     <td v-if="people" class="px-3 py-2">
                         <bdi>{{ r.person }}</bdi>
+                        <span
+                            v-if="r.for"
+                            class="block text-xs text-muted-foreground"
+                            data-test="expense-for"
+                            >{{
+                                $t('expenses:approvals.for', { name: r.for })
+                            }}</span
+                        >
                     </td>
                     <td class="px-3 py-2">
                         <bdi>{{ r.project }}</bdi>

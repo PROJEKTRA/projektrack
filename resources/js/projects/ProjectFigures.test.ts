@@ -96,6 +96,7 @@ function page(packages: PackageData[]): VueWrapper {
         members: [],
         contracts: [],
         work_packages: packages,
+        wbs_seen: '',
     };
 
     return mount(Project, {

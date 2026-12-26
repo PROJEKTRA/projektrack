@@ -170,5 +170,6 @@
     "rights.override_entry_help": "Dar a un registro de horas su propia tarifa de venta mientras no esté aprobado. También requiere «Ver tarifas de venta» y «Ver costes y margen».",
     "cost_person": "El valor de las horas sigue la función con la que se registraron. El coste sigue la función que la persona tiene en la empresa.",
     "errors.sales_zero": "Una tarifa de venta debe ser superior a 0. Marque el trabajo que no se cobra como no facturable.",
-    "errors.role_similar": "Ya existe la función \"{name}\"."
+    "errors.role_similar": "Ya existe la función \"{name}\".",
+    "roles.used.contract_quotas": "{count, plural, one {horas en # contrato} many {horas en # contratos} other {horas en # contratos}}"
 }

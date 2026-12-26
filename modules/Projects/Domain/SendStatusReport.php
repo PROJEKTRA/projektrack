@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
 use App\Support\MailText;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -65,6 +66,8 @@ class SendStatusReport implements ShouldBeEncrypted, ShouldQueue
             }
             try {
                 $mail = $this->message($delivery, $report, $project, $sender);
+                // Other mails of the day may have gone out before this one.
+                app(PlanLimit::class)->ensureMails('mails');
                 Notification::route('mail', $delivery->recipient)->notifyNow(new StatusReportMail($mail));
             } catch (Throwable $e) {
                 // The class only: the message of a transport may name the address.

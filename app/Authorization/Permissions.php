@@ -240,6 +240,12 @@ final class Permissions
         $this->inAnyProject = [];
     }
 
+    /** Whether the user looks as a role or person now (S-1786). */
+    public function looksAs(User $user): bool
+    {
+        return $this->seenBy($user) !== null;
+    }
+
     /** Whom the user looks as; null when nobody, which is nearly always. */
     private function seenBy(User $user): ?User
     {

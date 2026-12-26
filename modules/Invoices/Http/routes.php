@@ -86,6 +86,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
         Route::post('draft-preview', 'livePreview')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview', KeepFlash::class])->name('live_preview');
         Route::post('draft-totals', 'liveTotals')->middleware(['permission:invoices.create', 'throttle:120,1,invoice-live-totals', KeepFlash::class])->name('live_totals');
+        Route::post('check', 'check')->middleware(['permission:invoices.create', 'throttle:20,1,invoice-check'])->name('check');
         // Issuing, cancelling and correcting ask each time (S-1712); this page asks before the dialog opens.
         Route::get('confirm', 'confirm')->middleware([RequirePassword::class, 'sensitive:invoices'])->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
@@ -207,6 +208,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
             Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
+            Route::post('{invoice}/check', 'check')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:20,1,invoice-check'])->name('check');
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
             Route::get('{invoice}/draft-preview', 'draftPreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:20,1'])->name('draft_preview');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
@@ -234,6 +236,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
             Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
         });
+        Route::get('retention', 'retention')->middleware(['scope:invoices:read', 'permission:core.settings.manage'])->name('retention.show');
+        Route::put('retention', 'setRetention')->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('retention.update');
         Route::middleware('scope:invoices:issue')->group(function () {
             Route::post('{invoice}/finalize', 'finalize')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('finalize');
             Route::post('{invoice}/cancel', 'cancel')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('cancel');

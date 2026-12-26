@@ -6,6 +6,33 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.28.0] „Šeboj“ - 2026-12-26
+
+### Added
+
+- Filters and saved views for the expenses to approve (person, project, only waiting ones), service reports (customer, project, status) and the team calendar (project, view), with "last month" that moves on with the day (S-1852). REST: `month`, `user_id`, `project_id` for expenses, `status`, `company_id`, `project_id`, `month` in `GET /api/v1/service-reports`; the lists `expenses`, `service_reports` and `team_calendar` in `/api/v1/views`.
+- Drag a work package to its place in the breakdown, with the mouse or a long press; the new number is said, one press takes the move back, and nothing moves when somebody else changed the order meanwhile (S-1851). REST: `POST /api/v1/projects/{project}/work-packages/{package}/move`, `wbs_seen` in the project.
+- Read a changed costing back into the quote: quantity, cost, price and discount of the downloaded XLSX, every change shown with the new total before it counts, and a choice for each line that somebody changed in the quote meanwhile (S-1849). REST: `POST /api/v1/quotes/{quote}/costing`, with `preview` for a trial run.
+- The draft of a status report says how much time was added to or taken from older entries after the period had ended, also by moving it to another work package (S-1848). REST: `late_added_minutes`, `late_taken_minutes` and `late_known_from` in the figures of a draft.
+- Book time from the search (Ctrl+K) on any page: `0:30 website call` offers the work packages that fit, adds the time to the day and can be taken back (S-1847). REST: `add` in `PUT /api/v1/timesheets/entries` adds to what is there and answers `undo`; sent back with `take_from`, it takes the same time away.
+- Carrying leave into the next year lists the days of requests that still wait, leaves them out, and offers the rest for each person when such a request is rejected or cancelled later; it names who came during the year, whose number by hand is replaced and who took too much (S-1846). A carry-over made before this version is only followed up after the next one. REST: `GET /api/v1/absences/carry-over` shows what would be carried and what waits; `POST` takes `people` and answers `waiting`.
+- Mailing an invoice to an address that is new for the customer, or was added to a contact in the last 24 hours, asks for a second look, and for the password when it was not entered in the last minutes; the company can have texts and extra files of mailed invoices deleted after a time it chooses, in Germany after 72 to 96 months, elsewhere after 120, counted from the end of the year (S-1845). REST: `confirmed_recipients` in `POST /api/v1/invoices/{invoice}/send` (an unknown address is refused with 422 without it), `GET` and `PUT /api/v1/invoices/retention`.
+- A deputy approves time and expenses while an approver is away, where the company switches it on: only what that person may approve, never the own, only while the approved absence runs, and every approval says for whom (S-1844). The leads of a person's projects can be chosen to decide on their absences. REST: `for` in `GET /api/v1/timesheets/approvals` and `GET /api/v1/expenses/approvals`, `project_lead` as `approver_id` in `PUT /api/v1/absences/people/{person}`, `POST /api/v1/absences/{absence}/end-deputy` for somebody who is back early.
+- Team calendar for the people of one project and for a whole year, with a row that says how many work on each day (S-1843). REST: `project_id` and `view=year` in `GET /api/v1/absences/team`, with `planned` and `there` for each day.
+- Tasks as rows in the week: open a work package, enter time on its tasks or without a task, and add a task by key or words; the work package is always the sum. A work package can no longer be set to less than its tasks have (S-1842). REST: `issue_id` (with the scope `work:write`) and `without_task` in `PUT /api/v1/timesheets/entries`, `tasks` in `GET /api/v1/timesheets/entries` (with `work:read`).
+- Plan hours of a job role in a contract, for each month, each quarter or the whole contract; the page of the project shows what is used and left, and the warnings of the contract hold for each period. Planning inside the company, on no document, and nobody is stopped (S-1841). REST: `GET` and `PUT /api/v1/projects/{project}/contracts/{contract}/quotas`.
+- Choose what stands in a service report: person, work package, job role and service category, groups, order and language, with the same sums in every file; without the person no name is in the files. The choice can be kept for a customer, and a new version looks like the one before (S-1840). REST: `look` in `POST /api/v1/service-reports`, `GET` and `PUT /api/v1/service-reports/looks/{company}`.
+- E-invoices are also checked by the official rules of EN 16931 and XRechnung before they are issued, where the operator runs the KoSIT validator beside Projektrack (`KOSIT_VALIDATOR_URL`, off by default). A refusal is said in words, hints stop nothing, and without an answer the invoice is issued with a note for the company (S-1838). REST: `POST /api/v1/invoices/{invoice}/check`, `official_check` of an invoice.
+- Send the approved service reports of a period by e-mail: one mail for each customer and contact with all of its reports as PDF, looked through before it goes; what stays here says why, and the list shows when and to whom a report went (S-1837). It needs the new right "Send service reports": an update gives it to administrators, controllers and project leads, as far as these roles may approve reports; roles you made yourself do not get it. REST: `GET /api/v1/service-reports/mails`, `POST /api/v1/service-reports/send`, `GET /api/v1/service-reports/deliveries`.
+
+### Security
+
+- A reminder with its invoice asks before it goes to an address that is new for the customer, as the invoice does (S-1845). REST: `confirmed_recipients` in `POST /api/v1/dunning` and `POST /api/v1/dunning/notices/{notice}/send`; without it such an address is refused.
+- A failed mail of an invoice to an address that is new for the customer goes out again over the API only with `confirmed_recipients` (S-1845).
+- Every import reads a spreadsheet by itself now, only its first sheet and from the front to the end. A small file made to take the memory or the time of the server no longer can.
+- The audit log says who moved a work package, from where to where.
+- The library that reads dates is updated; two advisories were known for the version before.
+
 ## [0.27.0] „Jaglac“ - 2026-12-26
 
 ### Added

@@ -19,6 +19,10 @@ export type Expense = {
     project_id: string;
     project: string;
     person?: string;
+    /** Of what waits: the person the user decides for as a deputy (S-1844). */
+    for?: string | null;
+    /** Who approved it, and whose deputy that was; only for who decides on the expense. */
+    decided?: { by: string; for: string | null } | null;
     type: string;
     spent_on: string;
     description: string;

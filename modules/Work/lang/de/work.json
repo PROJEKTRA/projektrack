@@ -632,5 +632,7 @@
     "samples.internet": "Internet für das neue Büro bestellen",
     "samples.labels": "Möbel beschriften",
     "samples.moving": "Umziehen",
-    "samples.address": "Neue Adresse allen mitteilen"
+    "samples.address": "Neue Adresse allen mitteilen",
+    "errors.other_package": "Die Zeit dieser Aufgabe zählt jetzt bei einem anderen Arbeitspaket. Tragen Sie sie dort ein.",
+    "errors.not_seen": "Sie sehen diesen Vorgang nicht mehr. Seine Zeit kann nur weniger werden."
 }

@@ -12,6 +12,7 @@ use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
+use Carbon\CarbonInterface;
 use Modules\Crm\Contracts\CompanyDirectory;
 
 final class Directory implements CompanyDirectory
@@ -69,9 +70,10 @@ final class Directory implements CompanyDirectory
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));
     }
 
-    public function contactAddresses(string $id): array
+    public function contactAddresses(string $id, ?CarbonInterface $before = null): array
     {
-        return Lists::strings(Contact::query()->where('company_id', $id)->whereNotNull('email_normalized')->orderBy('email_normalized')->distinct()->pluck('email_normalized'));
+        return Lists::strings(Contact::query()->where('company_id', $id)->whereNotNull('email_normalized')
+            ->when($before !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('email_since')->orWhere('email_since', '<=', $before)))->orderBy('email_normalized')->distinct()->pluck('email_normalized'));
     }
 
     public function isActive(string $id): bool
@@ -134,7 +136,7 @@ final class Directory implements CompanyDirectory
         if ($company->contacts()->where('email_normalized', $email)->exists()) {
             return;
         }
-        $company->contacts()->create(['last_name' => mb_substr(strstr($email, '@', true) ?: $email, 0, 120), 'email_normalized' => $email, 'invoice_recipient' => false]);
+        $company->contacts()->create(['last_name' => mb_substr(strstr($email, '@', true) ?: $email, 0, 120), 'email_normalized' => $email, 'email_since' => now(), 'invoice_recipient' => false]);
         app(AuditLog::class)->record('crm.company.updated', $company, ['fields' => [], 'parts' => ['contacts']], $actor);
     }
 

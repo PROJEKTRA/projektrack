@@ -863,9 +863,10 @@ final class Quotes
             // Who may not see costs neither sets nor loses them.
             $cost = $costs ? $line['unit_cost'] : ($old !== null && $old->job_role_id === $role && $old->kind === $line['kind'] ? $old->unit_cost : null);
             $cost ??= $role === null ? null : ($roles[$role]['cost'] ?? null);
-            unset($line['id']);
+            // A line sent twice is a copy: only the first is still the same line.
+            unset($known[$line['id'] ?? ''], $line['id']);
             QuoteLine::query()->create([
-                ...$line, 'quote_version_id' => $version->id, 'position' => $i + 1, 'job_role_id' => $role, 'unit' => $line['kind'] === 'hours' ? 'hour' : $line['unit'], 'unit_cost' => $cost,
+                ...$line, 'quote_version_id' => $version->id, 'line_key' => $old?->key(), 'position' => $i + 1, 'job_role_id' => $role, 'unit' => $line['kind'] === 'hours' ? 'hour' : $line['unit'], 'unit_cost' => $cost,
                 'net_minor' => self::amount($line['quantity'], $line['unit_price'], $line['discount_ppm'], $quote->currency),
                 'cost_minor' => $cost === null ? null : self::amount($line['quantity'], $cost, 0, $quote->currency),
             ]);

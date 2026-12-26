@@ -14,9 +14,13 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
+use Modules\ServiceReports\Domain\ReportDelivery;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportLook;
+use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
@@ -61,6 +65,16 @@ class ReportApiController extends Controller
         ],
     ];
 
+    /** What a report shows (S-1840). */
+    private const array LOOK = [
+        'columns' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ReportLook::COLUMNS], 'description' => 'Beside date, hours and description, which are always there. The names of people are in no column and in no figure when "user" is missing; a description somebody wrote stays as it is. "package" stays with amounts and in a report over several projects, "user" in a report on a person.'],
+        'group' => ['type' => ['string', 'null'], 'enum' => [...ReportLook::GROUPS, null], 'description' => '"project" only groups a report over several projects.'],
+        'order' => ['type' => 'string', 'enum' => ReportLook::ORDERS],
+        'locale' => ['type' => ['string', 'null'], 'description' => 'Null: the language of the customer. With amounts in another language no invoice can be made from the report.'],
+    ];
+
+    private const array KEPT = ['type' => 'object', 'required' => ['columns', 'group', 'order', 'locale', 'kept'], 'properties' => self::LOOK + ['kept' => ['type' => 'boolean', 'description' => 'False for the usual look, which stands for every customer without one of its own.']]];
+
     /** Body of a new report: project, period, amounts and the preset (S-0953). */
     private const array GENERATE = [
         'type' => 'object',
@@ -70,16 +84,33 @@ class ReportApiController extends Controller
             'with_amounts' => ['type' => 'boolean', 'description' => 'Rates and amounts; needs service_reports.view_amounts in the project, for a company or person in every project of the report'],
             'scope' => ['type' => 'string', 'enum' => ['project', 'work_package', 'contract', 'user', 'company', 'person'], 'description' => 'The whole project (default), a work package with the packages below it, a contract or a person of the project; a company (all its projects) or a person (all projects, for the inside only) over the projects in which the caller may make reports (S-1827)'],
             'scope_id' => ['type' => ['string', 'null'], 'description' => 'The work package, contract, user, company or person; required unless the scope is project'],
+            'look' => ['type' => ['object', 'null'], 'properties' => self::LOOK, 'description' => 'Without it the look kept for the customer. It changes no sum.'],
         ],
     ];
 
+    private const array MAILS = ['type' => 'object', 'required' => ['customers', 'left_out'], 'properties' => [
+        'customers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+            'id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'contacts' => ['type' => 'array', 'items' => ['type' => 'string']], 'chosen' => ['type' => 'array', 'items' => ['type' => 'string']],
+            'reports' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'label' => ['type' => 'string'], 'project' => ['type' => 'string'], 'from' => ['type' => 'string'], 'to' => ['type' => 'string'], 'with_amounts' => ['type' => 'boolean'], 'chosen' => ['type' => 'boolean'], 'sent' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['to' => ['type' => 'string', 'description' => 'Empty once the address was erased.'], 'at' => ['type' => 'string', 'format' => 'date-time'], 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']]]]]]]],
+        ]]],
+        'left_out' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => ['type' => 'string'], 'project' => ['type' => 'string'], 'reason' => ['type' => 'string', 'enum' => ['draft', 'outdated', 'inside', 'no_right', 'inactive', 'other_customer', 'no_contact', 'not_allowed']]]]],
+    ]];
+
+    private const array SEND = ['type' => 'object', 'required' => ['mails'], 'properties' => ['mails' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'object', 'required' => ['company_id', 'recipients', 'report_ids'], 'properties' => [
+        'company_id' => ['type' => 'string', 'description' => 'Each customer once.'], 'recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 5, 'items' => ['type' => 'string', 'format' => 'email'], 'description' => 'Addresses of contacts of this customer.'], 'report_ids' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 50, 'items' => ['type' => 'string']],
+    ]]]]];
+
+    private const array DELIVERIES = ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'mail_id' => ['type' => 'string'], 'report_id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'version' => ['type' => 'integer'], 'recipient' => ['type' => ['string', 'null']], 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']], 'at' => ['type' => 'string', 'format' => 'date-time']]]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]];
+
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    #[ApiOperation(summary: 'Service reports you may see, newest first, 50 a page (query: page). "project_ids" names every project of a report; "left_out" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.', scope: 'service_reports:read', response: self::PAGE, tag: 'service_reports')]
-    public function index(Request $request): JsonResponse
+    #[ApiOperation(summary: 'Service reports you may see, newest first, 50 a page (query: page), narrowed by "status" (draft, approved, outdated), "company_id", "project_id" and "month" (YYYY-MM, "this" or "last": every report whose period touches it). "project_ids" names every project of a report; "left_out" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.', scope: 'service_reports:read', response: self::PAGE, tag: 'service_reports')]
+    public function index(Request $request, ReportViews $views): JsonResponse
     {
         $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
-        $page = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), $this->currentUser($request))
+        /** @var array<string, mixed> $filters */
+        $filters = $request->validate(ReportViews::rules());
+        $page = $views->filtered(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), array_filter($filters, is_string(...)), $this->currentUser($request))
             ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->paginate(50);
 
         return response()->json([
@@ -115,6 +146,31 @@ class ReportApiController extends Controller
     public function livePreview(Request $request, Reports $reports, ReportFiles $files, AuditLog $audit): Response
     {
         return app(ReportController::class)->livePreview($request, $reports, $files, $audit);
+    }
+
+    #[ApiOperation(summary: 'The look with which the reports of a customer start. service_reports.generate in one of its projects; else 404.', scope: 'service_reports:read', permission: 'service_reports.generate', response: self::KEPT, tag: 'service_reports', notFound: true)]
+    public function look(Request $request, string $company, ReportLook $looks, ProjectDirectory $projects): JsonResponse
+    {
+        $this->reports($request, $company, $projects);
+        $look = $looks->kept(strtolower($company));
+
+        return response()->json([...$look, 'kept' => $look !== ReportLook::USUAL]);
+    }
+
+    #[ApiOperation(summary: 'Set the look with which the reports of a customer start, also those of "batch" and of automations. What is left out of the body is as usual; the usual look is no longer kept. Reports that exist stay as they are.', scope: 'service_reports:write', permission: 'service_reports.generate', request: ['type' => 'object', 'properties' => self::LOOK], response: self::KEPT, tag: 'service_reports', notFound: true)]
+    public function keepLook(Request $request, string $company, ReportLook $looks, ProjectDirectory $projects): JsonResponse
+    {
+        $this->reports($request, $company, $projects);
+        $looks->keep(strtolower($company), $looks->from($request) ?? ReportLook::USUAL, $this->currentUser($request));
+
+        return $this->look($request, $company, $looks, $projects);
+    }
+
+    /** Somebody who may make reports for the customer: in one of its projects. */
+    private function reports(Request $request, string $company, ProjectDirectory $projects): void
+    {
+        $user = $this->currentUser($request);
+        abort_unless(array_any($projects->all(), fn (array $p): bool => $p['company_id'] === strtolower($company) && $this->permissions->allows($user, 'service_reports.generate', $p['id'])), 404);
     }
 
     // The right is checked in the project of the report, not by the route.
@@ -169,6 +225,31 @@ class ReportApiController extends Controller
         $result = $batch->generate($from, $to, $request->boolean('with_amounts'), $this->currentUser($request));
 
         return response()->json(['ids' => array_map(fn (ServiceReport $r): string => $r->id, $result['created']), 'failed' => $result['failed'], 'left' => $result['left']]);
+    }
+
+    #[ApiOperation(summary: 'Who would get which approved report of a period by mail, and why others stay here (query: period_from, period_to). Nothing is sent. "chosen" is what the page proposes: reports that did not go out yet, to the contacts of the last mail or those that get invoices. Reasons: draft, outdated, inside, no_right, inactive, other_customer (the report names another customer than the project has now), no_contact, not_allowed.', scope: 'service_reports:read', permission: 'service_reports.send', response: self::MAILS, tag: 'service_reports')]
+    public function mails(Request $request, ReportMails $mails): JsonResponse
+    {
+        return app(ReportController::class)->mails($request, $mails);
+    }
+
+    #[ApiOperation(summary: 'Mail approved reports to contacts of their customers: for each customer one mail to each address, with all of its reports as PDF. Refused as a whole (422, "mails") when one of them may not go out. Answers with the number of mails that wait; "deliveries" says what became of them.', scope: 'service_reports:write', permission: 'service_reports.send', status: 202, response: ['type' => 'object', 'required' => ['mails'], 'properties' => ['mails' => ['type' => 'integer']]], request: self::SEND, tag: 'service_reports', notFound: true)]
+    public function send(Request $request, ReportMails $mails): JsonResponse
+    {
+        return response()->json(['mails' => $mails->send(ReportController::mailInput($request), $this->currentUser($request))], 202);
+    }
+
+    #[ApiOperation(summary: 'Mailed reports, newest first, 100 a page (query: page): one row for each report and address, only of reports you may send. Rows of one mail share "mail_id". An address is erased after a year.', scope: 'service_reports:read', permission: 'service_reports.send', response: self::DELIVERIES, tag: 'service_reports')]
+    public function deliveries(Request $request): JsonResponse
+    {
+        $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+        $page = ReportDelivery::query()->whereIn('service_report_id', $this->access->visible(ServiceReport::query()->select('id'), $this->currentUser($request), 'service_reports.send'))->orderByDesc('id')->paginate(100);
+        $reports = ServiceReport::query()->whereIn('id', $page->getCollection()->pluck('service_report_id'))->get(['id', 'tenant_id', 'number', 'version'])->keyBy('id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (ReportDelivery $d): array => ['id' => $d->id, 'mail_id' => $d->mail_id, 'report_id' => $d->service_report_id, 'number' => $reports->get($d->service_report_id)?->number, 'version' => $reports->get($d->service_report_id)?->version, 'recipient' => $d->recipient === ReportDelivery::ERASED ? null : $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601ZuluString()])->values()->all(),
+            'page' => $page->currentPage(), 'pages' => $page->lastPage(),
+        ]);
     }
 
     #[ApiOperation(summary: 'The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40).', scope: 'service_reports:read', permission: 'service_reports.view', response: ['type' => 'string', 'contentMediaType' => 'application/zip'], tag: 'service_reports')]

@@ -22,6 +22,11 @@ final class NoJobRoleCatalog implements JobRoleCatalog
         return [];
     }
 
+    public function names(array $ids): array
+    {
+        return [];
+    }
+
     public function held(string $userId, string $projectId): array
     {
         return [];

@@ -20,6 +20,8 @@ Ugovor može imati i **Budžet (iznos)**, bez poreza i u valuti projekta. Vidite
 
 **Upozorenja (procenti)** kažu pri kojem dijelu budžeta se obavještavaju vođe projekta i oni koji vode ugovore, posebno za sate i posebno za iznos: do pet brojeva, na primjer 50, 80. Bez broja niko ne dobija obavijest. Budžet nikada ne zaustavlja rad.
 
+**Sati radnih uloga** ispod ugovora planiraju koliko sati ima radna uloga: svaki mjesec, svaki kvartal ili za cijeli ugovor. Stranica projekta tada pokazuje iskorištene i preostale sate ovog mjeseca, ovog kvartala ili ugovora. Računa se odobreno radno vrijeme prije zaokruživanja; vrijeme bez radne uloge računa se za prvu ulogu koju je osoba dobila u projektu, a osoba bez uloge se ne računa ni za jednu. Preostali sati se ne prenose, a ugovor koji počinje usred mjeseca ima pune sate tog mjeseca. Upozorenja ugovora važe i za ove sate, jednom za svaki period. Ovo je planiranje unutar vaše firme: ne stoji ni na jednom dokumentu i nikoga ne sprečava da upiše vrijeme. Radna uloga koja ima sate u ugovoru ne može se obrisati.
+
 Dok unosite porezne podatke, rečenica pod **Porez** kaže kako bi se faktura ovom klijentu danas oporezovala i zašto. Ako nešto nedostaje, na primjer PDV broj, to piše; klijenta ipak možete sačuvati. Ako državi bolje odgovara drugi porezni status, **Preuzmi** ga upisuje. To je samo pregled: faktura ponovo odlučuje na svoj dan. Vidite ga uz pravo za izmjenu poreznih podataka, kada su uključene ponude ili fakture. Za uslugu bez poreza iz Bosne i Hercegovine firmi u EU potreban je PDV broj klijenta.
 
 Ako lista klijenata kaže da neki imaju porezni status koji ne odgovara državi, izaberite **Prikaži ih**, otvorite svakog i ispravite porezni status. Do tada im se faktura ne izdaje. **Prikaži sve** vraća cijelu listu.
@@ -127,9 +129,11 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Sačuvajte pogled na listu
 
-1. Postavite filtere i redoslijed faktura, ponuda, portfolija ili table kako vam treba.
+1. Postavite filtere i redoslijed faktura, ponuda, portfolija, troškova za odobravanje, servisnih izvještaja, kalendara tima ili table kako vam treba.
 2. Pod **Sačuvani pogledi** izaberite **Sačuvaj ovaj pogled** i dajte mu naziv.
 3. Izaberite ko ga vidi: **Samo ja** ili **Svi koji smiju otvoriti ovu listu**.
+
+Izaberite **Prošli mjesec** ili **Ovaj mjesec** umjesto mjeseca po imenu, pa se pogled pomjera s kalendarom: otvoren u avgustu, **Prošli mjesec** je juli. Prikazuje se i izvještaj čiji period samo dodiruje mjesec.
 
 Ko otvori podijeljen pogled, vidi samo ono što mu dozvoljavaju njegova prava. **Stavi na početnu stranu** pokazuje na početnoj strani koliko unosa pogled danas ima, za najviše dvanaest pogleda; table nemaju takvu brojku. Ako filter više ne važi, na primjer jer je klijent uklonjen, pogled se otvara bez njega i to kaže. Pogled mijenja ili uklanja samo onaj ko ga je napravio.
 
@@ -198,11 +202,13 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 ## Slanje, e-faktura, uplata
 
 1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**. **Pregled** otvara isti dokument u prozoru preko stranice; gdje ga preglednik ne može prikazati (mnogi telefoni), prozor nudi preuzimanje. Postoji i kod ponuda, statusnih i servisnih izvještaja te opomena.
-2. Izaberite **Pošalji e-mailom**. Kontakti koji primaju fakture su označeni; po potrebi dodajte druge adrese, kopije, vlastiti naslov i poruku ili jedan dodatni fajl (do 10 MB). Svaka adresa dobija zasebnu poruku. **Poslano e-mailom** pokazuje stanje, a **Pošalji ponovo** ponavlja neuspjelu poruku. Kod XRechnung se šalje i XML.
+2. Izaberite **Pošalji e-mailom**. Kontakti koji primaju fakture su označeni; po potrebi dodajte druge adrese, kopije, vlastiti naslov i poruku ili jedan dodatni fajl (do 10 MB). Svaka adresa dobija zasebnu poruku. **Poslano e-mailom** pokazuje stanje, a **Pošalji ponovo** ponavlja neuspjelu poruku. Kod XRechnung se šalje i XML. Adresa koja nije kontakt klijenta i nikad nije dobila njegovu fakturu navodi se prije nego što išta ode: provjerite je, označite **Adrese su tačne** i pošaljite ponovo; Projektrack može tražiti i vašu lozinku ili kod.
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
-XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. Prije izdavanja Projektrack provjerava zbirove, porez, jedinice i adrese e-fakture prema pravilima formata. Šta nije u redu piše riječima pod **Prije izdavanja fakture:**, a **Riješi** vodi na mjesto gdje se to ispravlja. Običan PDF se tako ne provjerava.
+Pod **Postavke**, **Fakture** firma može odrediti nakon koliko mjeseci se tekst i dodatni prilog poslanih faktura brišu. Bez toga ništa se ne briše; faktura i zapis kome je i kada poslana ostaju uvijek.
+
+XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. Prije izdavanja Projektrack provjerava zbirove, porez, jedinice i adrese e-fakture prema pravilima formata. Šta nije u redu piše riječima pod **Prije izdavanja fakture:**, a **Riješi** vodi na mjesto gdje se to ispravlja. **Provjere e-fakture** kaže koje se provjere rade; ako vaš server ima i službena pravila, **Provjeri sada** ih pita odmah, a faktura koju ona odbiju se ne izdaje. Ako službena provjera nije odgovorila, izdata faktura to kaže, samo za vašu firmu. Običan PDF se tako ne provjerava.
 
 Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne čuva, i čuva jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
 
@@ -216,7 +222,7 @@ Kod klijenta koji fakture prima u portalu ili na papiru pored maila stoji **Ozna
 Ako je modul **Opomene** uključen, u meniju je stavka **Opomene**.
 
 1. **Dospjele fakture** pokazuju za svaku fakturu posljednju i sljedeću opomenu. Označiti možete one kojima je sljedeća opomena na redu.
-2. Kliknite **Napravi i pošalji**: kontakti koji primaju fakture dobijaju dopis i fakturu. Sa **Samo napravi** preuzimate PDF pod **Izdate opomene** i šaljete ga sami.
+2. Kliknite **Napravi i pošalji**: kontakti koji primaju fakture dobijaju dopis i fakturu. Sa **Samo napravi** preuzimate PDF pod **Izdate opomene** i šaljete ga sami. Ako je neka adresa nova za klijenta, stranica je navodi: provjerite je, označite i pošaljite ponovo.
 3. Faktura je sporna? Kliknite **Zaustavi opomene** i unesite razlog. Opomene se ne šalju do tog dana ili dok ne kliknete **Ponovo uključi opomene**.
 
 Prvo upišite uplate: opomena traži iznos koji je u tom trenutku otvoren. Izdata opomena se nikad ne mijenja.

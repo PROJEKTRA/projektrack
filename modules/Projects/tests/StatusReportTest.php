@@ -168,6 +168,11 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
             return ['a' => ['minutes' => $this->minutes, 'billable_minutes' => $this->minutes, 'contracts' => []]];
         }
 
+        public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return $this->period;
@@ -283,6 +288,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
             return ['a' => ['minutes' => 3000, 'billable_minutes' => 2900, 'contracts' => []], 'b' => ['minutes' => 600, 'billable_minutes' => 600, 'contracts' => []]];
         }
 
+        public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return 0;
@@ -315,7 +325,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     // Exactly these figures and no money.
     $keys = array_keys($report['figures']);
     sort($keys);
-    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'booked_to_end_minutes', 'budget_minutes', 'health', 'late_entries', 'late_minutes', 'milestones', 'milestones_truncated', 'open_entries', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
+    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'booked_to_end_minutes', 'budget_minutes', 'health', 'late_added_minutes', 'late_entries', 'late_known_from', 'late_minutes', 'late_taken_minutes', 'milestones', 'milestones_truncated', 'open_entries', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
         ->and($report['figures']['milestones_truncated'])->toBeFalse();
     $one = array_keys($report['figures']['milestones'][0]);
     sort($one);
@@ -3137,7 +3147,7 @@ it('reads a company in UTC like any other zone', function () {
     $this->travelBack();
 });
 
-it('counts an entry as late by the day it was first entered: time merged into an older entry is no longer late (known limit)', function () {
+it('counts time merged into an older entry as added to it late, not as a late entry (S-1848)', function () {
     Notification::fake();
     app(TenantModules::class)->enable('timesheets');
     $this->tenant->update(['timezone' => 'Europe/Berlin']);
@@ -3158,9 +3168,7 @@ it('counts an entry as late by the day it was first entered: time merged into an
     app(Timesheets::class)->reject($admin, [$a->id], 'Please check');
     expect(TimeEntry::query()->count())->toBe(1)->and($a->refresh()->duration_minutes)->toBe(75);
 
-    // Known limit: the 30 minutes of B were entered late, but the merged entry was entered in time, so none is late any more.
-    // A full answer needs the time of every change, not only of the first entry (backlog).
-    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 0, 'late_minutes' => 0]);
+    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 0, 'late_minutes' => 0, 'late_added_minutes' => 30, 'late_taken_minutes' => 0]);
     $this->travelBack();
 });
 

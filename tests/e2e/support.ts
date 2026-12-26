@@ -160,6 +160,16 @@ export const USERS = {
         locale: 'bs',
     },
     // Pages of release 0.16: an administrator (a) and a viewer without budget rights (v) per page.
+    p28: {
+        email: 'e2e-p28@example.test',
+        secret: 'PAGESOFTIMEMONEY',
+        locale: 'bs',
+    },
+    p28ar: {
+        email: 'e2e-p28ar@example.test',
+        secret: 'PAGESFROMTHERIGH',
+        locale: 'ar',
+    },
     p16fa: {
         email: 'e2e-p16fa@example.test',
         secret: 'PAGEFIELDSADMINA',

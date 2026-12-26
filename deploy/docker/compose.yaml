@@ -81,6 +81,8 @@ x-app-env: &app-env
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
   # Virus scan of uploads: tcp://clamav:3310 with the profile "scan", empty for none.
   UPLOAD_CLAMD: ${UPLOAD_CLAMD:-}
+  # Official rules for e-invoices: http://validator:8081 with the profile "einvoice", empty for none.
+  KOSIT_VALIDATOR_URL: ${KOSIT_VALIDATOR_URL:-}
   # Room for the files of a workspace that opened itself and pays nothing, in MB.
   UPLOAD_QUOTA_FREE_MB: ${UPLOAD_QUOTA_FREE_MB:-1024}
 
@@ -302,6 +304,28 @@ services:
       - SETUID
     networks:
       - scan
+    logging: *logging
+
+  # The KoSIT validator (S-1838), profile "einvoice": program and rules from ./validator, see docs/admin/docker.md.
+  # Only on the internal network, because it asks for no password.
+  validator:
+    image: ${VALIDATOR_IMAGE:-eclipse-temurin:21-jre-alpine}
+    profiles: ['einvoice']
+    restart: unless-stopped
+    user: '10001:10001'
+    read_only: true
+    tmpfs:
+      - /tmp
+    working_dir: /validator
+    command: ['java', '-jar', 'validator.jar', '-s', 'rules/scenarios.xml', '-r', 'rules', '-D', '-H', '0.0.0.0', '-P', '8081', '--disable-gui']
+    volumes:
+      - ./validator:/validator:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - backend
     logging: *logging
 
   db:

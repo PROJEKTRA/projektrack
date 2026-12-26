@@ -71,6 +71,12 @@
             "x-label": "absences:settings.second_step",
             "x-help": "absences:settings.second_step_help"
         },
+        "deputies_decide": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "absences:settings.deputies_decide",
+            "x-help": "absences:settings.deputies_decide_help"
+        },
         "accrual": {
             "type": ["string", "null"],
             "default": null,

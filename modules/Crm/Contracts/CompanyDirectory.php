@@ -8,6 +8,7 @@
 namespace Modules\Crm\Contracts;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 
 /**
  * What other modules may ask about customers of the current tenant.
@@ -48,8 +49,13 @@ interface CompanyDirectory
     /** @return list<string> addresses of contacts that receive invoices */
     public function invoiceRecipients(string $id): array;
 
-    /** @return list<string> addresses of all contacts, for documents that are not invoices */
-    public function contactAddresses(string $id): array;
+    /**
+     * Addresses of all contacts, for documents that are not invoices.
+     *
+     * @param  CarbonInterface|null  $before  only those the customer had before then already
+     * @return list<string>
+     */
+    public function contactAddresses(string $id, ?CarbonInterface $before = null): array;
 
     public function isActive(string $id): bool;
 

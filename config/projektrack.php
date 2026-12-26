@@ -22,6 +22,12 @@ return [
     'security_contact' => env('SECURITY_CONTACT', ''),
 
     /*
+     * S-1838: the validator for e-invoices the operator runs beside Projektrack (ADR-0008), for example
+     * http://127.0.0.1:8081. Every e-invoice is sent there before it is issued. Empty: only the own checks.
+     */
+    'einvoice_check_url' => env('KOSIT_VALIDATOR_URL', ''),
+
+    /*
      * S-1777: secret of the operator's web server, which asks /certificate?key=...&domain=... before it gets
      * a certificate for an own address of an organization. Empty: that address is not found.
      */

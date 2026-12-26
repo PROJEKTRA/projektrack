@@ -11,7 +11,18 @@ import CommandPalette from './CommandPalette.vue';
 
 const visit = vi.hoisted(() => vi.fn());
 
-vi.mock('@inertiajs/vue3', () => ({ router: { visit } }));
+const reload = vi.hoisted(() => vi.fn());
+const page = vi.hoisted(() => ({
+    component: 'Projects::Index',
+    props: { auth: { permissions: [] as string[] } },
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.mock('@inertiajs/vue3', () => ({
+    router: { visit, reload },
+    usePage: () => page,
+}));
+vi.mock('vue-sonner', () => ({ toast }));
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/composables/useMainNav', () => ({
     useMainNav: () =>
@@ -95,6 +106,11 @@ beforeEach(() => {
         global: { mocks: { $t: (key: string) => key } },
     });
     visit.mockReset();
+    reload.mockReset();
+    toast.success.mockReset();
+    toast.error.mockReset();
+    page.component = 'Projects::Index';
+    page.props.auth.permissions = [];
 });
 
 afterEach(() => {
@@ -276,5 +292,128 @@ describe('the command palette', () => {
             'Timesheet page',
             'Open notifications',
         ]);
+    });
+});
+
+describe('time typed into the palette (S-1847)', () => {
+    const data = { work_package_id: 'w1', minutes: 30, add: true };
+    const time = {
+        groups: [
+            {
+                key: 'time',
+                label: 'Book time',
+                hits: [
+                    {
+                        id: 'w1',
+                        title: 'Relaunch: 1 Website',
+                        code: '0:30, today',
+                        url: '/timesheets?date=2026-08-06',
+                        action: {
+                            url: '/timesheets/cells',
+                            data,
+                            done: '0:30 booked',
+                            undone: '0:30 taken back',
+                        },
+                    },
+                ],
+            },
+        ],
+    };
+    const undo = { take_from: 'e1', minutes: 30, description: null };
+    const json = (body: unknown, status = 200) => ({
+        ok: status < 400,
+        status,
+        json: async () => body,
+    });
+    const sent = (call: number) =>
+        JSON.parse((fetcher.mock.calls[call][1] as { body: string }).body);
+    const status = () =>
+        body().querySelector('[data-test="command-palette-status"]')
+            ?.textContent;
+    const find = async () => {
+        fetcher.mockResolvedValueOnce(json(time));
+        await open();
+        await type('0:30 website');
+        await vi.advanceTimersByTimeAsync(250);
+    };
+
+    it('books on Enter, stays on the page and offers to take it back', async () => {
+        await find();
+        fetcher.mockResolvedValueOnce(json({ entry: { id: 'e1' }, undo }));
+        await press('Enter');
+
+        expect(fetcher.mock.calls[1][0]).toBe('/timesheets/cells');
+        expect(sent(1)).toEqual(data);
+        expect(visit).not.toHaveBeenCalled();
+        expect(reload).not.toHaveBeenCalled();
+        expect(field()).toBeNull();
+        const [said, options] = toast.success.mock.calls[0];
+        expect(said).toBe('0:30 booked');
+
+        fetcher.mockResolvedValueOnce(json({ entry: null }));
+        options.action.onClick();
+        await flushPromises();
+        expect(sent(2)).toEqual(undo);
+        expect(toast.success).toHaveBeenLastCalledWith('0:30 taken back');
+    });
+
+    it('asks only for the text where one is needed', async () => {
+        await find();
+        fetcher.mockResolvedValueOnce(
+            json({ errors: { description: ['Say what you did.'] } }, 422),
+        );
+        await press('Enter');
+        const form = body().querySelector<HTMLFormElement>(
+            '[data-test="command-palette-ask"]',
+        );
+        const input = form?.querySelector('input');
+        expect(status()).toContain('Say what you did.');
+        expect(document.activeElement).toBe(input);
+
+        if (input) {
+            input.value = 'call';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        await flushPromises();
+        fetcher.mockResolvedValueOnce(json({ entry: { id: 'e1' }, undo }));
+        form?.dispatchEvent(new Event('submit', { cancelable: true }));
+        await flushPromises();
+        expect(sent(2)).toEqual({ ...data, description: 'call' });
+        expect(field()).toBeNull();
+    });
+
+    it('says why nothing is booked, and stays open', async () => {
+        await find();
+        fetcher.mockResolvedValueOnce(
+            json({ errors: { date: ['August is locked.'] } }, 422),
+        );
+        await press('Enter');
+        expect(status()).toContain('August is locked.');
+        expect(field()).not.toBeNull();
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('shows the new time on a page of time, and says how to type it to who may book', async () => {
+        await open();
+        expect(status()).not.toContain('core:search.time_hint');
+        await press('Escape');
+        commandPaletteOpen.value = false;
+        await flushPromises();
+        page.component = 'Timesheets::Week';
+        page.props.auth.permissions = ['timesheets.book'];
+        wrapper.unmount();
+        wrapper = mount(CommandPalette, {
+            attachTo: document.body,
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        await open();
+        expect(status()).toContain('core:search.time_hint');
+        fetcher.mockResolvedValueOnce(json(time));
+        await type('0:30 website');
+        await vi.advanceTimersByTimeAsync(250);
+        fetcher.mockResolvedValueOnce(json({ entry: { id: 'e1' }, undo }));
+        await press('Enter');
+        expect(reload).toHaveBeenCalledTimes(1);
     });
 });

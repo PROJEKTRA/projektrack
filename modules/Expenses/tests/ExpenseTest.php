@@ -1117,3 +1117,14 @@ it('writes the exports with money in a language somebody has read (S-1773, revie
         expect($this->get($url)->assertOk()->getContent())->toContain(__($head, [], $own))->not->toContain(__($head, [], 'fr'));
     }
 });
+
+it('reads the payments as they are now when an approved expense is given back (review of S-1844)', function () {
+    $expense = approvedExpense(enterExpense());
+    $asked = [];
+    DB::listen(function ($query) use (&$asked): void {
+        $asked[] = str_replace('`', '"', $query->sql);
+    });
+    decideExpenses([$expense->id], 'reject', 'Wrong project')->assertSessionHasNoErrors()->assertRedirect();
+    $payments = array_values(array_filter($asked, fn (string $sql): bool => str_starts_with($sql, 'select') && str_contains($sql, 'from "expense_payments"')));
+    expect($expense->refresh()->status)->not->toBe('approved')->and($payments[0] ?? '')->toMatch('/(lock in share mode|for share)$/');
+})->skip(fn (): bool => DB::getDriverName() === 'sqlite', 'SQLite has no row locks.');

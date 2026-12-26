@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\SavedViews\SavedViews;
 use App\SharedLinks\ExternalSharing;
+use App\Support\TableFile;
 use App\Support\TextTable;
 use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
@@ -46,6 +47,7 @@ use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Contracts\SavedTexts;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\CostingReader;
 use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Deliveries;
 use Modules\Quotes\Domain\DeliveryNote;
@@ -67,6 +69,7 @@ use Throwable;
 
 /**
  * @phpstan-import-type QuoteData from Quotes
+ * @phpstan-import-type Result from CostingReader as CostingResult
  */
 class QuoteController extends Controller
 {
@@ -693,6 +696,40 @@ class QuoteController extends Controller
         $audit->record('quotes.downloaded', $quote, ['number' => $quote->number, 'version' => $version->version, 'as' => 'xlsx'], $user);
 
         return self::file($sheet->render($quote, $version, app(TenantLanguages::class)->official(app()->getLocale())), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $quote, $version, 'xlsx');
+    }
+
+    public function readCosting(Request $request, string $quote, CostingReader $reader): RedirectResponse
+    {
+        $result = self::costingRead($request, Quote::query()->findOrFail($quote), $reader, $this->currentUser($request));
+        if ($request->boolean('preview')) {
+            Inertia::flash('costing', $result);
+        } else {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:costing_read.done')]);
+        }
+
+        return to_route('quotes.show', $quote);
+    }
+
+    /**
+     * A changed costing sheet (S-1849); shared by the web route and the API.
+     *
+     * @return CostingResult
+     */
+    public static function costingRead(Request $request, Quote $quote, CostingReader $reader, User $user): array
+    {
+        $request->validate(['file' => ['required', 'file', 'max:'.TableFile::MAX_KILOBYTES], 'preview' => ['sometimes', 'boolean'], 'take' => ['sometimes', 'array', 'max:201'], 'take.*' => ['string', Rule::in(['file', 'quote'])]]);
+        $file = $request->file('file');
+        $content = $file instanceof UploadedFile ? (string) $file->get() : '';
+        $take = [];
+        foreach ($request->array('take') as $key => $choice) {
+            $take[(string) $key] = is_string($choice) ? $choice : '';
+        }
+        if ($request->boolean('preview')) {
+            return $reader->check($quote, $content, $take, $user);
+        }
+        $request->validate(['seen' => ['required']]);
+
+        return $reader->run($quote, $content, $take, $user, (string) self::seen($request));
     }
 
     /**

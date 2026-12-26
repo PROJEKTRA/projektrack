@@ -38,11 +38,12 @@ use LogicException;
  * @property string $status draft, submitted, approved or rejected
  * @property CarbonInterface|null $submitted_at
  * @property string|null $decided_by
+ * @property string|null $decided_for whose deputy decided (S-1844)
  * @property CarbonInterface|null $decided_at
  * @property string|null $reject_reason
  * @property CarbonInterface|null $approved_at the first approval; from then on it is never deleted
  */
-#[Fillable(['user_id', 'project_id', 'type', 'spent_on', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'receipt_id', 'status', 'submitted_at', 'decided_by', 'decided_at', 'reject_reason', 'approved_at'])]
+#[Fillable(['user_id', 'project_id', 'type', 'spent_on', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'receipt_id', 'status', 'submitted_at', 'decided_by', 'decided_for', 'decided_at', 'reject_reason', 'approved_at'])]
 class Expense extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -57,7 +58,7 @@ class Expense extends Model
     protected static function booted(): void
     {
         static::updating(function (Expense $expense): void {
-            $back = $expense->status === 'rejected' && array_diff(array_keys($expense->getDirty()), ['status', 'reject_reason', 'decided_by', 'decided_at', 'updated_at']) === [];
+            $back = $expense->status === 'rejected' && array_diff(array_keys($expense->getDirty()), ['status', 'reject_reason', 'decided_by', 'decided_for', 'decided_at', 'updated_at']) === [];
             if ($expense->getOriginal('status') === 'approved' && ! $back) {
                 throw new LogicException('An approved expense does not change.');
             }

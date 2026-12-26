@@ -73,6 +73,11 @@ type Report = {
         booked_to_end_minutes?: number;
         late_entries?: number;
         late_minutes?: number;
+        /** What came to and went from older entries since then (S-1848). */
+        late_added_minutes?: number;
+        late_taken_minutes?: number;
+        /** Changes before this day are not known. */
+        late_known_from?: string | null;
         milestones: {
             name: string;
             due_date: string;
@@ -585,6 +590,51 @@ function act(
                             <span class="block text-muted-foreground">{{
                                 $t('projects:reports.late_entries_hint')
                             }}</span>
+                        </span>
+                    </p>
+
+                    <p
+                        v-if="
+                            (r.figures.late_added_minutes ?? 0) > 0 ||
+                            (r.figures.late_taken_minutes ?? 0) > 0 ||
+                            r.figures.late_known_from
+                        "
+                        class="flex items-start gap-2 text-sm"
+                        role="note"
+                        :data-test="`late-changes-${r.id}`"
+                    >
+                        <TriangleAlert
+                            class="mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            <template
+                                v-if="
+                                    (r.figures.late_added_minutes ?? 0) > 0 ||
+                                    (r.figures.late_taken_minutes ?? 0) > 0
+                                "
+                                >{{
+                                    $t('projects:reports.late_changes', {
+                                        added: hours(
+                                            r.figures.late_added_minutes ?? 0,
+                                        ),
+                                        taken: hours(
+                                            r.figures.late_taken_minutes ?? 0,
+                                        ),
+                                    })
+                                }}
+                            </template>
+                            <span
+                                v-if="r.figures.late_known_from"
+                                class="block text-muted-foreground"
+                                >{{
+                                    $t('projects:reports.late_known_from', {
+                                        date: formatDay(
+                                            r.figures.late_known_from,
+                                        ),
+                                    })
+                                }}</span
+                            >
                         </span>
                     </p>
 

@@ -36,6 +36,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::post('delivery-notes/{note}/cancel', 'cancelDelivery')->whereUlid('note')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('delivery_cancel');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
         Route::get('costing', 'costing')->middleware(['permission:rates.view_cost', 'throttle:60,1'])->name('costing');
+        Route::post('costing', 'readCosting')->middleware(['permission:quotes.create', 'permission:rates.view_cost', 'throttle:30,1'])->name('costing.read');
         Route::post('duplicate', 'duplicate')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
         Route::post('send', 'send')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
         Route::post('link', 'link')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
@@ -73,6 +74,7 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::delete('{quote}/attachments/{file}', 'detach')->whereUlid('quote')->whereUlid('file')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.destroy');
             Route::delete('{quote}', 'discard')->whereUlid('quote')->middleware('permission:quotes.create')->name('discard');
             Route::post('{quote}/draft-preview', 'livePreview')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview'])->name('live_preview');
+            Route::post('{quote}/costing', 'readCosting')->whereUlid('quote')->middleware(['scope:rates:read', 'permission:quotes.create', 'permission:rates.view_cost', 'throttle:30,1'])->name('costing.read');
             Route::post('{quote}/duplicate', 'duplicate')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
             Route::post('{quote}/send', 'send')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
             Route::post('{quote}/link', 'link')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');

@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import CostingDialog from '../components/CostingDialog.vue';
 import QuoteFiles from '../components/QuoteFiles.vue';
 import QuoteForm from '../components/QuoteForm.vue';
 import { marginPercent, shown } from '../figures';
@@ -147,6 +148,7 @@ const query = computed(() => ({
 }));
 
 const editing = ref(false);
+const readingCosting = ref(false);
 const editButton = useTemplateRef<{ $el: HTMLElement }>('editButton');
 
 async function closeEditor(): Promise<void> {
@@ -841,6 +843,21 @@ function errorsOf(form: { errors: unknown }) {
                 <p v-if="version.cost_missing" class="text-destructive">
                     {{ $t('quotes:cost_missing') }}
                 </p>
+                <template v-if="can.create && isLatest && !accepted">
+                    <Button
+                        variant="link"
+                        class="h-auto p-0"
+                        data-test="read-costing"
+                        @click="readingCosting = true"
+                        >{{ $t('quotes:costing_read.open') }}</Button
+                    >
+                    <CostingDialog
+                        v-model:open="readingCosting"
+                        :quote-id="quote.id"
+                        :currency="quote.currency"
+                        :version="version.version"
+                    />
+                </template>
             </section>
         </div>
         <p v-if="version.closing" class="text-sm whitespace-pre-line">

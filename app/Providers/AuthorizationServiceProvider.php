@@ -9,12 +9,14 @@ namespace App\Providers;
 
 use App\Authorization\FieldGate;
 use App\Authorization\NoProjectMemberships;
+use App\Authorization\NoStandIns;
 use App\Authorization\PermissionCatalog;
 use App\Authorization\Permissions;
 use App\Authorization\ProjectMemberships;
 use App\Authorization\ProjectScoped;
 use App\Authorization\RoleManager;
 use App\Authorization\RoleTemplates;
+use App\Authorization\StandIns;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\ModuleDisabled;
@@ -35,6 +37,7 @@ class AuthorizationServiceProvider extends ServiceProvider
 
         // The projects module rebinds this with its project_members lookup.
         $this->app->bindIf(ProjectMemberships::class, NoProjectMemberships::class, true);
+        $this->app->bindIf(StandIns::class, NoStandIns::class);
 
         // Per request or job: caches must never outlive a role change elsewhere.
         $this->app->scoped(Permissions::class);

@@ -90,6 +90,9 @@ class E2eSeeder extends Seeder
         'status' => ['email' => 'e2e-status@example.test', 'secret' => 'ON2HE2LOM5ZXI4TJ', 'locale' => 'bs'],
         'reader' => ['email' => 'e2e-reader@example.test', 'secret' => 'ORSXG5BAON2HE2LO', 'locale' => 'bs'],
         // Pages of release 0.16 (tests/e2e/pages-0-16.spec.ts): an administrator (a) and a viewer without budget rights (v) per page.
+        // Release 0.28: a costing read back, time from the search and on tasks, views of lists (tests/e2e/pages-0-28.spec.ts).
+        'p28' => ['email' => 'e2e-p28@example.test', 'secret' => 'PAGESOFTIMEMONEY', 'locale' => 'bs'],
+        'p28ar' => ['email' => 'e2e-p28ar@example.test', 'secret' => 'PAGESFROMTHERIGH', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],

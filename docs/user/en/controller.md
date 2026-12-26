@@ -20,6 +20,8 @@ A contract can also have a **Budget (amount)**, without tax and in the currency 
 
 **Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
 
+**Hours of job roles** under a contract plan how many hours a job role has: each month, each quarter, or for the whole contract. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
+
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
 If the list of customers says that some have a tax status that does not fit the country, choose **Show them**, open each one and correct the tax status. Until then no invoice is issued to them. **Show all** brings back the whole list.
@@ -127,9 +129,11 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Save a view of a list
 
-1. Set the filters and the order of the invoices, the quotes, the portfolio or a board as you need them.
+1. Set the filters and the order of the invoices, the quotes, the portfolio, the expenses to approve, the service reports, the team calendar or a board as you need them.
 2. Under **Saved views** choose **Save this view** and give it a name.
 3. Choose who sees it: **Only me** or **Everybody who may open this list**.
+
+Choose **Last month** or **This month** in place of a month by name, and the view moves on with the calendar: opened in August, **Last month** is July. A report whose period only touches the month is shown as well.
 
 Whoever opens a shared view sees only what their own rights allow. **Put on the dashboard** shows on the dashboard how many entries the view has today, up to twelve views; boards have no such figure. If a filter no longer fits, for example because the customer was removed, the view opens without it and says so. Only who made a view changes or removes it.
 
@@ -198,11 +202,13 @@ With a draft at the beginning of the period you bill in advance. The preview say
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**. **Preview** opens the same document in a window over the page; where the browser cannot show it (many phones), the window offers the download. It is there for quotes, status reports, service reports and reminders too.
-2. Choose **Send by email**. The contacts that receive invoices are ticked; add other addresses, copies, an own subject and message or one extra file (up to 10 MB). Each address gets its own mail. **Sent by email** shows the state, and **Send again** repeats a failed mail. With XRechnung the XML is attached too.
+2. Choose **Send by email**. The contacts that receive invoices are ticked; add other addresses, copies, an own subject and message or one extra file (up to 10 MB). Each address gets its own mail. **Sent by email** shows the state, and **Send again** repeats a failed mail. With XRechnung the XML is attached too. An address that is no contact of the customer and never got an invoice of theirs is named before anything goes out: check it, tick **The addresses are right** and send again; Projektrack may ask for your password or code as well.
 3. Choose **Record payment** and enter **Amount** and **Date**. Part payments are possible.
 4. **Open items** lists what is not paid yet, with days overdue.
 
-XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. Before an invoice is issued, Projektrack checks sums, tax, units and addresses of the e-invoice by the rules of the format. What is wrong is said in words under **Before the invoice can be issued:**, and **Solve** leads to where it is put right. A plain PDF is not checked in this way.
+Under **Settings**, **Invoices** the company can say after how many months the text and the extra file of mailed invoices are deleted. Without it nothing is deleted; the invoice, and to whom and when it was sent, always stay.
+
+XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. Before an invoice is issued, Projektrack checks sums, tax, units and addresses of the e-invoice by the rules of the format. What is wrong is said in words under **Before the invoice can be issued:**, and **Solve** leads to where it is put right. **Checks of the e-invoice** says which checks are made; where your server also has the official rules, **Check now** asks them at once, and an invoice they refuse is not issued. If the official check gave no answer, the issued invoice says so, for your company only. A plain PDF is not checked in this way.
 
 The **Edit** editor of a draft is a page of its own. It changes everything at once, shows beside it how the invoice will print while you type (on narrow screens as a second step) without saving anything, and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. **Save draft** keeps the changes, **Finish** saves them and goes on to issuing the invoice, and leaving with unsaved changes asks first. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**. **Payment term (days)** is empty for the term of the customer; type a number, or pick the day in **Due date if issued today**, and the two stay in step. The due date of the invoice is counted in calendar days from the day it is issued. Drafts made from time, a report, a quote or a recurring invoice start with the term of the customer.
 
@@ -216,7 +222,7 @@ A customer who gets invoices in a portal or on paper shows **Mark as handed over
 If the module **Dunning** is on, the menu shows **Reminders**.
 
 1. **Overdue invoices** shows each one with its last and next reminder. You can select those whose next reminder is due.
-2. Click **Create and send**: the contacts that get the invoices receive the letter and the invoice. With **Create only** you download the PDF under **Issued reminders** and post it yourself.
+2. Click **Create and send**: the contacts that get the invoices receive the letter and the invoice. With **Create only** you download the PDF under **Issued reminders** and post it yourself. When an address is new for the customer, the page names it: check it, tick it and send again.
 3. Disputed? Click **Put on hold** and enter a reason. Nobody is reminded until that day or until you click **Take off hold**.
 
 Record payments first: the reminder asks for what is open at that moment. An issued reminder never changes.

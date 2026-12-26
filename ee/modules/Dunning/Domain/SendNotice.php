@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -75,6 +76,8 @@ class SendNotice implements ShouldBeEncrypted, ShouldQueue
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '')
                 ->attachData(app(NoticePdf::class)->render($notice), Numbers::fileName($notice->invoice_number)."-{$notice->level_no}.pdf", ['mime' => 'application/pdf'])
                 ->attachData($invoices->pdf($notice->invoice_id), Numbers::fileName($notice->invoice_number).'.pdf', ['mime' => 'application/pdf']);
+            // Other mails of the day may have gone out before this one.
+            app(PlanLimit::class)->ensureMails('mails');
             Notification::route('mail', $delivery->recipient)->notifyNow(new NoticeMail($mail));
             $delivery->update(['status' => 'sent']);
         });

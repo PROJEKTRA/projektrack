@@ -3,9 +3,9 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     computed,
     nextTick,
@@ -27,10 +27,11 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
 import { noteKeys } from '@/lib/shortcuts';
+import AddTask from '../components/AddTask.vue';
 import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 import { booked, keyOf, rowKey, rowText } from '../rows';
-import type { Package } from '../rows';
+import type { Package, Task } from '../rows';
 
 type Entry = {
     id: string;
@@ -43,6 +44,8 @@ type Entry = {
     status: string;
     reject_reason: string | null;
     correction: boolean;
+    /** Who approved it, and whose deputy that was (S-1844). */
+    approved?: { by: string; for: string | null } | null;
 };
 type Cell = {
     text: string;
@@ -52,6 +55,8 @@ type Cell = {
     reason: string | null;
     error: string | null;
     busy: boolean;
+    /** Several notes stand on the task that day: they are changed there. */
+    many?: boolean;
 };
 
 const props = defineProps<{
@@ -67,6 +72,17 @@ const props = defineProps<{
     entries: Entry[];
     dayWarning: number;
     canBook: boolean;
+    /** What of the entries is on tasks (S-1842); null without tasks. */
+    tasks?:
+        | {
+              issue_id: string;
+              entry_id: string;
+              key: string | null;
+              title: string | null;
+              minutes: number;
+              note: string | null;
+          }[]
+        | null;
     /** Days a recurring booking proposes. */
     proposals?: number;
     /** Where a company of one person lets its own time count as approved. */
@@ -86,13 +102,127 @@ const rows = ref<string[]>([]);
 const cells = reactive<Record<string, Cell>>({});
 const adding = ref('');
 const selected = ref<string | null>(null);
-const undo = ref<{ key: string; minutes: number; note: string } | null>(null);
+type Before = { key: string; minutes: number; note: string };
+// Emptying a work package empties its tasks: all of it comes back.
+const undo = ref<Before[] | null>(null);
+// The tasks below a row, and the rows that show them (S-1842).
+const under = reactive<Record<string, Task[]>>({});
+const opened = reactive(new Set<string>());
 // A quiet "saved" cue after a cell is stored; it fades out by itself.
 const saved = ref(false);
 let savedTimer: number | undefined;
 onBeforeUnmount(() => window.clearTimeout(savedTimer));
 
-const key = (row: string, date: string) => `${row}|${date}`;
+// The time of a row that is on none of its tasks.
+const REST = '-';
+const key = (row: string, date: string, task?: string) =>
+    task ? `${row}|${date}|${task}` : `${row}|${date}`;
+const blank = (): Cell => ({
+    text: '',
+    saved: 0,
+    note: '',
+    fixed: 0,
+    reason: null,
+    error: null,
+    busy: false,
+});
+
+/** The line "without a task" is what the tasks leave of the work package. */
+function rest(row: string, date: string): void {
+    const whole = cells[key(row, date)];
+    const tasks = (under[row] ?? []).map((i) => cells[key(row, date, i.id)]);
+    const left = (of: 'saved' | 'fixed') =>
+        whole[of] - tasks.reduce((sum, c) => sum + (c?.[of] ?? 0), 0);
+    // Less than its tasks: only in weeks from before the tasks were shown.
+    const saved = Math.max(0, left('saved'));
+    const at = key(row, date, REST);
+    const old = cells[at];
+    cells[key(row, date, REST)] = {
+        ...blank(),
+        // What was typed and waits to be stored stays.
+        text:
+            old && parse(old.text) !== old.saved
+                ? old.text
+                : saved
+                  ? formatHours(saved)
+                  : '',
+        saved,
+        // A note that is being written, and why the time before was refused, stay as well.
+        note: old && selected.value === at ? old.note : whole.note,
+        fixed: left('fixed'),
+        reason: whole.reason,
+        error: old?.error ?? null,
+    };
+}
+
+function putUnder(row: string, task: Task): void {
+    under[row] ??= [];
+
+    if (under[row].some((i) => i.id === task.id)) {
+        return;
+    }
+
+    under[row].push(task);
+
+    for (const day of props.days) {
+        cells[key(row, day.date, task.id)] ??= blank();
+    }
+}
+
+/** What of the entries is on tasks, below the row of each entry. */
+function loadTasks(): void {
+    const added = Object.entries(under);
+
+    for (const [row] of added) {
+        delete under[row];
+    }
+
+    for (const time of props.tasks ?? []) {
+        const entry = props.entries.find((e) => e.id === time.entry_id);
+
+        if (!entry) {
+            continue;
+        }
+
+        const row = rowKey(entry.work_package_id, entry.job_role_id);
+        putUnder(row, { id: time.issue_id, key: time.key, title: time.title });
+        const cell = cells[key(row, entry.date, time.issue_id)];
+
+        // The row changes one entry: what stands in another one that day stays beside it.
+        if (entry !== editOf(row, entry.date)) {
+            cell.fixed += time.minutes;
+            continue;
+        }
+
+        cell.many = cell.saved > 0;
+        cell.saved += time.minutes;
+        cell.text = formatHours(cell.saved);
+        cell.note = [cell.note, time.note]
+            .filter(Boolean)
+            .join('; ')
+            .slice(0, 500);
+    }
+
+    // A task that was added stays, also before it has time.
+    for (const [row, tasks] of added) {
+        if (cells[key(row, props.days[0].date)]) {
+            tasks.filter((i) => i.key).forEach((i) => putUnder(row, i));
+        }
+    }
+
+    for (const row of Object.keys(under)) {
+        props.days.forEach((day) => rest(row, day.date));
+    }
+}
+
+const isOpen = (e: Entry) =>
+    ['draft', 'rejected'].includes(e.status) && !e.correction;
+const ofCell = (row: string, date: string) =>
+    props.entries.filter(
+        (e) =>
+            rowKey(e.work_package_id, e.job_role_id) === row && e.date === date,
+    );
+const editOf = (row: string, date: string) => ofCell(row, date).find(isOpen);
 
 function load(): void {
     rows.value = [
@@ -112,15 +242,8 @@ function load(): void {
 
     for (const p of props.packages) {
         for (const day of props.days) {
-            const own = props.entries.filter(
-                (e) =>
-                    rowKey(e.work_package_id, e.job_role_id) === keyOf(p) &&
-                    e.date === day.date,
-            );
-            const edit = own.find(
-                (e) =>
-                    ['draft', 'rejected'].includes(e.status) && !e.correction,
-            );
+            const own = ofCell(keyOf(p), day.date);
+            const edit = editOf(keyOf(p), day.date);
             cells[key(keyOf(p), day.date)] = {
                 text: edit ? formatHours(edit.duration_minutes) : '',
                 saved: edit?.duration_minutes ?? 0,
@@ -135,6 +258,7 @@ function load(): void {
         }
     }
 
+    loadTasks();
     undo.value = null;
     selected.value = null;
 }
@@ -144,6 +268,59 @@ watch(() => props.entries, load, { immediate: true });
 const shown = computed(() =>
     props.packages.filter((p) => rows.value.includes(keyOf(p))),
 );
+type Line = {
+    id: string;
+    row: string;
+    p: Package;
+    /** Below the work package: a task, or the time without one. */
+    task?: Task;
+    rest?: boolean;
+    /** Its tasks are shown: the sum of them stands here and nothing is typed. */
+    open: boolean;
+    /** Its place for the arrow keys. */
+    at: number;
+};
+const lines = computed<Line[]>(() => {
+    let at = 0;
+
+    return shown.value.flatMap((p) => {
+        const row = keyOf(p);
+        const open = opened.has(row) && (under[row]?.length ?? 0) > 0;
+        const own = { row, p, open: false };
+
+        return [
+            { ...own, id: row, open, at: open ? -1 : at++ },
+            ...(open
+                ? [
+                      ...under[row].map((task) => ({
+                          ...own,
+                          id: `${row}|${task.id}`,
+                          task,
+                          at: at++,
+                      })),
+                      { ...own, id: `${row}|${REST}`, rest: true, at: at++ },
+                  ]
+                : []),
+        ];
+    });
+});
+const cellKey = (line: Line, date: string) =>
+    key(line.row, date, line.rest ? REST : line.task?.id);
+const cellOf = (line: Line, date: string) => cells[cellKey(line, date)];
+const nameOf = (line: Line): string => {
+    const task = line.task?.key
+        ? `${line.task.key} ${line.task.title}`
+        : t('timesheets:tasks.hidden');
+    const name = line.task ? task : line.p.name;
+
+    // A task can stand below two job roles.
+    return [name, line.p.role, line.rest ? t('timesheets:tasks.without') : null]
+        .filter(Boolean)
+        .join(' · ');
+};
+const testOf = (line: Line, date: string) =>
+    `cell-${line.task ? line.task.key : line.p.code}${line.rest ? '-rest' : ''}-${date}`;
+
 const addable = computed(() =>
     props.packages.filter((p) => !rows.value.includes(keyOf(p))),
 );
@@ -153,8 +330,8 @@ const dayTotal = (date: string) =>
         (sum, p) => sum + minutesOf(cells[key(keyOf(p), date)]),
         0,
     );
-const rowTotal = (id: string) =>
-    props.days.reduce((sum, d) => sum + minutesOf(cells[key(id, d.date)]), 0);
+const rowTotal = (line: Line) =>
+    props.days.reduce((sum, d) => sum + minutesOf(cellOf(line, d.date)), 0);
 const weekTotal = computed(() =>
     props.days.reduce((sum, d) => sum + dayTotal(d.date), 0),
 );
@@ -168,8 +345,58 @@ function parse(text: string): number | null {
     return text.trim() === '' ? 0 : parseHours(text);
 }
 
-async function save(k: string, keepUndo = true): Promise<void> {
+// One after the other: what a work package has is known once the time before is stored.
+let before: Promise<void> = Promise.resolve();
+let waiting = 0;
+// The server has other time than this page: changed in another window.
+let stale = false;
+
+function save(k: string, keepUndo = true): Promise<void> {
+    waiting++;
+
+    return (before = before
+        .then(() => store(k, keepUndo))
+        // One that fails does not hold up the next.
+        .catch(() => {
+            if (cells[k]) {
+                cells[k].busy = false;
+                cells[k].error = t('timesheets:save_failed');
+            }
+        })
+        .then(() => {
+            if (--waiting === 0 && stale) {
+                stale = false;
+                router.reload({ only: ['entries', 'tasks'] });
+            }
+        }));
+}
+
+/** The week is handed in with all of it: what was just typed is stored first. */
+async function submit(): Promise<void> {
+    await before;
+
+    // The message of a refused entry stands below the table, for the cell that is chosen.
+    const wrong = Object.keys(cells).find((k) => cells[k].error);
+
+    if (wrong) {
+        selected.value = wrong;
+
+        return;
+    }
+
+    handIn
+        .transform(() => ({ date: props.from }))
+        .post(TimesheetController.submit.url());
+}
+
+async function store(k: string, keepUndo: boolean): Promise<void> {
     const cell = cells[k];
+
+    // Another week was opened meanwhile.
+    if (!cell) {
+        return;
+    }
+
     const minutes = parse(cell.text);
 
     // The longest local day; the server refuses more than the day has with its own message.
@@ -179,8 +406,25 @@ async function save(k: string, keepUndo = true): Promise<void> {
         return;
     }
 
-    const [row, date] = k.split('|');
-    const before = { key: k, minutes: cell.saved, note: cell.note };
+    const [row, date, task] = k.split('|');
+    const whole = cells[key(row, date)];
+    const tasks = (under[row] ?? []).map((i) => key(row, date, i.id));
+    const changed = [k, ...(task || minutes > 0 ? [] : tasks)];
+    // Several notes, or a task that is gone, can not be brought back as they were.
+    const lost = changed.some((i) => {
+        const id = i.split('|')[2];
+
+        return (
+            cells[i].many ||
+            (id &&
+                id !== REST &&
+                under[row].some((o) => o.id === id && o.key === null))
+        );
+    });
+    const was: Before[] = changed
+        .map((i) => ({ key: i, minutes: cells[i].saved, note: cells[i].note }))
+        .filter((b, i) => i === 0 || b.minutes > 0)
+        .reverse();
     cell.busy = true;
     const result = await requestJson<{ entry: Entry | null }>(
         'PUT',
@@ -189,7 +433,9 @@ async function save(k: string, keepUndo = true): Promise<void> {
             ...booked(row),
             date,
             minutes,
-            description: cell.note || null,
+            ...(task === REST ? { without_task: true } : {}),
+            ...(task && task !== REST ? { issue_id: task } : {}),
+            ...(cell.many ? {} : { description: cell.note || null }),
         },
     );
     cell.busy = false;
@@ -204,15 +450,48 @@ async function save(k: string, keepUndo = true): Promise<void> {
     cell.error = null;
     cell.reason = null;
 
-    if (keepUndo && before.minutes !== minutes) {
-        undo.value = before;
+    if (keepUndo && cell.saved !== minutes) {
+        undo.value = lost ? null : was;
     }
 
+    const expected = whole.saved + minutes - cell.saved;
+    const entry = result.data.entry;
     cell.saved = minutes;
     cell.text = minutes === 0 ? '' : formatHours(minutes);
+
+    if (task) {
+        whole.saved = entry?.duration_minutes ?? 0;
+        whole.text = whole.saved === 0 ? '' : formatHours(whole.saved);
+        whole.note = entry?.description ?? '';
+        whole.reason = entry?.reject_reason ?? null;
+        stale ||= whole.saved !== expected;
+    } else if (minutes === 0) {
+        for (const i of tasks) {
+            Object.assign(cells[i], { saved: 0, text: '', many: false });
+        }
+    }
+
+    if (minutes === 0) {
+        cell.many = false;
+    }
+
+    if (tasks.length > 0) {
+        rest(row, date);
+    }
+
     saved.value = true;
     window.clearTimeout(savedTimer);
     savedTimer = window.setTimeout(() => (saved.value = false), 4000);
+}
+
+/**
+ * What was wrong is taken out again: the cell shows what is stored. While typing and not on leaving the cell, or
+ * the message would go under the finger that presses the button below it, and the press would miss.
+ */
+function onType(k: string, text: string): void {
+    if (parse(text) === cells[k].saved) {
+        cells[k].error = null;
+    }
 }
 
 function onChange(k: string): void {
@@ -226,9 +505,14 @@ async function undoLast(): Promise<void> {
 
     if (last) {
         undo.value = null;
-        cells[last.key].text = last.minutes ? formatHours(last.minutes) : '';
-        cells[last.key].note = last.note;
-        await save(last.key, false);
+
+        for (const cell of last) {
+            cells[cell.key].text = cell.minutes
+                ? formatHours(cell.minutes)
+                : '';
+            cells[cell.key].note = cell.note;
+            await save(cell.key, false);
+        }
     }
 }
 
@@ -280,6 +564,23 @@ function addRow(id: string): void {
     }
 }
 
+/** A task is added below its work package, in each job the person has there. */
+function addTask(task: Task & { work_package_id: string }): void {
+    for (const p of props.packages) {
+        if (p.id === task.work_package_id && !p.gone) {
+            const row = keyOf(p);
+
+            if (!rows.value.includes(row)) {
+                rows.value.push(row);
+            }
+
+            putUnder(row, { id: task.id, key: task.key, title: task.title });
+            props.days.forEach((day) => rest(row, day.date));
+            opened.add(row);
+        }
+    }
+}
+
 function week(offset: number): string {
     const day = new Date(`${props.from}T00:00:00Z`);
     day.setUTCDate(day.getUTCDate() + offset * 7);
@@ -288,6 +589,11 @@ function week(offset: number): string {
 }
 
 const current = computed(() => (selected.value ? cells[selected.value] : null));
+const onTask = computed(() => {
+    const task = selected.value?.split('|')[2];
+
+    return task !== undefined && task !== REST;
+});
 
 // The note opens below the table: bring it into view, the keyboard may cover it.
 const noteBox = useTemplateRef<HTMLElement>('noteBox');
@@ -297,6 +603,33 @@ watch(selected, async (k, was) => {
         await nextTick();
         noteBox.value?.scrollIntoView?.({ block: 'nearest' });
     }
+});
+
+/** Who approved what of the week, with the days. */
+const approvals = computed(() => {
+    const found = new Map<
+        string,
+        { by: string; for: string | null; days: Set<string> }
+    >();
+    for (const e of props.entries) {
+        if (e.approved) {
+            const key = JSON.stringify([e.approved.by, e.approved.for]);
+            const one = found.get(key) ?? { ...e.approved, days: new Set() };
+            one.days.add(e.date);
+            found.set(key, one);
+        }
+    }
+
+    return [...found.values()].map((a) =>
+        t(a.for ? 'timesheets:approved_by_for' : 'timesheets:approved_by', {
+            by: a.by,
+            for: a.for ?? '',
+            days: [...a.days]
+                .sort()
+                .map((d) => formatDay(d))
+                .join(', '),
+        }),
+    );
 });
 </script>
 
@@ -350,6 +683,14 @@ watch(selected, async (k, was) => {
                 }}</Link></Button
             >
         </div>
+
+        <ul
+            v-if="approvals.length > 0"
+            class="space-y-1 text-sm text-muted-foreground"
+            data-test="approved-by"
+        >
+            <li v-for="line in approvals" :key="line">{{ line }}</li>
+        </ul>
 
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 
@@ -407,90 +748,156 @@ watch(selected, async (k, was) => {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr
-                        v-for="(p, r) in shown"
-                        :key="keyOf(p)"
-                        class="border-t"
-                    >
+                    <tr v-for="line in lines" :key="line.id" class="border-t">
                         <th
+                            v-if="line.task || line.rest"
+                            scope="row"
+                            class="py-2 ps-10 pe-3 text-start font-normal"
+                            :data-test="`line-${line.task?.key ?? 'rest'}`"
+                        >
+                            <template v-if="line.task?.key"
+                                ><bdi class="font-medium">{{
+                                    line.task.key
+                                }}</bdi
+                                >{{ ' ' }}
+                                <bdi>{{ line.task.title }}</bdi></template
+                            >
+                            <span v-else class="text-muted-foreground">{{
+                                line.task
+                                    ? $t('timesheets:tasks.hidden')
+                                    : $t('timesheets:tasks.without')
+                            }}</span>
+                        </th>
+                        <th
+                            v-else
                             scope="row"
                             class="px-3 py-2 text-start font-normal"
                         >
-                            <span class="block font-medium"
-                                ><bdi>{{ p.code }}</bdi
-                                >{{ ' ' }} <bdi>{{ p.name }}</bdi></span
-                            >
-                            <bdi class="text-xs text-muted-foreground">{{
-                                p.project
-                            }}</bdi>
-                            <bdi
-                                v-if="p.role"
-                                class="block text-xs font-medium"
-                                data-test="row-role"
-                                >{{ p.role }}</bdi
-                            >
+                            <span class="flex items-start gap-1">
+                                <button
+                                    v-if="under[line.row]?.length"
+                                    type="button"
+                                    class="-ms-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+                                    :aria-expanded="line.open"
+                                    :aria-label="
+                                        $t('timesheets:tasks.show', {
+                                            package: nameOf(line),
+                                        })
+                                    "
+                                    :data-test="`tasks-of-${line.p.code}`"
+                                    @click="
+                                        line.open
+                                            ? opened.delete(line.row)
+                                            : opened.add(line.row)
+                                    "
+                                >
+                                    <ChevronDown
+                                        v-if="line.open"
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    <ChevronRight
+                                        v-else
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                                <span>
+                                    <span class="block font-medium"
+                                        ><bdi>{{ line.p.code }}</bdi
+                                        >{{ ' ' }}
+                                        <bdi>{{ line.p.name }}</bdi></span
+                                    >
+                                    <bdi
+                                        class="text-xs text-muted-foreground"
+                                        >{{ line.p.project }}</bdi
+                                    >
+                                    <bdi
+                                        v-if="line.p.role"
+                                        class="block text-xs font-medium"
+                                        data-test="row-role"
+                                        >{{ line.p.role }}</bdi
+                                    >
+                                </span>
+                            </span>
                         </th>
                         <td
                             v-for="(day, c) in days"
                             :key="day.date"
                             class="min-w-20 px-1 py-2 text-center"
                         >
-                            <Input
-                                v-model="cells[key(keyOf(p), day.date)].text"
-                                inputmode="decimal"
-                                class="h-9 text-center tabular-nums"
-                                :class="
-                                    cells[key(keyOf(p), day.date)].reason
-                                        ? 'border-destructive'
-                                        : ''
-                                "
-                                :data-cell="`${r}-${c}`"
-                                :data-test="`cell-${p.code}-${day.date}`"
-                                :aria-label="
-                                    $t('timesheets:cell_label', {
-                                        package: p.role
-                                            ? `${p.name} · ${p.role}`
-                                            : p.name,
-                                        date: formatDay(day.date),
-                                    })
-                                "
-                                :aria-invalid="
-                                    cells[key(keyOf(p), day.date)].error
-                                        ? true
-                                        : undefined
-                                "
-                                :disabled="
-                                    !canBook ||
-                                    day.locked ||
-                                    ((day.off?.away || p.gone) &&
-                                        !cells[key(keyOf(p), day.date)]
-                                            .saved) ||
-                                    !bookable.includes(p.id)
-                                "
-                                @focus="selected = key(keyOf(p), day.date)"
-                                @change="onChange(key(keyOf(p), day.date))"
-                                @keydown="onKey($event, r, c)"
-                            />
                             <span
-                                v-if="cells[key(keyOf(p), day.date)].fixed"
-                                class="text-xs text-muted-foreground tabular-nums"
-                                :title="
-                                    $t('timesheets:locked_value', {
-                                        hours: formatHours(
-                                            cells[key(keyOf(p), day.date)]
-                                                .fixed,
-                                        ),
-                                    })
-                                "
+                                v-if="line.open"
+                                class="font-medium tabular-nums"
+                                :data-test="testOf(line, day.date)"
                                 >{{
                                     formatHours(
-                                        cells[key(keyOf(p), day.date)].fixed,
+                                        minutesOf(cellOf(line, day.date)),
                                     )
                                 }}</span
                             >
+                            <template v-else>
+                                <Input
+                                    v-model="cellOf(line, day.date).text"
+                                    inputmode="decimal"
+                                    class="h-9 text-center tabular-nums"
+                                    :class="
+                                        cellOf(line, day.date).reason
+                                            ? 'border-destructive'
+                                            : ''
+                                    "
+                                    :data-cell="`${line.at}-${c}`"
+                                    :data-test="testOf(line, day.date)"
+                                    :aria-label="
+                                        $t('timesheets:cell_label', {
+                                            package: nameOf(line),
+                                            date: formatDay(day.date),
+                                        })
+                                    "
+                                    :aria-invalid="
+                                        cellOf(line, day.date).error
+                                            ? true
+                                            : undefined
+                                    "
+                                    :disabled="
+                                        !canBook ||
+                                        day.locked ||
+                                        ((day.off?.away || line.p.gone) &&
+                                            !cellOf(line, day.date).saved) ||
+                                        !bookable.includes(line.p.id) ||
+                                        (line.task?.key === null &&
+                                            !cellOf(line, day.date).saved)
+                                    "
+                                    @focus="selected = cellKey(line, day.date)"
+                                    @update:model-value="
+                                        onType(
+                                            cellKey(line, day.date),
+                                            String($event),
+                                        )
+                                    "
+                                    @change="onChange(cellKey(line, day.date))"
+                                    @keydown="onKey($event, line.at, c)"
+                                />
+                                <span
+                                    v-if="cellOf(line, day.date).fixed"
+                                    class="text-xs text-muted-foreground tabular-nums"
+                                    :title="
+                                        $t('timesheets:locked_value', {
+                                            hours: formatHours(
+                                                cellOf(line, day.date).fixed,
+                                            ),
+                                        })
+                                    "
+                                    >{{
+                                        formatHours(
+                                            cellOf(line, day.date).fixed,
+                                        )
+                                    }}</span
+                                >
+                            </template>
                         </td>
                         <td class="px-3 py-2 text-end tabular-nums">
-                            {{ formatHours(rowTotal(keyOf(p))) }}
+                            {{ formatHours(rowTotal(line)) }}
                         </td>
                     </tr>
                 </tbody>
@@ -545,9 +952,10 @@ watch(selected, async (k, was) => {
                 }}</bdi>
             </p>
             <Input
+                v-if="!current.many"
                 v-model="current.note"
                 dir="auto"
-                maxlength="10000"
+                :maxlength="onTask ? 500 : 10000"
                 :placeholder="$t('timesheets:note')"
                 :aria-label="$t('timesheets:note')"
                 data-test="note"
@@ -571,6 +979,7 @@ watch(selected, async (k, was) => {
                 ]"
                 @update:model-value="addRow"
             />
+            <AddTask v-if="tasks && canBook" :from="from" @add="addTask" />
             <Button
                 v-if="undo"
                 variant="ghost"
@@ -593,11 +1002,7 @@ watch(selected, async (k, was) => {
                 v-if="anyDraft"
                 data-test="submit-week"
                 :disabled="handIn.processing"
-                @click="
-                    handIn
-                        .transform(() => ({ date: from }))
-                        .post(TimesheetController.submit.url())
-                "
+                @click="submit"
                 >{{ $t('timesheets:submit') }}</Button
             >
             <p

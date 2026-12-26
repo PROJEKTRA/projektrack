@@ -88,11 +88,12 @@ it('shows payroll the weeks of people with a status only', function () {
 });
 
 it('carries what is left into the next year, up to the cap', function () {
+    $this->travelTo('2026-12-07 15:00:00');
     $settings = app(Settings::class);
     $settings->save('absences', [...$settings->values('absences'), 'vacation_days' => 20, 'carry_cap' => 5], $this->admin);
     app()->forgetScopedInstances();
     $this->actingAs($this->admin)->post(route('absences.carry'), ['year' => 2027])->assertSessionHasNoErrors();
 
     $row = Allowance::query()->where('user_id', $this->person->id)->where('year', 2027)->sole();
-    expect([$row->halves, $row->carried_halves])->toBe([40, 10]);
+    expect([$row->halves, $row->carried_halves])->toBe([null, 10]);
 });

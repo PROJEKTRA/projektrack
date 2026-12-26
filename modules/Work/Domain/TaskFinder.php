@@ -30,7 +30,8 @@ final class TaskFinder implements TaskChoices
         return (array_find($offered, fn (IssueType $t): bool => $t->standard === 'task') ?? array_find($offered, fn (IssueType $t): bool => $t->level === 0))?->id;
     }
 
-    public function find(User $user, string $text): array
+    /** @return list<Issue> tasks of active projects the person sees, by key or by words of the title */
+    public function matching(User $user, string $text, int $most = self::MOST): array
     {
         if ($this->access->projectIds($user) === []) {
             return [];
@@ -39,9 +40,14 @@ final class TaskFinder implements TaskChoices
         // A key means that task and no other whose title mentions it.
         $found = preg_match('/^([a-z][a-z0-9]*)-(\d{1,9})\z/i', trim($text), $m) === 1
             ? $query->whereIn('project_id', WorkProject::query()->where('key', strtoupper($m[1]))->select('project_id'))->where('no', (int) $m[2])->get()
-            : $this->reader->filter($query, ['q' => trim($text)], $user)->orderByDesc('updated_at')->orderByDesc('id')->limit(self::MOST)->get();
+            : $this->reader->filter($query, ['q' => trim($text)], $user)->orderByDesc('updated_at')->orderByDesc('id')->limit($most)->get();
 
-        return array_values($found->map(function (Issue $issue) use ($user): array {
+        return array_values($found->all());
+    }
+
+    public function find(User $user, string $text): array
+    {
+        return array_map(function (Issue $issue) use ($user): array {
             $others = $this->access->may($user, 'work.assign', $issue->project_id);
             // Whoever works on tasks may take one that nobody has.
             $take = $issue->assignee_id === null && $this->access->may($user, 'work.transition', $issue->project_id);
@@ -51,6 +57,6 @@ final class TaskFinder implements TaskChoices
                 'people' => $others ? [...$this->access->people($issue->project_id), $user->id => $user->name] : ($take ? [$user->id => $user->name] : []),
                 'others' => $others,
             ];
-        })->all());
+        }, $this->matching($user, $text));
     }
 }

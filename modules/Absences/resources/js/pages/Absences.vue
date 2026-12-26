@@ -35,6 +35,8 @@ type Absence = {
     deputy: string | null;
     decided_by: string | null;
     can_cancel: boolean;
+    /** A deputy is named and the absence is not over (S-1844). */
+    can_end_deputy?: boolean;
 };
 
 const props = defineProps<{
@@ -52,6 +54,8 @@ const props = defineProps<{
     deputies: { value: string; text: string }[];
     today: string;
     conflicts?: Conflict[];
+    /** For whom the user decides on time and expenses today (S-1844). */
+    standsFor?: { name: string; until: string; secondFactor: boolean }[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
 
@@ -157,6 +161,23 @@ function cancel(): void {
         </div>
         <AbsenceTabs :tabs="tabs" current="own" />
 
+        <ul
+            v-if="standsFor && standsFor.length > 0"
+            class="space-y-1 rounded-lg border p-4 text-sm"
+            data-test="stands-for"
+        >
+            <li v-for="s in standsFor" :key="s.name">
+                {{
+                    $t(
+                        s.secondFactor
+                            ? 'absences:stands_for_factor'
+                            : 'absences:stands_for',
+                        { name: s.name, date: formatDay(s.until) },
+                    )
+                }}
+            </li>
+        </ul>
+
         <section class="space-y-3 rounded-lg border p-4" data-test="balance">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-medium">
@@ -239,6 +260,21 @@ function cancel(): void {
                         </td>
                         <td class="px-3 py-2">
                             <bdi>{{ a.deputy }}</bdi>
+                            <Button
+                                v-if="a.can_end_deputy"
+                                size="sm"
+                                variant="ghost"
+                                data-test="end-deputy"
+                                :aria-label="`${$t('absences:deputy.end')}: ${a.deputy ?? ''}`"
+                                @click="
+                                    router.post(
+                                        AbsenceController.endDeputy.url(a.id),
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                "
+                                >{{ $t('absences:deputy.end') }}</Button
+                            >
                         </td>
                         <td class="px-3 py-2">
                             <Badge

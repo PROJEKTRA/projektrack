@@ -22,6 +22,8 @@ Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Wäh
 
 **Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
 
+**Stunden je Rolle** unter einem Vertrag planen, wie viele Stunden eine Rolle hat: jeden Monat, jedes Quartal oder für den ganzen Vertrag. Die Projektseite zeigt dann verbrauchte und übrige Stunden dieses Monats, dieses Quartals oder des Vertrags. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat, und eine Person ohne Rolle zählt für keine. Übrige Stunden werden nicht übertragen, und ein Vertrag, der mitten im Monat beginnt, hat die vollen Stunden dieses Monats. Die Warnungen des Vertrags gelten auch für diese Stunden, einmal je Zeitraum. Das ist Planung in Ihrer Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Eine Rolle mit Stunden in einem Vertrag kann nicht gelöscht werden.
+
 Während Sie die Steuerdaten erfassen, sagt ein Satz unter **Steuer**, wie eine Rechnung an diesen Kunden heute besteuert würde und warum. Fehlt etwas, etwa die USt-IdNr., steht es dort; speichern können Sie trotzdem. Passt ein anderer Steuerstatus besser zum Land, trägt **Übernehmen** ihn ein. Das ist eine Vorschau: Die Rechnung entscheidet an ihrem Tag neu. Sie sehen sie mit dem Recht, Steuerdaten zu ändern, wenn Angebote oder Rechnungen eingeschaltet sind. Eine Leistung ohne Steuer aus Bosnien und Herzegowina an ein Unternehmen in der EU braucht die USt-IdNr. des Kunden.
 
 Sagt die Kundenliste, dass bei einigen der Steuerstatus nicht zum Land passt, wählen Sie **Anzeigen**, öffnen jeden Kunden und berichtigen den Steuerstatus. Bis dahin wird ihnen keine Rechnung ausgestellt. **Alle anzeigen** bringt die ganze Liste zurück.
@@ -129,9 +131,11 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Ansicht einer Liste speichern
 
-1. Stellen Sie Filter und Reihenfolge der Rechnungen, der Angebote, des Portfolios oder eines Boards ein, wie Sie sie brauchen.
+1. Stellen Sie Filter und Reihenfolge der Rechnungen, der Angebote, des Portfolios, der Spesen zur Freigabe, der Leistungsnachweise, des Teamkalenders oder eines Boards ein, wie Sie sie brauchen.
 2. Wählen Sie unter **Gespeicherte Ansichten** **Diese Ansicht speichern** und geben Sie einen Namen ein.
 3. Wählen Sie, wer sie sieht: **Nur ich** oder **Alle, die diese Liste öffnen dürfen**.
+
+Wählen Sie **Letzter Monat** oder **Dieser Monat** statt eines Monats mit Namen, dann wandert die Ansicht mit dem Kalender: Im August geöffnet, ist **Letzter Monat** der Juli. Auch ein Leistungsnachweis, dessen Zeitraum den Monat nur berührt, wird gezeigt.
 
 Wer eine geteilte Ansicht öffnet, sieht nur, was die eigenen Rechte erlauben. **Auf die Startseite** zeigt auf der Startseite, wie viele Einträge die Ansicht heute hat, für höchstens zwölf Ansichten; Boards haben keine solche Zahl. Passt ein Filter nicht mehr, etwa weil der Kunde entfernt wurde, öffnet sich die Ansicht ohne ihn und sagt es. Ändern oder entfernen kann eine Ansicht nur, wer sie angelegt hat.
 
@@ -200,11 +204,13 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**. **Vorschau** öffnet dasselbe Dokument in einem Fenster über der Seite; wo der Browser es nicht anzeigen kann (viele Telefone), bietet das Fenster den Download an. Es gibt sie auch bei Angeboten, Statusberichten, Leistungsnachweisen und Mahnungen.
-2. Wählen Sie **Per E-Mail senden**. Die Rechnungsempfänger sind angehakt; ergänzen Sie bei Bedarf weitere Adressen, Kopien, Betreff, Nachricht oder eine zusätzliche Datei (bis 10 MB). Jede Adresse erhält eine eigene Mail. **Per E-Mail gesendet** zeigt den Stand, **Erneut senden** wiederholt eine fehlgeschlagene Mail. Bei XRechnung wird auch das XML angehängt.
+2. Wählen Sie **Per E-Mail senden**. Die Rechnungsempfänger sind angehakt; ergänzen Sie bei Bedarf weitere Adressen, Kopien, Betreff, Nachricht oder eine zusätzliche Datei (bis 10 MB). Jede Adresse erhält eine eigene Mail. **Per E-Mail gesendet** zeigt den Stand, **Erneut senden** wiederholt eine fehlgeschlagene Mail. Bei XRechnung wird auch das XML angehängt. Eine Adresse, die kein Kontakt des Kunden ist und noch nie eine Rechnung von ihm erhalten hat, wird genannt, bevor etwas hinausgeht: Prüfen Sie sie, haken Sie **Die Adressen stimmen** an und senden Sie erneut; Projektrack kann auch nach Ihrem Passwort oder Code fragen.
 3. Wählen Sie **Zahlung erfassen** und geben Sie **Betrag** und **Datum** ein. Teilzahlungen sind möglich.
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 
-XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. Vor dem Ausstellen prüft Projektrack Summen, Steuer, Einheiten und Adressen der E-Rechnung nach den Regeln des Formats. Was nicht stimmt, steht in Worten unter **Bevor die Rechnung ausgestellt werden kann:**, und **Beheben** führt an die richtige Stelle. Ein einfaches PDF wird so nicht geprüft.
+Unter **Einstellungen**, **Rechnungen** legt die Firma fest, nach wie vielen Monaten Text und Zusatzdatei versendeter Rechnungen gelöscht werden. Ohne Angabe wird nichts gelöscht; die Rechnung und wann sie an wen ging bleiben immer.
+
+XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. Vor dem Ausstellen prüft Projektrack Summen, Steuer, Einheiten und Adressen der E-Rechnung nach den Regeln des Formats. Was nicht stimmt, steht in Worten unter **Bevor die Rechnung ausgestellt werden kann:**, und **Beheben** führt an die richtige Stelle. **Prüfungen der E-Rechnung** nennt, was geprüft wird; hat Ihr Server auch die amtlichen Regeln, fragt **Jetzt prüfen** sie sofort, und eine Rechnung, die sie ablehnen, wird nicht ausgestellt. Hat die amtliche Prüfung nicht geantwortet, sagt das die ausgestellte Rechnung, nur für Ihre Firma. Ein einfaches PDF wird so nicht geprüft.
 
 Der Editor des Entwurfs (**Bearbeiten**) ist eine eigene Seite. Er ändert alles auf einmal, zeigt daneben schon beim Tippen, wie die Rechnung gedruckt aussieht (auf schmalen Bildschirmen als zweiten Schritt), ohne etwas zu speichern, und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. **Entwurf speichern** behält die Änderungen, **Abschließen** speichert sie und führt weiter zum Ausstellen der Rechnung, und beim Verlassen mit nicht gespeicherten Änderungen wird zuerst gefragt. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**. **Zahlungsziel (Tage)** bleibt leer, wenn das des Kunden gilt; geben Sie eine Zahl ein oder wählen Sie den Tag unter **Fällig am, wenn heute ausgestellt**, beide Felder bleiben im Gleichschritt. Die Fälligkeit der Rechnung zählt in Kalendertagen ab dem Ausstellungstag. Entwürfe aus Zeiten, einem Bericht, einem Angebot oder einer wiederkehrenden Rechnung beginnen mit dem Zahlungsziel des Kunden.
 
@@ -218,7 +224,7 @@ Bei einem Kunden, der Rechnungen in einem Portal oder auf Papier erhält, steht 
 Ist das Modul **Mahnwesen** aktiv, zeigt das Menü **Mahnungen**.
 
 1. **Überfällige Rechnungen** zeigt zu jeder die letzte und die nächste Mahnung. Auswählen können Sie die, deren nächste Mahnung fällig ist.
-2. Klicken Sie auf **Erstellen und senden**: Die Kontakte, die Rechnungen erhalten, bekommen das Schreiben und die Rechnung. Mit **Nur erstellen** laden Sie das PDF unter **Erstellte Mahnungen** herunter und versenden es selbst.
+2. Klicken Sie auf **Erstellen und senden**: Die Kontakte, die Rechnungen erhalten, bekommen das Schreiben und die Rechnung. Mit **Nur erstellen** laden Sie das PDF unter **Erstellte Mahnungen** herunter und versenden es selbst. Ist eine Adresse für den Kunden neu, nennt die Seite sie: prüfen, anhaken und noch einmal senden.
 3. Strittig? Klicken Sie auf **Anhalten** und geben Sie einen Grund ein. Bis zu diesem Tag, oder bis Sie auf **Wieder freigeben** klicken, geht keine Mahnung hinaus.
 
 Tragen Sie zuerst Zahlungen ein: Die Mahnung verlangt, was in diesem Moment offen ist. Eine erstellte Mahnung ändert sich nie.

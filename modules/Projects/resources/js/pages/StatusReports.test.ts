@@ -638,6 +638,29 @@ describe('status reports page', () => {
         confirm.mockRestore();
     });
 
+    it('says what was added to and taken from older entries late, and since when changes are known (S-1848)', () => {
+        const draft = report('d', 1, 'draft');
+        const note = (more: Record<string, unknown>) =>
+            show([
+                { ...draft, figures: { ...draft.figures, ...more } } as never,
+            ]).find('[data-test="late-changes-d"]');
+
+        const both = note({ late_added_minutes: 120, late_taken_minutes: 0 });
+        expect(both.text()).toContain('projects:reports.late_changes');
+        expect(both.text()).toContain('H120');
+        expect(both.text()).not.toContain('late_known_from');
+        expect(note({ late_known_from: '2026-07-02' }).text()).toContain(
+            'projects:reports.late_known_from',
+        );
+        expect(
+            note({
+                late_added_minutes: 0,
+                late_taken_minutes: 0,
+                late_known_from: null,
+            }).exists(),
+        ).toBe(false);
+    });
+
     it('shows the hours up to the end of the period and a note with an icon for late entries on a draft only (BL-119)', () => {
         const draft = report('d', 1, 'draft');
         const w = show([

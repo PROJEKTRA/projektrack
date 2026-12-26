@@ -84,6 +84,7 @@ final class Invoices
         private readonly SalesTaxes $salesTaxes,
         private readonly Advances $advances,
         private readonly ServiceCategories $categories,
+        private readonly OfficialCheck $official,
     ) {}
 
     /**
@@ -1124,6 +1125,22 @@ final class Invoices
      */
     public function draftContent(Invoice $invoice): array
     {
+        $content = $this->unissued($invoice);
+        // Nothing to pay on a draft, and a line that says so in the document itself, besides the mark.
+        unset($content['payment']);
+        $words = $this->pdf->labels(['invoices:draft.'], is_string($content['locale'] ?? null) ? $content['locale'] : $invoice->locale);
+        $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
+
+        return $content;
+    }
+
+    /**
+     * A draft as it would be sealed today, with the word of a draft where its number will be.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function unissued(Invoice $invoice): array
+    {
         $preview = $this->preview($invoice);
         if ($preview['totals'] === null) {
             throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
@@ -1136,12 +1153,8 @@ final class Invoices
         $due = self::dueDay($invoice, $company, $today);
         // Words outside the prefixes that are sealed into an invoice.
         $words = $this->pdf->labels(['invoices:draft.'], $invoice->locale);
-        $content = $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
-        // Nothing to pay on a draft, and a line that says so in the document itself, besides the mark.
-        unset($content['payment']);
-        $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
 
-        return $content;
+        return $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
     }
 
     /** @param array<string, mixed>|null $company */
@@ -1165,7 +1178,10 @@ final class Invoices
     /** @param string $seen the hash of what the person saw (preview); anything else is not issued */
     public function finalize(Invoice $invoice, User $actor, string $seen): Invoice
     {
-        return DB::transaction(function () use ($invoice, $actor, $seen): Invoice {
+        // Before the locks: a service that is slow to answer must not hold back every other invoice.
+        $official = $this->officially($invoice, $seen);
+
+        return DB::transaction(function () use ($invoice, $actor, $seen, $official): Invoice {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
             // Held until the document says what it takes off.
@@ -1177,9 +1193,14 @@ final class Invoices
             if (! hash_equals((string) $preview['seen'], $seen)) {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
             }
+            // Nobody was asked, because the draft was another one a moment ago.
+            if ($official === null && $this->official->on() && $this->formatOf($locked) !== 'pdf') {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
+            }
             if ($locked->locale !== $preview['locale']) {
                 $locked->update(['locale' => $preview['locale']]);
             }
+            $locked->official_check = $official;
             // Issued documents wait for each other, so numbers and dates never cross.
             $taken = $this->number('invoice');
             $number = $taken['number'];
@@ -1189,12 +1210,85 @@ final class Invoices
             $due = self::dueDay($locked, $company, $today);
             $content = $this->issuedContent($locked, $preview, $number, $today, $due, $company);
             $this->seal($locked, $content, $actor, $taken);
-            $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
+            $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash, ...($official === null ? [] : ['official_check' => $official])], $actor);
 
             app(InvoiceAutomation::class)->raise('finalized', $locked, $actor->id);
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * What the official rules say of the e-invoice this draft would become (S-1838). What the person saw is what is
+     * asked: anything changed until the issue is refused there by its hash. The number is the one of the draft.
+     *
+     * @return 'passed'|'missing'|null null when there is nothing to ask or nobody
+     */
+    private function officially(Invoice $invoice, string $seen): ?string
+    {
+        if (! $this->official->on()) {
+            return null;
+        }
+        $draft = Invoice::query()->findOrFail($invoice->id);
+        $preview = $draft->isDraft() ? $this->preview($draft) : null;
+        // The issue says what is wrong with it.
+        if ($preview === null || $preview['problems'] !== [] || $preview['totals'] === null || ! hash_equals((string) $preview['seen'], $seen) || $this->formatOf($draft) === 'pdf') {
+            return null;
+        }
+        $result = $this->official->check($this->einvoice->write($this->unissued($draft)));
+        if ($result['state'] === 'failed') {
+            throw ValidationException::withMessages(['invoice' => array_map(self::officialText(...), $result['errors'])]);
+        }
+
+        return $result['state'] === 'passed' ? 'passed' : 'missing';
+    }
+
+    /**
+     * Every check of a draft as an e-invoice, and which of them were made (S-1838). A plain PDF has none.
+     *
+     * @return array{steps: list<array{step: 'schema'|'rules'|'official', state: string}>, problems: list<array{code: string, field: string, text: string, stops: bool}>}
+     */
+    public function check(Invoice $invoice): array
+    {
+        if ($this->formatOf($invoice) === 'pdf') {
+            return ['steps' => [], 'problems' => []];
+        }
+        $preview = $this->preview($invoice);
+        $problems = $this->problems($invoice, $preview);
+        $stops = array_any($problems, fn (array $p): bool => $p['stops']);
+        $schema = match (true) {
+            array_any($problems, fn (array $p): bool => str_starts_with($p['code'], 'XSD-')) => 'failed',
+            $preview['problems'] !== [] => 'not_run',
+            default => 'passed',
+        };
+        // What breaks the own rules does not leave the server.
+        $official = $stops ? ['state' => 'not_run', 'errors' => [], 'hints' => []] : $this->official->check($this->official->on() ? $this->einvoice->write($this->unissued($invoice)) : '');
+
+        return [
+            'steps' => [['step' => 'schema', 'state' => $schema], ['step' => 'rules', 'state' => $stops ? 'failed' : 'passed'], ['step' => 'official', 'state' => $official['state']]],
+            'problems' => [...$problems, ...self::officialProblems($official['errors'], true), ...self::officialProblems($official['hints'], false)],
+        ];
+    }
+
+    /**
+     * @param  list<array{code: string, text: string}>  $messages
+     * @return list<array{code: string, field: string, text: string, stops: bool}>
+     */
+    private static function officialProblems(array $messages, bool $stop): array
+    {
+        return array_map(fn (array $m): array => ['code' => $m['code'], 'field' => '', 'text' => self::officialText($m), 'stops' => $stop], $messages);
+    }
+
+    /** @param array{code: string, text: string} $message */
+    private static function officialText(array $message): string
+    {
+        return $message['code'] === '' ? ($message['text'] === '' ? __('invoices:official.refused') : $message['text']) : __('invoices:official.error', $message);
+    }
+
+    /** The form in which the customer gets this invoice. */
+    public function formatOf(Invoice $invoice): string
+    {
+        return $this->companies->billing($invoice->company_id, $invoice->service_to->toDateString())['einvoice_format'] ?? 'pdf';
     }
 
     /**
@@ -1704,7 +1798,7 @@ final class Invoices
     public function problems(Invoice $invoice, array $preview): array
     {
         $problems = array_map(fn (string $p): array => ['code' => $p, 'field' => self::fieldOf($p), 'text' => __("invoices:problem.{$p}"), 'stops' => true], $preview['problems']);
-        $format = $this->companies->billing($invoice->company_id, $invoice->service_to->toDateString())['einvoice_format'] ?? 'pdf';
+        $format = $this->formatOf($invoice);
         // Without the legal texts of the language there is nothing to look at yet.
         if ($format === 'pdf' || $preview['totals'] === null || in_array('language', $preview['problems'], true)) {
             return $problems;
@@ -2100,7 +2194,10 @@ final class Invoices
     private static function withSurcharges(array $group): string
     {
         $texts = [];
-        foreach (array_filter($group['surcharges'] ?? []) as $label => $minutes) {
+        $surcharges = array_filter($group['surcharges'] ?? []);
+        // The same line in whatever order the time stands.
+        ksort($surcharges);
+        foreach ($surcharges as $label => $minutes) {
             $texts[] = $minutes === $group['minutes'] ? $label : sprintf('%s: %s%d:%02d h', $label, $minutes < 0 ? '-' : '', intdiv(abs($minutes), 60), abs($minutes) % 60);
         }
 

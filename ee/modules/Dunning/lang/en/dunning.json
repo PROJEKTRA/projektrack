@@ -107,5 +107,6 @@
     "rights.levels_manage": "Set levels of reminders",
     "rights.levels_manage_help": "Decide when a reminder goes out, its fee and interest, and what it says. Also needs \"View reminders\".",
     "undelivered": "No delivery noted",
-    "client_event.reminded": "Reminder {level, number} for {number}"
+    "client_event.reminded": "Reminder {level, number} for {number}",
+    "addresses_checked": "These addresses are new for the customer and are right. Send there."
 }

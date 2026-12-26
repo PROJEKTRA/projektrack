@@ -1742,5 +1742,15 @@
     "admin_settings.own_approval.before": "حتى الآن كان بإمكان {name} اعتماد الأوقات والمصروفات الخاصة لعدم وجود شخص آخر. يميّز سجل التدقيق كل اعتماد من هذا النوع. من الآن فصاعدًا ينتظر ما يقدّمه {name} شخصًا آخر.",
     "admin_settings.own_approval.page_only": "لا يمكن تفعيل هذا إلا في صفحة الإعدادات، من الشخص المعني نفسه.",
     "dashboard.result_converted": "الفواتير باليورو مشمولة بالسعر الثابت المطبوع عليها.",
-    "dashboard.result_other_rest": "المبالغ الأخرى بعملات أخرى غير مشمولة."
+    "dashboard.result_other_rest": "المبالغ الأخرى بعملات أخرى غير مشمولة.",
+    "doctor.einvoice_check.title": "الخدمة التي تفحص الفواتير الإلكترونية وفق القواعد الرسمية تستجيب",
+    "doctor.einvoice_check.fix": "أعد تشغيل الخدمة وقارن عنوانها مع KOSIT_VALIDATOR_URL في ملف .env (http أو https مع المنفذ). وإلى أن تستجيب تصدر الفواتير الإلكترونية بالفحوص الداخلية وحدها ويظهر ذلك داخل الشركة.",
+    "search.time_hint": "لتسجيل الوقت من هنا، اكتبه مع حزمة العمل ونص، مثل \"0:30 موقع مكالمة\".",
+    "search.text_missing": "ماذا أنجزت؟",
+    "search.confirm": "تسجيل",
+    "search.undo": "تراجع",
+    "list.month": "الشهر",
+    "list.this_month": "هذا الشهر",
+    "list.last_month": "الشهر الماضي",
+    "list.all_months": "كل الأشهر"
 }

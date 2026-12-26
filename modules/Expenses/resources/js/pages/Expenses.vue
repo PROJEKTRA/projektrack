@@ -245,6 +245,21 @@ function remove(): void {
                         :on="row.paid_back_on"
                         :reference="row.paid_reference"
                     />
+                    <span
+                        v-if="row.decided"
+                        class="basis-full text-xs text-muted-foreground"
+                        data-test="decided-by"
+                        >{{
+                            $t('expenses:approvals.by', {
+                                by: row.decided.for
+                                    ? $t('expenses:approvals.by_for', {
+                                          by: row.decided.by,
+                                          for: row.decided.for,
+                                      })
+                                    : row.decided.by,
+                            })
+                        }}</span
+                    >
                     <template v-if="canSubmit && editable(row)">
                         <Button
                             size="icon"

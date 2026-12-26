@@ -285,7 +285,7 @@ it('cancels, credits, corrects, sets the fiscal reference and sends with an issu
     $this->putJson("/api/v1/invoices/{$credited->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-0001'])->assertOk()->assertJsonPath('fiscal_reference', 'FR-TEST-0001');
     $this->putJson("/api/v1/invoices/{$credited->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-0002'])->assertUnprocessable()->assertJsonValidationErrors('reason');
 
-    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['billing@customer.test']])->assertStatus(202)->assertExactJson(['queued' => 1]);
+    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['billing@customer.test'], 'confirmed_recipients' => ['billing@customer.test']])->assertStatus(202)->assertExactJson(['queued' => 1]);
     $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['no-address']])->assertUnprocessable()->assertJsonValidationErrors('recipients.0');
     expect(InvoiceDelivery::query()->where('invoice_id', $credited->id)->sole()->recipient)->toBe('billing@customer.test')
         ->and(iaAudits('invoices.credited'))->toBe(1)->and(iaAudits('invoices.cancelled'))->toBe(2)
@@ -376,6 +376,7 @@ it('finds no invoice of another tenant and changes nothing there', function () {
     $this->getJson($at("/{$draft->id}/preview"))->assertNotFound();
     $this->getJson($at("/{$issued->id}/pdf"))->assertNotFound();
     $this->getJson($at("/{$draft->id}/draft-preview"))->assertNotFound();
+    $this->postJson($at("/{$draft->id}/check"))->assertNotFound();
     $this->postJson($at(''), ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->putJson($at("/{$draft->id}"), ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []])->assertNotFound();
     $this->deleteJson($at("/{$draft->id}"))->assertNotFound();
@@ -520,4 +521,9 @@ it('sets the payment term of a draft over the API', function () {
 
     iaApi($write)->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 21])->assertOk()->assertJsonPath('payment_days', 21);
     $this->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 366])->assertUnprocessable()->assertJsonValidationErrors('payment_days');
+});
+
+it('names the surcharges of a line in one order, whatever order the time stands in', function () {
+    $line = fn (array $surcharges): string => (new ReflectionMethod(Invoices::class, 'withSurcharges'))->invoke(null, ['name' => 'Work', 'rate' => '125', 'minutes' => 180, 'surcharges' => $surcharges]);
+    expect($line(['Sunday +25 %' => 60, 'Night +25 %' => 120]))->toBe($line(['Night +25 %' => 120, 'Sunday +25 %' => 60]))->toBe('Work (Night +25 %: 2:00 h, Sunday +25 %: 1:00 h)');
 });

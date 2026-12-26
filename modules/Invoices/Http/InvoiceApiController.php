@@ -11,6 +11,8 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\Settings\Settings;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +25,7 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoiceMails;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
@@ -36,6 +39,8 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 class InvoiceApiController extends Controller
 {
+    private const array MAIL_MONTHS = ['type' => 'object', 'required' => ['mail_months', 'least', 'most'], 'properties' => ['mail_months' => ['type' => ['integer', 'null']], 'least' => ['type' => 'integer'], 'most' => ['type' => 'integer']]];
+
     private const array SUMS = ['type' => 'object', 'required' => ['currency', 'net_minor', 'gross_minor'], 'properties' => ['currency' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => ['integer', 'null']]]];
 
     private const array LINE = [
@@ -68,6 +73,7 @@ class InvoiceApiController extends Controller
             ...self::SUMMARY['properties'],
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
+            'official_check' => ['type' => ['string', 'null'], 'enum' => ['passed', 'missing', null], 'description' => 'What the official rules for e-invoices said at the issue; "missing" when the service gave no answer, null when nobody was asked.'],
             // Of a draft as entered, of an issued document as sealed.
             'po_number' => ['type' => ['string', 'null']], 'contract_number' => ['type' => ['string', 'null'], 'maxLength' => 60, 'description' => 'The contract the invoice is for, also in the e-invoice (BT-12).'], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
@@ -194,6 +200,24 @@ class InvoiceApiController extends Controller
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
             'seen' => $preview['seen'],
         ]);
+    }
+
+    #[ApiOperation(
+        summary: 'Check a draft as the e-invoice it would become: the schema, the rules of Projektrack and, where the operator has set a service, the official rules. Nothing is stored. "steps" is empty for a customer who gets plain PDFs. Only drafts (404 otherwise).',
+        scope: 'invoices:read',
+        permission: 'invoices.create',
+        response: [
+            'type' => 'object', 'required' => ['steps', 'problems'],
+            'properties' => [
+                'steps' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['step', 'state'], 'properties' => ['step' => ['type' => 'string', 'enum' => ['schema', 'rules', 'official']], 'state' => ['type' => 'string', 'enum' => ['passed', 'failed', 'not_run', 'off', 'unavailable'], 'description' => 'not_run: an earlier step failed; off: no service is set; unavailable: the service gave no answer, the invoice can still be issued.']]]],
+                'problems' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['code', 'field', 'text', 'stops'], 'properties' => ['code' => ['type' => 'string'], 'field' => ['type' => 'string'], 'text' => ['type' => 'string'], 'stops' => ['type' => 'boolean', 'description' => 'False for a hint.']]]],
+            ],
+        ],
+        tag: 'invoices',
+    )]
+    public function check(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        return app(InvoiceController::class)->check($request, $invoice, $invoices);
     }
 
     #[ApiOperation(
@@ -696,7 +720,7 @@ class InvoiceApiController extends Controller
         permission: 'invoices.finalize',
         response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]],
         status: 202,
-        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Addresses that never got an invoice of the customer and are no contact of theirs, or only since the last 24 hours, have to be named here as well (422 without).'], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
         tag: 'invoices',
     )]
     public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): JsonResponse
@@ -704,6 +728,21 @@ class InvoiceApiController extends Controller
         $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
 
         return response()->json(['queued' => $queued], 202);
+    }
+
+    #[ApiOperation(summary: 'After how many months the texts and extra files of mailed invoices are deleted; null keeps them. Invoices, their XML and that they were sent always stay.', scope: 'invoices:read', permission: 'core.settings.manage', response: self::MAIL_MONTHS, tag: 'invoices')]
+    public function retention(InvoiceMails $mails): JsonResponse
+    {
+        return response()->json(['mail_months' => $mails->months(), 'least' => $mails->least(), 'most' => $mails->most()]);
+    }
+
+    #[ApiOperation(summary: 'Choose after how many months the texts and extra files of mailed invoices are deleted, counted from the end of the year ("least" to "most" of the country), or null to keep them.', scope: 'core:admin', permission: 'core.settings.manage', response: self::MAIL_MONTHS, request: ['type' => 'object', 'required' => ['mail_months'], 'properties' => ['mail_months' => ['type' => ['integer', 'null']]]], tag: 'invoices')]
+    public function setRetention(Request $request, InvoiceMails $mails, Settings $settings): JsonResponse
+    {
+        $request->validate(['mail_months' => ['present', 'nullable', 'integer', "min:{$mails->least()}", "max:{$mails->most()}"]]);
+        $settings->save('invoices', ['mail_months' => $request->filled('mail_months') ? $request->integer('mail_months') : null], $this->currentUser($request), only: true);
+
+        return $this->retention($mails);
     }
 
     #[ApiOperation(summary: 'Note that an issued document was handed over in a portal of the customer or on paper: the day (not before the issue, not in the future) and a reference. Nothing is sent; drafts are refused (422).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['delivered_on'], 'properties' => ['delivered_on' => ['type' => 'string', 'format' => 'date']]], status: 201, request: ['type' => 'object', 'required' => ['channel', 'delivered_on'], 'properties' => ['channel' => ['type' => 'string', 'enum' => InvoiceDelivery::BY_HAND], 'delivered_on' => ['type' => 'string', 'format' => 'date'], 'reference' => ['type' => ['string', 'null'], 'maxLength' => 120]]], tag: 'invoices')]
@@ -714,10 +753,16 @@ class InvoiceApiController extends Controller
         return response()->json(['delivered_on' => $request->string('delivered_on')->toString()], 201);
     }
 
-    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, tag: 'invoices')]
-    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): JsonResponse
+    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, request: ['type' => 'object', 'properties' => ['confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The address of the mail, where it is still new for the customer (422 without).']]], tag: 'invoices')]
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit, InvoiceMails $mails): JsonResponse
     {
-        InvoiceController::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        $request->validate(['confirmed_recipients' => ['nullable', 'list', 'max:20'], 'confirmed_recipients.*' => ['string', 'max:254']]);
+        $found = Invoice::query()->findOrFail($invoice);
+        $again = InvoiceDelivery::query()->where('invoice_id', $found->id)->findOrFail($delivery);
+        if ($again->status === 'failed') {
+            $mails->ensureConfirmed($mails->unknown($found->company_id, [$again->recipient]), Lists::strings($request->array('confirmed_recipients')));
+        }
+        InvoiceController::queueAgain($found, $delivery, $audit, $this->currentUser($request));
 
         return response()->json(['queued' => 1], 202);
     }
@@ -748,7 +793,7 @@ class InvoiceApiController extends Controller
 
         return [
             ...self::summary($i, self::today($tenant)),
-            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'official_check', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
             'down_payment' => $i->advance, 'taken_off_by_id' => $i->taken_off_by_id, 'down_payments' => InvoiceController::advances($i, $content),
             'before_down_payments' => $content === null ? (($preview['rest'] ?? null) === null || $preview['totals'] === null ? null : ['net_minor' => $preview['totals']->netMinor, 'tax_minor' => $preview['totals']->taxMinor, 'gross_minor' => $preview['totals']->grossMinor(), 'groups' => $preview['totals']->groups]) : ($content['before_advances'] ?? null),
             'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null), 'contract_number' => $content === null ? $i->contract_number : ($content['contract_number'] ?? null),

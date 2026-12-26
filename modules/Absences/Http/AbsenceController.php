@@ -7,9 +7,12 @@
 
 namespace Modules\Absences\Http;
 
+use App\Authorization\StandIn;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\SavedViews\MovingMonth;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +25,7 @@ use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\Approvers;
 use Modules\Absences\Domain\Conflicts;
+use Modules\Absences\Domain\Deputies;
 use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\WorkedTime;
@@ -31,7 +35,7 @@ use Modules\Timesheets\Contracts\WorkedTime;
  */
 class AbsenceController extends Controller
 {
-    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Conflicts $conflicts): Response
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Conflicts $conflicts, Deputies $deputies): Response
     {
         $user = $this->currentUser($request);
         $year = self::year($request, $calendar);
@@ -45,6 +49,8 @@ class AbsenceController extends Controller
             'today' => $calendar->today(),
             // Only when the form asks (PRD-ABS-06).
             'conflicts' => Inertia::optional(fn (): array => self::conflicts($request, $user, $conflicts)),
+            // For whom the user decides on time and expenses today (S-1844).
+            'standsFor' => array_map(fn (StandIn $s): array => ['name' => $s->person->name, 'until' => $s->until, 'secondFactor' => $deputies->asksSecondFactor($s, $user)], $deputies->all($user)),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -75,9 +81,30 @@ class AbsenceController extends Controller
             return to_route('absences.index', ['year' => $row->start_date->year]);
         }
         // Three months stay as they were; one month goes where the absence is.
-        $shown = self::months($request->query('view')) === 3 ? self::month($request->query('month')) : null;
+        $month = $request->query('month');
+        $shown = self::months($request->query('view')) === 3 && is_string($month) && MovingMonth::of($month, $row->start_date->toDateString()) !== null ? $month : null;
+        $project = $request->query('project_id');
 
-        return to_route('absences.team', $shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']);
+        return to_route('absences.team', [...($shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']), ...(is_string($project) && $project !== '' ? ['project_id' => $project] : [])]);
+    }
+
+    public function endDeputy(Request $request, string $absence, Absences $absences): RedirectResponse
+    {
+        self::withoutDeputy($this->currentUser($request), $absence, $absences);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.deputy_ended')]);
+
+        return back();
+    }
+
+    /** Shared with the API: for the person, and for who decides on them. */
+    public static function withoutDeputy(User $user, string $id, Absences $absences): AbsenceRequest
+    {
+        self::ensureConcerned($user);
+        $row = AbsenceRequest::query()->findOrFail($id);
+        abort_unless($row->user_id === $user->id || $absences->mayDecideOn($user, $row->user_id), 404);
+        $absences->endDeputy($user, $row);
+
+        return $row->refresh();
     }
 
     /** Shared with the API. */
@@ -94,21 +121,27 @@ class AbsenceController extends Controller
         return $row;
     }
 
-    public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): Response
+    public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar, TeamViews $views): Response
     {
         $user = $this->currentUser($request);
-        $month = self::month($request->query('month')) ?? substr($calendar->today(), 0, 7);
+        $month = MovingMonth::of($request->query('month'), $calendar->today()) ?? substr($calendar->today(), 0, 7);
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
 
         $months = self::months($request->query('view'));
+        $projects = $team->projects($user);
+        $project = self::project($request, $projects);
 
         return Inertia::render('Absences::Team', [
             'month' => $month,
-            'view' => $months === 1 ? 'month' : 'quarter',
+            'view' => [1 => 'month', 3 => 'quarter', 12 => 'year'][$months],
+            'projects' => $projects,
+            'project' => $project,
+            'address' => (object) $views->fit($request->query(), $user, ''),
+            'saved' => app(SavedViews::class)->bar('team_calendar', $user, $request),
             'previous' => $start->subMonths($months)->format('Y-m'),
             'next' => $start->addMonths($months)->format('Y-m'),
             'today' => $calendar->today(),
-            ...$team->month($user, $month, $months),
+            ...($months === 12 ? $team->year($user, $start->year, $project) : $team->month($user, $month, $months, $project)),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -180,7 +213,7 @@ class AbsenceController extends Controller
 
         return array_values($rows->map(fn (AbsenceRequest $r): array => [
             ...self::row($r), 'type' => $r->type, 'status' => $r->status, 'note' => $r->note, 'decision_note' => $r->decision_note,
-            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r, $alone),
+            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r, $alone), 'can_end_deputy' => $absences->hasDeputy($r),
         ])->all());
     }
 
@@ -251,9 +284,30 @@ class AbsenceController extends Controller
     }
 
     /** How many months the team calendar shows. */
+    /** @return 1|3|12 */
     public static function months(mixed $view): int
     {
-        return $view === 'quarter' ? 3 : 1;
+        return match ($view) {
+            'year' => 12,
+            'quarter' => 3,
+            default => 1,
+        };
+    }
+
+    /**
+     * The project whose people are shown; one the user may not choose is not there.
+     *
+     * @param  list<array{id: string, name: string}>  $projects
+     */
+    public static function project(Request $request, array $projects): ?string
+    {
+        $id = $request->query('project_id');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+        abort_unless(in_array($id, array_column($projects, 'id'), true), 404);
+
+        return $id;
     }
 
     public static function month(mixed $value): ?string

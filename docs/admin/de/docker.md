@@ -88,6 +88,22 @@ Warnung: Setzen Sie `COMPOSE_PROJECT_NAME` in der `.env` der zweiten Instanz vor
 
 Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
 
+## E-Rechnungen nach den amtlichen Regeln
+
+Vor dem Ausstellen prüft Projektrack eine E-Rechnung gegen das Schema und eigene Regeln. Die amtlichen Regeln von EN 16931 und XRechnung brauchen ein Programm, das einfacher Webspace nicht hat. Auf einem eigenen Server können Sie es neben Projektrack betreiben; jede Rechnung, die als E-Rechnung ausgestellt wird, wird dann auch dort geprüft, und eine, die gegen eine amtliche Regel verstößt, wird nicht ausgestellt.
+
+1. Legen Sie den Ordner `deploy/docker/validator` an und legen Sie aus den Veröffentlichungen auf GitHub (`itplr-kosit/validator` und `itplr-kosit/validator-configuration-xrechnung`) den KoSIT-Validator 1.6.3 als `validator.jar` und die entpackte Konfiguration für XRechnung vom 31.08.2026 als Ordner `rules` hinein. Alle müssen sie lesen können (`chmod -R a+rX validator`). Vergleichen Sie beide Dateien vor dem Einsatz mit diesen SHA-256-Summen (`sha256sum <Datei>`):
+
+```text
+799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  validator-1.6.3-standalone.jar
+2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8  xrechnung-3.0.2-validator-configuration-2026-08-31.zip
+```
+
+2. Tragen Sie `KOSIT_VALIDATOR_URL=http://validator:8081` in `.env` ein. Ohne die Einstellung ändert sich nichts, und die Seite des Entwurfs sagt, dass die amtlichen Regeln nicht geprüft werden.
+3. Starten Sie ihn und geben Sie die Einstellung an die Anwendung weiter: `docker compose --profile einvoice up -d`. Auf einer Instanz, die vor 0.28.0 installiert wurde, kopieren Sie zuerst die neue `compose.yaml` aus dem geprüften ZIP der Ausgabe.
+
+Die ganze Rechnung geht an diese Adresse und an keine andere. Der Dienst verlangt kein Passwort; deshalb liegt er im internen Netz des Stacks, veröffentlicht keinen Port und hat keinen Weg ins Internet. Tragen Sie nie die Adresse eines Dienstes im Internet ein. Die Systemprüfung (**Administration** > **Systemprüfung**) sagt, ob er antwortet. Kommt innerhalb von 10 Sekunden keine Antwort, wird er eine halbe Minute lang nicht mehr gefragt, und die Rechnung kann nach den eigenen Prüfungen trotzdem ausgestellt werden; ihre Seite sagt dann, nur für Ihre Firma, dass die amtliche Prüfung fehlt. Stornos und Gutschriften werden dort nicht geprüft, damit sich Ausgestelltes immer zurücknehmen lässt. Eine XRechnung in der Form UBL wird in der Form CII, aus der sie entsteht, gegen das Schema geprüft; das UBL selbst prüft nur dieser Dienst. Neue Regeln erscheinen etwa zweimal im Jahr; der neue Ordner muss die Fassung der XRechnung, die Projektrack schreibt (3.0), weiter kennen, sonst wird nichts geprüft, und die Rechnungen sagen es: Ersetzen Sie den Ordner und führen Sie `docker compose --profile einvoice restart validator` aus.
+
 ## Meldung von Sicherheitsproblemen
 
 Setzen Sie `SECURITY_CONTACT` in `.env` auf eine E-Mail-Adresse oder eine eigene https-Seite. Dann sagt `/.well-known/security.txt` jedem, der ein Sicherheitsproblem findet, wo es zu melden ist und bis wann die Adresse gilt (immer die nächsten 30 Tage). Weder Produkt noch Version werden genannt. Ohne die Einstellung wird die Adresse nicht gefunden, wie jede andere unbekannte. Führen Sie im Docker-Stack danach erneut `docker compose up -d` aus.
@@ -243,6 +259,8 @@ Befehle der Anwendung laufen im Container `app`: `docker compose exec app php ar
 | `projektrack:files:locked` | Listet die gesperrten Dateien; `--release=<id>` entsperrt eine nur, wenn eine neue Prüfung sie sauber findet. Von Hand ausführen. |
 | `projektrack:files:orphans` | Listet hochgeladene Dateien auf, die kein Datensatz kennt; mit `--delete` entfernt er sie. Von Hand ausführen. |
 | `projektrack:status-reports:prune` | Leert Notizen und ersetzt Adressen versandter Statusberichte nach 90 und 365 Tagen. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:invoices:clear-mails` | Löscht Texte und Zusatzdateien versandter Rechnungen nach der Zeit, die jede Firma gewählt hat. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:service-reports:prune` | Ersetzt Adressen versandter Leistungsnachweise nach 365 Tagen. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:work:prune` | Entfernt Vorgänge und Kommentare endgültig, die vor mehr als 90 Tagen gelöscht wurden. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:addresses:look` | Benachrichtigt Administratoren, wenn eine eigene Adresse zweimal hintereinander woandershin führt. Der `scheduler` führt ihn montags aus. |
