@@ -22,7 +22,7 @@
     <tr><td>{{ $t('service_reports:document.from') }}</td><td>{{ $bidi($r['seller']) }}</td>@if (($r['scope']['kind'] ?? null) !== 'person')<td>{{ $t('service_reports:document.customer') }}</td><td>{{ $bidi($r['company']) }}</td>@else<td colspan="2"><strong>{{ $t('service_reports:document.internal') }}</strong></td>@endif</tr>
     <tr>@if ($r['project'] !== '')<td>{{ $t('service_reports:document.project') }}</td><td>{{ $bidi($r['project']) }}</td>@else<td>{{ $t('service_reports:document.project') }}</td><td>{{ $bidi(implode(', ', array_keys($r['totals']['project'] ?? []))) }}</td>@endif<td>{{ $t('service_reports:document.period') }}</td><td>{{ $bidi($format->day($r['from']).' - '.$format->day($r['to'])) }}</td></tr>
     {{-- The preset of the report and its contracts (S-0953), without their budget (BL-124). Reports sealed before have neither. --}}
-    @if (in_array($r['scope']['kind'] ?? null, ['work_package', 'user', 'person'], true))
+    @if (in_array($r['scope']['kind'] ?? null, ['work_package', 'user', 'person'], true) && $r['scope']['name'] !== '')
     <tr><td>{{ $t($r['scope']['kind'] !== 'work_package' ? 'service_reports:column.user' : 'service_reports:column.package') }}</td><td>{{ $bidi($r['scope']['name']) }}</td><td></td><td></td></tr>
     @endif
     @foreach ($r['contracts'] ?? [] as $contract)
@@ -30,14 +30,20 @@
     @endforeach
 </table>
 {{-- Many rows go into several tables, one below the other with the same columns: the PDF library keeps a table in memory until it ends. --}}
-@php($parts = array_chunk($r['lines'], 250))
+@php($columns = \Modules\ServiceReports\Domain\ReportLook::columns($r))
+@php($group = \Modules\ServiceReports\Domain\ReportLook::of($r)['group'])
+{{-- What the rows are grouped by stands above them (S-1840). --}}
+@php($shown = array_values(array_diff($columns, [$group])))
+@php($share = ['user' => '16%', 'package' => '20%', 'role' => '14%', 'category' => '14%'])
+@php($parts = array_chunk(\Modules\ServiceReports\Domain\ReportLook::rows($r), 250))
 @php($width = fn (string $share): string => count($parts) > 1 ? ' style="width: '.$share.'"' : '')
 @foreach ($parts as $part)
 <table style="margin-bottom: {{ $loop->last ? '6mm' : '0' }}">
-    <thead><tr><th{!! $width('13%') !!}>{{ $t('service_reports:column.date') }}</th><th{!! $width('16%') !!}>{{ $t('service_reports:column.user') }}</th><th{!! $width('20%') !!}>{{ $t('service_reports:column.package') }}</th><th>{{ $t('service_reports:column.description') }}</th><th class="num"{!! $width('9%') !!}>{{ $t('service_reports:column.hours') }}</th>@if ($amounts)<th class="num"{!! $width('10%') !!}>{{ $t('service_reports:column.rate') }}</th><th class="num"{!! $width('13%') !!}>{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
+    <thead><tr><th{!! $width('13%') !!}>{{ $t('service_reports:column.date') }}</th>@foreach ($shown as $c)<th{!! $width($share[$c]) !!}>{{ $t("service_reports:column.{$c}") }}</th>@endforeach<th>{{ $t('service_reports:column.description') }}</th><th class="num"{!! $width('9%') !!}>{{ $t('service_reports:column.hours') }}</th>@if ($amounts)<th class="num"{!! $width('10%') !!}>{{ $t('service_reports:column.rate') }}</th><th class="num"{!! $width('13%') !!}>{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
     <tbody>
     @foreach ($part as $line)
-        <tr><td>{{ $bidi($format->day($line['date'])) }}</td><td>{{ $bidi($line['user']) }}</td><td>{{ $bidi($line['package']) }}</td><td>@if ($line['correction']){{ $t('service_reports:document.correction') }} @endif{{ $bidi($line['description']) }}</td><td class="num">{{ $bidi($hours($line['minutes'])) }}</td>@if ($amounts)<td class="num">{{ $line['rate'] === null ? '' : $bidi($decimal($line['rate'])) }}</td><td class="num">{{ $line['amount_minor'] === null ? '' : $bidi($format->money($line['amount_minor'], $line['currency'])) }}</td>@endif</tr>
+        @if (isset($line['heading']))<tr style="page-break-after: avoid"><td colspan="{{ count($shown) + 2 }}"><strong>{{ $bidi($line['heading']) }}</strong></td><td class="num"><strong>{{ $bidi($hours($line['minutes'])) }}</strong></td>@if ($amounts)<td></td><td></td>@endif</tr>@continue @endif
+        <tr><td>{{ $bidi($format->day($line['date'])) }}</td>@foreach ($shown as $c)<td>{{ $bidi($line[$c] ?? '') }}</td>@endforeach<td>@if ($line['correction']){{ $t('service_reports:document.correction') }} @endif{{ $bidi($line['description']) }}</td><td class="num">{{ $bidi($hours($line['minutes'])) }}</td>@if ($amounts)<td class="num">{{ $line['rate'] === null ? '' : $bidi($decimal($line['rate'])) }}</td><td class="num">{{ $line['amount_minor'] === null ? '' : $bidi($format->money($line['amount_minor'], $line['currency'])) }}</td>@endif</tr>
     @endforeach
     </tbody>
 </table>
@@ -53,7 +59,7 @@
     </table>
 @endif
 {{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
-@foreach (array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null)) as $by)
+@foreach (array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null) && in_array($by, \Modules\ServiceReports\Domain\ReportLook::sums($r), true)) as $by)
     <table style="page-break-inside: avoid">
         <thead><tr><th>{{ $t("service_reports:document.per_{$by}") }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th>@if ($amounts && $by === 'project')<th class="num">{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
         @foreach ($r['totals'][$by] as $name => $minutes)

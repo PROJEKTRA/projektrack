@@ -70,6 +70,8 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 
 Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za svaku ulogu, a svaki red navodi svoju ulogu iza radnog paketa. Knjižite u redu uloge u kojoj ste radili; štoperica uzima red koji izaberete. Uloga ostaje uz unos, a vidi je i ko odobrava vrijeme. Isto tako birate ulogu za ponavljajuće knjiženje i bez mreže, a na zadatku pod **Radna uloga**. Gdje nijedna uloga nije navedena, važi vaša glavna uloga: prva na vašoj listi. To vrijedi za ponavljajuća knjiženja napravljena prije nego što se uloga mogla birati. Nedostaje uloga? Obratite se kontroleru; uloge se postavljaju pod **Cijene sata**.
 
+Brže, s bilo koje stranice: pritisnite **Ctrl+K** i upišite vrijeme, riječi radnog paketa i šta ste radili, na primjer `0:30 website poziv`. Red izaberite tipkom Enter. Vrijeme se dodaje onome što već imate tog dana, a poruka nekoliko sekundi nudi **Poništi**. `jučer 1,5 website` knjiži dan ranije. Ako vaša firma traži opis, a niste ga upisali, pitat će vas samo za njega.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Koristite štopericu
 
@@ -89,6 +91,15 @@ Projektrack predlaže te dane, ali ništa ne knjiži sam. Označite tačne pod *
 Ponavljajuće knjiženje zadržava svoju radnu ulogu. Ako vam se ta uloga u projektu ukloni, knjiženje to kaže i ništa ne knjiži: obrišite ga i napravite novo s drugom ulogom.
 
 Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenjali ili komentarisali, a nemaju upisano vrijeme. **Preuzmi** upisuje zadatak u opis; sate unosite sami.
+
+<!-- help: Timesheets::Week -->
+## Vrijeme na zadacima u sedmici
+
+1. Radni paket s vremenom na zadacima ima strelicu ispred sebe. Kliknite na nju: ispod stoje zadaci sa svojim vremenom za svaki dan, a zadnji red je **Bez zadatka**. Radni paket pokazuje zbir.
+2. Vrijeme na zadatak upišite kao u svaku drugu ćeliju. Radni paket se mijenja za isto toliko, a **Poništi** vraća oboje.
+3. Nedostaje zadatak? Izaberite **Dodaj zadatak**. Navedeni su vaši otvoreni zadaci; upišite oznaku ili riječi iz naslova da nađete druge. Nalaze se samo zadaci u radnim paketima na koje smijete upisati vrijeme.
+4. Napomena ispod tabele pripada zadatku te ćelije. Ako zadatak ima više napomena u jednom danu, mijenjajte ih na zadatku.
+5. Zatvoren red radi kao i prije: upisujete vrijeme cijelog radnog paketa. Ne može imati manje nego njegovi zadaci. Ako ga ispraznite, nestaje i vrijeme na njegovim zadacima.
 
 <!-- help: Timesheets::Week -->
 ## Pošaljite
@@ -120,7 +131,9 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
 
-**Tim** prikazuje kalendar tima, po jedan mjesec. Izaberite **Tri mjeseca** da vidite cijelo tromjesečje odjednom, a **Jedan mjesec** da se vratite.
+Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom. Ako se sami vratite ranije, uz svoje odsustvo izaberite **Završi zamjenu**.
+
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 

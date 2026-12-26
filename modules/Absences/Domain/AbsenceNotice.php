@@ -15,7 +15,7 @@ use App\Notifications\AppNotice;
  */
 class AbsenceNotice extends AppNotice
 {
-    /** @param 'requested'|'approved'|'rejected'|'cancelled'|'taken_back'|'deputy'|'deputy_free'|'recounted' $what */
+    /** @param 'requested'|'approved'|'rejected'|'cancelled'|'taken_back'|'deputy'|'deputy_free'|'deputy_ended'|'recounted' $what */
     public function __construct(
         private readonly string $what,
         private readonly string $name,

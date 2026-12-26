@@ -71,13 +71,14 @@ final class ApprovedDocuments implements ReportDocuments
         $format = $text($r['format'] ?? '') === '' ? Formats::defaultFor($report->locale) : $text($r['format'] ?? '');
         $format = new RegionalFormat($format, $this->tenant->current()->timezone, Formats::datePattern($format));
         $hours = fn (mixed $minutes): string => is_int($minutes) ? ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60) : '';
+        $columns = ReportLook::columns($r);
         $rows = [];
         foreach (is_array($r['lines'] ?? null) ? $r['lines'] : [] as $line) {
             if (! is_array($line)) {
                 continue;
             }
             $rows[] = [
-                $format->day($text($line['date'] ?? '')), $text($line['user'] ?? ''), $text($line['package'] ?? ''),
+                $format->day($text($line['date'] ?? '')), ...array_map(fn (string $c): string => $text($line[$c] ?? ''), $columns),
                 trim((($line['correction'] ?? false) ? $t('service_reports:document.correction') : '').' '.$text($line['description'] ?? '')), $hours($line['minutes'] ?? null),
                 ...($report->with_amounts ? [
                     is_string($line['rate'] ?? null) ? Pdf::decimal($line['rate'], 2, $format->locale) : '',
@@ -100,7 +101,7 @@ final class ApprovedDocuments implements ReportDocuments
                 ['label' => $t('service_reports:document.project'), 'value' => $text($r['project'] ?? '') ?: implode(', ', array_map(strval(...), array_keys(is_array($r['totals'] ?? null) && is_array($r['totals']['project'] ?? null) ? $r['totals']['project'] : [])))],
                 ['label' => $t('service_reports:document.period'), 'value' => $format->day($report->period_from->toDateString()).' - '.$format->day($report->period_to->toDateString())],
             ],
-            'columns' => array_map(fn (string $c): array => ['label' => $t("service_reports:column.{$c}"), 'number' => in_array($c, ['hours', 'rate', 'amount'], true)], ['date', 'user', 'package', 'description', 'hours', ...($report->with_amounts ? ['rate', 'amount'] : [])]),
+            'columns' => array_map(fn (string $c): array => ['label' => $t("service_reports:column.{$c}"), 'number' => in_array($c, ['hours', 'rate', 'amount'], true)], ['date', ...$columns, 'description', 'hours', ...($report->with_amounts ? ['rate', 'amount'] : [])]),
             'rows' => $rows, 'totals' => $totals,
         ];
     }

@@ -37,7 +37,7 @@ class DunningApiController extends Controller
         return response()->json(['data' => DunningController::overdue($dunning, $companies)]);
     }
 
-    #[ApiOperation(summary: 'Issue reminders, all or none. Each item names the level shown as next; "send" mails them to the contacts that get the invoices.', scope: 'dunning:write', permission: 'dunning.run', response: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']]]], request: ['type' => 'object', 'required' => ['items'], 'properties' => ['items' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['invoice_id', 'level_no'], 'properties' => ['invoice_id' => ['type' => 'string'], 'level_no' => ['type' => 'integer']]]], 'send' => ['type' => 'boolean']]], tag: 'dunning')]
+    #[ApiOperation(summary: 'Issue reminders, all or none. Each item names the level shown as next; "send" mails them to the contacts that get the invoices.', scope: 'dunning:write', permission: 'dunning.run', response: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']]]], request: ['type' => 'object', 'required' => ['items'], 'properties' => ['items' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['invoice_id', 'level_no'], 'properties' => ['invoice_id' => ['type' => 'string'], 'level_no' => ['type' => 'integer']]]], 'send' => ['type' => 'boolean'], 'confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Addresses that are new for the customer: refused unless they are named here.']]], tag: 'dunning')]
     public function issue(Request $request, Dunning $dunning): JsonResponse
     {
         return response()->json(['ids' => array_map(fn (DunningNotice $n): string => $n->id, DunningController::run($request, $dunning, $this->currentUser($request)))]);
@@ -55,12 +55,12 @@ class DunningApiController extends Controller
         return DunningController::file(DunningNotice::query()->findOrFail($notice), $pdf, $audit, $this->currentUser($request));
     }
 
-    #[ApiOperation(summary: 'Mail a reminder again to the contacts that get the invoices.', scope: 'dunning:write', permission: 'dunning.run', response: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'integer']]], tag: 'dunning')]
+    #[ApiOperation(summary: 'Mail a reminder again to the contacts that get the invoices.', scope: 'dunning:write', permission: 'dunning.run', response: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Addresses that are new for the customer: refused unless they are named here.']]], tag: 'dunning')]
     public function send(Request $request, string $notice, Dunning $dunning): JsonResponse
     {
         $model = DunningNotice::query()->findOrFail($notice);
         $recipients = $dunning->recipients($model);
-        $dunning->send($model, $recipients, $this->currentUser($request));
+        $dunning->send($model, $recipients, $this->currentUser($request), DunningController::confirmed($request));
 
         return response()->json(['recipients' => count($recipients)]);
     }

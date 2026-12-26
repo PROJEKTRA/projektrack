@@ -41,6 +41,7 @@ use Modules\Bank\Domain\CashBook;
 use Modules\Bank\Domain\Statements;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
@@ -310,7 +311,7 @@ function xtPayload(string $name): array
         'projects.contracts.update' => ['number' => 'X', 'contract_type' => 'retainer', 'status' => 'closed', 'rounding_minutes' => 60, 'minimum_minutes' => 0],
         'projects.wbs.store' => ['name' => 'X', 'billable' => true],
         'projects.wbs.update' => ['name' => 'X', 'billable' => false],
-        'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
+        ...$both('projects.wbs.move', ['parent_id' => null, 'place' => 0]),
         'api.v1.projects.wbs.people' => ['owner_id' => null, 'assignee_ids' => []],
         'rates.end' => ['valid_to' => '2026-12-31'],
         'api.v1.rates.rules.end' => ['valid_to' => '2026-12-31'],
@@ -495,6 +496,7 @@ it('refuses ids of another tenant inside the input', function () {
     $this->delete($at("{$project}/members/{$ids['member']}"))->assertNotFound();
     $this->putJson($at('timesheets/cells'), ['work_package_id' => $ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable()->assertJsonValidationErrors('work_package_id');
     $this->putJson($at('timesheets/cells'), ['work_package_id' => $ids['package'], 'date' => '2026-10-13', 'minutes' => 0]);
+    $this->putJson($at('timesheets/cells'), ['work_package_id' => $own, 'date' => '2026-11-03', 'minutes' => 60, 'issue_id' => $ids['issue']])->assertNotFound();
     $this->post($at('timesheets/timer'), ['work_package_id' => $ids['package']])->assertSessionHasErrors('work_package_id');
     $this->post($at('timesheets/approvals'), ['ids' => [$ids['submitted']], 'decision' => 'approve'])->assertSessionHasNoErrors();
     $this->post($at('timesheets/approvals'), ['ids' => [$ids['submitted']], 'decision' => 'reject', 'reason' => 'x'])->assertSessionHasNoErrors();
@@ -522,6 +524,15 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('rates/margin/value'), ['from' => '2026-10-01', 'to' => '2026-10-31'])->assertSessionHasNoErrors();
     $this->post($at('service-reports'), $period)->assertNotFound();
     $this->post($at('service-reports/draft-preview'), $period)->assertNotFound();
+    // S-1837: a report of another tenant is not there, and its client has no contacts here.
+    $ownClient = app(TenantContext::class)->run($this->other, function (): string {
+        $id = Company::query()->firstOrFail()->id;
+        Contact::query()->create(['company_id' => $id, 'first_name' => 'X', 'last_name' => 'Y', 'email' => 'own@other.test', 'email_normalized' => 'own@other.test']);
+
+        return $id;
+    });
+    $this->post($at('service-reports/send'), ['mails' => [['company_id' => $ownClient, 'recipients' => ['own@other.test'], 'report_ids' => [$ids['report']]]]])->assertNotFound();
+    $this->post($at('service-reports/send'), ['mails' => [['company_id' => $ids['company'], 'recipients' => ['own@other.test'], 'report_ids' => [$ids['report']]]]])->assertSessionHasErrors('mails');
     $this->post($at('invoices'), ['company_id' => $ids['company'], 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
     $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();
@@ -584,7 +595,7 @@ it('refuses every module route a role does not hold and changes nothing', functi
 })->with([
     'no role' => [null, ['expenses.receipt', 'projects.index', 'projects.portfolio']],
     // An absence one may not decide on is answered as missing.
-    'employee' => ['employee', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
-    'external' => ['external', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
-    'project lead of no project' => ['project_lead', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'crm.companies.history', 'quotes.attachments.store', 'quotes.attachments.order', 'quotes.attachments.show', 'quotes.attachments.destroy', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.live_preview', 'quotes.discard', 'quotes.pdf', 'quotes.confirm', 'quotes.deliver', 'quotes.delivery_pdf', 'quotes.delivery_cancel', 'quotes.confirmation_pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
+    'employee' => ['employee', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.end_deputy', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'external' => ['external', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'project lead of no project' => ['project_lead', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.end_deputy', 'crm.companies.history', 'quotes.attachments.store', 'quotes.attachments.order', 'quotes.attachments.show', 'quotes.attachments.destroy', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.live_preview', 'quotes.discard', 'quotes.pdf', 'quotes.confirm', 'quotes.deliver', 'quotes.delivery_pdf', 'quotes.delivery_cancel', 'quotes.confirmation_pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
 ]);

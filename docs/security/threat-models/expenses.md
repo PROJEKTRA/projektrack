@@ -71,3 +71,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 |---|---|---|---|
 | 1 | 10.12.2026 | Initial model | security-engineer |
 | 2 | 10.12.2026 | After the independent review: kept approvals, approvers of a project, audit, scope, files | security-engineer (retest pending) |
+| 3 | 26.12.2026 | Approvals by a deputy, `decided_for`; the set for paying back stays without deputies (S-1844) | security-engineer (review of 26.12.2026, 1 low in BL-226) |

@@ -8,9 +8,11 @@
 namespace Modules\Timesheets\Domain;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
@@ -65,6 +67,26 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         return $totals;
     }
 
+    public function byRole(array $contractIds, ?string $from, ?string $to): array
+    {
+        $rows = TimeEntry::query()->whereIn('contract_id', $contractIds)->where('status', 'approved')->where('work_date', '>=', max($from ?? '', ApprovedEntries::FIRST_DAY))
+            ->when($to !== null, fn (Builder $q) => $q->where('work_date', '<', CarbonImmutable::parse($to ?? '', 'UTC')->addDay()->toDateString()))
+            ->select(['contract_id', 'job_role_id', 'project_id'])->selectRaw("case when job_role_id is null then user_id else '' end as person, sum(duration_minutes) as minutes")
+            ->groupBy('contract_id', 'job_role_id', 'project_id')->groupByRaw("case when job_role_id is null then user_id else '' end")->toBase()->get();
+        $main = [];
+        $totals = [];
+        foreach ($rows as $row) {
+            if (! is_string($row->contract_id ?? null) || ! is_string($row->project_id ?? null) || ! is_string($row->person ?? null) || ! is_numeric($row->minutes ?? null)) {
+                continue;
+            }
+            $role = is_string($row->job_role_id ?? null) ? $row->job_role_id
+                : $main["{$row->person}|{$row->project_id}"] ??= app(BookingRoles::class)->first($row->person, $row->project_id) ?? '';
+            $totals[$row->contract_id][$role] = ($totals[$row->contract_id][$role] ?? 0) + (int) $row->minutes;
+        }
+
+        return $totals;
+    }
+
     public function approvedInPeriod(string $projectId, string $from, string $to): int
     {
         // The rules of byWorkPackage(): approved entries, corrections included; a correction has the work date of its entry.
@@ -98,7 +120,15 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         // Whole numbers; some databases hand sums back as strings, and a sum of nothing is null.
         $whole = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
 
-        return ['booked_minutes' => $whole($row->minutes ?? null), 'late_entries' => $whole($row->late_entries ?? null), 'late_minutes' => $whole($row->late_minutes ?? null)];
+        // What came to or went from an entry made in time; an entry made late stands above as it is now.
+        $changes = TimeEntryChange::query()->where('project_id', $projectId)->where('changed_at', '>=', $at)->where('entered_at', '<', $at)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->select('cell')->selectRaw('sum(minutes) as minutes')->groupBy('cell')->toBase()->get()->map(fn (object $c): int => $whole($c->minutes ?? null));
+
+        return [
+            'booked_minutes' => $whole($row->minutes ?? null), 'late_entries' => $whole($row->late_entries ?? null), 'late_minutes' => $whole($row->late_minutes ?? null),
+            'added_minutes' => $whole($changes->filter(fn (int $m): bool => $m > 0)->sum()), 'taken_minutes' => -$whole($changes->filter(fn (int $m): bool => $m < 0)->sum()),
+            'known_from' => TimeEntryChange::query()->whereNull('project_id')->first()?->changed_at->toImmutable(),
+        ];
     }
 
     /** One sum, no models; plain comparisons keep the index on project and date in use, both days included. */

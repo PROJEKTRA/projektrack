@@ -4,15 +4,17 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { FileText, Plus } from '@lucide/vue';
+import { FileText, Mail, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import PdfPreview from '@/components/PdfPreview.vue';
 import BarList from '@/components/BarList.vue';
+import ChoiceFilters from '@/components/ChoiceFilters.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +29,14 @@ import {
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { hoursMinutes } from '@/lib/chart';
+import { monthChoices } from '@/lib/months';
+import type { Address, SavedViewsBar } from '@/types/savedViews';
+import SendReports from '../components/SendReports.vue';
+import SentTo from '../components/SentTo.vue';
+import type { Sent } from '../components/SentTo.vue';
+import { usualLook } from '../look';
+import type { Look } from '../look';
+import ReportLook from '../components/ReportLook.vue';
 
 // Minutes per person and per work package of one report, read from its frozen content.
 type Figures = {
@@ -90,15 +100,24 @@ const props = defineProps<{
         // The draft or invoice of this version (S-0961).
         invoice: string | null;
         may_invoice: boolean;
+        // By mail (S-1837); empty for who may not send it.
+        sent: Sent[];
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
+    // What the list is narrowed to, and what it can be narrowed to (S-1852).
+    filters: Address;
+    choices: { companies: Choice[]; projects: Choice[] };
+    saved: SavedViewsBar;
+    today: string;
     // Where "Create invoice" is sent; null without the right to create invoices.
     invoiceUrl: string | null;
+    maySend: boolean;
     // What each project offers to report on (S-0953).
     projects: {
         value: string;
         text: string;
+        company_id: string;
         amounts: boolean;
         packages: Choice[];
         contracts: Choice[];
@@ -107,6 +126,9 @@ const props = defineProps<{
     // Over several projects (S-1827).
     companies: Choice[];
     people: Choice[];
+    // The look each customer has kept (S-1840), and the languages of documents.
+    looks: Record<string, Look>;
+    languages: Choice[];
     from: string;
     to: string;
     // The last complete week, month and quarter, in the time zone of the tenant.
@@ -115,6 +137,44 @@ const props = defineProps<{
 
 type Choice = { value: string; text: string };
 type Period = 'week' | 'month' | 'quarter';
+
+const filtered = computed(() => Object.keys(props.filters).length > 0);
+const filterFields = computed(() => {
+    const all = { value: '', text: t('core:list.all') };
+
+    return [
+        {
+            name: 'status',
+            label: t('core:list.status'),
+            options: [
+                all,
+                ...['draft', 'approved', 'outdated'].map((value) => ({
+                    value,
+                    text: t(`service_reports:status.${value}`),
+                })),
+            ],
+        },
+        {
+            name: 'company_id',
+            label: t('core:list.customer'),
+            options: [all, ...props.choices.companies],
+        },
+        {
+            name: 'project_id',
+            label: t('service_reports:field.project'),
+            options: [all, ...props.choices.projects],
+        },
+        {
+            name: 'month',
+            label: t('core:list.month'),
+            options: monthChoices(
+                props.today,
+                { text: t('core:list.all_months'), isThisMonth: false },
+                String(props.filters.month ?? ''),
+            ),
+        },
+    ];
+});
 
 defineOptions({
     layout: () => ({
@@ -137,6 +197,8 @@ const form = useForm({
     with_amounts: true,
     scope: 'project' as string,
     scope_id: '',
+    look: usualLook(),
+    keep_look: false,
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -186,6 +248,28 @@ watch(
     () => (form.scope_id = items.value[0]?.value ?? ''),
 );
 
+// The customer of the report; none for one on a person.
+const company = computed(() =>
+    form.scope === 'person'
+        ? ''
+        : form.scope === 'company'
+          ? form.scope_id
+          : (project.value?.company_id ?? ''),
+);
+const companyName = computed(
+    () => props.companies.find((c) => c.value === company.value)?.text ?? '',
+);
+
+// Each customer starts with the look kept for it (S-1840).
+watch(
+    [company, () => props.looks],
+    () => {
+        form.look = usualLook(props.looks[company.value]);
+        form.keep_look = false;
+    },
+    { immediate: true },
+);
+
 // Periods: the last complete week, month or quarter; changed dates are a custom period.
 const period = ref<string>('month');
 const periodChoices = computed(() =>
@@ -220,6 +304,7 @@ function newVersion(id: string): void {
 }
 
 // All reports of a period at once (PRD-REP-07).
+const sendOpen = ref(false);
 const batchOpen = ref(false);
 const batch = useForm({
     period_from: props.from,
@@ -287,6 +372,8 @@ const input = computed(() => ({
     with_amounts: form.with_amounts && mayAmounts.value,
     scope: form.scope,
     scope_id: form.scope === 'project' ? null : form.scope_id,
+    look: form.look,
+    keep_look: form.keep_look,
 }));
 
 function submit(): void {
@@ -317,6 +404,15 @@ function submit(): void {
                     >{{ $t('service_reports:batch.title') }}</Button
                 >
                 <Button
+                    v-if="maySend && (reports.length > 0 || filtered)"
+                    variant="secondary"
+                    data-test="send-reports"
+                    @click="sendOpen = true"
+                    ><Mail class="size-4" />{{
+                        $t('service_reports:send.title')
+                    }}</Button
+                >
+                <Button
                     v-if="projects.length > 0"
                     data-test="new-report"
                     @click="open = true"
@@ -326,13 +422,24 @@ function submit(): void {
                 >
             </div>
         </div>
+        <SavedViews :saved="saved" :address="filters" />
+        <ChoiceFilters
+            v-if="reports.length > 0 || filtered"
+            :url="ReportController.index.url()"
+            :filters="filters"
+            :fields="filterFields"
+        />
         <EmptyState
             v-if="reports.length === 0"
             :icon="FileText"
-            :title="$t('service_reports:empty')"
+            :title="
+                filtered
+                    ? $t('core:list.no_match')
+                    : $t('service_reports:empty')
+            "
         >
             <Button
-                v-if="projects.length > 0"
+                v-if="projects.length > 0 && !filtered"
                 variant="secondary"
                 data-test="new-report-empty"
                 @click="open = true"
@@ -387,6 +494,7 @@ function submit(): void {
                                     $t(`service_reports:status.${r.status}`)
                                 }}</Badge
                             >
+                            <SentTo :sent="r.sent" />
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ r.project }}</bdi>
@@ -587,6 +695,16 @@ function submit(): void {
             required
             @update:model-value="customPeriod"
         />
+        <ReportLook
+            v-model:look="form.look"
+            v-model:keep="form.keep_look"
+            :amounts="form.with_amounts && mayAmounts"
+            :person="form.scope === 'person'"
+            :wide="wide"
+            :company="companyName"
+            :languages="languages"
+            :errors="errors"
+        />
         <!-- The report as it would print, from what is chosen here; nothing is stored (S-1703). -->
         <template #preview>
             <PdfPreview
@@ -615,6 +733,7 @@ function submit(): void {
             </DialogHeader>
             <div v-if="figures" class="space-y-6">
                 <BarList
+                    v-if="figures.people.length > 0"
                     :title="$t('service_reports:figures.people')"
                     :rows="asBars(figures.people)"
                     :format="hoursMinutes"
@@ -627,6 +746,8 @@ function submit(): void {
             </div>
         </DialogContent>
     </Dialog>
+
+    <SendReports v-if="maySend" v-model:open="sendOpen" :from="from" :to="to" />
 
     <FormDialog
         v-model:open="batchOpen"

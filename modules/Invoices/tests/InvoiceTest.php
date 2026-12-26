@@ -32,6 +32,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
@@ -59,6 +60,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Invoices\Domain\EInvoice;
@@ -777,6 +779,8 @@ it('mails issued invoices to known contacts only', function () {
         $sent[] = $e->message;
     });
     app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Billing', 'email' => 'billing@customer.test', 'invoice_recipient' => true], ['last_name' => 'Other', 'email' => 'other@customer.test', 'invoice_recipient' => false]]], $this->controller);
+    // Contacts of some days ago: one of the last day asks for a second look (S-1845).
+    Contact::query()->update(['email_since' => now()->subDays(2)]);
     $invoice = draft([freeLine('1', '100')]);
     $post = fn (array $to): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/send", ['recipients' => $to]);
     $post(['billing@customer.test'])->assertUnprocessable();
@@ -1000,6 +1004,27 @@ it('drafts an invoice from an approved service report of 42.5 h, per work packag
         ->and(AuditEntry::query()->where('action', 'invoices.drafted')->sole()->contextData())->toMatchArray(['service_report' => 'SR-2026-0001', 'group_by' => 'package']);
     // The report version links to its draft.
     $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.invoice', "/invoices/{$invoice->id}")->where('reports.0.may_invoice', false));
+});
+
+it('drafts the same invoice from a report whatever its look (S-1840)', function () {
+    Storage::fake('local');
+    [$project, $consulting, $support] = reportProject();
+    $senior = reportPerson($project, 'Senior', '91');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $date) {
+        reportBook($senior, $consulting, $date, 20);
+        reportBook($senior, $support, $date, 40);
+    }
+    $drafted = [];
+    foreach ([[], ['columns' => ['user', 'package'], 'group' => 'user', 'order' => 'date_desc']] as $look) {
+        $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true, ...($look === [] ? [] : ['look' => $look])])->assertSessionHasNoErrors();
+        $report = ServiceReport::query()->orderByDesc('number')->firstOrFail();
+        $this->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+        fromReport($report)->assertSessionHasNoErrors()->assertRedirect();
+        $draft = Invoice::query()->sole();
+        $drafted[] = [$draft->net_minor, invoiceLines()];
+        app(Invoices::class)->discard($draft, $this->controller);
+    }
+    expect($drafted[1])->toBe($drafted[0])->and($drafted[0][0])->toBe($report->content()['amounts']['EUR']);
 });
 
 it('groups per work package or per job role and rounds once per group and rate, to the total of the report', function () {
@@ -2550,7 +2575,7 @@ it('sends to typed addresses with copies, own words and an extra file, the seale
     });
 
     $this->post("/invoices/{$invoice->id}/send", [
-        'recipients' => ['AP@client.example'], 'cc' => ['boss@client.example'], 'subject' => 'Ihre {number}', 'message' => "1.234,00 *due*\n<b>x</b>",
+        'recipients' => ['AP@client.example'], 'cc' => ['boss@client.example'], 'confirmed_recipients' => ['ap@client.example', 'boss@client.example'], 'subject' => 'Ihre {number}', 'message' => "1.234,00 *due*\n<b>x</b>",
         'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n"),
     ])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
@@ -2572,7 +2597,7 @@ it('never mails an extra file that the virus scan found infected (BL-010)', func
     });
     Queue::fake();
 
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['ap@client.example'], 'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n")])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['ap@client.example'], 'confirmed_recipients' => ['ap@client.example'], 'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n")])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $delivery = InvoiceDelivery::query()->sole();
     StoredFile::query()->findOrFail($delivery->attachment_file_id)->update(['scan_status' => 'infected']);
@@ -2582,11 +2607,25 @@ it('never mails an extra file that the virus scan found infected (BL-010)', func
     expect($sent)->toBe([])->and($delivery->refresh()->status)->toBe('failed');
 });
 
+it('says that a mail failed when the mails of the day were used up while it waited', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Queue::fake();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['ap@client.example'], 'confirmed_recipients' => ['ap@client.example']])->assertSessionHasNoErrors();
+    config(['queue.default' => 'sync']);
+    $this->tenant->update(['max_users' => 3]);
+    app(TenantContext::class)->set($this->tenant);
+    app(PlanLimit::class)->countMail(PlanLimit::MAILS_A_DAY);
+    $delivery = InvoiceDelivery::query()->sole();
+    (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    expect($delivery->refresh()->status)->toBe('failed');
+});
+
 it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {
     config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
-    $send = fn (array $data) => $this->post("/invoices/{$invoice->id}/send", $data + ['recipients' => ['a@client.example']]);
+    $send = fn (array $data) => $this->post("/invoices/{$invoice->id}/send", $data + ['recipients' => ['a@client.example'], 'confirmed_recipients' => ['a@client.example']]);
 
     $send(['attachment' => UploadedFile::fake()->createWithContent('run.php', '<?php echo 1;')])->assertSessionHasErrors('attachment');
     $send(['attachment' => UploadedFile::fake()->create('big.pdf', 11 * 1024, 'application/pdf')])->assertSessionHasErrors('attachment');
@@ -2694,7 +2733,7 @@ it('holds the daily mail limit against a parallel request and records which deli
     config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example'], 'confirmed_recipients' => ['a@client.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $entry = AuditEntry::query()->where('action', 'invoices.sent')->sole();
     expect(json_encode($entry->getAttributes()))->toContain(InvoiceDelivery::query()->sole()->id);
@@ -2705,7 +2744,7 @@ it('holds the daily mail limit against a parallel request and records which deli
     $stale = Mockery::mock(Illuminate\Cache\RateLimiter::class, [app('cache')->driver(config('cache.limiter'))])->makePartial();
     $stale->shouldReceive('remaining')->andReturn(200);
     RateLimiter::swap($stale);
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['b@client.example']])->assertSessionHasErrors('recipients');
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['b@client.example'], 'confirmed_recipients' => ['b@client.example']])->assertSessionHasErrors('recipients');
     expect(RateLimiter::attempts($key))->toBe(200);
 });
 
@@ -2728,7 +2767,7 @@ it('mails an address once, and leaves a text that is not sent as it is (QA revie
     expect([$invoice->refresh()->intro, $invoice->closing])->toBe(['Hi', 'Bye']);
 
     $issued = issue($invoice);
-    $this->post("/invoices/{$issued->id}/send", ['recipients' => ['a@client.example'], 'cc' => ['A@client.example'], 'bcc' => ['a@client.example']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$issued->id}/send", ['recipients' => ['a@client.example'], 'confirmed_recipients' => ['a@client.example'], 'cc' => ['A@client.example'], 'bcc' => ['a@client.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     expect(InvoiceDelivery::query()->pluck('kind')->all())->toBe(['to']);
 });
@@ -2738,7 +2777,7 @@ it('marks a delivery as failed when its file cannot be read (QA review)', functi
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     Storage::disk('local')->delete(InvoiceOriginal::query()->where('invoice_id', $invoice->id)->where('kind', 'pdf')->sole()->path);
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example'], 'confirmed_recipients' => ['a@client.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     expect(InvoiceDelivery::query()->sole()->status)->toBe('failed');
 });
@@ -2800,7 +2839,7 @@ it('mails an invoice to an allowed domain as before (BL-101)', function () {
     $invoice = issue(draft([freeLine('1', '100')]));
     invAllowDomains('customer.test');
 
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['Buyer@Customer.test'], 'confirmed_recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
 
     expect(InvoiceDelivery::query()->sole()->status)->toBe('sent')
@@ -2812,7 +2851,7 @@ it('does not send an invoice mail that waited in the queue when the policy chang
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     Bus::fake([SendInvoice::class]);
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example'], 'confirmed_recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $delivery = InvoiceDelivery::query()->sole();
     $sent = [];
@@ -2835,7 +2874,7 @@ it('refuses to send a failed invoice mail again to an address outside the allowe
     Event::listen(MessageSending::class, function (): void {
         throw new RuntimeException('mail server down');
     });
-    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example'], 'confirmed_recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $delivery = InvoiceDelivery::query()->sole();
     Event::forget(MessageSending::class);

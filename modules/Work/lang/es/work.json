@@ -632,5 +632,7 @@
     "samples.internet": "Contratar internet para la nueva oficina",
     "samples.labels": "Etiquetar los muebles",
     "samples.moving": "Hacer la mudanza",
-    "samples.address": "Comunicar la nueva dirección"
+    "samples.address": "Comunicar la nueva dirección",
+    "errors.other_package": "El tiempo de esta tarea cuenta ahora en otro paquete de trabajo. Añádalo allí.",
+    "errors.not_seen": "Ya no ve esta tarea. Su tiempo solo se puede reducir."
 }

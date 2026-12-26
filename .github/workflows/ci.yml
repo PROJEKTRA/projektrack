@@ -706,6 +706,17 @@ jobs:
           fi
           test "$(ls reports/*-report.xml | wc -l)" -eq "$(ls ../samples/*.xml | wc -l)"
 
+      # S-1838: the same validator as the service an operator runs beside the program.
+      - name: The validator as a service
+        run: |
+          # As in deploy/docker/compose.yaml: without rights and with a file system that cannot be written.
+          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { docker logs validator; exit 1; }
+          set -o pipefail
+          KOSIT_VALIDATOR_URL=http://127.0.0.1:8081 vendor/bin/pest modules/Invoices/tests/OfficialCheckTest.php --filter "real validator" | tee real.log
+          # One for each format; a skipped test would be no check.
+          grep -q "3 passed" real.log
+
       - name: PDF/A-3 (veraPDF 1.30.4)
         run: |
           cd samples

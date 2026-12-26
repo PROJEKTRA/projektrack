@@ -8,12 +8,15 @@
 namespace Modules\Expenses\Http;
 
 use App\Audit\AuditLog;
-use App\Authorization\Permissions;
+use App\Authorization\OnBehalf;
+use App\Authorization\StandIn;
 use App\Domain\Money\Amount;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\SavedViews\MovingMonth;
+use App\SavedViews\SavedViews;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -105,18 +108,25 @@ class ExpenseController extends Controller
         return back();
     }
 
-    public function approvals(Request $request, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed): Response
+    public function approvals(Request $request, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed, ExpenseViews $views): Response
     {
         $user = $this->currentUser($request);
         self::ensureApprover($user);
         $month = self::month($request, $expenses);
+        $address = array_filter($views->fit($request->query(), $user, ''), is_string(...));
 
         return Inertia::render('Expenses::Approvals', [
             ...self::around($month),
-            'waiting' => self::waiting($user, $expenses, $projects),
-            'decided' => self::decided($user, $month, self::payment($request), $expenses, $projects, $billed),
+            'waiting' => self::waiting($user, $expenses, $projects, $address),
+            // Only the waiting ones, or with the approved ones of the month (S-1852).
+            'decided' => $address['state'] ?? null ? [] : self::decided($user, $month, self::payment($request), $expenses, $projects, $billed, $address),
             'payment' => self::payment($request),
+            'address' => (object) $address,
+            'choices' => $views->choices($user),
+            'saved' => app(SavedViews::class)->bar('expenses', $user, $request),
             'canPay' => $expenses->mayPayBack($user),
+            // Whose deputy the user is today (S-1844).
+            'standsFor' => array_map(fn (StandIn $s): array => ['name' => $s->person->name, 'until' => $s->until], app(OnBehalf::class)->people($user, 'expenses.approve')),
             'today' => $expenses->today(),
             'limit' => self::LIMIT,
             // Sent back with a decision, so nothing handed in again meanwhile is approved unseen.
@@ -197,22 +207,24 @@ class ExpenseController extends Controller
         $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
         $month = self::month($request, $expenses);
         $payment = self::payment($request);
+        $only = self::only($request);
         $format = $request->string('format')->toString() ?: 'csv';
-        $found = self::approvedIn($user, $expenses, $month, $payment)->limit(self::EXPORT_LIMIT + 1)->get();
+        $found = self::narrowed(self::approvedIn($user, $expenses, $month, $payment), $only)->limit(self::EXPORT_LIMIT + 1)->get();
         if ($found->count() > self::EXPORT_LIMIT) {
             throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT_LIMIT])]);
         }
         // The open ones are listed whatever the month was spent in, so no month is named for them.
-        $audit->record('expenses.exported', null, ['format' => $format, 'month' => $payment === 'open' ? null : $month, 'payment' => $payment ?? 'all', 'count' => $found->count()], $user);
+        $audit->record('expenses.exported', null, ['format' => $format, 'month' => $payment === 'open' ? null : $month, 'payment' => $payment ?? 'all', 'count' => $found->count(), ...$only], $user);
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
         // Money goes to others: no language that nobody has read (S-1773).
         $locale = app(TenantLanguages::class)->official(app()->getLocale());
         $head = array_map(fn (string $c): string => __("expenses:field.{$c}", [], $locale), ['id', 'spent_on', 'person', 'project', 'type', 'description', 'quantity', 'unit_rate', 'amount_minor', 'amount_decimal', 'tax_minor', 'tax_decimal', 'currency', 'receipt', 'approved_by', 'approved_at', 'status', 'paid_back_on', 'paid_by', 'reference']);
         $found->loadMissing('payment');
         $approvedAt = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_at ?? $e->approved_at]);
-        $approvers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_by]);
         $payers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->payment?->paid_by]);
-        $names = User::query()->whereIn('id', [...$found->pluck('decided_by')->all(), ...$found->pluck('payment.paid_by')->all()])->pluck('name', 'id');
+        $names = User::query()->whereIn('id', [...$found->pluck('decided_by')->all(), ...$found->pluck('decided_for')->all(), ...$found->pluck('payment.paid_by')->all()])->pluck('name', 'id');
+        // A deputy with the person they stood in for (S-1844).
+        $approvers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_for === null ? $names->get($e->decided_by ?? '') : __('expenses:approvals.by_for', ['by' => $text($names->get($e->decided_by ?? '')), 'for' => $text($names->get($e->decided_for))], $locale)]);
         $zone = app(TenantContext::class)->current()->timezone;
         // The decimals are made from the minor units with the digits of the currency (brick/money), never by dividing.
         $decimal = fn (mixed $minor, mixed $currency): string => is_int($minor) && is_string($currency) ? Amount::decimal($minor, $currency) : '';
@@ -224,7 +236,7 @@ class ExpenseController extends Controller
             return [
                 $text($r['id']), $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type']), [], $locale), $text($r['description']), $text($r['quantity']), $text($r['unit_rate']),
                 $text($r['amount_minor']), $decimal($r['amount_minor'], $r['currency']), $text($r['tax_minor']), $decimal($r['tax_minor'], $r['currency']), $text($r['currency']), __($r['receipt'] === true ? 'expenses:export.yes' : 'expenses:export.no', [], $locale),
-                $text($names->get($approvers->get($id) ?? '')), $approved === null ? '' : $approved->clone()->setTimezone($zone)->format('Y-m-d H:i P'),
+                $text($approvers->get($id)), $approved === null ? '' : $approved->clone()->setTimezone($zone)->format('Y-m-d H:i P'),
                 __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid', [], $locale), $text($r['paid_back_on']), $text($names->get($payers->get($id) ?? '')), $text($r['paid_reference']),
             ];
         }, self::rows($found, $projects, true)));
@@ -236,6 +248,57 @@ class ExpenseController extends Controller
         $payment = $request->query('payment');
 
         return $payment === 'open' || $payment === 'paid' ? $payment : null;
+    }
+
+    /** @return array<string, string> the person and the project a list is narrowed to (S-1852) */
+    public static function only(Request $request): array
+    {
+        $request->validate(['user_id' => ['nullable', 'ulid'], 'project_id' => ['nullable', 'ulid']]);
+        $only = [];
+        foreach (['user_id', 'project_id'] as $name) {
+            if ($request->filled($name)) {
+                $only[$name] = strtolower($request->string($name)->toString());
+            }
+        }
+
+        return $only;
+    }
+
+    /**
+     * @param  Builder<Expense>  $query
+     * @param  array<string, string>  $only
+     * @return Builder<Expense>
+     */
+    private static function narrowed(Builder $query, array $only): Builder
+    {
+        return $query->when($only['user_id'] ?? null, fn (Builder $q, string $id) => $q->where('user_id', $id))->when($only['project_id'] ?? null, fn (Builder $q, string $id) => $q->where('project_id', $id));
+    }
+
+    /**
+     * The waiting expenses; of a month only when nothing else is shown and a month is asked for.
+     *
+     * @param  array<string, string>  $only
+     * @return Builder<Expense>
+     */
+    private static function waitingIn(User $user, Expenses $expenses, array $only): Builder
+    {
+        $query = self::narrowed($expenses->waitingFor($user), $only);
+        $month = ($only['state'] ?? '') === 'waiting' ? MovingMonth::of($only['month'] ?? null, $expenses->today()) : null;
+
+        return $month === null ? $query : $query->whereDate('spent_on', '>=', "{$month}-01")->whereDate('spent_on', '<=', self::lastDay($month));
+    }
+
+    /** @param array<string, string> $address how many expenses a saved view shows */
+    public static function counted(User $user, Expenses $expenses, array $address): int
+    {
+        if (($address['state'] ?? '') === 'waiting') {
+            return self::waitingIn($user, $expenses, $address)->count();
+        }
+        $today = $expenses->today();
+        // Without a choice the page shows both.
+        $waiting = isset($address['payment']) ? 0 : self::waitingIn($user, $expenses, $address)->count();
+
+        return $waiting + self::narrowed(self::approvedIn($user, $expenses, MovingMonth::of($address['month'] ?? null, $today) ?? substr($today, 0, 7), $address['payment'] ?? null), $address)->reorder()->count();
     }
 
     /** @return list<string> */
@@ -269,9 +332,7 @@ class ExpenseController extends Controller
     /** The month asked for ("month", YYYY-MM), else this one. */
     public static function month(Request $request, Expenses $expenses): string
     {
-        $month = $request->query('month');
-
-        return is_string($month) && preg_match('/^20\d\d-(0[1-9]|1[0-2])\z/', $month) === 1 ? $month : substr($expenses->today(), 0, 7);
+        return MovingMonth::of($request->query('month'), $expenses->today()) ?? substr($expenses->today(), 0, 7);
     }
 
     /** @return list<array<string, mixed>> */
@@ -280,16 +341,25 @@ class ExpenseController extends Controller
         return self::rows(self::inMonth(Expense::query()->where('user_id', $user->id), $month)->get(), $projects, false);
     }
 
-    /** @return list<array<string, mixed>> */
-    public static function waiting(User $user, Expenses $expenses, ProjectDirectory $projects): array
+    /**
+     * @param  array<string, string>  $only
+     * @return list<array<string, mixed>>
+     */
+    public static function waiting(User $user, Expenses $expenses, ProjectDirectory $projects, array $only = []): array
     {
-        return self::rows($expenses->decidableBy($user)->where('status', 'submitted')->orderBy('user_id')->orderBy('spent_on')->orderBy('id')->limit(self::LIMIT)->get(), $projects, true);
+        $rows = self::waitingIn($user, $expenses, $only)->orderBy('user_id')->orderBy('spent_on')->orderBy('id')->limit(self::LIMIT)->get();
+        $for = $expenses->decidesFor($user, $rows);
+
+        return array_map(fn (array $row): array => [...$row, 'for' => ($for[is_string($row['id']) ? $row['id'] : ''] ?? null)?->name], self::rows($rows, $projects, true));
     }
 
-    /** @return list<array<string, mixed>> approved expenses of a month and the invoice that holds them */
-    private static function decided(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed): array
+    /**
+     * @param  array<string, string>  $only
+     * @return list<array<string, mixed>> approved expenses of a month and the invoice that holds them
+     */
+    private static function decided(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed, array $only): array
     {
-        $rows = self::approved($user, $month, $payment, $expenses, $projects);
+        $rows = self::approved($user, $month, $payment, $expenses, $projects, $only);
         $invoices = $billed->invoices(array_map(fn (array $r): string => is_string($r['id']) ? $r['id'] : '', $rows));
         $link = $user->can('invoices.view');
 
@@ -300,10 +370,13 @@ class ExpenseController extends Controller
         }, $rows);
     }
 
-    /** @return list<array<string, mixed>> approved expenses of a month, all, the open ones or the paid back ones */
-    public static function approved(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects): array
+    /**
+     * @param  array<string, string>  $only
+     * @return list<array<string, mixed>> approved expenses of a month, all, the open ones or the paid back ones
+     */
+    public static function approved(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects, array $only = []): array
     {
-        return self::rows(self::approvedIn($user, $expenses, $month, $payment)->limit(self::LIMIT)->get(), $projects, true);
+        return self::rows(self::narrowed(self::approvedIn($user, $expenses, $month, $payment), $only)->limit(self::LIMIT)->get(), $projects, true);
     }
 
     /**
@@ -347,13 +420,15 @@ class ExpenseController extends Controller
     {
         $expenses->loadMissing($people ? ['payment', 'undonePayments'] : ['payment']);
         $undone = $people ? $expenses->flatMap(fn (Expense $e): Collection => $e->undonePayments) : collect();
-        $names = $people ? User::query()->whereIn('id', [...$expenses->pluck('user_id'), ...$undone->pluck('paid_by'), ...$undone->pluck('undone_by')])->get()->keyBy('id') : null;
+        $names = User::query()->whereIn('id', [...($people ? $expenses->pluck('user_id') : []), ...$undone->pluck('paid_by'), ...$undone->pluck('undone_by'), ...$expenses->pluck('decided_by'), ...$expenses->pluck('decided_for')])->get()->keyBy('id');
         $of = $projects->projects(array_values($expenses->map(fn (Expense $e): string => $e->project_id)->unique()->all()));
 
         return array_values($expenses->map(fn (Expense $e): array => [
             ...$e->only(['id', 'project_id', 'type', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'status', 'reject_reason']),
             'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(), 'paid_reference' => $e->payment?->reference,
-            ...($names === null ? [] : [
+            // Who approved it, and whose deputy that was; also for the person (S-1844).
+            'decided' => $e->status !== 'approved' || $e->decided_by === null ? null : ['by' => $names->get($e->decided_by)->name ?? '', 'for' => $names->get($e->decided_for ?? '')?->name],
+            ...(! $people ? [] : [
                 'person' => $names->get($e->user_id)->name ?? '',
                 // Payments taken back stay visible to who decides on the expense (S-1832); they count nowhere.
                 'undone_payments' => array_values($e->undonePayments->map(fn (UndoneExpensePayment $p): array => [
@@ -373,7 +448,7 @@ class ExpenseController extends Controller
     /** @return array{own: bool, approve: bool, manage: bool} */
     public static function tabs(User $user): array
     {
-        return ['own' => $user->can('expenses.view'), 'approve' => in_array('expenses.approve', app(Permissions::class)->anywhere($user), true), 'manage' => $user->can('expenses.types.manage')];
+        return ['own' => $user->can('expenses.view'), 'approve' => app(Expenses::class)->decides($user), 'manage' => $user->can('expenses.types.manage')];
     }
 
     /** @return array{month: string, previous: string, next: string} */

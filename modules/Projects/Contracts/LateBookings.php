@@ -11,8 +11,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * Booked working time up to the end of a period, and the part that was entered after the period had closed (BL-119),
- * answered by the time tracking module. "Entered" is the day an entry was first created: an entry that was merged with
- * or edited after that keeps its first entry date, so time added to it later is not counted as late (known limit).
+ * answered by the time tracking module. "Entered" is the day an entry was first created. What was added to or taken from
+ * an entry of that time later is said apart (S-1848), by person, day, work package and job, so what was put back is nothing.
+ * An entry that was emptied and entered again is a new one: it counts as late, and the emptied one as taken away.
  */
 interface LateBookings
 {
@@ -21,7 +22,7 @@ interface LateBookings
      * everything worked on the days up to $to (Y-m-d, included), and of it what was first entered at or after $closedAt.
      *
      * @param  CarbonImmutable  $closedAt  the first instant after the period, as the company counts its days (UTC)
-     * @return array{booked_minutes: int, late_entries: int, late_minutes: int}
+     * @return array{booked_minutes: int, late_entries: int, late_minutes: int, added_minutes: int, taken_minutes: int, known_from: CarbonImmutable|null} known_from: changes before that instant are not known
      */
     public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array;
 }

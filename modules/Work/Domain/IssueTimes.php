@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Timesheets\Contracts\TaskTimeBooked;
@@ -59,6 +60,60 @@ final class IssueTimes
             $entry = app(TimeBooking::class)->add($user, $package, $date, $minutes, "{$key}: ".($note ?? $issue->title), $jobRoleId);
 
             return IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $date, 'minutes' => $minutes, 'note' => $note, 'time_entry_id' => $entry]);
+        }, 3);
+    }
+
+    /**
+     * The own time on a task on a day is this from now on, as far as it is not handed in (S-1842): the entry of its
+     * cell changes by the difference, so other time in it stays.
+     *
+     * @param  string|false|null  $note  false leaves what is written
+     * @param  bool  $seen  the person sees the task; own time on another one only becomes less
+     * @return string|null the entry that was changed; null when nothing is left of it
+     */
+    public function set(Issue $issue, string $key, string $package, string $date, int $minutes, string|false|null $note, User $user, ?string $jobRoleId, bool $seen = true): ?string
+    {
+        abort_unless($this->open($user), 403);
+
+        return DB::transaction(function () use ($issue, $key, $package, $date, $minutes, $note, $user, $jobRoleId, $seen): ?string {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = app(TimeBooking::class)->draft($user, $package, $date, $jobRoleId);
+            $times = $entry === null ? new Collection : IssueTime::query()->where('issue_id', $issue->id)->where('user_id', $user->id)->where('time_entry_id', $entry)->orderBy('id')->lockForUpdate()->get();
+            $more = $minutes - $times->sum(fn (IssueTime $t): int => $t->minutes);
+            abort_if(! $seen && $times->isEmpty(), 404);
+            if (! $seen && $more > 0) {
+                throw ValidationException::withMessages(['issue_id' => __('work:errors.not_seen')]);
+            }
+            if ($more > 0 && $this->package($issue) !== $package) {
+                throw ValidationException::withMessages(['issue_id' => __('work:errors.other_package')]);
+            }
+            $text = fn (?string $said): string => "{$key}: ".($said ?? $issue->title);
+
+            // Several notes were written on the task: each stays with its time.
+            $one = $times->count() === 1 ? $times->sole() : null;
+            // Newest first; what is taken out whole takes its text along.
+            for ($less = -$more; $less > 0 && ($time = $times->pop()) !== null; $less -= $cut) {
+                $cut = min($less, $time->minutes);
+                app(TimeBooking::class)->take($user, $time->time_entry_id, $cut, $cut === $time->minutes ? $this->texts($time) : []);
+                $cut === $time->minutes ? $time->delete() : $time->update(['minutes' => $time->minutes - $cut]);
+            }
+            if ($one !== null && $seen && $note !== false && $minutes > 0 && $note !== $one->note) {
+                app(TimeBooking::class)->reword($user, $one->time_entry_id, $this->texts($one), $text($note));
+                $one->update(['note' => $note]);
+            }
+            if ($more > 0) {
+                $on = $one ?? $times->last();
+                // To the entry its minutes were counted in, also where a draft on the contract of now stands beside it.
+                $id = app(TimeBooking::class)->add($user, $package, $date, $more, $on === null ? $text($note === false ? null : $note) : null, $jobRoleId, toRow: true);
+                if ($on !== null) {
+                    $on->update(['minutes' => $on->minutes + $more]);
+                } else {
+                    IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $date, 'minutes' => $more, 'note' => $note === false ? null : $note, 'time_entry_id' => $id]);
+                }
+                $entry = $id;
+            }
+
+            return $entry === null || app(TimeBooking::class)->draft($user, $package, $date, $jobRoleId) === null ? null : $entry;
         }, 3);
     }
 
@@ -113,6 +168,12 @@ final class IssueTimes
     {
         abort_unless($time->user_id === $user->id && $this->open($user), 403);
         DB::transaction(function () use ($time, $user): void {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // As it is now: another window may have changed it or taken it back.
+            $time = IssueTime::query()->whereKey($time->id)->lockForUpdate()->first();
+            if ($time === null) {
+                return;
+            }
             app(TimeBooking::class)->take($user, $time->time_entry_id, $time->minutes, $this->texts($time));
             $time->delete();
         }, 3);

@@ -64,7 +64,7 @@ final class History
     /** The fields of these objects that may be named; any other name is returned as null. */
     public const array FIELDS = [
         'name', 'company_id', 'status', 'billing_model', 'start_date', 'end_date', 'budget_minutes', 'budget_minor', 'budget_warnings', 'currency', 'amber_percent',
-        'number', 'contract_type', 'rounding_minutes', 'minimum_minutes',
+        'number', 'contract_type', 'rounding_minutes', 'minimum_minutes', 'role_quotas',
         'planned_minutes', 'planned_cost_minor', 'percent_complete', 'billable', 'service_category', 'contract_id', 'owner_id', 'assignee_ids', 'role_ids',
     ];
 
@@ -234,6 +234,7 @@ final class History
         }
         $allowed = match ($field) {
             'budget_minor', 'budget_minutes', 'budget_warnings' => $user->can('projects.budget.view', $project) && ($field !== 'budget_minor' || $type !== 'contract' || $this->figures->sees($user, $project->id)['sales']),
+            'role_quotas' => $user->can('projects.budget.view', $project),
             'planned_cost_minor' => $cost,
             default => true,
         };

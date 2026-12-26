@@ -72,6 +72,8 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 
 Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für jede Rolle eine Zeile, und jede Zeile nennt ihre Rolle hinter dem Arbeitspaket. Buchen Sie in der Zeile der Rolle, in der Sie gearbeitet haben; der Timer nimmt die Zeile, die Sie wählen. Die Rolle bleibt an der Buchung, und wer genehmigt, sieht sie. Ebenso wählen Sie die Rolle bei einer wiederkehrenden Buchung und ohne Netz, bei einem Vorgang unter **Rolle**. Wo keine Rolle genannt ist, gilt Ihre Hauptrolle: die erste in Ihrer Liste. Das gilt für wiederkehrende Buchungen, die angelegt wurden, bevor sich eine Rolle wählen ließ. Eine Rolle fehlt? Fragen Sie Ihr Controlling; Rollen werden unter **Stundensätze** festgelegt.
 
+Schneller, von jeder Seite: Drücken Sie **Strg+K** und tippen Sie die Zeit, Wörter des Arbeitspakets und was Sie getan haben, zum Beispiel `0:30 website anruf`. Wählen Sie die Zeile mit Enter. Die Zeit kommt zu dem hinzu, was an dem Tag schon steht, und die Meldung bietet einige Sekunden **Rückgängig** an. `gestern 1,5 website` bucht den Tag davor. Verlangt Ihre Firma eine Beschreibung und Sie haben keine getippt, wird nur danach gefragt.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Timer nutzen
 
@@ -91,6 +93,15 @@ Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie u
 Eine wiederkehrende Buchung behält ihre Rolle. Wird Ihnen diese Rolle im Projekt entzogen, sagt die Buchung das und bucht nichts: Löschen Sie sie und legen Sie eine neue mit einer anderen Rolle an.
 
 Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
+
+<!-- help: Timesheets::Week -->
+## Zeit auf Aufgaben in der Woche
+
+1. Ein Arbeitspaket mit Zeit auf Aufgaben hat einen Pfeil davor. Klicken Sie darauf: Darunter steht jede Aufgabe mit ihrer Zeit für jeden Tag und als letzte Zeile **Ohne Aufgabe**. Das Arbeitspaket zeigt die Summe.
+2. Tragen Sie Zeit auf einer Aufgabe ein wie in jeder anderen Zelle. Das Arbeitspaket ändert sich um dasselbe, und **Rückgängig** nimmt beides zurück.
+3. Fehlt eine Aufgabe? Wählen Sie **Aufgabe hinzufügen**. Ihre offenen Aufgaben sind aufgeführt; mit einem Schlüssel oder Wörtern des Titels finden Sie andere. Gefunden werden nur Aufgaben in Arbeitspaketen, auf die Sie buchen dürfen.
+4. Die Notiz unter der Tabelle gehört zur Aufgabe der Zelle. Hat eine Aufgabe an einem Tag mehrere Notizen, ändern Sie sie bei der Aufgabe.
+5. Eine geschlossene Zeile arbeitet wie bisher: Sie tragen die Zeit des ganzen Arbeitspakets ein. Es kann nicht weniger haben als seine Aufgaben. Leeren Sie es, ist auch die Zeit auf seinen Aufgaben weg.
 
 <!-- help: Timesheets::Week -->
 ## Einreichen
@@ -121,7 +132,9 @@ Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
 Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
 
-**Team** zeigt den Teamkalender, jeweils einen Monat. Wählen Sie **Drei Monate**, um ein Quartal auf einmal zu sehen, und **Ein Monat**, um zurückzugehen.
+Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**.
+
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 

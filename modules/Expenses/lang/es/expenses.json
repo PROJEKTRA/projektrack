@@ -170,5 +170,11 @@
     "hint.tax": "El importe del impuesto tal como figura en el justificante, no el porcentaje. Ejemplo: 21,00 para 121,00 al 21 por ciento. Déjelo vacío si el justificante es del extranjero.",
     "payment.undone": "{count, plural, one {# pago anulado} many {# pagos anulados} other {# pagos anulados}}",
     "payment.undone_line": "Reembolsado el {day} ({paid_by}), anulado el {when} ({undone_by})",
-    "payment.undone_reference": "Referencia: {reference}"
+    "payment.undone_reference": "Referencia: {reference}",
+    "approvals.stands_for": "También decide por {people}; la fecha entre paréntesis es el último día de ausencia.",
+    "approvals.for": "Por {name}",
+    "approvals.by": "Aprobado por {by}",
+    "approvals.by_for": "{by} en lugar de {for}",
+    "approvals.everything": "En espera y aprobados",
+    "approvals.only_waiting": "Solo en espera"
 }

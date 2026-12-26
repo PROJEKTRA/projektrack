@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Support\Lists;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ use Inertia\Response;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\Allowance;
 use Modules\Absences\Domain\Approvers;
+use Modules\Absences\Domain\CarryOver;
 use Modules\Absences\Domain\ChosenApprover;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\Holidays;
@@ -34,7 +36,7 @@ use Modules\Absences\Domain\WorkCalendar;
  */
 class AllowanceController extends Controller
 {
-    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Settings $settings): Response
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Settings $settings, CarryOver $carryOver): Response
     {
         $year = AbsenceController::year($request, $calendar);
 
@@ -47,42 +49,33 @@ class AllowanceController extends Controller
             'canSetUp' => $this->currentUser($request)->can('core.settings.manage'),
             'accrues' => $settings->get('absences.accrual') === 'monthly',
             'carryCap' => $settings->get('absences.carry_cap'),
+            'carryOver' => $carryOver->preview($year),
+            'carryOpen' => $carryOver->open($year),
+            'carryEarly' => $carryOver->early($year),
             'tabs' => AbsenceController::tabs($this->currentUser($request)),
         ]);
     }
 
     /** What was left of the year before goes into this one, up to the cap of the settings (PRD-US-06). */
-    public function carry(Request $request, Absences $absences, Settings $settings, AuditLog $audit): RedirectResponse
+    public function carry(Request $request, CarryOver $carryOver): RedirectResponse
     {
-        $year = self::carryOver($request, $this->currentUser($request), $absences, $settings, $audit);
+        $year = self::carryOver($request, $this->currentUser($request), $carryOver);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.saved')]);
 
         return to_route('absences.manage', ['year' => $year]);
     }
 
-    public static function carryOver(Request $request, User $actor, Absences $absences, Settings $settings, AuditLog $audit): int
+    public static function carryOver(Request $request, User $actor, CarryOver $carryOver): int
     {
-        $request->validate(['year' => ['required', 'integer', 'min:2001', 'max:2099']]);
-        $year = $request->integer('year');
-        $cap = $settings->get('absences.carry_cap');
-        DB::transaction(function () use ($year, $cap, $actor, $absences, $audit): void {
-            $people = User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->lockForUpdate()->get();
-            $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
-            $before = $absences->balances($ids, $year - 1);
-            $now = $absences->balances($ids, $year);
-            foreach ($people as $person) {
-                // Days asked for but not decided stay out, they may still be refused.
-                $left = max(0, $before[$person->id]['left']);
-                $carried = is_int($cap) ? min($left, $cap * 2) : $left;
-                if ($carried === $now[$person->id]['carried']) {
-                    continue;
-                }
-                Allowance::query()->updateOrCreate(['user_id' => $person->id, 'year' => $year], ['halves' => $now[$person->id]['entitled'], 'carried_halves' => $carried]);
-                $audit->record('absences.allowance.carried', $person, ['year' => $year, 'carried_halves' => $carried, 'was' => $now[$person->id]['carried']], $actor);
-            }
-        }, 3);
+        // "people": only these, when a request of theirs was refused since the last time (S-1846).
+        $request->validate(['year' => ['required', 'integer', 'min:2001', 'max:2099'], 'people' => ['nullable', 'list', 'min:1', 'max:500'], 'people.*' => ['required', 'string', 'max:26']]);
+        $people = $request->filled('people') ? array_map(strtolower(...), Lists::strings($request->array('people'))) : null;
+        if (in_array($actor->id, $people ?? [], true)) {
+            self::refuseOwn($actor, $actor, 'people');
+        }
+        $carryOver->run($request->integer('year'), $people, $actor);
 
-        return $year;
+        return $request->integer('year');
     }
 
     public function update(Request $request, string $person, AuditLog $audit): RedirectResponse
@@ -116,7 +109,7 @@ class AllowanceController extends Controller
         $regions = UserRegion::query()->get()->keyBy('user_id');
         $chosen = ChosenApprover::query()->get()->keyBy('user_id');
 
-        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, 'approver_id' => $chosen->get($u->id)?->approver_id, ...$balances[$u->id]])->all());
+        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, 'approver_id' => $chosen->get($u->id)?->by_lead ? Approvers::LEAD : $chosen->get($u->id)?->approver_id, ...$balances[$u->id]])->all());
     }
 
     /** @return list<array{id: string, day: string, name: string}> */
@@ -145,7 +138,10 @@ class AllowanceController extends Controller
             'region' => ['nullable', Rule::in(Holidays::REGIONS)],
             // The day the holidays count from; needed once hours or absences exist (S-1788).
             'region_from' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
-            'approver_id' => ['nullable', 'ulid', function (string $attribute, mixed $value, callable $fail) use ($user): void {
+            'approver_id' => ['nullable', 'string', function (string $attribute, mixed $value, callable $fail) use ($user): void {
+                if ($value === Approvers::LEAD) {
+                    return;
+                }
                 $id = is_string($value) ? strtolower($value) : '';
                 if ($id === $user->id || User::query()->whereKey($id)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->doesntExist()) {
                     $fail(__('absences:errors.approver'));
@@ -157,7 +153,10 @@ class AllowanceController extends Controller
         DB::transaction(function () use ($request, $user, $actor, $audit, $year, $region): void {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $values = ['halves' => $request->integer('halves'), 'carried_halves' => $request->integer('carried_halves')];
-            Allowance::query()->updateOrCreate(['user_id' => $user->id, 'year' => $year], $values);
+            $allowance = Allowance::query()->firstOrNew(['user_id' => $user->id, 'year' => $year]);
+            // Another number by hand is a decision: the carry-over offers nothing on top of it (S-1846).
+            $byHand = ($allowance->carried_halves ?? 0) !== $values['carried_halves'];
+            $allowance->fill([...$values, ...($byHand ? ['carried_over' => false] : [])])->save();
             if (! $request->has('region')) {
                 $region = UserRegion::query()->where('user_id', $user->id)->first()?->region;
             } else {

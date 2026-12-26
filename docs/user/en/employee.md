@@ -70,6 +70,8 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 
 Do you work in several job roles on one project? Then the work package has a row for each role, and each row names its role after the work package. Book in the row of the role you worked in; the timer takes the row you choose. The role stays with the entry and the person who approves sees it. You choose the role in the same way for a recurring booking and without a network, and on a task under **Job role**. Where no role is named, your main role counts: the first one in your list. That is so for recurring bookings made before you could choose a role. A role is missing? Ask your controller; roles are set under **Hourly rates**.
 
+Quicker, from any page: press **Ctrl+K** and type the time, words of the work package and what you did, for example `0:30 website call`. Choose the line with Enter. The time is added to what you have on that day, and the message offers **Undo** for some seconds. `yesterday 1.5 website` books the day before. If your company asks for a description and you typed none, it is asked for.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Use the timer
 
@@ -89,6 +91,15 @@ Projektrack proposes these days, but books nothing by itself. Select the right o
 A recurring booking keeps its job role. If that role is taken away from you in the project, the booking says so and books nothing: delete it and make a new one with another role.
 
 Under **What you worked on**, the day view lists tasks you changed or commented on that day without booked time. **Take over** puts the task into the description; you enter the hours.
+
+<!-- help: Timesheets::Week -->
+## Time on tasks in the week
+
+1. A work package with time on tasks has an arrow in front of it. Click it: each task stands below with its time for each day, and **Without a task** as the last row. The work package shows the sum.
+2. Enter time on a task as in any other cell. The work package changes by the same, and **Undo** takes back both.
+3. A task is missing? Choose **Add a task**. Your open tasks are listed; type a key or words of the title to find others. Only tasks in work packages you may book on are found.
+4. The note below the table belongs to the task of the cell. Where a task has several notes on one day, change them on the task.
+5. A closed row works as before: you enter the time of the whole work package. It can not have less than its tasks. If you empty it, the time on its tasks is gone too.
 
 <!-- help: Timesheets::Week -->
 ## Submit
@@ -120,7 +131,9 @@ If the module **Absences** is on, the menu shows **Absences**.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
 
-**Team** shows the team calendar, one month at a time. Choose **Three months** to see a quarter at once and **One month** to go back.
+If you are the deputy of somebody who approves, and your company lets deputies approve time and expenses, the page **Absences** says for whom and until when. **Approve time** and **Expenses** > **Approve** then also list what waits for that person, marked with their name. If you are back early yourself, choose **End deputy** beside your absence.
+
+**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it.
 
 **Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 

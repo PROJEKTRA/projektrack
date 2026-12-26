@@ -9,13 +9,13 @@ namespace Modules\Timesheets\Http;
 
 use App\Ai\Gateway;
 use App\Api\ApiOperation;
-use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Timesheets\Contracts\DayHints;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -31,11 +31,11 @@ class TimesheetApiController extends Controller
     private const array WAITING = [
         ...self::ENTRY,
         'required' => ['id', 'date', 'user_id', 'person', 'project_id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
-        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string']],
+        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'for' => ['type' => ['object', 'null'], 'description' => 'Whose deputy the token user is for this entry (S-1844); null when they decide by their own right.', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
     ];
 
-    #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days).', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY]]], tag: 'timesheets')]
-    public function index(Request $request): JsonResponse
+    #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days); with the scope work:read also the part of each on tasks.', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ENTRY, 'properties' => [...self::ENTRY['properties'], 'tasks' => ['type' => 'array', 'description' => 'Key and title are null where you do not see the task any more.', 'items' => ['type' => 'object', 'required' => ['issue_id', 'minutes'], 'properties' => ['issue_id' => ['type' => 'string'], 'key' => ['type' => ['string', 'null']], 'title' => ['type' => ['string', 'null']], 'minutes' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]]]]]]], tag: 'timesheets')]
+    public function index(Request $request, TaskTimes $tasks): JsonResponse
     {
         $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
         $last = CarbonImmutable::parse($request->string('from')->toString(), 'UTC')->addDays(93)->toDateString();
@@ -43,22 +43,31 @@ class TimesheetApiController extends Controller
         $entries = TimeEntry::query()->where('user_id', $this->currentUser($request)->id)
             ->whereDate('work_date', '>=', $request->string('from')->toString())->whereDate('work_date', '<=', $request->string('to')->toString())->orderBy('work_date')->orderBy('id')->get();
 
-        return response()->json(['data' => $entries->map($this->row(...))->all()]);
+        // Tasks have names of their own: only for an app that may read them (S-1842).
+        $user = $this->currentUser($request);
+        $onTasks = [];
+        foreach (($user->tokenCan('work:read') ? $tasks->of($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())) : null) ?? [] as $time) {
+            $onTasks[$time['entry_id']][] = ['issue_id' => $time['issue_id'], 'key' => $time['key'], 'title' => $time['title'], 'minutes' => $time['minutes'], 'note' => $time['note']];
+        }
+
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), ...(isset($onTasks[$e->id]) ? ['tasks' => $onTasks[$e->id]] : [])])->all()]);
     }
 
     #[ApiOperation(
-        summary: 'Set the time of one work package on one day; 0 minutes empty it. Submitted and approved time stays.',
+        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" (scope work:write as well) the time of a task you see, and the work package changes by the difference. With "add" the minutes come on top of what is there, and the "undo" of the answer, sent to this address, takes them back. Submitted and approved time stays.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',
-        response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']]]],
-        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
+        response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']], 'undo' => ['type' => 'object', 'description' => 'Only after "add".', 'properties' => ['take_from' => ['type' => 'string'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']]]]]],
+        request: ['type' => 'object', 'required' => ['minutes'], 'description' => 'work_package_id and date are needed too, except with take_from.', 'properties' => ['add' => ['type' => 'boolean', 'default' => false], 'take_from' => ['type' => 'string', 'description' => 'The entry time was added to: minutes and description of the "undo" of that answer.'], 'work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'without_task' => ['type' => 'boolean', 'description' => 'The minutes are the time that is on no task: what the tasks have is added.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
         tag: 'timesheets',
     )]
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
-        $entry = $timesheets->book($this->currentUser($request), ...TimesheetController::cell($request));
+        // Time on a task is written on the task too, as over its own address.
+        abort_if($request->filled('issue_id') && ! $this->currentUser($request)->tokenCan('work:write'), 403);
+        [$entry, $undo] = TimesheetController::changed($request, $timesheets, $this->currentUser($request));
 
-        return response()->json(['entry' => $entry === null ? null : $this->row($entry)]);
+        return response()->json(['entry' => $entry === null ? null : $this->row($entry), ...$undo]);
     }
 
     #[ApiOperation(
@@ -160,16 +169,18 @@ class TimesheetApiController extends Controller
         response: ['type' => 'object', 'required' => ['data', 'left', 'seen'], 'properties' => ['data' => ['type' => 'array', 'items' => self::WAITING], 'seen' => ['type' => 'string', 'format' => 'date-time', 'description' => 'To be sent back with a decision.'], 'left' => ['type' => 'integer']]],
         tag: 'timesheets',
     )]
-    public function approvals(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    public function approvals(Request $request, Timesheets $timesheets): JsonResponse
     {
         $user = $this->currentUser($request);
-        abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
+        abort_unless($timesheets->decides($user), 403);
         $request->validate(['user_id' => ['nullable', 'ulid'], 'month' => ['nullable', 'date_format:Y-m', 'after:2000-01', 'before:2100-01']]);
         $seen = now()->toIso8601String();
         [$entries, $left] = ApprovalController::waiting($timesheets, $user, $request->filled('user_id') ? $request->string('user_id')->lower()->toString() : null, $request->filled('month') ? $request->string('month')->toString() : null);
         $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->pluck('name', 'id');
 
-        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? ''])->all(), 'left' => $left, 'seen' => $seen]);
+        $for = array_map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name], $timesheets->decidesFor($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
+
+        return response()->json(['data' => $entries->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? '', 'for' => $for[$e->id] ?? null])->all(), 'left' => $left, 'seen' => $seen]);
     }
 
     #[ApiOperation(
@@ -179,9 +190,9 @@ class TimesheetApiController extends Controller
         request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ApprovalController::SHOWN], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]],
         tag: 'timesheets',
     )]
-    public function decide(Request $request, Timesheets $timesheets, Permissions $permissions): JsonResponse
+    public function decide(Request $request, Timesheets $timesheets): JsonResponse
     {
-        return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $permissions, $this->currentUser($request))]);
+        return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $this->currentUser($request))]);
     }
 
     /** @return array{from: string, to: string} */

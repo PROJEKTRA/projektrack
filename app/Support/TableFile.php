@@ -10,13 +10,7 @@ namespace App\Support;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
-use Stringable;
 use Throwable;
-use ZipArchive;
 
 /**
  * Reads a list from a CSV file (S-1753) or the first sheet of an XLSX file (S-1795): the headings and the
@@ -27,17 +21,6 @@ final class TableFile
     public const int MAX_KILOBYTES = 2048;
 
     public const int MAX_COLUMNS = 60;
-
-    /** What a spreadsheet file may hold when it is unpacked, and how far down its first sheet is looked at. */
-    private const int UNPACKED_BYTES = 20_000_000;
-
-    private const int LAST_ROW = 5000;
-
-    /** Everything but pictures: its elements take many times this in memory. */
-    private const int XML_BYTES = 8_000_000;
-
-    /** Cells looked at, also empty ones: each takes time and memory. The longest list, 500 rows of 60 cells, needs 30,000. */
-    private const int MAX_CELLS = 40_000;
 
     /**
      * The rows by their number as a spreadsheet shows it (the heading is row 1). A row with more cells
@@ -92,6 +75,21 @@ final class TableFile
     }
 
     /**
+     * Every row of the first sheet of an XLSX file by its number, with the values as they are stored and not as
+     * they look: "1234.5", never "1,234.50 EUR". What says no number for sure is a "#": a formula nobody has worked out
+     * yet, or that failed, a number shown as a date ("2.5" typed in many countries is the second of May), and a text
+     * like "1.234", which is a thousand in one country and little more than one in another.
+     *
+     * @return array<int, list<string>>
+     *
+     * @throws ValidationException
+     */
+    public static function cells(string $content): array
+    {
+        return self::sheet($content, fn (string $why, int $number = 0) => throw ValidationException::withMessages(['file' => __("core:table.{$why}", ['max' => $number, 'line' => $number])]), true);
+    }
+
+    /**
      * @param  iterable<int, array<array-key, string|null>>  $lines  by their number, the headings first
      * @param  Closure(string, int=): never  $refuse
      * @return array{columns: list<string>, rows: array<int, list<string>|null>}
@@ -138,77 +136,22 @@ final class TableFile
      * @param  Closure(string, int=): never  $refuse
      * @return array<int, list<string>>
      */
-    private static function sheet(string $content, Closure $refuse): array
+    private static function sheet(string $content, Closure $refuse, bool $stored = false): array
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'table');
-        $book = null;
+        // Where PHP itself gives up, for time or memory, "finally" never comes.
+        register_shutdown_function(static fn (): bool => is_file($path) && unlink($path));
         try {
             file_put_contents($path, $content);
-            $zip = new ZipArchive;
-            if ($zip->open($path) !== true || $zip->locateName('xl/workbook.xml') === false) {
-                $refuse('not_table');
-            }
-            // Looked at before anything is unpacked: a small file can hold gigabytes.
-            [$size, $xml, $sheets] = [0, 0, []];
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                ['name' => $name, 'size' => $bytes] = $zip->statIndex($i) ?: ['name' => '', 'size' => 0];
-                $size += $bytes;
-                $xml += str_starts_with($name, 'xl/media/') ? 0 : $bytes;
-                if (preg_match('~^xl/worksheets/[^/]+\.xml$~i', $name) === 1) {
-                    $sheets[] = $name;
-                }
-            }
-            if ($zip->numFiles > 1000 || $size > self::UNPACKED_BYTES || $xml > self::XML_BYTES) {
-                $refuse('too_large');
-            }
-            // The width of columns says nothing here, and the reader would go through all 16,384 of them for every row.
-            foreach ($sheets as $name) {
-                $zip->addFromString($name, preg_replace('~<((?:\w+:)?)cols\b[^>]*>.*?</\1cols>~s', '', (string) $zip->getFromName($name), 1) ?? $refuse('not_table'));
-            }
-            $zip->close();
 
-            $filter = new class(self::LAST_ROW, self::MAX_COLUMNS + 1, self::MAX_CELLS, $refuse) implements IReadFilter
-            {
-                public function __construct(private readonly int $rows, private readonly int $columns, private int $left, private readonly Closure $refuse) {}
-
-                public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
-                {
-                    // Stopped here and not after reading: by then the time and the memory are gone.
-                    if ($row > $this->rows) {
-                        ($this->refuse)('too_many', $this->rows);
-                    }
-                    if (--$this->left < 0) {
-                        ($this->refuse)('too_large');
-                    }
-
-                    return Coordinate::columnIndexFromString($columnAddress) <= $this->columns;
-                }
-            };
-            $reader = new Xlsx;
-            $reader->setReadEmptyCells(false)->setReadFilter($filter);
-            $reader->setLoadSheetsOnly([$reader->listWorksheetNames($path)[0] ?? $refuse('empty')]);
-            $book = $reader->load($path);
-            $lines = [];
-            foreach ($book->getSheet(0)->getCellCollection()->getSortedCoordinates() as $coordinate) {
-                $cell = $book->getSheet(0)->getCell($coordinate);
-                [$column, $row] = [Coordinate::columnIndexFromString($cell->getColumn()), $cell->getRow()];
-                $value = $cell->isFormula() ? $cell->getOldCalculatedValue() : $cell->getValue();
-                $lines[$row] ??= [];
-                while (count($lines[$row]) < $column - 1) {
-                    $lines[$row][] = '';
-                }
-                $lines[$row][] = is_scalar($value) || $value instanceof Stringable ? NumberFormat::toFormattedString(is_bool($value) || $value instanceof Stringable ? (string) $value : $value, (string) $cell->getStyle()->getNumberFormat()->getFormatCode()) : '';
-            }
-            ksort($lines);
-
-            return $lines;
+            // One column more than a list may have shows that there are too many.
+            return XlsxSheet::read($path, self::MAX_COLUMNS + 1, $stored, $refuse);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable) {
             // A damaged part ends in many ways, also in errors of PHP itself.
             $refuse('not_table');
         } finally {
-            $book?->disconnectWorksheets();
             @unlink($path);
         }
     }

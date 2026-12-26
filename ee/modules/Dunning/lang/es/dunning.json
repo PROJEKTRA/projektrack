@@ -107,5 +107,6 @@
     "rights.levels_manage": "Definir niveles de recordatorios",
     "rights.levels_manage_help": "Decidir cuándo se envía un recordatorio, su cargo e intereses y qué dice. También requiere «Ver recordatorios de pago».",
     "undelivered": "Ninguna entrega anotada",
-    "client_event.reminded": "Recordatorio {level, number} de {number}"
+    "client_event.reminded": "Recordatorio {level, number} de {number}",
+    "addresses_checked": "Estas direcciones son nuevas para el cliente y son correctas. Enviar."
 }

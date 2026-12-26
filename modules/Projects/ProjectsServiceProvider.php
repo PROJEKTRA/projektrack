@@ -146,7 +146,7 @@ class ProjectsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'contract_role_quotas', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');

@@ -107,5 +107,6 @@
     "rights.levels_manage": "Podešavanje nivoa opomena",
     "rights.levels_manage_help": "Određuje kada se opomena šalje, njenu naknadu i kamatu i šta piše u njoj. Potrebno je i pravo „Pregled opomena“.",
     "undelivered": "Dostava nije zabilježena",
-    "client_event.reminded": "Opomena {level, number} za {number}"
+    "client_event.reminded": "Opomena {level, number} za {number}",
+    "addresses_checked": "Ove adrese su nove za klijenta i tačne su. Pošalji na njih."
 }

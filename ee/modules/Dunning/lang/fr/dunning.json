@@ -107,5 +107,6 @@
     "rights.levels_manage": "Définir les niveaux de relance",
     "rights.levels_manage_help": "Décider quand une relance part, ses frais et ses intérêts, et ce qu’elle dit. Nécessite aussi « Voir les relances ».",
     "undelivered": "Aucune remise notée",
-    "client_event.reminded": "Relance {level, number} pour {number}"
+    "client_event.reminded": "Relance {level, number} pour {number}",
+    "addresses_checked": "Ces adresses sont nouvelles pour le client et sont correctes. Envoyer."
 }

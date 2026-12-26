@@ -61,6 +61,8 @@ Order: worth for a service company of 1 to 50 people in Bosnia and Herzegovina, 
 
 If 0.27 is still too large, S-1833 to S-1836 move first. S-1822 to S-1827 stay, since a company cannot do that work in another way.
 
+On 26.12.2026 the second part was split once more: 0.28 takes S-1837 to S-1849, S-1851 and S-1852, 0.29 takes S-1850, S-1853 to S-1857, S-1859 and S-1860.
+
 S-1839 and S-1858 wait for the accountant. They are in the next number on purpose: the answer can come while 0.27 is built. No other release is renumbered here; `E07-way-to-1.0.md` already says that a theme that is too large is split and the numbers go on.
 
 ## How a part stays switched off
@@ -912,7 +914,7 @@ Scenario: The service does not answer
   Then a person may issue the invoice after the own checks, and the invoice says inside the company that the official check is missing
 
 Scenario: Hints are not errors
-  Then hints of the service are shown and stop nothing
+  Then "Check now" shows the hints of the service, and they stop nothing
 
 Scenario: Only where the operator said
   Then the invoice goes to no other address, and the system check says whether the service answers
@@ -1206,11 +1208,11 @@ Scenario: A known address
   Then nothing more is asked than today
 
 Scenario: By the API
-  Then an unknown address is refused with 422 unless `confirmed_recipient` names it
+  Then an unknown address is refused with 422 unless `confirmed_recipients` names it
 
 Scenario: Clear
-  Given the company keeps extra files for 12 months
-  When 12 months have passed since the mail
+  Given the company in Germany keeps extra files for 72 months
+  When 72 months have passed since the end of the year of the mail
   Then the extra file and the text of the mail are deleted, and the audit log says how many
   And that the invoice was sent, when, to whom and with which result stays as long as the invoice
 
@@ -1218,7 +1220,7 @@ Scenario: Invoices stay
   Then invoices, their XML and handover records are never touched
 
 Scenario: Off until chosen
-  Then an update deletes nothing; the time is a setting of the company, from 6 months to the years an invoice is kept
+  Then an update deletes nothing; the time is a setting of the company, from what the law asks for business letters (Germany 72 months, elsewhere as long as an invoice) to the years an invoice is kept
 ```
 
 Rights: invoices.finalize to send, core.settings.manage for the time. New: `GET` and `PUT api/v1/invoices/retention` (invoices:read, core:admin).

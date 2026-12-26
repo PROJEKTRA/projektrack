@@ -18,10 +18,18 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 /**
  * The costing of a version as a workbook (S-0996): cost, sales and margin are
  * formulas over the typed figures, so a changed price moves every total. Texts
- * are written as text, so nothing a person typed runs as a formula.
+ * are written as text, so nothing a person typed runs as a formula. CostingReader takes changed figures back.
  */
 final class CostingSheet
 {
+    /** The hidden column N, counted from 0: what the sheet is of, and for each row its line and what was written there (S-1849). */
+    public const int MARK = 13;
+
+    /** Marks of rows that are no line: the discount on the total, and what the program adds up. */
+    public const string TOTAL = 'total';
+
+    public const string OWN = '-';
+
     /** Column => label. */
     private const array COLUMNS = ['A' => 'position', 'B' => 'description', 'C' => 'choice', 'D' => 'counts', 'E' => 'quantity', 'F' => 'unit', 'G' => 'unit_cost', 'H' => 'unit_price', 'I' => 'discount', 'J' => 'cost', 'K' => 'sales', 'L' => 'margin', 'M' => 'margin_percent'];
 
@@ -42,6 +50,9 @@ final class CostingSheet
             $sheet->getCell("{$column}1")->setValueExplicit($t("quotes:costing.{$label}"), DataType::TYPE_STRING);
             $sheet->getColumnDimension($column)->setWidth($column === 'B' ? 50 : 14);
         }
+        $mark = fn (int $row, string $value) => $sheet->getCell("N{$row}")->setValueExplicit($value, DataType::TYPE_STRING);
+        $mark(1, "projektrack:{$quote->id}:{$version->version}");
+        $sheet->getColumnDimension('N')->setVisible(false);
         $row = 1;
         $lines = $version->lines()->get();
         $counting = Quotes::counting($lines)->pluck('position')->all();
@@ -53,6 +64,7 @@ final class CostingSheet
             foreach (['B' => $line->description, 'C' => $t("quotes:choice.{$line->choice}"), 'F' => $t("invoices:unit.{$line->unit}")] as $column => $value) {
                 $sheet->getCell("{$column}{$row}")->setValueExplicit($value, DataType::TYPE_STRING);
             }
+            $mark($row, implode('|', [$line->key(), $line->quantity, $line->unit_cost ?? '', $line->unit_price, $line->discount_ppm]));
             // An unknown cost stays empty until somebody writes it; the margin waits for it.
             $sheet->getCell("J{$row}")->setValue("=IF(G{$row}=\"\",0,ROUND(E{$row}*G{$row},{$digits}))");
             $sheet->getCell("K{$row}")->setValue("=ROUND(E{$row}*H{$row}*(1-I{$row}),{$digits})");
@@ -78,6 +90,10 @@ final class CostingSheet
         if (Quotes::counting($lines)->contains(fn (QuoteLine $l): bool => $l->cost_minor === null)) {
             $sheet->getCell('B'.($total + 1))->setValueExplicit($t('quotes:cost_missing'), DataType::TYPE_STRING);
         }
+        foreach ([$sum, $total, $total + 1] as $own) {
+            $mark($own, self::OWN);
+        }
+        $mark($discount, self::TOTAL."|{$version->discount_ppm}");
 
         $sheet->getStyle('A1:M1')->getFont()->setBold(true);
         $sheet->getStyle("A{$total}:M{$total}")->getFont()->setBold(true);

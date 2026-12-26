@@ -21,6 +21,7 @@ use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\SavedViews\SavedViews;
 use App\SharedLinks\ExternalSharing;
+use App\Support\Lists;
 use App\Support\TextTable;
 use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
@@ -56,9 +57,11 @@ use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceFilter;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoiceMails;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\OfficialCheck;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
@@ -252,6 +255,8 @@ class InvoiceController extends Controller
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
+                // S-1838: of a draft whether a service is set, of an issued invoice what it said.
+                'official_check' => $i->isDraft() ? (! $user->can('invoices.create') || $invoices->formatOf($i) === 'pdf' ? null : (app(OfficialCheck::class)->on() ? 'on' : 'off')) : $i->official_check,
                 'recurring' => $i->recurring_invoice_id !== null,
                 'currency_kept' => $kept === null ? null : __($kept === 'currency_of_time' ? 'invoices:currency_project' : "invoices:errors.{$kept}"),
                 'agreed' => $agreed,
@@ -323,7 +328,7 @@ class InvoiceController extends Controller
         }, $rows);
     }
 
-    /** @return list<array<string, string|null>> the last 20 mails and every handover, which is a proof */
+    /** @return list<array<string, string|bool|null>> the last 20 mails and every handover, which is a proof */
     private static function deliveries(Invoice $i): array
     {
         $of = fn (): Builder => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at');
@@ -331,8 +336,8 @@ class InvoiceController extends Controller
         $names = User::query()->whereIn('id', $handovers->pluck('sent_by'))->pluck('name', 'id');
 
         return array_values($of()->whereNotIn('kind', InvoiceDelivery::BY_HAND)->limit(20)->get()->concat($handovers)->map(fn (InvoiceDelivery $d): array => [
-            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(),
-            'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference, 'by' => is_string($name = $names->get($d->sent_by)) ? $name : null,
+            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => ($d->status === 'sent' ? $d->updated_at : $d->created_at)?->toIso8601String(),
+            'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference, 'by' => is_string($name = $names->get($d->sent_by)) ? $name : null, 'cleared' => $d->cleared_at !== null,
         ])->all());
     }
 
@@ -499,6 +504,21 @@ class InvoiceController extends Controller
         $invoices->discard(Invoice::query()->findOrFail($invoice), $this->currentUser($request));
 
         return to_route('invoices.index');
+    }
+
+    /** The checks of a draft as an e-invoice, also by the official rules where a service is set (S-1838). Shared with the API. */
+    public function check(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        $draft = Invoice::query()->findOrFail($invoice);
+        abort_unless($draft->isDraft(), 404);
+        // One at a time for a person: each may wait for the service.
+        $one = Cache::lock("invoice-check:{$this->currentUser($request)->id}", 30);
+        abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
+        try {
+            return response()->json($invoices->check($draft));
+        } finally {
+            $one->release();
+        }
     }
 
     /** Asks who it is (route) and comes back to the invoice. */
@@ -817,17 +837,28 @@ class InvoiceController extends Controller
     }
 
     /** Mail the issued document to the contacts of the customer that receive invoices. */
-    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): RedirectResponse
+    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files, Confirmation $confirmation): RedirectResponse
     {
-        self::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
+        $found = Invoice::query()->findOrFail($invoice);
+        // A new address was looked at; who sends there shows once more who they are (S-1845).
+        if (self::newAddresses($request, $found, self::addresses($request), $this->currentUser($request)) !== [] && ($ask = $confirmation->demand($request)) !== null) {
+            return $ask;
+        }
+        self::queueSending($request, $found, $audit, $files, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
         return to_route('invoices.show', $invoice);
     }
 
-    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): RedirectResponse
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit, InvoiceMails $mails, Confirmation $confirmation): RedirectResponse
     {
-        self::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        $found = Invoice::query()->findOrFail($invoice);
+        $again = InvoiceDelivery::query()->where('invoice_id', $found->id)->findOrFail($delivery);
+        // A mail from before the second look, or whose contact is gone, goes to somebody nobody knows (S-1845).
+        if ($again->status === 'failed' && $mails->unknown($found->company_id, [$again->recipient]) !== [] && ($ask = $confirmation->demand($request)) !== null) {
+            return $ask;
+        }
+        self::queueAgain($found, $delivery, $audit, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
         return to_route('invoices.show', $invoice);
@@ -837,12 +868,13 @@ class InvoiceController extends Controller
     public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
     {
         $asked = InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery);
-        abort_if($asked->status !== 'failed', 422);
+        // Without its own words and file it would be another mail (S-1845).
+        abort_if($asked->status !== 'failed' || $asked->cleared_at !== null, 422);
         // Before the transaction, so the refusal stays in the audit log (BL-101).
         app(ExternalSharing::class)->ensure([$asked->recipient], 'invoice', $user);
         DB::transaction(function () use ($i, $delivery, $audit, $user): void {
             $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
-            abort_if($failed->status !== 'failed', 422);
+            abort_if($failed->status !== 'failed' || $failed->cleared_at !== null, 422);
             self::countMails($user, 1);
             $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
             SendInvoice::dispatch($i->tenant_id, $failed->id);
@@ -887,14 +919,9 @@ class InvoiceController extends Controller
         }
     }
 
-    /**
-     * Shared by the web route and the API: one queued delivery per address, audited.
-     *
-     * @return int the number of addresses
-     */
-    public static function queueSending(Request $request, Invoice $i, AuditLog $audit, FileStore $files, User $user): int
+    /** @return list<array{kind: string, recipient: string}> each address once, in small letters */
+    private static function addresses(Request $request): array
     {
-        abort_if($i->isDraft(), 422);
         $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
         $request->validate([
             'recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list', 'max:10'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list', 'max:10'], 'bcc.*' => $address,
@@ -912,12 +939,43 @@ class InvoiceController extends Controller
         if (count($all) > 10) {
             throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many')]);
         }
+
+        return $all;
+    }
+
+    /**
+     * Addresses that are new for the customer; refused unless the sender named them (S-1845).
+     *
+     * @param  list<array{kind: string, recipient: string}>  $all
+     * @return list<string>
+     */
+    private static function newAddresses(Request $request, Invoice $i, array $all, User $user): array
+    {
+        abort_if($i->isDraft(), 422);
+        // First, so nobody confirms an address that is refused anyway; outside a transaction, so the refusal stays in the audit log (BL-101).
+        app(ExternalSharing::class)->ensure(array_column($all, 'recipient'), 'invoice', $user);
+        $request->validate(['confirmed_recipients' => ['nullable', 'list', 'max:30'], 'confirmed_recipients.*' => ['string', 'max:191']]);
+        $mails = app(InvoiceMails::class);
+        $new = $mails->unknown($i->company_id, array_column($all, 'recipient'));
+        $mails->ensureConfirmed($new, Lists::strings($request->array('confirmed_recipients')));
+
+        return $new;
+    }
+
+    /**
+     * Shared by the web route and the API: one queued delivery per address, audited.
+     *
+     * @return int the number of addresses
+     */
+    public static function queueSending(Request $request, Invoice $i, AuditLog $audit, FileStore $files, User $user): int
+    {
+        abort_if($i->isDraft(), 422);
+        $all = self::addresses($request);
+        $new = self::newAddresses($request, $i, $all, $user);
         $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
         $upload = $request->file('attachment');
-        // Before the transaction, so the refusal stays in the audit log (BL-101).
-        app(ExternalSharing::class)->ensure(array_column($all, 'recipient'), 'invoice', $user);
 
-        DB::transaction(function () use ($i, $all, $text, $upload, $files, $user, $audit): void {
+        DB::transaction(function () use ($i, $all, $new, $text, $upload, $files, $user, $audit): void {
             self::countMails($user, count($all));
             $file = $upload instanceof UploadedFile ? $files->store($upload, 'mail_attachments', $user, 'attachment') : null;
             $ids = [];
@@ -926,7 +984,7 @@ class InvoiceController extends Controller
                 SendInvoice::dispatch($i->tenant_id, $delivery->id);
                 $ids[] = $delivery->id;
             }
-            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), 'attachment' => $file !== null, 'deliveries' => $ids], $user);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), ...($new === [] ? [] : ['new_recipients' => count($new)]), 'attachment' => $file !== null, 'deliveries' => $ids], $user);
         });
 
         return count($all);

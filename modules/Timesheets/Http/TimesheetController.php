@@ -25,6 +25,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
@@ -37,7 +38,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own, TaskTimes $tasks): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -55,6 +56,7 @@ class TimesheetController extends Controller
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
         [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
+        $names = User::query()->whereIn('id', [...$entries->pluck('approved_by'), ...$entries->pluck('approved_for')])->pluck('name', 'id');
 
         return Inertia::render('Timesheets::Week', [
             'from' => $from,
@@ -66,7 +68,11 @@ class TimesheetController extends Controller
                 'date' => $e->work_date->toDateString(),
                 'correction' => $e->corrects_id !== null,
                 'job_role_id' => $rowOf($e),
+                // Who approved it, and whose deputy that was (S-1844).
+                'approved' => $e->approved_by === null ? null : ['by' => $names->get($e->approved_by) ?? '', 'for' => $names->get($e->approved_for ?? '')],
             ])->all(),
+            // What of it is on tasks (S-1842); null without tasks.
+            'tasks' => $tasks->of($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
@@ -247,12 +253,59 @@ class TimesheetController extends Controller
 
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
-        $entry = $timesheets->book($this->currentUser($request), ...self::cell($request));
+        [$entry, $undo] = self::changed($request, $timesheets, $this->currentUser($request));
 
-        return response()->json($entry === null ? ['entry' => null] : ['entry' => [
-            ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status']),
+        return response()->json(['entry' => $entry === null ? null : [
+            ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason']),
             'date' => $entry->work_date->toDateString(),
-        ]]);
+        ], ...$undo]);
+    }
+
+    /**
+     * Shared by the page and the API: a cell is set, or with "add" more is added to it, which "take_from" takes back (S-1847).
+     *
+     * @return array{0: TimeEntry|null, 1: array{undo?: array{take_from: string, minutes: int, description: string|null}}}
+     */
+    public static function changed(Request $request, Timesheets $timesheets, User $user): array
+    {
+        if ($request->filled('take_from')) {
+            $request->validate(['take_from' => ['ulid'], 'minutes' => ['required', 'integer', 'min:1', 'max:1560'], 'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION]]);
+
+            return [$timesheets->undoAdd($user, $request->string('take_from')->lower()->toString(), $request->integer('minutes'), $request->filled('description') ? $request->string('description')->trim()->toString() : null), []];
+        }
+        $request->validate(['add' => ['boolean', ...($request->boolean('add') ? ['prohibits:issue_id,without_task'] : [])]]);
+        if (! $request->boolean('add')) {
+            return [self::booked($request, $timesheets, $user), []];
+        }
+        $request->validate(['minutes' => ['required', 'integer', 'min:1']]);
+        $cell = self::cell($request);
+        $entry = $timesheets->addTo($user, ...$cell);
+        // A text that stood there before is not taken away with the time.
+        $new = $entry !== null && ($entry->wasRecentlyCreated || $entry->wasChanged('description')) && $cell['description'] !== null && trim($cell['description']) !== '';
+
+        return [$entry, $entry === null ? [] : ['undo' => ['take_from' => $entry->id, 'minutes' => $cell['minutes'], 'description' => $new ? trim((string) $cell['description']) : null]]];
+    }
+
+    /** Shared by the page and the API: time of a work package, or of one of its tasks (S-1842). */
+    public static function booked(Request $request, Timesheets $timesheets, User $user): ?TimeEntry
+    {
+        $request->validate(['issue_id' => ['nullable', 'ulid'], 'without_task' => ['boolean'], 'description' => [...($request->filled('issue_id') ? ['max:500'] : [])]]);
+        if (! $request->filled('issue_id')) {
+            return $request->boolean('without_task') ? $timesheets->bookRest($user, ...self::cell($request)) : $timesheets->book($user, ...self::cell($request));
+        }
+        $cell = self::cell($request);
+        $id = app(TaskTimes::class)->set($user, $request->string('issue_id')->lower()->toString(), $cell['workPackageId'], $cell['date'], $cell['minutes'], $request->has('description') ? $cell['description'] : false, $cell['jobRoleId']);
+
+        return $id === null ? null : TimeEntry::query()->where('user_id', $user->id)->find($id);
+    }
+
+    /** Tasks to add as a row of the week (S-1842). */
+    public function tasks(Request $request, ProjectDirectory $projects, TaskTimes $tasks): JsonResponse
+    {
+        $request->validate(['date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], 'q' => ['nullable', 'string', 'max:200']]);
+        $user = $this->currentUser($request);
+
+        return response()->json(['data' => $tasks->find($user, $request->string('q')->trim()->toString(), array_column($projects->bookableBetween($user->id, ...Timesheets::week($request->string('date')->toString())), 'id'))]);
     }
 
     public function submit(Request $request, Timesheets $timesheets, OwnApproval $own): RedirectResponse

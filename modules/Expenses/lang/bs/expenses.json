@@ -170,5 +170,11 @@
     "hint.tax": "Iznos poreza kako stoji na računu, a ne stopa. Primjer: 17,00 za 117,00 sa 17 posto. Za račune iz inostranstva ostavite prazno.",
     "payment.undone": "{count, plural, one {# poništena isplata} few {# poništene isplate} other {# poništenih isplata}}",
     "payment.undone_line": "Isplaćeno {day} ({paid_by}), poništeno {when} ({undone_by})",
-    "payment.undone_reference": "Referenca: {reference}"
+    "payment.undone_reference": "Referenca: {reference}",
+    "approvals.stands_for": "Odlučujete i za {people}; datum u zagradi je zadnji dan odsustva.",
+    "approvals.for": "Za: {name}",
+    "approvals.by": "Odobrio/la {by}",
+    "approvals.by_for": "{by} za: {for}",
+    "approvals.everything": "Na čekanju i odobreni",
+    "approvals.only_waiting": "Samo na čekanju"
 }

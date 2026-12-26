@@ -35,6 +35,7 @@ use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
+use Modules\Invoices\Console\ClearMails;
 use Modules\Invoices\Console\DemoData;
 use Modules\Invoices\Console\DraftRecurring;
 use Modules\Invoices\Console\RaiseOverdue;
@@ -53,6 +54,7 @@ use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\CatalogReader;
 use Modules\Invoices\Domain\CheckCountry;
+use Modules\Invoices\Domain\CheckMailMonths;
 use Modules\Invoices\Domain\CheckNumbering;
 use Modules\Invoices\Domain\CheckSellerData;
 use Modules\Invoices\Domain\ClientTaxCase;
@@ -69,6 +71,7 @@ use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NoQuotes;
 use Modules\Invoices\Domain\NumberFindings;
+use Modules\Invoices\Domain\OfficialCheckFindings;
 use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\Receivables;
@@ -110,7 +113,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
         // Quotes rebind this (S-1718).
         $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
-        $this->app->tag([NumberFindings::class], FindingSource::TAG);
+        $this->app->tag([NumberFindings::class, OfficialCheckFindings::class], FindingSource::TAG);
         $this->app->tag([InvoiceSearchSource::class], SearchSource::TAG);
         $this->app->tag([InvoiceEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).
@@ -128,6 +131,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(SettingsSaving::class, CheckNumbering::class);
         Event::listen(SettingsSaving::class, CheckSellerData::class);
+        Event::listen(SettingsSaving::class, CheckMailMonths::class);
         // After the checks: nothing is kept of a refused save.
         Event::listen(SettingsSaving::class, KeepLayoutVersion::class);
         $this->app->make(Automations::class)->add('invoices', InvoiceAutomation::class);
@@ -213,7 +217,8 @@ class InvoicesServiceProvider extends ServiceProvider
                 'link' => $user->can('invoices.create') ? ['label' => 'invoices:dashboard.write', 'href' => route('invoices.index', ['new' => 1], absolute: false)] : null,
             ];
         });
-        $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class, DraftRecurring::class, RaiseOverdue::class]);
+        $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class, DraftRecurring::class, RaiseOverdue::class, ClearMails::class]);
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(ClearMails::class)->dailyAt('04:55')->withoutOverlapping(60));
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(RaiseOverdue::class)->dailyAt('06:20')->withoutOverlapping(30));
         // Nightly, so a gap or a changed document is found the next morning (BL-031).
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(CheckNumbers::class)->dailyAt('03:45')->withoutOverlapping(30));

@@ -36,6 +36,7 @@ use Throwable;
 
 /**
  * @phpstan-import-type ApprovedRow from ApprovedTime
+ * @phpstan-import-type Look from ReportLook
  *
  * @phpstan-type Subject array{project_id: string|null, project_ids: list<string>|null, left_out: int, company_id: string|null, scope: string, scope_id: string|null, name: string, project: string, labels: array<string, array{number: string, name: string}>|null, rows: list<ApprovedRow>}
  */
@@ -64,14 +65,16 @@ final class Reports
         private readonly Strings $strings,
         private readonly ReportFiles $files,
         private readonly Permissions $permissions,
+        private readonly ReportLook $looks,
     ) {}
 
     /**
      * @param  ServiceReport|null  $previous  the approved last version this one follows, under its number (S-0957)
      * @param  string  $scope  one of SCOPES; $scopeId names the work package, contract or user
      * @param  bool  $preview  only shown (S-1703): no number, no lock, nothing stored or recorded
+     * @param  Look|null  $look  null: as the version before, else as kept for the customer (S-1840)
      */
-    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null, bool $preview = false): ServiceReport
+    public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null, bool $preview = false, ?array $look = null): ServiceReport
     {
         $project = $this->projects->projects([$projectId])[$projectId] ?? abort(404);
         $preset = $this->preset($project['id'], $scope, $scopeId, $previous !== null);
@@ -86,14 +89,16 @@ final class Reports
                 'project_id' => $project['id'], 'project_ids' => null, 'left_out' => 0, 'company_id' => $project['company_id'], 'scope' => $scope, 'scope_id' => $preset['id'], 'name' => $preset['name'],
                 'project' => "{$project['number']} {$project['name']}", 'labels' => null, 'rows' => $this->rows($project['id'], $from, $to, $preset),
             ];
-        }, $from, $to, $withAmounts, $actor, $previous, $preview);
+        }, $from, $to, $withAmounts, $actor, $previous, $preview, $look);
     }
 
     /**
      * A report over all projects of a customer, or on all time of a person (S-1827): of the projects in
      * which the author may make reports. The others that have time are counted; such a report is never approved.
+     *
+     * @param  Look|null  $look
      */
-    public function across(string $scope, string $id, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, bool $preview = false): ServiceReport
+    public function across(string $scope, string $id, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, bool $preview = false, ?array $look = null): ServiceReport
     {
         $person = $scope === 'person' ? User::query()->find($id) : null;
         $name = $person === null ? $this->companies->names([$id])[$id] ?? null : $person->name;
@@ -134,17 +139,18 @@ final class Reports
                 'project_id' => null, 'project_ids' => array_keys($mine), 'left_out' => $left, 'company_id' => $scope === 'company' ? $id : null, 'scope' => $scope, 'scope_id' => $id, 'name' => $name,
                 'project' => '', 'labels' => $mine, 'rows' => $rows,
             ];
-        }, $from, $to, $withAmounts, $actor, $previous, $preview);
+        }, $from, $to, $withAmounts, $actor, $previous, $preview, $look);
     }
 
     /**
      * Seals what the closure reads, inside the transaction that took the locks.
      *
      * @param  Closure(): Subject  $read
+     * @param  Look|null  $look
      */
-    private function make(Closure $read, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous, bool $preview): ServiceReport
+    private function make(Closure $read, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous, bool $preview, ?array $look): ServiceReport
     {
-        return DB::transaction(function () use ($read, $from, $to, $withAmounts, $actor, $previous, $preview): ServiceReport {
+        return DB::transaction(function () use ($read, $from, $to, $withAmounts, $actor, $previous, $preview, $look): ServiceReport {
             $about = $read();
             $rows = $about['rows'];
             if (count($rows) > ($about['project_id'] === null ? self::MAX_WIDE : self::MAX_ROWS)) {
@@ -159,7 +165,9 @@ final class Reports
             $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
             // The job an entry was booked in, else the job role its person had on the day (BL-113).
             $jobs = app(BookingRoles::class)->names(array_column($rows, 'job_role_id'));
-            $locale = app(TenantLanguages::class)->official($company['document_locale'] ?? null);
+            // An invoice is in the language of the customer and takes no report in another one: the next version is in that of the customer.
+            $look = self::look($look ?? ($previous === null ? $this->looks->kept($about['company_id']) : [...ReportLook::of($previous->content()), ...($withAmounts ? ['locale' => null] : [])]), $about, $withAmounts);
+            $locale = app(TenantLanguages::class)->official($look['locale'] ?? $company['document_locale'] ?? null);
             $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
             // Entries without a job role or service category form a group of their own.
             $none = fn (string $id): string => $labels[$id] ?? $this->strings->get($id, [], $locale);
@@ -173,28 +181,50 @@ final class Reports
                     $people[$row['user_id']] = $taken[$row['user']] === 1 ? $row['user'] : "{$row['user']} ({$taken[$row['user']]})";
                 }
             }
+            // What each row is called in the report, also what it is grouped by.
+            $names = [];
+            foreach ($rows as $row) {
+                $package = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
+                // Packages of the same name in two projects stay two: each is named with the number of its project.
+                $of = $about['labels'][$row['project_id']] ?? null;
+                $category = $packages[$row['work_package_id']]['category'] ?? null;
+                $names[$row['id']] = [
+                    ...($of === null ? [] : ['project' => "{$of['number']} {$of['name']}"]),
+                    'package' => $of === null ? $package : "{$of['number']} {$package}",
+                    'user' => $people[$row['user_id']],
+                    'role' => $jobs[$row['job_role_id'] ?? ''] ?? $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role'),
+                    'category' => $category === null ? $none('service_reports:document.no_category') : app(ServiceCategories::class)->name($category, $locale) ?? $none('service_reports:document.no_category'),
+                ];
+            }
+            // The rows of a report over several projects stay together by project; each sort keeps the order it finds.
+            if ($look['order'] === 'date_desc') {
+                $place = array_flip(array_values(array_unique(array_column($rows, 'project_id'))));
+                usort($rows, fn (array $a, array $b): int => [$place[$a['project_id']], $b['date']] <=> [$place[$b['project_id']], $a['date']]);
+            }
+            $by = $look['group'];
+            if ($by !== null && $by !== 'project') {
+                usort($rows, fn (array $a, array $b): int => strnatcasecmp($names[$a['id']][$by], $names[$b['id']][$by]) ?: strcmp($names[$a['id']][$by], $names[$b['id']][$by]));
+            }
+            $named = in_array('user', $look['columns'], true);
             $lines = [];
-            $totals = [...($about['labels'] === null ? [] : ['project' => []]), 'package' => [], 'user' => [], 'role' => [], 'category' => []];
+            $totals = [...($about['labels'] === null ? [] : ['project' => []]), 'package' => [], ...($named ? ['user' => []] : []), 'role' => [], 'category' => []];
             $minutes = 0;
             $amounts = [];
             $groups = [];
             $unvalued = 0;
             foreach ($rows as $row) {
-                $package = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
-                // Packages of the same name in two projects stay two: each is named with the number of its project.
-                $of = $about['labels'][$row['project_id']] ?? null;
-                $project = $of === null ? null : "{$of['number']} {$of['name']}";
-                $package = $of === null ? $package : "{$of['number']} {$package}";
+                ['package' => $package, 'user' => $user, 'role' => $role, 'category' => $category] = $names[$row['id']];
+                $project = $names[$row['id']]['project'] ?? null;
                 $value = $values[$row['id']] ?? null;
-                $role = $jobs[$row['job_role_id'] ?? ''] ?? $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
-                $category = $packages[$row['work_package_id']]['category'] ?? null;
-                $category = $category === null ? $none('service_reports:document.no_category') : app(ServiceCategories::class)->name($category, $locale) ?? $none('service_reports:document.no_category');
-                $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
+                // A name that is left out is not in what is sealed either.
+                $line = ['date' => $row['date'], ...($named ? ['user' => $user] : []), 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
                 if ($project !== null) {
                     $line['project'] = $project;
                 }
-                foreach ([...($project === null ? [] : ['project' => $project]), 'package' => $package, 'user' => $people[$row['user_id']], 'role' => $role, 'category' => $category] as $by => $key) {
-                    $totals[$by][$key] = ($totals[$by][$key] ?? 0) + $row['billable_minutes'];
+                foreach ($names[$row['id']] as $of => $key) {
+                    if ($of !== 'user' || $named) {
+                        $totals[$of][$key] = ($totals[$of][$key] ?? 0) + $row['billable_minutes'];
+                    }
                 }
                 $minutes += $row['billable_minutes'];
                 if ($withAmounts) {
@@ -250,10 +280,14 @@ final class Reports
             }
             $snapshot = CanonicalJson::encode([
                 'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->seller(), 'company' => $company['name'] ?? '', 'project' => $about['project'],
+                // Two customers can have the same name (S-1837).
+                ...($company === null ? [] : ['company_id' => $company['id']]),
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
-                'scope' => ['kind' => $about['scope'], 'name' => $about['name']], 'contracts' => $this->contracts($rows),
+                'scope' => ['kind' => $about['scope'], 'name' => $about['scope'] === 'user' && ! $named ? $labels['service_reports:document.one_person'] ?? '' : $about['name']], 'contracts' => $this->contracts($rows),
                 ...($about['labels'] === null ? [] : ['project_amounts' => $byProject, 'left_out' => $about['left_out']]),
+                // Only a look of its own (S-1840).
+                ...($look === ReportLook::USUAL ? [] : ['look' => $look]),
             ]);
             $report = new ServiceReport([
                 'number' => $number, 'version' => $version, 'project_id' => $about['project_id'], 'project_ids' => $about['project_ids'], 'left_out' => $about['left_out'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
@@ -271,6 +305,21 @@ final class Reports
 
             return $report;
         }, 3);
+    }
+
+    /**
+     * What this report can do without: the amount is rounded per work package and rate, so with amounts the package
+     * stays, and over several projects it names the project; a report on a person is about their name; one project is no group.
+     *
+     * @param  Look  $look
+     * @param  Subject  $about
+     * @return Look
+     */
+    private static function look(array $look, array $about, bool $withAmounts): array
+    {
+        $stays = [...($withAmounts || $about['labels'] !== null ? ['package'] : []), ...($about['scope'] === 'person' ? ['user'] : [])];
+
+        return ReportLook::read(['columns' => [...$look['columns'], ...$stays], 'group' => $look['group'] === 'project' && $about['labels'] === null ? null : $look['group']] + $look);
     }
 
     /** Freeze an approved report: its files are rendered once and stored with their SHA-256 (S-0957). */

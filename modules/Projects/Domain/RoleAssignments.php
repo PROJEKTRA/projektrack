@@ -10,12 +10,17 @@ namespace Modules\Projects\Domain;
 use App\Support\Lists;
 use Modules\Rates\Contracts\JobRoleUse;
 
-/** The work packages assigned to a work role (S-1746): an assignment, never history. */
+/** The work packages assigned to a work role (S-1746): an assignment, never history. Hours planned for it in a contract keep the role (S-1841). */
 final class RoleAssignments implements JobRoleUse
 {
     public function history(array $roleIds, array $held, array $inProjects = []): array
     {
-        return [];
+        $counts = [];
+        foreach (ContractRoleQuota::query()->whereIn('job_role_id', $roleIds)->get(['job_role_id']) as $row) {
+            $counts[$row->job_role_id]['contract_quotas'] = ($counts[$row->job_role_id]['contract_quotas'] ?? 0) + 1;
+        }
+
+        return $counts;
     }
 
     public function assignments(array $roleIds): array

@@ -88,6 +88,22 @@ Warning: set `COMPOSE_PROJECT_NAME` in the `.env` of the second instance before 
 
 An existing instance moves to edge mode like this: free the ports with `docker compose stop proxy` in `deploy/docker/`, do steps 2 and 3, add the three lines `COMPOSE_FILE`, `EDGE_PROXY_IP` and `EDGE_ALIAS` to its `.env` as `setup.sh --edge` writes them, and run `docker compose up -d` in `deploy/docker/`.
 
+## E-invoices by the official rules
+
+Before an e-invoice is issued, Projektrack checks it against the schema and its own rules. The official rules of EN 16931 and XRechnung need software that plain webspace does not have. On a server of your own you can run it beside Projektrack; every invoice issued as an e-invoice is then checked there as well, and one that breaks an official rule is not issued.
+
+1. Make the folder `deploy/docker/validator` and put into it, from their releases on GitHub (`itplr-kosit/validator` and `itplr-kosit/validator-configuration-xrechnung`), the KoSIT validator 1.6.3 as `validator.jar`, and the configuration for XRechnung of 2026-08-31, unpacked, as the folder `rules`. Everyone must be able to read them (`chmod -R a+rX validator`). Compare both files with these SHA-256 sums before you use them (`sha256sum <file>`):
+
+```text
+799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  validator-1.6.3-standalone.jar
+2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8  xrechnung-3.0.2-validator-configuration-2026-08-31.zip
+```
+
+2. Put `KOSIT_VALIDATOR_URL=http://validator:8081` into `.env`. Without the setting nothing changes, and the page of a draft says that the official rules are not checked.
+3. Start it and hand the setting to the application: `docker compose --profile einvoice up -d`. On an instance installed before 0.28.0, first copy the new `compose.yaml` from the verified release ZIP.
+
+The whole invoice goes to this address and to no other. The service asks for no password, so it sits on the internal network of the stack, publishes no port and has no way to the internet. Never enter the address of a service on the internet. The system check (**Administration** > **System check**) says whether it answers. When it gives no answer within 10 seconds, it is not asked again for half a minute, and the invoice can still be issued after the own checks; its page then says, for your company only, that the official check is missing. Cancellations and credit notes are not asked, so what was issued can always be taken back. An XRechnung in the form UBL is checked against the schema in the form CII, from which it is made; only this service checks the UBL itself. New rules come out about twice a year; the new folder must still know the version of XRechnung that Projektrack writes (3.0), otherwise nothing is checked and the invoices say so: replace the folder and run `docker compose --profile einvoice restart validator`.
+
 ## Reports of security problems
 
 Set `SECURITY_CONTACT` in `.env` to an e-mail address or an https page of your own, and `/.well-known/security.txt` tells whoever finds a security problem where to report it, and until when the address holds (always the next 30 days). It names neither product nor version. Without the setting the address is not found, like any other unknown one. In the Docker stack run `docker compose up -d` again afterwards.
@@ -243,6 +259,8 @@ Commands of the application run in the `app` container: `docker compose exec app
 | `projektrack:files:locked` | Lists the locked files; `--release=<id>` unlocks one only if a new scan finds it clean. Run by hand. |
 | `projektrack:files:orphans` | Lists uploaded files that no record knows of; with `--delete` removes them. Run by hand. |
 | `projektrack:status-reports:prune` | Empties notes and replaces addresses of mailed status reports after 90 and 365 days. The `scheduler` runs it daily. |
+| `projektrack:invoices:clear-mails` | Deletes texts and extra files of mailed invoices after the time each company chose. The `scheduler` runs it daily. |
+| `projektrack:service-reports:prune` | Replaces addresses of mailed service reports after 365 days. The `scheduler` runs it daily. |
 | `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |
 | `projektrack:work:prune` | Removes tasks and comments for good that were deleted more than 90 days ago. The `scheduler` runs it daily. |
 | `projektrack:addresses:look` | Tells administrators when an own address leads elsewhere at two looks in a row. The `scheduler` runs it on Mondays. |

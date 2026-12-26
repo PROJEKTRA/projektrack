@@ -10,8 +10,10 @@ namespace Modules\ServiceReports\Http;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
 use App\I18n\Week;
 use App\Models\User;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +32,8 @@ use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportLook;
+use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 
@@ -42,14 +46,15 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails, ReportLook $looks, TenantLanguages $languages, ReportViews $views): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
 
         $visible = fn (string $permission): \Closure => fn (array $p): bool => $this->permissions->allows($user, $permission, is_string($p['id'] ?? null) ? $p['id'] : null);
         // Filtered before the limit, so reports of other projects do not push the own ones out.
-        $reports = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), $user)
+        $filters = $views->fit($request->query(), $user, '');
+        $reports = $views->filtered(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), array_filter($filters, is_string(...)), $user)
             ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get();
         $names = $projects->projects(array_values(array_filter($reports->pluck('project_id')->unique()->all(), is_string(...))));
         $month = now($tenant->current()->timezone)->startOfMonth();
@@ -61,6 +66,8 @@ class ReportController extends Controller
         // The draft or invoice of each version, and whether "Create invoice" is offered (S-0961).
         $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
         $invoicing = $invoices->createUrl($user);
+        // To whom an approved report went, for who may send it (S-1837).
+        $sent = $mails->sentTo(array_values($reports->filter(fn (ServiceReport $r): bool => $r->approved_at !== null && $this->access->allows($user, 'service_reports.send', $r))->map(fn (ServiceReport $r): string => $r->id)->all()));
         $scopes = $this->scopeNames(array_values($reports->all()), $projects, $companies);
         // What each project offers to report on (S-0953): work packages, contracts and people.
         $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
@@ -75,6 +82,10 @@ class ReportController extends Controller
         };
 
         return Inertia::render('ServiceReports::Reports', [
+            'filters' => (object) $filters,
+            'choices' => $views->choices($user),
+            'saved' => app(SavedViews::class)->bar('service_reports', $user, $request),
+            'today' => now($tenant->current()->timezone)->toDateString(),
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id ?? '']['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
                 'may_approve' => $r->approved_at === null && $r->outdated_at === null && $r->left_out === 0 && $this->access->allows($user, 'service_reports.approve', $r),
@@ -86,14 +97,16 @@ class ReportController extends Controller
                 // The work package, contract or person of the report; null for the whole project.
                 'scope' => $scopes[$r->id] ?? null,
                 'invoice' => $invoiced[$r->id]['url'] ?? null,
+                'sent' => $sent[$r->id] ?? [],
                 // A cancelled invoice gives the version back.
                 'may_invoice' => $invoicing !== null && $r->project_id !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'invoiceUrl' => $invoicing,
+            'maySend' => in_array('service_reports.send', $this->permissions->anywhere($user), true),
             'projects' => array_map(fn (array $p): array => [
-                'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
+                'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'company_id' => $p['company_id'], 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
                 'packages' => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []),
                 'contracts' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['number']], $outline[$p['id']]['contracts'] ?? []),
                 'people' => $peopleOf($p['id']),
@@ -101,6 +114,9 @@ class ReportController extends Controller
             // Over several projects (S-1827): the customers of these projects, and everyone in them.
             'companies' => self::choices($companies->names(array_values(array_unique(array_column($generating, 'company_id'))))),
             'people' => $people,
+            // The look each of these customers has kept (S-1840), and the languages of documents.
+            'looks' => (object) array_intersect_key($looks->all(), array_flip(array_column($generating, 'company_id'))),
+            'languages' => array_map(fn (string $locale): array => ['value' => $locale, 'text' => locale_get_display_name($locale, $locale) ?: $locale], $languages->forOrganization()),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
             // The last complete week (from Monday), month and quarter in the time zone of the tenant (S-0953).
@@ -111,6 +127,11 @@ class ReportController extends Controller
     public function store(Request $request, Reports $reports): RedirectResponse
     {
         $report = self::generate($request, $this->currentUser($request), $reports, $this->permissions);
+        $look = app(ReportLook::class)->from($request, 'look');
+        $company = $report->scope === 'company' ? $report->scope_id : ($report->project_id === null ? null : app(ProjectDirectory::class)->projects([$report->project_id])[$report->project_id]['company_id'] ?? null);
+        if ($look !== null && $company !== null && $request->boolean('keep_look')) {
+            app(ReportLook::class)->keep($company, $look, $this->currentUser($request));
+        }
         $open = $reports->open($report);
         $message = __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open]);
         if ($report->left_out > 0) {
@@ -170,6 +191,44 @@ class ReportController extends Controller
         return response($batch->zip($from, $to, $request->string('format')->toString(), $this->currentUser($request), $part), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => "attachment; filename=\"reports-{$from}-{$to}".($part === null ? '' : "-{$part}").'.zip"', 'Cache-Control' => 'private, no-store']);
     }
 
+    /** What "Send by e-mail" shows for a period before anything goes out (S-1837). */
+    public function mails(Request $request, ReportMails $mails): JsonResponse
+    {
+        return response()->json($mails->plan(...[...self::period($request), $this->currentUser($request)]));
+    }
+
+    public function send(Request $request, ReportMails $mails): RedirectResponse
+    {
+        $count = $mails->send(self::mailInput($request), $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:send.queued', ['count' => $count])]);
+
+        return self::toList();
+    }
+
+    /** The list as it was filtered, else the whole one. */
+    private static function toList(): RedirectResponse
+    {
+        $list = route('service_reports.index');
+
+        return strtok(url()->previous(), '?') === $list ? back() : redirect()->to($list);
+    }
+
+    /** @return list<array{company_id: string, recipients: list<string>, report_ids: list<string>}> shared with the API */
+    public static function mailInput(Request $request): array
+    {
+        $request->validate([
+            'mails' => ['required', 'list', 'min:1', 'max:100'], 'mails.*' => ['array:company_id,recipients,report_ids'],
+            'mails.*.company_id' => ['required', 'ulid', 'distinct:ignore_case'],
+            'mails.*.recipients' => ['required', 'list', 'min:1', 'max:'.ReportMails::RECIPIENTS], 'mails.*.recipients.*' => ['string', 'email:rfc', 'max:254'],
+            'mails.*.report_ids' => ['required', 'list', 'min:1', 'max:50'], 'mails.*.report_ids.*' => ['ulid', 'distinct:ignore_case'],
+        ]);
+        /** @var list<array{company_id: string, recipients: list<string>, report_ids: list<string>}> $mails */
+        $mails = $request->input('mails');
+
+        // An id in capital letters is the same record: the databases do not agree on that by themselves.
+        return array_map(fn (array $m): array => ['company_id' => strtolower($m['company_id']), 'recipients' => $m['recipients'], 'report_ids' => array_map(strtolower(...), $m['report_ids'])], $mails);
+    }
+
     /** @return array{0: string, 1: string} at most 366 days, shared with the API */
     public static function period(Request $request): array
     {
@@ -208,7 +267,7 @@ class ReportController extends Controller
         $reports->approve($model, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:approved', ['number' => $model->label()])]);
 
-        return to_route('service_reports.index');
+        return self::toList();
     }
 
     /** The next version of an approved report, under the same number (S-0957). */
@@ -219,7 +278,7 @@ class ReportController extends Controller
         $next = $reports->newVersion($model, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:version_created', ['number' => $next->label()])]);
 
-        return to_route('service_reports.index');
+        return self::toList();
     }
 
     public function pdf(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
@@ -271,19 +330,21 @@ class ReportController extends Controller
             'scope' => ['nullable', 'string', Rule::in([...Reports::SCOPES, ...Reports::WIDE])], 'scope_id' => ['nullable', 'ulid', Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), [null, 'project'], true))],
         ]);
         $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($request->string('period_from')->toString(), 'UTC')->addDays(366)->toDateString()]]);
+        $request->validate(['keep_look' => ['boolean']]);
+        $look = app(ReportLook::class)->from($request, 'look');
         $amounts = $request->boolean('with_amounts');
         $scope = $request->string('scope')->toString() ?: 'project';
         if (in_array($scope, Reports::WIDE, true)) {
             // The right in each project is asked where the projects are known.
             abort_unless(in_array('service_reports.generate', $permissions->anywhere($user), true), 403);
 
-            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview);
+            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview, $look);
         }
         $project = $request->string('project_id')->toString();
         abort_unless($permissions->allows($user, 'service_reports.generate', $project), 403);
         abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
 
-        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview);
+        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview, $look);
     }
 
     /**

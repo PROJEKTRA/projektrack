@@ -16,7 +16,9 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BudgetWatch;
+use Modules\Projects\Contracts\JobRoleCatalog;
 
 final class Budgets implements BudgetWatch
 {
@@ -24,7 +26,7 @@ final class Budgets implements BudgetWatch
 
     public function __construct(private readonly Permissions $permissions, private readonly MoneyBudget $money) {}
 
-    public function approved(string $contractId, callable $minutes): void
+    public function approved(string $contractId, callable $minutes, array $days = []): void
     {
         $contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first();
         if ($contract === null) {
@@ -34,6 +36,43 @@ final class Budgets implements BudgetWatch
             $this->tell($contract, 'hours', $minutes(), $contract->budget_minutes ?? 0);
         }
         $this->money($contract->project_id, $contract->id);
+        $this->roles($contract->id, $days);
+    }
+
+    /**
+     * The hours of job roles (S-1841), each warning once for each month, quarter or contract. Once everything
+     * is stored, as for money.
+     *
+     * @param  list<string>  $days
+     */
+    public function roles(string $contractId, array $days): void
+    {
+        if (! app(JobRoleCatalog::class)->enabled()) {
+            return;
+        }
+        $days = $days === [] ? [now(app(TenantContext::class)->current()->timezone)->toDateString()] : $days;
+        DB::afterCommit(fn () => rescue(fn () => DB::transaction(function () use ($contractId, $days): void {
+            // Asked once everything is stored: hours planned meanwhile count as well.
+            if (! ContractRoleQuota::query()->where('contract_id', $contractId)->exists() || ($contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first()) === null) {
+                return;
+            }
+            $used = [];
+            foreach (ContractRoleQuota::query()->where('contract_id', $contractId)->orderBy('id')->get() as $quota) {
+                foreach ($days as $day) {
+                    [$from, $to] = ContractRoleQuota::span($quota->period, $day);
+                    $key = $from ?? 'term';
+                    $used["{$key}|{$to}"] ??= app(ApprovedMinutes::class)->byRole([$contractId], $from, $to)[$contractId] ?? [];
+                    $told = $quota->told ?? [];
+                    $minutes = $used["{$key}|{$to}"][$quota->job_role_id] ?? 0;
+                    $due = array_filter($contract->warnings(), fn (int $t): bool => $t > ($told[$key] ?? 0) && $minutes * 100 >= $quota->quota_minutes * $t);
+                    if ($due !== []) {
+                        $quota->update(['told' => [...$told, $key => max($due)]]);
+                        $notice = new RoleHoursReached($contract->number, app(JobRoleCatalog::class)->names([$quota->job_role_id])[$quota->job_role_id] ?? '', max($due), $contract->project_id, $quota->period, $from, $to);
+                        DB::afterCommit(fn () => $this->recipients($contract, 'hours')->each(fn (User $u) => $u->notify($notice)));
+                    }
+                }
+            }
+        }, 3)));
     }
 
     public function spent(string $projectId): void

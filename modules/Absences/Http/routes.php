@@ -27,6 +27,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
         Route::get('approvals', 'approvals')->middleware('access:self')->name('approvals.index');
         Route::post('approvals', 'decide')->middleware('access:self')->name('approvals.decide');
         Route::post('{absence}/cancel', 'cancel')->whereUlid('absence')->middleware('access:self')->name('cancel');
+        Route::post('{absence}/end-deputy', 'endDeputy')->whereUlid('absence')->middleware('access:self')->name('end_deputy');
     });
     // Own hours; those of others and every change need absences.manage (PRD-TIME-12).
     Route::controller(WorkingTimeController::class)->prefix('working-time')->name('working_time.')->group(function () {
@@ -67,8 +68,10 @@ Route::prefix('api/v1/absences')->name('api.v1.absences.')
         Route::get('approvals', 'approvals')->middleware('scope:absences:read')->name('approvals.index');
         Route::post('approvals', 'decide')->middleware('scope:absences:write')->name('approvals.decide');
         Route::post('{absence}/cancel', 'cancel')->whereUlid('absence')->middleware('scope:absences:write')->name('cancel');
+        Route::post('{absence}/end-deputy', 'endDeputy')->whereUlid('absence')->middleware('scope:absences:write')->name('end_deputy');
         Route::get('people', 'people')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('people.index');
         Route::put('people/{person}', 'updatePerson')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('people.update');
+        Route::get('carry-over', 'carryPreview')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('carry.preview');
         Route::post('carry-over', 'carry')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('carry');
         Route::get('company-days', 'companyDays')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('company_days.index');
         Route::post('company-days', 'storeDay')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('company_days.store');

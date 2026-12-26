@@ -557,13 +557,13 @@
             }
         },
         "/api/v1/absences/carry-over": {
-            "post": {
-                "operationId": "api.v1.absences.carry",
+            "get": {
+                "operationId": "api.v1.absences.carry.preview",
                 "tags": [
                     "absences"
                 ],
-                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody. Replaces what was carried before.",
-                "x-scope": "absences:write",
+                "summary": "What the carry-over would do for a year (\"year\", default this one), in half days: carried now, carried after it, and in requests of the year before nobody decided on. \"done\" is true when it ran for the person.",
+                "x-scope": "absences:read",
                 "responses": {
                     "200": {
                         "description": "Success",
@@ -573,6 +573,121 @@
                                     "type": "object",
                                     "required": [
                                         "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "carried",
+                                                    "carries",
+                                                    "waiting",
+                                                    "done",
+                                                    "known",
+                                                    "by_hand",
+                                                    "came",
+                                                    "overdrawn"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "carried": {
+                                                        "type": "integer"
+                                                    },
+                                                    "carries": {
+                                                        "type": "integer"
+                                                    },
+                                                    "waiting": {
+                                                        "type": "integer"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "known": {
+                                                        "type": "boolean",
+                                                        "description": "Whether there is a year before to carry from; false for who was added later, they stay as they are"
+                                                    },
+                                                    "by_hand": {
+                                                        "type": "boolean",
+                                                        "description": "A number entered by hand that a run for everybody replaces"
+                                                    },
+                                                    "came": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Added in the year before without vacation days of their own there: the whole vacation of the company counts"
+                                                    },
+                                                    "overdrawn": {
+                                                        "type": "integer",
+                                                        "description": "Taken in the year before beyond what there was; not taken off the new year"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "absences.manage"
+            },
+            "post": {
+                "operationId": "api.v1.absences.carry",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody or only for \"people\" (refused for a number entered by hand and for who was added later). From December of the year before on. Replaces what was carried before. Days in requests nobody decided on stay out; \"waiting\" names them.",
+                "x-scope": "absences:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "waiting"
                                     ],
                                     "properties": {
                                         "data": {
@@ -621,6 +736,28 @@
                                                     "available": {
                                                         "type": "integer",
                                                         "description": "Earned so far; only when vacation accrues"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "waiting": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "halves"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "halves": {
+                                                        "type": "integer"
                                                     }
                                                 }
                                             }
@@ -684,6 +821,15 @@
                                 "properties": {
                                     "year": {
                                         "type": "integer"
+                                    },
+                                    "people": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string"
+                                        }
                                     }
                                 }
                             }
@@ -1532,7 +1678,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it. The type is \"absent\" unless the token user may know it.",
+                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -1542,20 +1688,90 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
+                                        "more",
                                         "days",
                                         "people"
                                     ],
                                     "properties": {
+                                        "more": {
+                                            "type": "boolean"
+                                        },
                                         "days": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "type": "object",
+                                                "required": [
+                                                    "date",
+                                                    "weekend",
+                                                    "planned",
+                                                    "there"
+                                                ],
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "weekend": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "planned": {
+                                                        "type": "integer"
+                                                    },
+                                                    "there": {
+                                                        "type": "integer"
+                                                    }
+                                                }
                                             }
                                         },
                                         "people": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "months": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "month",
+                                                                "away",
+                                                                "elsewhere",
+                                                                "waiting"
+                                                            ],
+                                                            "properties": {
+                                                                "month": {
+                                                                    "type": "string"
+                                                                },
+                                                                "away": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "elsewhere": {
+                                                                    "type": "object",
+                                                                    "description": "Work from another place, on a journey or in a training: no days absent.",
+                                                                    "additionalProperties": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "waiting": {
+                                                                    "type": "integer"
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1575,6 +1791,16 @@
                     },
                     "403": {
                         "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2745,6 +2971,90 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/absences/{absence}/end-deputy": {
+            "post": {
+                "operationId": "api.v1.absences.end_deputy",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "End the deputy of an absence that is not over, the own one or as an approver: days and state stay, the deputy decides no longer.",
+                "x-scope": "absences:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "deputy_id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "deputy_id": {
+                                            "type": "null"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "absence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/addresses": {
@@ -11526,6 +11836,13 @@
                                     },
                                     "send": {
                                         "type": "boolean"
+                                    },
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that are new for the customer: refused unless they are named here."
                                     }
                                 }
                             }
@@ -12266,6 +12583,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -12287,7 +12614,26 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that are new for the customer: refused unless they are named here."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/expenses": {
@@ -12296,7 +12642,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Expenses of the token user in a month (\"month\", YYYY-MM, default this one).",
+                "summary": "Expenses of the token user in a month (\"month\", YYYY-MM, \"this\" or \"last\", default this one).",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -12408,6 +12754,31 @@
                                                             "null"
                                                         ],
                                                         "maxLength": 120
+                                                    },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
                                                     },
                                                     "undone_payments": {
                                                         "type": "array",
@@ -12621,7 +12992,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Expenses of others that wait for a decision of the token user.",
+                "summary": "Expenses of others that wait for a decision of the token user; \"month\" (YYYY-MM, \"this\" or \"last\"), \"user_id\" and \"project_id\" narrow the list.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -12733,6 +13104,31 @@
                                                             "null"
                                                         ],
                                                         "maxLength": 120
+                                                    },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
                                                     },
                                                     "undone_payments": {
                                                         "type": "array",
@@ -12898,7 +13294,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; \"undone_payments\" lists the payments taken back, with who, when and why, the latest first. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.",
+                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; \"undone_payments\" lists the payments taken back, with who, when and why, the latest first. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. \"user_id\" and \"project_id\" narrow the list. Needs the company wide right to approve.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -13011,6 +13407,31 @@
                                                         ],
                                                         "maxLength": 120
                                                     },
+                                                    "for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only of what waits: whose deputy the token user is for this expense (S-1844)."
+                                                    },
+                                                    "decided": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of an approved expense: who approved it, and whose deputy that was.",
+                                                        "properties": {
+                                                            "by": {
+                                                                "type": "string"
+                                                            },
+                                                            "for": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
                                                     "undone_payments": {
                                                         "type": "array",
                                                         "description": "Only in the list of the approver.",
@@ -13066,7 +13487,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\" and \"payment\" filter as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.",
+                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\", \"payment\", \"user_id\" and \"project_id\" filters as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -16760,6 +17181,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -20998,6 +21431,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -21749,6 +22194,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -22971,6 +23428,179 @@
                 ]
             }
         },
+        "/api/v1/invoices/retention": {
+            "get": {
+                "operationId": "api.v1.invoices.retention.show",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "After how many months the texts and extra files of mailed invoices are deleted; null keeps them. Invoices, their XML and that they were sent always stay.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "mail_months",
+                                        "least",
+                                        "most"
+                                    ],
+                                    "properties": {
+                                        "mail_months": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "most": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "put": {
+                "operationId": "api.v1.invoices.retention.update",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Choose after how many months the texts and extra files of mailed invoices are deleted, counted from the end of the year (\"least\" to \"most\" of the country), or null to keep them.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "mail_months",
+                                        "least",
+                                        "most"
+                                    ],
+                                    "properties": {
+                                        "mail_months": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "most": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "mail_months"
+                                ],
+                                "properties": {
+                                    "mail_months": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/sales-tax": {
             "get": {
                 "operationId": "api.v1.invoices.sales_tax.index",
@@ -23901,6 +24531,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -24413,6 +25055,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -25092,6 +25746,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -25504,6 +26170,143 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/check": {
+            "post": {
+                "operationId": "api.v1.invoices.check",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Check a draft as the e-invoice it would become: the schema, the rules of Projektrack and, where the operator has set a service, the official rules. Nothing is stored. \"steps\" is empty for a customer who gets plain PDFs. Only drafts (404 otherwise).",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "problems"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "step",
+                                                    "state"
+                                                ],
+                                                "properties": {
+                                                    "step": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "schema",
+                                                            "rules",
+                                                            "official"
+                                                        ]
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "passed",
+                                                            "failed",
+                                                            "not_run",
+                                                            "off",
+                                                            "unavailable"
+                                                        ],
+                                                        "description": "not_run: an earlier step failed; off: no service is set; unavailable: the service gave no answer, the invoice can still be issued."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "problems": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "code",
+                                                    "field",
+                                                    "text",
+                                                    "stops"
+                                                ],
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "stops": {
+                                                        "type": "boolean",
+                                                        "description": "False for a hint."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/invoices/{invoice}/copy": {
             "post": {
                 "operationId": "api.v1.invoices.copy",
@@ -25635,6 +26438,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -26151,6 +26966,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -26665,6 +27492,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -27219,6 +28058,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -27887,6 +28738,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -27916,7 +28777,26 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The address of the mail, where it is still new for the customer (422 without)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/invoices/{invoice}/discount": {
@@ -28050,6 +28930,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -29448,6 +30340,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -30003,6 +30907,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -30525,6 +31441,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -31075,6 +32003,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -31619,6 +32559,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -32297,6 +33249,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -32839,6 +33803,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -33638,6 +34614,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -34225,6 +35213,13 @@
                                             "type": "string"
                                         }
                                     },
+                                    "confirmed_recipients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Addresses that never got an invoice of the customer and are no contact of theirs, or only since the last 24 hours, have to be named here as well (422 without)."
+                                    },
                                     "cc": {
                                         "type": "array",
                                         "items": {
@@ -34387,6 +35382,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -34940,6 +35947,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
+                                        },
                                         "po_number": {
                                             "type": [
                                                 "string",
@@ -35454,6 +36473,18 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "official_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "passed",
+                                                "missing",
+                                                null
+                                            ],
+                                            "description": "What the official rules for e-invoices said at the issue; \"missing\" when the service gave no answer, null when nobody was asked."
                                         },
                                         "po_number": {
                                             "type": [
@@ -39210,6 +40241,10 @@
                                                 }
                                             }
                                         },
+                                        "wbs_seen": {
+                                            "type": "string",
+                                            "description": "What the order of the work packages is told by, for \"seen\" when one is moved."
+                                        },
                                         "contracts": {
                                             "type": "array",
                                             "items": {
@@ -39979,6 +41014,364 @@
                                                 "null"
                                             ],
                                             "maxLength": 255
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/contracts/{contract}/quotas": {
+            "get": {
+                "operationId": "api.v1.projects.contracts.quotas.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Hours of job roles in a contract: planned, used and left in the month, the quarter or the contract of today. For planning inside the company. Not found while job roles are switched off.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "quotas"
+                                    ],
+                                    "properties": {
+                                        "quotas": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "job_role_id",
+                                                    "role",
+                                                    "period",
+                                                    "from",
+                                                    "to",
+                                                    "minutes",
+                                                    "used_minutes",
+                                                    "left_minutes",
+                                                    "part"
+                                                ],
+                                                "properties": {
+                                                    "job_role_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "period": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "month",
+                                                            "quarter",
+                                                            "term"
+                                                        ],
+                                                        "description": "Calendar month, calendar quarter, or the whole contract"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 60000000
+                                                    },
+                                                    "role": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day of the period of today; null for the whole contract"
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "used_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Approved working time before rounding"
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Below 0 when more is used than planned"
+                                                    },
+                                                    "part": {
+                                                        "type": "boolean",
+                                                        "description": "The contract starts within this period, which has the full hours all the same"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.budget.view,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.projects.contracts.quotas.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set all hours of job roles in a contract; what is not named is removed. Needs projects.budget.view as well. Hours that changed warn again from the first percentage of the contract on.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "quotas"
+                                    ],
+                                    "properties": {
+                                        "quotas": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "job_role_id",
+                                                    "role",
+                                                    "period",
+                                                    "from",
+                                                    "to",
+                                                    "minutes",
+                                                    "used_minutes",
+                                                    "left_minutes",
+                                                    "part"
+                                                ],
+                                                "properties": {
+                                                    "job_role_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "period": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "month",
+                                                            "quarter",
+                                                            "term"
+                                                        ],
+                                                        "description": "Calendar month, calendar quarter, or the whole contract"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 60000000
+                                                    },
+                                                    "role": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day of the period of today; null for the whole contract"
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "used_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Approved working time before rounding"
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Below 0 when more is used than planned"
+                                                    },
+                                                    "part": {
+                                                        "type": "boolean",
+                                                        "description": "The contract starts within this period, which has the full hours all the same"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "quotas"
+                                ],
+                                "properties": {
+                                    "quotas": {
+                                        "type": "array",
+                                        "maxItems": 50,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "job_role_id",
+                                                "period",
+                                                "minutes"
+                                            ],
+                                            "properties": {
+                                                "job_role_id": {
+                                                    "type": "string"
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "month",
+                                                        "quarter",
+                                                        "term"
+                                                    ],
+                                                    "description": "Calendar month, calendar quarter, or the whole contract"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 60000000
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -42299,11 +43692,27 @@
                                                             },
                                                             "late_entries": {
                                                                 "type": "integer",
-                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_minutes": {
                                                                 "type": "integer",
                                                                 "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
+                                                            },
+                                                            "late_added_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                            },
+                                                            "late_taken_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                            },
+                                                            "late_known_from": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date",
+                                                                "description": "Changes before this day are not known; null when none can be missing; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "planned_minutes": {
                                                                 "type": [
@@ -42570,11 +43979,27 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
                                                     "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_added_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_taken_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_known_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Changes before this day are not known; null when none can be missing; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -42905,11 +44330,27 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
                                                     "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_added_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_taken_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_known_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Changes before this day are not known; null when none can be missing; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -43323,11 +44764,27 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
                                                     "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_added_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_taken_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_known_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Changes before this day are not known; null when none can be missing; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -43948,11 +45405,27 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
                                                     "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_added_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_taken_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_known_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Changes before this day are not known; null when none can be missing; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -44611,6 +46084,171 @@
                                             ],
                                             "maxLength": 255
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/work-packages/{package}/move": {
+            "post": {
+                "operationId": "api.v1.projects.wbs.move",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now, so a token also needs projects:read. Right in the project: projects.wbs.manage.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "wbs_code",
+                                        "wbs_seen",
+                                        "work_packages"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "wbs_code": {
+                                            "type": "string"
+                                        },
+                                        "wbs_seen": {
+                                            "type": "string"
+                                        },
+                                        "work_packages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "parent_id",
+                                                    "wbs_code",
+                                                    "name"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "parent_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "wbs_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "package",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "place"
+                                ],
+                                "properties": {
+                                    "parent_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "place": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9999
+                                    },
+                                    "seen": {
+                                        "type": "string"
                                     }
                                 }
                             }
@@ -46890,6 +48528,282 @@
                         }
                     }
                 ]
+            },
+            "post": {
+                "operationId": "api.v1.quotes.costing.read",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "Take the quantities, costs, prices and discounts of a changed costing (GET of the same address) back into the quote: multipart/form-data field \"file\", XLSX, at most 2 MB. Its sums are never read. With \"preview\" set nothing is saved: the answer shows each line that would change and the new totals. To take the changes over, send the file again with \"seen\" of that answer. A line that changed in the file and in the quote needs a choice in \"take\". A sent quote gets a new version. Also needs the scope rates:read and the permission rates.view_cost.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "seen",
+                                        "version",
+                                        "changes",
+                                        "extra",
+                                        "missing",
+                                        "unreadable",
+                                        "net_minor",
+                                        "cost_minor",
+                                        "cost_missing"
+                                    ],
+                                    "properties": {
+                                        "seen": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer",
+                                            "description": "The version that is changed or that begins."
+                                        },
+                                        "changes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "position",
+                                                    "description",
+                                                    "both",
+                                                    "taken",
+                                                    "fields"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "position": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "null for the discount on the total."
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "both": {
+                                                        "type": "boolean",
+                                                        "description": "Changed in the file and, since the file was written, in the quote."
+                                                    },
+                                                    "taken": {
+                                                        "type": [
+                                                            "boolean",
+                                                            "null"
+                                                        ],
+                                                        "description": "null while a choice in \"take\" is missing."
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "description": "quantity, unit_cost, unit_price, discount (percent)",
+                                                        "additionalProperties": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "from",
+                                                                "to"
+                                                            ],
+                                                            "properties": {
+                                                                "from": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "to": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "extra": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Lines of the file that the quote does not have; left out."
+                                        },
+                                        "missing": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Lines of the quote that are not in the file; they stay."
+                                        },
+                                        "unreadable": {
+                                            "type": "array",
+                                            "description": "Rows with a cell that holds no number that fits; left out.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "row",
+                                                    "description",
+                                                    "fields"
+                                                ],
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "fields": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "net_minor": {
+                                            "type": "object",
+                                            "required": [
+                                                "from",
+                                                "to"
+                                            ],
+                                            "properties": {
+                                                "from": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "cost_minor": {
+                                            "type": "object",
+                                            "required": [
+                                                "from",
+                                                "to"
+                                            ],
+                                            "properties": {
+                                                "from": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "cost_missing": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.create",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    },
+                                    "preview": {
+                                        "type": "boolean"
+                                    },
+                                    "seen": {
+                                        "type": "string",
+                                        "description": "Required without \"preview\"."
+                                    },
+                                    "take": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string",
+                                            "enum": [
+                                                "file",
+                                                "quote"
+                                            ]
+                                        },
+                                        "description": "By the \"key\" of the line."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/decision": {
@@ -52258,6 +54172,57 @@
                                             "null"
                                         ],
                                         "description": "The work package, contract, user, company or person; required unless the scope is project"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "columns": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "user",
+                                                        "package",
+                                                        "role",
+                                                        "category"
+                                                    ]
+                                                },
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
+                                            },
+                                            "group": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "project",
+                                                    "package",
+                                                    "user",
+                                                    "role",
+                                                    "category",
+                                                    null
+                                                ],
+                                                "description": "\"project\" only groups a report over several projects."
+                                            },
+                                            "order": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "date",
+                                                    "date_desc"
+                                                ]
+                                            },
+                                            "locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
+                                            }
+                                        },
+                                        "description": "Without it the look kept for the customer. It changes no sum."
                                     }
                                 }
                             }
@@ -52270,7 +54235,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "Service reports you may see, newest first, 50 a page (query: page). \"project_ids\" names every project of a report; \"left_out\" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.",
+                "summary": "Service reports you may see, newest first, 50 a page (query: page), narrowed by \"status\" (draft, approved, outdated), \"company_id\", \"project_id\" and \"month\" (YYYY-MM, \"this\" or \"last\": every report whose period touches it). \"project_ids\" names every project of a report; \"left_out\" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.",
                 "x-scope": "service_reports:read",
                 "responses": {
                     "200": {
@@ -52578,6 +54543,113 @@
                 "x-permission": "service_reports.view"
             }
         },
+        "/api/v1/service-reports/deliveries": {
+            "get": {
+                "operationId": "api.v1.service_reports.deliveries",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Mailed reports, newest first, 100 a page (query: page): one row for each report and address, only of reports you may send. Rows of one mail share \"mail_id\". An address is erased after a year.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "mail_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "report_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer"
+                                                    },
+                                                    "recipient": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "queued",
+                                                            "sent",
+                                                            "failed"
+                                                        ]
+                                                    },
+                                                    "at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.send"
+            }
+        },
         "/api/v1/service-reports/draft-preview": {
             "post": {
                 "operationId": "api.v1.service_reports.live_preview",
@@ -52699,6 +54771,672 @@
                                             "null"
                                         ],
                                         "description": "The work package, contract, user, company or person; required unless the scope is project"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "columns": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "user",
+                                                        "package",
+                                                        "role",
+                                                        "category"
+                                                    ]
+                                                },
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
+                                            },
+                                            "group": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "project",
+                                                    "package",
+                                                    "user",
+                                                    "role",
+                                                    "category",
+                                                    null
+                                                ],
+                                                "description": "\"project\" only groups a report over several projects."
+                                            },
+                                            "order": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "date",
+                                                    "date_desc"
+                                                ]
+                                            },
+                                            "locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
+                                            }
+                                        },
+                                        "description": "Without it the look kept for the customer. It changes no sum."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-reports/looks/{company}": {
+            "put": {
+                "operationId": "api.v1.service_reports.looks.update",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Set the look with which the reports of a customer start, also those of \"batch\" and of automations. What is left out of the body is as usual; the usual look is no longer kept. Reports that exist stay as they are.",
+                "x-scope": "service_reports:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "columns",
+                                        "group",
+                                        "order",
+                                        "locale",
+                                        "kept"
+                                    ],
+                                    "properties": {
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "user",
+                                                    "package",
+                                                    "role",
+                                                    "category"
+                                                ]
+                                            },
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
+                                        },
+                                        "group": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "project",
+                                                "package",
+                                                "user",
+                                                "role",
+                                                "category",
+                                                null
+                                            ],
+                                            "description": "\"project\" only groups a report over several projects."
+                                        },
+                                        "order": {
+                                            "type": "string",
+                                            "enum": [
+                                                "date",
+                                                "date_desc"
+                                            ]
+                                        },
+                                        "locale": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
+                                        },
+                                        "kept": {
+                                            "type": "boolean",
+                                            "description": "False for the usual look, which stands for every customer without one of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.generate",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "columns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "user",
+                                                "package",
+                                                "role",
+                                                "category"
+                                            ]
+                                        },
+                                        "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
+                                    },
+                                    "group": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "project",
+                                            "package",
+                                            "user",
+                                            "role",
+                                            "category",
+                                            null
+                                        ],
+                                        "description": "\"project\" only groups a report over several projects."
+                                    },
+                                    "order": {
+                                        "type": "string",
+                                        "enum": [
+                                            "date",
+                                            "date_desc"
+                                        ]
+                                    },
+                                    "locale": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "api.v1.service_reports.looks.show",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "The look with which the reports of a customer start. service_reports.generate in one of its projects; else 404.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "columns",
+                                        "group",
+                                        "order",
+                                        "locale",
+                                        "kept"
+                                    ],
+                                    "properties": {
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "user",
+                                                    "package",
+                                                    "role",
+                                                    "category"
+                                                ]
+                                            },
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
+                                        },
+                                        "group": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "project",
+                                                "package",
+                                                "user",
+                                                "role",
+                                                "category",
+                                                null
+                                            ],
+                                            "description": "\"project\" only groups a report over several projects."
+                                        },
+                                        "order": {
+                                            "type": "string",
+                                            "enum": [
+                                                "date",
+                                                "date_desc"
+                                            ]
+                                        },
+                                        "locale": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
+                                        },
+                                        "kept": {
+                                            "type": "boolean",
+                                            "description": "False for the usual look, which stands for every customer without one of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.generate",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-reports/mails": {
+            "get": {
+                "operationId": "api.v1.service_reports.mails",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Who would get which approved report of a period by mail, and why others stay here (query: period_from, period_to). Nothing is sent. \"chosen\" is what the page proposes: reports that did not go out yet, to the contacts of the last mail or those that get invoices. Reasons: draft, outdated, inside, no_right, inactive, other_customer (the report names another customer than the project has now), no_contact, not_allowed.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "customers",
+                                        "left_out"
+                                    ],
+                                    "properties": {
+                                        "customers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "contacts": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "chosen": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "reports": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "label": {
+                                                                    "type": "string"
+                                                                },
+                                                                "project": {
+                                                                    "type": "string"
+                                                                },
+                                                                "from": {
+                                                                    "type": "string"
+                                                                },
+                                                                "to": {
+                                                                    "type": "string"
+                                                                },
+                                                                "with_amounts": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "chosen": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "sent": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "to": {
+                                                                                "type": "string",
+                                                                                "description": "Empty once the address was erased."
+                                                                            },
+                                                                            "at": {
+                                                                                "type": "string",
+                                                                                "format": "date-time"
+                                                                            },
+                                                                            "status": {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    "queued",
+                                                                                    "sent",
+                                                                                    "failed"
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "left_out": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "project": {
+                                                        "type": "string"
+                                                    },
+                                                    "reason": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "draft",
+                                                            "outdated",
+                                                            "inside",
+                                                            "no_right",
+                                                            "inactive",
+                                                            "other_customer",
+                                                            "no_contact",
+                                                            "not_allowed"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.send"
+            }
+        },
+        "/api/v1/service-reports/send": {
+            "post": {
+                "operationId": "api.v1.service_reports.send",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Mail approved reports to contacts of their customers: for each customer one mail to each address, with all of its reports as PDF. Refused as a whole (422, \"mails\") when one of them may not go out. Answers with the number of mails that wait; \"deliveries\" says what became of them.",
+                "x-scope": "service_reports:write",
+                "responses": {
+                    "202": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "mails"
+                                    ],
+                                    "properties": {
+                                        "mails": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.send",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "mails"
+                                ],
+                                "properties": {
+                                    "mails": {
+                                        "type": "array",
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "company_id",
+                                                "recipients",
+                                                "report_ids"
+                                            ],
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string",
+                                                    "description": "Each customer once."
+                                                },
+                                                "recipients": {
+                                                    "type": "array",
+                                                    "minItems": 1,
+                                                    "maxItems": 5,
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "email"
+                                                    },
+                                                    "description": "Addresses of contacts of this customer."
+                                                },
+                                                "report_ids": {
+                                                    "type": "array",
+                                                    "minItems": 1,
+                                                    "maxItems": 50,
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -64851,6 +67589,21 @@
                                                     },
                                                     "project_id": {
                                                         "type": "string"
+                                                    },
+                                                    "for": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Whose deputy the token user is for this entry (S-1844); null when they decide by their own right.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -65127,7 +67880,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Time entries of the token user between two dates (\"from\", \"to\", at most 93 days).",
+                "summary": "Time entries of the token user between two dates (\"from\", \"to\", at most 93 days); with the scope work:read also the part of each on tasks.",
                 "x-scope": "timesheets:read",
                 "responses": {
                     "200": {
@@ -65183,6 +67936,43 @@
                                                     },
                                                     "status": {
                                                         "type": "string"
+                                                    },
+                                                    "tasks": {
+                                                        "type": "array",
+                                                        "description": "Key and title are null where you do not see the task any more.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "issue_id",
+                                                                "minutes"
+                                                            ],
+                                                            "properties": {
+                                                                "issue_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "key": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "title": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "minutes": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "note": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -65230,7 +68020,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Set the time of one work package on one day; 0 minutes empty it. Submitted and approved time stays.",
+                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" (scope work:write as well) the time of a task you see, and the work package changes by the difference. With \"add\" the minutes come on top of what is there, and the \"undo\" of the answer, sent to this address, takes them back. Submitted and approved time stays.",
                 "x-scope": "timesheets:write",
                 "responses": {
                     "200": {
@@ -65248,6 +68038,24 @@
                                                 "object",
                                                 "null"
                                             ]
+                                        },
+                                        "undo": {
+                                            "type": "object",
+                                            "description": "Only after \"add\".",
+                                            "properties": {
+                                                "take_from": {
+                                                    "type": "string"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -65303,11 +68111,18 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "work_package_id",
-                                    "date",
                                     "minutes"
                                 ],
+                                "description": "work_package_id and date are needed too, except with take_from.",
                                 "properties": {
+                                    "add": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "take_from": {
+                                        "type": "string",
+                                        "description": "The entry time was added to: minutes and description of the \"undo\" of that answer."
+                                    },
                                     "work_package_id": {
                                         "type": "string"
                                     },
@@ -65322,7 +68137,19 @@
                                         "type": [
                                             "string",
                                             "null"
-                                        ]
+                                        ],
+                                        "description": "With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay."
+                                    },
+                                    "issue_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "A task whose time counts at this work package."
+                                    },
+                                    "without_task": {
+                                        "type": "boolean",
+                                        "description": "The minutes are the time that is on no task: what the tasks have is added."
                                     },
                                     "job_role_id": {
                                         "type": [

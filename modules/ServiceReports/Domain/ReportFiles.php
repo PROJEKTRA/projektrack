@@ -130,7 +130,8 @@ final class ReportFiles
     {
         $content = $report->content();
         // One over several projects says of each row which it is.
-        $head = ['date', 'user', ...(isset($content['project_amounts']) ? ['project'] : []), 'package', 'minutes', 'description', ...($report->with_amounts ? ['rate', 'currency', 'amount'] : [])];
+        $columns = ReportLook::columns($content);
+        $head = ['date', ...array_intersect(['user'], $columns), ...(isset($content['project_amounts']) ? ['project'] : []), ...array_values(array_diff($columns, ['user'])), 'minutes', 'description', ...($report->with_amounts ? ['rate', 'currency', 'amount'] : [])];
         $out = [array_map(fn (string $c): string => $this->strings->get("service_reports:column.{$c}", [], $report->locale), $head)];
         foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
             if (is_array($line)) {

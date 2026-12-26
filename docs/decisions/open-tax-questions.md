@@ -145,4 +145,15 @@ Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in B
 - Reminders: may fees and default interest be asked on a down payment that is not paid?
 - Germany, as the country of the customer: when does the customer owe the tax on a down payment (§ 13b UStG), and which day does the document need for it?
 
+Service reports (S-1840, 26.12.2026):
+
+- Is a report without the names of the people enough as an annex to an invoice in Germany and in Bosnia and Herzegovina, when the contract does not ask for names? The usual look names them; leaving them out is a choice of the company.
+
+Mails with invoices (S-1845) and leave (S-1846), 26.12.2026:
+
+- Germany: is the mail an invoice goes with a business letter to keep for six years (§ 147 (1) and (3) AO, § 257 HGB)? Is a list of hours sent along an accounting record to keep for eight years instead? Then the 72 months are too short for the extra file.
+- Germany: the time does not end while the papers still matter for a tax that can be assessed (§ 147 (3) AO). Is a hint in the settings enough, or does the deletion need a way to be stopped?
+- Bosnia and Herzegovina: do mails and their extra files fall under the ten years confirmed for invoices on 16.12.2026? The program takes it so.
+- Leave: may the limit on carried days also cut leave the law gives (§ 7 (3) BUrlG in Germany, the labour laws of the entities in Bosnia and Herzegovina)? The program applies the limit to all days.
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

@@ -170,5 +170,11 @@
     "hint.tax": "Der Steuerbetrag, wie er auf dem Beleg steht, nicht der Satz. Beispiel: 19,00 bei 119,00 mit 19 Prozent. Bei Belegen aus dem Ausland leer lassen.",
     "payment.undone": "{count, plural, one {# zurückgenommene Auszahlung} other {# zurückgenommene Auszahlungen}}",
     "payment.undone_line": "Ausgezahlt am {day} ({paid_by}), zurückgenommen {when} ({undone_by})",
-    "payment.undone_reference": "Referenz: {reference}"
+    "payment.undone_reference": "Referenz: {reference}",
+    "approvals.stands_for": "Sie entscheiden auch für {people}; der Tag in Klammern ist der letzte der Abwesenheit.",
+    "approvals.for": "Für {name}",
+    "approvals.by": "Freigegeben von {by}",
+    "approvals.by_for": "{by} für {for}",
+    "approvals.everything": "Wartende und freigegebene",
+    "approvals.only_waiting": "Nur wartende"
 }

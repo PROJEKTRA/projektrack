@@ -8,6 +8,7 @@
 namespace App\Http\Middleware;
 
 use App\Ai\Gateway;
+use App\Authorization\OnBehalf;
 use App\Authorization\Permissions;
 use App\Authorization\Preview;
 use App\Branding\Brand;
@@ -67,7 +68,7 @@ class HandleInertiaRequests extends Middleware
                 // For showing or hiding UI only; the server checks every action again.
                 'permissions' => $user instanceof User ? app(Permissions::class)->of($user) : [],
                 // Also what project roles give in at least one project (navigation).
-                'permissionsAnywhere' => $user instanceof User ? app(Permissions::class)->anywhere($user) : [],
+                'permissionsAnywhere' => $user instanceof User ? array_values(array_unique([...app(Permissions::class)->anywhere($user), ...app(OnBehalf::class)->lent($user)])) : [],
             ],
             // An administrator looks as a role or a person (S-1786).
             'preview' => fn (): ?array => $user instanceof User && $request->hasSession() ? app(Preview::class)->shown($request->session()) : null,

@@ -632,5 +632,7 @@
     "samples.internet": "Commander l’internet du nouveau bureau",
     "samples.labels": "Étiqueter les meubles",
     "samples.moving": "Déménager",
-    "samples.address": "Annoncer la nouvelle adresse"
+    "samples.address": "Annoncer la nouvelle adresse",
+    "errors.other_package": "Le temps de cette tâche compte désormais dans un autre lot de travaux. Ajoutez-le là-bas.",
+    "errors.not_seen": "Vous ne voyez plus cette tâche. Son temps ne peut que diminuer."
 }

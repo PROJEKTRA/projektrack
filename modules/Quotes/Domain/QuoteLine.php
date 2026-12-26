@@ -17,6 +17,7 @@ use LogicException;
  * @property string $id
  * @property string $tenant_id
  * @property string $quote_version_id
+ * @property string|null $line_key stays when the quote is saved again, unlike the id (S-1849); see key()
  * @property int $position
  * @property string $kind
  * @property string|null $job_role_id
@@ -33,7 +34,7 @@ use LogicException;
  * @property int $net_minor
  * @property int|null $cost_minor
  */
-#[Fillable(['quote_version_id', 'position', 'kind', 'job_role_id', 'catalog_item_id', 'description', 'quantity', 'unit', 'unit_price', 'unit_cost', 'discount_ppm', 'rate_class', 'choice', 'chosen', 'net_minor', 'cost_minor'])]
+#[Fillable(['quote_version_id', 'line_key', 'position', 'kind', 'job_role_id', 'catalog_item_id', 'description', 'quantity', 'unit', 'unit_price', 'unit_cost', 'discount_ppm', 'rate_class', 'choice', 'chosen', 'net_minor', 'cost_minor'])]
 class QuoteLine extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -49,6 +50,11 @@ class QuoteLine extends Model
     public const array UNITS = ['hour', 'day', 'piece', 'flat'];
 
     public const array RATE_CLASSES = ['standard', 'reduced', 'goods', 'exempt'];
+
+    public function key(): string
+    {
+        return $this->line_key ?? $this->id;
+    }
 
     protected static function booted(): void
     {

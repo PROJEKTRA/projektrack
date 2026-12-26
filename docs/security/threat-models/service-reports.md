@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `service_reports` |
 | Edition | Community |
-| Version of this model | 1 |
-| Last updated | 08.12.2026 |
+| Version of this model | 3 |
+| Last updated | 26.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
 | Status | Draft |
@@ -43,6 +43,8 @@ This first version covers the approval, the stored files, the outdated mark, the
 | New version | `service_reports.approve` and `service_reports.generate` in the project | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
 | Generate, in the browser and through `POST /api/v1/service-reports` (token scope `service_reports:write`), with a preset (S-0953) | `service_reports.generate` in the project, `service_reports.view_amounts` for amounts; the work package, contract or person of the preset is checked against the project (a person: member or approved time in it), an unknown project answers 404 | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` (presets of another project or tenant refused, SEC-22 to SEC-24) |
 | Report for a customer or on a person over several projects (S-1827): generate, open, approve, version, download, sign-off | The right in every project of the report, `ReportAccess` in one place; generating takes only the projects where the author holds `service_reports.generate`, amounts need `service_reports.view_amounts` in all of them | Global scope | `modules/ServiceReports/tests/WideReportTest.php` |
+| Send approved reports by mail (S-1837): what would go, the send, what became of it | `service_reports.send` in every project of the report, besides the right to see it (amounts need `service_reports.view_amounts`); asked at the preview, at the send and again when the mail leaves | Global scope | `modules/ServiceReports/tests/SendReportsTest.php` |
+| Look of the reports of a customer (S-1840): read, keep | `service_reports.generate` in at least one project of the customer; else 404 | Global scope | `modules/ServiceReports/tests/ReportLookTest.php` |
 
 ## 5. STRIDE analysis
 
@@ -57,6 +59,11 @@ This first version covers the approval, the stored files, the outdated mark, the
 | I-03 | Information disclosure | A report on a person tells in how many other projects the person worked, or a report left out of a customer's report is approved in a new version. | 2 | 2 | 4 | A report on a person only says that there are others; approval and a new version are refused while a project is left out. | Tests "says how many projects are left out ...", "makes no next version while a project of the customer would be left out of it" | backend-engineer | Mitigated |
 | D-01 | Denial of service | Every approval of time reads all wide reports with their content, or a report of 5,000 entries stops a worker. | 2 | 2 | 4 | Only reports the time can concern are read, without the content; a PDF of many rows is written in tables of 250; a sheet of many cells leaves the sums to the spreadsheet program; 30 requests a minute; one preview at a time for each person. | Tests "reads only the reports an approval of time can concern ...", "makes a report over 100 projects and 5,000 entries ..." | backend-engineer | Mitigated |
 | T-04 | Tampering | Time of a project that had none is approved while a report for its customer is approved. | 1 | 3 | 3 | Generation and approval lock every project of the customer, or the person, as an approval of time does; the approval compares with the time of all projects. | Test "marks a report outdated when time of one of its projects changes, also of a project that had none" | backend-engineer | Mitigated |
+| I-04 | Information disclosure | A report reaches the wrong customer or a stranger: another customer's report in the mail, a project that went to another customer since, a typed address, a contact deleted while the mail waits, an address the company does not allow. | 2 | 3 | 6 | Addresses only from the contacts of the customer; every report of a mail must belong to that customer now and name it in its frozen content, by its id, not only by its name; the policy for external sharing counts; all of it is asked again by the job right before the mail leaves; a report on a person never goes. | Tests "never gives a customer the report of another one", "names what is not sent and why", "checks again when the mail leaves that it still may", "tells two customers with the same name apart" | backend-engineer | Mitigated |
+| I-05 | Information disclosure | Addresses stay in the audit log or for ever in the table of mails, or a mail that waited in a backup leaves after its restore. | 2 | 2 | 4 | The audit log holds counts; addresses go after 365 days (while the module is on) and when a contact is erased, which also stops a mail that waits; the job knows its rows by id, so no failed query writes an address into a log; waiting mails fail after a restore. | Tests "gives a contact what it got ...", "checks again when the mail leaves ..." | backend-engineer | Mitigated |
+| I-06 | Information disclosure | A report without the names of people still tells them: in the file name, the sums, the figures behind it, the spreadsheet or the interface. | 2 | 3 | 6 | The names are left out when the content is frozen, not when it is drawn, so no file and no answer can hold them; a report on a person always names them and never goes to a customer. | Tests "groups by package, orders by date and leaves out the person in all four files", "names nobody in the head of a report on one person either" | backend-engineer | Mitigated |
+| T-05 | Tampering | A choice of columns, groups or order changes a sum, or an approved report changes when the look of its customer does. | 1 | 3 | 3 | The sums are made before the look; the look is frozen with the content. | Tests "has the same sums with every choice ...", "starts a new version with the look of the version before ..." | backend-engineer | Mitigated |
+| D-02 | Denial of service | One person sends mail without end, or the same report again and again by double clicks. | 2 | 2 | 4 | 200 mails a day for each person, the limit of the plan, 10 sends a minute, 300 reports in a send, the same report to the same address not while a mail waits and only once in 10 minutes, under a row lock, 10 MB for each mail. | Test "refuses more than a mail holds and more than a person may send in a day" | backend-engineer | Mitigated |
 | R-01 | Repudiation | A person approves a report of their own project. | 2 | 2 | 4 | See section 8. | Review | product-owner | Proposed |
 
 ## 8. Residual risks and decisions
@@ -64,6 +71,7 @@ This first version covers the approval, the stored files, the outdated mark, the
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
 | Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets, or, in a company where nobody else could approve, is marked as approved without one (S-1822); the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Open: proposed after the independent security review (L-2), awaiting the product owner | 31.01.2027 |
+| Whoever may make reports in one project of a customer keeps the look for all of its projects: they can put the names back in, or choose a language in which a report with amounts cannot be invoiced. | The look is for the customer, not for the project. The change is in the audit log, a person looks at each report and approves it, and a new version is in the language of the customer again. | Open: low, awaiting the owner | with 0.28 |
 
 ## 9. Change log
 
@@ -71,3 +79,5 @@ This first version covers the approval, the stored files, the outdated mark, the
 |---|---|---|---|
 | 1 | 08.12.2026 | Approval, stored files, outdated mark, versions, invoice from a report | security-engineer |
 | 2 | 26.12.2026 | Reports over several projects, list and files through the API (S-1827) | security-engineer (review of 26.12.2026, 3 medium and 8 low repaired) |
+| 3 | 26.12.2026 | Approved reports by mail (S-1837) | security-engineer (review of 26.12.2026, 6 low repaired) |
+| 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | security-engineer (review of 26.12.2026, 1 low written down in section 8); finance (review of 26.12.2026, 1 high and 5 low repaired) |

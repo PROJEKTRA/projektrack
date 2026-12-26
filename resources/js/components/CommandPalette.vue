@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import { useEventListener } from '@vueuse/core';
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,6 +21,7 @@ import { commandPaletteOpen as open } from '@/composables/useCommandPalette';
 import { useMainNav, useQuickActions } from '@/composables/useMainNav';
 import { t } from '@/i18n/strings';
 import { highlight } from '@/lib/highlight';
+import { requestJson } from '@/lib/requestJson';
 import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -28,18 +30,32 @@ import type { NavItem } from '@/types';
  * for the pages of the menu, a few actions and, from two characters on, the
  * customers, projects, tasks and documents the server finds for the person.
  */
+/** What choosing a result does in place of opening it, such as booking the time that was typed (S-1847). */
+type Action = {
+    url: string;
+    data: Record<string, unknown>;
+    done: string;
+    undone: string;
+};
 type Entry = {
     id: string;
     title: string;
     code?: string | null;
     href: string;
     icon?: LucideIcon;
+    action?: Action;
 };
 type Group = { key: string; label: string; entries: Entry[] };
 type Found = {
     key: string;
     label: string;
-    hits: { id: string; title: string; code: string | null; url: string }[];
+    hits: {
+        id: string;
+        title: string;
+        code: string | null;
+        url: string;
+        action?: Action;
+    }[];
 };
 
 const MIN = 2;
@@ -97,6 +113,7 @@ const groups = computed<Group[]>(() => {
                 title: hit.title,
                 code: hit.code,
                 href: hit.url,
+                action: hit.action,
             })),
         })),
     ];
@@ -145,6 +162,8 @@ async function load(text: string) {
 watch(query, () => {
     stop();
     active.value = 0;
+    asked.value = null;
+    refusal.value = '';
 
     if (!mayFind.value) {
         found.value = [];
@@ -162,6 +181,8 @@ watch(entries, () => (active.value = 0));
 
 watch(open, (is) => {
     stop();
+    asked.value = null;
+    refusal.value = '';
     query.value = '';
     found.value = [];
     state.value = 'idle';
@@ -193,9 +214,92 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 });
 
 function go(entry: Entry) {
+    if (entry.action) {
+        void act(entry.action);
+
+        return;
+    }
+
     open.value = false;
     router.visit(entry.href);
 }
+
+/** The action that lacks a text, and the text. */
+const asked = ref<Action | null>(null);
+const text = ref('');
+const textField = ref<InstanceType<typeof Input> | null>(null);
+const refusal = ref('');
+const busy = ref(false);
+
+type Undo = { undo?: Record<string, unknown> };
+
+async function send(url: string, data: Record<string, unknown>) {
+    busy.value = true;
+    const answer = await requestJson<Undo>('PUT', url, data);
+    busy.value = false;
+
+    // The person stays where they are; a page that shows time shows it as it is now.
+    if (answer.ok && usePage().component.startsWith('Timesheets::')) {
+        router.reload();
+    }
+
+    return answer;
+}
+
+async function act(action: Action) {
+    if (busy.value) {
+        return;
+    }
+
+    refusal.value = '';
+    const answer = await send(action.url, action.data);
+
+    if (!answer.ok) {
+        // Only what is missing is asked for.
+        if (answer.field === 'description' && !action.data.description) {
+            asked.value = action;
+            text.value = '';
+            void nextTick(() => textField.value?.$el?.focus());
+        }
+
+        refusal.value = answer.message ?? t('core:common.error_title');
+
+        return;
+    }
+
+    open.value = false;
+    const undo = answer.data.undo;
+    toast.success(action.done, {
+        duration: 10_000,
+        action: undo && {
+            label: t('core:search.undo'),
+            onClick: () => void takeBack(action, undo),
+        },
+    });
+}
+
+async function takeBack(action: Action, undo: Record<string, unknown>) {
+    const answer = await send(action.url, undo);
+
+    if (answer.ok) {
+        toast.success(action.undone);
+    } else {
+        toast.error(answer.message ?? t('core:common.error_title'));
+    }
+}
+
+function withText() {
+    if (asked.value && text.value.trim() !== '') {
+        void act({
+            ...asked.value,
+            data: { ...asked.value.data, description: text.value.trim() },
+        });
+    }
+}
+
+const mayBook = computed(() =>
+    (usePage().props.auth?.permissions ?? []).includes('timesheets.book'),
+);
 
 function keys(event: KeyboardEvent) {
     const count = entries.value.length;
@@ -276,7 +380,30 @@ function keys(event: KeyboardEvent) {
                 />
             </div>
 
+            <form
+                v-if="asked"
+                class="flex flex-wrap items-end gap-2 p-3"
+                data-test="command-palette-ask"
+                @submit.prevent="withText"
+            >
+                <label class="min-w-0 flex-1 space-y-1 text-sm">
+                    <span>{{ $t('core:search.text_missing') }}</span>
+                    <Input
+                        ref="textField"
+                        v-model="text"
+                        dir="auto"
+                        maxlength="500"
+                        required
+                        aria-describedby="command-palette-status"
+                    />
+                </label>
+                <Button type="submit" :disabled="busy">{{
+                    $t('core:search.confirm')
+                }}</Button>
+            </form>
+
             <div
+                v-show="!asked"
                 :id="listId"
                 role="listbox"
                 :aria-label="$t('core:search.title')"
@@ -344,12 +471,14 @@ function keys(event: KeyboardEvent) {
             </div>
 
             <p
+                id="command-palette-status"
                 role="status"
                 aria-live="polite"
                 class="px-3 py-2 text-sm text-muted-foreground empty:hidden"
                 data-test="command-palette-status"
             >
-                <template v-if="state === 'loading'">{{
+                <template v-if="refusal">{{ refusal }}</template>
+                <template v-else-if="state === 'loading'">{{
                     $t('core:search.searching')
                 }}</template>
                 <template v-else-if="state === 'failed'">{{
@@ -360,6 +489,9 @@ function keys(event: KeyboardEvent) {
                 }}</template>
                 <template v-else-if="word !== '' && !mayFind">{{
                     $t('core:search.hint')
+                }}</template>
+                <template v-else-if="word === '' && mayBook">{{
+                    $t('core:search.time_hint')
                 }}</template>
             </p>
         </DialogContent>

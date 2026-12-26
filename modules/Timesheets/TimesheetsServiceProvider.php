@@ -15,6 +15,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +32,7 @@ use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Contracts\TaskTimer;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryState;
 use Modules\Timesheets\Contracts\WorkedTime;
@@ -39,6 +41,7 @@ use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
+use Modules\Timesheets\Domain\NoTaskTimes;
 use Modules\Timesheets\Domain\PackageUsage;
 use Modules\Timesheets\Domain\PersonalTime;
 use Modules\Timesheets\Domain\RoleHistory;
@@ -47,6 +50,7 @@ use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
+use Modules\Timesheets\Http\TimeSearchSource;
 
 /**
  * Time tracking (S-0944, S-0945, S-0947, S-0948).
@@ -68,17 +72,20 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bind(TaskTimer::class, Timers::class);
         // The absences module rebinds this (S-0998).
         $this->app->bindIf(DaysOff::class, NoDaysOff::class);
+        $this->app->bindIf(TaskTimes::class, NoTaskTimes::class);
         $this->app->bindIf(RatesSetByHand::class, NoRatesByHand::class);
         $this->app->bindIf(BookingRoles::class, NoBookingRoles::class);
         $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);
         // Time and timers that keep a work role from being deleted (S-1746).
         $this->app->tag([RoleHistory::class], JobRoleUse::TAG);
+        // Time typed into the command palette (S-1847).
+        $this->app->tag([TimeSearchSource::class], SearchSource::TAG);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_entry_changes', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
         Event::listen(BookingRoleGiven::class, fn (BookingRoleGiven $event) => $this->app->make(Timesheets::class)->joinRows($event->userId, $event->projectId));
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
@@ -92,7 +99,7 @@ class TimesheetsServiceProvider extends ServiceProvider
                 $minutes = (int) TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->sum('duration_minutes');
                 $cards[] = ['label' => 'timesheets:dashboard.week', 'value' => sprintf('%s%d:%02d', $minutes < 0 ? '-' : '', intdiv(abs($minutes), 60), abs($minutes) % 60), 'href' => route('timesheets.index', absolute: false)];
             }
-            if (in_array('timesheets.approve', $this->app->make(Permissions::class)->anywhere($user), true)) {
+            if ($this->app->make(Timesheets::class)->decides($user)) {
                 $cards[] = ['label' => 'timesheets:dashboard.approvals', 'value' => (string) $this->app->make(Timesheets::class)->pendingFor($user)->count(), 'href' => route('timesheets.approvals.index', absolute: false)];
             }
 

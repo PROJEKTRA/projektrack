@@ -107,5 +107,6 @@
     "rights.levels_manage": "تحديد مستويات التذكير",
     "rights.levels_manage_help": "تحديد متى يُرسل التذكير ورسومه وفوائده ونصه. يتطلب أيضًا «عرض التذكيرات».",
     "undelivered": "لم يُسجَّل أي تسليم",
-    "client_event.reminded": "تذكير {level, number} بشأن {number}"
+    "client_event.reminded": "تذكير {level, number} بشأن {number}",
+    "addresses_checked": "هذه العناوين جديدة للعميل وهي صحيحة. أرسل إليها."
 }

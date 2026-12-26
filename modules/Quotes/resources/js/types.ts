@@ -104,3 +104,29 @@ export type Proposal = {
         choice: string;
     }[];
 };
+
+/** A line of the quote that a costing sheet would change (S-1849). */
+export type CostingChange = {
+    key: string;
+    /** null for the discount on the total. */
+    position: number | null;
+    description: string;
+    /** Changed in the file and, since the file was written, in the quote. */
+    both: boolean;
+    taken: boolean | null;
+    fields: Record<string, { from: string | null; to: string | null }>;
+};
+
+export type CostingCheck = {
+    seen: string;
+    /** The version that is changed, or that would begin. */
+    version: number;
+    changes: CostingChange[];
+    extra: string[];
+    missing: string[];
+    unreadable: { row: number; description: string; fields: string[] }[];
+    net_minor: { from: number; to: number };
+    cost_minor: { from: number; to: number };
+    /** A line of the quote as it would be has no cost. */
+    cost_missing: boolean;
+};
