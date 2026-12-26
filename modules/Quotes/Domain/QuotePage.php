@@ -20,7 +20,7 @@ use App\Tenancy\TenantContext;
  */
 final class QuotePage
 {
-    public function __construct(private readonly Strings $strings, private readonly TenantContext $tenant, private readonly Quotes $quotes) {}
+    public function __construct(private readonly Strings $strings, private readonly TenantContext $tenant, private readonly Quotes $quotes, private readonly QuoteFiles $files) {}
 
     /**
      * @param  list<int>  $positions  optional and alternative lines ticked on the page
@@ -82,6 +82,7 @@ final class QuotePage
             'open' => $status === 'sent',
             'state' => $status === 'sent' ? '' : $t("quotes:document.state_{$status}", ['date' => $format->day((string) ($version->decided_on ?? $version->valid_until)->toDateString()), 'name' => $version->decided_name ?? $text(is_array($q['buyer'] ?? null) ? ($q['buyer']['name'] ?? '') : '')]),
             'words' => $words, 'here' => $here,
+            'files' => ['title' => $t('quotes:files.on_document'), 'rows' => array_map(fn (int $n, array $f): array => ['n' => $n, 'name' => $f['name'], 'size' => $t('quotes:files.kb', ['kb' => (int) ceil($f['bytes'] / 1024)])], array_keys($offered = $this->files->offered($q)), $offered)],
         ];
     }
 }

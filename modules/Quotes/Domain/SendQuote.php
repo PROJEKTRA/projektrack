@@ -89,11 +89,23 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                     }
                 }
             }
+            $files = app(QuoteFiles::class);
+            $offered = $files->offered($content);
+            $fits = array_sum(array_column($offered, 'bytes')) <= QuoteFiles::MAIL_BYTES;
+            if (! $fits) {
+                $mail->line($strings->get($made === null ? 'quotes:send.files_left_out' : 'quotes:send.files_on_page', [], $locale));
+            }
             if ($made !== null) {
                 $mail->action($strings->get('quotes:send.open', [], $locale), $made['url']);
             }
             $mail->salutation(is_string($args['seller']) ? $args['seller'] : '')
                 ->attachData(app(QuotePdf::class)->render($content), Numbers::fileName($version->quote->number)."-v{$version->version}.pdf", ['mime' => 'application/pdf']);
+            foreach ($fits ? $offered : [] as $one) {
+                $bytes = $files->bytes($one['file']);
+                if ($bytes !== null) {
+                    $mail->attachData($bytes, $one['name'], ['mime' => $one['file']->mime_type]);
+                }
+            }
             try {
                 Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
             } catch (Throwable $e) {

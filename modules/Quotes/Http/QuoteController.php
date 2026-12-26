@@ -12,6 +12,7 @@ use App\Audit\AuditLog;
 use App\Documents\Numbers;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxEngine;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\I18n\TenantLanguages;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -51,6 +53,8 @@ use Modules\Quotes\Domain\OrderConfirmation;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
 use Modules\Quotes\Domain\QuoteDoc;
+use Modules\Quotes\Domain\QuoteFile;
+use Modules\Quotes\Domain\QuoteFiles;
 use Modules\Quotes\Domain\QuoteFilter;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuotePdf;
@@ -58,6 +62,7 @@ use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
 use Modules\Rates\Contracts\RoleRates;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -183,6 +188,64 @@ class QuoteController extends Controller
         } finally {
             $one->release();
         }
+    }
+
+    public function attach(Request $request, string $quote, QuoteFiles $files): RedirectResponse
+    {
+        self::upload($request, $quote, $files, $this->currentUser($request));
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function orderFiles(Request $request, string $quote, QuoteFiles $files): RedirectResponse
+    {
+        self::arrange($request, $quote, $files);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function detach(Request $request, string $quote, string $file, QuoteFiles $files): RedirectResponse
+    {
+        $files->remove(Quote::query()->findOrFail($quote), strtolower($file), $this->currentUser($request));
+
+        return to_route('quotes.show', $quote);
+    }
+
+    /** For who may see the quote, also of an earlier version. */
+    public function attachment(string $quote, string $file, FileStore $store): StreamedResponse
+    {
+        return self::fileOf($quote, $file, $store);
+    }
+
+    public static function fileOf(string $quote, string $file, FileStore $store): StreamedResponse
+    {
+        $row = QuoteFile::query()->whereIn('quote_version_id', QuoteVersion::query()->where('quote_id', Quote::query()->findOrFail($quote)->id)->select('id'))->findOrFail(strtolower($file));
+
+        return $store->download($row->file, false);
+    }
+
+    public static function upload(Request $request, string $quote, QuoteFiles $files, User $user): QuoteFile
+    {
+        $model = Quote::query()->findOrFail($quote);
+        $request->validate(['file' => ['required', 'file']]);
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return $files->add($model, $file, $user);
+    }
+
+    public static function arrange(Request $request, string $quote, QuoteFiles $files): void
+    {
+        $model = Quote::query()->findOrFail($quote);
+        /** @var array{files: list<string>} $data */
+        $data = $request->validate(['files' => ['required', 'list', 'max:'.QuoteFiles::LIMIT], 'files.*' => ['required', 'string', 'ulid', 'distinct:ignore_case']]);
+        $files->order($model, array_map(strtolower(...), $data['files']));
+    }
+
+    /** @return list<array{id: string, name: string, bytes: int, infected: bool}> */
+    public static function filesOf(QuoteVersion $version): array
+    {
+        return array_values(app(QuoteFiles::class)->of($version)->map(fn (QuoteFile $f): array => ['id' => $f->id, 'name' => $f->file->original_name, 'bytes' => $f->file->size_bytes, 'infected' => $f->file->isInfected()])->all());
     }
 
     public function discard(Request $request, string $quote, Quotes $quotes): RedirectResponse
@@ -669,6 +732,7 @@ class QuoteController extends Controller
             // With the lines the customer chose the tax is the matter of the invoice.
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),
             'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
+            'files' => self::filesOf($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
             // A service after the change of the VAT status gets another tax than this quote shows (S-1787).
             'tax_changes' => $version->isDraft() && $quotes->taxChanges(),

@@ -306,5 +306,20 @@
     "down_payment.confirm": "Makes an invoice draft for a part of the accepted {amount} net. The quote stays open for its final invoice, which takes the down payment off.",
     "client_event.sent": "Quote {number} sent: {title}",
     "client_event.accepted": "Quote {number} accepted: {title}",
-    "client_event.declined": "Quote {number} declined: {title}"
+    "client_event.declined": "Quote {number} declined: {title}",
+    "files.title": "Files",
+    "files.on_document": "Attached files",
+    "files.add": "Add file",
+    "files.hint": "PDF, pictures, Word, Excel, text or CSV, up to 25 MB each and 10 files. They go out with the quote; after sending they cannot change.",
+    "files.next_version": "These files were sent with this version. A new version takes them along; there you can change them.",
+    "files.kb": "{kb, number} KB",
+    "files.remove": "Remove {name}",
+    "files.up": "Move {name} up",
+    "files.down": "Move {name} down",
+    "files.infected": "Locked by the virus scan: neither mailed nor offered",
+    "errors.files_limit": "A quote takes at most {limit, number} files.",
+    "errors.files_sent": "This version was sent. Save a new version to change its files.",
+    "problem.file_infected": "The virus scan locked a file. Remove it first.",
+    "send.files_on_page": "The files are too large for an email. You find them on the page of the quote.",
+    "send.files_left_out": "The files named on the quote are too large for an email and are not attached."
 }

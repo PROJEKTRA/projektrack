@@ -24,6 +24,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
         // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
         Route::post('draft-preview', 'livePreview')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview', KeepFlash::class])->name('live_preview');
+        // Files that go out with it (S-1835).
+        Route::post('attachments', 'attach')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.store');
+        Route::put('attachments', 'orderFiles')->middleware('permission:quotes.create')->name('attachments.order');
+        Route::get('attachments/{file}', 'attachment')->whereUlid('file')->middleware('throttle:60,1')->name('attachments.show');
+        Route::delete('attachments/{file}', 'detach')->whereUlid('file')->middleware('permission:quotes.create')->name('attachments.destroy');
         Route::post('confirmation', 'confirm')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('confirm');
         Route::get('confirmation/pdf', 'confirmationPdf')->middleware('throttle:60,1')->name('confirmation_pdf');
         Route::post('delivery-notes', 'deliver')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('deliver');
@@ -51,6 +56,8 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::get('/', 'index')->name('index');
             Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
             Route::get('{quote}', 'show')->whereUlid('quote')->name('show');
+            Route::get('{quote}/attachments', 'files')->whereUlid('quote')->name('attachments.index');
+            Route::get('{quote}/attachments/{file}', 'attachment')->whereUlid('quote')->whereUlid('file')->middleware('throttle:60,1')->name('attachments.show');
             Route::get('{quote}/pdf', 'pdf')->whereUlid('quote')->middleware('throttle:60,1')->name('pdf');
             Route::get('{quote}/confirmation/pdf', 'confirmationPdf')->whereUlid('quote')->middleware('throttle:60,1')->name('confirmation_pdf');
             Route::get('{quote}/delivery-notes/{note}/pdf', 'deliveryPdf')->whereUlid('quote')->whereUlid('note')->middleware('throttle:60,1')->name('delivery_pdf');
@@ -61,6 +68,9 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
         Route::middleware('scope:quotes:write')->group(function () {
             Route::post('/', 'store')->middleware('permission:quotes.create')->name('store');
             Route::put('{quote}', 'update')->whereUlid('quote')->middleware('permission:quotes.create')->name('update');
+            Route::post('{quote}/attachments', 'attach')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.store');
+            Route::put('{quote}/attachments', 'orderFiles')->whereUlid('quote')->middleware('permission:quotes.create')->name('attachments.order');
+            Route::delete('{quote}/attachments/{file}', 'detach')->whereUlid('quote')->whereUlid('file')->middleware('permission:quotes.create')->name('attachments.destroy');
             Route::delete('{quote}', 'discard')->whereUlid('quote')->middleware('permission:quotes.create')->name('discard');
             Route::post('{quote}/draft-preview', 'livePreview')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview'])->name('live_preview');
             Route::post('{quote}/duplicate', 'duplicate')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');

@@ -45,6 +45,8 @@ const props = defineProps<{
     state: string;
     words: Record<string, string>;
     here: string;
+    /** What came with the quote (S-1835). */
+    files: { title: string; rows: { n: number; name: string; size: string }[] };
 }>();
 
 defineOptions({
@@ -236,6 +238,24 @@ function take(line: Line, on: boolean): void {
         <p v-if="closing" class="whitespace-pre-line">
             <bdi>{{ closing }}</bdi>
         </p>
+
+        <section
+            v-if="files.rows.length > 0"
+            class="space-y-1"
+            data-test="quote-files"
+        >
+            <h3 class="font-medium">{{ files.title }}</h3>
+            <ul class="space-y-1">
+                <li v-for="f in files.rows" :key="f.n">
+                    <a
+                        :href="`${here}/file?n=${f.n}`"
+                        class="text-link underline underline-offset-4"
+                        ><bdi>{{ f.name }}</bdi></a
+                    >
+                    <bdi class="ms-2 text-muted-foreground">{{ f.size }}</bdi>
+                </li>
+            </ul>
+        </section>
 
         <Button as-child variant="secondary"
             ><a :href="`${here}/pdf`">{{ words.download }}</a></Button

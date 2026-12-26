@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import QuoteFiles from '../components/QuoteFiles.vue';
 import QuoteForm from '../components/QuoteForm.vue';
 import { marginPercent, shown } from '../figures';
 import type { CatalogChoice, Role, Version } from '../types';
@@ -135,6 +136,9 @@ const decidable = computed(
         ['sent', 'expired'].includes(props.version.status),
 );
 const open = computed(() => isLatest.value && props.version.status === 'sent');
+const draft = computed(
+    () => isLatest.value && props.version.status === 'draft',
+);
 const extras = computed(() =>
     props.version.lines.filter((l) => l.choice !== 'included'),
 );
@@ -842,6 +846,13 @@ function errorsOf(form: { errors: unknown }) {
         <p v-if="version.closing" class="text-sm whitespace-pre-line">
             <bdi>{{ version.closing }}</bdi>
         </p>
+        <QuoteFiles
+            v-if="version.files.length || (can.create && draft)"
+            :quote-id="quote.id"
+            :files="version.files"
+            :draft="can.create && draft"
+            :next="can.create && open"
+        />
         <section v-if="deliveries.length" class="space-y-2 text-sm">
             <h2 class="font-medium">{{ $t('quotes:deliveries') }}</h2>
             <ul>

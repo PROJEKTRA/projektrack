@@ -77,7 +77,7 @@ class QuotesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('sales', ['quotes', 'quote_versions', 'quote_lines', 'quote_deliveries', 'order_confirmations', 'delivery_notes'], ['customers', 'projects'], fn (): int => OrderConfirmation::query()->count() + DeliveryNote::query()->count());
+        $this->app->make(DataAreas::class)->add('sales', ['quotes', 'quote_versions', 'quote_lines', 'quote_files', 'quote_deliveries', 'order_confirmations', 'delivery_notes'], ['customers', 'projects'], fn (): int => OrderConfirmation::query()->count() + DeliveryNote::query()->count());
         Event::listen(ProspectErased::class, EraseProspectQuotes::class);
         Event::listen(SettingsSaving::class, CheckNumbering::class);
         Event::listen(CountryChanging::class, CheckCountry::class);

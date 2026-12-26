@@ -66,6 +66,7 @@
 @if ($q['gross_minor'] === null)<p>{{ $t('quotes:document.plus_tax') }}</p>@endif
 @foreach ($q['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
 @if (($q['closing'] ?? null))<p>{!! nl2br(e($q['closing'])) !!}</p>@endif
+@if (($q['files'] ?? []) !== [])<p><strong>{{ $t('quotes:files.on_document') }}</strong>@foreach ($q['files'] as $file)<br>{{ $bidi($file['name']) }}@endforeach</p>@endif
 {{-- With the design the footer holds these, on every page. --}}@if ($design === null)
 <p class="small">{{ $bidi(implode(' | ', array_filter([$q['seller']['contact'], $q['seller']['tax_number'] === '' ? '' : $t('quotes:document.tax_number').': '.$q['seller']['tax_number'], $q['seller']['vat_id'] === '' ? '' : $t('quotes:document.vat_id').': '.$q['seller']['vat_id'], ...\Modules\Quotes\Domain\QuoteDoc::registry($q['seller'], $t)]))) }}</p>
 @endif

@@ -61,6 +61,7 @@ final class Quotes
         private readonly AuditLog $audit,
         private readonly InvoiceDrafts $invoices,
         private readonly CatalogItems $catalog,
+        private readonly QuoteFiles $files,
     ) {}
 
     /**
@@ -203,6 +204,7 @@ final class Quotes
                 $version = $latest;
             } else {
                 $version = QuoteVersion::query()->create([...$values, 'quote_id' => $locked->id, 'version' => $latest->version + 1, 'status' => 'draft']);
+                $this->files->carry($latest, $version);
             }
             $locked->update(['title' => $data['title']]);
             $this->write($locked, $version, $data['lines'], $known->all(), $costs);
@@ -227,6 +229,7 @@ final class Quotes
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.sent')]);
             }
             $this->audit->record('quotes.discarded', $locked, ['number' => $locked->number, 'version' => $latest->version], $actor);
+            $this->files->clear($latest, $actor);
             if ($latest->version === 1) {
                 $locked->delete();
 
@@ -259,6 +262,7 @@ final class Quotes
     {
         return hash('sha256', CanonicalJson::encode([
             $quote->title, $version->id, $version->status, $version->valid_until->toDateString(), $version->discount_ppm, $version->intro, $version->closing, $version->lines()->pluck('id')->all(),
+            ...array_column($this->files->content($version), 'id'),
         ]));
     }
 
@@ -336,6 +340,10 @@ final class Quotes
         if (($tax['tax_minor'] ?? 0) !== 0 && $quote->currency !== TaxEngine::taxCurrency($seller['country'])) {
             $problems[] = 'tax_currency';
         }
+        $files = $this->files->content($version);
+        if ($this->files->of($version)->contains(fn (QuoteFile $f): bool => $f->file->isInfected())) {
+            $problems[] = 'file_infected';
+        }
         $sums = self::sums($included, $version->discount_ppm);
         $labels = $this->pdf->labels(self::LABELS, $locale);
         if ($seller['country'] === 'US') {
@@ -353,7 +361,9 @@ final class Quotes
             'subtotal_minor' => $sums['subtotal'], 'discount_ppm' => $version->discount_ppm, 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor'],
             'notices' => $this->noticeWords($tax['notices'] ?? [], (string) $seller['country'], $locale),
-            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(DocumentBasis::QUOTES), 'design' => $this->basis->design(DocumentBasis::QUOTES), 'labels' => [...$labels, ...$this->basis->footerLabels($locale)],
+            // Which files go with it, so nobody can say later that another one was meant (S-1835).
+            ...($files === [] ? [] : ['files' => $files]),
+            'intro' => $version->intro, 'closing' => $version->closing, 'colors' => $this->basis->colors(DocumentBasis::QUOTES), 'design' => $this->basis->design(DocumentBasis::QUOTES), 'labels' => [...$labels, ...($files === [] ? [] : $this->pdf->labels(['quotes:files.on_document'], $locale)), ...$this->basis->footerLabels($locale)],
         ]];
     }
 
@@ -724,7 +734,7 @@ final class Quotes
         }
         $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
         // The offer texts speak of an offer (validity, "we look forward to your order"): they stay with the quote.
-        unset($content['intro'], $content['closing'], $content['valid_until']);
+        unset($content['intro'], $content['closing'], $content['valid_until'], $content['files']);
 
         return [
             // The quote's number is not the confirmation's: a preview has none.

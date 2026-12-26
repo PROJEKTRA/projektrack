@@ -17,13 +17,17 @@ use Modules\Crm\Contracts\ProspectErased;
  */
 final class EraseProspectQuotes
 {
-    public function __construct(private readonly SharedLinks $links) {}
+    public function __construct(private readonly SharedLinks $links, private readonly QuoteFiles $files) {}
 
     public function handle(ProspectErased $event): void
     {
         foreach (Quote::query()->where('company_id', $event->companyId)->get() as $quote) {
             $versions = QuoteVersion::query()->where('quote_id', $quote->id);
-            foreach ((clone $versions)->get(['id']) as $version) {
+            foreach ((clone $versions)->get(['id', 'status']) as $version) {
+                // The files of a sent quote are part of its sealed content.
+                if ($version->isDraft()) {
+                    $this->files->clear($version, $event->actor);
+                }
                 $this->links->revokeAllFor(QuoteLink::TYPE, $version->id, $event->actor);
                 $this->links->forgetRecipients(QuoteLink::TYPE, $version->id);
                 QuoteDelivery::query()->where('quote_version_id', $version->id)->delete();

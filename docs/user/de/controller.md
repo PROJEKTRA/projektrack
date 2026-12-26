@@ -66,6 +66,11 @@ Mit **Umbenennen** ändern Sie einen Namen, mit **Stilllegen** legen Sie eine Ro
 Sätze beim Kunden und im Vertrag: Die Kundenseite und der Vertragsdialog zeigen je Rolle den heute gültigen Stundensatz und seine Herkunft; **Satz hinzufügen** öffnet den Dialog mit dieser Ebene. Nur wer Verkaufssätze verwaltet, sieht sie. Sätze einer einzelnen Person oder eines Arbeitspakets stehen nicht in dieser Liste.
 
 <!-- help: Quotes::Quote -->
+## Anhänge zu einem Angebot
+
+Wählen Sie auf dem Entwurf eines Angebots unter **Anhänge** **Datei anfügen**: PDF, Bilder, Word, Excel, Text oder CSV, je bis 25 MB und höchstens 10 Dateien. Die Pfeile ändern die Reihenfolge. Das PDF des Angebots nennt ihre Namen, die E-Mail nimmt sie mit, und die Seite hinter dem Link bietet sie zum Herunterladen an. Sind sie zusammen größer als 10 MB, enthält die E-Mail nur den Link und sagt das; eine Kopie (CC, BCC) sagt dann, dass die Anlagen nicht dabei sind. Nach dem Senden sind die Anhänge nicht mehr änderbar; eine neue Version übernimmt sie, und dort können Sie sie ändern. Eine Kopie des Angebots übernimmt die Anhänge nicht, weil sie für einen anderen Kunden sein kann. Eine Datei, die der Virenscan gesperrt hat, wird weder versendet noch angeboten.
+
+<!-- help: Quotes::Quote -->
 ## Auftragsbestätigung und Lieferschein
 
 Auftragsbestätigung: Bei einem angenommenen Angebot gibt **Auftragsbestätigung erstellen** den angenommenen Positionen und der Summe eine eigene Nummer (OC-...). Sie entsteht einmal und ändert sich danach nicht; **Vorschau der Auftragsbestätigung** zeigt sie vorher. Das Nummernformat stellen Sie unter Einstellungen > Angebote ein. Der Kunde muss ein aktiver Kunde sein, kein Interessent. Der Rechnungsentwurf aus dem Angebot nennt die Bestätigung.

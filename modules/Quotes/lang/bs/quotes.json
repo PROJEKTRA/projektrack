@@ -306,5 +306,20 @@
     "down_payment.confirm": "Pravi nacrt fakture za dio prihvaćenih {amount} neto. Ponuda ostaje otvorena za konačnu fakturu, koja odbija avans.",
     "client_event.sent": "Ponuda {number} poslana: {title}",
     "client_event.accepted": "Ponuda {number} prihvaćena: {title}",
-    "client_event.declined": "Ponuda {number} odbijena: {title}"
+    "client_event.declined": "Ponuda {number} odbijena: {title}",
+    "files.title": "Prilozi",
+    "files.on_document": "Prilozi uz ponudu",
+    "files.add": "Dodaj prilog",
+    "files.hint": "PDF, slike, Word, Excel, tekst ili CSV, do 25 MB po prilogu i najviše 10. Šalju se uz ponudu; nakon slanja se ne mogu mijenjati.",
+    "files.next_version": "Ovi prilozi su poslani s ovom verzijom. Nova verzija ih preuzima i tamo ih možete promijeniti.",
+    "files.kb": "{kb, number} KB",
+    "files.remove": "Ukloni {name}",
+    "files.up": "Pomjeri {name} gore",
+    "files.down": "Pomjeri {name} dolje",
+    "files.infected": "Zaključala ga provjera virusa: ne šalje se i ne nudi",
+    "errors.files_limit": "Ponuda može imati najviše {limit, number} priloga.",
+    "errors.files_sent": "Ova verzija je poslana. Sačuvajte novu verziju da promijenite priloge.",
+    "problem.file_infected": "Provjera virusa je zaključala jedan prilog. Prvo ga uklonite.",
+    "send.files_on_page": "Prilozi su preveliki za e-poštu. Nalaze se na stranici ponude.",
+    "send.files_left_out": "Prilozi navedeni na ponudi su preveliki za e-poštu i nisu priloženi."
 }

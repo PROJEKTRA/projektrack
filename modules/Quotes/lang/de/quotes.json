@@ -306,5 +306,20 @@
     "down_payment.confirm": "Erstellt einen Rechnungsentwurf über einen Teil der angenommenen {amount} netto. Das Angebot bleibt für die Schlussrechnung offen, die die Anzahlung abzieht.",
     "client_event.sent": "Angebot {number} gesendet: {title}",
     "client_event.accepted": "Angebot {number} angenommen: {title}",
-    "client_event.declined": "Angebot {number} abgelehnt: {title}"
+    "client_event.declined": "Angebot {number} abgelehnt: {title}",
+    "files.title": "Anhänge",
+    "files.on_document": "Anlagen",
+    "files.add": "Datei anfügen",
+    "files.hint": "PDF, Bilder, Word, Excel, Text oder CSV, je bis 25 MB und höchstens 10 Dateien. Sie gehen mit dem Angebot hinaus; nach dem Senden sind sie nicht mehr änderbar.",
+    "files.next_version": "Diese Anhänge gingen mit dieser Version hinaus. Eine neue Version übernimmt sie; dort können Sie sie ändern.",
+    "files.kb": "{kb, number} KB",
+    "files.remove": "{name} entfernen",
+    "files.up": "{name} nach oben",
+    "files.down": "{name} nach unten",
+    "files.infected": "Vom Virenscan gesperrt: weder versendet noch angeboten",
+    "errors.files_limit": "Ein Angebot nimmt höchstens {limit, number} Dateien auf.",
+    "errors.files_sent": "Diese Version wurde gesendet. Speichern Sie eine neue Version, um die Anhänge zu ändern.",
+    "problem.file_infected": "Der Virenscan hat einen Anhang gesperrt. Entfernen Sie ihn zuerst.",
+    "send.files_on_page": "Die Anlagen sind zu groß für eine E-Mail. Sie finden sie auf der Seite des Angebots.",
+    "send.files_left_out": "Die auf dem Angebot genannten Anlagen sind zu groß für eine E-Mail und nicht beigefügt."
 }

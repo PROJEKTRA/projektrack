@@ -64,6 +64,11 @@ S **Preimenuj** mijenjate naziv, a s **Povuci** prestajete koristiti ulogu. Povu
 Cijene kod klijenta i ugovora: stranica klijenta i dijalog ugovora po ulozi pokazuju satnicu koja danas važi i odakle dolazi; **Dodaj cijenu** otvara dijalog cijene s već izabranim nivoom. Vidi ih samo onaj ko upravlja prodajnim cijenama. Cijene pojedine osobe ili radnog paketa nisu na ovoj listi.
 
 <!-- help: Quotes::Quote -->
+## Prilozi uz ponudu
+
+Na nacrtu ponude pod **Prilozi** izaberite **Dodaj prilog**: PDF, slike, Word, Excel, tekst ili CSV, do 25 MB po prilogu i najviše 10. Strelice mijenjaju redoslijed. PDF ponude navodi njihova imena, e-pošta ih nosi sa sobom, a stranica iza linka ih nudi za preuzimanje. Ako su zajedno veći od 10 MB, e-pošta nosi samo link i to kaže; kopija (CC, BCC) tada kaže da prilozi nisu uz nju. Nakon slanja prilozi se ne mogu mijenjati; nova verzija ih preuzima i tamo ih možete promijeniti. Kopija ponude (**Kopiraj**) ne preuzima priloge, jer može biti za drugog klijenta. Prilog koji provjera virusa zaključa ne šalje se i ne nudi.
+
+<!-- help: Quotes::Quote -->
 ## Potvrda narudžbe i otpremnica
 
 Potvrda narudžbe: na prihvaćenoj ponudi **Napravi potvrdu narudžbe** daje prihvaćenim stavkama i iznosu vlastiti broj (OC-...). Pravi se jednom i poslije se ne mijenja; **Pregled potvrde narudžbe** je prikazuje prije toga. Format broja se postavlja u Postavke > Ponude. Kupac mora biti aktivan klijent, a ne potencijalni. Nacrt fakture napravljen iz ponude navodi potvrdu.

@@ -22,6 +22,7 @@ Release notes for users: `resources/release-notes/`.
 - The page of a project says when no hourly rate fits it; the sentence on the order of rates names the rate of one entry and says that cost follows the person (S-1831). REST: `GET /api/v1/rates/rules`, `GET` and `POST /api/v1/rates/exchange`.
 - A payment of an expense that was undone stays visible with the expense: day, reference, who, when and why; only the one that stands counts (S-1832). REST: `undone_payments` in `GET /api/v1/expenses/approved`.
 - The page of an incoming invoice asks whether an expense of the same amount is the same cost; after a yes only the invoice counts in the result of the period (S-1833). REST: `PUT /api/v1/incoming-invoices/{invoice}/same-cost`.
+- Files on a quote: up to 10 go with the email and the link, are named on the document and sealed with the version (S-1835). REST: `GET`, `POST`, `PUT` and `DELETE /api/v1/quotes/{quote}/attachments`.
 - The history of a customer: quotes, projects, service reports, invoices, payments and reminders in one list, filtered by kind and year, each module by its own rights (S-1834). REST: `GET /api/v1/crm/companies/{company}/history`.
 - Invoices in euros of a company with KM count in the result of the period at the rate sealed in them, and the card says so (S-1833).
 

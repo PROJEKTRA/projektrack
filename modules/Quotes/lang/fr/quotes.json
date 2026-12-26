@@ -306,5 +306,20 @@
     "down_payment.confirm": "Crée un brouillon de facture pour une partie des {amount} nets acceptés. Le devis reste ouvert pour la facture finale, qui déduit l’acompte.",
     "client_event.sent": "Devis {number} envoyé : {title}",
     "client_event.accepted": "Devis {number} accepté : {title}",
-    "client_event.declined": "Devis {number} refusé : {title}"
+    "client_event.declined": "Devis {number} refusé : {title}",
+    "files.title": "Fichiers",
+    "files.on_document": "Pièces jointes",
+    "files.add": "Ajouter un fichier",
+    "files.hint": "PDF, images, Word, Excel, texte ou CSV, 25 Mo au plus chacun et 10 fichiers. Ils partent avec le devis ; après l’envoi, ils ne changent plus.",
+    "files.next_version": "Ces fichiers sont partis avec cette version. Une nouvelle version les reprend ; vous pouvez alors les modifier.",
+    "files.kb": "{kb, number} Ko",
+    "files.remove": "Retirer {name}",
+    "files.up": "Monter {name}",
+    "files.down": "Descendre {name}",
+    "files.infected": "Bloqué par l’analyse antivirus : ni envoyé ni proposé",
+    "errors.files_limit": "Un devis accepte au plus {limit, number} fichiers.",
+    "errors.files_sent": "Cette version a été envoyée. Enregistrez une nouvelle version pour modifier ses fichiers.",
+    "problem.file_infected": "L’analyse antivirus a bloqué un fichier. Retirez-le d’abord.",
+    "send.files_on_page": "Les fichiers sont trop volumineux pour un e-mail. Vous les trouvez sur la page du devis.",
+    "send.files_left_out": "Les fichiers nommés sur le devis sont trop volumineux pour un e-mail et ne sont pas joints."
 }

@@ -796,6 +796,8 @@ New: `GET`, `POST` and `DELETE api/v1/quotes/{quote}/attachments` (quotes:read a
 
 Security review is needed: files from inside go to somebody without an account.
 
+Decided while building: one file takes up to 25 MB, as on a task. Names, sizes and hashes are part of the sealed content; the link opens a file by its number on that version, never by an id. Later versions point to the same stored file, which goes only when no version holds it. A draft with a file the scan locked cannot be sent. A copy of a quote takes no files along, as it can be for another customer.
+
 Not in this story: files on invoices beyond the one of today; files the client uploads; sections in a quote (stays in BL-079).
 
 ## S-1836 Round time by company, client or contract

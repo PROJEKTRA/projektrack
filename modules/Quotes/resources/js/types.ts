@@ -69,6 +69,8 @@ export type Version = {
     decision_note: string | null;
     /** The link the customer used: in a mail to whom, or made by whom. */
     online: { recipient: string | null; name: string } | null;
+    /** What goes out with this version (S-1835). */
+    files: { id: string; name: string; bytes: number; infected: boolean }[];
     problems: string[];
     /** Another VAT status of the company counts from a later day. */
     tax_changes: boolean;

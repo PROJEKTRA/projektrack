@@ -124,6 +124,14 @@ final class QuoteDoc
         }
         $block(self::text($q, 'closing'));
         $section->addTextBreak();
+        $files = array_filter(self::map($q['files'] ?? null), is_array(...));
+        if ($files !== []) {
+            $line($t('quotes:files.on_document'), ['bold' => true]);
+            foreach ($files as $file) {
+                $line($iso(self::clean(self::text($file, 'name'))));
+            }
+            $section->addTextBreak();
+        }
         $line(implode(' | ', array_filter([
             $iso(self::text($seller, 'contact')), self::text($seller, 'tax_number') === '' ? '' : $t('quotes:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
             self::text($seller, 'vat_id') === '' ? '' : $t('quotes:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),

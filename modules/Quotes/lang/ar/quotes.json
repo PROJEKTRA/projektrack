@@ -306,5 +306,20 @@
     "down_payment.confirm": "ينشئ مسودة فاتورة لجزء من الصافي المقبول {amount}. يبقى عرض السعر مفتوحًا للفاتورة النهائية التي تخصم الدفعة المقدمة.",
     "client_event.sent": "أُرسل العرض {number}: {title}",
     "client_event.accepted": "قُبل العرض {number}: {title}",
-    "client_event.declined": "رُفض العرض {number}: {title}"
+    "client_event.declined": "رُفض العرض {number}: {title}",
+    "files.title": "الملفات",
+    "files.on_document": "الملفات المرفقة",
+    "files.add": "إضافة ملف",
+    "files.hint": "PDF أو صور أو Word أو Excel أو نص أو CSV، حتى 25 ميغابايت لكل ملف و10 ملفات. تُرسل مع العرض، ولا تتغير بعد الإرسال.",
+    "files.next_version": "أُرسلت هذه الملفات مع هذه النسخة. تأخذها النسخة الجديدة ويمكنك تغييرها هناك.",
+    "files.kb": "{kb, number} كيلوبايت",
+    "files.remove": "إزالة {name}",
+    "files.up": "نقل {name} إلى أعلى",
+    "files.down": "نقل {name} إلى أسفل",
+    "files.infected": "قفله فحص الفيروسات: لا يُرسل ولا يُعرض",
+    "errors.files_limit": "يقبل العرض {limit, number} ملفات كحد أقصى.",
+    "errors.files_sent": "أُرسلت هذه النسخة. احفظ نسخة جديدة لتغيير ملفاتها.",
+    "problem.file_infected": "قفل فحص الفيروسات ملفًا. أزله أولًا.",
+    "send.files_on_page": "الملفات كبيرة جدًا على البريد الإلكتروني. تجدها في صفحة العرض.",
+    "send.files_left_out": "الملفات المذكورة في العرض كبيرة جدًا على البريد الإلكتروني وغير مرفقة."
 }

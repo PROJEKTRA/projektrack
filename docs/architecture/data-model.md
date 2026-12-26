@@ -1726,6 +1726,7 @@ erDiagram
 | quotes | Unique `(tenant_id, number)`. `status` = draft, sent, accepted, declined, expired. | 0.10 (0.9 should-have) |
 | quote_versions | Unique `(quote_id, version_no)`; frozen when sent. Displayed as Q-2026-014 v2. | 0.10 |
 | quote_lines | `line_type` = hours_by_role, fixed, material, license, text. Optional and alternative items via `is_optional`, `alternative_group`. Cost columns hidden by field permission. | 0.10 |
+| quote_files | Unique `(tenant_id, quote_version_id, file_id)`; order by `position`. Only those of a draft change; later versions point to the same file (S-1835). | 0.27 |
 | quote_acceptances | Online acceptance evidence; append-only. | 0.10 |
 | quote_costing_exports, quote_costing_imports | XLSX with formulas; re-import produces a new version, never edits a sent one. | 0.10 |
 | quote_conversions | Unique `(quote_version_id)` and `(tenant_id, idempotency_key)`: one-click conversion runs once. | 0.10 |

@@ -64,6 +64,11 @@ Choose **Rename** to change a name, or **Retire** to stop using a role. A retire
 Rates at a customer and a contract: the customer page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
 
 <!-- help: Quotes::Quote -->
+## Files with a quote
+
+On a draft quote choose **Add file** under **Files**: PDF, pictures, Word, Excel, text or CSV, up to 25 MB each and 10 files. The arrows change the order. The PDF of the quote lists their names, the email carries them, and the page behind the link offers them for download. When they are larger than 10 MB together, the email carries only the link and says so; a copy (CC, BCC) then says that the files are not with it. After sending, the files cannot change; a new version takes them along and there you can change them. A copy of a quote does not take the files along, because it can be for another customer. A file the virus scan locked is neither mailed nor offered.
+
+<!-- help: Quotes::Quote -->
 ## Order confirmation and delivery note
 
 Order confirmation: on an accepted quote, **Make order confirmation** gives the accepted lines and total a number of their own (OC-...). It is made once and does not change; **Preview order confirmation** shows it before. The format of the number is set under Settings > Quotes. The customer must be an active customer, not a prospect. The invoice draft made from the quote names the confirmation.
