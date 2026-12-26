@@ -128,8 +128,9 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 
 - **Prihodi**: izdate fakture po datumu izdavanja, plaćene ili ne. Djelimični storni i storna umanjuju mjesec u kojem su izdati.
 - **Rashodi**: odobreni troškovi po danu nastanka, bez poreza koji dobijate nazad. Uz modul **Ulazne e-fakture** i fakture dobavljača koje niste odbili, po datumu izdavanja.
-- **Ne računa se**: nacrti, još neodobreni troškovi, iznosi u drugim valutama i troškovi koji ovdje nisu evidentirani, kao plaće ili najam. To nije dobit iz vaših poslovnih knjiga.
-- Trošak koji unesete kao trošak, a dobijete i kao e-fakturu, računa se dvaput.
+- **Ne računa se**: nacrti, još neodobreni troškovi, iznosi u drugim valutama bez kursa na dokumentu i troškovi koji ovdje nisu evidentirani, kao plaće ili najam. To nije dobit iz vaših poslovnih knjiga.
+- **Isti trošak dva puta**: ako je kupovina unesena kao trošak i primljena kao faktura dobavljača, računa se dva puta dok ne odgovorite na pitanje na stranici te fakture. Pita se za odobren trošak s istim iznosom i valutom, najviše 10 dana od datuma fakture. **Isti trošak** znači da se računa samo faktura, **Dva troška** da se računaju oba. Zapisi se ne mijenjaju, a odgovor možete povući. Potrebna su prava obrade ulaznih faktura i odobravanja troškova.
+- **Euri kod firme u KM**: faktura u eurima na kojoj piše protuvrijednost u KM računa se po tom fiksnom kursu, i kartica to kaže.
 - **Ko je vidi**: samo ko smije vidjeti fakture i odobravati troškove za cijelu firmu, a uz uključen modul i ulazne fakture. Po zadanim pravima to su administratori i kontroleri. Potrebni su **Fakture** te **Troškovi** ili **Ulazne e-fakture**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->

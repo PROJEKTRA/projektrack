@@ -169,17 +169,18 @@ final class Dashboard
 
     private const int RESULT_MONTHS = 12;
 
-    /** @var list<array{module: string, side: 'income'|'expense', figures: Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, link: ?array{label: string, href: string}}}> */
+    /** @var list<array{module: string, side: 'income'|'expense', figures: Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, converted: bool, link: ?array{label: string, href: string}}}> */
     private array $figures = [];
 
     /**
      * What a module adds to the result of the period (S-1742). The closure gets the person, the first
      * and last day (Y-m-d) and the base currency, and answers null for a person who may not see the
      * figures. "amounts" are net, in minor units of that currency only, each with its month (Y-m);
-     * "other" says that amounts in other currencies were left out; "link" leads to entering one.
+     * "other" says that amounts in other currencies were left out, "converted" that some are in it at a
+     * rate of their own; "link" leads to entering one.
      *
      * @param  'income'|'expense'  $side
-     * @param  Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, link: ?array{label: string, href: string}}  $figures
+     * @param  Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, converted: bool, link: ?array{label: string, href: string}}  $figures
      */
     public function figures(string $module, string $side, Closure $figures): void
     {
@@ -191,7 +192,7 @@ final class Dashboard
      * sides are there and the person may see every one of them: half a result would mislead.
      *
      * @param  string  $today  local date of the tenant, Y-m-d
-     * @return ?array{currency: string, labels: list<string>, income: list<int>, expense: list<int>, totals: array{income: int, expense: int, result: int}, partial: bool, links: list<array{label: string, href: string}>}
+     * @return ?array{currency: string, labels: list<string>, income: list<int>, expense: list<int>, totals: array{income: int, expense: int, result: int}, partial: bool, converted: bool, links: list<array{label: string, href: string}>}
      */
     public function resultFor(User $user, string $today, string $currency): ?array
     {
@@ -202,6 +203,7 @@ final class Dashboard
         $modules = app(TenantModules::class);
         $sides = [];
         $partial = false;
+        $converted = false;
         $links = [];
         // Income first, not the order the modules happen to start in.
         foreach (collect($this->figures)->sortBy(fn (array $s): int => $s['side'] === 'income' ? 0 : 1) as $source) {
@@ -220,6 +222,7 @@ final class Dashboard
                 }
             }
             $partial = $partial || $found['other'];
+            $converted = $converted || $found['converted'];
             if ($found['link'] !== null) {
                 $links[] = $found['link'];
             }
@@ -237,6 +240,7 @@ final class Dashboard
             'expense' => $expense,
             'totals' => ['income' => array_sum($income), 'expense' => array_sum($expense), 'result' => array_sum($income) - array_sum($expense)],
             'partial' => $partial,
+            'converted' => $converted,
             'links' => $links,
         ];
     }

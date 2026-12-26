@@ -130,8 +130,9 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 
 - **Einnahmen**: ausgestellte Rechnungen nach Ausstellungsdatum, bezahlt oder nicht. Rechnungskorrekturen und Stornos mindern den Monat, in dem sie ausgestellt wurden.
 - **Ausgaben**: genehmigte Auslagen nach dem Ausgabetag, ohne die Steuer, die Sie zurückbekommen. Mit **Eingehende E-Rechnungen** auch nicht abgelehnte Lieferantenrechnungen nach ihrem Ausstellungsdatum.
-- **Nicht gezählt**: Entwürfe, noch nicht genehmigte Auslagen, Beträge in anderen Währungen und hier nicht erfasste Kosten wie Gehälter oder Miete. Es ist nicht der Gewinn Ihrer Buchhaltung.
-- Kosten, die Sie als Auslage erfassen und auch als E-Rechnung erhalten, zählen doppelt.
+- **Nicht gezählt**: Entwürfe, noch nicht genehmigte Auslagen, Beträge in anderen Währungen ohne Kurs auf dem Dokument und hier nicht erfasste Kosten wie Gehälter oder Miete. Es ist nicht der Gewinn Ihrer Buchhaltung.
+- **Dieselben Kosten zweimal**: Ein Kauf, der als Auslage erfasst und als Lieferantenrechnung empfangen wurde, zählt doppelt, bis Sie die Frage auf der Seite dieser Rechnung beantworten. Gefragt wird bei einer freigegebenen Auslage mit gleichem Betrag und gleicher Währung, höchstens 10 Tage vom Rechnungstag entfernt. **Dieselben Kosten** heißt, nur die Rechnung zählt, **Zwei Kosten**, beide zählen. Die Belege ändern sich nicht, und Sie können die Antwort zurücknehmen. Nötig sind die Rechte, Eingangsrechnungen zu bearbeiten und Auslagen freizugeben.
+- **Euro bei einer Firma in KM**: Eine Rechnung in Euro, die ihren Wert in KM nennt, zählt zu diesem festen Kurs, und die Karte sagt das.
 - **Wer sie sieht**: nur wer Rechnungen sehen und Auslagen für die ganze Firma genehmigen darf und bei eingeschaltetem Modul auch Eingangsrechnungen sieht. Standardmäßig sind das Administratoren und Controller. Nötig sind **Rechnungen** sowie **Auslagen** oder **Eingehende E-Rechnungen**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->

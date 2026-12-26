@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface $paid_back_on
  * @property string $paid_by
  * @property string|null $reference
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['expense_id', 'paid_back_on', 'paid_by', 'reference'])]
 class ExpensePayment extends Model

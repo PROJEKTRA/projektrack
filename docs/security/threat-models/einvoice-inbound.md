@@ -68,6 +68,8 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-02 | Elevation of privilege | The bank routes write in this module past its license, rights or scopes, as they carry `module:bank` only. | 2 | 2 | 4 | `PaidInvoices` asks for the module, a license of the edition, both rights and the scopes itself; without them nothing is offered. | "writes nothing about payments without a license and offers no action", "proposes and marks nothing without the module, the right or the scope, or for another company" | Mitigated |
 | E-01 | Elevation of privilege | Somebody books costs or sees invoices without permission. | 1 | 3 | 3 | Own permissions and scopes, tenant scope, composite foreign keys. | `IncomingInvoiceTest.php` | Mitigated |
 | T-07 | Tampering | Another VAT status from a day in the past changes the costs of invoices that came in before (S-1787). | 2 | 2 | 4 | The tax counts as a cost by the status of the day of the service; the change needs a fresh password and is in the audit log. The files and what they say never change. | `modules/Invoices/tests/VatStatusTest.php` | Mitigated |
+| T-08 | Tampering | A cost is hidden from the result by saying that it is the same as an invoice (S-1833). | 1 | 2 | 2 | Only for an approved expense of the same amount and currency within ten days; one invoice stands for one expense, kept by a unique key; it counts again when the invoice is rejected or its amount changed. Who said it is in the audit log. | `SameCostTest.php` | Mitigated |
+| I-06 | Information disclosure | Whoever works on incoming invoices reads the expenses of colleagues through the question. | 2 | 2 | 4 | Needs `expenses.approve` for the whole company, for a token also `expenses:read`; without them the list is empty and an answer is refused. | "shows the expense of a colleague only to who may read it" | Mitigated |
 
 ## 4. Residual risks
 
@@ -82,6 +84,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
+| 4 | 26.12.2026 | The same cost as an expense (S-1833) | Open |
 | 3 | 25.12.2026 | Costs by the VAT status of the day (S-1787) | Open |
 | 2 | 24.12.2026 | Invoices typed in, paid state from the bank and by hand, findings of the reviews of 24.12.2026 | Open |
 | 1 | 11.12.2026 | Initial model, with the repairs of SEC-66 to SEC-68 and SEC-72 to SEC-74 | security-engineer |

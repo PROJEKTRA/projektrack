@@ -31,6 +31,7 @@ use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
 use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\EinvoiceInbound\Domain\SameBill;
+use Modules\EinvoiceInbound\Domain\SameCosts;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -97,6 +98,14 @@ class IncomingInvoiceController extends Controller
     {
         self::book($request, $invoice, $invoices, $companies, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('einvoice_inbound:toast.assigned')]);
+
+        return to_route('einvoice_inbound.show', $invoice);
+    }
+
+    public function sameCost(Request $request, string $invoice, SameCosts $same): RedirectResponse
+    {
+        self::compare($request, $invoice, $same, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('einvoice_inbound:toast.same_cost')]);
 
         return to_route('einvoice_inbound.show', $invoice);
     }
@@ -202,6 +211,16 @@ class IncomingInvoiceController extends Controller
         $invoices->assign($invoice, $supplier === '' ? null : $supplier, $shares, $user);
     }
 
+    /** Whether an expense is the same cost (S-1833); null takes the answer back. Shared with the API. */
+    public static function compare(Request $request, string $id, SameCosts $same, User $user): ?bool
+    {
+        $request->validate(['expense_id' => ['required', 'string', 'ulid'], 'same' => ['present', 'nullable', 'boolean']]);
+        $answer = $request->input('same') === null ? null : $request->boolean('same');
+        $same->answer($id, $request->string('expense_id')->toString(), $answer, $user);
+
+        return $answer;
+    }
+
     public static function refuse(Request $request, string $id, IncomingInvoices $invoices, User $user): void
     {
         $invoice = IncomingInvoice::query()->findOrFail($id);
@@ -257,6 +276,8 @@ class IncomingInvoiceController extends Controller
             'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(), 'payment_note' => $i->payment?->note, 'paid_by_hand' => $i->payment?->source === 'manual',
             'received_at' => $i->created_at->toIso8601String(), 'received_by' => User::query()->find($i->received_by)->name ?? '',
             'problems' => [...$i->problems, ...($twin === null ? [] : ['twin']), ...($paid === null ? [] : ['twin_paid'])], 'twin' => $twin?->id, 'twin_paid' => $paid === null ? null : ['id' => $paid->id, 'number' => $paid->number],
+            // Expenses that may be the same cost, for who may answer that (S-1833).
+            'same_costs' => app(SameCosts::class)->of($i, $viewer),
             'allocations' => array_values($allocations->map(fn (IncomingAllocation $a): array => [
                 'work_package_id' => $a->work_package_id, 'cost_category' => $a->cost_category, 'amount_minor' => $a->amount_minor,
                 'project' => $names[$a->project_id]['name'] ?? '', 'package' => trim(($packages[$a->work_package_id]['code'] ?? '').' '.($packages[$a->work_package_id]['name'] ?? '')),

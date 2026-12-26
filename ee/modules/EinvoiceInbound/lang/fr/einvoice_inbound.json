@@ -168,5 +168,16 @@
     "rights.assign": "Confirmer les coûts des factures fournisseurs",
     "rights.assign_help": "Imputer les factures des fournisseurs comme coûts de projets, les rejeter, les marquer comme payées et revenir en arrière. Rien n’est payé à la banque. Nécessite aussi « Voir les factures fournisseurs ».",
     "rights.mailbox_manage": "Configurer la boîte des factures électroniques",
-    "rights.mailbox_manage_help": "Saisir la boîte aux lettres et son mot de passe, d’où sont lues les factures électroniques des fournisseurs. On accède à la page avec « Voir les factures fournisseurs »."
+    "rights.mailbox_manage_help": "Saisir la boîte aux lettres et son mot de passe, d’où sont lues les factures électroniques des fournisseurs. On accède à la page avec « Voir les factures fournisseurs ».",
+    "same_cost.title": "Aussi saisie comme dépense ?",
+    "same_cost.ask": "Dépense de {person} du {day}, {amount} : {description}. Est-ce le même coût ?",
+    "same_cost.is": "Même coût, compté une fois avec cette facture : dépense de {person} du {day}, {amount} : {description}",
+    "same_cost.is_not": "Deux coûts, les deux comptent : dépense de {person} du {day}, {amount} : {description}",
+    "same_cost.yes": "Même coût",
+    "same_cost.no": "Deux coûts",
+    "same_cost.undo": "Retirer la réponse",
+    "same_cost.help": "Le même coût n’est compté qu’une fois dans le résultat de la période, avec cette facture. Les deux documents restent inchangés.",
+    "toast.same_cost": "Réponse enregistrée",
+    "errors.same_cost_gone": "Cette question n’est plus ouverte pour cette dépense. Rechargez la page.",
+    "errors.same_cost_taken": "Cette dépense compte déjà avec une autre facture. Retirez d’abord la réponse là-bas."
 }

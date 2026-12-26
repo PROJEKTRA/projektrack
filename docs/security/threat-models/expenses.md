@@ -55,6 +55,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-02 | Elevation of privilege | A project lead approves on projects of others. | 2 | 2 | 4 | The right is checked per project on the server for every id. | "lets a project lead decide on the own project only, and an employee on none" | Mitigated |
 | R-01 | Repudiation | The customer pays for an expense twice. | 2 | 3 | 6 | A unique key lets one standing invoice hold an expense; a cancelled invoice frees it, and a copy of an invoice leaves expenses out. | "bills an expense once, until its invoice is cancelled" | Mitigated |
 | R-02 | Repudiation | An expense without a receipt is approved without notice. | 2 | 1 | 2 | The approver sees "No receipt"; the audit log says whether there was one. | Review | Mitigated |
+| R-03 | Repudiation | A payment that was undone is gone and nobody knows it was there. | 2 | 2 | 4 | It moves to a table that is only added to, with who, when and why, and stays with the expense for who decides on it (S-1832). | "keeps an undone payment in the records" | Mitigated |
 | D-01 | Denial of service | Many or large receipts fill the disk. | 2 | 2 | 4 | 10 MB per file, 60 requests a minute, replaced and deleted receipts and those of refused changes leave the disk. | "replaces a receipt", "leaves no file behind when the expense is not saved" | Mitigated |
 
 ## 4. Residual risks

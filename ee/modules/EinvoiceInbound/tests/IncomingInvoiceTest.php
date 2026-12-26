@@ -865,7 +865,8 @@ it('says nothing about payment for a rejected or prepaid invoice or one without 
     expect($shown())->toBe(['R-17/2026' => 'open']);
     inTake(str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>1428.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>0.00', inXml()));
     app(IncomingInvoices::class)->reject($bill, 'Not ours', $this->controller);
-    inTake(inXml('xrechnung_cii', ['number' => 'ZERO', 'net_minor' => 0, 'tax_minor' => 0, 'gross_minor' => 0]));
+    inTake(inXml('xrechnung_cii', ['number' => 'ZERO', 'net_minor' => 0, 'tax_minor' => 0, 'gross_minor' => 0,
+        'lines' => [['position' => 1, 'description' => 'Goodwill', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '0', 'category' => 'S', 'rate_ppm' => 190_000, 'net_minor' => 0]], 'groups' => [['category' => 'S', 'rate_ppm' => 190_000, 'net_minor' => 0, 'tax_minor' => 0]]]));
     inTake(str_replace(['<ram:ID>RE-2026-77</ram:ID>', '<ram:GrandTotalAmount>'], ['<ram:ID>BELOW</ram:ID>', '<ram:GrandTotalAmount>-'], inXml()));
     expect($shown())->toEqual(['R-17/2026' => null, 'RE-2026-77' => null, 'ZERO' => null, 'BELOW' => null])
         ->and(array_column(app(SupplierInvoices::class)->unpaid($this->controller, 'EUR'), 'number'))->toBe(['RE-2026-77']);

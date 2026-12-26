@@ -88,7 +88,7 @@ class ExpenseApiController extends Controller
         return response()->json(['decided' => ExpenseController::decision($request, $this->currentUser($request), $expenses)]);
     }
 
-    #[ApiOperation(summary: 'Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were. "payment" is "open" or "paid"; left out, all. All of them are of the month ("month", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.', scope: 'expenses:read', permission: 'expenses.approve', response: self::ROWS, tag: 'expenses')]
+    #[ApiOperation(summary: 'Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; "undone_payments" lists the payments taken back, with who, when and why, the latest first. "payment" is "open" or "paid"; left out, all. All of them are of the month ("month", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.', scope: 'expenses:read', permission: 'expenses.approve', response: self::ROWS, tag: 'expenses')]
     public function approved(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
     {
         return response()->json(['data' => ExpenseController::approved($this->currentUser($request), ExpenseController::month($request, $expenses), ExpenseController::payment($request), $expenses, $projects)]);
@@ -106,7 +106,7 @@ class ExpenseApiController extends Controller
         return response()->json(['paid_back' => ExpenseController::paying($request, $this->currentUser($request), $expenses)]);
     }
 
-    #[ApiOperation(summary: 'Take the mark "paid back" off expenses again. The reason (up to 500 characters) is written to the audit log with who and when.', scope: 'expenses:write', permission: 'expenses.approve', response: ['type' => 'object', 'required' => ['undone'], 'properties' => ['undone' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'reason'], 'properties' => ['ids' => self::IDS, 'reason' => ['type' => 'string', 'maxLength' => 500]]], tag: 'expenses', invalid: true)]
+    #[ApiOperation(summary: 'Take the mark "paid back" off expenses again. The payment stays in the records as undone, with who, when and the reason (up to 500 characters).', scope: 'expenses:write', permission: 'expenses.approve', response: ['type' => 'object', 'required' => ['undone'], 'properties' => ['undone' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'reason'], 'properties' => ['ids' => self::IDS, 'reason' => ['type' => 'string', 'maxLength' => 500]]], tag: 'expenses', invalid: true)]
     public function undoPayBack(Request $request, Expenses $expenses): JsonResponse
     {
         return response()->json(['undone' => ExpenseController::undoing($request, $this->currentUser($request), $expenses)]);

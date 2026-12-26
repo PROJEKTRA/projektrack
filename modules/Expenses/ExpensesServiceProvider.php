@@ -15,12 +15,16 @@ use App\Privacy\PersonalRecords;
 use App\Settings\CompanyBasics;
 use Illuminate\Support\ServiceProvider;
 use Modules\Expenses\Contracts\BilledExpenses;
+use Modules\Expenses\Contracts\ExpenseCosts;
 use Modules\Expenses\Contracts\ExpensePayables;
 use Modules\Expenses\Contracts\ExpensePayouts;
+use Modules\Expenses\Contracts\ReplacedExpenses;
+use Modules\Expenses\Domain\ComparedExpenses;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpensePayment;
 use Modules\Expenses\Domain\Expenses;
 use Modules\Expenses\Domain\NothingBilled;
+use Modules\Expenses\Domain\NothingReplaced;
 use Modules\Expenses\Domain\PayeeAccounts;
 use Modules\Expenses\Domain\Payouts;
 use Modules\Expenses\Domain\PersonalExpenses;
@@ -43,12 +47,15 @@ class ExpensesServiceProvider extends ServiceProvider
         $this->app->bind(ExpensePayouts::class, Payouts::class);
         // Invoices rebind this.
         $this->app->bindIf(BilledExpenses::class, NothingBilled::class);
+        $this->app->bind(ExpenseCosts::class, ComparedExpenses::class);
+        // The invoices of suppliers rebind this.
+        $this->app->bindIf(ReplacedExpenses::class, NothingReplaced::class);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('expenses', ['expense_rates', 'expenses', 'expense_payments', 'expense_payee_accounts'], ['projects'], fn (): int => ExpensePayment::query()->count());
+        $this->app->make(DataAreas::class)->add('expenses', ['expense_rates', 'expenses', 'expense_payments', 'undone_expense_payments', 'expense_payee_accounts'], ['projects'], fn (): int => ExpensePayment::query()->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         // S-1787: amounts of the company, so its currency stays.
@@ -66,11 +73,15 @@ class ExpensesServiceProvider extends ServiceProvider
             }
             $approved = fn () => Expense::query()->where('status', 'approved')->whereDate('spent_on', '>=', $first)->whereDate('spent_on', '<=', $last);
             $basis = $this->app->make(DocumentBasis::class);
+            // One cost once: what a person said is the same as an invoice of a supplier counts there (S-1833).
+            $replaced = $this->app->make(ReplacedExpenses::class)->amounts();
 
             return [
-                'amounts' => array_values($approved()->where('currency', $currency)->get(['spent_on', 'type', 'currency', 'amount_minor', 'tax_minor'])
+                'amounts' => array_values($approved()->where('currency', $currency)->get(['id', 'spent_on', 'type', 'currency', 'amount_minor', 'tax_minor'])
+                    ->reject(fn (Expense $e): bool => ($replaced[$e->id] ?? null) === [$e->amount_minor, $e->currency])
                     ->map(fn (Expense $e): array => [$e->spent_on->format('Y-m'), $e->amount_minor - (ProjectExpenses::refunded($e, $basis->seller($e->spent_on->toDateString())) ? $e->tax_minor : 0)])->all()),
                 'other' => $approved()->where('currency', '!=', $currency)->exists(),
+                'converted' => false,
                 'link' => $user->can('expenses.submit') ? ['label' => 'core:dashboard.result_enter_expense', 'href' => route('expenses.index', ['new' => 1], absolute: false)] : null,
             ];
         });

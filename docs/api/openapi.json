@@ -12738,7 +12738,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.",
+                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; \"undone_payments\" lists the payments taken back, with who, when and why, the latest first. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -13057,7 +13057,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Take the mark \"paid back\" off expenses again. The reason (up to 500 characters) is written to the audit log with who and when.",
+                "summary": "Take the mark \"paid back\" off expenses again. The payment stays in the records as undone, with who, when and the reason (up to 500 characters).",
                 "x-scope": "expenses:write",
                 "responses": {
                     "200": {
@@ -15663,6 +15663,43 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "same_costs": {
+                                            "type": "array",
+                                            "description": "Approved expenses of the same amount at most 10 days from the invoice, and those answered for: \"same\" is null while nobody said whether it is the same cost. Empty without the rights einvoice_inbound.assign and expenses.approve, for a token also without the scope expenses:read.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "spent_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "person": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "same": {
+                                                        "type": [
+                                                            "boolean",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -16149,6 +16186,125 @@
                                 "properties": {
                                     "reason": {
                                         "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/incoming-invoices/{invoice}/same-cost": {
+            "put": {
+                "operationId": "api.v1.einvoice_inbound.same_cost",
+                "tags": [
+                    "einvoice_inbound"
+                ],
+                "summary": "Say whether an approved expense is the same cost as this invoice, so that only the invoice counts in the result of the period: \"same\" true or false; null takes the answer back. Neither record changes. Also needs the right expenses.approve and the scope expenses:read.",
+                "x-scope": "einvoice_inbound:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "same"
+                                    ],
+                                    "properties": {
+                                        "same": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "einvoice_inbound.assign",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "expense_id",
+                                    "same"
+                                ],
+                                "properties": {
+                                    "expense_id": {
+                                        "type": "string"
+                                    },
+                                    "same": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }

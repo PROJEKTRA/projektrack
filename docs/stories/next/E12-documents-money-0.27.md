@@ -662,6 +662,8 @@ The API: `POST api/v1/expenses/paid-back/undo` exists; the list of approved expe
 
 Finance review is needed.
 
+Decided while building: the row moves to a table of its own (`undone_expense_payments`) with the id it had, so nothing that reads payments has to know the state. Payments undone before this release are only in the audit log. The person whose expense it is sees whether it is paid, not the mistakes before.
+
 Not in this story: paying back in another currency than the approved one (accountant, stays in BL-125).
 
 ## S-1833 Trust the result of the period
@@ -702,6 +704,8 @@ Scenario: A prepayment to a supplier
 New: `PUT api/v1/incoming-invoices/{invoice}/same-cost` in the API of received invoices (einvoice_inbound:write). The part about received invoices is Business; income in another currency is Community.
 
 Finance review is needed. The story can be released without the accountant, since the open part is put aside.
+
+Decided while building: the cost of a project never held expenses (`Figures` counts time and received invoices), so nothing changes there. The question shows the expense of a colleague, so it also needs the right expenses.approve for the whole company, and a token the scope expenses:read. One invoice stands for one expense and one expense for one invoice. Rejecting the invoice takes a yes back; an expense whose amount changed after the answer counts again. The rate on the document is the one fixed by law, so it is not read from each document, only whether it is there.
 
 Not in this story: taking a prepayment to a supplier off its final invoice in the result. Put aside with the reason: the accountant has not said whether the result subtracts it, nor which day decides the month of a cost (both asked in `open-tax-questions.md`, invoices of suppliers), and the figure has no tax rule that could hold it back. It stays in BL-166. Also not: a profit and loss statement for the authorities; the tax on a receipt in EUR of a seller in the USA (BL-186, waits for the accountant).
 

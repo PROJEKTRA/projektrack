@@ -20,6 +20,9 @@ Release notes for users: `resources/release-notes/`.
 - Service categories in the words of the company, in its order and languages, each with the tax class its invoice lines take (S-1829). REST: `GET` and `PUT /api/v1/projects/categories`.
 - The question about another currency of a draft shows the rate, its day and the total before and after; a line whose price was not changed gets back exactly its former price; the page says why a draft keeps its currency (S-1830). REST: `POST /api/v1/invoices/{invoice}/currency-preview`.
 - The page of a project says when no hourly rate fits it; the sentence on the order of rates names the rate of one entry and says that cost follows the person (S-1831). REST: `GET /api/v1/rates/rules`, `GET` and `POST /api/v1/rates/exchange`.
+- A payment of an expense that was undone stays visible with the expense: day, reference, who, when and why; only the one that stands counts (S-1832). REST: `undone_payments` in `GET /api/v1/expenses/approved`.
+- The page of an incoming invoice asks whether an expense of the same amount is the same cost; after a yes only the invoice counts in the result of the period (S-1833). REST: `PUT /api/v1/incoming-invoices/{invoice}/same-cost`.
+- Invoices in euros of a company with KM count in the result of the period at the rate sealed in them, and the card says so (S-1833).
 
 ### Changed
 

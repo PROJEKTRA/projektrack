@@ -23,6 +23,8 @@ use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\EinvoiceInbound\Domain\ProjectPurchases;
 use Modules\EinvoiceInbound\Domain\ProspectPurchases;
 use Modules\EinvoiceInbound\Domain\SameBill;
+use Modules\EinvoiceInbound\Domain\SameCosts;
+use Modules\Expenses\Contracts\ReplacedExpenses;
 use Modules\Invoices\Contracts\VatStatusChanged;
 use Modules\Invoices\Contracts\VatStatusChanging;
 use Modules\Projects\Contracts\PurchasedCosts;
@@ -39,12 +41,14 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
         // Supplier invoices an outgoing payment of the bank may pay (S-1749).
         $this->app->bind(SupplierInvoices::class, PaidInvoices::class);
         $this->app->tag([ProspectPurchases::class], ProspectHold::TAG);
+        // Expenses that are the same cost as one of these invoices (S-1833).
+        $this->app->bind(ReplacedExpenses::class, SameCosts::class);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('invoices', ['incoming_invoices', 'incoming_invoice_allocations', 'incoming_invoice_payments', 'incoming_mailboxes', 'incoming_mails'], [], fn (): int => IncomingInvoice::query()->count());
+        $this->app->make(DataAreas::class)->add('invoices', ['incoming_invoices', 'incoming_invoice_allocations', 'incoming_invoice_payments', 'incoming_same_costs', 'incoming_mailboxes', 'incoming_mails'], [], fn (): int => IncomingInvoice::query()->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->commands([FetchInvoices::class]);
@@ -75,6 +79,7 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
             return [
                 'amounts' => array_values($kept->where('currency', $currency)->map(fn (IncomingInvoice $i): array => [$i->issue_date->format('Y-m'), $i->cost_minor])->all()),
                 'other' => $kept->contains(fn (IncomingInvoice $i): bool => $i->currency !== $currency),
+                'converted' => false,
                 'link' => null,
             ];
         });

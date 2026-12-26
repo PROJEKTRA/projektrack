@@ -128,8 +128,9 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 - **Income**: issued invoices by their issue date, paid or not. Credit notes and cancellations take off in the month they were issued.
 - **Expenses**: approved expenses by the day spent, without the tax you get back. With **Incoming e-invoices** on, also supplier invoices you have not rejected, by their issue date.
-- **Not counted**: drafts, expenses not yet approved, amounts in other currencies, and costs not recorded here, such as salaries or rent. It is not your profit for the books.
-- A cost that you enter as an expense and also receive as an e-invoice counts twice.
+- **Not counted**: drafts, expenses not yet approved, amounts in other currencies without a rate on the document, and costs not recorded here, such as salaries or rent. It is not your profit for the books.
+- **The same cost twice**: a purchase entered as an expense and received as a supplier invoice counts twice until you answer the question on the page of that invoice. It is asked for an approved expense of the same amount and currency, at most 10 days from the day of the invoice. **Same cost** means only the invoice counts, **Two costs** that both do. The records do not change, and you can take the answer back. You need the rights to process incoming invoices and to approve expenses.
+- **Euros in a company with KM**: an invoice in euros that states its value in KM counts at that fixed rate, and the card says so.
 - **Who sees it**: only who may see invoices and approve expenses for the whole company, and see incoming invoices when that module is on. By default these are administrators and controllers. It needs **Invoices**, and **Expenses** or **Incoming e-invoices**.
 
 <!-- help: Invoices::Invoices Invoices::Invoice -->

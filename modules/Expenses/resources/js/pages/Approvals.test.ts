@@ -1,7 +1,7 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
 import EmptyState from '@/components/EmptyState.vue';
 import ExpenseTable from '../components/ExpenseTable.vue';
@@ -45,6 +45,46 @@ it('still names the empty month when something else is waiting', () => {
 
     expect(page.findAllComponents(EmptyState)).toHaveLength(0);
     expect(page.text()).toContain('expenses:empty');
+});
+
+it('lists the payments that were taken back, with who, when and why (S-1832)', () => {
+    const undone = {
+        paid_back_on: '2026-12-05',
+        reference: 'TR-1',
+        paid_by: 'Amra',
+        undone_at: '2026-12-06T09:00:00+00:00',
+        undone_by: 'Lena',
+        reason: 'Wrong person',
+    };
+    const row = { id: '1', status: 'approved', paid_back_on: null };
+    const list = (undone_payments: unknown[]) =>
+        mount(Approvals, {
+            props: {
+                month: '2026-12',
+                previous: '2026-11',
+                next: '2027-01',
+                waiting: [],
+                decided: [{ ...row, undone_payments }],
+                limit: 100,
+                seen: '',
+                payment: null,
+                tabs: { own: true, approve: true, manage: false },
+            } as never,
+            shallow: true,
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: {
+                    ExpenseTable: {
+                        props: ['rows'],
+                        template:
+                            '<div><slot v-for="r in rows" :row="r" /></div>',
+                    },
+                },
+            },
+        }).find('[data-test="undone-payments"]');
+
+    expect(list([]).exists()).toBe(false);
+    expect(list([undone]).text()).toContain('Wrong person');
 });
 
 it('says which month the open and the paid back list follow, and nothing for all', () => {

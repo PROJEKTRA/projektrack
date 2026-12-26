@@ -23,8 +23,11 @@ use App\Settings\CountryChanging;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigRational;
+use Brick\Math\RoundingMode;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientTax;
@@ -77,6 +80,7 @@ use Modules\Invoices\Http\InvoiceSearchSource;
 use Modules\Invoices\Http\InvoiceViews;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
+use Modules\Rates\Contracts\CurrencyRates;
 use Modules\ServiceReports\Contracts\ReportInvoices;
 
 /**
@@ -191,9 +195,18 @@ class InvoicesServiceProvider extends ServiceProvider
             }
             $issued = fn () => Invoice::query()->where('status', '!=', 'draft')->whereDate('issue_date', '>=', $first)->whereDate('issue_date', '<=', $last);
 
+            // In euros with the counter value in KM sealed in it: that rate is fixed by law, so it is the one on
+            // the document (S-1833). Quotation marks in texts of people are escaped there and never match.
+            $rate = $this->app->make(CurrencyRates::class)->quote('EUR', $currency, $last)['rate'] ?? null;
+            $converted = $currency === 'BAM' && $rate !== null ? $issued()->where('currency', 'EUR')->where('snapshot', 'like', '%"counter":{"currency":"BAM"%')->get(['id', 'issue_date', 'net_minor']) : new Collection;
+
             return [
-                'amounts' => array_values($issued()->where('currency', $currency)->get(['issue_date', 'net_minor'])->map(fn (Invoice $i): array => [(string) $i->issue_date?->format('Y-m'), $i->net_minor])->all()),
-                'other' => $issued()->where('currency', '!=', $currency)->exists(),
+                'amounts' => [
+                    ...$issued()->where('currency', $currency)->get(['issue_date', 'net_minor'])->map(fn (Invoice $i): array => [(string) $i->issue_date?->format('Y-m'), $i->net_minor])->all(),
+                    ...$converted->map(fn (Invoice $i): array => [(string) $i->issue_date?->format('Y-m'), BigRational::of($i->net_minor)->multipliedBy($rate ?? 0)->toScale(0, RoundingMode::HalfUp)->toInt()])->all(),
+                ],
+                'other' => $issued()->where('currency', '!=', $currency)->count() > $converted->count(),
+                'converted' => $converted->isNotEmpty(),
                 'link' => $user->can('invoices.create') ? ['label' => 'invoices:dashboard.write', 'href' => route('invoices.index', ['new' => 1], absolute: false)] : null,
             ];
         });

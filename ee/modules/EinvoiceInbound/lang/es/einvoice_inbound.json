@@ -168,5 +168,16 @@
     "rights.assign": "Confirmar costes de facturas recibidas",
     "rights.assign_help": "Contabilizar las facturas de proveedores como costes de proyectos, rechazarlas, marcarlas como pagadas y deshacerlo. No paga nada en el banco. También requiere «Ver facturas recibidas».",
     "rights.mailbox_manage": "Configurar el buzón de facturas electrónicas",
-    "rights.mailbox_manage_help": "Introducir el buzón y su contraseña, desde el que se leen las facturas electrónicas de los proveedores. A la página se llega con «Ver facturas recibidas»."
+    "rights.mailbox_manage_help": "Introducir el buzón y su contraseña, desde el que se leen las facturas electrónicas de los proveedores. A la página se llega con «Ver facturas recibidas».",
+    "same_cost.title": "¿Registrada también como gasto?",
+    "same_cost.ask": "Gasto de {person} del {day}, {amount}: {description}. ¿Es el mismo coste?",
+    "same_cost.is": "Mismo coste, contado una vez con esta factura: gasto de {person} del {day}, {amount}: {description}",
+    "same_cost.is_not": "Dos costes, ambos cuentan: gasto de {person} del {day}, {amount}: {description}",
+    "same_cost.yes": "Mismo coste",
+    "same_cost.no": "Dos costes",
+    "same_cost.undo": "Retirar la respuesta",
+    "same_cost.help": "El mismo coste cuenta una sola vez en el resultado del período, con esta factura. Ambos registros quedan como están.",
+    "toast.same_cost": "Respuesta guardada",
+    "errors.same_cost_gone": "Esta pregunta ya no está abierta para el gasto. Vuelva a cargar la página.",
+    "errors.same_cost_taken": "Este gasto ya cuenta con otra factura. Retire primero la respuesta allí."
 }

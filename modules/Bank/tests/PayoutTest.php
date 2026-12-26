@@ -26,6 +26,7 @@ use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpensePayment;
 use Modules\Expenses\Domain\Expenses;
 use Modules\Expenses\Domain\PayeeAccounts;
+use Modules\Expenses\Domain\UndoneExpensePayment;
 use Modules\Projects\Domain\Project;
 
 /*
@@ -241,6 +242,8 @@ it('takes a confirmed payout back and leaves both in the history', function () {
 
     app(Payouts::class)->undo($tx->id, $this->controller);
     expect(ExpensePayment::query()->count())->toBe(0)->and($tx->fresh()->status)->toBe('open')
+        // They stay in the records as undone (S-1832).
+        ->and(UndoneExpensePayment::query()->count())->toBe(2)
         ->and(BankPayout::query()->whereNotNull('reversed_at')->count())->toBe(2)
         ->and(AuditEntry::query()->where('action', 'bank.payout_undone')->sole()->context)->toContain('"count":2')
         ->and(AuditEntry::query()->where('action', 'expenses.paid_back_undone')->count())->toBe(2)

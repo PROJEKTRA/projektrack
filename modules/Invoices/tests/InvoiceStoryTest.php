@@ -517,6 +517,41 @@ it('says on the document of a seller outside the VAT system where it was issued,
         ->and($cancellation['counter']['gross_minor'])->toBe(-195583);
 });
 
+it('counts invoices in euros in the result of the period at the rate sealed in them, and names what is left out (S-1833)', function () {
+    app(TenantModules::class)->enable('expenses');
+    app()->forgetScopedInstances();
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $customer = storyCompany('eu_business', 'DE', 'DE123456789', ['document_locale' => 'de']);
+    $issue = function (string $price, string $text = 'Work') use ($customer): Invoice {
+        $draft = storyDraft([[...storyLine('1', $price), 'description' => $text]], $customer);
+        $draft->update(['fiscal_reference' => 'FR-TEST-1']);
+
+        return storyIssue($draft->refresh());
+    };
+    $result = function (): array {
+        app()->forgetScopedInstances();
+        $result = $this->actingAs($this->controller)->get('/dashboard')->assertOk()->inertiaProps('result');
+
+        return [$result['totals']['income'], $result['converted'], $result['partial']];
+    };
+    expect($result())->toBe([0, false, false]);
+    $first = $issue('1000');
+    expect($result())->toBe([195_583, true, false]);
+    // A cancellation takes the same amount off again.
+    app(Invoices::class)->cancel($first->refresh(), $this->controller);
+    $issue('0.01');
+    expect($result())->toBe([2, true, false]);
+
+    // Without a sealed rate it is left out, also when a text of a person looks like one.
+    $old = $issue('500', '"counter":{"currency":"BAM"');
+    $content = $old->content();
+    unset($content['counter']);
+    $json = json_encode($content, JSON_THROW_ON_ERROR);
+    DB::table('invoices')->where('id', $old->id)->update(['snapshot' => $json, 'content_hash' => hash('sha256', $json)]);
+    expect($result())->toBe([2, true, true]);
+});
+
 it('adds the Bosnian notice to an English document of a seller in Bosnia and Herzegovina (S-1715)', function () {
     $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
     storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);

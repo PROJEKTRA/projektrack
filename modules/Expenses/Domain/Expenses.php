@@ -269,7 +269,7 @@ final class Expenses
     }
 
     /**
-     * Takes the mark back, with a reason. Who, when and why stay in the audit log.
+     * Takes the mark back, with a reason. The payment stays in the records as undone, with who, when and why (S-1832).
      *
      * @param  list<string>  $ids
      */
@@ -284,8 +284,12 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 $payment = $row->payment;
-                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason, ...($payment?->reference === null ? [] : ['reference' => $payment->reference]), ...self::alone($row, $user)]);
-                $payment?->delete();
+                if ($payment === null) {
+                    continue;
+                }
+                UndoneExpensePayment::query()->create([...$payment->only(['id', 'expense_id', 'paid_back_on', 'paid_by', 'reference']), 'paid_at' => $payment->created_at, 'undone_by' => $user->id, 'undone_at' => now(), 'reason' => $reason]);
+                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment->paid_back_on->toDateString(), 'paid_by' => $payment->paid_by, 'reason' => $reason, ...($payment->reference === null ? [] : ['reference' => $payment->reference]), ...self::alone($row, $user)]);
+                $payment->delete();
             }
 
             return $rows->count();

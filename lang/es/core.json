@@ -1740,5 +1740,7 @@
     "validation.attributes.down_payments": "anticipos",
     "validation.attributes.contract_number": "número de contrato",
     "admin_settings.own_approval.before": "Hasta ahora {name} podía aprobar sus propias horas y gastos, porque no había nadie más. El registro de auditoría marca cada una de esas aprobaciones. Desde ahora, lo que envíe {name} espera a otra persona.",
-    "admin_settings.own_approval.page_only": "Esto solo se activa en la página de ajustes, por la persona a la que se aplica."
+    "admin_settings.own_approval.page_only": "Esto solo se activa en la página de ajustes, por la persona a la que se aplica.",
+    "dashboard.result_converted": "Las facturas en euros están incluidas al tipo fijo que figura en ellas.",
+    "dashboard.result_other_rest": "Los demás importes en otras monedas no se incluyen."
 }

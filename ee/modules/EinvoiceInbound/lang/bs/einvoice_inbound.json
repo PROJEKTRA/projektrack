@@ -168,5 +168,16 @@
     "rights.assign": "Potvrda troškova ulaznih faktura",
     "rights.assign_help": "Knjiženje faktura dobavljača kao troška projekta, odbijanje, te označavanje kao plaćeno i poništavanje toga. U banci se time ništa ne plaća. Potrebno je i pravo „Pregled ulaznih faktura“.",
     "rights.mailbox_manage": "Podešavanje sandučeta za e-fakture",
-    "rights.mailbox_manage_help": "Unos sandučeta i njegove lozinke, iz kojeg se čitaju e-fakture dobavljača. Do stranice se dolazi s pravom „Pregled ulaznih faktura“."
+    "rights.mailbox_manage_help": "Unos sandučeta i njegove lozinke, iz kojeg se čitaju e-fakture dobavljača. Do stranice se dolazi s pravom „Pregled ulaznih faktura“.",
+    "same_cost.title": "Unesen i kao trošak?",
+    "same_cost.ask": "Trošak osobe {person} od {day}, {amount}: {description}. Da li je to isti trošak?",
+    "same_cost.is": "Isti trošak, računa se jednom, s ovom fakturom: {person}, {day}, {amount}: {description}",
+    "same_cost.is_not": "Dva troška, oba se računaju: {person}, {day}, {amount}: {description}",
+    "same_cost.yes": "Isti trošak",
+    "same_cost.no": "Dva troška",
+    "same_cost.undo": "Povuci odgovor",
+    "same_cost.help": "Isti trošak se u rezultatu perioda računa samo jednom, s ovom fakturom. Oba zapisa ostaju kakva jesu.",
+    "toast.same_cost": "Odgovor je sačuvan",
+    "errors.same_cost_gone": "Ovo pitanje za taj trošak više nije otvoreno. Ponovo učitajte stranicu.",
+    "errors.same_cost_taken": "Taj trošak se već računa s drugom fakturom. Prvo tamo povucite odgovor."
 }
