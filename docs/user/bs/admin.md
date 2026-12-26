@@ -285,7 +285,13 @@ Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Upu
 
 Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Zatraži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
 
-Za **Komandni prozor** (izdanje Business) uključite modul **Komandni prozor**, a zatim pod **Za šta se koristi** istoimenu namjenu s podacima **Naredbe upisane u komandni prozor**.
+Za **Asistenta** (izdanje Business) uključite modul **Asistent**, a zatim pod **Za šta se koristi** sve što od ovoga želite. Dokumenti i slike su na početku isključeni i tamo gdje je asistent već ranije podešen:
+
+- **Asistent**: ono što ljudi upišu. Podaci: **Naredbe upisane asistentu**.
+- **Asistent: dokumenti**: tekst dokumenta koji osoba da. Osoba vidi tekst i može ga skratiti prije slanja. Sama datoteka se ne šalje i ne čuva, osim kad osoba uz trošak sačuva račun.
+- **Asistent: fotografije i skenovi**: šalje se sama slika, jer je čita model. Na slici se ništa ne može sakriti, šta god ste izabrali gore. Potreban je model koji čita slike; modeli samo za tekst uglavnom odgovore greškom.
+
+Asistent sam ne može ništa uraditi. Ono što osoba potvrdi prolazi iste provjere i prava kao na stranici.
 
 <!-- help: admin/Modules -->
 ## Uključite i isključite dijelove

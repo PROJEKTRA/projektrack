@@ -287,7 +287,13 @@ Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden n
 
 Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Genehmigung einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
 
-Für das **Befehlsfenster** (Edition Business) schalten Sie das Modul **Befehlsfenster** ein und dann unter **Wofür sie verwendet wird** die gleichnamige Verwendung mit den Daten **Befehle aus dem Befehlsfenster**.
+Für den **Assistenten** (Edition Business) schalten Sie das Modul **Assistent** ein und dann unter **Wofür sie verwendet wird** alles, was Sie davon möchten. Dokumente und Bilder sind anfangs ausgeschaltet, auch wenn der Assistent schon früher eingerichtet wurde:
+
+- **Assistent**: was Personen eingeben. Daten: **Befehle an den Assistenten**.
+- **Assistent: Dokumente**: der Text eines Dokuments, das eine Person gibt. Die Person sieht den Text und kann ihn vor dem Senden kürzen. Die Datei selbst wird nicht gesendet und nicht aufbewahrt, außer die Person behält einen Beleg bei den Spesen.
+- **Assistent: Fotos und Scans**: Das Bild selbst wird gesendet, denn das Modell liest es. Auf einem Bild lässt sich nichts verbergen, was auch immer Sie oben gewählt haben. Nötig ist ein Modell, das Bilder liest; reine Textmodelle antworten meist mit einem Fehler.
+
+Der Assistent kann von sich aus nichts tun. Was eine Person bestätigt, durchläuft dieselben Prüfungen und Rechte wie auf der Seite.
 
 <!-- help: admin/Modules -->
 ## Teile ein- und ausschalten

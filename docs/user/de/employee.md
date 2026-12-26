@@ -228,9 +228,24 @@ Die ganze Dokumentation hat unter **Schritt für Schritt** drei Anleitungen: vom
 Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden und deren Kontakte, Projekte, Aufgaben, Angebote und Rechnungen gefunden, nur die, die Sie öffnen dürfen. Ein Kontakt wird über Name oder E-Mail-Adresse gefunden und öffnet den Kunden. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
 
 <!-- help: CommandWindow::CommandWindow -->
-## Befehlsfenster
+## Assistent
 
-In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, haben Menü und Suche den Eintrag **Befehlsfenster**. Geben Sie einen Befehl ein, zum Beispiel "Lege in Portal eine Aufgabe an: Backup prüfen", "Weise PORT-12 an Amar zu" oder "Erstelle die Rechnung für Portal für Januar", und wählen Sie **Vorschlagen**. Sie sehen das ausgefüllte Formular. Passen mehrere Projekte, Aufgaben oder Personen, wählen Sie selbst. Erst mit **Bestätigen** passiert etwas, und zwar mit Ihren eigenen Rechten: Eine Rechnung bleibt ein Entwurf. Das Fenster stellt nie etwas aus, sendet, storniert oder löscht nie. Der eingegebene Text geht an den KI-Anbieter Ihres Unternehmens; Ihre Listen und Datensätze nicht. Alles geht auch ohne das Fenster auf der jeweiligen Seite.
+In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, hat die Leiste oben auf jeder Seite die Schaltfläche des Assistenten. Auch **Strg** und **J** öffnen ihn. Geben Sie ein, was Sie möchten, zum Beispiel "Ticket für Emir: Zertifikat erneuern, bis Freitag" oder "gestern zwei Stunden an der Website", und wählen Sie **Vorschlagen**. Sie können mehreres auf einmal sagen.
+
+Für jede Sache sehen Sie ein ausgefülltes Formular. Ändern Sie, was nicht stimmt, wählen Sie, wo mehrere Projekte oder Personen passen, und lassen Sie weg, was Sie nicht möchten. Erst mit **Bestätigen** passiert etwas, und zwar mit Ihren eigenen Rechten. Ein Angebot oder eine Rechnung ist nur ein Entwurf; Steuer und Nummer kommen vom Programm. Der Assistent stellt nie etwas aus, sendet, storniert, genehmigt und löscht nie: Dann nennt er die Seite, auf der Sie das tun. Beim Abmelden verschwindet, was gesagt wurde.
+
+Sie können ihm auch ein Dokument geben, mit der Büroklammer oder indem Sie es auf das Fenster ziehen:
+
+1. Das Dokument wird in Projektrack gelesen. Noch wird nichts gesendet.
+2. Wählen Sie, wofür es ist: neuer Kunde, Projekt, Vorgänge, Spesen, Angebot oder die Daten Ihres eigenen Unternehmens.
+3. Lesen Sie den Text. Er geht an den dort genannten KI-Anbieter: Nehmen Sie heraus, was niemand sehen muss. Wählen Sie dann **Formulare füllen**.
+4. Unter jedem Wert sehen Sie die Stelle im Dokument, von der er stammt. Was nicht gefunden wurde, bleibt leer. Vergleichen Sie Beträge, Tage und Nummern.
+
+Eine E-Rechnung liest Projektrack selbst genau, und eine Kundenliste öffnet den Import: An die KI geht nichts. Die Bankverbindung eines Kunden wird nie aus einem Dokument übernommen. Die Daten Ihres eigenen Unternehmens werden auf der Seite Einstellungen eingetragen und bleiben erst, wenn Sie dort speichern; den Umsatzsteuerstatus wählen Sie immer selbst.
+
+Ein Foto oder einen Scan können Sie geben, wenn Ihr Unternehmen Bilder erlaubt. Ein Scan in einem PDF hat keinen Text: Fotografieren Sie ihn stattdessen. Gesendet wird das Bild selbst, mit allem, was darauf zu sehen ist. Danach sehen Sie neben dem Bild, was gelesen wurde. Vergleichen Sie beides, bevor Sie weitermachen. Bei Spesen wählen Sie **Dokument als Beleg aufbewahren**.
+
+An den KI-Anbieter Ihres Unternehmens gehen das, was Sie eingeben, und der Text, den Sie stehen lassen; Ihre Listen und Datensätze nicht. Alles geht auch ohne den Assistenten auf der jeweiligen Seite.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Benachrichtigungen und Profil

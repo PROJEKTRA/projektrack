@@ -6,6 +6,19 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.30.0] „Đurđevak“ - in development
+
+### Added
+
+- The assistant on every page (Business edition, was the command window): a button and Ctrl or Cmd and J. It fills forms for tasks, customers, projects, time, expenses, absences and drafts of quotes and invoices, up to 20 from one command, and a person confirms each (S-1861 to S-1863). REST: `POST /api/v1/command-window/proposal` answers with `steps`.
+- Documents for the assistant: PDF, Word, spreadsheet, text and contact card. The text is read on the server and shown before it is sent; the person chooses what it is for, and each value names its line. Received e-invoices and lists of customers go to where they are read without AI (S-1864). REST: `GET` and `POST /api/v1/command-window/documents`, `POST /api/v1/command-window/documents/proposal`.
+- The data of the own company from an old invoice or a letterhead, filled in on the page of the settings and in the first setup (S-1865).
+- Photos and scans for the assistant, with a use and a kind of data of their own, for models that read pictures (S-1866). REST: `POST /api/v1/command-window/documents/picture`.
+
+### Fixed
+
+- A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
+
 ## [0.29.0] „Kadifa“ - 2026-12-26
 
 ### Added

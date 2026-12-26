@@ -424,7 +424,7 @@ AI is designed into every module through one shared layer. It is **optional and 
 | PRD-AI-14 | Agents: multi-step tasks across modules via API and MCP server, within the user's permissions and with approval. | 2.0 | B |
 | PRD-AI-15 | Every AI feature has a working non-AI path. Community on plain AMP works fully without any AI provider. | 1.0 | C |
 | PRD-AI-16 | The 0.9 data model already contains what AI features need, so 1.0 adds them without breaking changes. | 0.9 | C |
-| PRD-AI-17 | Proposed (S-1723): a command window. One typed command, one proposed action (create a task, assign a task, draft an invoice), one confirmation by a person; only the typed text is sent. Release to be set by the owner. | proposed | B |
+| PRD-AI-17 | Assistant (S-1723, S-1861 to S-1863): typed commands become filled forms (tasks, customers, projects, time, expenses, absences, drafts of quotes and invoices); a person confirms each. Only the typed text is sent. | 0.17, 0.30 | B |
 | PRD-AI-18 | A dialog for commands on every page. Documents given to it fill proposals for the own company, customers, projects, tasks, expenses and quotes; a person confirms each, and text in a document is never an order. Requested by the owner on 26.12.2026 (E13). | 0.30 | B |
 
 ---
