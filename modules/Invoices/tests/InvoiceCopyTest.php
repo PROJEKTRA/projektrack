@@ -237,10 +237,10 @@ it('corrects time beside other taxes, a surcharge and a discount of the whole in
     $timed->update(['net_minor' => 256435]);
     $invoices->setDiscount($timed->refresh(), 33_333, $this->controller);
     $issued = cpIssue($timed->refresh());
-    $figures = fn (Invoice $i): array => array_intersect_key($i->refresh()->content(), array_flip(['net_minor', 'tax_minor', 'gross_minor', 'taxes', 'lines', 'discount']));
+    $figures = fn (Invoice $i): array => array_intersect_key($i->refresh()->content(), array_flip(['net_minor', 'tax_minor', 'gross_minor', 'groups', 'lines', 'discount_minor']));
 
     $corrected = cpIssue($invoices->correct($issued, $this->controller));
-    expect($figures($corrected))->toEqual($figures($issued))->and($corrected->net_minor)->toBeLessThan(256435);
+    expect($figures($issued))->toHaveCount(6)->and($figures($corrected))->toEqual($figures($issued))->and($corrected->net_minor)->toBeLessThan(256435);
     // A copy of the correction, issued as well, and part of its time credited.
     $again = cpIssue($invoices->copy($corrected, $this->controller));
     expect($figures($again))->toEqual($figures($issued));

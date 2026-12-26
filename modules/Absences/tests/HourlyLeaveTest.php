@@ -32,6 +32,7 @@ use Modules\Absences\Domain\CarryOver;
 use Modules\Absences\Domain\DayParts;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
+use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\WorkingTime;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
@@ -352,6 +353,20 @@ it('tells the person when the same hours are another part of the day (finance re
     expect(app(WorkingTimes::class)->set($person, '2026-12-01', [$now, $now, $now, $now, $now, 0, 0], $this->boss)['recounted'])->toBe([]);
 })->with(['a shorter day' => [480, 240, '09:00', '13:00', 38], 'a longer day' => [240, 480, '08:00', '12:00', 39]]);
 
+it('tells the person also when the usual week of the company changes, and says it in the log (finance review of 0.29, M1)', function () {
+    Notification::fake();
+    app(UsualTimes::class)->setWeek('2026-11-02', [480, 480, 480, 480, 480, 0, 0], $this->boss);
+    $person = hourPerson('employee', null);
+    hourAsk($person, '2026-12-08', '09:00', '13:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+    app(UsualTimes::class)->setWeek('2026-12-07', [240, 240, 240, 240, 240, 0, 0], $this->boss);
+    expect(hourLeft($person)['left'])->toBe(38)
+        ->and(AuditEntry::query()->where('action', 'absences.usual_week.set')->orderByDesc('seq')->firstOrFail()->contextData()['recounted'])
+        ->toEqual([AbsenceRequest::query()->sole()->id => ['was_minutes' => 240, 'was_day_minutes' => 480, 'now_minutes' => 240, 'now_day_minutes' => 240]]);
+    Notification::assertSentToTimes($person, AbsenceNotice::class, 1);
+});
+
 it('shows the hours that count, and those asked for again when the day has them (L5)', function () {
     hourAsk($this->emir, '2026-12-08', '08:00', '14:00')->assertSessionHasNoErrors();
     foreach ([[240, 240, 38], [0, 0, 40], [480, 360, 38]] as [$day, $counted, $left]) {
@@ -399,6 +414,30 @@ it('carries half a day that hours add up to, and saving another approver keeps i
     expect($row())->toBe(['carried_halves' => 9, 'carried_parts' => 0, 'carried_over' => true]);
     $this->actingAs($this->boss)->put("/absences/people/{$odd->id}", ['year' => 2027, 'halves' => 40, 'carried_halves' => 9, 'approver_id' => $this->boss->id])->assertSessionHasNoErrors()->assertRedirect();
     expect($row()['carried_over'])->toBeTrue();
+});
+
+it('keeps what was carried when the number shown is sent again, also with days of different length (retest of 0.29)', function () {
+    $odd = hourPerson('employee', [495, 495, 495, 495, 360, 0, 0]);
+    Allowance::query()->create(['user_id' => $odd->id, 'year' => 2026, 'halves' => 10, 'carried_halves' => 0]);
+    // A Monday and a Friday.
+    hourAsk($odd, '2026-11-16', '08:00', '08:47')->assertSessionHasNoErrors();
+    hourAsk($odd, '2026-11-20', '08:00', '10:26')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    AbsenceRequest::query()->toBase()->update(['status' => 'approved']);
+    $this->travelTo('2027-01-04 09:00:00');
+    app(CarryOver::class)->run(2027, null, $this->boss);
+    $row = fn (): array => Allowance::query()->where('user_id', $odd->id)->where('year', 2027)->sole()->only(['carried_halves', 'carried_parts', 'carried_over']);
+    $before = $row();
+    expect($before)->toBe(['carried_halves' => 8, 'carried_parts' => 25_175, 'carried_over' => true]);
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant);
+    expect(app(Absences::class)->balance($odd->id, 2027)['carried'])->toBe(9);
+    $save = fn (int $carried) => $this->actingAs($this->boss)->put("/absences/people/{$odd->id}", ['year' => 2027, 'halves' => 40, 'carried_halves' => $carried, 'approver_id' => $this->boss->id])->assertSessionHasNoErrors()->assertRedirect();
+    $save(9);
+    expect($row())->toBe($before);
+    // Another number is one by hand, also the one that is stored beside the hours.
+    $save(8);
+    expect($row())->toBe(['carried_halves' => 8, 'carried_parts' => 0, 'carried_over' => false]);
 });
 
 it('shows a past year with the day the person had then (L6)', function () {

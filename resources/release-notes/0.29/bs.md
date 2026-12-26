@@ -26,4 +26,5 @@ Stanje: završeno 26.12.2026, još nije objavljeno.
 - **Praznici u SAD:** program računa dane kad su uredi te države zatvoreni. Vaša firma može dogovoriti druge dane: upišite ih kao neradne dane firme. U Kaliforniji se praznik od 31. marta od 2027. pomjera na 10. april. Pogledajte odsustva preko 31. marta 2027. zatražena prije ažuriranja: uzimaju jedan dan manje nego što treba.
 - **Prekovremeni sati u SAD:** stranica prekovremenih sati navodi države čija vlastita pravila program ne poznaje. Tamo provjerite ručno.
 - **Praznici pojedinih mjesta u Njemačkoj:** ponovo izaberite regiju ako je vaša firma u Augsburgu, u katoličkom mjestu Bavarske ili u mjestu Saske ili Tiringije koje slavi Tijelovo.
+- **Red čekanja:** ako dolazite sa 0.20 do 0.28, prije ažuriranja pustite da se red čekanja isprazni: pravila za odsustva koja tamo čekaju broje dane na stari način.
 - Ako dolazite sa 0.16, pročitajte i napomene za 0.17 do 0.28 ispod: ovo ažuriranje sadrži sve njih.

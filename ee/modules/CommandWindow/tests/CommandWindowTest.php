@@ -795,6 +795,16 @@ it('refuses what is too large, locked, without text or of another kind, and send
     'no pdf' => ['x.pdf', fn () => "%PDF-1.4\nnothing", null],
     'a program' => ['x.txt', fn () => "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF", null],
     'another ending' => ['x.exe', fn () => 'text', null],
+    'a small PDF that would keep the reader busy' => ['font.pdf', function () {
+        $map = "begincmap\n1 beginbfrange\n<0000> <0FFFFF> <0041>\nendbfrange\nendcmap";
+        [$pdf, $at] = ["%PDF-1.4\n", ''];
+        foreach (['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 5 0 R>>>>>>', '<</Length '.strlen($map).">>\nstream\n{$map}\nendstream", '<</Type/Font/Subtype/Type0/BaseFont/Demo/Encoding/Identity-H/ToUnicode 4 0 R>>'] as $i => $object) {
+            $at .= sprintf("%010d 00000 n \n", strlen($pdf));
+            $pdf .= ($i + 1)." 0 obj\n{$object}\nendobj\n";
+        }
+
+        return "{$pdf}xref\n0 6\n0000000000 65535 f \n{$at}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n".strlen($pdf)."\n%%EOF";
+    }, 'unreadable'],
     'a picture' => ['x.png', fn () => (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true), null],
     'too large' => ['x.txt', fn () => str_repeat("line\n", 2_100_000), null],
     'a small file that holds much' => ['bomb.docx', fn () => cwDocx('<w:p/>', ['word/header1.xml' => str_repeat('<w:p/>', 1_500_000)]), 'large'],

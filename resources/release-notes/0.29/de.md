@@ -26,4 +26,5 @@ In 0.29 geht es um Dokumente, die so aussehen, wie Ihre Kunden sie wollen, und u
 - **Feiertage in den USA:** Das Programm zählt die Tage, an denen die Ämter des Bundesstaats geschlossen sind. Ihre Firma kann andere Tage vereinbaren: Tragen Sie diese als freie Tage der Firma ein. In Kalifornien wandert der Feiertag vom 31. März ab 2027 auf den 10. April. Sehen Sie sich Abwesenheiten über den 31. März 2027 an, die vor dem Update beantragt wurden: Sie nehmen einen Tag zu wenig.
 - **Überstunden in den USA:** Die Seite der Überstunden nennt die Bundesstaaten, deren eigene Regeln das Programm nicht kennt. Prüfen Sie dort von Hand.
 - **Feiertage einzelner Orte in Deutschland:** Wählen Sie die Region neu, wenn Ihre Firma in Augsburg, in einem katholischen Ort Bayerns oder in einem Ort mit Fronleichnam in Sachsen oder Thüringen sitzt.
+- **Warteschlange:** Kommen Sie von 0.20 bis 0.28, lassen Sie vor dem Update die Warteschlange leer laufen: Regeln für Abwesenheiten, die dort warten, zählen die Tage auf die alte Art.
 - Kommen Sie von 0.16, lesen Sie auch die Hinweise zu 0.17 bis 0.28 weiter unten: Dieses Update enthält sie alle.

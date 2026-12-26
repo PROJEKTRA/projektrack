@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\CompanyBasics;
 use App\Settings\Settings;
+use App\Support\BoundedPdfParser;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -58,6 +59,7 @@ use Modules\EinvoiceInbound\Domain\Unreadable;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkBreakdown;
+use Smalot\PdfParser\Config;
 
 /*
  * PRD-INV-14: e-invoices of suppliers.
@@ -376,6 +378,41 @@ it('takes a rejection back when somebody books the invoice after all', function 
 it('takes in XML without its optional first line', function () {
     expect(inTake((string) preg_replace('/^<\?xml.*?\?>\s*/s', '', inXml()))->number)->toBe('RE-2026-77');
     $this->post('/incoming-invoices', ['file' => inUpload('just some text')])->assertSessionHasErrors('file');
+});
+
+/** @param array<int, string> $objects */
+function inPdf(array $objects): string
+{
+    [$pdf, $at] = ["%PDF-1.4\n", ''];
+    foreach ($objects as $i => $object) {
+        $at .= sprintf("%010d 00000 n \n", strlen($pdf));
+        $pdf .= "{$i} 0 obj\n{$object}\nendobj\n";
+    }
+    $size = count($objects) + 1;
+
+    return "{$pdf}xref\n0 {$size}\n0000000000 65535 f \n{$at}trailer\n<</Size {$size}/Root 1 0 R>>\nstartxref\n".strlen($pdf)."\n%%EOF";
+}
+
+it('refuses a small PDF that would keep the reader busy for hours', function (array $objects, bool $refused) {
+    $read = fn () => (new BoundedPdfParser(new Config, 10_000_000))->parseContent(inPdf($objects));
+    $refused ? expect($read)->toThrow(Error::class, 'too much work')->and(fn () => (new InvoiceReader)->read(inPdf($objects)))->toThrow(Unreadable::class, 'no_xml') : expect($read()->getPages())->toHaveCount(1);
+})->with(function () {
+    $map = fn (string $ranges): string => '<</Length '.strlen($map = "begincmap\n1 beginbfrange\n{$ranges}endbfrange\nendcmap").">>\nstream\n{$map}\nendstream";
+    $page = [1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids[3 0 R]/Count 1>>', 3 => '<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 5 0 R>>>>>>'];
+    $font = '<</Type/Font/Subtype/Type0/BaseFont/Demo/Encoding/Identity-H/ToUnicode 4 0 R>>';
+    // Each level holds the next one twice.
+    $tree = [1 => '<</Type/Catalog/Pages 2 0 R>>'];
+    for ($i = 2; $i < 22; $i++) {
+        $tree[$i] = '<</Type/Pages/Kids['.($i + 1).' 0 R '.($i + 1).' 0 R]>>';
+    }
+
+    return [
+        'a usual one' => [$page + [4 => $map("<0000> <FFFF> <0000>\n"), 5 => $font], false],
+        'a wide range of characters' => [$page + [4 => $map("<0000> <0FFFFF> <0041>\n"), 5 => $font], true],
+        'many fonts with one map' => [$page + [4 => $map("<0000> <FFFF> <0000>\n")] + array_fill(5, 10, $font), true],
+        'pages in pages' => [$tree + [22 => '<</Type/Pages/Kids[]>>'], true],
+        'pages in themselves' => [[1 => '<</Type/Catalog/Pages 2 0 R>>', 2 => '<</Type/Pages/Kids[3 0 R]>>', 3 => '<</Type/Pages/Kids[2 0 R]>>'], true],
+    ];
 });
 
 it('refuses files that unpack to far more than they are', function () {
