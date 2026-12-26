@@ -90,7 +90,8 @@ final class EInvoice
         $document = $this->add($root, 'rsm:ExchangedDocument');
         $this->add($document, 'ram:ID', self::text($c, 'number'));
         $this->add($document, 'ram:TypeCode', match (true) {
-            self::text($c, 'kind') === 'invoice' => '380',
+            // A down payment is a prepayment invoice; XRechnung does not know that type and takes the partial one (BR-DE-17, S-1823).
+            self::text($c, 'kind') === 'invoice' => ($c['advance'] ?? false) !== true ? '380' : ($xrechnung ? '326' : '386'),
             $credit => '381',
             default => '384',
         });
@@ -124,6 +125,11 @@ final class EInvoice
         // Who bears the costs of the bank transfer (S-1707): for an XML invoice nothing else says it.
         if (self::text($c, 'kind') === 'invoice' && self::text($c, 'bank_charges') !== '') {
             $notes[] = self::text($labels, 'invoices:document.bank_charges.'.self::text($c, 'bank_charges'));
+        }
+        // Each down payment with its tax, as on the page: the format has one amount for all of them (S-1823).
+        foreach (self::rows($c['advances'] ?? null) as $advance) {
+            $notes[] = strtr(self::text($labels, 'invoices:document.advance_note'), ['{number}' => self::text($advance, 'number'), '{date}' => self::text($advance, 'date'),
+                '{net}' => $this->amount(self::int($advance, 'net_minor')), '{tax}' => $this->amount(self::int($advance, 'tax_minor')), '{total}' => $this->amount(self::int($advance, 'gross_minor')).' '.$this->currency]);
         }
         // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
         if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
@@ -362,6 +368,9 @@ final class EInvoice
      */
     private function settlement(DOMElement $s, array $c, array $seller): void
     {
+        // The amounts of the whole; what was paid before and what is left follow from it (BT-113, BT-115).
+        $due = self::int($c, 'gross_minor');
+        $c = [...$c, ...self::map($c['before_advances'] ?? null)];
         $this->add($s, 'ram:InvoiceCurrencyCode', $this->currency);
         if (self::text($seller, 'iban') !== '') {
             $means = $this->add($s, 'ram:SpecifiedTradeSettlementPaymentMeans');
@@ -416,13 +425,18 @@ final class EInvoice
         $this->add($sum, 'ram:TaxBasisTotalAmount', $this->amount(self::int($c, 'net_minor')));
         $this->add($sum, 'ram:TaxTotalAmount', $this->amount(self::int($c, 'tax_minor')), ['currencyID' => $this->currency]);
         $this->add($sum, 'ram:GrandTotalAmount', $this->amount(self::int($c, 'gross_minor')));
-        $this->add($sum, 'ram:DuePayableAmount', $this->amount(self::int($c, 'gross_minor')));
-        if (self::text($c, 'cancels') !== '') {
+        if (isset($c['before_advances'])) {
+            $this->add($sum, 'ram:TotalPrepaidAmount', $this->amount(self::int($c, 'gross_minor') - $due));
+        }
+        $this->add($sum, 'ram:DuePayableAmount', $this->amount($due));
+        $documents = self::text($c, 'cancels') !== '' ? [[self::text($c, 'cancels'), self::text($c, 'cancels_date')]]
+            : array_map(fn (array $a): array => [self::text($a, 'number'), self::text($a, 'date')], self::rows($c['advances'] ?? null));
+        foreach ($documents as [$number, $date]) {
             $reference = $this->add($s, 'ram:InvoiceReferencedDocument');
-            $this->add($reference, 'ram:IssuerAssignedID', self::text($c, 'cancels'));
+            $this->add($reference, 'ram:IssuerAssignedID', $number);
             // BT-26, the issue date of the referenced document.
-            if (self::text($c, 'cancels_date') !== '') {
-                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', self::text($c, 'cancels_date')), ['format' => '102']);
+            if ($date !== '') {
+                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', $date), ['format' => '102']);
             }
         }
     }

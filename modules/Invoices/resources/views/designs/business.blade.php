@@ -31,7 +31,7 @@
         {{ $title }} {{ $bidi($i['number']) }}<br>
         {{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}<br>
         @if ($i['kind'] === 'invoice'){{ $t('invoices:document.due_date') }}: {{ $format->day($i['due_date']) }}<br>@endif
-        {{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}<br>
+        @empty($i['advance']){{-- A down payment has no service yet (S-1823). --}}{{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}<br>@endempty
         {{ $t('invoices:document.customer_number') }}: {{ $bidi($i['buyer']['number']) }}
     </td>
 </tr></table>

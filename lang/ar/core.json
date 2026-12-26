@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "لشركة من شخص واحد. ما تقدّمه يُعدّ معتمدًا فورًا ويمكن إصدار فاتورة به. يسجّل سجل التدقيق أن أحدًا آخر لم يراجعه. ينتهي تلقائيًا عند انضمام شخص آخر يمكنه الاعتماد.",
     "admin_settings.own_approval.not_alone": "غير ممكن الآن: يوجد في الشركة شخص آخر يمكنه الاعتماد.",
     "admin_settings.own_approval.ended": "أصبح {name} في الشركة ويمكنه الاعتماد. لم تعد أوقاتك ومصروفاتك تُعدّ معتمدة عند تقديمها.",
-    "notifications.types.own_approval_ended": "انتهاء اعتماد الوقت الشخصي"
+    "notifications.types.own_approval_ended": "انتهاء اعتماد الوقت الشخصي",
+    "validation.attributes.percent": "النسبة المئوية",
+    "validation.attributes.base": "المبلغ الأساسي",
+    "validation.attributes.down_payments": "الدفعات المقدمة"
 }

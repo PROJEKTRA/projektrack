@@ -29,6 +29,7 @@ use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Currency;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
@@ -49,6 +50,8 @@ use Throwable;
  * Drafting, finalizing, cancelling and paying invoices (ADR-0004).
  *
  * @phpstan-import-type BillableExpense from BillableExpenses
+ * @phpstan-import-type Advance from Advances
+ * @phpstan-import-type Rest from Advances
  *
  * @phpstan-type LineData array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount_ppm?: int}
  */
@@ -78,6 +81,7 @@ final class Invoices
         private readonly BillableExpenses $expenses,
         private readonly Strings $strings,
         private readonly SalesTaxes $salesTaxes,
+        private readonly Advances $advances,
     ) {}
 
     /**
@@ -122,6 +126,99 @@ final class Invoices
 
             return $invoice->refresh();
         }, 3);
+    }
+
+    /**
+     * A draft that asks for a part before the work is done (S-1823): a percent of a sum, or an amount. A sum of
+     * several tax classes is split over them, so the down payment has the taxes of what it is for.
+     *
+     * @param  array<string, int>  $sums  net minor units of what it is for, by tax class
+     * @param  string  $reference  the contract or order it is for, as it is printed; of a quote its number
+     * @param  bool  $quote  whether the reference is the number of a quote
+     */
+    public function downPayment(string $companyId, ?string $projectId, string $currency, array $sums, ?int $percentPpm, ?int $amountMinor, string $reference, User $actor, bool $quote = false): Invoice
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $company = $this->companies->billing($companyId, $today) ?? abort(404);
+        if (! $this->advances->allowed()) {
+            throw ValidationException::withMessages(['down_payment' => __('invoices:problem.advance_closed')]);
+        }
+        $all = array_sum($sums);
+        $wanted = $percentPpm === null ? (int) $amountMinor : Amount::share($all, min(max($percentPpm, 0), 1_000_001));
+        if ($all <= 0 || $wanted <= 0 || $wanted > Amount::MAX_MINOR || $percentPpm > 1_000_000) {
+            throw ValidationException::withMessages([$percentPpm === null ? 'amount' : 'percent' => __('invoices:errors.advance_amount')]);
+        }
+
+        return DB::transaction(function () use ($company, $projectId, $currency, $sums, $percentPpm, $all, $wanted, $reference, $today, $actor, $quote): Invoice {
+            $invoice = $this->create($company, $projectId, $today, $today, $currency);
+            $invoice->update(['advance' => true]);
+            $locale = $this->preview($invoice)['locale'];
+            $format = $this->pdf->format($locale);
+            $of = $quote ? $this->strings->get('invoices:document.quote_reference', ['number' => $reference], $locale) : $reference;
+            $text = $percentPpm === null ? $this->strings->get('invoices:down_payment.line', [], $locale)
+                : $this->strings->get('invoices:down_payment.line_percent', ['percent' => Pdf::decimal(Amount::percent($percentPpm), 0, $format->locale), 'amount' => $format->money($all, $currency)], $locale);
+            $lines = [];
+            foreach (array_filter($percentPpm === null ? Amount::split($wanted, $sums) : Amount::discountParts($sums, $percentPpm)) as $class => $minor) {
+                $lines[] = ['description' => mb_substr($text.($of === '' ? '' : ": {$of}"), 0, 500), 'quantity' => '1', 'unit' => 'flat', 'unit_price' => Amount::decimal($minor, $currency), 'rate_class' => $class];
+            }
+            $this->writeLines($invoice, $lines);
+            $this->audit->record('invoices.drafted', $invoice, ['down_payment' => true, 'reference' => $reference], $actor);
+
+            return $invoice->refresh();
+        }, 3);
+    }
+
+    /**
+     * The down payments a draft takes off: exactly these from now on. Each belongs to one invoice at most.
+     *
+     * @param  list<string>  $ids
+     */
+    public function takeOff(Invoice $invoice, array $ids, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $ids, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $ids = array_values(array_unique($ids));
+            $rows = $locked->kind === 'invoice' && ! $locked->advance ? $this->advances->free($locked)->orderBy('id')->lockForUpdate()->get() : new Collection;
+            if ($rows->whereIn('id', $ids)->count() !== count($ids)) {
+                throw ValidationException::withMessages(['down_payments' => __('invoices:errors.advance_not_free')]);
+            }
+            $before = $rows->where('taken_off_by_id', $locked->id)->pluck('id')->sort()->values()->all();
+            foreach ($rows as $advance) {
+                $advance->update(['taken_off_by_id' => in_array($advance->id, $ids, true) ? $locked->id : null]);
+            }
+            $this->total($locked);
+            sort($ids);
+            if ($before !== $ids) {
+                $this->audit->record('invoices.down_payments_changed', $locked, ['numbers' => $rows->whereIn('id', $ids)->pluck('number')->sort()->values()->all()], $actor);
+            }
+        }, 3);
+    }
+
+    /**
+     * A down payment an issued invoice took off stays as it is, or that invoice would say something wrong.
+     *
+     * @return Invoice|null the draft that takes it off, to be added up again after the change
+     */
+    private function takenOffBy(Invoice $advance, string $field = 'invoice'): ?Invoice
+    {
+        if ($advance->taken_off_by_id === null) {
+            return null;
+        }
+        $final = $this->locked($advance->taken_off_by_id);
+        if (! $final->isDraft()) {
+            throw ValidationException::withMessages([$field => __('invoices:errors.advance_taken', ['number' => (string) $final->number])]);
+        }
+
+        return $final;
+    }
+
+    /** The invoice takes nothing off any more: thrown away or cancelled. */
+    private function release(Invoice $final): void
+    {
+        foreach (Invoice::query()->where('taken_off_by_id', $final->id)->orderBy('id')->lockForUpdate()->get() as $advance) {
+            $advance->update(['taken_off_by_id' => null]);
+        }
     }
 
     /** One line per work package and rate, from approved time that no other invoice holds. */
@@ -357,7 +454,7 @@ final class Invoices
         DB::transaction(function () use ($invoice, $ids, $rateClass, $actor): void {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
-            if ($locked->kind !== 'invoice') {
+            if ($locked->kind !== 'invoice' || $locked->advance) {
                 throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
             }
             $rows = $this->expenses->lock($ids, $this->projectsOf($locked), $locked->locale);
@@ -408,6 +505,7 @@ final class Invoices
             $this->ensureDraft($locked);
             InvoiceTime::query()->where('invoice_id', $locked->id)->delete();
             InvoiceExpense::query()->where('invoice_id', $locked->id)->delete();
+            $this->release($locked);
             foreach ($locked->lines()->get() as $line) {
                 $line->delete();
             }
@@ -450,7 +548,7 @@ final class Invoices
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days]);
+            $copy->update(['advance' => $source->advance, 'copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -481,8 +579,12 @@ final class Invoices
             $rows = $held->isEmpty() ? [] : array_column($this->expenses->lock(array_values($held->map(fn (InvoiceExpense $e): string => $e->expense_id)->all()), $this->projectsOf($locked), $locked->locale), null, 'id');
             $seller = $locked->content()['seller'] ?? null;
             $status = is_array($seller) ? ($seller['vat_status'] ?? null) : null;
+            $advances = Invoice::query()->where('taken_off_by_id', $locked->id)->pluck('id')->all();
             $this->cancel($locked, $actor);
             $copy = $this->copy($locked, $actor, true);
+            foreach (Invoice::query()->whereKey($advances)->get() as $advance) {
+                $advance->update(['taken_off_by_id' => $copy->id]);
+            }
             // The new draft bills what the cancelled invoice billed, so its time and service report
             // version stay held by it and are not billed twice (QA-67); discarded, it gives them back.
             foreach (InvoiceTime::query()->where('invoice_id', $locked->id)->pluck('time_entry_id') as $entry) {
@@ -530,6 +632,10 @@ final class Invoices
             }
             if ($locked->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $locked->id)->exists() || $locked->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists()) {
                 throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_time')]);
+            }
+            // A down payment names its sum in words, and one that is taken off has its own currency (S-1823).
+            if ($locked->advance || Invoice::query()->where('taken_off_by_id', $locked->id)->exists()) {
+                throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_advance')]);
             }
             $from = $locked->currency;
             $date = now($this->tenant->current()->timezone)->toDateString();
@@ -639,10 +745,15 @@ final class Invoices
     /**
      * The document as it would be issued on a day, or what is missing.
      *
-     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>}
+     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>, advances: list<Advance>, rest: Rest|null}
      */
     public function preview(Invoice $invoice): array
     {
+        // A down payment has no service yet: its day is the one it is asked for, so also when it is issued later.
+        if ($invoice->advance && $invoice->isDraft()) {
+            $today = now($this->tenant->current()->timezone)->toDateString();
+            $invoice->fill(['service_from' => $today, 'service_to' => $today]);
+        }
         $date = $invoice->service_to->toDateString();
         $seller = $this->seller->data($date);
         $company = $this->companies->billing($invoice->company_id, $date);
@@ -684,6 +795,9 @@ final class Invoices
         if ($this->prefixesShared()) {
             $problems[] = 'number_prefix';
         }
+        if ($invoice->isDraft() && $invoice->advance && ! $this->advances->allowed()) {
+            $problems[] = 'advance_closed';
+        }
         if ($invoice->isDraft() && $invoice->custom_values !== null && InvoiceDesign::current()->hasMisfits($invoice->custom_values)) {
             $problems[] = 'field_values';
         }
@@ -703,7 +817,7 @@ final class Invoices
         }
         $warnings = $this->warnings($invoice, $company);
         if ($company === null || $company['tax'] === null) {
-            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => []];
+            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => [], 'advances' => [], 'rest' => null];
         }
 
         $place = $seller['country'] === 'US' ? $this->salesTaxes->at($invoice->ship_to ?? $company['address'], $company['id'], $date) : null;
@@ -734,7 +848,7 @@ final class Invoices
                 }
             }
         } catch (TaxReviewRequired $e) {
-            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => []];
+            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => [], 'advances' => [], 'rest' => null];
         }
         if ($lines === []) {
             $problems[] = 'no_lines';
@@ -770,6 +884,9 @@ final class Invoices
         if ($totals->grossMinor() < 0) {
             $problems[] = 'negative_total';
         }
+        $advances = $this->advances->of($invoice);
+        [$rest, $wrong] = $advances === [] ? [null, []] : Advances::rest($totals, $advances);
+        array_push($problems, ...$wrong);
         if ($totals->taxMinor !== 0 && $invoice->currency !== TaxEngine::taxCurrency($seller['country'])) {
             $problems[] = 'tax_currency';
         }
@@ -800,9 +917,11 @@ final class Invoices
             ...($invoice->fiscal_reference === null ? [] : ['fiscal_reference' => $invoice->fiscal_reference]),
             ...$this->ownFields($invoice, $locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
+            ...($invoice->advance ? ['advance' => true] : []),
+            ...($advances === [] ? [] : ['advances' => $advances]),
         ]));
 
-        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings, 'shares' => $shares];
+        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings, 'shares' => $shares, 'advances' => $advances, 'rest' => $rest];
     }
 
     /**
@@ -920,6 +1039,11 @@ final class Invoices
         if ($source !== null && $source->net_minor !== $invoice->net_minor && $source->lines()->whereNotNull('minutes')->exists()) {
             $warnings[] = 'copy_rounded';
         }
+        // Paid before and not taken off: the customer would pay it twice (S-1823).
+        if (! $invoice->advance && $invoice->replaces_id === null && $this->advances->free($invoice)->whereNull('taken_off_by_id')
+            ->when($invoice->project_id !== null, fn ($q) => $q->where(fn ($p) => $p->whereNull('project_id')->orWhere('project_id', $invoice->project_id)))->exists()) {
+            $warnings[] = 'advance_left';
+        }
         // The own payment code chosen but no picture to print: the invoice would go out without (S-1745).
         $design = $invoice->kind === 'invoice' ? $this->seller->design() : [];
         if (($design['payment_qr'] ?? null) === 'own' && PaymentQr::own($design['payment_qr_file'] ?? null) === null) {
@@ -992,6 +1116,8 @@ final class Invoices
         return DB::transaction(function () use ($invoice, $actor, $seen): Invoice {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
+            // Held until the document says what it takes off.
+            Invoice::query()->where('taken_off_by_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
             $preview = $this->preview($locked);
             if ($preview['problems'] !== [] || $preview['totals'] === null) {
                 throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
@@ -1024,7 +1150,7 @@ final class Invoices
      * draft, so the two can not drift apart. The number and dates are those of the issue, or
      * placeholders in a preview.
      *
-     * @param  array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>}  $preview
+     * @param  array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>, advances: list<Advance>, rest: Rest|null}  $preview
      * @param  array<string, mixed>|null  $company
      * @return array<array-key, mixed>
      */
@@ -1050,6 +1176,12 @@ final class Invoices
             'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
             'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $seller, 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
             'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
+            ...($locked->advance ? ['advance' => true] : []),
+            // With down payments the amounts of the invoice are what is left; the whole and what was paid before stand beside them (S-1823).
+            ...($preview['rest'] === null ? [] : [
+                ...$preview['rest'], 'before_advances' => ['groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor()],
+                'advances' => array_map(fn (array $a): array => Arr::except($a, ['id', 'open_minor']), $preview['advances']),
+            ]),
             ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
             'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
             'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
@@ -1099,7 +1231,7 @@ final class Invoices
         $rate = ($content['currency'] ?? null) === 'EUR' ? ($this->exchange->quote('EUR', 'BAM', now()->toDateString())['rate'] ?? null) : null;
         if ($rate !== null) {
             // Both currencies have two decimals: the minor units convert as the amount does.
-            $content['counter'] = ['currency' => 'BAM', 'date' => $content['issue_date'] ?? null, 'gross_minor' => BigRational::of($this->int($content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
+            $content['counter'] = ['currency' => 'BAM', 'date' => $content['issue_date'] ?? null, 'gross_minor' => BigRational::of($this->int(is_array($content['before_advances'] ?? null) ? $content['before_advances'] : $content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
         }
 
         return $content;
@@ -1120,6 +1252,7 @@ final class Invoices
             if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.not_cancellable')]);
             }
+            $final = $this->takenOffBy($locked);
             if ($locked->credited_minor !== 0) {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.credited')]);
             }
@@ -1142,9 +1275,14 @@ final class Invoices
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
                 ...(isset($content['discount_minor']) ? ['discount_minor' => -$this->int($content, 'discount_minor'), 'subtotal_minor' => -$this->int($content, 'subtotal_minor')] : []),
+                ...(is_array($content['before_advances'] ?? null) ? ['before_advances' => $this->negated($content['before_advances']), 'advances' => $negate($this->rows($content['advances'] ?? null))] : []),
             ], $actor, $taken);
             // The time and the service report version can be billed again; which invoice billed them first stays visible.
-            $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
+            $locked->update(['status' => 'cancelled', 'report_active_key' => null, 'taken_off_by_id' => null]);
+            $this->release($locked);
+            if ($final !== null) {
+                $this->total($final);
+            }
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             InvoiceExpense::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             $this->audit->record('invoices.cancelled', $locked, ['number' => $locked->number, 'cancellation' => $number, 'hash' => $cancellation->content_hash], $actor);
@@ -1164,6 +1302,7 @@ final class Invoices
             throw ValidationException::withMessages(['reason' => __('invoices:errors.take_back_reason')]);
         }
         $invoice = $this->locked((string) $note->credits_id);
+        $final = $this->takenOffBy($invoice);
         $content = $note->content();
         $taken = $this->number('cancellation');
         $number = $taken['number'];
@@ -1185,6 +1324,9 @@ final class Invoices
         ], $actor, $taken);
         $note->update(['status' => 'cancelled']);
         $invoice->update(['credited_minor' => $invoice->credited_minor - $note->gross_minor]);
+        if ($final !== null) {
+            $this->total($final);
+        }
         $this->audit->record('invoices.credit_note_cancelled', $note, ['number' => $note->number, 'invoice' => $invoice->number, 'cancellation' => $number, 'gross_minor' => -$note->gross_minor, 'reason' => $reason, 'hash' => $cancellation->content_hash], $actor);
 
         return $cancellation;
@@ -1220,6 +1362,7 @@ final class Invoices
             if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.not_cancellable')]);
             }
+            $final = $this->takenOffBy($locked, 'lines');
             $content = $locked->content();
             $given = [];
             $done = [];
@@ -1288,11 +1431,14 @@ final class Invoices
             ]);
             $this->seal($note, [
                 // A credit note states what is given back; the discounts are already in it.
-                ...Arr::except(self::withoutTexts($content), ['discount_ppm', 'discount_minor', 'subtotal_minor']), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
+                ...Arr::except(self::withoutTexts($content), ['discount_ppm', 'discount_minor', 'subtotal_minor', 'before_advances', 'advances']), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
                 'lines' => $lines, 'groups' => $groups, 'net_minor' => $sumNet, 'tax_minor' => $sumTax, 'gross_minor' => $sumNet + $sumTax,
             ], $actor, $taken);
             $before = $locked->openMinor();
             $locked->update(['credited_minor' => $locked->credited_minor + $sumNet + $sumTax]);
+            if ($final !== null) {
+                $this->total($final);
+            }
             $this->announcePaid($locked, $before);
             $this->audit->record('invoices.credited', $locked, ['number' => $locked->number, 'credit_note' => $number, 'gross_minor' => $sumNet + $sumTax, 'reason' => $reason, 'hash' => $note->content_hash], $actor);
 
@@ -1427,7 +1573,7 @@ final class Invoices
             $locked->discount_ppm = $discountPpm;
             $locked->save();
             $this->total($locked, 'discount');
-            if ($discountPpm > 0 && $locked->net_minor < 0) {
+            if ($discountPpm > 0 && $locked->net_minor < 0 && (int) $locked->lines()->sum('net_minor') < 0) {
                 throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
             }
             $this->audit->record('invoices.discount_changed', $locked, ['discount_ppm' => $discountPpm, 'net_minor' => $locked->net_minor], $actor);
@@ -1547,6 +1693,9 @@ final class Invoices
             $paid = $locked->paid_minor + $amountMinor;
             if ($amountMinor === 0 || $paid < 0 || ($amountMinor > 0 && $paid > $locked->gross_minor + $locked->credited_minor)) {
                 throw ValidationException::withMessages(['amount' => __('invoices:errors.amount')]);
+            }
+            if ($amountMinor < 0) {
+                $this->takenOffBy($locked, 'amount');
             }
             $payment = InvoicePayment::query()->create(['invoice_id' => $locked->id, 'paid_on' => $paidOn, 'amount_minor' => $amountMinor, 'note' => $note, 'recorded_by' => $actor->id]);
             $before = $locked->openMinor();
@@ -1680,7 +1829,9 @@ final class Invoices
         if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
             throw ValidationException::withMessages([$field => __('invoices:errors.too_large')]);
         }
-        $invoice->update(['net_minor' => $sum->toInt() - Amount::share($sum->toInt(), $invoice->discount_ppm)]);
+        // What was paid before is taken off, so the figures count the supply once (S-1823).
+        $before = array_sum(array_column($this->advances->of($invoice), 'net_minor'));
+        $invoice->update(['net_minor' => $sum->toInt() - Amount::share($sum->toInt(), $invoice->discount_ppm) - $before]);
     }
 
     /** Quantity times price less the discount of the line, rounded once, as on a quote. */
@@ -1718,13 +1869,15 @@ final class Invoices
      */
     private function negated(array $row): array
     {
-        foreach (['minutes', 'net_minor', 'tax_minor', 'discount_minor', 'allowance_minor', 'discount_share_minor'] as $key) {
+        foreach (['minutes', 'net_minor', 'tax_minor', 'gross_minor', 'discount_minor', 'allowance_minor', 'discount_share_minor'] as $key) {
             if (is_int($row[$key] ?? null)) {
                 $row[$key] = -$row[$key];
             }
         }
-        if (is_array($row['parts'] ?? null)) {
-            $row['parts'] = array_map(fn (mixed $part): array => $this->negated(is_array($part) ? $part : []), $row['parts']);
+        foreach (['parts', 'groups'] as $key) {
+            if (is_array($row[$key] ?? null)) {
+                $row[$key] = array_map(fn (mixed $part): array => $this->negated(is_array($part) ? $part : []), $row[$key]);
+            }
         }
         if (is_string($row['quantity'] ?? null)) {
             $row['quantity'] = str_starts_with($row['quantity'], '-') ? substr($row['quantity'], 1) : '-'.$row['quantity'];

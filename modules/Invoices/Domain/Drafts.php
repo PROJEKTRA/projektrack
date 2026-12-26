@@ -30,6 +30,16 @@ final class Drafts implements InvoiceDrafts
         return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId, $documents)->id;
     }
 
+    public function downPayments(): bool
+    {
+        return app(Advances::class)->allowed();
+    }
+
+    public function downPayment(string $companyId, ?string $projectId, string $currency, array $sums, ?int $percentPpm, ?int $amountMinor, string $number, User $actor): string
+    {
+        return $this->invoices->downPayment($companyId, $projectId, $currency, $sums, $percentPpm, $amountMinor, $number, $actor, true)->id;
+    }
+
     public function live(array $invoiceIds): array
     {
         return array_values(array_filter(Invoice::query()->whereIn('id', $invoiceIds)->where('status', '!=', 'cancelled')->pluck('id')->all(), is_string(...)));

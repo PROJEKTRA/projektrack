@@ -300,5 +300,8 @@
     "rights.send_help": "Enviar un presupuesto al cliente por correo electrónico o enlace, terminar el enlace y anotar la respuesta. También requiere «Ver presupuestos».",
     "rights.convert": "Convertir presupuestos en pedidos",
     "rights.convert_help": "Crear la confirmación de pedido o una nota de entrega a partir de un presupuesto aceptado. También requiere «Ver presupuestos», para un proyecto «Crear proyectos» y para una factura «Crear borradores de factura».",
-    "tax_changes": "Desde un día posterior cuenta otro estado de IVA de la empresa. Un servicio después de ese día lleva otro impuesto que el de este presupuesto. Acuerde con un cliente particular qué precio total vale."
+    "tax_changes": "Desde un día posterior cuenta otro estado de IVA de la empresa. Un servicio después de ese día lleva otro impuesto que el de este presupuesto. Acuerde con un cliente particular qué precio total vale.",
+    "errors.advance_above": "Más que el neto aceptado.",
+    "down_payment.create": "Anticipo",
+    "down_payment.confirm": "Crea un borrador de factura por una parte de los {amount} netos aceptados. El presupuesto sigue abierto para la factura final, que descuenta el anticipo."
 }

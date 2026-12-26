@@ -64,17 +64,19 @@ use LogicException;
  * @property string|null $bank_charges who bears the costs of the bank transfer: payer, shared, payee; null = not stated
  * @property bool $billed_in_advance its service period may still run when it is issued
  * @property int|null $payment_days the term of payment of this draft in days; null = the one of the client
+ * @property bool $advance a down payment, which a final invoice takes off (S-1823)
+ * @property string|null $taken_off_by_id the final invoice that takes this down payment off
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days'])]
+#[Fillable(['kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    protected $attributes = ['discount_ppm' => 0];
+    protected $attributes = ['discount_ppm' => 0, 'advance' => false];
 
     /** What may still change on a finalized invoice: payments, the cancelled state, the fiscal reference. */
-    private const array AFTER_FINALIZATION = ['status', 'paid_minor', 'credited_minor', 'fiscal_reference', 'report_active_key', 'internal_note', 'updated_at'];
+    private const array AFTER_FINALIZATION = ['status', 'paid_minor', 'credited_minor', 'fiscal_reference', 'report_active_key', 'internal_note', 'taken_off_by_id', 'updated_at'];
 
     public function isDraft(): bool
     {
@@ -127,6 +129,6 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array', 'discount_ppm' => 'integer', 'series_value' => 'integer', 'payment_days' => 'integer'];
+        return ['advance' => 'boolean', 'issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array', 'discount_ppm' => 'integer', 'series_value' => 'integer', 'payment_days' => 'integer'];
     }
 }

@@ -1322,6 +1322,44 @@ it('exports what is filtered, with no cell that runs as a formula, and audits it
     expect((string) $this->withToken($token)->get('/api/v1/quotes/export?status=sent')->assertOk()->getContent())->toContain('Sent');
 });
 
+// S-1823: 30 percent before the work, and the quote stays open for its final invoice.
+it('drafts a down payment for an accepted quote and leaves the quote to its invoice', function () {
+    config(['projektrack.down_payments' => ['DE' => ['registered']]]);
+    $quote = quoteSent([quoteLine(['quantity' => '1', 'unit_price' => '8000', 'rate_class' => 'standard']), quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '2000', 'rate_class' => 'reduced'])], ['discount' => '5']);
+    $this->post("/quotes/{$quote->id}/down-payment", ['percent' => '30'])->assertSessionHasErrors('quote');
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    expect(quoteProps($quote)['can']['down_payment'])->toBeTrue();
+
+    $this->post("/quotes/{$quote->id}/down-payment", ['percent' => '30'])->assertSessionHasNoErrors()->assertRedirect();
+    $advance = Invoice::query()->sole();
+    expect($advance->advance)->toBeTrue()->and($advance->net_minor)->toBe(285_000)
+        ->and($advance->lines()->pluck('net_minor', 'rate_class')->all())->toEqual(['standard' => 228_000, 'reduced' => 57_000])
+        ->and($advance->lines()->first()?->description)->toContain('30 %')->toContain($quote->number)
+        ->and($quote->refresh()->invoice_id)->toBeNull();
+
+    $this->post("/quotes/{$quote->id}/down-payment", ['amount' => '9500,01'])->assertSessionHasErrors('amount');
+    $this->post("/quotes/{$quote->id}/down-payment", ['percent' => '101'])->assertSessionHasErrors('percent');
+    $this->post("/quotes/{$quote->id}/down-payment", [])->assertSessionHasErrors('percent');
+
+    // The final invoice of the quote takes it off.
+    app(Invoices::class)->finalizeUnseen($advance, $this->admin);
+    app(Invoices::class)->pay($advance->refresh(), '2026-11-05', $advance->gross_minor, null, $this->admin);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $final = Invoice::query()->where('advance', false)->sole();
+    app(Invoices::class)->takeOff($final, [$advance->id], $this->admin);
+    expect($final->refresh()->net_minor)->toBe(665_000)->and(app(Invoices::class)->preview($final)['problems'])->toBe([]);
+    // With an invoice of its own the quote asks for no further part.
+    $this->post("/quotes/{$quote->id}/down-payment", ['percent' => '10'])->assertSessionHasErrors('quote');
+});
+
+it('offers no down payment of a quote where its rules are not settled', function () {
+    $quote = quoteSent();
+    quoteDecision($quote);
+    expect(quoteProps($quote)['can']['down_payment'])->toBeFalse();
+    $this->post("/quotes/{$quote->id}/down-payment", ['percent' => '30'])->assertSessionHasErrors('down_payment');
+    expect(Invoice::query()->count())->toBe(0);
+});
+
 /*
  * GS-06: an invoice from an accepted quote.
  */

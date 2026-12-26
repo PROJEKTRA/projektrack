@@ -16525,6 +16525,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -20450,6 +20531,557 @@
                 ]
             }
         },
+        "/api/v1/invoices/down-payment": {
+            "post": {
+                "operationId": "api.v1.invoices.down_payment",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "A draft of a down payment for a customer or a project: \"percent\" of \"base\", or \"amount\", all net. It is an invoice of its own with a number of the same series, and a final invoice takes it off once with \"down_payments\". Refused (422, \"down_payment\") for a seller whose rules for it are not settled.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "line1": {
+                                                    "type": "string"
+                                                },
+                                                "line2": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "city": {
+                                                    "type": "string"
+                                                },
+                                                "region": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "country_code": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
+                                        "payment_days": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 0,
+                                            "maximum": 365,
+                                            "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "description": "The customer; left out with \"project_id\", which brings its own."
+                                    },
+                                    "project_id": {
+                                        "type": "string"
+                                    },
+                                    "amount": {
+                                        "type": "string"
+                                    },
+                                    "percent": {
+                                        "type": "string"
+                                    },
+                                    "base": {
+                                        "type": "string",
+                                        "description": "The net sum the percent is of."
+                                    },
+                                    "rate_class": {
+                                        "type": "string",
+                                        "enum": [
+                                            "standard",
+                                            "reduced",
+                                            "goods",
+                                            "exempt"
+                                        ],
+                                        "default": "standard"
+                                    },
+                                    "reference": {
+                                        "type": "string",
+                                        "maxLength": 120,
+                                        "description": "The contract or order it is for, printed in the line."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/export": {
             "get": {
                 "operationId": "api.v1.invoices.export",
@@ -20861,6 +21493,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -22924,6 +23637,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -23348,6 +24142,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -23631,6 +24506,14 @@
                                                 }
                                             }
                                         }
+                                    },
+                                    "down_payments": {
+                                        "type": "array",
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The ids of the down payments the draft takes off, all of them; left out, they stay as they are."
                                     }
                                 }
                             }
@@ -23928,6 +24811,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -24384,6 +25348,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -24810,6 +25855,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -25235,6 +26361,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -25700,6 +26907,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -26248,6 +27536,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -26869,6 +28238,14 @@
                                         "type": "object",
                                         "description": "Own fields, key => value."
                                     },
+                                    "down_payments": {
+                                        "type": "array",
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The ids of the down payments the draft takes off, all of them; left out, they stay as they are."
+                                    },
                                     "fiscal_reference": {
                                         "type": [
                                             "string",
@@ -27181,6 +28558,14 @@
                                     "values": {
                                         "type": "object",
                                         "description": "Own fields, key => value."
+                                    },
+                                    "down_payments": {
+                                        "type": "array",
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "The ids of the down payments the draft takes off, all of them; left out, they stay as they are."
                                     },
                                     "fiscal_reference": {
                                         "type": [
@@ -27524,6 +28909,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -27991,6 +29457,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -28424,6 +29971,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -28885,6 +30513,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -29340,6 +31049,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -29929,6 +31719,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -30383,6 +32254,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -30770,6 +32722,13 @@
                                                 }
                                             }
                                         },
+                                        "to_pay_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "What the down payments that are taken off leave of the total."
+                                        },
                                         "seen": {
                                             "type": [
                                                 "string",
@@ -31053,6 +33012,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -31707,6 +33747,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -32170,6 +34291,87 @@
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
                                         },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -32595,6 +34797,87 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Term of payment of the draft in days from the day of issue; null takes the one of the customer."
+                                        },
+                                        "down_payment": {
+                                            "type": "boolean",
+                                            "description": "A down payment, which a final invoice takes off."
+                                        },
+                                        "taken_off_by_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The final invoice that takes this down payment off."
+                                        },
+                                        "down_payments": {
+                                            "type": "array",
+                                            "description": "Of a draft those it can take off, \"taken\" where it does; of an issued invoice those it took off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "date",
+                                                    "net_minor",
+                                                    "tax_minor",
+                                                    "gross_minor",
+                                                    "open_minor",
+                                                    "taken"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tax_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "gross_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "taken": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "before_down_payments": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.",
+                                            "properties": {
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "tax_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "groups": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -42458,6 +44741,115 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/quotes/{quote}/down-payment": {
+            "post": {
+                "operationId": "api.v1.quotes.down_payment",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "A draft of a down payment for the accepted quote: \"percent\" of its net, or \"amount\". The quote stays open for its invoice, which takes the down payment off. Refused (422) when an invoice stands for the quote, or for a seller whose rules for down payments are not settled. Also needs the scope invoices:write.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "invoice_id"
+                                    ],
+                                    "properties": {
+                                        "invoice_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.convert",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "percent": {
+                                        "type": "string"
+                                    },
+                                    "amount": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/draft-preview": {

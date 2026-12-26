@@ -72,6 +72,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     Route::get('/', 'index')->name('index');
     Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
+    Route::post('down-payment', 'downPayment')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('down_payment');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
     Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
     Route::get('design-sample', 'sample')->middleware(['throttle:20,1', KeepFlash::class])->name('sample');
@@ -211,6 +212,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
         });
         Route::middleware('scope:invoices:write')->group(function () {
             Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
+            Route::post('down-payment', 'downPayment')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('down_payment');
             Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
             Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
             Route::put('{invoice}', 'update')->whereUlid('invoice')->middleware('permission:invoices.create')->name('update');

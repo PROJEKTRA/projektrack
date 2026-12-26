@@ -151,6 +151,12 @@ class QuoteApiController extends Controller
         return response()->json(['invoice_id' => QuoteController::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
     }
 
+    #[ApiOperation(summary: 'A draft of a down payment for the accepted quote: "percent" of its net, or "amount". The quote stays open for its invoice, which takes the down payment off. Refused (422) when an invoice stands for the quote, or for a seller whose rules for down payments are not settled. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'properties' => ['percent' => ['type' => 'string'], 'amount' => ['type' => 'string']]], status: 201, tag: 'quotes')]
+    public function downPayment(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['invoice_id' => QuoteController::newDownPayment($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
+    }
+
     #[ApiOperation(
         summary: 'A draft with changes that are not saved, as the PDF it would print as, marked as a draft. The body is that of saving; nothing of it is stored, audited or numbered. One preview of a person at a time (429 with Retry-After). Only while the latest version is a draft (404 otherwise); 422 for input a save would refuse or while the draft cannot be rendered.',
         scope: 'quotes:write',

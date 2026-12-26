@@ -28,6 +28,13 @@ return [
     'certificate_key' => env('CERTIFICATE_KEY', ''),
 
     /*
+     * S-1823: sellers whose rules for a down payment and its final invoice are settled, country => VAT status.
+     * Not a choice of the operator: an accountant has to confirm the form and the tax for each other one first
+     * (docs/decisions/open-tax-questions.md).
+     */
+    'down_payments' => ['BA' => ['not_registered']],
+
+    /*
      * S-1776: companies open their workspace themselves, at https://<domain>/signup. Each gets an address of its
      * own below that domain. Empty: off, the page is not found. The domain must not be the address of a workspace.
      */

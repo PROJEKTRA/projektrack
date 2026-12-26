@@ -94,7 +94,7 @@ final class InvoiceDoc
         $section->addTextBreak();
         // The cancellation of a credit note is named as such, not as the cancellation of an invoice (BL-036).
         $takeBack = $kind === 'cancellation' && self::text($c, 'cancels_kind') === 'credit_note';
-        $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t("invoices:document.{$kind}")).' '.$iso($number), ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t($kind === 'invoice' && ($c['advance'] ?? false) === true ? 'invoices:document.down_payment' : "invoices:document.{$kind}")).' '.$iso($number), ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         $line($t('invoices:document.copy_notice', ['number' => $number, 'hash' => (string) $invoice->content_hash]), ['bold' => true]);
         $line($t('invoices:document.issue_date').': '.$format->day(self::text($c, 'issue_date')));
         foreach (['place_of_issue' => 'place_of_issue', 'fiscal_reference' => 'fiscal_number'] as $key => $label) {
@@ -102,7 +102,9 @@ final class InvoiceDoc
                 $line($t("invoices:document.{$label}").': '.$iso(self::text($c, $key)));
             }
         }
-        $line($t('invoices:document.service_period').': '.$format->day(self::text($c, 'service_from')).' - '.$format->day(self::text($c, 'service_to')));
+        if (($c['advance'] ?? false) !== true) {
+            $line($t('invoices:document.service_period').': '.$format->day(self::text($c, 'service_from')).' - '.$format->day(self::text($c, 'service_to')));
+        }
         $line($t('invoices:document.customer_number').': '.$iso(self::text($buyer, 'number')));
         if (self::text($c, 'cancels') !== '') {
             $reference = $takeBack
@@ -162,8 +164,10 @@ final class InvoiceDoc
             $this->row($totals, [$t('invoices:document.subtotal'), $money($c['subtotal_minor'] ?? 0)], false, $rtl);
             $this->row($totals, [$t('invoices:document.discount', ['percent' => Pdf::decimal(Amount::percent(is_int($c['discount_ppm'] ?? null) ? $c['discount_ppm'] : 0), 0, $format->locale)]), $money(-$c['discount_minor'])], false, $rtl);
         }
-        $this->row($totals, [$t('invoices:document.net_total'), $money($c['net_minor'] ?? 0)], false, $rtl);
-        foreach (self::rows($c['groups'] ?? null) as $group) {
+        $advances = self::rows($c['advances'] ?? null);
+        $whole = $advances === [] ? $c : self::map($c['before_advances'] ?? null);
+        $this->row($totals, [$t('invoices:document.net_total'), $money($whole['net_minor'] ?? 0)], false, $rtl);
+        foreach (self::rows($whole['groups'] ?? null) as $group) {
             $this->row($totals, [$t('invoices:document.tax_on', ['rate' => Pdf::decimal(Amount::percent(is_int($group['rate_ppm'] ?? null) ? $group['rate_ppm'] : 0), 0, $format->locale), 'net' => $money($group['net_minor'] ?? 0)]), $money($group['tax_minor'] ?? 0)], false, $rtl);
             $parts = self::rows($group['parts'] ?? null);
             foreach (count($parts) > 1 ? $parts : [] as $part) {
@@ -173,8 +177,15 @@ final class InvoiceDoc
         $total = match ($kind) {
             'credit_note' => 'invoices:document.credited_total',
             'cancellation' => $takeBack ? 'invoices:document.credit_note_cancelled_total' : 'invoices:document.cancelled_total',
-            default => 'invoices:document.gross_total',
+            default => $advances === [] ? 'invoices:document.gross_total' : 'invoices:document.to_pay',
         };
+        if ($advances !== []) {
+            $this->row($totals, [$t('invoices:document.whole_total'), $money($whole['gross_minor'] ?? 0)], true, $rtl);
+        }
+        foreach ($advances as $advance) {
+            $this->row($totals, [$t('invoices:document.advance_less', ['number' => $iso(self::text($advance, 'number')), 'date' => $format->day(self::text($advance, 'date'))]), $money(is_int($advance['gross_minor'] ?? null) ? -$advance['gross_minor'] : 0)], false, $rtl);
+            $this->row($totals, [$t('invoices:document.advance_tax', ['net' => $money($advance['net_minor'] ?? 0), 'tax' => $money($advance['tax_minor'] ?? 0)]), ''], false, $rtl);
+        }
         $this->row($totals, [$t($total), $money($c['gross_minor'] ?? 0)], true, $rtl);
         $section->addTextBreak();
         $counter = self::map($c['counter'] ?? null);
@@ -187,7 +198,7 @@ final class InvoiceDoc
         if (self::text($c, 'reason') !== '') {
             $section->addText(self::text($c, 'reason'), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
-        if ($kind === 'invoice') {
+        if ($kind === 'invoice' && ($advances === [] || $c['gross_minor'] > 0)) {
             $payment = self::map($c['payment'] ?? null);
             $terms = is_int($payment['days'] ?? null) ? ' '.$t('invoices:document.terms', ['days' => $payment['days']]) : '';
             foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee'), self::text($c, 'bank_charges') === '' ? '' : $t('invoices:document.bank_charges.'.self::text($c, 'bank_charges'))]) as $text) {

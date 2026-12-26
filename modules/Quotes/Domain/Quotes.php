@@ -583,6 +583,47 @@ final class Quotes
     }
 
     /**
+     * A down payment for an accepted quote (S-1823): a percent of its net or an amount, split over its tax classes.
+     * The quote stays open for its invoice, which takes the down payment off.
+     *
+     * @return string id of the draft
+     */
+    public function downPayment(Quote $quote, ?int $percentPpm, ?int $amountMinor, User $actor): string
+    {
+        return DB::transaction(function () use ($quote, $percentPpm, $amountMinor, $actor): string {
+            $locked = $this->lock($quote);
+            $version = $locked->versions()->where('status', 'accepted')->first();
+            $refuse = fn (string $error, string $field = 'quote'): never => throw ValidationException::withMessages([$field => __("quotes:errors.{$error}")]);
+            if ($version === null) {
+                $refuse('not_accepted');
+            }
+            if ($this->invoiceOf($locked) !== null) {
+                $refuse('has_invoice');
+            }
+            if ($this->companies->isProspect($locked->company_id)) {
+                $refuse('still_prospect');
+            }
+            if (! $this->companies->isActive($locked->company_id)) {
+                $refuse('company_inactive');
+            }
+            $sums = [];
+            foreach (self::counting($version->lines()->get()) as $line) {
+                $sums[$line->rate_class] = ($sums[$line->rate_class] ?? 0) + $line->net_minor;
+            }
+            foreach (Amount::discountParts($sums, $version->discount_ppm) as $class => $less) {
+                $sums[$class] -= $less;
+            }
+            if ($amountMinor !== null && $amountMinor > array_sum($sums)) {
+                $refuse('advance_above', 'amount');
+            }
+            $id = $this->invoices->downPayment($locked->company_id, $locked->project_id, $locked->currency, $sums, $percentPpm, $amountMinor, $locked->number, $actor);
+            $this->audit->record('quotes.down_payment', $locked, ['number' => $locked->number, 'invoice' => $id], $actor);
+
+            return $id;
+        }, 3);
+    }
+
+    /**
      * The accepted lines an invoice from the quote bills: with a project made from
      * it, the hours are billed from booked time instead.
      *

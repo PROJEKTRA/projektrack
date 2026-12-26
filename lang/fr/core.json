@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "Pour une entreprise d’une seule personne. Ce que vous soumettez est aussitôt approuvé et peut être facturé. Le journal d’audit note que personne d’autre ne l’a vérifié. S’arrête de lui-même dès qu’une autre personne pouvant approuver arrive.",
     "admin_settings.own_approval.not_alone": "Impossible pour le moment : une autre personne de l’entreprise pourrait approuver.",
     "admin_settings.own_approval.ended": "{name} fait maintenant partie de l’entreprise et pourrait approuver. Vos temps et vos frais ne sont plus approuvés dès leur soumission.",
-    "notifications.types.own_approval_ended": "Fin de l’approbation de ses propres temps"
+    "notifications.types.own_approval_ended": "Fin de l’approbation de ses propres temps",
+    "validation.attributes.percent": "pourcentage",
+    "validation.attributes.base": "montant de base",
+    "validation.attributes.down_payments": "acomptes"
 }

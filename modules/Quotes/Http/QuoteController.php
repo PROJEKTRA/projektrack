@@ -10,6 +10,7 @@ namespace Modules\Quotes\Http;
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Documents\Numbers;
+use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
@@ -39,6 +40,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\CatalogItems;
+use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Contracts\SavedTexts;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Quotes\Contracts\QuoteMaterial;
@@ -131,7 +133,7 @@ class QuoteController extends Controller
             'linkNeedsRecipient' => app(ExternalSharing::class)->active(),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
-            'can' => ['confirm' => $user->can('quotes.convert'), 'create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
+            'can' => ['confirm' => $user->can('quotes.convert'), 'create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'down_payment' => $user->can('quotes.convert') && $user->can('invoices.create') && app(InvoiceDrafts::class)->downPayments(), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
         ]);
     }
 
@@ -333,6 +335,22 @@ class QuoteController extends Controller
         $day = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->toString() : null;
 
         return $quotes->toInvoice($quote, $user, $day('service_from'), $day('service_to'));
+    }
+
+    public function downPayment(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        return to_route('invoices.show', self::newDownPayment($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+    }
+
+    /** Shared by the web route and the API: a percent of the accepted net, or an amount. */
+    public static function newDownPayment(Request $request, Quote $quote, Quotes $quotes, User $user): string
+    {
+        $request->validate(['percent' => ['nullable', 'string', 'regex:/^\d{1,3}([.,]\d{1,2})?\z/', 'required_without:amount'], 'amount' => ['nullable', 'string', 'regex:/^\d{1,10}([.,]\d{1,2})?\z/', 'prohibits:percent']]);
+        $number = fn (string $field): string => str_replace(',', '.', $request->string($field)->toString());
+
+        return $request->filled('percent')
+            ? $quotes->downPayment($quote, BigDecimal::of($number('percent'))->multipliedBy(10_000)->toInt(), null, $user)
+            : $quotes->downPayment($quote, null, Amount::line('1', $number('amount'), $quote->currency), $user);
     }
 
     public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): HttpResponse

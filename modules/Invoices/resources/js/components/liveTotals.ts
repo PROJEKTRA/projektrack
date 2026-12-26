@@ -20,6 +20,8 @@ export type Totals = {
     }[];
     tax_minor: number | null;
     gross_minor: number | null;
+    /** What the chosen down payments leave of it (S-1823). */
+    to_pay_minor?: number | null;
     /** Why there is no tax yet. */
     undecided: string[];
 };

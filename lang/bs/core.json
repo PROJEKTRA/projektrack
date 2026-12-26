@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "Za firmu s jednom osobom. Što pošaljete, odmah se računa kao odobreno i može se fakturisati. Revizijski zapisnik bilježi da niko drugi nije pregledao. Prestaje samo od sebe kada dođe druga osoba koja može odobravati.",
     "admin_settings.own_approval.not_alone": "Trenutno nije moguće: u firmi postoji druga osoba koja može odobravati.",
     "admin_settings.own_approval.ended": "{name} je sada u firmi i može odobravati. Vaše vrijeme i troškovi se više ne računaju kao odobreni čim ih pošaljete.",
-    "notifications.types.own_approval_ended": "Kraj odobravanja vlastitog vremena"
+    "notifications.types.own_approval_ended": "Kraj odobravanja vlastitog vremena",
+    "validation.attributes.percent": "postotak",
+    "validation.attributes.base": "osnovica",
+    "validation.attributes.down_payments": "avansi"
 }

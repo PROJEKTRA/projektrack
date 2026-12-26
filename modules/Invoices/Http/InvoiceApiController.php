@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
@@ -26,6 +27,7 @@ use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Originals;
+use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
  * The invoice life cycle of the screen over the API (S-0961, BL-075). Input is read by the
@@ -70,6 +72,10 @@ class InvoiceApiController extends Controller
             'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null], 'description' => 'Who bears the costs of the bank transfer; null states nothing.'],
             // Of a draft as entered; an issued document says it with its due date.
             'payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'],
+            'down_payment' => ['type' => 'boolean', 'description' => 'A down payment, which a final invoice takes off.'],
+            'taken_off_by_id' => ['type' => ['string', 'null'], 'description' => 'The final invoice that takes this down payment off.'],
+            'down_payments' => ['type' => 'array', 'description' => 'Of a draft those it can take off, "taken" where it does; of an issued invoice those it took off.', 'items' => ['type' => 'object', 'required' => ['id', 'number', 'date', 'net_minor', 'tax_minor', 'gross_minor', 'open_minor', 'taken'], 'properties' => ['id' => ['type' => ['string', 'null']], 'number' => ['type' => 'string'], 'date' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => 'integer'], 'open_minor' => ['type' => 'integer'], 'taken' => ['type' => 'boolean']]]],
+            'before_down_payments' => ['type' => ['object', 'null'], 'description' => 'The whole before the down payments; net_minor, tax_minor and gross_minor of the invoice are what is left of it.', 'properties' => ['net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => 'integer'], 'groups' => ['type' => 'array', 'items' => ['type' => 'object']]]],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
@@ -94,6 +100,8 @@ class InvoiceApiController extends Controller
         ],
     ];
 
+    private const array DOWN_PAYMENTS = ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string'], 'description' => 'The ids of the down payments the draft takes off, all of them; left out, they stay as they are.'];
+
     /** All that the editor of a draft holds, for its preview. */
     private const array EDITOR_INPUT = [
         'type' => 'object',
@@ -106,6 +114,7 @@ class InvoiceApiController extends Controller
             'payment_days' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 365, 'description' => 'Term of payment of the draft in days from the day of issue; null takes the one of the customer.'],
             'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'values' => ['type' => 'object', 'description' => 'Own fields, key => value.'],
+            'down_payments' => self::DOWN_PAYMENTS,
             'fiscal_reference' => ['type' => ['string', 'null'], 'description' => 'Needs the right to issue.'],
         ],
     ];
@@ -159,6 +168,7 @@ class InvoiceApiController extends Controller
             'properties' => [
                 'problems' => ['type' => 'array', 'items' => ['type' => 'string']], 'warnings' => ['type' => 'array', 'items' => ['type' => 'string']], 'notices' => ['type' => 'array', 'items' => ['type' => 'string']],
                 'totals' => ['type' => ['object', 'null'], 'properties' => ['currency' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => 'integer'], 'groups' => ['type' => 'array', 'items' => ['type' => 'object']]]],
+                'to_pay_minor' => ['type' => ['integer', 'null'], 'description' => 'What the down payments that are taken off leave of the total.'],
                 'seen' => ['type' => ['string', 'null']],
             ],
         ],
@@ -176,6 +186,7 @@ class InvoiceApiController extends Controller
             'warnings' => $preview['warnings'],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
+            'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
             'seen' => $preview['seen'],
         ]);
     }
@@ -268,6 +279,25 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'A draft of a down payment for a customer or a project: "percent" of "base", or "amount", all net. It is an invoice of its own with a number of the same series, and a final invoice takes it off once with "down_payments". Refused (422, "down_payment") for a seller whose rules for it are not settled.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'properties' => [
+            'company_id' => ['type' => 'string', 'description' => 'The customer; left out with "project_id", which brings its own.'], 'project_id' => ['type' => 'string'],
+            'amount' => ['type' => 'string'], 'percent' => ['type' => 'string'], 'base' => ['type' => 'string', 'description' => 'The net sum the percent is of.'],
+            'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt'], 'default' => 'standard'], 'reference' => ['type' => 'string', 'maxLength' => 120, 'description' => 'The contract or order it is for, printed in the line.'],
+        ]],
+        tag: 'invoices',
+        notFound: true,
+    )]
+    public function downPayment(Request $request, Invoices $invoices, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant): JsonResponse
+    {
+        return response()->json(self::describe($invoices->downPayment(...[...InvoiceController::downPaymentInput($request, $companies, $projects), $this->currentUser($request)])->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
         summary: 'A draft from the approved, billable time of a project in a period, at the rates of the time. The time is held by the draft and billed once.',
         scope: 'invoices:write',
         permission: 'invoices.create',
@@ -316,14 +346,21 @@ class InvoiceApiController extends Controller
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
-        request: self::DRAFT_INPUT,
+        request: ['type' => 'object', 'required' => self::DRAFT_INPUT['required'], 'properties' => [...self::DRAFT_INPUT['properties'], 'down_payments' => self::DOWN_PAYMENTS]],
         tag: 'invoices',
     )]
     public function update(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
         $model = Invoice::query()->findOrFail($invoice);
         [$from, $to, $lines] = InvoiceController::content($request);
-        $invoices->change($model, $from, $to, $lines, $this->currentUser($request));
+        $advances = InvoiceController::advancesInput($request);
+        $user = $this->currentUser($request);
+        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $advances, $user): void {
+            $invoices->change($model, $from, $to, $lines, $user);
+            if ($advances !== null) {
+                $invoices->takeOff($model, $advances, $user);
+            }
+        }, 3);
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
@@ -671,8 +708,9 @@ class InvoiceApiController extends Controller
     private static function summary(Invoice $i, CarbonImmutable $today): array
     {
         $row = InvoiceController::row($i, $today);
+        unset($row['advance']);
 
-        return [...$row, 'status' => $i->status, 'payment_status' => $row['status'], 'company_id' => $i->company_id];
+        return [...$row, 'down_payment' => $i->advance, 'status' => $i->status, 'payment_status' => $row['status'], 'company_id' => $i->company_id];
     }
 
     /** @return array<string, mixed> the invoice as the screen shows it */
@@ -688,6 +726,8 @@ class InvoiceApiController extends Controller
         return [
             ...self::summary($i, self::today($tenant)),
             ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            'down_payment' => $i->advance, 'taken_off_by_id' => $i->taken_off_by_id, 'down_payments' => InvoiceController::advances($i, $content),
+            'before_down_payments' => $content === null ? (($preview['rest'] ?? null) === null || $preview['totals'] === null ? null : ['net_minor' => $preview['totals']->netMinor, 'tax_minor' => $preview['totals']->taxMinor, 'gross_minor' => $preview['totals']->grossMinor(), 'groups' => $preview['totals']->groups]) : ($content['before_advances'] ?? null),
             'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null),
             'ship_to' => $content === null ? $i->ship_to : ($content['ship_to'] ?? null),
             'discount_ppm' => $content === null ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
@@ -696,8 +736,8 @@ class InvoiceApiController extends Controller
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
             'bank_charges' => $content === null ? $i->bank_charges : ($content['bank_charges'] ?? null),
             'payment_days' => $i->payment_days,
-            'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
-            'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
+            'tax_minor' => $preview === null ? $i->tax_minor : $preview['rest']['tax_minor'] ?? $preview['totals']?->taxMinor,
+            'gross_minor' => $preview === null ? $i->gross_minor : $preview['rest']['gross_minor'] ?? $preview['totals']?->grossMinor(),
             'lines' => array_values($lines),
             // Own fields filled in (BL-068): of a draft field key => value, of an issued invoice as sealed.
             'fields' => $i->isDraft() ? (object) ($i->custom_values ?? []) : array_values(array_filter(is_array($content['fields'] ?? null) ? $content['fields'] : [], is_array(...))),

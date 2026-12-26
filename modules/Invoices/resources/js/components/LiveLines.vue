@@ -89,6 +89,22 @@ const money = (minor: number) => formatMoney(minor, props.currency);
                         }}</bdi>
                     </dd>
                 </div>
+                <div
+                    v-if="
+                        (totals.to_pay_minor ?? null) !== null &&
+                        totals.to_pay_minor !== totals.gross_minor
+                    "
+                    class="flex gap-2"
+                >
+                    <dt class="font-medium">
+                        {{ $t('invoices:document.to_pay') }}
+                    </dt>
+                    <dd class="font-medium">
+                        <bdi data-test="live-to-pay">{{
+                            money(totals.to_pay_minor ?? 0)
+                        }}</bdi>
+                    </dd>
+                </div>
             </dl>
             <p
                 v-for="reason in totals.undecided"

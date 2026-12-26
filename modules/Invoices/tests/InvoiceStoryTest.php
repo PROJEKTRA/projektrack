@@ -939,7 +939,7 @@ it('shows the net and the reason while the tax can not be decided, and refuses w
     $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('3', '50')], 'discount' => '10'];
     $url = "/invoices/{$draft->id}/draft-totals";
     $this->actingAs($this->controller)->postJson($url, $body)->assertOk()->assertExactJson([
-        'line_nets' => [15000], 'discount_minor' => 1500, 'net_minor' => 13500, 'groups' => [], 'tax_minor' => null, 'gross_minor' => null, 'undecided' => [__('invoices:problem.tax_vat_id_missing')],
+        'line_nets' => [15000], 'discount_minor' => 1500, 'net_minor' => 13500, 'groups' => [], 'tax_minor' => null, 'gross_minor' => null, 'to_pay_minor' => null, 'undecided' => [__('invoices:problem.tax_vat_id_missing')],
     ]);
 
     $this->postJson($url, array_replace($body, ['lines' => [storyLine('3', '')]]))->assertUnprocessable();

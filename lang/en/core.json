@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "For a company of one person. What you hand in counts as approved at once and can be invoiced. The audit log notes that nobody else looked at it. Ends by itself when another person who could approve comes.",
     "admin_settings.own_approval.not_alone": "Not possible now: another person in the company could approve.",
     "admin_settings.own_approval.ended": "{name} is now in the company and could approve. Your own time and expenses no longer count as approved when you hand them in.",
-    "notifications.types.own_approval_ended": "Approving the own time ended"
+    "notifications.types.own_approval_ended": "Approving the own time ended",
+    "validation.attributes.percent": "percent",
+    "validation.attributes.base": "sum",
+    "validation.attributes.down_payments": "down payments"
 }

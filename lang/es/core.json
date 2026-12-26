@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "Para una empresa de una sola persona. Lo que envía queda aprobado al momento y se puede facturar. El registro de auditoría anota que nadie más lo revisó. Termina por sí solo cuando llega otra persona que pueda aprobar.",
     "admin_settings.own_approval.not_alone": "Ahora no es posible: otra persona de la empresa podría aprobar.",
     "admin_settings.own_approval.ended": "{name} ya está en la empresa y podría aprobar. Sus horas y sus gastos ya no quedan aprobados al enviarlos.",
-    "notifications.types.own_approval_ended": "Fin de la aprobación propia"
+    "notifications.types.own_approval_ended": "Fin de la aprobación propia",
+    "validation.attributes.percent": "porcentaje",
+    "validation.attributes.base": "importe base",
+    "validation.attributes.down_payments": "anticipos"
 }

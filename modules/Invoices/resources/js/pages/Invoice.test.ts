@@ -602,3 +602,70 @@ it.each([
         expect(page.text()).not.toContain('invoices:handover.email');
     },
 );
+
+// S-1823
+it('shows the whole, each down payment less and what is left, and sends the chosen ones', async () => {
+    const advance = (number: string, taken: boolean) => ({
+        id: `id-${number}`,
+        number,
+        date: '2026-11-05',
+        net_minor: 300,
+        tax_minor: 0,
+        gross_minor: 300,
+        open_minor: 0,
+        taken,
+    });
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                service_from: '2026-11-01',
+                net_minor: 700,
+                gross_minor: 700,
+                total: { groups: [], net_minor: 1000, gross_minor: 1000 },
+                advances: [advance('A-1', true), advance('A-2', false)],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: false,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            catalog: [],
+            textBlocks: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: {
+                FormDialog: { template: '<div><slot /></div>' },
+                DraftEditor: { template: '<div><slot /></div>' },
+            },
+        },
+    });
+    expect(page.find('[data-test=whole]').text()).toBe('1000');
+    expect(page.findAll('[data-test=less-down-payment]')).toHaveLength(1);
+    expect(page.find('[data-test=less-down-payment]').text()).toContain('-300');
+    expect(page.find('[data-test=gross]').text()).toBe('700');
+
+    page.findAllComponents(Button)
+        .find((b) => b.attributes('data-test') === 'edit-invoice')!
+        .vm.$emit('click');
+    await page.vm.$nextTick();
+    const boxes = page.findAll<HTMLInputElement>(
+        '[data-test=down-payments] input',
+    );
+    expect(boxes.map((b) => b.element.checked)).toEqual([true, false]);
+    await boxes[1].setValue(true);
+    expect(page.findComponent(LiveLines).props('body')).toMatchObject({
+        down_payments: ['id-A-1', 'id-A-2'],
+    });
+});

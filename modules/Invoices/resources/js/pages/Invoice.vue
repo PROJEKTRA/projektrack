@@ -60,6 +60,13 @@ type ShipTo = {
     country_code: string;
 };
 type Ref = { id: string; number: string } | null;
+type Group = {
+    case: string;
+    rate_ppm: number;
+    net_minor: number;
+    tax_minor: number;
+    parts?: { name: string; level: string; tax_minor: number }[];
+};
 type InvoiceData = {
     id: string;
     kind: string;
@@ -73,13 +80,26 @@ type InvoiceData = {
     service_to: string;
     fiscal_reference: string | null;
     lines: LineRow[];
-    groups: {
-        case: string;
-        rate_ppm: number;
+    groups: Group[];
+    /** A down payment, the final invoice that takes it off, and those this one can take or took off (S-1823). */
+    advance?: boolean;
+    taken_off_by?: { id: string; number: string | null } | null;
+    advances?: {
+        id: string | null;
+        number: string;
+        date: string;
         net_minor: number;
         tax_minor: number;
-        parts?: { name: string; level: string; tax_minor: number }[];
+        gross_minor: number;
+        open_minor: number;
+        taken: boolean;
     }[];
+    /** The whole before the down payments; the amounts of the invoice are what is left. */
+    total?: {
+        groups: Group[];
+        net_minor: number | null;
+        gross_minor: number | null;
+    } | null;
     net_minor: number;
     tax_minor: number;
     gross_minor: number | null;
@@ -224,6 +244,11 @@ const cancelLabel = computed(() =>
         : 'invoices:cancel',
 );
 const money = (minor: number) => formatMoney(minor, props.invoice.currency);
+/** What the lines add up to: with down payments the whole before them (S-1823). */
+const whole = computed(() => props.invoice.total ?? props.invoice);
+const taken = computed(() =>
+    (props.invoice.advances ?? []).filter((a) => a.taken),
+);
 const dialog = ref<
     | ''
     | 'finalize'
@@ -295,6 +320,7 @@ const edit = useForm({
     other_place: false,
     ship_to: {} as ShipTo,
     values: {} as Record<string, string>,
+    down_payments: [] as string[],
 });
 const action = useForm({ seen: null as string | null });
 
@@ -587,6 +613,7 @@ function openEdit(): void {
     edit.values = Object.fromEntries(
         props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
     );
+    edit.down_payments = taken.value.map((a) => a.id ?? '');
     edit.clearErrors();
     opened = JSON.stringify(edit.data());
     editing.value = true;
@@ -622,6 +649,10 @@ function editorInput({ other_place, ...d }: ReturnType<typeof edit.data>) {
                 : undefined,
         ship_to: other_place ? d.ship_to : null,
         values: props.fields.length ? d.values : undefined,
+        // Without a down payment to choose nothing is said about them.
+        down_payments: props.invoice.advances?.length
+            ? d.down_payments
+            : undefined,
     };
 }
 
@@ -668,7 +699,7 @@ function finishEdit(): void {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <Heading
-                    :title="`${$t(`invoices:document.${invoice.kind}`)} ${invoice.number ?? ''}`"
+                    :title="`${$t(`invoices:document.${invoice.advance && invoice.kind === 'invoice' ? 'down_payment' : invoice.kind}`)} ${invoice.number ?? ''}`"
                     :description="invoice.company"
                 />
                 <p
@@ -735,6 +766,19 @@ function finishEdit(): void {
                                 days: invoice.overdue_days,
                             })
                         }}</span
+                    >
+                    <span v-if="invoice.taken_off_by" data-test="taken-off-by"
+                        >{{ $t('invoices:down_payment.taken_by') }}
+                        <Link
+                            class="underline"
+                            :href="
+                                InvoiceController.show(invoice.taken_off_by.id)
+                            "
+                            ><bdi>{{
+                                invoice.taken_off_by.number ??
+                                $t('invoices:down_payment.draft')
+                            }}</bdi></Link
+                        ></span
                     >
                     <Link
                         v-if="invoice.cancels"
@@ -1174,11 +1218,11 @@ function finishEdit(): void {
                             {{ $t('invoices:field.net') }}
                         </td>
                         <td class="px-4 py-1 text-end tabular-nums">
-                            <bdi>{{ money(invoice.net_minor) }}</bdi>
+                            <bdi>{{ money(whole.net_minor ?? 0) }}</bdi>
                         </td>
                     </tr>
                     <tr
-                        v-for="g in invoice.groups"
+                        v-for="g in whole.groups"
                         :key="`${g.case}-${g.rate_ppm}`"
                     >
                         <td :colspan="wide ? 3 : 1" class="px-4 py-1 text-end">
@@ -1203,17 +1247,72 @@ function finishEdit(): void {
                             >
                         </td>
                     </tr>
-                    <tr v-if="invoice.gross_minor !== null" class="font-medium">
+                    <tr v-if="whole.gross_minor !== null" class="font-medium">
                         <td :colspan="wide ? 3 : 1" class="px-4 py-2 text-end">
-                            {{ $t('invoices:field.gross') }}
+                            {{
+                                $t(
+                                    invoice.total
+                                        ? 'invoices:document.whole_total'
+                                        : 'invoices:field.gross',
+                                )
+                            }}
                         </td>
                         <td
                             class="px-4 py-2 text-end tabular-nums"
-                            data-test="gross"
+                            :data-test="invoice.total ? 'whole' : 'gross'"
                         >
-                            <bdi>{{ money(invoice.gross_minor) }}</bdi>
+                            <bdi>{{ money(whole.gross_minor) }}</bdi>
                         </td>
                     </tr>
+                    <template v-if="invoice.total">
+                        <tr
+                            v-for="a in taken"
+                            :key="a.number"
+                            data-test="less-down-payment"
+                        >
+                            <td
+                                :colspan="wide ? 3 : 1"
+                                class="px-4 py-1 text-end"
+                            >
+                                {{
+                                    $t('invoices:document.advance_less', {
+                                        number: a.number,
+                                        date: formatDay(a.date),
+                                    })
+                                }}
+                                <span
+                                    v-if="a.tax_minor"
+                                    class="block text-xs text-muted-foreground"
+                                    >{{
+                                        $t('invoices:document.advance_tax', {
+                                            net: money(a.net_minor),
+                                            tax: money(a.tax_minor),
+                                        })
+                                    }}</span
+                                >
+                            </td>
+                            <td class="px-4 py-1 text-end tabular-nums">
+                                <bdi>{{ money(-a.gross_minor) }}</bdi>
+                            </td>
+                        </tr>
+                        <tr
+                            v-if="invoice.gross_minor !== null"
+                            class="font-medium"
+                        >
+                            <td
+                                :colspan="wide ? 3 : 1"
+                                class="px-4 py-2 text-end"
+                            >
+                                {{ $t('invoices:document.to_pay') }}
+                            </td>
+                            <td
+                                class="px-4 py-2 text-end tabular-nums"
+                                data-test="gross"
+                            >
+                                <bdi>{{ money(invoice.gross_minor) }}</bdi>
+                            </td>
+                        </tr>
+                    </template>
                 </tfoot>
             </table>
         </div>
@@ -1306,7 +1405,9 @@ function finishEdit(): void {
             <p class="font-medium sm:col-span-2">
                 <bdi>{{ invoice.company }}</bdi>
             </p>
+            <!-- A down payment has no service yet: its days stay as they are. -->
             <TextField
+                v-if="!invoice.advance"
                 v-model="edit.service_from"
                 name="service_from"
                 type="date"
@@ -1315,6 +1416,7 @@ function finishEdit(): void {
                 required
             />
             <TextField
+                v-if="!invoice.advance"
                 v-model="edit.service_to"
                 name="service_to"
                 type="date"
@@ -1388,6 +1490,35 @@ function finishEdit(): void {
                 :errors="editErrors"
                 :catalog="catalog"
             />
+        </section>
+        <section
+            v-if="invoice.advances?.length"
+            class="border-t pt-6"
+            data-test="down-payments"
+        >
+            <fieldset class="space-y-1">
+                <legend class="mb-2 text-base font-medium">
+                    {{ $t('invoices:down_payment.take_off') }}
+                </legend>
+                <label
+                    v-for="a in invoice.advances"
+                    :key="a.number"
+                    class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm"
+                    ><input
+                        v-model="edit.down_payments"
+                        type="checkbox"
+                        :value="a.id"
+                    /><bdi>{{ a.number }}</bdi
+                    ><bdi>{{ formatDay(a.date) }}</bdi
+                    ><bdi class="tabular-nums">{{ money(a.gross_minor) }}</bdi
+                    ><span v-if="a.open_minor" class="text-destructive">{{
+                        $t('invoices:down_payment.open', {
+                            amount: money(a.open_minor),
+                        })
+                    }}</span></label
+                >
+                <InputError :message="editErrors.down_payments" />
+            </fieldset>
         </section>
         <section class="grid gap-x-6 gap-y-5 border-t pt-6 sm:grid-cols-2">
             <h2 class="text-base font-medium sm:col-span-2">

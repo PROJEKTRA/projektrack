@@ -1734,5 +1734,8 @@
     "admin_settings.own_approval.help": "برای شرکتی با یک نفر. آنچه ارسال می‌کنید فوراً تأییدشده به شمار می‌آید و قابل صدور فاکتور است. گزارش ممیزی ثبت می‌کند که شخص دیگری آن را بررسی نکرده است. با آمدن شخص دیگری که بتواند تأیید کند، خودبه‌خود پایان می‌یابد.",
     "admin_settings.own_approval.not_alone": "اکنون ممکن نیست: شخص دیگری در شرکت می‌تواند تأیید کند.",
     "admin_settings.own_approval.ended": "{name} اکنون در شرکت است و می‌تواند تأیید کند. زمان‌ها و هزینه‌های شما دیگر هنگام ارسال تأییدشده به شمار نمی‌آیند.",
-    "notifications.types.own_approval_ended": "پایان تأیید زمان خود"
+    "notifications.types.own_approval_ended": "پایان تأیید زمان خود",
+    "validation.attributes.percent": "درصد",
+    "validation.attributes.base": "مبلغ پایه",
+    "validation.attributes.down_payments": "پیش‌پرداخت‌ها"
 }

@@ -38,6 +38,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::post('decision', 'decide')->middleware('permission:quotes.send')->name('decide');
         Route::post('project', 'project')->middleware(['permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
         Route::post('accept-invoice', 'acceptInvoice')->middleware(['permission:quotes.send', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('accept_invoice');
+        Route::post('down-payment', 'downPayment')->middleware(['permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('down_payment');
         Route::post('invoice', 'invoice')->middleware(['permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('invoice');
     });
 });
@@ -71,6 +72,7 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::post('{quote}/confirmation', 'confirm')->whereUlid('quote')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('confirm');
             Route::post('{quote}/decision', 'decide')->whereUlid('quote')->middleware('permission:quotes.send')->name('decide');
             Route::post('{quote}/accept-invoice', 'acceptInvoice')->whereUlid('quote')->middleware(['scope:invoices:write', 'permission:quotes.send', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('accept_invoice');
+            Route::post('{quote}/down-payment', 'downPayment')->whereUlid('quote')->middleware(['scope:invoices:write', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('down_payment');
             Route::post('{quote}/invoice', 'invoice')->whereUlid('quote')->middleware(['scope:invoices:write', 'permission:quotes.convert', 'permission:invoices.create', 'throttle:20,1'])->name('invoice');
             Route::post('{quote}/project', 'project')->whereUlid('quote')->middleware(['scope:projects:write', 'scope:rates:write', 'permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
         });

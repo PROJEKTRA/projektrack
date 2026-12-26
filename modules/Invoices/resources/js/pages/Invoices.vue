@@ -52,6 +52,8 @@ type Row = {
     open_minor: number;
     overdue_days: number;
     currency: string;
+    /** A down payment (S-1823). */
+    advance?: boolean;
 };
 type Option = { value: string; text: string };
 /** An accepted quote that waits for its invoice (S-1718). */
@@ -90,6 +92,8 @@ const props = defineProps<{
     /** The reports page, for who may make an invoice from a report. */
     reportsUrl: string | null;
     fromQuotes: boolean;
+    /** Whether the company can write down payments (S-1823). */
+    downPayments?: boolean;
     /** Loaded when "From a quote" is chosen. */
     quotes?: QuoteRow[];
     today: string;
@@ -104,7 +108,7 @@ defineOptions({
 });
 
 // One button, the kind is chosen in the dialog (S-1717).
-type Kind = '' | 'free' | 'time' | 'quote';
+type Kind = '' | 'free' | 'time' | 'quote' | 'advance';
 const newOpen = ref(false);
 const kind = ref<Kind>('');
 const free = useForm({
@@ -123,6 +127,19 @@ const quote = useForm({
     service_from: props.today,
     service_to: props.today,
 });
+// A down payment for a customer, or for a project, which brings its customer (S-1823).
+const advance = useForm({
+    company_id: props.companies[0]?.value ?? '',
+    project_id: '',
+    how: 'percent',
+    base: '',
+    percent: '',
+    amount: '',
+    reference: '',
+});
+const advanceErrors = computed(
+    () => advance.errors as Record<string, string | undefined>,
+);
 const quoteErrors = computed(
     () => quote.errors as Record<string, string | undefined>,
 );
@@ -215,6 +232,18 @@ function create() {
         free.post(InvoiceController.store.url());
     } else if (kind.value === 'time') {
         time.post(InvoiceController.fromTime.url());
+    } else if (kind.value === 'advance') {
+        advance
+            .transform((d) => ({
+                ...(d.project_id
+                    ? { project_id: d.project_id }
+                    : { company_id: d.company_id }),
+                ...(d.how === 'percent'
+                    ? { base: d.base, percent: d.percent }
+                    : { amount: d.amount }),
+                reference: d.reference,
+            }))
+            .post(InvoiceController.downPayment.url());
     } else if (kind.value === 'quote') {
         const row = props.quotes?.find((q) => q.id === quote.id);
         if (row) {
@@ -415,6 +444,12 @@ const timeErrors = computed(
                                     i.number ?? $t('invoices:draft')
                                 }}</bdi></Link
                             >
+                            <span
+                                v-if="i.advance"
+                                class="block text-xs text-muted-foreground"
+                                data-test="row-advance"
+                                >{{ $t('invoices:new_kind.advance') }}</span
+                            >
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ i.company }}</bdi>
@@ -493,7 +528,12 @@ const timeErrors = computed(
         :title="$t('invoices:new')"
         :description="$t('invoices:new_hint')"
         :save="ready ? $t('invoices:create') : ''"
-        :processing="free.processing || time.processing || quote.processing"
+        :processing="
+            free.processing ||
+            time.processing ||
+            quote.processing ||
+            advance.processing
+        "
         @submit="create"
     >
         <div
@@ -528,6 +568,16 @@ const timeErrors = computed(
                 data-test="kind-quote"
                 @click="choose('quote')"
                 >{{ $t('invoices:new_kind.quote') }}</Button
+            >
+            <Button
+                v-if="downPayments"
+                type="button"
+                class="h-auto min-h-11 whitespace-normal"
+                :variant="kind === 'advance' ? 'secondary' : 'outline'"
+                :aria-pressed="kind === 'advance'"
+                data-test="kind-advance"
+                @click="choose('advance')"
+                >{{ $t('invoices:new_kind.advance') }}</Button
             >
             <Button
                 v-if="reportsUrl"
@@ -599,6 +649,82 @@ const timeErrors = computed(
                 :label="$t('invoices:field.to')"
                 :errors="timeErrors"
                 required
+            />
+        </template>
+        <template v-else-if="kind === 'advance'">
+            <p class="text-sm text-muted-foreground sm:col-span-2">
+                {{ $t('invoices:down_payment.help') }}
+            </p>
+            <SelectField
+                v-if="projects.length"
+                v-model="advance.project_id"
+                name="project_id"
+                :label="$t('invoices:field.project')"
+                :errors="advanceErrors"
+                :options="[
+                    { value: '', text: $t('invoices:down_payment.no_project') },
+                    ...projects,
+                ]"
+            />
+            <SelectField
+                v-if="!advance.project_id"
+                v-model="advance.company_id"
+                name="company_id"
+                :label="$t('invoices:field.company')"
+                :errors="advanceErrors"
+                :options="companies"
+            />
+            <SelectField
+                v-model="advance.how"
+                class="sm:col-span-2"
+                name="how"
+                :label="$t('invoices:down_payment.how')"
+                :errors="advanceErrors"
+                :options="
+                    ['percent', 'amount'].map((value) => ({
+                        value,
+                        text: $t(`invoices:down_payment.by_${value}`),
+                    }))
+                "
+            />
+            <template v-if="advance.how === 'percent'">
+                <TextField
+                    v-model="advance.base"
+                    name="base"
+                    inputmode="decimal"
+                    :label="$t('invoices:down_payment.base')"
+                    :errors="advanceErrors"
+                    required
+                />
+                <TextField
+                    v-model="advance.percent"
+                    name="percent"
+                    inputmode="decimal"
+                    :label="$t('invoices:down_payment.percent')"
+                    :errors="advanceErrors"
+                    required
+                />
+            </template>
+            <TextField
+                v-else
+                v-model="advance.amount"
+                name="amount"
+                inputmode="decimal"
+                :label="$t('invoices:down_payment.amount')"
+                :errors="advanceErrors"
+                required
+            />
+            <TextField
+                v-model="advance.reference"
+                class="sm:col-span-2"
+                name="reference"
+                :maxlength="120"
+                :label="$t('invoices:down_payment.reference')"
+                :errors="advanceErrors"
+            />
+            <InputError
+                class="sm:col-span-2"
+                :message="advanceErrors.down_payment"
             />
         </template>
         <template v-else-if="kind === 'quote'">

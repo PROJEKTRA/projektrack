@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Auth\Confirmation;
 use App\Authorization\Permissions;
 use App\Documents\Numbers;
+use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
 use App\Files\FileStore;
@@ -46,6 +47,7 @@ use Inertia\Response;
 use LogicException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\BillableQuotes;
+use Modules\Invoices\Domain\Advances;
 use Modules\Invoices\Domain\CatalogItem;
 use Modules\Invoices\Domain\ContractPlans;
 use Modules\Invoices\Domain\Invoice;
@@ -178,6 +180,8 @@ class InvoiceController extends Controller
             // What else the dialog of a new invoice offers (S-1717, S-1718).
             'reportsUrl' => $user->can('invoices.create') && in_array('service_reports.view', $permissions->anywhere($user), true) ? route('service_reports.index', absolute: false) : null,
             'fromQuotes' => $quotes->offered($user),
+            // Only where the rules for it are settled (S-1823).
+            'downPayments' => $user->can('invoices.create') && app(Advances::class)->allowed(),
             'quotes' => Inertia::optional(fn (): array => $quotes->waiting($user)),
             'today' => now($tenant->current()->timezone)->toDateString(),
         ]);
@@ -192,7 +196,7 @@ class InvoiceController extends Controller
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
         $design = $i->isDraft() ? $seller->design() : [];
         // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
-        $fixed = $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists());
+        $fixed = $i->isDraft() && ($i->service_report_id !== null || $i->advance || Invoice::query()->where('taken_off_by_id', $i->id)->exists() || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists());
         // A free draft keeps the currency it was made in; the page says when the client has another one by now (S-1705).
         // Not for a correction, whose supply was already invoiced, nor for who may not change the draft, nor where the
         // converted draft could not be issued: unless the draft has lines and surely no tax, only the currency the
@@ -221,7 +225,11 @@ class InvoiceController extends Controller
                 'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
                 'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
-                'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
+                'net_minor' => $i->net_minor, 'tax_minor' => $preview['rest']['tax_minor'] ?? $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['rest']['gross_minor'] ?? $preview['totals']?->grossMinor()) : $i->gross_minor,
+                // Down payments (S-1823): those a draft can take off, those an issued invoice did, and the whole before them.
+                'advances' => self::advances($i, $content),
+                'total' => $content['before_advances'] ?? (($preview['rest'] ?? null) === null ? null : ['groups' => $preview['totals']->groups ?? [], 'net_minor' => $preview['totals']?->netMinor, 'gross_minor' => $preview['totals']?->grossMinor()]),
+                'taken_off_by' => $i->taken_off_by_id === null ? null : Invoice::query()->findOrFail($i->taken_off_by_id)->only(['id', 'number']),
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
                 'notices' => $content['notices'] ?? ($preview === null ? [] : $invoices->noticeTexts($preview)),
                 'cancels' => $i->cancels_id === null ? null : Invoice::query()->findOrFail($i->cancels_id)->only(['id', 'number']),
@@ -247,7 +255,7 @@ class InvoiceController extends Controller
             'sealedFields' => $content['fields'] ?? [],
             'cases' => array_map(fn (TaxCase $c): string => $c->value, TaxEngine::choices($tenant->current()->country_code)),
             // Approved expenses that can go on this draft (S-0999).
-            'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
+            'expenses' => $i->isDraft() && $i->kind === 'invoice' && ! $i->advance && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => self::deliveries($i),
@@ -258,6 +266,36 @@ class InvoiceController extends Controller
             'country' => $tenant->current()->country_code,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
+    }
+
+    /**
+     * @param  array<array-key, mixed>|null  $content  the sealed content of an issued document
+     * @return list<array{id: string|null, number: string, date: string, net_minor: int, tax_minor: int, gross_minor: int, open_minor: int, taken: bool}>
+     */
+    public static function advances(Invoice $i, ?array $content): array
+    {
+        if ($i->isDraft()) {
+            if ($i->advance || $i->kind !== 'invoice') {
+                return [];
+            }
+            $taken = Invoice::query()->where('taken_off_by_id', $i->id)->pluck('id')->all();
+
+            return array_map(function (array $a) use ($taken): array {
+                unset($a['groups']);
+
+                return [...$a, 'taken' => in_array($a['id'], $taken, true)];
+            }, app(Advances::class)->offered($i));
+        }
+        $rows = array_values(array_filter(is_array($content['advances'] ?? null) ? $content['advances'] : [], is_array(...)));
+        $ids = Invoice::query()->whereIn('number', array_column($rows, 'number'))->pluck('id', 'number');
+        $int = fn (mixed $v): int => is_int($v) ? $v : 0;
+
+        return array_map(function (array $a) use ($ids, $int): array {
+            $number = is_string($a['number'] ?? null) ? $a['number'] : '';
+
+            return ['id' => is_string($id = $ids->get($number)) ? $id : null, 'number' => $number, 'date' => is_string($a['date'] ?? null) ? $a['date'] : '',
+                'net_minor' => $int($a['net_minor'] ?? null), 'tax_minor' => $int($a['tax_minor'] ?? null), 'gross_minor' => $int($a['gross_minor'] ?? null), 'open_minor' => 0, 'taken' => true];
+        }, $rows);
     }
 
     /** @return list<array<string, string|null>> the last 20 mails and every handover, which is a proof */
@@ -291,6 +329,42 @@ class InvoiceController extends Controller
         abort_unless($companies->isActive($request->string('company_id')->toString()), 404);
 
         return [$request->string('company_id')->toString(), ...self::content($request)];
+    }
+
+    public function downPayment(Request $request, Invoices $invoices, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
+    {
+        return to_route('invoices.show', $invoices->downPayment(...[...self::downPaymentInput($request, $companies, $projects), $this->currentUser($request)])->id);
+    }
+
+    /**
+     * Shared by the web route and the API: for a customer, or a project with its customer and currency, a percent
+     * of a sum or an amount.
+     *
+     * @return array{0: string, 1: string|null, 2: string, 3: array<string, int>, 4: int|null, 5: int|null, 6: string}
+     */
+    public static function downPaymentInput(Request $request, CompanyDirectory $companies, ProjectDirectory $projects): array
+    {
+        $number = 'regex:/^\d{1,10}([.,]\d{1,2})?\z/';
+        $request->validate([
+            'company_id' => ['nullable', 'ulid', 'required_without:project_id'], 'project_id' => ['nullable', 'ulid', 'prohibits:company_id'],
+            'amount' => ['nullable', 'string', $number, 'required_without:percent', 'prohibits:percent,base'],
+            'percent' => [...self::PERCENT, 'required_with:base'], 'base' => ['nullable', 'string', $number, 'required_with:percent'],
+            'rate_class' => ['nullable', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))], 'reference' => ['nullable', 'string', 'max:120'],
+        ]);
+        $project = $request->filled('project_id') ? $projects->projects([$request->string('project_id')->toString()])[$request->string('project_id')->toString()] ?? abort(404) : null;
+        $company = $project['company_id'] ?? $request->string('company_id')->toString();
+        abort_unless($companies->isActive($company), 404);
+        $currency = $project['currency'] ?? $companies->billing($company, now(app(TenantContext::class)->current()->timezone)->toDateString())['currency'] ?? abort(404);
+        $class = $request->string('rate_class')->toString() ?: 'standard';
+        [$percent, $amount] = self::shareInput($request, $currency);
+
+        return [$company, $project['id'] ?? null, $currency, [$class => $amount ?? self::minor($request->string('base')->toString(), $currency)], $percent, $amount, $request->string('reference')->trim()->toString()];
+    }
+
+    /** @return array{0: int|null, 1: int|null} the percent in millionths or the amount in minor units */
+    public static function shareInput(Request $request, string $currency): array
+    {
+        return $request->filled('percent') ? [self::ppm($request->string('percent')->toString()), null] : [null, self::minor($request->string('amount')->toString(), $currency)];
     }
 
     public function fromTime(Request $request, Invoices $invoices): RedirectResponse
@@ -340,6 +414,7 @@ class InvoiceController extends Controller
         $discount = $request->has('discount') ? self::discountInput($request) : null;
         $values = $request->has('values') ? self::fieldsInput($request) : null;
         $references = self::referencesInput($request);
+        $advances = self::advancesInput($request);
         // The number of the fiscal receipt is for who may issue, as on its own route.
         $fiscal = null;
         if ($request->has('fiscal_reference')) {
@@ -353,8 +428,11 @@ class InvoiceController extends Controller
         }
 
         // The editor saves all of a draft in one go: all of it or none.
-        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $texts, $discount, $references, $values, $fiscal, $actor): void {
+        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $texts, $discount, $references, $values, $fiscal, $advances, $actor): void {
             $invoices->change($model, $from, $to, $lines, $actor);
+            if ($advances !== null) {
+                $invoices->takeOff($model, $advances, $actor);
+            }
             $invoices->setTexts($model, $texts[0], $texts[1], $actor);
             if ($discount !== null) {
                 $invoices->setDiscount($model, $discount, $actor);
@@ -371,7 +449,7 @@ class InvoiceController extends Controller
                 $invoices->setFiscalReference($model, $fiscal, null, $actor);
                 $model->refresh();
             }
-            if ($model->discount_ppm > 0 && $model->net_minor < 0) {
+            if ($model->discount_ppm > 0 && $model->net_minor < 0 && (int) $model->lines()->sum('net_minor') < 0) {
                 throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
             }
         }, 3);
@@ -381,6 +459,14 @@ class InvoiceController extends Controller
     private static function confirmed(Request $request, string $invoice): bool
     {
         return $request->hasSession() && app(Confirmation::class)->isFresh($request->session(), "invoices:{$invoice}");
+    }
+
+    /** @return list<string>|null the down payments a draft takes off; null when they were not sent and stay */
+    public static function advancesInput(Request $request): ?array
+    {
+        $request->validate(['down_payments' => ['sometimes', 'present', 'list', 'max:100'], 'down_payments.*' => ['ulid']]);
+
+        return $request->has('down_payments') ? array_values(array_filter($request->array('down_payments'), is_string(...))) : null;
     }
 
     public function discard(Request $request, string $invoice, Invoices $invoices): RedirectResponse
@@ -921,7 +1007,7 @@ class InvoiceController extends Controller
     /**
      * Shared by the web route and the API. Without a decision on the tax there is neither tax nor total, only why.
      *
-     * @return array{line_nets: list<int>, discount_minor: int, net_minor: int, groups: list<array<string, mixed>>, tax_minor: int|null, gross_minor: int|null, undecided: list<string>}
+     * @return array{line_nets: list<int>, discount_minor: int, net_minor: int, groups: list<array<string, mixed>>, tax_minor: int|null, gross_minor: int|null, to_pay_minor: int|null, undecided: list<string>}
      */
     public static function liveSums(Request $request, Invoice $i, User $user, Invoices $invoices): array
     {
@@ -941,8 +1027,10 @@ class InvoiceController extends Controller
 
                 return [
                     'line_nets' => array_values($lines->whereNull('minutes')->whereNull('expense_id')->map(fn (InvoiceLine $l): int => $l->net_minor)->all()),
-                    'discount_minor' => array_sum($lines->map(fn (InvoiceLine $l): int => $l->net_minor)->all()) - (int) $i->net_minor, 'net_minor' => (int) $i->net_minor,
+                    'discount_minor' => $less = Amount::share($sum = array_sum($lines->map(fn (InvoiceLine $l): int => $l->net_minor)->all()), $i->discount_ppm), 'net_minor' => $sum - $less,
                     'groups' => $totals->groups ?? [], 'tax_minor' => $totals?->taxMinor, 'gross_minor' => $totals?->grossMinor(),
+                    // What the down payments leave of it (S-1823).
+                    'to_pay_minor' => $totals === null ? null : $preview['rest']['gross_minor'] ?? $totals->grossMinor(),
                     'undecided' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), array_values($why)),
                 ];
             });
@@ -1003,7 +1091,7 @@ class InvoiceController extends Controller
         $due = $i->due_date === null ? null : CarbonImmutable::parse($i->due_date->toDateString(), 'UTC');
 
         return [
-            ...$i->only(['id', 'kind', 'number', 'currency', 'net_minor', 'gross_minor', 'paid_minor']),
+            ...$i->only(['id', 'kind', 'number', 'currency', 'net_minor', 'gross_minor', 'paid_minor', 'advance']),
             'status' => match (true) {
                 $i->status !== 'finalized' || $i->kind !== 'invoice' => $i->status,
                 // Given back in full by credit notes and nothing paid (BL-036); money owed back is not hidden behind it.
