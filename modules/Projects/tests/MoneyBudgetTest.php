@@ -5,13 +5,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Automation\Happened;
 use App\Models\AppNotification;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\CompanyBasics;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
+use Modules\Automation\Domain\Definition;
 use Modules\Crm\Domain\Companies;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\Expenses;
@@ -245,4 +250,51 @@ it('adds and changes contracts over the API as the page does', function () {
     app()->forgetScopedInstances();
     Sanctum::actingAs($this->employee->fresh(), ['projects:read', 'projects:write', 'rates:read']);
     $this->putJson("{$base}/{$id}", mbInput(['number' => 'SOW-2']))->assertForbidden();
+});
+
+it('tells rules at 70, 90 and 100 percent whatever the contract warns at', function () {
+    ($this->rates)('100');
+    $told = [];
+    Event::listen(function (Happened $event) use (&$told): void {
+        if (str_starts_with($event->trigger, 'projects.budget')) {
+            $told[] = [$event->trigger, $event->facts['reached']];
+        }
+    });
+    $this->contract->update(['budget_minor' => 100_000, 'budget_minutes' => 600, 'budget_warnings' => []]);
+    mbApproved('2026-11-03', 540);
+    expect(mbTold($this->controller))->toBe([])->and($told)->toEqualCanonicalizing([['projects.budget', ['70', '90']], ['projects.budget_money', ['70', '90']]]);
+    $told = [];
+    mbApproved('2026-11-04', 1);
+    expect($told)->toBe([]);
+});
+
+it('warns at once when a budget is entered that is used up already', function () {
+    ($this->rates)('100');
+    mbApproved('2026-11-03', 420);
+    $this->actingAs($this->controller)->put($this->url, mbInput(['budget_minor' => 100_000]))->assertSessionHasNoErrors()->assertRedirect();
+    expect(mbTold($this->controller))->toBe(['projects:notice.budget_money 70']);
+});
+
+it('keeps the currency of the company while a contract has a budget of money', function () {
+    $this->project->update(['budget_minor' => null]);
+    expect(app(CompanyBasics::class)->locked()['currency'])->toBeNull();
+    $this->contract->update(['budget_minor' => 1]);
+    expect(app(CompanyBasics::class)->locked()['currency'])->not->toBeNull();
+});
+
+it('offers a rule about money only to who may see the budget and the values', function () {
+    app(TenantModules::class)->enable('automation');
+    $role = Role::query()->create(['key' => 'values', 'name' => 'Values', 'is_system' => false])->refresh();
+    app(RoleManager::class)->grant($role, ['rates.view_sales', 'automation.manage']);
+    $user = mbUser('employee');
+    app(RoleManager::class)->assign($user, $role);
+    $keys = function () use ($user): array {
+        app(Permissions::class)->flush();
+        app()->forgetScopedInstances();
+
+        return array_column(app(Definition::class)->triggers($user->fresh(), null), 'key');
+    };
+    expect($keys())->not->toContain('projects.budget_money');
+    app(RoleManager::class)->grant($role, ['projects.budget.view']);
+    expect($keys())->toContain('projects.budget_money')->toContain('projects.budget');
 });

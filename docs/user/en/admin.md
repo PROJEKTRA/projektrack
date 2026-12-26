@@ -337,6 +337,20 @@ Restricted fields stay closed for people who may not see the budget. If you may 
 
 Work packages and contracts can have fields of their own too: choose them under **Fields of**. They stand in the window of the work package or the contract and follow the same rules. A new field on contracts never changes an invoice that was issued.
 
+<!-- help: Projects::Categories -->
+## Service categories
+
+Open **Projects** > **Service categories**. You need the right to change the settings.
+
+1. Every work package can have a category, and service reports add up the hours of each. Six categories ship with the program. Enter a **Name** to call one something else, or open **Other names in single languages** for the languages of your documents.
+2. Choose **Add a category** for one of your own, for example training or translation.
+3. Mark **Hidden for new work packages** for what you do not need. Work packages that have it keep it. A category that ships or that is in use cannot be deleted.
+4. The arrows set the order in which work packages offer them.
+5. Where your country has more than one tax class for services, choose the **Tax class**. Lines of an invoice made from time of this category take it, and time with different classes never shares a line. Which service has which rate is for you and your tax adviser to decide. The draft of the invoice says when a line of time has another class than the standard one.
+6. Choose **Save**.
+
+Approved reports, drafts and issued invoices stay as they are.
+
 <!-- help: admin/Setup admin/Basics -->
 ## First setup
 

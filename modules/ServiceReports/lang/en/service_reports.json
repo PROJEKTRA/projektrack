@@ -137,10 +137,12 @@
     "preset.company": "Customer, all projects",
     "preset.person": "Person, all projects",
     "document.internal": "For internal use only",
-    "document.per_project": "Hours per project",
+    "document.per_project": "Per project",
     "column.project": "Project",
-    "left_out": "{count, plural, one {# project with time is left out, because you may not make reports in it.} other {# projects with time are left out, because you may not make reports in them.}}",
+    "document.left_out": "{count, plural, one {# project with time is missing in this report.} other {# projects with time are missing in this report.}}",
     "errors.left_out": "{count, plural, one {# project with time is missing in this report.} other {# projects with time are missing in this report.}} It can be made and approved by someone who may make reports in all of them.",
     "errors.amounts_somewhere": "In one of the projects you may not see amounts. Make the report without amounts.",
-    "errors.many_projects": "An invoice is made for one project. Make a report for each project, or draft the invoice from the time."
+    "errors.many_projects": "An invoice is made for one project. Make a report for each project, or draft the invoice from the time.",
+    "document.left_out_person": "Time of this person in other projects is missing in this report.",
+    "errors.left_out_person": "Time of this person in other projects is missing in this report. It can be made and approved by someone who may make reports in all of them."
 }

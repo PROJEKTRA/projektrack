@@ -29,11 +29,13 @@ Eine Vorlage kann sagen, welche Rollen das Projekt braucht. Wählen Sie bei der 
 
 1. Öffnen Sie das Projekt. Wählen Sie unter **Arbeitspakete** **Neues Arbeitspaket**.
 2. Geben Sie den **Namen** ein. Mit **Teil von** ordnen Sie das Paket einem anderen unter.
-3. Wählen Sie bei Bedarf **Vertrag** und **Leistungskategorie**.
+3. Wählen Sie bei Bedarf **Vertrag** und **Leistungsart**.
 4. Geben Sie **Geplante Stunden** ein. Schalten Sie **Abrechenbar** aus, wenn Sie die Arbeit nicht berechnen.
 5. Wählen Sie **Speichern**.
 6. Ordnen Sie Pakete mit den Pfeilen: **Nach oben**, **Nach unten**, **Unter das Paket darüber**, **Eine Ebene höher**.
 7. Paket fertig? Wählen Sie **Arbeitspaket bearbeiten**, setzen Sie **Status** auf **Geschlossen** und wählen Sie **Speichern**.
+
+Unter **Fertig (%)** geben Sie ein, wie weit ein Paket ist, von 0 bis 100. Der Wert steht in der Liste, auf dem Board und im Plan. Ein Paket mit weiteren darunter übernimmt ihn von diesen, gewichtet nach geplanten Stunden; ein Paket ohne geplante Stunden zählt so viel wie die anderen im Durchschnitt.
 
 Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spalten: nicht begonnen, in Arbeit und geschlossen. Wer die Projektstruktur ändern darf, schließt ein Paket oder öffnet es wieder durch Ziehen oder mit **Verschieben nach**.
 

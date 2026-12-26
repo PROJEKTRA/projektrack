@@ -137,10 +137,12 @@
     "preset.company": "Client, tous les projets",
     "preset.person": "Personne, tous les projets",
     "document.internal": "Usage interne uniquement",
-    "document.per_project": "Heures par projet",
+    "document.per_project": "Par projet",
     "column.project": "Projet",
-    "left_out": "{count, plural, one {# projet avec du temps est omis, car vous ne pouvez pas y créer de rapports.} many {# projets avec du temps sont omis, car vous ne pouvez pas y créer de rapports.} other {# projets avec du temps sont omis, car vous ne pouvez pas y créer de rapports.}}",
+    "document.left_out": "{count, plural, one {Il manque dans ce rapport # projet avec du temps.} many {Il manque dans ce rapport # projets avec du temps.} other {Il manque dans ce rapport # projets avec du temps.}}",
     "errors.left_out": "{count, plural, one {Il manque # projet avec du temps dans ce rapport.} many {Il manque # projets avec du temps dans ce rapport.} other {Il manque # projets avec du temps dans ce rapport.}} Il peut être créé et approuvé par quelqu’un qui peut créer des rapports dans tous.",
     "errors.amounts_somewhere": "Dans l’un des projets, vous ne pouvez pas voir les montants. Créez le rapport sans montants.",
-    "errors.many_projects": "Une facture concerne un projet. Créez un rapport par projet, ou la facture à partir du temps."
+    "errors.many_projects": "Une facture concerne un projet. Créez un rapport par projet, ou la facture à partir du temps.",
+    "document.left_out_person": "Il manque dans ce rapport du temps de cette personne dans d’autres projets.",
+    "errors.left_out_person": "Il manque dans ce rapport du temps de cette personne dans d’autres projets. Il peut être créé et approuvé par quelqu’un qui peut créer des rapports dans tous."
 }

@@ -264,7 +264,7 @@
     "new_kind.free": "Slobodna faktura",
     "new_kind.time": "Iz vremena",
     "new_kind.quote": "Iz ponude",
-    "new_kind.report": "Iz radnog izvještaja",
+    "new_kind.report": "Iz servisnog izvještaja",
     "new_kind.recurring": "Ponavljajuća",
     "no_quotes": "Nema prihvaćene ponude koja čeka fakturu.",
     "field.quote": "Ponuda",
@@ -844,5 +844,6 @@
     "warning.advance_in_draft": "Avans {number} odbija drugi nacrt. Ako pripada ovom poslu, prvo ga uklonite iz tog nacrta; inače ga klijent plaća dvaput.",
     "warning.advance_held": "Faktura {by} odbila je avans {number}, a zatim je u cijelosti odobrena, pa avans nigdje nije odbijen. Da ga odbijete ovdje, evidentirajte povrat novca, povucite odobrenje i stornirajte {by}.",
     "warning.advance_more": "Klijent već ima avans {number} koji još nijedna faktura nije odbila. Provjerite da svi avansi zajedno nisu veći od cijelog iznosa.",
-    "einvoice.outside_mixed": "E-faktura ne može sadržati stavke izvan poreza zajedno s drugima. Napravite posebnu fakturu za svaku vrstu ili kod klijenta izaberite format PDF."
+    "einvoice.outside_mixed": "E-faktura ne može sadržati stavke izvan poreza zajedno s drugima. Napravite posebnu fakturu za svaku vrstu ili kod klijenta izaberite format PDF.",
+    "warning.category_class": "Stavka vremena ima poreznu klasu koja nije opća, iz kategorije usluge njenog radnog paketa ili ručno promijenjenu. Provjerite je prije izdavanja."
 }

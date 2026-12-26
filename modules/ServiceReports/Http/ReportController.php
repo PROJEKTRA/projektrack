@@ -32,7 +32,6 @@ use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
-use Modules\Timesheets\Contracts\ApprovedTime;
 
 class ReportController extends Controller
 {
@@ -109,14 +108,13 @@ class ReportController extends Controller
         ]);
     }
 
-    public function store(Request $request, Reports $reports, ApprovedTime $time): RedirectResponse
+    public function store(Request $request, Reports $reports): RedirectResponse
     {
         $report = self::generate($request, $this->currentUser($request), $reports, $this->permissions);
-        [$from, $to] = [$report->period_from->toDateString(), $report->period_to->toDateString()];
-        $open = $report->scope === 'person' ? 0 : array_sum(array_map(fn (string $project): int => $time->openCount($project, $from, $to), $report->projectIds()));
+        $open = $reports->open($report);
         $message = __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open]);
         if ($report->left_out > 0) {
-            $message .= ' '.__('service_reports:left_out', ['count' => $report->left_out]);
+            $message .= ' '.__($report->scope === 'person' ? 'service_reports:document.left_out_person' : 'service_reports:document.left_out', ['count' => $report->left_out]);
         }
         Inertia::flash('toast', ['type' => $open === 0 && $report->left_out === 0 ? 'success' : 'warning', 'message' => $message]);
 
@@ -128,7 +126,7 @@ class ReportController extends Controller
     {
         $user = $this->currentUser($request);
         // One at a time for a person, so large reports cannot take all the workers.
-        $one = Cache::lock("report-preview:{$user->id}", 30);
+        $one = Cache::lock("report-preview:{$user->id}", 120);
         abort_unless($one->get() === true, 429, '', ['Retry-After' => '1']);
         try {
             // Built as "Generate" would and always taken back: nothing is stored, numbered or recorded.

@@ -26,10 +26,11 @@ class ReportApiController extends Controller
 {
     private const array SCHEMA = [
         'type' => 'object',
-        'required' => ['id', 'number', 'version', 'status', 'files'],
+        'required' => ['id', 'number', 'version', 'status', 'left_out', 'files'],
         'properties' => [
             'id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'version' => ['type' => 'integer'],
             'status' => ['type' => 'string', 'enum' => ['draft', 'approved', 'outdated']],
+            'left_out' => ['type' => 'integer', 'description' => 'Projects with time a report for a company does not hold, because its author may not make reports in them; 1 for a report on a person that misses time in others. Such a report is not approved.'],
             'files' => ['type' => 'object', 'description' => 'SHA-256 of each stored file by format, once approved', 'additionalProperties' => ['type' => 'string']],
         ],
     ];
@@ -156,7 +157,7 @@ class ReportApiController extends Controller
     private function row(ServiceReport $report): array
     {
         return [
-            'id' => $report->id, 'number' => $report->number, 'version' => $report->version, 'status' => $report->status(),
+            'id' => $report->id, 'number' => $report->number, 'version' => $report->version, 'status' => $report->status(), 'left_out' => $report->left_out,
             'files' => (object) ServiceReportFile::query()->where('service_report_id', $report->id)->pluck('sha256', 'format')->all(),
         ];
     }

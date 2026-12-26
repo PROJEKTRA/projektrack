@@ -43,11 +43,14 @@ final class InvoiceSource implements ApprovedReports
         }
 
         $lines = [];
-        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+        // The entries were kept in the order of the rows with billable time.
+        $timed = array_filter(is_array($content['lines'] ?? null) ? $content['lines'] : [], fn (mixed $l): bool => is_array($l) && ($l['minutes'] ?? 0) !== 0);
+        $ids = count($timed) === count($entries) ? array_combine(array_keys($timed), $entries) : throw ValidationException::withMessages(['report_id' => __('service_reports:errors.entries_changed')]);
+        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $i => $line) {
             if (is_array($line) && is_string($line['rate'] ?? null) && is_string($line['currency'] ?? null) && is_int($line['minutes'] ?? null)) {
                 $lines[] = [
                     'package' => is_string($line['package'] ?? null) ? $line['package'] : '', 'role' => is_string($line['role'] ?? null) ? $line['role'] : '',
-                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'], 'surcharge' => is_string($line['surcharge'] ?? null) ? $line['surcharge'] : null,
+                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'], 'surcharge' => is_string($line['surcharge'] ?? null) ? $line['surcharge'] : null, 'entry' => $ids[$i] ?? null,
                 ];
             }
         }

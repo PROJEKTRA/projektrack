@@ -36441,6 +36441,264 @@
                 }
             }
         },
+        "/api/v1/projects/categories": {
+            "get": {
+                "operationId": "api.v1.projects.categories.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The service categories of the company in their order (S-1829). \"key\" is what a work package keeps; \"name\" is null where the name that ships is used, \"names\" holds other names for single languages. \"rate_class\" is the tax class invoice lines made from time of the category get.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "categories"
+                                    ],
+                                    "properties": {
+                                        "categories": {
+                                            "type": "array",
+                                            "maxItems": 50,
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 60
+                                                    },
+                                                    "names": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string",
+                                                            "maxLength": 60
+                                                        }
+                                                    },
+                                                    "hidden": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "standard",
+                                                            "reduced",
+                                                            "goods"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api.v1.projects.categories.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Replace the service categories: the order sent is the order shown, a category is named by its key, one without a key is new. One that ships or that work packages use can be hidden but not left out. Only tax classes the country of the company knows are taken. Issued invoices and approved reports stay as they are.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "categories"
+                                    ],
+                                    "properties": {
+                                        "categories": {
+                                            "type": "array",
+                                            "maxItems": 50,
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 60
+                                                    },
+                                                    "names": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string",
+                                                            "maxLength": 60
+                                                        }
+                                                    },
+                                                    "hidden": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "standard",
+                                                            "reduced",
+                                                            "goods"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "categories"
+                                ],
+                                "properties": {
+                                    "categories": {
+                                        "type": "array",
+                                        "maxItems": 50,
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 60
+                                                },
+                                                "names": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string",
+                                                        "maxLength": 60
+                                                    }
+                                                },
+                                                "hidden": {
+                                                    "type": "boolean"
+                                                },
+                                                "rate_class": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "standard",
+                                                        "reduced",
+                                                        "goods"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/fields": {
             "get": {
                 "operationId": "api.v1.projects.fields.show",
@@ -37871,6 +38129,21 @@
                                                     "purchased_minor": {
                                                         "type": "integer"
                                                     },
+                                                    "percent_complete": {
+                                                        "type": "integer"
+                                                    },
+                                                    "margin_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "margin_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -37906,6 +38179,21 @@
                                                             },
                                                             "purchased_minor": {
                                                                 "type": "integer"
+                                                            },
+                                                            "percent_complete": {
+                                                                "type": "integer"
+                                                            },
+                                                            "margin_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
                                                             },
                                                             "booked_minutes": {
                                                                 "type": "integer"
@@ -38029,6 +38317,31 @@
                                                                 "type": "integer"
                                                             },
                                                             "purchased_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "margin_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_from_invoices": {
+                                                                "type": "integer",
+                                                                "enum": [
+                                                                    0,
+                                                                    1
+                                                                ]
+                                                            },
+                                                            "invoiced_net_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoices_left_out": {
                                                                 "type": "integer"
                                                             }
                                                         }
@@ -38784,6 +39097,381 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/projects/{project}/figures": {
+            "get": {
+                "operationId": "api.v1.projects.figures",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "currency",
+                                        "work_packages",
+                                        "contracts"
+                                    ],
+                                    "properties": {
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "work_packages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "wbs_code",
+                                                    "name",
+                                                    "owner_id",
+                                                    "assignee_ids",
+                                                    "role_ids"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "wbs_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "owner_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "assignee_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "role_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "planned_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "approved_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "billable_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sales_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "without_sales": {
+                                                        "type": "integer"
+                                                    },
+                                                    "planned_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "without_cost": {
+                                                        "type": "integer"
+                                                    },
+                                                    "purchased_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "percent_complete": {
+                                                        "type": "integer"
+                                                    },
+                                                    "margin_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "margin_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "including_children": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "planned_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "approved_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "billable_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_sales": {
+                                                                "type": "integer"
+                                                            },
+                                                            "planned_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_cost": {
+                                                                "type": "integer"
+                                                            },
+                                                            "purchased_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "percent_complete": {
+                                                                "type": "integer"
+                                                            },
+                                                            "margin_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "booked_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_planned_cost": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "contracts": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "totals"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "budget_warnings": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "totals": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "approved_minutes",
+                                                            "billable_minutes"
+                                                        ],
+                                                        "properties": {
+                                                            "approved_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "billable_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "budget_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "remaining_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "budget_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "used_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "left_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "expenses_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "expenses_not_counted": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoiced_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_invoiced_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_sales": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoiced_sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_invoiced_sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoiced_without_sales": {
+                                                                "type": "integer"
+                                                            },
+                                                            "planned_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "without_planned_cost": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_cost": {
+                                                                "type": "integer"
+                                                            },
+                                                            "purchased_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "margin_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "margin_from_invoices": {
+                                                                "type": "integer",
+                                                                "enum": [
+                                                                    0,
+                                                                    1
+                                                                ]
+                                                            },
+                                                            "invoiced_net_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoices_left_out": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/projects/{project}/history": {
@@ -43047,7 +43735,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. A field that is not sent stays as it is.",
+                "summary": "Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. \"percent_complete\" is refused for a package with others below it, which takes theirs. A field that is not sent stays as it is.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {
@@ -43083,6 +43771,9 @@
                                                 "integer",
                                                 "null"
                                             ]
+                                        },
+                                        "percent_complete": {
+                                            "type": "integer"
                                         }
                                     }
                                 }
@@ -43181,6 +43872,11 @@
                                         ],
                                         "minimum": 0,
                                         "maximum": 1000000000000
+                                    },
+                                    "percent_complete": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100
                                     }
                                 }
                             }
@@ -47537,6 +48233,127 @@
                 }
             }
         },
+        "/api/v1/rates/margin": {
+            "get": {
+                "operationId": "api.v1.rates.margin",
+                "tags": [
+                    "rates"
+                ],
+                "summary": "Approved time of a period (query: from and to, Y-m-d) for each project: minutes, sales value, cost and margin in minor units of the currency of the project. margin_minor is null for a project that is not billed by time, and while without_sales or without_cost is above 0. Needs rates.view_cost and rates.view_sales.",
+                "x-scope": "rates:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "name",
+                                                    "currency",
+                                                    "minutes",
+                                                    "sales_minor",
+                                                    "cost_minor",
+                                                    "margin_minor",
+                                                    "without_sales",
+                                                    "without_cost"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sales_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "cost_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "margin_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "without_sales": {
+                                                        "type": "integer"
+                                                    },
+                                                    "without_cost": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "rates.view_cost"
+            }
+        },
         "/api/v1/rates/project-roles": {
             "get": {
                 "operationId": "api.v1.rates.project_roles.index",
@@ -49410,6 +50227,7 @@
                                         "number",
                                         "version",
                                         "status",
+                                        "left_out",
                                         "files"
                                     ],
                                     "properties": {
@@ -49429,6 +50247,10 @@
                                                 "approved",
                                                 "outdated"
                                             ]
+                                        },
+                                        "left_out": {
+                                            "type": "integer",
+                                            "description": "Projects with time a report for a company does not hold, because its author may not make reports in them; 1 for a report on a person that misses time in others. Such a report is not approved."
                                         },
                                         "files": {
                                             "type": "object",
@@ -50011,6 +50833,7 @@
                                         "number",
                                         "version",
                                         "status",
+                                        "left_out",
                                         "files"
                                     ],
                                     "properties": {
@@ -50030,6 +50853,10 @@
                                                 "approved",
                                                 "outdated"
                                             ]
+                                        },
+                                        "left_out": {
+                                            "type": "integer",
+                                            "description": "Projects with time a report for a company does not hold, because its author may not make reports in them; 1 for a report on a person that misses time in others. Such a report is not approved."
                                         },
                                         "files": {
                                             "type": "object",
@@ -50315,6 +51142,7 @@
                                         "number",
                                         "version",
                                         "status",
+                                        "left_out",
                                         "files"
                                     ],
                                     "properties": {
@@ -50334,6 +51162,10 @@
                                                 "approved",
                                                 "outdated"
                                             ]
+                                        },
+                                        "left_out": {
+                                            "type": "integer",
+                                            "description": "Projects with time a report for a company does not hold, because its author may not make reports in them; 1 for a report on a person that misses time in others. Such a report is not approved."
                                         },
                                         "files": {
                                             "type": "object",

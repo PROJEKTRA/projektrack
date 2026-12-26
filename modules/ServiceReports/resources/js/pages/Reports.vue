@@ -406,9 +406,12 @@ function submit(): void {
                                 v-if="r.left_out > 0"
                                 class="block text-xs text-destructive"
                                 >{{
-                                    $t('service_reports:left_out', {
-                                        count: r.left_out,
-                                    })
+                                    $t(
+                                        r.inside
+                                            ? 'service_reports:document.left_out_person'
+                                            : 'service_reports:document.left_out',
+                                        { count: r.left_out },
+                                    )
                                 }}</span
                             >
                         </td>

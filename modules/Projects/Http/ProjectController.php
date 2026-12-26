@@ -18,13 +18,13 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\ProjectOrigin;
+use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\KickoffList;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\Projects;
-use Modules\Projects\Domain\WorkPackage;
 
 /**
  * Projects (S-0940): list, details, create and change.
@@ -66,7 +66,7 @@ class ProjectController extends Controller
             'users' => $mayMembers ? self::people() : [],
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
             'contractTypes' => Contract::TYPES,
-            'categories' => WorkPackage::CATEGORIES,
+            'categories' => app(Categories::class)->options(),
             // The work roles a package can be assigned to (S-1710); empty where the rates module is off.
             'jobRoles' => app(JobRoleCatalog::class)->options(),
             'today' => now()->setTimezone($tenant->current()->timezone)->toDateString(),

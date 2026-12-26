@@ -65,6 +65,9 @@ final class ApprovedDocuments implements ReportDocuments
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
         $labels = is_array($r['labels'] ?? null) ? $r['labels'] : [];
         $t = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
+        $counted = fn (string $id, int $count): string => is_string($labels[$id] ?? null) ? ($this->strings->format($id, $labels[$id], ['count' => $count], $report->locale) ?? '') : $this->strings->get($id, ['count' => $count], $report->locale);
+        // What the report does not show (S-1827): time without a rate, and projects its author may not use.
+        $missing = array_filter(['unvalued' => $report->with_amounts ? $r['unvalued'] ?? 0 : 0, (is_array($r['scope'] ?? null) && ($r['scope']['kind'] ?? null) === 'person' ? 'left_out_person' : 'left_out') => $r['left_out'] ?? 0], fn (mixed $n): bool => is_int($n) && $n > 0);
         $format = $text($r['format'] ?? '') === '' ? Formats::defaultFor($report->locale) : $text($r['format'] ?? '');
         $format = new RegionalFormat($format, $this->tenant->current()->timezone, Formats::datePattern($format));
         $hours = fn (mixed $minutes): string => is_int($minutes) ? ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60) : '';
@@ -85,6 +88,10 @@ final class ApprovedDocuments implements ReportDocuments
         $totals = [['label' => $t('service_reports:document.total'), 'value' => $hours($r['minutes'] ?? null)]];
         foreach ($report->with_amounts && is_array($r['amounts'] ?? null) ? $r['amounts'] : [] as $currency => $minor) {
             $totals[] = ['label' => $t('service_reports:document.amount'), 'value' => $format->money(is_int($minor) ? $minor : 0, (string) $currency)];
+        }
+
+        foreach ($missing as $what => $count) {
+            $totals[] = ['label' => $counted("service_reports:document.{$what}", $count), 'value' => ''];
         }
 
         return [

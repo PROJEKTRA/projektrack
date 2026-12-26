@@ -9,6 +9,7 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Projects\Http\CategoryController;
 use Modules\Projects\Http\ContractController;
 use Modules\Projects\Http\HistoryApiController;
 use Modules\Projects\Http\HistoryController;
@@ -45,6 +46,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
 
     // The own fields on projects (BL-052): the rights of the settings.
     Route::controller(ProjectFieldController::class)->middleware('permission:core.settings.manage')->prefix('fields')->name('fields.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
+    });
+
+    // The service categories and their tax class (S-1829).
+    Route::controller(CategoryController::class)->middleware('permission:core.settings.manage')->prefix('categories')->name('categories.')->group(function () {
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
     });
@@ -117,6 +124,14 @@ Route::prefix('api/v1/projects/fields')->name('api.v1.projects.fields.')
         Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
     });
 
+Route::prefix('api/v1/projects/categories')->name('api.v1.projects.categories.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(CategoryController::class)
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware('scope:projects:read')->name('show');
+        Route::put('/', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
+    });
+
 Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects', 'scope:projects:read'])
     ->controller(ProjectApiController::class)
@@ -125,6 +140,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::get('portfolio', [PortfolioController::class, 'api'])->name('portfolio');
         Route::get('latest-changes', [HistoryApiController::class, 'latest'])->name('latest_changes');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
+        Route::get('{project}/figures', 'figures')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures');
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
         Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
         Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');

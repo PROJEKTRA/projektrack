@@ -29,14 +29,19 @@
     <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td></td><td></td></tr>
     @endforeach
 </table>
-<table>
-    <thead><tr><th>{{ $t('service_reports:column.date') }}</th><th>{{ $t('service_reports:column.user') }}</th><th>{{ $t('service_reports:column.package') }}</th><th>{{ $t('service_reports:column.description') }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th>@if ($amounts)<th class="num">{{ $t('service_reports:column.rate') }}</th><th class="num">{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
+{{-- Many rows go into several tables, one below the other with the same columns: the PDF library keeps a table in memory until it ends. --}}
+@php($parts = array_chunk($r['lines'], 250))
+@php($width = fn (string $share): string => count($parts) > 1 ? ' style="width: '.$share.'"' : '')
+@foreach ($parts as $part)
+<table style="margin-bottom: {{ $loop->last ? '6mm' : '0' }}">
+    <thead><tr><th{!! $width('13%') !!}>{{ $t('service_reports:column.date') }}</th><th{!! $width('16%') !!}>{{ $t('service_reports:column.user') }}</th><th{!! $width('20%') !!}>{{ $t('service_reports:column.package') }}</th><th>{{ $t('service_reports:column.description') }}</th><th class="num"{!! $width('9%') !!}>{{ $t('service_reports:column.hours') }}</th>@if ($amounts)<th class="num"{!! $width('10%') !!}>{{ $t('service_reports:column.rate') }}</th><th class="num"{!! $width('13%') !!}>{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
     <tbody>
-    @foreach ($r['lines'] as $line)
+    @foreach ($part as $line)
         <tr><td>{{ $bidi($format->day($line['date'])) }}</td><td>{{ $bidi($line['user']) }}</td><td>{{ $bidi($line['package']) }}</td><td>@if ($line['correction']){{ $t('service_reports:document.correction') }} @endif{{ $bidi($line['description']) }}</td><td class="num">{{ $bidi($hours($line['minutes'])) }}</td>@if ($amounts)<td class="num">{{ $line['rate'] === null ? '' : $bidi($decimal($line['rate'])) }}</td><td class="num">{{ $line['amount_minor'] === null ? '' : $bidi($format->money($line['amount_minor'], $line['currency'])) }}</td>@endif</tr>
     @endforeach
     </tbody>
 </table>
+@endforeach
 {{-- The amounts of the rows are each rounded on their own; the amount of the report is rounded once per work package and rate. --}}
 @if ($amounts && ($groups ?? []) !== [])
     <p>{{ $t('service_reports:document.row_amounts') }}</p>
@@ -61,6 +66,7 @@
     <p class="num"><strong>{{ $t('service_reports:document.amount') }}: {{ $bidi($format->money($minor, $currency)) }}</strong></p>
 @endforeach
 @if ($r['unvalued'] > 0)<p>{{ $t('service_reports:document.unvalued', ['count' => $r['unvalued']]) }}</p>@endif
+@if (($r['left_out'] ?? 0) > 0)<p>{{ $t(($r['scope']['kind'] ?? null) === 'person' ? 'service_reports:document.left_out_person' : 'service_reports:document.left_out', ['count' => $r['left_out']]) }}</p>@endif
 {{-- A report on a person is for the inside: nobody signs it (S-1827). --}}
 @if (($r['scope']['kind'] ?? null) !== 'person')
 <table class="sign" style="page-break-inside: avoid"><tr><td>____________________________<br>{{ $bidi($r['seller']) }}</td><td>____________________________<br>{{ $bidi($r['company']) }}</td></tr></table>

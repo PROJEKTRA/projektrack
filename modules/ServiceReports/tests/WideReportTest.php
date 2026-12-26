@@ -24,12 +24,15 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\Rates;
 use Modules\ServiceReports\Contracts\ReportDocuments;
+use Modules\ServiceReports\Domain\PersonalReports;
+use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /*
@@ -106,10 +109,41 @@ function wideReport(array $changes = [], ?User $as = null): ServiceReport
     return ServiceReport::query()->orderByDesc('number')->orderByDesc('version')->firstOrFail();
 }
 
+/** The text of a file of the report, without its markup. */
+function wideText(ServiceReport $report, string $format): string
+{
+    $bytes = app(ReportFiles::class)->render($report, $format);
+    if ($format === 'csv') {
+        return $bytes;
+    }
+    $path = (string) tempnam(sys_get_temp_dir(), 'wide');
+    file_put_contents($path, $bytes);
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $text = $zip->getFromName($format === 'docx' ? 'word/document.xml' : 'xl/sharedStrings.xml');
+    $zip->close();
+    unlink($path);
+
+    return str_replace("\u{a0}", ' ', strip_tags(str_replace('</w:t>', ' ', (string) $text)));
+}
+
+/** @return list<list<mixed>> */
+function wideSheet(ServiceReport $report): array
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'wide');
+    file_put_contents($path, app(ReportFiles::class)->render($report, 'xlsx'));
+    try {
+        return (new Xlsx)->load($path)->getActiveSheet()->toArray(null, true, false);
+    } finally {
+        unlink($path);
+    }
+}
+
 it('puts the approved time of all projects of a customer into one report, with a sum for each and one for all', function () {
-    // One minute less than a third of an hour: rounded once for each project, never over both.
-    wideBook($this->emir, $this->one[1], '2026-05-04', 61, 'Move');
-    wideBook($this->emir, $this->two[1], '2026-05-05', 122, 'Help');
+    // 1 minute at 100.00 is 1.67: rounded once for each project, over both it would be 3.33.
+    app(Rates::class)->add('tenant', null, '100.00', 'EUR', '2026-05-01', $this->controller);
+    wideBook($this->emir, $this->one[1], '2026-05-04', 1, 'Move');
+    wideBook($this->emir, $this->two[1], '2026-05-05', 1, 'Help');
     $other = wideProject('P-00009', 'Other', wideCompany('Else GmbH'));
     wideJoin($this->emir, $other[0]);
     wideBook($this->emir, $other[1], '2026-05-06', 60);
@@ -117,13 +151,18 @@ it('puts the approved time of all projects of a customer into one report, with a
     $report = wideReport();
     $content = $report->content();
     expect($report->number)->toBe('SR-2026-0001')->and($report->project_id)->toBeNull()->and($report->projectIds())->toEqualCanonicalizing([$this->one[0]->id, $this->two[0]->id])
-        ->and($content['company'])->toBe('Muster GmbH')->and($content['minutes'])->toBe(183)
-        ->and($content['totals']['project'])->toEqual(['P-00001 Migration' => 61, 'P-00002 Support' => 122])
-        ->and($content['project_amounts'])->toEqual(['P-00001 Migration' => ['EUR' => 9150], 'P-00002 Support' => ['EUR' => 18300]])
-        ->and($content['amounts'])->toEqual(['EUR' => 27450])
+        ->and($content['company'])->toBe('Muster GmbH')->and($content['minutes'])->toBe(2)
+        ->and($content['totals']['project'])->toEqual(['P-00001 Migration' => 1, 'P-00002 Support' => 1])
+        ->and($content['project_amounts'])->toEqual(['P-00001 Migration' => ['EUR' => 167], 'P-00002 Support' => ['EUR' => 167]])
+        ->and($content['amounts'])->toEqual(['EUR' => 334])
         // Packages of the same name stay two.
         ->and($content['totals']['package'])->toHaveCount(2)
         ->and(array_column($content['lines'], 'description'))->toBe(['Move', 'Help']);
+
+    // The same amounts in the files.
+    expect(wideText($report, 'docx'))->toContain('P-00001 Migration 0:01 EUR 1.67')->toContain('EUR 3.34');
+    $sheet = wideSheet($report);
+    expect(array_filter(array_column($sheet, 6, 0), is_numeric(...)))->toMatchArray(['P-00001 Migration' => 1.67, 'P-00002 Support' => 1.67]);
 
     // Approval, files, versions as for a project.
     $this->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors()->assertRedirect();
@@ -155,6 +194,14 @@ it('reports the time of a person in all projects and customers, for the inside o
     });
     app(ReportFiles::class)->render($report, 'pdf');
     expect(view('service_reports::report', $shown)->render())->toContain('Samo za internu upotrebu')->not->toContain('class="sign"');
+    foreach (['docx', 'xlsx', 'csv'] as $format) {
+        expect(wideText($report, $format))->toContain('Samo za internu upotrebu');
+    }
+    // The ZIP of a period is for the customers.
+    expect(array_column(app(ReportBatch::class)->of('2026-05-01', '2026-05-31', $this->controller), 'id'))->toBe([]);
+    // Work only an internal report names was reported to no customer; the person finds the report in their own data.
+    $records = app(PersonalReports::class);
+    expect($records->open($this->emir))->toHaveCount(1)->and($records->export($this->emir)['service_reports'][0])->toMatchArray(['number' => $report->number, 'about' => true]);
 });
 
 it('neither invoices nor sends out what is not for one project or not for the customer', function () {
@@ -189,6 +236,16 @@ it('says how many projects are left out without their names, and does not let su
         $this->actingAs($user)->from('/service-reports')->post("/service-reports/{$report->id}/approve")->assertSessionHasErrors('report');
     }
     expect($report->refresh()->approved_at)->toBeNull();
+
+    // Said in the files as well, and by the API.
+    foreach (['docx', 'xlsx'] as $format) {
+        expect(wideText($report, $format))->toContain('1 project with time is missing');
+    }
+    // On a colleague only that there are others, never how many.
+    wideJoin($this->emir, wideProject('P-00004', 'Third', $this->company)[0]);
+    wideBook($this->emir, WorkPackage::query()->latest('id')->firstOrFail(), '2026-05-06', 60);
+    widePost(['with_amounts' => false, 'scope' => 'person', 'scope_id' => $this->emir->id], $lead)->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->where('scope', 'person')->sole()->left_out)->toBe(1)->and(session('inertia.flash_data')['toast']['message'])->toContain('in other projects');
 
     // Nothing of what the lead may report: as if there were no time at all.
     $april = ['with_amounts' => false, 'period_from' => '2026-04-01', 'period_to' => '2026-04-30'];
@@ -306,6 +363,83 @@ it('makes a report over 100 projects and 5,000 entries in time and with few quer
     }
     DB::enableQueryLog();
     $start = getrusage()['ru_utime.tv_sec'];
-    $report = app(Reports::class)->across('company', $this->company->id, '2026-05-01', '2026-05-31', false, $this->controller);
-    expect($report->content()['minutes'])->toBe(150000)->and(count(DB::getQueryLog()))->toBeLessThan(200)->and(getrusage()['ru_utime.tv_sec'] - $start)->toBeLessThan(15);
+    $report = app(Reports::class)->across('company', $this->company->id, '2026-05-01', '2026-05-31', true, $this->controller);
+    expect($report->content()['minutes'])->toBe(150000)->and(count(DB::getQueryLog()))->toBeLessThan(250)->and(getrusage()['ru_utime.tv_sec'] - $start)->toBeLessThan(20);
+
+    // Every file of it: the PDF library refuses a text over a limit, and the sheet took minutes (S-1827).
+    foreach (['pdf' => 90, 'docx' => 60, 'xlsx' => 30, 'csv' => 5] as $format => $seconds) {
+        $start = getrusage()['ru_utime.tv_sec'];
+        expect(strlen(app(ReportFiles::class)->render($report, $format)))->toBeGreaterThan(10_000)
+            ->and(getrusage()['ru_utime.tv_sec'] - $start)->toBeLessThan($seconds, $format);
+    }
+});
+
+it('makes no next version while a project of the customer would be left out of it', function () {
+    wideBook($this->emir, $this->one[1], '2026-05-04', 60);
+    $report = wideReport(['with_amounts' => false]);
+    $this->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors()->assertRedirect();
+    $lead = wideUser('employee');
+    wideJoin($lead, $this->one[0], 'project_lead');
+    wideBook($this->emir, $this->two[1], '2026-05-05', 60);
+
+    $this->withSession(['auth.password_confirmed_at' => time()])->actingAs($lead)->from('/service-reports')->post("/service-reports/{$report->id}/versions")->assertSessionHasErrors(['report' => __('service_reports:errors.left_out', ['count' => 1])]);
+    expect(ServiceReport::query()->count())->toBe(1);
+    $this->actingAs($this->controller)->post("/service-reports/{$report->id}/versions")->assertSessionHasNoErrors()->assertRedirect();
+    expect(ServiceReport::query()->where('version', 2)->sole()->left_out)->toBe(0);
+});
+
+it('names time without a rate in every file and on the page of a signature', function () {
+    wideBook($this->emir, $this->one[1], '2026-05-04', 60);
+    DB::table('rate_rules')->update(['valid_from' => '2026-05-05']);
+    app()->forgetScopedInstances();
+    wideBook($this->emir, $this->two[1], '2026-05-05', 60);
+    $bare = wideProject('P-00005', 'Bare', $this->company, 'BAM');
+    wideJoin($this->emir, $bare[0]);
+    wideBook($this->emir, $bare[1], '2026-05-04', 60);
+    $report = wideReport();
+    expect($report->content()['unvalued'])->toBeGreaterThan(0);
+    foreach (['docx', 'xlsx'] as $format) {
+        expect(wideText($report, $format))->toMatch('/no rate and no amount/');
+    }
+    expect(implode(' ', array_column(app(ReportDocuments::class)->page($report->id)['totals'], 'label')))->toMatch('/no rate and no amount/');
+});
+
+it('says that time of the customer waits for approval, also in a project that is not in the report', function () {
+    wideBook($this->emir, $this->one[1], '2026-05-04', 60);
+    app(Timesheets::class)->book($this->emir, $this->two[1]->id, '2026-05-05', 60, 'Waits');
+    widePost()->assertSessionHasNoErrors()->assertRedirect();
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'warning', 'message' => __('service_reports:generated_open', ['number' => 'SR-2026-0001', 'count' => 1])]);
+    // On a person: only of the projects in the report.
+    app(Timesheets::class)->book($this->emir, $this->one[1]->id, '2026-05-06', 60, 'Waits');
+    widePost(['scope' => 'person', 'scope_id' => $this->emir->id])->assertSessionHasNoErrors();
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'warning', 'message' => __('service_reports:generated_open', ['number' => 'SR-2026-0002', 'count' => 1])]);
+});
+
+it('reads only the reports an approval of time can concern, and never their content', function () {
+    wideBook($this->emir, $this->one[1], '2026-05-04', 60);
+    $other = wideProject('P-00009', 'Other', wideCompany('Else GmbH'));
+    wideJoin($this->emir, $other[0]);
+    wideBook($this->emir, $other[1], '2026-05-05', 60);
+    wideReport(['scope' => 'person', 'scope_id' => $this->emir->id]);
+    wideReport(['scope_id' => $other[0]->company_id]);
+    $mine = wideReport();
+    $lena = wideUser('employee');
+    wideJoin($lena, $this->one[0]);
+
+    $read = [];
+    ServiceReport::retrieved(function (ServiceReport $r) use (&$read): void {
+        $read[$r->id] = array_key_exists('snapshot', $r->getAttributes());
+    });
+    wideBook($lena, $this->one[1], '2026-05-06', 30);
+    expect($read)->toBe([$mine->id => false])->and($mine->refresh()->status())->toBe('outdated');
+});
+
+it('locks and reads nothing for a lead without a right at the customer', function () {
+    wideBook($this->emir, $this->one[1], '2026-05-04', 60);
+    $else = wideProject('P-00009', 'Other', wideCompany('Else GmbH'));
+    $lead = wideUser('employee');
+    wideJoin($lead, $else[0], 'project_lead');
+    DB::enableQueryLog();
+    widePost(['with_amounts' => false], $lead)->assertSessionHasErrors(['period_from' => __('service_reports:errors.empty')]);
+    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'from "time_entries"')))->toBe([]);
 });

@@ -25,10 +25,12 @@ use App\Samples\SampleSource;
 use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
+use App\Settings\CountryChanging;
 use App\Tenancy\TenantContext;
 use App\Users\InvitationChoices;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ApprovedMinutes;
@@ -47,10 +49,14 @@ use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Contracts\RebilledExpenses;
+use Modules\Projects\Contracts\ServiceCategories;
 use Modules\Projects\Contracts\TemplateParts;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
+use Modules\Projects\Domain\Categories;
+use Modules\Projects\Domain\CheckCountry;
 use Modules\Projects\Domain\ContactStatusReports;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\History;
 use Modules\Projects\Domain\Members;
@@ -98,6 +104,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(TemplateParts::class);
         $this->app->singleton(ProjectDates::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
+        $this->app->scoped(Categories::class);
+        $this->app->scoped(ServiceCategories::class, fn (): ServiceCategories => $this->app->make(Categories::class));
         $this->app->bind(ProjectStarter::class, Starter::class);
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Projects in the global search (PRD-CORE-08).
@@ -131,7 +139,7 @@ class ProjectsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
@@ -160,8 +168,9 @@ class ProjectsServiceProvider extends ServiceProvider
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
         // S-1789: an invitation can bring the projects of the new person along.
         $this->app->make(InvitationChoices::class)->add('projects', 'projects', fn (User $actor): ?array => $this->app->make(Members::class)->offer($actor), fn (User $actor, User $person, mixed $chosen): array => $this->app->make(Members::class)->invite($actor, $person, $chosen));
+        Event::listen(CountryChanging::class, CheckCountry::class);
         // S-1787: amounts of the company, so its currency stays.
-        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists());
+        $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists() || Contract::query()->whereNotNull('budget_minor')->exists());
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Samples::without(Project::query())->exists());
         $this->app->make(Dashboard::class)->events('projects', fn (User $user): array => array_map(fn (array $e): array => [
             'id' => (string) $e['entry']['seq'], 'at' => $e['entry']['occurred_at'], 'actor' => $e['entry']['actor']['name'],

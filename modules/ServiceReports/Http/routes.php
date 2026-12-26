@@ -41,12 +41,12 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:write'])
     ->controller(ReportApiController::class)
     ->group(function () {
-        Route::post('/', 'store')->name('store');
+        Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
         // It shows what is in the report, so a token also needs to read.
         Route::post('draft-preview', 'livePreview')->middleware(['scope:service_reports:read', 'permission:service_reports.generate,anywhere', 'throttle:60,1,report-live-preview'])->name('live_preview');
         Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
-        Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');
+        Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     });
 
 // Reading needs its own scope; a write token does not read.

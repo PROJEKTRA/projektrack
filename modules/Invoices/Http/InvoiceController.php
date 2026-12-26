@@ -242,6 +242,8 @@ class InvoiceController extends Controller
                     ...array_column(array_filter($problems, fn (array $p): bool => ! $p['stops']), 'text'),
                     ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), array_values(array_filter($preview['warnings'] ?? [], fn (string $w): bool => ! str_starts_with($w, 'advance_')))),
                     ...($i->isDraft() ? array_map(fn (array $a): string => __("invoices:warning.{$a['warning']}", ['number' => $a['number'], 'by' => $a['by']]), app(Advances::class)->left($i)) : []),
+                    // S-1829: which service has which rate is for the company and its adviser.
+                    ...($i->isDraft() && $i->lines()->whereNotNull('minutes')->where('rate_class', '!=', 'standard')->exists() ? [__('invoices:warning.category_class')] : []),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],

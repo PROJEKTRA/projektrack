@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\ContractBudgetAlert;
 use Modules\Projects\Domain\Figures;
@@ -43,7 +44,7 @@ class ContractController extends Controller
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]];
 
-    public function __construct(private readonly AuditLog $audit, private readonly TenantContext $tenant, private readonly ProjectFields $fields, private readonly Figures $figures) {}
+    public function __construct(private readonly AuditLog $audit, private readonly TenantContext $tenant, private readonly ProjectFields $fields, private readonly Figures $figures, private readonly BudgetWatch $watch) {}
 
     public function store(Request $request, string $project): RedirectResponse
     {
@@ -83,6 +84,9 @@ class ContractController extends Controller
             $contract = Contract::query()->create([...$values, 'project_id' => $model->id]);
             $this->audit->record('projects.contract.created', $contract, ['number' => $contract->number], $user);
             $this->fields->of('contract')->put($contract, $own, $user);
+            if ($contract->budget_minor !== null) {
+                $this->watch->spent($model->id);
+            }
 
             return $contract;
         });
@@ -102,10 +106,14 @@ class ContractController extends Controller
         DB::transaction(function () use ($row, $changed, $user, $own): void {
             $row->save();
             // A new budget warns again at its thresholds.
-            $new = array_keys(array_intersect(['hours' => 'budget_minutes', 'money' => 'budget_minor'], $changed));
+            $new = array_keys(array_intersect(['hours' => 'budget_minutes', 'hours_rules' => 'budget_minutes', 'money' => 'budget_minor', 'money_rules' => 'budget_minor'], $changed));
             ContractBudgetAlert::query()->where('contract_id', $row->id)->whereIn('budget', $new)->delete();
             $this->audit->record('projects.contract.updated', $row, ['fields' => $changed], $user);
             $this->fields->of('contract')->put($row, $own, $user);
+            // A budget may be used up already when it is entered.
+            if (array_intersect(['budget_minor', 'budget_warnings'], $changed) !== []) {
+                $this->watch->spent($row->project_id);
+            }
         });
 
         return $row;

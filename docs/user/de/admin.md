@@ -339,6 +339,20 @@ Eingeschränkte Felder bleiben für alle verschlossen, die das Budget nicht sehe
 
 Auch Arbeitspakete und Verträge können eigene Felder haben: Wählen Sie sie unter **Felder für**. Sie stehen im Fenster des Arbeitspakets oder des Vertrags und folgen denselben Regeln. Ein neues Feld an Verträgen ändert nie eine ausgestellte Rechnung.
 
+<!-- help: Projects::Categories -->
+## Leistungsarten
+
+Öffnen Sie **Projekte** > **Leistungsarten**. Sie brauchen das Recht, die Einstellungen zu ändern.
+
+1. Jedes Arbeitspaket kann eine Leistungsart haben, und Leistungsnachweise summieren die Stunden jeder Art. Sechs gehören zum Programm. Geben Sie einen **Namen** ein, um eine anders zu nennen, oder öffnen Sie **Andere Namen in einzelnen Sprachen** für die Sprachen Ihrer Dokumente.
+2. Wählen Sie **Leistungsart hinzufügen** für eine eigene, zum Beispiel Schulung oder Übersetzung.
+3. Aktivieren Sie **Für neue Arbeitspakete ausgeblendet**, was Sie nicht brauchen. Arbeitspakete, die sie haben, behalten sie. Eine Leistungsart, die zum Programm gehört oder verwendet wird, lässt sich nicht löschen.
+4. Die Pfeile bestimmen die Reihenfolge, in der Arbeitspakete sie anbieten.
+5. Kennt Ihr Land mehrere Steuerklassen für Leistungen, wählen Sie die **Steuerklasse**. Rechnungspositionen aus Zeit dieser Leistungsart übernehmen sie, und Zeit mit verschiedenen Klassen teilt sich nie eine Position. Welche Leistung welchen Satz hat, entscheiden Sie mit Ihrer Steuerberatung. Der Rechnungsentwurf sagt, wenn eine Zeitposition eine andere Klasse als den Regelsatz hat.
+6. Wählen Sie **Speichern**.
+
+Freigegebene Leistungsnachweise, Entwürfe und ausgestellte Rechnungen bleiben, wie sie sind.
+
 <!-- help: admin/Setup admin/Basics -->
 ## Ersteinrichtung
 

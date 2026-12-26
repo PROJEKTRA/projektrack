@@ -139,6 +139,10 @@ final class ReportFiles
                 $out[] = array_map(fn (string $c): string => self::cell($line[$c] ?? ''), $head);
             }
         }
+        // A report on a person is for the inside (S-1827).
+        if (is_array($content['scope'] ?? null) && ($content['scope']['kind'] ?? null) === 'person') {
+            $out[] = [self::cell($this->strings->get('service_reports:document.internal', [], $report->locale))];
+        }
         $csv = implode("\r\n", array_map(fn (array $row): string => implode(';', array_map(fn (string $v): string => '"'.str_replace('"', '""', $v).'"', $row)), $out))."\r\n";
 
         return "\xEF\xBB\xBF".$csv;

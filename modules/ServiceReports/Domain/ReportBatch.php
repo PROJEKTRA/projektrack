@@ -93,14 +93,14 @@ final class ReportBatch
 
     /**
      * The last version of every report inside the period the person may see,
-     * outdated ones left out.
+     * outdated ones and those on a person, which are for the inside, left out.
      *
      * @return list<ServiceReport>
      */
     public function of(string $from, string $to, User $user): array
     {
         $last = [];
-        $rows = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'with_amounts', 'outdated_at'])->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get();
+        $rows = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'with_amounts', 'outdated_at'])->where('scope', '!=', 'person')->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get();
         foreach ($rows as $report) {
             $last[$report->number] = $report;
         }

@@ -844,5 +844,6 @@
     "warning.advance_in_draft": "Ein anderer Entwurf zieht die Anzahlung {number} ab. Gehört sie zu dieser Leistung, nehmen Sie sie dort zuerst heraus; sonst zahlt der Kunde sie doppelt.",
     "warning.advance_held": "Die Rechnung {by} hat die Anzahlung {number} abgezogen und wurde danach ganz gutgeschrieben; die Anzahlung ist also nirgends abgezogen. Um sie hier abzuziehen, erfassen Sie die Rückzahlung, nehmen Sie die Rechnungskorrektur zurück und stornieren Sie {by}.",
     "warning.advance_more": "Der Kunde hat schon die Anzahlung {number}, die noch keine Rechnung abgezogen hat. Prüfen Sie, dass alle zusammen nicht höher als der ganze Betrag sind.",
-    "einvoice.outside_mixed": "Eine E-Rechnung kann nicht steuerbare Positionen nicht zusammen mit anderen enthalten. Schreiben Sie je eine Rechnung, oder wählen Sie beim Kunden das Format PDF."
+    "einvoice.outside_mixed": "Eine E-Rechnung kann nicht steuerbare Positionen nicht zusammen mit anderen enthalten. Schreiben Sie je eine Rechnung, oder wählen Sie beim Kunden das Format PDF.",
+    "warning.category_class": "Eine Zeitposition hat eine andere Steuerklasse als den Regelsatz, aus der Leistungsart ihres Arbeitspakets oder von Hand geändert. Prüfen Sie sie vor dem Ausstellen."
 }

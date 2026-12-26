@@ -22,7 +22,7 @@ return new class extends Migration
             $table->json('budget_warnings')->nullable();
         });
         Schema::table('contract_budget_alerts', function (Blueprint $table): void {
-            $table->string('budget', 8)->default('hours');
+            $table->string('budget', 16)->default('hours');
             // The new one first: the foreign key to the contract needs one of them all the time.
             $table->unique(['tenant_id', 'contract_id', 'budget', 'threshold_pct'], 'contract_budget_alerts_each');
         });

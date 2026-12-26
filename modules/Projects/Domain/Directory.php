@@ -217,7 +217,7 @@ final class Directory implements ProjectDirectory
             $result[$package->id] = [
                 'id' => $package->id, 'code' => $package->wbs_code, 'name' => $package->name, 'billable' => $package->billable,
                 'project_id' => $package->project_id, 'project' => $project->name ?? '', 'company_id' => $project->company_id ?? '',
-                // The service category key (WorkPackage::CATEGORIES), if any.
+                // The service category key (ServiceCategories), if any.
                 'category' => $package->service_category,
             ];
         }

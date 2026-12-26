@@ -15,8 +15,10 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Domain\BudgetAccess;
+use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\Progress;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
@@ -93,10 +95,15 @@ final class ProjectView
         }
         $rows = [];
         $parents = [];
+        $percent = Progress::of($packages);
+        $categories = app(Categories::class);
         foreach ($packages as $p) {
             $parents[$p->id] = $p->parent_id;
             $rows[$p->id] = [
-                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
+                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'owner_id']),
+                // One with packages below it takes theirs (S-1828).
+                'percent_complete' => $percent[$p->id],
+                'category_name' => $p->service_category === null ? null : $categories->name($p->service_category),
                 'assignee_ids' => $assignees[$p->id] ?? [],
                 'role_ids' => $workRoles[$p->id] ?? [],
                 'start_date' => $p->start_date?->toDateString(),

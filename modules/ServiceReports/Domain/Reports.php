@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Projects\Contracts\ServiceCategories;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\BookingRoles;
@@ -100,14 +101,27 @@ final class Reports
             throw ValidationException::withMessages(['scope_id' => __('service_reports:errors.wide')]);
         }
 
-        return $this->make(function () use ($scope, $id, $name, $from, $to, $withAmounts, $actor, $previous, $preview): array {
+        // Who may make no report in any of its projects gets the answer of a customer without time, before anything is locked or loaded.
+        if ($scope === 'company' && ! array_any($this->projectsOf($id), fn (string $project): bool => $this->permissions->allows($actor, 'service_reports.generate', $project))) {
+            throw ValidationException::withMessages(['period_from' => __('service_reports:errors.empty')]);
+        }
+        // Read before the transaction: some databases show it everything as it was at its first plain read, and that has to come after the locks.
+        $lock = $this->toLock($scope, $id, $previous?->projectIds() ?? []);
+
+        return $this->make(function () use ($scope, $id, $name, $from, $to, $withAmounts, $actor, $previous, $preview, $lock): array {
             if (! $preview) {
-                $this->lock($scope, $id, $previous?->projectIds() ?? []);
+                $this->lock($scope, $id, $lock);
             }
             $rows = $this->wideRows($scope, $id, $from, $to);
             $projects = $this->projects->projects(array_values(array_unique(array_column($rows, 'project_id'))));
             uasort($projects, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));
             $mine = array_filter($projects, fn (array $p): bool => $this->permissions->allows($actor, 'service_reports.generate', $p['id']));
+            // How many other projects a colleague worked in is not said (S-1827).
+            $left = $scope === 'person' ? min(1, count($projects) - count($mine)) : count($projects) - count($mine);
+            // The next version replaces the one before: with a project missing it could never be approved, and no other could follow.
+            if ($previous !== null && $left > 0) {
+                throw ValidationException::withMessages(['report' => __($scope === 'person' ? 'service_reports:errors.left_out_person' : 'service_reports:errors.left_out', ['count' => $left])]);
+            }
             if ($withAmounts && ! array_all($mine, fn (array $p): bool => $this->permissions->allows($actor, 'service_reports.view_amounts', $p['id']))) {
                 throw ValidationException::withMessages(['with_amounts' => __('service_reports:errors.amounts_somewhere')]);
             }
@@ -117,7 +131,7 @@ final class Reports
             usort($rows, fn (array $a, array $b): int => $place[$a['project_id']] <=> $place[$b['project_id']]);
 
             return [
-                'project_id' => null, 'project_ids' => array_keys($mine), 'left_out' => count($projects) - count($mine), 'company_id' => $scope === 'company' ? $id : null, 'scope' => $scope, 'scope_id' => $id, 'name' => $name,
+                'project_id' => null, 'project_ids' => array_keys($mine), 'left_out' => $left, 'company_id' => $scope === 'company' ? $id : null, 'scope' => $scope, 'scope_id' => $id, 'name' => $name,
                 'project' => '', 'labels' => $mine, 'rows' => $rows,
             ];
         }, $from, $to, $withAmounts, $actor, $previous, $preview);
@@ -174,7 +188,7 @@ final class Reports
                 $value = $values[$row['id']] ?? null;
                 $role = $jobs[$row['job_role_id'] ?? ''] ?? $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
                 $category = $packages[$row['work_package_id']]['category'] ?? null;
-                $category = $category === null ? $none('service_reports:document.no_category') : $this->strings->get("projects:category.{$category}", [], $locale);
+                $category = $category === null ? $none('service_reports:document.no_category') : app(ServiceCategories::class)->name($category, $locale) ?? $none('service_reports:document.no_category');
                 $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
                 if ($project !== null) {
                     $line['project'] = $project;
@@ -239,7 +253,7 @@ final class Reports
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
                 'scope' => ['kind' => $about['scope'], 'name' => $about['name']], 'contracts' => $this->contracts($rows),
-                ...($about['labels'] === null ? [] : ['project_amounts' => $byProject]),
+                ...($about['labels'] === null ? [] : ['project_amounts' => $byProject, 'left_out' => $about['left_out']]),
             ]);
             $report = new ServiceReport([
                 'number' => $number, 'version' => $version, 'project_id' => $about['project_id'], 'project_ids' => $about['project_ids'], 'left_out' => $about['left_out'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
@@ -262,15 +276,16 @@ final class Reports
     /** Freeze an approved report: its files are rendered once and stored with their SHA-256 (S-0957). */
     public function approve(ServiceReport $report, User $actor): ServiceReport
     {
+        $lock = $report->project_id === null ? $this->toLock($report->scope, (string) $report->scope_id, $report->projectIds()) : [];
         // Files of an attempt that does not commit are deleted again.
         $written = [];
         try {
-            return DB::transaction(function () use ($report, $actor, &$written): ServiceReport {
+            return DB::transaction(function () use ($report, $actor, $lock, &$written): ServiceReport {
                 $this->files->forget($written);
                 $written = [];
                 // The same lock as the generation and the outdated mark, taken first.
                 if ($report->project_id === null) {
-                    $this->lock($report->scope, (string) $report->scope_id, $report->projectIds());
+                    $this->lock($report->scope, (string) $report->scope_id, $lock);
                 } else {
                     $this->projects->lockForUpdate($report->project_id);
                 }
@@ -279,7 +294,7 @@ final class Reports
                     throw ValidationException::withMessages(['report' => __('service_reports:errors.approved')]);
                 }
                 if ($locked->left_out > 0) {
-                    throw ValidationException::withMessages(['report' => __('service_reports:errors.left_out', ['count' => $locked->left_out])]);
+                    throw ValidationException::withMessages(['report' => __($locked->scope === 'person' ? 'service_reports:errors.left_out_person' : 'service_reports:errors.left_out', ['count' => $locked->left_out])]);
                 }
                 // Time of the period changed after the report was generated; reports from before the entries were kept are generated again.
                 $entries = $locked->entryIds();
@@ -320,9 +335,14 @@ final class Reports
     {
         // Waits for a report that is being generated or approved, so it is marked as well.
         $this->projects->lockForUpdate($event->projectId);
-        $reports = ServiceReport::query()->where(fn (Builder $q) => $q->where('project_id', $event->projectId)->orWhereNull('project_id'))->whereNull('outdated_at')
-            ->whereDate('period_from', '<=', $event->date)->whereDate('period_to', '>=', $event->date)->lockForUpdate()->get();
         $company = $this->projects->projects([$event->projectId])[$event->projectId]['company_id'] ?? null;
+        // Only the reports it can concern, without their content: every approval of time comes here, and a report over
+        // several projects is large.
+        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'scope', 'scope_id', 'entries', 'approved_at', 'outdated_at'])
+            ->where(fn (Builder $q) => $q->where('project_id', $event->projectId)
+                ->orWhere(fn (Builder $person) => $person->where('scope', 'person')->where('scope_id', $event->userId))
+                ->orWhere(fn (Builder $wide) => $wide->where('scope', 'company')->where(fn (Builder $of) => $of->where('scope_id', $company)->orWhere('project_ids', 'like', "%\"{$event->projectId}\"%"))))
+            ->whereNull('outdated_at')->whereDate('period_from', '<=', $event->date)->whereDate('period_to', '>=', $event->date)->lockForUpdate()->get();
         // Billable minutes are rounded per cell (one person, one package, one day): a correction of any entry of the
         // cell changes what the cell bills. Read within the correction, so the correction itself is among them (SEC-25).
         $cell = $event->corrects === null || $reports->isEmpty() ? [] : array_column(array_filter(
@@ -372,20 +392,45 @@ final class Reports
      * What an approval or correction of time takes before it changes anything that belongs in the report:
      * the person, or each project of the customer, always in the same order.
      *
-     * @param  list<string>  $held  projects the report holds already
+     * @param  list<string>  $projects  from toLock()
      */
-    private function lock(string $scope, string $id, array $held): void
+    private function lock(string $scope, string $id, array $projects): void
     {
         if ($scope === 'person') {
             User::query()->whereKey($id)->lockForUpdate()->first(['id', 'tenant_id']);
 
             return;
         }
-        $projects = array_unique([...$this->projectsOf($id), ...$held]);
-        sort($projects);
         foreach ($projects as $project) {
             $this->projects->lockForUpdate($project);
         }
+    }
+
+    /**
+     * @param  list<string>  $held  projects the report holds already
+     * @return list<string>
+     */
+    private function toLock(string $scope, string $id, array $held): array
+    {
+        if ($scope === 'person') {
+            return [];
+        }
+        $projects = array_values(array_unique([...$this->projectsOf($id), ...$held]));
+        sort($projects);
+
+        return $projects;
+    }
+
+    /** Entries of the period that the report does not hold because nobody approved them yet: for a customer also those of a project left out. */
+    public function open(ServiceReport $report): int
+    {
+        [$from, $to] = [$report->period_from->toDateString(), $report->period_to->toDateString()];
+        if ($report->scope === 'person') {
+            return $this->time->openOfPerson((string) $report->scope_id, $report->projectIds(), $from, $to);
+        }
+        $projects = $report->scope === 'company' ? $this->projectsOf((string) $report->scope_id) : $report->projectIds();
+
+        return array_sum(array_map(fn (string $project): int => $this->time->openCount($project, $from, $to), $projects));
     }
 
     /** The legal name on the invoices of the company, as in the foot of the report; without one the name of the workspace (S-1752). */

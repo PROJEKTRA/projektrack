@@ -16,6 +16,8 @@ Release notes for users: `resources/release-notes/`.
 - A week or a month with an entry that lacks a required description is not handed in, and the message names the days (S-1825).
 - A contract can have a budget of money beside the one of hours, with what is used and left, and up to five warnings of its own for both (S-1826). Automations can start from it. REST: `POST` and `PUT /api/v1/projects/{project}/contracts`.
 - One service report for a customer over all its projects, or on a person for the inside, with a sum for each project (S-1827). REST: `scope` takes `company` and `person`; new `GET /api/v1/service-reports` and `GET /api/v1/service-reports/{report}/download/{format}`.
+- The margin of every contract and work package on the page of the project, in amount and percent, for who may see rates and costs; percent complete is entered in the work package and goes up to the ones above it (S-1828). REST: `GET /api/v1/projects/{project}/figures`, `GET /api/v1/rates/margin`, `percent_complete` in the plan of a work package.
+- Service categories in the words of the company, in its order and languages, each with the tax class its invoice lines take (S-1829). REST: `GET` and `PUT /api/v1/projects/categories`.
 
 ## [0.26.0] „Perunika“ - 2026-12-26
 

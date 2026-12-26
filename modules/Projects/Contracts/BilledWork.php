@@ -33,6 +33,18 @@ interface BilledWork
      */
     public function byWorkPackage(string $projectId, string $currency): array;
 
+    /**
+     * Net sums of the issued invoices of a project in the currency given, per
+     * contract (S-1828): cancelled and credited amounts off, a down payment and
+     * its final invoice once, without expenses passed on. An invoice belongs to
+     * the contract whose number it names, or to the only contract of the project;
+     * any other one, or one in another currency, is counted in left_out.
+     *
+     * @param  array<string, string>  $contracts  every contract of the project, id => number
+     * @return array{contracts: array<string, int>, left_out: int}
+     */
+    public function invoiced(string $projectId, string $currency, array $contracts): array;
+
     /** Whether any invoice of the project exists, a draft or a cancelled one included. */
     public function hasInvoices(string $projectId): bool;
 }

@@ -231,7 +231,7 @@ it('reads the time of a contract once for a whole approval, not once for each en
         $reads += (int) (str_contains($q->sql, 'from "time_entries"') && str_contains($q->sql, '"contract_id" = ?') && in_array('approved', $q->bindings, true) && ! str_contains($q->sql, '"user_id"'));
     });
     expect(app(Timesheets::class)->approve($this->controller, TimeEntry::query()->pluck('id')->all()))->toBe(5)->and($reads)->toBe(1)
-        ->and(DB::table('contract_budget_alerts')->where('contract_id', $contract->id)->count())->toBe(3);
+        ->and(DB::table('contract_budget_alerts')->where('contract_id', $contract->id)->where('budget', 'hours')->count())->toBe(3);
 });
 
 it('hands in and approves over the API with the scopes and rights of the page', function () {

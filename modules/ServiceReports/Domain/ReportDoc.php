@@ -40,6 +40,9 @@ final class ReportDoc
         $c = $report->content();
         $labels = is_array($c['labels'] ?? null) ? $c['labels'] : [];
         $t = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
+        $counted = fn (string $id, int $count): string => is_string($labels[$id] ?? null) ? ($this->strings->format($id, $labels[$id], ['count' => $count], $report->locale) ?? '') : $this->strings->get($id, ['count' => $count], $report->locale);
+        // What the report does not show (S-1827): time without a rate, and projects its author may not use.
+        $missing = array_filter(['unvalued' => $report->with_amounts ? $c['unvalued'] ?? 0 : 0, (is_array($c['scope'] ?? null) && ($c['scope']['kind'] ?? null) === 'person' ? 'left_out_person' : 'left_out') => $c['left_out'] ?? 0], fn (mixed $n): bool => is_int($n) && $n > 0);
         $format = is_string($c['format'] ?? null) ? new RegionalFormat($c['format'], $this->tenant->current()->timezone, Formats::datePattern($c['format'])) : $this->pdf->format($report->locale);
         $rtl = $this->strings->direction($report->locale) === 'rtl';
 
@@ -121,6 +124,9 @@ final class ReportDoc
             if (is_int($minor)) {
                 $this->line($section, $t('service_reports:document.amount'), ': ', $format->money($minor, (string) $currency), $rtl, ['bold' => true]);
             }
+        }
+        foreach ($missing as $what => $count) {
+            $section->addText($counted("service_reports:document.{$what}", $count), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
         if (! $inside) {
             $section->addTextBreak(3);

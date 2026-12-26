@@ -8,7 +8,12 @@ import { ChevronDown, ChevronRight, Diamond, Folder } from '@lucide/vue';
 import { useDirection } from 'reka-ui';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Input } from '@/components/ui/input';
-import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
+import {
+    formatDay,
+    formatMonth,
+    formatNumber,
+    formatPlain,
+} from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type {
     LinkKind,
@@ -512,6 +517,15 @@ const DATE =
                                         >{{ r.item.code }}</bdi
                                     >
                                     <bdi>{{ r.item.name }}</bdi></component
+                                >
+                                <span
+                                    v-if="r.item.percent"
+                                    class="ms-auto shrink-0 ps-1 text-xs text-muted-foreground tabular-nums"
+                                    ><bdi
+                                        >{{
+                                            formatNumber(r.item.percent)
+                                        }} %</bdi
+                                    ></span
                                 >
                             </div>
                         </td>

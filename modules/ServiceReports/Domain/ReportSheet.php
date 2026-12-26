@@ -29,6 +29,9 @@ final class ReportSheet
         $content = $report->content();
         $labels = is_array($content['labels'] ?? null) ? $content['labels'] : [];
         $text = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
+        $counted = fn (string $id, int $count): string => is_string($labels[$id] ?? null) ? ($this->strings->format($id, $labels[$id], ['count' => $count], $report->locale) ?? '') : $this->strings->get($id, ['count' => $count], $report->locale);
+        // What the report does not show (S-1827): time without a rate, and projects its author may not use.
+        $missing = array_filter(['unvalued' => $report->with_amounts ? $content['unvalued'] ?? 0 : 0, (is_array($content['scope'] ?? null) && ($content['scope']['kind'] ?? null) === 'person' ? 'left_out_person' : 'left_out') => $content['left_out'] ?? 0], fn (mixed $n): bool => is_int($n) && $n > 0);
         $book = new Spreadsheet;
         $book->getProperties()->setCreator('')->setLastModifiedBy('')->setTitle($report->number);
         // Hours are fractions of a day. In the 1900 calendar a spreadsheet shows the
@@ -89,12 +92,26 @@ final class ReportSheet
                 continue;
             }
             $sheet->getCell([1, $next])->setValueExplicit($text("service_reports:document.per_{$by}"), DataType::TYPE_STRING);
+            $amounts = $by === 'project' && $report->with_amounts && is_array($content['project_amounts'] ?? null) ? $content['project_amounts'] : null;
+            if ($amounts !== null) {
+                $sheet->getCell([7, $next])->setValueExplicit($text('service_reports:column.amount'), DataType::TYPE_STRING);
+            }
             $sheet->getStyle("A{$next}:G{$next}")->getFont()->setBold(true);
             foreach (array_keys(is_array($sums[$by] ?? null) ? $sums[$by] : []) as $name) {
                 $next++;
                 $sheet->getCell([1, $next])->setValueExplicit((string) $name, DataType::TYPE_STRING);
                 $sheet->getCell([5, $next])->setValue('=SUMPRODUCT('.self::same("{$column}\$2:{$column}\${$row}", "A{$next}").",E\$2:E\${$row})");
                 $hours[] = "E{$next}";
+                // The sealed amounts of the project, one row for each currency (S-1827).
+                $first = true;
+                foreach (is_array($amounts[$name] ?? null) ? $amounts[$name] : [] as $code => $minor) {
+                    if (is_string($code) && is_int($minor)) {
+                        $next += $first ? 0 : 1;
+                        $first = false;
+                        $sheet->getCell([7, $next])->setValueExplicit(Amount::decimal($minor, $code), DataType::TYPE_NUMERIC);
+                        $sheet->getCell([7, $next])->getStyle()->getNumberFormat()->setFormatCode(self::format($code));
+                    }
+                }
             }
             $next += 2;
         }
@@ -134,6 +151,13 @@ final class ReportSheet
                 $next++;
             }
         }
+        foreach ($missing as $what => $count) {
+            $next++;
+            $sheet->getCell([1, $next])->setValueExplicit($counted("service_reports:document.{$what}", $count), DataType::TYPE_STRING);
+        }
+        if (is_array($content['scope'] ?? null) && ($content['scope']['kind'] ?? null) === 'person') {
+            $sheet->getCell([1, $next + 1])->setValueExplicit($text('service_reports:document.internal'), DataType::TYPE_STRING);
+        }
         foreach ($hours as $cell) {
             $sheet->getStyle($cell)->getNumberFormat()->setFormatCode('[h]:mm');
         }
@@ -147,7 +171,10 @@ final class ReportSheet
         File::ensureDirectoryExists($folder, 0700);
         $file = tempnam($folder, 'sheet');
         try {
-            (new Xlsx($book))->save((string) $file);
+            // The sums stand in the file for viewers that do not calculate. Calculating them here takes minutes for a report
+            // over many projects: there a spreadsheet program does it when it opens the file.
+            // shortcut: such a file shows no sums in a mere viewer; write the sealed totals as values if somebody needs them there.
+            (new Xlsx($book))->setPreCalculateFormulas($row * count($hours) < 30_000)->save((string) $file);
 
             return (string) file_get_contents((string) $file);
         } finally {

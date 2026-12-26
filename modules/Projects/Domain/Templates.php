@@ -153,7 +153,7 @@ final class Templates
                 $package = $this->packages->add($project, [
                     'name' => $name, 'billable' => ($row['billable'] ?? true) !== false, 'start_date' => $start, 'end_date' => $end !== null && $start !== null && $end < $start ? $start : $end,
                     'planned_minutes' => is_int($minutes) && $minutes > 0 && $minutes <= 60000000 ? $minutes : null,
-                    'service_category' => in_array($row['category'] ?? null, WorkPackage::CATEGORIES, true) ? $row['category'] : null,
+                    'service_category' => is_string($row['category'] ?? null) && isset(app(Categories::class)->all()[$row['category']]) ? $row['category'] : null,
                 ], self::id($refs, $row['parent'] ?? null));
                 self::keep($refs, $row['ref'] ?? null, "package:{$package->id}");
                 // Own fields (S-1811): without those the starter may not see, or that are gone or no longer fit.

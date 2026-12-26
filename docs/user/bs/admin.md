@@ -337,6 +337,20 @@ Ograničena polja ostaju zatvorena za osobe koje ne smiju vidjeti budžet. Ako s
 
 Vlastita polja mogu imati i radni paketi i ugovori: izaberite ih pod **Polja za**. Nalaze se u prozoru radnog paketa ili ugovora i slijede ista pravila. Novo polje na ugovorima nikada ne mijenja izdanu fakturu.
 
+<!-- help: Projects::Categories -->
+## Kategorije usluga
+
+Otvorite **Projekti** > **Kategorije usluga**. Potrebno vam je pravo za izmjenu postavki.
+
+1. Svaki radni paket može imati kategoriju, a servisni izvještaji sabiraju sate svake od njih. Šest kategorija dolazi s programom. Upišite **Naziv** da neku nazovete drugačije, ili otvorite **Drugi nazivi u pojedinim jezicima** za jezike vaših dokumenata.
+2. Izaberite **Dodaj kategoriju** za vlastitu, na primjer obuku ili prevođenje.
+3. Označite **Sakrivena za nove radne pakete** za ono što vam ne treba. Radni paketi koji je imaju zadržavaju je. Kategorija koja dolazi s programom ili se koristi ne može se obrisati.
+4. Strelice određuju redoslijed u kojem ih radni paketi nude.
+5. Ako vaša država ima više poreznih klasa za usluge, izaberite **Poreznu klasu**. Uzimaju je stavke fakture nastale iz vremena ove kategorije, a vrijeme s različitim klasama nikad ne dijeli stavku. Koja usluga ima koju stopu odlučujete vi i vaš porezni savjetnik. Nacrt fakture kaže kada stavka vremena ima drugu klasu osim standardne.
+6. Izaberite **Sačuvaj**.
+
+Odobreni izvještaji, nacrti i izdane fakture ostaju kakvi jesu.
+
 <!-- help: admin/Setup admin/Basics -->
 ## Prvo podešavanje
 

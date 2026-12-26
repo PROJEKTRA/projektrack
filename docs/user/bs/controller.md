@@ -228,6 +228,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 2. Radna uloga završava na određeni dan: vrijeme poslije toga uzima cijene bez uloge.
 3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta. Cijena važi za minute koje ste vidjeli. Ako se unosu kasnije dodaju minute, ona prestaje i ponovo važi uobičajena cijena; manje minuta ili drugi tekst je ne mijenjaju. Provjerite unos prije odobrenja i ponovo postavite cijenu ako treba važiti za sve minute. Ko je cijenu postavio, dobija obavijest, a revizijski zapisnik čuva staru. Odobreno vrijeme je drugačije: ako se kasnije ispravi, sve njegove minute zadržavaju cijenu s kojom je odobreno, i ručno postavljenu.
 4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
+5. Stranica projekta prikazuje **Maržu** svakog ugovora i radnog paketa, u iznosu i procentu, onima koji smiju vidjeti satnice i troškove: prodajna vrijednost manje trošak i ono što su dobavljači fakturisali. Kod fiksne cijene, mjesečnog paušala, održavanja i paketa sati uzima se ono što je do sada fakturisano. Dok neko vrijeme nema vrijednost ili trošak, marža se ne prikazuje.
 
 <!-- help: Rates::Rates -->
 ## Više radnih uloga jedne osobe u projektu

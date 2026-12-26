@@ -230,6 +230,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 2. Eine Rolle endet an einem Tag: Zeit danach nimmt die Sätze ohne die Rolle.
 3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren. Der Satz gilt für die Minuten, die Sie gesehen haben. Kommen später Minuten zur Buchung hinzu, endet er, und der übliche Satz gilt wieder; weniger Minuten oder ein anderer Text ändern ihn nicht. Prüfen Sie die Buchung vor der Freigabe und setzen Sie den Satz neu, wenn er für alle Minuten gelten soll. Wer den Satz gesetzt hat, bekommt eine Nachricht, und das Prüfprotokoll behält den alten. Bei genehmigter Zeit ist es anders: Wird sie später korrigiert, behalten alle ihre Minuten den Satz, mit dem sie genehmigt wurde, auch einen von Hand gesetzten.
 4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
+5. Die Seite eines Projekts zeigt die **Marge** jedes Vertrags und Arbeitspakets, als Betrag und in Prozent, für alle, die Stundensätze und Kosten sehen dürfen: Verkaufswert abzüglich Kosten und Rechnungen von Lieferanten. Bei Festpreis, Pauschale, Wartung und Stundenpaket zählt stattdessen, was bisher berechnet wurde. Solange Zeit ohne Wert oder ohne Kosten vorliegt, erscheint keine Marge.
 
 <!-- help: Rates::Rates -->
 ## Mehrere Rollen einer Person in einem Projekt

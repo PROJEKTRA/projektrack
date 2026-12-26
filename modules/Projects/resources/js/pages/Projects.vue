@@ -8,6 +8,7 @@ import ProjectListTabs from '../components/ProjectListTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import CategoryController from '@/actions/Modules/Projects/Http/CategoryController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
@@ -98,6 +99,13 @@ function applyFilter(): void {
                         :href="ProjectFieldController.edit()"
                         data-test="own-fields"
                         >{{ $t('projects:fields.title') }}</Link
+                    ></Button
+                >
+                <Button v-if="form.can.fields" as-child variant="outline"
+                    ><Link
+                        :href="CategoryController.edit()"
+                        data-test="service-categories"
+                        >{{ $t('projects:categories.title') }}</Link
                     ></Button
                 >
                 <Button as-child variant="outline"

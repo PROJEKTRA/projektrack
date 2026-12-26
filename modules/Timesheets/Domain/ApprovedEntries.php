@@ -133,6 +133,11 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
     }
 
+    public function openOfPerson(string $userId, array $projectIds, string $from, string $to): int
+    {
+        return TimeEntry::query()->where('user_id', $userId)->whereIn('project_id', $projectIds)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
+    }
+
     public function worked(string $projectId, string $userId): bool
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();

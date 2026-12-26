@@ -48,6 +48,13 @@ interface ApprovedTime
     public function openCount(string $projectId, string $from, string $to): int;
 
     /**
+     * The same for a person in several projects (S-1827).
+     *
+     * @param  list<string>  $projectIds
+     */
+    public function openOfPerson(string $userId, array $projectIds, string $from, string $to): int;
+
+    /**
      * Approved billable time of a person, whatever the project: by entry the one it belongs to (itself, or the one it corrects) and its minutes.
      *
      * @return array<string, array{of: string, minutes: int}>

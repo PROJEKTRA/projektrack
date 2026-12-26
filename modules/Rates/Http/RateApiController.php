@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Domain\Margins;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -27,6 +28,8 @@ use Modules\Rates\Domain\WorkRoles;
 class RateApiController extends Controller
 {
     private const array RULE = ['type' => 'object', 'required' => ['id', 'scope', 'rate', 'currency', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'kind' => ['type' => 'string'], 'scope' => ['type' => 'string'], 'scope_id' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null']], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null']]]];
+
+    private const array MARGIN = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'number', 'name', 'currency', 'minutes', 'sales_minor', 'cost_minor', 'margin_minor', 'without_sales', 'without_cost'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'name' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'minutes' => ['type' => 'integer'], 'sales_minor' => ['type' => 'integer'], 'cost_minor' => ['type' => 'integer'], 'margin_minor' => ['type' => ['integer', 'null']], 'without_sales' => ['type' => 'integer'], 'without_cost' => ['type' => 'integer']]]]]];
 
     #[ApiOperation(
         summary: 'A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.',
@@ -49,6 +52,14 @@ class RateApiController extends Controller
     public function endRule(Request $request, string $rule, Rates $rates): JsonResponse
     {
         return response()->json(self::ruleRow(RateController::endRule($request, $rule, $rates, $this->currentUser($request))));
+    }
+
+    #[ApiOperation(summary: 'Approved time of a period (query: from and to, Y-m-d) for each project: minutes, sales value, cost and margin in minor units of the currency of the project. margin_minor is null for a project that is not billed by time, and while without_sales or without_cost is above 0. Needs rates.view_cost and rates.view_sales.', scope: 'rates:read', permission: 'rates.view_cost', response: self::MARGIN, tag: 'rates', invalid: true)]
+    public function margin(Request $request, Margins $margins): JsonResponse
+    {
+        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+
+        return response()->json(['data' => $margins->between($request->string('from')->toString(), $request->string('to')->toString())]);
     }
 
     #[ApiOperation(summary: 'Add a job role to the list of the company. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120]]], tag: 'rates')]

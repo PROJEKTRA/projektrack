@@ -121,6 +121,14 @@ export type ContractTotals = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
+    /** 1: from what was invoiced so far, as at a fixed price; 0: from the value of the time. */
+    margin_from_invoices?: number;
+    invoiced_net_minor?: number;
+    /** Issued invoices of the project that name no contract of it. */
+    invoices_left_out?: number;
 };
 
 export type PackageData = {
@@ -133,6 +141,7 @@ export type PackageData = {
     planned_minutes: number | null;
     billable: boolean;
     service_category: string | null;
+    category_name?: string | null;
     start_date: string | null;
     end_date: string | null;
     booked_minutes: number;
@@ -153,6 +162,9 @@ export type PackageData = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
     /** Only a package with sub-packages: its figures with those of every package below it (P-5). */
     including_children?: PackageTotals;
 };
@@ -175,6 +187,9 @@ export type PackageTotals = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
+    /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
+    margin_minor?: number | null;
+    margin_percent?: number | null;
 };
 
 export type ProjectDetails = ProjectRow & {

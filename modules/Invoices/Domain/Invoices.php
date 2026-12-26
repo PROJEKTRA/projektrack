@@ -39,6 +39,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Projects\Contracts\ServiceCategories;
 use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\ServiceReports\Contracts\ApprovedReports;
@@ -82,6 +83,7 @@ final class Invoices
         private readonly Strings $strings,
         private readonly SalesTaxes $salesTaxes,
         private readonly Advances $advances,
+        private readonly ServiceCategories $categories,
     ) {}
 
     /**
@@ -255,8 +257,9 @@ final class Invoices
                 }
                 $job = $jobs[$row['job_role_id'] ?? ''] ?? null;
                 $key = ($packages[$row['work_package_id']]['code'] ?? '').'|'.$row['work_package_id'].'|'.$value['rate'].'|'.$job;
+                // A package has one category, so no line mixes two classes (S-1829).
                 $name = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
-                $groups[$key] ??= ['name' => $job === null ? $name : "{$name} · {$job}", 'rate' => $value['rate'], 'minutes' => 0];
+                $groups[$key] ??= ['name' => $job === null ? $name : "{$name} · {$job}", 'rate' => $value['rate'], 'minutes' => 0, 'class' => $this->categories->rateClass($packages[$row['work_package_id']]['category'] ?? null)];
                 $groups[$key]['minutes'] += $value['minutes'];
                 if (isset($value['surcharges'])) {
                     $label = $this->values->surchargeLabel($value['surcharges'], $invoice->locale);
@@ -279,7 +282,7 @@ final class Invoices
                     }
                     InvoiceLine::query()->create([
                         'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => self::withSurcharges($group), 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
-                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => $net,
+                        'unit_price' => $group['rate'], 'rate_class' => $group['class'], 'net_minor' => $net,
                     ]);
                 }
             }
@@ -323,14 +326,22 @@ final class Invoices
             }
             $currency = $project['currency'];
 
+            // The class of the category as it is now: the report is about time, not about tax (S-1829).
+            $of = array_column($this->time->between($project['id'], $report['from'], $report['to']), 'work_package_id', 'id');
+            $packages = $this->projects->workPackages(array_values(array_unique(array_values($of))));
             $groups = ['package' => [], 'role' => []];
             foreach ($report['lines'] as $line) {
+                $class = $this->categories->rateClass($packages[$of[$line['entry'] ?? ''] ?? '']['category'] ?? null);
                 if ($line['currency'] !== $currency) {
                     throw ValidationException::withMessages(['report_id' => __('invoices:errors.currency', ['currency' => $currency])]);
                 }
+                // A line without billable time bills nothing and names no entry.
+                if ($line['minutes'] === 0) {
+                    continue;
+                }
                 foreach (['package', 'role'] as $by) {
-                    $key = $line[$by].'|'.$line['rate'];
-                    $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0];
+                    $key = $line[$by].'|'.$line['rate'].($by === 'role' ? "|{$class}" : '');
+                    $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0, 'class' => $class];
                     $groups[$by][$key]['minutes'] += $line['minutes'];
                     if ($line['surcharge'] !== null) {
                         $groups[$by][$key]['surcharges'][$line['surcharge']] = ($groups[$by][$key]['surcharges'][$line['surcharge']] ?? 0) + $line['minutes'];
@@ -376,7 +387,7 @@ final class Invoices
                 if ($group['minutes'] !== 0) {
                     InvoiceLine::query()->create([
                         'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => self::withSurcharges($group), 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
-                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => Amount::time($group['minutes'], $group['rate'], $currency),
+                        'unit_price' => $group['rate'], 'rate_class' => $group['class'], 'net_minor' => Amount::time($group['minutes'], $group['rate'], $currency),
                     ]);
                 }
             }

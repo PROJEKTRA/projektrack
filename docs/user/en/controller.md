@@ -228,6 +228,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 2. A job role ends on a day: time after it takes the rates without the role.
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen. The rate was given for the minutes you saw. If minutes are added to the entry later, it ends and the usual rate counts again; fewer minutes or another text do not change it. Check the entry before you approve, and set the rate again if it is meant for all minutes. The person who set the rate gets a notice, and the audit log keeps the old one. Approved time is different: if it is corrected later, all of its minutes keep the rate it was approved with, one set by hand too.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
+5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. While time has no value or no cost, no margin is shown.
 
 <!-- help: Rates::Rates -->
 ## Several job roles of one person in a project

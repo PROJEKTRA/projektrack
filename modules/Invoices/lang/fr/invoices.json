@@ -835,5 +835,6 @@
     "warning.advance_in_draft": "Un autre brouillon déduit l’acompte {number}. S’il concerne ce travail, retirez-le d’abord de ce brouillon ; sinon le client le paie deux fois.",
     "warning.advance_held": "La facture {by} a déduit l’acompte {number}, puis a été créditée en totalité : l’acompte n’est donc déduit nulle part. Pour le déduire ici, enregistrez le remboursement, annulez l’avoir, puis annulez {by}.",
     "warning.advance_more": "Le client a déjà l’acompte {number}, qu’aucune facture n’a encore déduit. Vérifiez que tous les acomptes ensemble ne dépassent pas le montant total.",
-    "einvoice.outside_mixed": "Une facture électronique ne peut pas réunir des lignes hors taxe et d’autres. Faites une facture pour chacune, ou choisissez le format PDF chez le client."
+    "einvoice.outside_mixed": "Une facture électronique ne peut pas réunir des lignes hors taxe et d’autres. Faites une facture pour chacune, ou choisissez le format PDF chez le client.",
+    "warning.category_class": "Une ligne de temps a une classe de taxe autre que la normale, issue de la catégorie de service de son lot de travail ou modifiée à la main. Vérifiez-la avant l’émission."
 }

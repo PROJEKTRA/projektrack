@@ -413,7 +413,7 @@ Scenario: Reports from before
   Then they open, download and count as before
 ```
 
-Decided while building: work packages are named with the number of their project, so that two of the same name stay two and each is rounded by itself, as on an invoice of its project. A report over several projects takes up to 5,000 entries. Time of a project that had none until then, or of one that went to another customer since, marks the report as outdated as well.
+Decided while building: work packages are named with the number of their project, so that two of the same name stay two and each is rounded by itself, once for each work package and rate; an invoice rounds once more for each job role, so the two can differ by a cent. A report over several projects takes up to 5,000 entries. Time of a project that had none until then, or of one that went to another customer since, marks the report as outdated as well. Moving a project to another customer changes nothing on a report that is there: it says what was true when it was made. A new version is refused while a project would be left out of it. A report on a person never says in how many other projects the person worked. Rules of the automation always hear of 70, 90 and 100 percent of a budget; the notices follow the warnings of the contract.
 
 The API: `scope` takes `company` and `person` in `POST api/v1/service-reports` (service_reports:write); without `project_id`. New: `GET api/v1/service-reports` and `GET api/v1/service-reports/{report}/download/{format}` (service_reports:read), which are missing today.
 
@@ -468,6 +468,8 @@ New: `GET api/v1/projects/{project}/figures` (projects:read, each figure only wi
 
 Finance review is needed.
 
+Decided while building: a package without planned hours weighs as much as the others do on average, so that one of them does not take the weight of all. A margin shows only where nothing is missing.
+
 Not in this story: forecast, earned value and use of people (0.31); margin in a document for a client.
 
 ## S-1829 Use own service categories with their tax class
@@ -515,6 +517,8 @@ Scenario: From a report
 New: `GET` and `PUT api/v1/projects/categories` (projects:read, and core:admin to change). The names that ship stay in all languages; own names are written once, or once for each language of the documents.
 
 Finance review is needed: tax, and lines that are split. Which service has the reduced rate is for the company and its adviser; the page says so. The class "exempt" is not offered here (S-1839).
+
+Decided while building: names must differ in every language of the company, since a report adds time up by name. The company cannot move to a country that does not know the class of a category. A class counts on the day the draft is made; a draft that is there keeps its lines.
 
 Not in this story: a rate for each category (roles and contracts have rates); categories of tasks.
 

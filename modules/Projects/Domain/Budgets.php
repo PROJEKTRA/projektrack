@@ -61,20 +61,38 @@ final class Budgets implements BudgetWatch
     /** @param  'hours'|'money'  $budget */
     private function tell(Contract $contract, string $budget, int $used, int $of): void
     {
-        $told = ContractBudgetAlert::query()->where('contract_id', $contract->id)->where('budget', $budget)->max('threshold_pct');
+        $due = self::due($contract->id, [$budget], $contract->warnings(), $used, $of);
+        // Rules choose from 70, 90 and 100 percent, whatever the contract warns at (S-1826).
+        $rules = self::due($contract->id, ["{$budget}_rules", $budget], array_values(array_unique([...self::THRESHOLDS, ...$contract->warnings()])), $used, $of, $due);
+        if ($due !== []) {
+            // Several thresholds at once are one notice, with the highest.
+            $notice = new BudgetReached($contract->number, max($due), $contract->project_id, $budget);
+            DB::afterCommit(fn () => $this->recipients($contract, $budget)->each(fn (User $u) => $u->notify($notice)));
+        }
+        if ($rules !== []) {
+            event(new Happened($budget === 'money' ? 'projects.budget_money' : 'projects.budget', null, $contract->project_id, null, ['reached' => array_map(strval(...), $rules)], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($rules), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
+        }
+    }
+
+    /**
+     * The percentages reached that were not told yet, and remembers them.
+     *
+     * @param  non-empty-list<string>  $kinds  what is remembered: the first is written, all are read
+     * @param  list<int>  $at
+     * @param  list<int>  $new  told a moment ago under another kind: not told before
+     * @return list<int>
+     */
+    private static function due(string $contractId, array $kinds, array $at, int $used, int $of, array $new = []): array
+    {
+        $told = ContractBudgetAlert::query()->where('contract_id', $contractId)->whereIn('budget', $kinds)->where(fn (Builder $q) => $q->where('budget', $kinds[0])->orWhereNotIn('threshold_pct', $new))->max('threshold_pct');
         $told = is_numeric($told) ? (int) $told : 0;
         // Below the highest one that was told nothing is news, also when the warnings were changed since.
-        $due = array_values(array_filter($contract->warnings(), fn (int $t): bool => $t > $told && $used * 100 >= $of * $t));
-        if ($due === []) {
-            return;
-        }
+        $due = array_values(array_filter($at, fn (int $t): bool => $t > $told && $used * 100 >= $of * $t));
         foreach ($due as $threshold) {
-            ContractBudgetAlert::query()->create(['contract_id' => $contract->id, 'budget' => $budget, 'threshold_pct' => $threshold]);
+            ContractBudgetAlert::query()->create(['contract_id' => $contractId, 'budget' => $kinds[0], 'threshold_pct' => $threshold]);
         }
-        // Several thresholds at once are one notice, with the highest.
-        $notice = new BudgetReached($contract->number, max($due), $contract->project_id, $budget);
-        DB::afterCommit(fn () => $this->recipients($contract, $budget)->each(fn (User $u) => $u->notify($notice)));
-        event(new Happened($budget === 'money' ? 'projects.budget_money' : 'projects.budget', null, $contract->project_id, null, ['reached' => array_map(strval(...), $due)], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($due), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
+
+        return $due;
     }
 
     /** @return Collection<int, User> project leads of the project and everyone who manages contracts and may see the budget (BL-124); of them for money only who may see values */

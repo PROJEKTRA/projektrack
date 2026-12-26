@@ -46,10 +46,20 @@ final class Definition
     {
         $found = [];
         foreach ($this->automations->sources() as $source) {
-            array_push($found, ...array_filter($source->triggers(), fn (array $t): bool => $this->permissions->allows($user, $t['permission'], $projectId)));
+            array_push($found, ...array_filter($source->triggers(), fn (array $t): bool => $this->sees($t, $user, $projectId)));
         }
 
         return $found;
+    }
+
+    /**
+     * Whether a person may learn what the trigger tells: the right it names and any others it asks as well.
+     *
+     * @param  Trigger  $trigger
+     */
+    public function sees(array $trigger, User $user, ?string $projectId): bool
+    {
+        return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => $this->permissions->allows($user, $right, $projectId));
     }
 
     /**

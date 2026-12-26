@@ -835,5 +835,6 @@
     "warning.advance_in_draft": "Otro borrador descuenta el anticipo {number}. Si corresponde a este trabajo, quítelo antes de ese borrador; si no, el cliente lo paga dos veces.",
     "warning.advance_held": "La factura {by} descontó el anticipo {number} y después se abonó por completo, así que el anticipo no está descontado en ninguna parte. Para descontarlo aquí, registre la devolución, anule el abono y anule {by}.",
     "warning.advance_more": "El cliente ya tiene el anticipo {number}, que ninguna factura ha descontado todavía. Compruebe que todos juntos no superen el importe total.",
-    "einvoice.outside_mixed": "Una factura electrónica no puede reunir líneas no sujetas al impuesto con otras. Haga una factura para cada tipo o elija el formato PDF en el cliente."
+    "einvoice.outside_mixed": "Una factura electrónica no puede reunir líneas no sujetas al impuesto con otras. Haga una factura para cada tipo o elija el formato PDF en el cliente.",
+    "warning.category_class": "Una línea de horas tiene una clase de impuesto distinta de la general, por la categoría de servicio de su paquete de trabajo o cambiada a mano. Compruébela antes de emitir."
 }

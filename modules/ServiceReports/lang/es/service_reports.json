@@ -137,10 +137,12 @@
     "preset.company": "Cliente, todos los proyectos",
     "preset.person": "Persona, todos los proyectos",
     "document.internal": "Solo para uso interno",
-    "document.per_project": "Horas por proyecto",
+    "document.per_project": "Por proyecto",
     "column.project": "Proyecto",
-    "left_out": "{count, plural, one {Falta # proyecto con horas, porque no puede crear informes en él.} many {Faltan # proyectos con horas, porque no puede crear informes en ellos.} other {Faltan # proyectos con horas, porque no puede crear informes en ellos.}}",
+    "document.left_out": "{count, plural, one {En este informe falta # proyecto con horas.} many {En este informe faltan # proyectos con horas.} other {En este informe faltan # proyectos con horas.}}",
     "errors.left_out": "{count, plural, one {En este informe falta # proyecto con horas.} many {En este informe faltan # proyectos con horas.} other {En este informe faltan # proyectos con horas.}} Puede crearlo y aprobarlo quien pueda crear informes en todos.",
     "errors.amounts_somewhere": "En uno de los proyectos no puede ver importes. Cree el informe sin importes.",
-    "errors.many_projects": "Una factura es para un proyecto. Cree un informe por proyecto o la factura a partir de las horas."
+    "errors.many_projects": "Una factura es para un proyecto. Cree un informe por proyecto o la factura a partir de las horas.",
+    "document.left_out_person": "En este informe faltan horas de esta persona en otros proyectos.",
+    "errors.left_out_person": "En este informe faltan horas de esta persona en otros proyectos. Puede crearlo y aprobarlo quien pueda crear informes en todos."
 }

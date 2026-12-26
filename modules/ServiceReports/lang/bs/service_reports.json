@@ -137,10 +137,12 @@
     "preset.company": "Klijent, svi projekti",
     "preset.person": "Osoba, svi projekti",
     "document.internal": "Samo za internu upotrebu",
-    "document.per_project": "Sati po projektu",
+    "document.per_project": "Po projektu",
     "column.project": "Projekat",
-    "left_out": "{count, plural, one {Izostavljen je # projekat s vremenom, jer u njemu ne smijete praviti izvještaje.} few {Izostavljena su # projekta s vremenom, jer u njima ne smijete praviti izvještaje.} other {Izostavljeno je # projekata s vremenom, jer u njima ne smijete praviti izvještaje.}}",
+    "document.left_out": "{count, plural, one {U ovom izvještaju nedostaje # projekat s vremenom.} few {U ovom izvještaju nedostaju # projekta s vremenom.} other {U ovom izvještaju nedostaje # projekata s vremenom.}}",
     "errors.left_out": "{count, plural, one {U ovom izvještaju nedostaje # projekat s vremenom.} few {U ovom izvještaju nedostaju # projekta s vremenom.} other {U ovom izvještaju nedostaje # projekata s vremenom.}} Može ga napraviti i odobriti neko ko smije praviti izvještaje u svima.",
     "errors.amounts_somewhere": "U jednom od projekata ne smijete vidjeti iznose. Napravite izvještaj bez iznosa.",
-    "errors.many_projects": "Faktura se pravi za jedan projekat. Napravite izvještaj za svaki projekat ili fakturu iz vremena."
+    "errors.many_projects": "Faktura se pravi za jedan projekat. Napravite izvještaj za svaki projekat ili fakturu iz vremena.",
+    "document.left_out_person": "U ovom izvještaju nedostaje vrijeme ove osobe u drugim projektima.",
+    "errors.left_out_person": "U ovom izvještaju nedostaje vrijeme ove osobe u drugim projektima. Može ga napraviti i odobriti neko ko smije praviti izvještaje u svima."
 }

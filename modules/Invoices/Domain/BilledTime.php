@@ -100,6 +100,38 @@ final class BilledTime implements BilledWork
         return $result;
     }
 
+    public function invoiced(string $projectId, string $currency, array $contracts): array
+    {
+        $plans = RecurringInvoice::query()->whereIn('contract_id', array_keys($contracts))->pluck('contract_id', 'id')->all();
+        // A monthly invoice belongs to the contract of its plan and names no project.
+        $documents = Invoice::query()->whereNotNull('number')->where(fn ($q) => $q->where('project_id', $projectId)->orWhereIn('recurring_invoice_id', array_keys($plans))
+            ->orWhereIn('cancels_id', Invoice::query()->whereIn('recurring_invoice_id', array_keys($plans))->select('id'))
+            ->orWhereIn('credits_id', Invoice::query()->whereIn('recurring_invoice_id', array_keys($plans))->select('id')))
+            ->get(['id', 'tenant_id', 'kind', 'status', 'currency', 'net_minor', 'contract_number', 'recurring_invoice_id', 'cancels_id', 'credits_id'])->keyBy('id');
+        // shortcut: an expense counts with the amount of its line, before a discount on the whole invoice or a credit note for it; take the sealed shares if that matters.
+        $passedOn = InvoiceLine::query()->whereIn('invoice_id', $documents->where('status', 'finalized')->keys())->whereNotNull('expense_id')->groupBy('invoice_id')->selectRaw('invoice_id, sum(net_minor) as minor')->toBase()->pluck('minor', 'invoice_id')->all();
+        $numbers = array_flip($contracts);
+        $only = count($contracts) === 1 ? array_key_first($contracts) : null;
+        $result = ['contracts' => [], 'left_out' => 0];
+        foreach ($documents as $document) {
+            // A cancellation or credit note goes where the invoice it corrects went.
+            $root = $document;
+            while (($corrected = $root->cancels_id ?? $root->credits_id) !== null && $documents->has($corrected)) {
+                $root = $documents->get($corrected) ?? $root;
+            }
+            $contract = $plans[$root->recurring_invoice_id ?? ''] ?? ($root->contract_number === null ? $only : $numbers[$root->contract_number] ?? null);
+            if (! is_string($contract) || $document->currency !== $currency) {
+                $result['left_out'] += $document->kind === 'invoice' && $document->status === 'finalized' ? 1 : 0;
+
+                continue;
+            }
+            $expenses = $passedOn[$document->id] ?? 0;
+            $result['contracts'][$contract] = ($result['contracts'][$contract] ?? 0) + $document->net_minor - (is_numeric($expenses) ? (int) $expenses : 0);
+        }
+
+        return $result;
+    }
+
     public function hasInvoices(string $projectId): bool
     {
         return Invoice::query()->where('project_id', $projectId)->exists();
