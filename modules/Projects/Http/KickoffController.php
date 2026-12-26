@@ -57,6 +57,15 @@ class KickoffController extends Controller
         return response()->json($this->list->read(Project::query()->findOrFail($project)));
     }
 
+    #[ApiOperation(summary: 'Start the list with the five usual points, for a project that has none. Sent twice it changes nothing.', scope: 'projects:write', permission: 'projects.manage,project', response: self::LIST, tag: 'projects')]
+    public function apiBegin(string $project): JsonResponse
+    {
+        $model = Project::query()->findOrFail($project);
+        $this->start($model);
+
+        return response()->json($this->list->read($model));
+    }
+
     #[ApiOperation(summary: 'Set the whole list: points in their order, with "id" for those that stay. A point left out is removed; what was ticked stays ticked. At most 30.', scope: 'projects:write', permission: 'projects.manage,project', response: self::LIST, request: ['type' => 'object', 'required' => ['points'], 'properties' => ['points' => ['type' => 'array', 'maxItems' => 30, 'items' => ['type' => 'object', 'required' => ['text'], 'properties' => ['id' => ['type' => ['string', 'null']], 'text' => ['type' => 'string', 'maxLength' => 191]]]]]], tag: 'projects')]
     public function apiUpdate(Request $request, string $project): JsonResponse
     {

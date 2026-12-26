@@ -143,6 +143,39 @@ class ProjectApiController extends Controller
         return response()->json(Arr::only($details, ['currency', 'work_packages', 'contracts']));
     }
 
+    private const array SAVED = ['type' => 'object', 'required' => ['id', 'number', 'status'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'status' => ['type' => 'string']]];
+
+    private const array INPUT = ['type' => 'object', 'properties' => [
+        'name' => ['type' => 'string', 'maxLength' => 191],
+        'company_id' => ['type' => 'string', 'description' => 'The customer.'],
+        'billing_model' => ['type' => 'string', 'enum' => Project::BILLING_MODELS],
+        'currency' => ['type' => 'string', 'description' => 'One the company uses. It stays once the project holds time or money.'],
+        'start_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+        'end_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+        'budget_minutes' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 60000000],
+        'budget_minor' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000000000],
+        'amber_percent' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+        'fields' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']], 'description' => 'Own fields of the company by field id.'],
+    ]];
+
+    #[ApiOperation(summary: 'Make a project (S-1867). The person of the token becomes its lead, as on the page. Own fields that must be filled are asked for. The money budget needs projects.budget.view.', scope: 'projects:write', permission: 'projects.create', response: self::SAVED, request: ['required' => ['name', 'company_id', 'billing_model', 'currency'], ...self::INPUT], status: 201, tag: 'projects')]
+    public function store(Request $request, ProjectInput $input, Projects $projects): JsonResponse
+    {
+        return response()->json(ProjectController::made($request, $input, $projects, $this->currentUser($request))->refresh()->only(['id', 'number', 'status']), 201);
+    }
+
+    #[ApiOperation(summary: 'Change a project (S-1867). What is not sent stays as it is. "status" closes it or opens it again. Budgets are taken only with projects.budget.view; customer, currency and billing model change only with projects.contracts.manage.', scope: 'projects:write', permission: 'projects.manage,project', response: self::SAVED, request: ['type' => 'object', 'properties' => [...self::INPUT['properties'], 'status' => ['type' => 'string', 'enum' => Project::STATUSES]]], tag: 'projects')]
+    public function update(Request $request, string $project, ProjectInput $input, Projects $projects): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = Project::query()->findOrFail($project);
+        // The page always sends these; an end before the start is seen also when only one of them comes.
+        $request->mergeIfMissing([...$model->only(['name', 'company_id', 'billing_model', 'currency']), 'start_date' => $model->start_date?->toDateString(), 'end_date' => $model->end_date?->toDateString()]);
+        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model));
+
+        return response()->json($model->refresh()->only(['id', 'number', 'status']));
+    }
+
     #[ApiOperation(
         summary: 'Set the owner and the assignees of a work package; each must be a member of the project. A field that is not sent stays as it is. Assignees do not limit booking time; "role_ids" (work roles of the rates module) do: a package with roles is for people who hold one of them in the project, and for the assignees named.',
         scope: 'projects:write',

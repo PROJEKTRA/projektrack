@@ -75,13 +75,19 @@ class ProjectController extends Controller
 
     public function store(Request $request, ProjectInput $input, Projects $projects): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
-        $project = $projects->create($input->validate($request, $user, null), $user, $lead->id, $input->custom($request, $user, null));
+        $project = self::made($request, $input, $projects, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         // A project made where a task is made goes back to it (BL-092).
         return $request->boolean('stay') ? back() : to_route('projects.show', $project->id);
+    }
+
+    /** Shared by the page and the API. */
+    public static function made(Request $request, ProjectInput $input, Projects $projects, User $user): Project
+    {
+        $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+
+        return $projects->create($input->validate($request, $user, null), $user, $lead->id, $input->custom($request, $user, null));
     }
 
     public function update(Request $request, string $project, ProjectInput $input, Projects $projects): RedirectResponse

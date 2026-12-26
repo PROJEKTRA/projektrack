@@ -7,10 +7,12 @@
 
 namespace Modules\Projects\Http;
 
+use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Lists;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,24 +32,71 @@ class WorkPackageController extends Controller
     /** Planned cost in minor units of the project currency (S-0942); a field not sent stays as it is. */
     public const array PLANNED_COST = ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'];
 
+    private const array ANSWER = ['type' => 'object', 'required' => ['id', 'wbs_code', 'name'], 'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string']]];
+
+    private const array INPUT = ['type' => 'object', 'properties' => [
+        'name' => ['type' => 'string', 'maxLength' => 191],
+        'billable' => ['type' => 'boolean'],
+        'parent_id' => ['type' => ['string', 'null'], 'description' => 'Only for a new one.'],
+        'status' => ['type' => 'string', 'enum' => WorkPackage::STATUSES],
+        'contract_id' => ['type' => ['string', 'null']],
+        'planned_minutes' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 60000000],
+        'planned_cost_minor' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000000000],
+        'start_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+        'end_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+        'percent_complete' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100],
+        'service_category' => ['type' => ['string', 'null'], 'description' => 'Key of a service category, see GET /projects/categories.'],
+        'owner_id' => ['type' => ['string', 'null']],
+        'assignee_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']],
+        'role_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']],
+        'fields' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']], 'description' => 'Own fields of the company by field id.'],
+    ]];
+
     public function store(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): RedirectResponse
+    {
+        $this->add($request, $project, $wbs, $audit, $fields);
+
+        return to_route('projects.show', $project);
+    }
+
+    #[ApiOperation(summary: 'Add a work package, on the top level or below another one ("parent_id"); it comes last there. Planned hours are whole minutes, the planned cost minor units of the project currency; it needs rates.view_cost and the scope rates:write.', scope: 'projects:write', permission: 'projects.wbs.manage,project', response: self::ANSWER, request: ['required' => ['name', 'billable'], ...self::INPUT], status: 201, tag: 'projects')]
+    public function apiStore(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): JsonResponse
+    {
+        return response()->json($this->add($request, $project, $wbs, $audit, $fields)->only(['id', 'wbs_code', 'name']), 201);
+    }
+
+    private function add(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): WorkPackage
     {
         $model = Project::query()->findOrFail($project);
         $values = $this->values($request, $model);
         $parent = self::parent($request, $model);
         $people = self::people($request);
         $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model);
-        DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit, $fields, $own): void {
+
+        return DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit, $fields, $own): WorkPackage {
             $package = $wbs->add($model, $values, $parent);
             $changed = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees'], $people['roles']);
             $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code, ...($changed === [] ? [] : ['fields' => $changed])], $this->currentUser($request));
             $fields->of('work_package')->put($package, $own, $this->currentUser($request));
+
+            return $package;
         });
+    }
+
+    public function update(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): RedirectResponse
+    {
+        $this->change($request, $project, $package, $wbs, $audit, $fields);
 
         return to_route('projects.show', $project);
     }
 
-    public function update(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): RedirectResponse
+    #[ApiOperation(summary: 'Change a work package. What is not sent stays as it is; "parent_id" is not read here, see move. "percent_complete" is refused for a package with others below it, which takes theirs. The planned cost needs rates.view_cost and the scope rates:write.', scope: 'projects:write', permission: 'projects.wbs.manage,project', response: self::ANSWER, request: self::INPUT, tag: 'projects')]
+    public function apiUpdate(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): JsonResponse
+    {
+        return response()->json($this->change($request, $project, $package, $wbs, $audit, $fields)->only(['id', 'wbs_code', 'name']));
+    }
+
+    private function change(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): WorkPackage
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
@@ -65,7 +114,7 @@ class WorkPackageController extends Controller
             $fields->of('work_package')->put($row, $own, $this->currentUser($request));
         });
 
-        return to_route('projects.show', $project);
+        return $row;
     }
 
     /**
