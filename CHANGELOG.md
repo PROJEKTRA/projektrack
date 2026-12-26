@@ -23,6 +23,12 @@ Release notes for users: `resources/release-notes/`.
 - E-invoices are also checked by the official rules of EN 16931 and XRechnung before they are issued, where the operator runs the KoSIT validator beside Projektrack (`KOSIT_VALIDATOR_URL`, off by default). A refusal is said in words, hints stop nothing, and without an answer the invoice is issued with a note for the company (S-1838). REST: `POST /api/v1/invoices/{invoice}/check`, `official_check` of an invoice.
 - Send the approved service reports of a period by e-mail: one mail for each customer and contact with all of its reports as PDF, looked through before it goes; what stays here says why, and the list shows when and to whom a report went (S-1837). It needs the new right "Send service reports", which administrators, controllers and project leads have. REST: `GET /api/v1/service-reports/mails`, `POST /api/v1/service-reports/send`, `GET /api/v1/service-reports/deliveries`.
 
+### Security
+
+- A reminder with its invoice asks before it goes to an address that is new for the customer, as the invoice does (S-1845). REST: `confirmed_recipients` in `POST /api/v1/dunning` and `POST /api/v1/dunning/notices/{notice}/send`; without it such an address is refused.
+- A small spreadsheet that repeats one long text in every cell is refused before it takes the memory of the server, for every import.
+- The audit log says who moved a work package, from where to where.
+
 ## [0.27.0] „Jaglac“ - 2026-12-26
 
 ### Added

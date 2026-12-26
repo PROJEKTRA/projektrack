@@ -206,6 +206,8 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
+Pod **Postavke**, **Fakture** firma može odrediti nakon koliko mjeseci se tekst i dodatni prilog poslanih faktura brišu. Bez toga ništa se ne briše; faktura i zapis kome je i kada poslana ostaju uvijek.
+
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. Prije izdavanja Projektrack provjerava zbirove, porez, jedinice i adrese e-fakture prema pravilima formata. Šta nije u redu piše riječima pod **Prije izdavanja fakture:**, a **Riješi** vodi na mjesto gdje se to ispravlja. **Provjere e-fakture** kaže koje se provjere rade; ako vaš server ima i službena pravila, **Provjeri sada** ih pita odmah, a faktura koju ona odbiju se ne izdaje. Ako službena provjera nije odgovorila, izdata faktura to kaže, samo za vašu firmu. Običan PDF se tako ne provjerava.
 
 Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne čuva, i čuva jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
@@ -220,7 +222,7 @@ Kod klijenta koji fakture prima u portalu ili na papiru pored maila stoji **Ozna
 Ako je modul **Opomene** uključen, u meniju je stavka **Opomene**.
 
 1. **Dospjele fakture** pokazuju za svaku fakturu posljednju i sljedeću opomenu. Označiti možete one kojima je sljedeća opomena na redu.
-2. Kliknite **Napravi i pošalji**: kontakti koji primaju fakture dobijaju dopis i fakturu. Sa **Samo napravi** preuzimate PDF pod **Izdate opomene** i šaljete ga sami.
+2. Kliknite **Napravi i pošalji**: kontakti koji primaju fakture dobijaju dopis i fakturu. Sa **Samo napravi** preuzimate PDF pod **Izdate opomene** i šaljete ga sami. Ako je neka adresa nova za klijenta, stranica je navodi: provjerite je, označite i pošaljite ponovo.
 3. Faktura je sporna? Kliknite **Zaustavi opomene** i unesite razlog. Opomene se ne šalju do tog dana ili dok ne kliknete **Ponovo uključi opomene**.
 
 Prvo upišite uplate: opomena traži iznos koji je u tom trenutku otvoren. Izdata opomena se nikad ne mijenja.

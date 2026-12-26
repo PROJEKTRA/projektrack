@@ -103,6 +103,7 @@ final class Approvers
         return in_array($approverId, $chosen, true) ? null : $this->away()->where('deputy_id', $approverId)->whereIn('user_id', $chosen)->orderBy('user_id')->first()?->user_id;
     }
 
+    // shortcut: about four queries a person, to be read at once when a company has very many people set to their leads (BL-218).
     private function choosesLeads(User $person): bool
     {
         return array_intersect(self::CHOOSES_LEADS, $this->permissions->anywhere($person)) !== [];
