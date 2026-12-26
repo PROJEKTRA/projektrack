@@ -24,6 +24,8 @@ class CommandWindowServiceProvider extends ServiceProvider
         // It can lead to an invoice.
         $this->app->make(UseCases::class)->add(new UseCase('command_window.command', 'financial', ['commands'], fields: true));
         // A setting of its own (S-1864): commands can be allowed without documents.
-        $this->app->make(UseCases::class)->add(new UseCase('command_window.document', 'financial', ['documents'], ['commands'], fields: true));
+        $this->app->make(UseCases::class)->add(new UseCase('command_window.document', 'financial', ['documents'], ['commands'], fields: true, copies: true));
+        // The text of a photo (S-1866), which then goes on as a document.
+        $this->app->make(UseCases::class)->add(new UseCase('command_window.picture', 'financial', ['pictures'], copies: true));
     }
 }

@@ -95,13 +95,10 @@ final class ChangeCompany implements Action
             $said = $given->text($key);
             $kept = Arr::get($now, $path);
             $kept = is_string($kept) ? $kept : '';
-            if ($said === null || self::same($said, $kept)) {
-                continue;
+            $field = $said === null ? null : Field::change($path, 'crm:field.'.self::LABELS[$key], $said, $kept);
+            if ($field !== null) {
+                $fields[] = $field->from($given, $key);
             }
-            $fields[] = Field::choice($path, 'crm:field.'.self::LABELS[$key], [
-                ...($kept === '' ? [] : [['value' => $kept, 'text' => (string) __('crm:assistant.keep', ['value' => $kept])]]),
-                ['value' => $said, 'text' => (string) __('crm:assistant.take', ['value' => $said])],
-            ], $kept !== '', $kept === '' ? null : $kept)->from($given, $key);
         }
 
         return new Step($fields, $company->name, 'company', (string) __(count($fields) === 1 ? 'crm:assistant.there_same' : 'crm:assistant.there_differs'), 'change_company', $company->id);

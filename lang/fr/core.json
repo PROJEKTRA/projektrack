@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "Jours",
     "assistant.unit.piece": "Pièces",
     "assistant.unit.flat": "Forfait",
-    "keys.assistant": "Ouvrir l’assistant"
+    "keys.assistant": "Ouvrir l’assistant",
+    "assistant.keep": "Garder : {value}",
+    "assistant.take": "Reprendre : {value}",
+    "admin_settings.handed": "Rempli à partir de votre document, pas encore enregistré. Vérifiez et enregistrez.",
+    "setup.papers": "Remplir à partir d'un papier à en-tête ou d'une ancienne facture",
+    "setup.papers_hint": "L'assistant lit le document, vous voyez le texte avant l'envoi et vous enregistrez vous-même les données sur la page des paramètres."
 }

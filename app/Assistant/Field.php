@@ -53,6 +53,20 @@ final class Field implements JsonSerializable
         return new self($name, 'choice', $label, $value ?? ($required && count($options) === 1 ? $options[0]['value'] : null), $required, $options);
     }
 
+    /** What is stored beside what was said: it stays unless the person takes the other; null when both are the same. */
+    public static function change(string $name, string $label, string $said, string $kept): ?self
+    {
+        $plain = fn (string $text): string => (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($text));
+        if ($plain($said) === $plain($kept)) {
+            return null;
+        }
+
+        return self::choice($name, $label, [
+            ...($kept === '' ? [] : [['value' => $kept, 'text' => (string) __('core:assistant.keep', ['value' => $kept])]]),
+            ['value' => $said, 'text' => (string) __('core:assistant.take', ['value' => $said])],
+        ], $kept !== '', $kept === '' ? $said : $kept);
+    }
+
     /** Says where in the document it is from. */
     public function from(Given $given, string $key): self
     {

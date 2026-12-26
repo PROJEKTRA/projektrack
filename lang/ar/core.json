@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "أيام",
     "assistant.unit.piece": "قطع",
     "assistant.unit.flat": "مبلغ مقطوع",
-    "keys.assistant": "فتح المساعد"
+    "keys.assistant": "فتح المساعد",
+    "assistant.keep": "إبقاء: {value}",
+    "assistant.take": "أخذ: {value}",
+    "admin_settings.handed": "مُلئ من مستندك ولم يُحفظ بعد. تحقق منه ثم احفظ.",
+    "setup.papers": "الملء من ورق رسمي أو فاتورة قديمة",
+    "setup.papers_hint": "يقرأ المساعد المستند، وترى النص قبل إرساله، وتحفظ البيانات بنفسك في صفحة الإعدادات."
 }

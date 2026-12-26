@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "Días",
     "assistant.unit.piece": "Unidades",
     "assistant.unit.flat": "Precio fijo",
-    "keys.assistant": "Abrir el asistente"
+    "keys.assistant": "Abrir el asistente",
+    "assistant.keep": "Conservar: {value}",
+    "assistant.take": "Tomar: {value}",
+    "admin_settings.handed": "Rellenado a partir de su documento y aún sin guardar. Compruébelo y guárdelo.",
+    "setup.papers": "Rellenar a partir de un membrete o de una factura antigua",
+    "setup.papers_hint": "El asistente lee el documento, usted ve el texto antes de enviarlo y guarda los datos usted mismo en la página de ajustes."
 }

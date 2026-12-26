@@ -9,6 +9,7 @@ import {
     assistantText,
     forgetAssistant,
     handedFile,
+    handedSettings,
 } from '@/lib/assistant';
 import type { Proposed } from '../talk';
 import AssistantDialog from './AssistantDialog.vue';
@@ -60,6 +61,7 @@ const step = (over: Partial<Proposed>): Proposed => ({
     fields: [field({})] as Proposed['fields'],
     message: null,
     note: null,
+    page: null,
     ...over,
 });
 const answer = (steps: Proposed[], over: object = {}) => ({
@@ -339,6 +341,7 @@ describe('a document (S-1864)', () => {
             ok: true,
             data: {
                 provider: 'Model B',
+                pictures: 'Model C',
                 words: false,
                 purposes: [
                     { value: 'customer', text: 'New customer' },
@@ -351,7 +354,12 @@ describe('a document (S-1864)', () => {
     it('is not offered where the company does not allow it', async () => {
         http.offer = {
             ok: true,
-            data: { provider: null, words: false, purposes: [] },
+            data: {
+                provider: null,
+                pictures: null,
+                words: false,
+                purposes: [],
+            },
         };
         const page = dialog();
         await flushPromises();
@@ -481,6 +489,81 @@ describe('a document (S-1864)', () => {
         await list.page.find('[data-test="assistant-list"]').trigger('click');
         expect(http.visit).toHaveBeenCalledWith('/crm/companies');
         expect(handedFile.value).toEqual(list.file);
+        expect(assistantOpen.value).toBe(false);
+    });
+
+    it('sends a photo only when asked, and what was read goes on as a text (S-1866)', async () => {
+        URL.createObjectURL = vi.fn(() => 'blob:x');
+        URL.revokeObjectURL = vi.fn();
+        const { page, file } = await give(
+            { kind: 'picture', text: '' },
+            'taxi.jpg',
+        );
+        expect(page.find('[data-test="assistant-picture"]').text()).toContain(
+            'Model C',
+        );
+        expect(page.find('textarea[name="text"]').exists()).toBe(false);
+        expect(http.requestJson).toHaveBeenCalledTimes(1);
+
+        http.requestJson.mockResolvedValueOnce({
+            ok: true,
+            data: { request: 'p1', text: 'Taxi 25,50', cut: false },
+        });
+        await page.find('[data-test="assistant-look"]').trigger('click');
+        await flushPromises();
+        expect(
+            (http.requestJson.mock.calls[1][2] as FormData).get('file'),
+        ).toEqual(file);
+        await page.find('select[name="purpose"]').setValue('expense');
+        http.requestJson.mockResolvedValueOnce(
+            answer([step({ action: 'enter_expense' })]),
+        );
+        await page.find('[data-test="assistant-document"]').trigger('submit');
+        await flushPromises();
+        expect(http.requestJson.mock.calls[2][2]).toMatchObject({
+            text: 'Taxi 25,50',
+            purpose: 'expense',
+        });
+        expect(http.decideAi).toHaveBeenCalledWith('p1', true);
+        expect(page.find('input[name="keep"]').exists()).toBe(true);
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+    });
+
+    it('fills the settings page with the data of the own company and saves nothing itself (S-1865)', async () => {
+        const change = (name: string, kept: string, said: string) =>
+            field({
+                name,
+                kind: 'choice',
+                value: kept,
+                source: said,
+                options: [
+                    { value: kept, text: kept },
+                    { value: said, text: said },
+                ],
+            });
+        const page = await ask(
+            answer([
+                step({
+                    action: 'set_up_seller',
+                    page: '/admin/settings',
+                    fields: [
+                        change('invoices.legal_name', 'Old', 'New'),
+                        change('invoices.iban', 'A', 'B'),
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        await page.find('[data-test="assistant-take-all"]').trigger('click');
+        expect(page.find('[data-test="assistant-take-all"]').exists()).toBe(
+            false,
+        );
+        await confirm(page);
+        expect(http.requestJson).toHaveBeenCalledTimes(1);
+        expect(handedSettings.value).toEqual({
+            'invoices.legal_name': 'New',
+            'invoices.iban': 'B',
+        });
+        expect(http.visit).toHaveBeenCalledWith('/admin/settings');
         expect(assistantOpen.value).toBe(false);
     });
 });

@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "Tage",
     "assistant.unit.piece": "Stück",
     "assistant.unit.flat": "Pauschal",
-    "keys.assistant": "Assistent öffnen"
+    "keys.assistant": "Assistent öffnen",
+    "assistant.keep": "Behalten: {value}",
+    "assistant.take": "Übernehmen: {value}",
+    "admin_settings.handed": "Aus Ihrem Dokument ausgefüllt und noch nicht gespeichert. Bitte prüfen und speichern.",
+    "setup.papers": "Aus einem Briefkopf oder einer alten Rechnung ausfüllen",
+    "setup.papers_hint": "Der Assistent liest das Dokument, Sie sehen den Text vor dem Senden und speichern die Daten selbst auf der Seite Einstellungen."
 }

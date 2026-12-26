@@ -906,5 +906,9 @@
     "assistant.no_project": "Kein Projekt mit diesem Namen oder dieser Nummer, das Sie verwenden dürfen.",
     "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
     "assistant.draft": "Es entsteht ein Entwurf. Nichts wird ausgestellt oder gesendet. Nummer, Steuer und Fälligkeit setzt das Programm.",
-    "assistant.made": "Rechnungsentwurf erstellt"
+    "assistant.made": "Rechnungsentwurf erstellt",
+    "assistant.set_up_seller": "Daten unserer Firma",
+    "assistant.seller_note": "Hier wird nichts gespeichert: Die Seite Einstellungen wird ausgefüllt, gespeichert wird dort. Der USt-Status bleibt, wie er dort ist.",
+    "assistant.seller_iban": "Die IBAN im Dokument ist nicht gültig und wurde weggelassen.",
+    "assistant.seller_same": "Nichts im Dokument weicht von den Einstellungen ab."
 }

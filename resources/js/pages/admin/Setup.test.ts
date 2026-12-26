@@ -19,6 +19,7 @@ it('starts at the step the server names and moves on and back (S-1713)', async (
             steps: [step('a', true), step('b'), step('c')],
             current: 1,
             samples: { offered: false, names: [] },
+            papers: false,
         },
         global: {
             mocks: { $t: (key: string) => key },

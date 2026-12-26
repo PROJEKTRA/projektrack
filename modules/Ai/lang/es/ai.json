@@ -114,5 +114,7 @@
     "rights.automate_help": "Añadir a una regla un paso con IA, que después se ejecuta solo. También requiere «Usar la IA» y «Crear y modificar reglas».",
     "rights.settings_manage": "Gestionar la configuración de la IA",
     "rights.settings_manage_help": "Activar la IA, introducir proveedores y sus claves, decidir qué datos pueden recibir, fijar límites y ver el consumo.",
-    "category.documents": "Texto de los documentos entregados al asistente"
+    "category.documents": "Texto de los documentos entregados al asistente",
+    "category.pictures": "Fotos y escaneos entregados al asistente",
+    "errors.pictures": "Este modelo de «{name}» no aceptó la imagen. Elija para este uso un modelo que lea imágenes."
 }

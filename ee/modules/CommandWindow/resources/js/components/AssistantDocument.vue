@@ -8,7 +8,14 @@
  * out what nobody need see, says what it is for, and only then it is sent.
  */
 import { router } from '@inertiajs/vue3';
-import { nextTick, onMounted, ref, useId, useTemplateRef } from 'vue';
+import {
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useId,
+    useTemplateRef,
+} from 'vue';
 import CommandController from '@/actions/Modules/CommandWindow/Http/CommandController';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -53,16 +60,64 @@ onMounted(async () => {
     given.value.read = result.data;
     given.value.text = result.data.text;
 
+    if (result.data.kind === 'picture') {
+        given.value.picture = URL.createObjectURL(given.value.file);
+    }
+
     if (props.offer.purposes.length === 1) {
         given.value.purpose = props.offer.purposes[0].value;
     }
 
+    await first();
+});
+onBeforeUnmount(() => {
+    if (given.value.picture) {
+        URL.revokeObjectURL(given.value.picture);
+        given.value.picture = '';
+    }
+});
+
+async function first(): Promise<void> {
     await nextTick();
     root.value
         ?.querySelector<HTMLElement>('select, [data-first]')
         ?.focus({ preventScroll: true });
     root.value?.scrollIntoView({ block: 'nearest' });
-});
+}
+
+/** The picture goes to the model, and its text comes back to be compared (S-1866). */
+async function look(): Promise<void> {
+    if (!given.value.read || taking.value) {
+        return;
+    }
+
+    taking.value = true;
+    given.value.failed = '';
+    const body = new FormData();
+    body.append('file', given.value.file);
+    const result = await requestJson<{
+        request: string;
+        text: string;
+        cut: boolean;
+    }>('POST', CommandController.picture.url(), body);
+    taking.value = false;
+
+    if (!result.ok) {
+        given.value.failed = result.message ?? t('command_window:failed');
+
+        return;
+    }
+
+    given.value.request = result.data.request;
+    given.value.text = result.data.text;
+    given.value.read = {
+        kind: 'text',
+        text: result.data.text,
+        cut: result.data.cut,
+        url: null,
+    };
+    await first();
+}
 
 /** The program reads it by itself, at the place where such files are taken in. */
 function take(): void {
@@ -116,7 +171,25 @@ function list(): void {
         </p>
         <InputError :message="given.failed" role="alert" />
 
-        <template v-if="given.read?.kind === 'exact'">
+        <!-- Only on this device, to compare the text with. -->
+        <img
+            v-if="given.picture"
+            :src="given.picture"
+            :alt="given.file.name"
+            class="max-h-64 max-w-full rounded-md border object-contain"
+        />
+        <p
+            v-if="given.read?.kind === 'picture'"
+            class="text-sm"
+            data-test="assistant-picture"
+        >
+            {{
+                $t('command_window:document.picture_leaves', {
+                    provider: offer.pictures ?? '',
+                })
+            }}
+        </p>
+        <template v-else-if="given.read?.kind === 'exact'">
             <p class="text-sm" data-test="assistant-exact">
                 {{ given.read.text }}
             </p>
@@ -156,6 +229,9 @@ function list(): void {
                 ]"
                 required
             />
+            <p v-if="given.request" class="text-sm">
+                {{ $t('command_window:document.picture_check') }}
+            </p>
             <div>
                 <Label :for="`${id}-text`">{{
                     $t('command_window:document.text')
@@ -202,7 +278,10 @@ function list(): void {
             </div>
         </template>
         <InputError :message="refused" role="alert" />
-        <p v-if="busy" class="text-sm text-muted-foreground">
+        <p
+            v-if="busy || (taking && given.picture)"
+            class="text-sm text-muted-foreground"
+        >
             {{ $t('command_window:busy') }}
         </p>
         <div class="flex flex-wrap gap-2">
@@ -215,6 +294,16 @@ function list(): void {
                 data-test="assistant-take"
                 @click="take"
                 >{{ $t('command_window:document.take') }}</Button
+            >
+            <Button
+                v-else-if="given.read?.kind === 'picture'"
+                type="button"
+                class="h-10"
+                :disabled="taking"
+                data-first
+                data-test="assistant-look"
+                @click="look"
+                >{{ $t('command_window:document.picture_read') }}</Button
             >
             <Button
                 v-else-if="given.read && given.read.kind !== 'exact'"

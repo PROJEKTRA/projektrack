@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 /*
- * The assistant over the page (S-1861 to S-1864): what is typed or stands in a
+ * The assistant over the page (S-1861 to S-1866): what is typed or stands in a
  * document becomes filled forms, and nothing is changed before the person confirms them. The talk is
  * kept in the memory of the window until the person signs out.
  */
@@ -37,6 +37,7 @@ import {
     assistantOpen,
     assistantTalk,
     assistantText,
+    handedSettings,
     placeOf,
 } from '@/lib/assistant';
 import { requestJson } from '@/lib/requestJson';
@@ -51,10 +52,19 @@ const field = useTemplateRef<HTMLTextAreaElement>('field');
 const list = useTemplateRef<HTMLElement>('list');
 const id = useId();
 const refused = ref('');
-const offer = ref<Offer>({ provider: null, words: false, purposes: [] });
+const offer = ref<Offer>({
+    provider: null,
+    pictures: null,
+    words: false,
+    purposes: [],
+});
 const given = computed(() => assistantDocument.value as Given | null);
 const input = useTemplateRef<HTMLInputElement>('input');
-const accept = '.pdf,.docx,.xlsx,.csv,.txt,.vcf,.xml';
+const accept = computed(
+    () =>
+        '.pdf,.docx,.xlsx,.csv,.txt,.vcf,.xml' +
+        (offer.value.pictures ? ',.jpg,.jpeg,.png,.webp' : ''),
+);
 
 onMounted(async () => {
     const result = await requestJson<Offer>(
@@ -109,11 +119,17 @@ function give(files: FileList | null | undefined): void {
             read: null,
             text: '',
             purpose: '',
+            request: '',
+            picture: '',
         });
     }
 }
 
 function putAway(): void {
+    if (given.value?.request) {
+        decideAi(given.value.request, false);
+    }
+
     assistantDocument.value = null;
     refused.value = '';
     void nextTick(() => field.value?.focus());
@@ -148,7 +164,7 @@ async function ask(): Promise<void> {
         saving: false,
         closed: false,
         receipt:
-            paper && /\.pdf$/i.test(paper.file.name)
+            paper && /\.(pdf|jpe?g|png|webp)$/i.test(paper.file.name)
                 ? markRaw(paper.file)
                 : null,
         keep: true,
@@ -181,6 +197,11 @@ async function ask(): Promise<void> {
     }
 
     assistantText.value = '';
+
+    if (paper?.request) {
+        decideAi(paper.request, true);
+    }
+
     assistantDocument.value = null;
     said.answer = result.data;
     said.steps = result.data.steps.map(stepOf);
@@ -215,6 +236,7 @@ async function confirm(said: Said): Promise<void> {
 
     said.saving = true;
     const before = said.steps.some((s) => s.done);
+    let leave = '';
 
     for (const step of said.steps) {
         if (step.action === null || step.skipped || step.done) {
@@ -229,6 +251,14 @@ async function confirm(said: Said): Promise<void> {
             step.failed = t('command_window:step_waits', {
                 name: ready.waits?.name ?? '',
             });
+            continue;
+        }
+
+        if (step.page) {
+            // Saved there, with the checks and the confirmation of that page.
+            handedSettings.value = ready.values;
+            step.done = { id: '', text: step.title ?? '', url: step.page };
+            leave = step.page;
             continue;
         }
 
@@ -267,6 +297,13 @@ async function confirm(said: Said): Promise<void> {
 
     if (open(said).length === 0) {
         said.closed = true;
+    }
+
+    if (leave !== '') {
+        assistantOpen.value = false;
+        router.visit(leave);
+
+        return;
     }
 
     // The page below shows what is new; not while a document is being edited there.
@@ -379,7 +416,11 @@ async function confirm(said: Said): Promise<void> {
                                         ? $t('command_window:confirm_all', {
                                               count: open(said).length,
                                           })
-                                        : $t('command_window:confirm')
+                                        : open(said)[0]?.page
+                                          ? $t(
+                                                'command_window:document.to_settings',
+                                            )
+                                          : $t('command_window:confirm')
                                 }}</Button
                             >
                             <Button
@@ -494,7 +535,11 @@ async function confirm(said: Said): Promise<void> {
                     class="text-xs text-muted-foreground"
                 >
                     {{ $t('command_window:document.choose') }}:
-                    {{ $t('command_window:document.drop') }}
+                    {{
+                        offer.pictures
+                            ? $t('command_window:document.drop_pictures')
+                            : $t('command_window:document.drop')
+                    }}
                 </p>
             </form>
         </DialogContent>

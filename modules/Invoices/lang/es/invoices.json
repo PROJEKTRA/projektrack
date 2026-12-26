@@ -897,5 +897,9 @@
     "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
     "assistant.no_company": "Ningún cliente activo tiene este nombre o número.",
     "assistant.draft": "Se crea un borrador. No se emite ni se envía nada. El programa fija el número, el impuesto y el vencimiento.",
-    "assistant.made": "Borrador de factura creado"
+    "assistant.made": "Borrador de factura creado",
+    "assistant.set_up_seller": "Datos de nuestra empresa",
+    "assistant.seller_note": "Aquí no se guarda nada: se rellena la página de ajustes y se guarda allí. La situación de IVA queda como está allí.",
+    "assistant.seller_iban": "El IBAN del documento no es válido y se omitió.",
+    "assistant.seller_same": "Nada en el documento difiere de los ajustes."
 }

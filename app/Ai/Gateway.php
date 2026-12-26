@@ -32,10 +32,11 @@ interface Gateway
      * @param  string|null  $locale  language of the answer; that of the person by default
      * @param  list<string>  $hide  names to replace before anything is sent, besides those of the users
      * @param  string|null  $rule  the automation rule that asks
+     * @param  string|null  $picture  a JPEG that goes along, only where the category "pictures" is allowed; nothing on it is hidden
      *
      * @throws ValidationException in the language set now, with the key "ai"
      */
-    public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer;
+    public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null, ?string $picture = null): Answer;
 
     /** A person took the proposal, or did not. */
     public function decided(string $request, bool $accepted, ?string $userId): void;

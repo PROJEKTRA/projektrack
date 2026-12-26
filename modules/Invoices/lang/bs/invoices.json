@@ -906,5 +906,9 @@
     "assistant.no_project": "Nema projekta s tim nazivom ili brojem koji smijete koristiti.",
     "assistant.no_company": "Nema aktivnog klijenta s tim nazivom ili brojem.",
     "assistant.draft": "Pravi se nacrt. Ništa se ne izdaje i ne šalje. Broj, porez i rok plaćanja određuje program.",
-    "assistant.made": "Nacrt fakture je napravljen"
+    "assistant.made": "Nacrt fakture je napravljen",
+    "assistant.set_up_seller": "Podaci naše firme",
+    "assistant.seller_note": "Ovdje se ništa ne čuva: popuni se stranica postavki, a vi je tamo sačuvate. PDV status ostaje kakav je tamo.",
+    "assistant.seller_iban": "IBAN u dokumentu nije ispravan i izostavljen je.",
+    "assistant.seller_same": "Ništa u dokumentu se ne razlikuje od postavki."
 }

@@ -897,5 +897,9 @@
     "assistant.no_project": "Aucun projet de ce nom ou de ce numéro que vous puissiez utiliser.",
     "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
     "assistant.draft": "Un brouillon est créé. Rien n’est émis ni envoyé. Le programme fixe le numéro, la taxe et l’échéance.",
-    "assistant.made": "Brouillon de facture créé"
+    "assistant.made": "Brouillon de facture créé",
+    "assistant.set_up_seller": "Données de notre entreprise",
+    "assistant.seller_note": "Rien n'est enregistré ici : la page des paramètres est remplie et vous l'enregistrez là-bas. Le statut de TVA y reste inchangé.",
+    "assistant.seller_iban": "L'IBAN du document n'est pas valide et a été omis.",
+    "assistant.seller_same": "Rien dans le document ne diffère des paramètres."
 }

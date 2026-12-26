@@ -19,6 +19,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -750,13 +751,13 @@ const CW_CONTRACT = "Agreement\nBetween Studio Test d.o.o. and\nNovi Kupac d.o.o
 
 it('is a setting of its own, off by default, and names the provider before anything is sent (S-1864)', function () {
     cwAiOn();
-    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertExactJson(['provider' => null, 'words' => false, 'purposes' => []]);
+    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertExactJson(['provider' => null, 'pictures' => null, 'words' => false, 'purposes' => []]);
     cwOpen($this->admin, 'a.txt', 'Text')->assertNotFound();
     cwRead($this->admin, 'customer', 'Text', [])->assertUnprocessable();
     Http::assertNothingSent();
     AiSetting::query()->delete();
     cwDocumentsOn();
-    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertJsonPath('provider', 'Model B')->assertJsonPath('words', false)->assertJsonPath('purposes.*.value', ['customer', 'project', 'tasks', 'expense', 'quote']);
+    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertOk()->assertJsonPath('provider', 'Model B')->assertJsonPath('words', false)->assertJsonPath('purposes.*.value', ['customer', 'project', 'tasks', 'expense', 'quote', 'company']);
     // Only what the person may do.
     $worker = cwUser('employee', 'Emir Radnik');
     cwMember($this->portal, $worker);
@@ -944,4 +945,93 @@ it('gives documents over the API with the scopes of what is made (S-1864)', func
     $this->reply = (string) json_encode(['steps' => [['action' => 'create_task', 'title' => 'Design', 'from' => ['title' => 1]]]]);
     $this->postJson('/api/v1/command-window/documents/proposal', ['text' => 'Design', 'purpose' => 'tasks'])->assertOk()->assertJsonPath('steps.0.action', 'create_task');
     $this->postJson('/api/v1/command-window/documents/proposal', ['text' => 'Design', 'purpose' => 'customer'])->assertUnprocessable();
+});
+
+it('reads the data of the own company for the settings page and saves nothing (S-1865)', function () {
+    cwDocumentsOn();
+    cwSeller();
+    $text = "Synthetic Seller GmbH\nTeststr. 9\n70173 Stuttgart\nVAT DE999999999, small business without VAT\nIBAN GB82 WEST 1234 5698 7654 32\nPayable within 30 days\nHRB 12345";
+    $step = ['action' => 'set_up_seller', 'name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 9', 'postal_code' => '70173', 'city' => 'Stuttgart', 'vat_id' => 'DE 999999999', 'iban' => 'GB82 WEST 1234 5698 7654 32', 'payment_days' => 30, 'register_number' => 'HRB 12345',
+        'from' => ['name' => 1, 'street' => 2, 'postal_code' => 3, 'city' => 3, 'vat_id' => 4, 'iban' => 5, 'payment_days' => 6, 'register_number' => 7]];
+    $before = app(Settings::class)->get('invoices.iban');
+    $answer = cwRead($this->admin, 'company', $text, [$step])->assertJsonPath('steps.0.page', '/admin/settings');
+    // What is the same is not asked; what is stored stays unless it is taken; an empty setting takes what was found.
+    expect(array_column($answer->json('steps.0.fields'), 'value', 'name'))->toBe(['invoices.street' => 'Teststr. 1', 'invoices.register_number' => 'HRB 12345', 'invoices.iban' => $before, 'crm.payment_days' => '14'])
+        ->and(array_column(cwField($answer, 'invoices.iban')['options'], 'value'))->toBe([$before, 'GB82 WEST 1234 5698 7654 32'])->and(cwField($answer, 'crm.payment_days')['source'])->toBe('Payable within 30 days');
+    // A VAT status is no key of it, and a number that is none is left out and said.
+    cwRead($this->admin, 'company', $text, [[...$step, 'vat_status' => 'small_business']])->assertJsonPath('outcome', 'cannot');
+    $wrong = cwRead($this->admin, 'company', str_replace('GB82', 'GB83', $text), [[...$step, 'iban' => 'GB83 WEST 1234 5698 7654 32']]);
+    expect(array_column($wrong->json('steps.0.fields'), 'name'))->not->toContain('invoices.iban')->and($wrong->json('steps.0.note'))->toContain('IBAN');
+    // Only the page saves it: not the assistant, not from a sentence, not without the right.
+    cwRun($this->admin, 'set_up_seller', ['invoices.iban' => 'GB82 WEST 1234 5698 7654 32'])->assertForbidden();
+    expect(app(Settings::class)->get('invoices.iban'))->toBe($before);
+    UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => Provider::query()->firstOrFail()->id, 'categories' => ['commands']]);
+    cwAsk($this->admin, 'our IBAN is GB82 WEST 1234 5698 7654 32', [array_diff_key($step, ['from' => 0])])->assertJsonPath('outcome', 'cannot');
+    $this->actingAs(cwUser('project_lead', 'Lejla Vođa'))->getJson('/command-window/documents')->assertJsonMissing(['value' => 'company']);
+    // The first setup offers it only where documents are allowed.
+    app()->forgetScopedInstances();
+    expect($this->actingAs($this->admin)->get('/setup')->inertiaProps('papers'))->toBeTrue();
+    UseCaseSetting::query()->where('use_case', 'command_window.document')->update(['enabled' => false]);
+    app()->forgetScopedInstances();
+    expect($this->get('/setup')->inertiaProps('papers'))->toBeFalse();
+});
+
+/** A photo as a phone saves it: lying, with a note which way is up. */
+function cwPhoto(int $width = 60, int $height = 30, ?int $orientation = 6): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagefilledrectangle($image, 0, 0, intdiv($width, 2), $height, (int) imagecolorallocate($image, 255, 0, 0));
+    ob_start();
+    imagejpeg($image, null, 95);
+    $jpeg = (string) ob_get_clean();
+    if ($orientation === null) {
+        return $jpeg;
+    }
+    $exif = "Exif\0\0II*\0".pack('V', 8).pack('v', 1).pack('vvVvv', 0x0112, 3, 1, $orientation, 0).pack('V', 0);
+
+    return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+}
+
+it('writes down the text of a photo only where pictures are allowed, and sends it upright, small and without its place (S-1866)', function (string $kind) {
+    cwDocumentsOn();
+    cwOpen($this->admin, 'taxi.jpg', cwPhoto())->assertUnprocessable()->assertJsonPath('errors.file.0', __('command_window:document.no_pictures'));
+    Provider::query()->firstOrFail()->update(['kind' => $kind]);
+    UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => Provider::query()->firstOrFail()->id, 'categories' => ['pictures']]);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin)->getJson('/command-window/documents')->assertJsonPath('pictures', 'Model B');
+    cwOpen($this->admin, 'taxi.jpg', cwPhoto())->assertOk()->assertJsonPath('kind', 'picture');
+    Http::assertNothingSent();
+
+    $sent = null;
+    Http::swap(new Factory);
+    Http::fake(['api.example.com/*' => function ($request) use (&$sent, $kind) {
+        $part = $request['messages'][$kind === 'messages' ? 0 : 1]['content'][0];
+        $sent = (string) base64_decode($kind === 'messages' ? $part['source']['data'] : substr($part['image_url']['url'], strlen('data:image/jpeg;base64,')), true);
+        expect($request->body())->toContain('in the language of the material')->not->toContain('Answer in the language');
+
+        return Http::response($kind === 'messages' ? ['content' => [['type' => 'text', 'text' => "Taxi\n25,50"]], 'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 9, 'output_tokens' => 3]] : ['choices' => [['message' => ['content' => "Taxi\n25,50"], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 9, 'completion_tokens' => 3]]);
+    }]);
+    app()->forgetScopedInstances();
+    $look = fn (string $photo) => $this->actingAs($this->admin)->post('/command-window/documents/picture', ['file' => UploadedFile::fake()->createWithContent('taxi.jpg', $photo)], ['Accept' => 'application/json']);
+    $look(cwPhoto(3000, 1500))->assertOk()->assertJsonPath('text', "Taxi\n25,50");
+    [$width, $height] = (array) getimagesizefromstring((string) $sent);
+    // Turned by 90 degrees to the right: the red half is above, and no longer than a model needs.
+    $image = imagecreatefromstring((string) $sent);
+    expect([$width, $height])->toBe([800, 1600])->and($sent)->not->toContain('Exif')
+        ->and((imagecolorat($image, 400, 200) >> 16) & 255)->toBeGreaterThan(200)->and((imagecolorat($image, 400, 1400) >> 16) & 255)->toBeLessThan(50)
+        ->and(AiRequest::query()->sole()->only(['use_case', 'categories']))->toBe(['use_case' => 'command_window.picture', 'categories' => ['pictures']])
+        ->and(StoredFile::query()->count())->toBe(0);
+    // Only pictures, never another file as one.
+    $this->post('/command-window/documents/picture', ['file' => UploadedFile::fake()->createWithContent('a.txt', 'x')], ['Accept' => 'application/json'])->assertUnprocessable();
+})->with(['chat', 'messages']);
+
+it('says when the model does not take pictures (S-1866)', function () {
+    cwDocumentsOn();
+    UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => Provider::query()->firstOrFail()->id, 'categories' => ['pictures']]);
+    $this->reply = '';
+    Http::swap(new Factory);
+    Http::fake(['api.example.com/*' => Http::response(['error' => ['message' => 'no image input']], 400)]);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin)->post('/command-window/documents/picture', ['file' => UploadedFile::fake()->createWithContent('taxi.jpg', cwPhoto())], ['Accept' => 'application/json'])
+        ->assertUnprocessable()->assertJsonPath('errors.ai.0', __('ai:errors.pictures', ['name' => 'Model B']));
 });

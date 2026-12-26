@@ -17,6 +17,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:command_window', 'permissi
     // A document (S-1864): what it can be for, its text, and what follows from it.
     Route::get('documents', [CommandController::class, 'purposes'])->middleware(KeepFlash::class)->name('documents');
     Route::post('documents', [CommandController::class, 'open'])->middleware(['throttle:20,1', KeepFlash::class])->name('documents.open');
+    Route::post('documents/picture', [CommandController::class, 'picture'])->middleware(['throttle:20,1', KeepFlash::class])->name('documents.picture');
     Route::post('documents/proposal', [CommandController::class, 'document'])->middleware(['throttle:20,1', KeepFlash::class])->name('documents.propose');
     // Up to twenty steps of one command (S-1863).
     Route::post('run', [CommandController::class, 'run'])->middleware(['throttle:60,1', KeepFlash::class])->name('run');
@@ -26,6 +27,7 @@ Route::middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', Guar
     Route::post('proposal', [CommandController::class, 'api'])->middleware('throttle:20,1')->name('propose');
     Route::get('documents', [CommandController::class, 'apiPurposes'])->name('documents');
     Route::post('documents', [CommandController::class, 'apiOpen'])->middleware('throttle:20,1')->name('documents.open');
+    Route::post('documents/picture', [CommandController::class, 'apiPicture'])->middleware('throttle:20,1')->name('documents.picture');
     Route::post('documents/proposal', [CommandController::class, 'apiDocument'])->middleware('throttle:20,1')->name('documents.propose');
     Route::post('run', [CommandController::class, 'apiRun'])->middleware('throttle:60,1')->name('run');
 });

@@ -232,8 +232,6 @@
     "assistant.no_contact": "Kontakt je izostavljen: ne smijete dodavati kontakte.",
     "assistant.change_company": "Ovaj klijent već postoji",
     "assistant.there": "Klijent",
-    "assistant.keep": "Zadrži: {value}",
-    "assistant.take": "Preuzmi: {value}",
     "assistant.there_same": "Ništa se ne razlikuje od sačuvanog.",
     "assistant.there_differs": "Sačuvano ostaje, osim ako preuzmete drugu vrijednost."
 }

@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { handedSettings } from '@/lib/assistant';
 
 /** One setting as declared in a settings.schema.json (App\Http\Controllers\Admin\SettingsController). */
 type Value = string | number | boolean | null;
@@ -60,6 +61,31 @@ const forms = Object.fromEntries(
     ]),
 );
 
+/** The parts a document filled in (S-1865); saving works as always. */
+const handed = ref<string[]>([]);
+onMounted(async () => {
+    const values = handedSettings.value;
+    handedSettings.value = null;
+
+    for (const [key, value] of Object.entries(values ?? {})) {
+        const [component, name] = key.split('.');
+        const field = props.groups
+            .find((g) => g.component === component)
+            ?.fields.find((f) => f.name === name && !f.secret);
+
+        if (field) {
+            forms[component][name] =
+                field.type === 'integer' ? Number(value) : (value as Value);
+            handed.value.push(component);
+        }
+    }
+
+    await nextTick();
+    document
+        .getElementById(`settings-${handed.value[0]}`)
+        ?.scrollIntoView({ block: 'start' });
+});
+
 // A secret gets an input only after "Replace"; without it the empty value keeps the stored one.
 const replacing = ref<Record<string, boolean>>({});
 
@@ -68,6 +94,8 @@ function save({ component, fields }: Group): void {
         preserveScroll: true,
         // A typed secret leaves the page once it is stored.
         onSuccess: () => {
+            handed.value = handed.value.filter((c) => c !== component);
+
             for (const { name } of fields.filter((field) => field.secret)) {
                 forms[component][name] = '';
                 delete replacing.value[`${component}-${name}`];
@@ -98,6 +126,14 @@ const inputClass =
             @submit.prevent="save(group)"
         >
             <Heading variant="small" :title="group.title" />
+            <p
+                v-if="handed.includes(group.component)"
+                role="status"
+                class="rounded-input border border-warning px-3 py-2 text-sm"
+                data-test="settings-handed"
+            >
+                {{ $t('core:admin_settings.handed') }}
+            </p>
 
             <div
                 v-for="field in group.fields"

@@ -109,7 +109,12 @@ return [
                 'application/xml' => ['xml'],
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => ['xlsx'],
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'image/png' => ['png'],
+                'image/webp' => ['webp'],
             ],
+            // Without it a photo would go to the model with the place it was taken at.
+            'require_reencode' => true,
         ],
         // Own templates of service reports (S-1850): opened and looked through before they are kept, so the kind of archive does not matter.
         'report_templates' => [

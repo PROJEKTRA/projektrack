@@ -30,7 +30,7 @@ use Illuminate\Http\UploadedFile;
  * and the action checks again. Of a document only the kind of action the person
  * has chosen is offered, and only values that stand in it (S-1864).
  *
- * @phpstan-type Proposed array{action: string|null, title: string|null, name: string|null, makes: string|null, fields: list<\App\Assistant\Field>, message: string|null, note: string|null}
+ * @phpstan-type Proposed array{action: string|null, title: string|null, name: string|null, makes: string|null, fields: list<\App\Assistant\Field>, message: string|null, note: string|null, page: string|null}
  */
 final class Interpreter
 {
@@ -71,7 +71,7 @@ final class Interpreter
      */
     public function propose(string $command, User $user, array $page = []): array
     {
-        $offered = $this->actions->offered($this->modules);
+        $offered = array_diff_key($this->actions->offered($this->modules), array_flip(Purposes::DOCUMENT_ONLY));
         $now = now($this->tenant->current()->timezone);
         $answer = $this->gateway->ask($user, self::USE_CASE, ['commands' => $command], sprintf(self::TASK, "{$now->toDateString()}, a {$now->englishDayOfWeek}", self::shapes($offered), self::MOST));
 
@@ -130,10 +130,10 @@ final class Interpreter
                 $step = $action->propose($user, $values, $context);
                 $context->add(count($steps), $step, $values->text('name'));
                 $key = $step->action ?? $action->key();
-                $steps[] = ['action' => $key, 'title' => self::text("{$action->module()}:assistant.{$key}"), 'name' => $step->name, 'makes' => $step->makes, 'fields' => $step->fields, 'message' => null, 'note' => $step->note];
+                $steps[] = ['action' => $key, 'title' => self::text("{$action->module()}:assistant.{$key}"), 'name' => $step->name, 'makes' => $step->makes, 'fields' => $step->fields, 'message' => null, 'note' => $step->note, 'page' => $step->page];
             } catch (Refused $e) {
                 $last = $e;
-                $steps[] = ['action' => null, 'title' => $action === null ? null : self::text("{$action->module()}:assistant.{$action->key()}"), 'name' => null, 'makes' => null, 'fields' => [], 'message' => $e->getMessage() !== '' ? $e->getMessage() : self::text("command_window:{$e->why}"), 'note' => null];
+                $steps[] = ['action' => null, 'title' => $action === null ? null : self::text("{$action->module()}:assistant.{$action->key()}"), 'name' => null, 'makes' => null, 'fields' => [], 'message' => $e->getMessage() !== '' ? $e->getMessage() : self::text("command_window:{$e->why}"), 'note' => null, 'page' => null];
             }
         }
         $filled = array_any($steps, fn (array $s): bool => $s['action'] !== null);

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { formatHours, parseHours } from '@/lib/hours';
 import AssistantLines from './AssistantLines.vue';
-import { optionsOf } from '../talk';
+import { canTakeAll, optionsOf, takeAll } from '../talk';
 import type { Field, Line, Option, Step } from '../talk';
 
 const props = defineProps<{
@@ -136,6 +136,15 @@ const setHours = (field: Field, value: string): void =>
             <bdi v-else>{{ step.done.text }}</bdi>
         </p>
         <template v-else-if="!step.skipped && !closed">
+            <Button
+                v-if="canTakeAll(step)"
+                type="button"
+                variant="outline"
+                class="h-10"
+                data-test="assistant-take-all"
+                @click="takeAll(step)"
+                >{{ $t('command_window:document.take_all') }}</Button
+            >
             <div class="grid items-start gap-4 sm:grid-cols-2">
                 <!-- The value and below it the line of the document it is from (S-1864). -->
                 <div

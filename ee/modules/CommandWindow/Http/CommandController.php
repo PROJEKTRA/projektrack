@@ -25,7 +25,7 @@ class CommandController extends Controller
 {
     private const array TEXT = ['type' => ['string', 'null']];
 
-    private const array OFFERED = ['type' => 'object', 'required' => ['provider', 'words', 'purposes'], 'properties' => ['provider' => self::TEXT, 'words' => ['type' => 'boolean', 'description' => 'What the person adds in words goes along.'], 'purposes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]]]];
+    private const array OFFERED = ['type' => 'object', 'required' => ['provider', 'pictures', 'words', 'purposes'], 'properties' => ['provider' => self::TEXT, 'pictures' => ['type' => ['string', 'null'], 'description' => 'The provider photos and scans go to; null while they are not allowed.'], 'words' => ['type' => 'boolean', 'description' => 'What the person adds in words goes along.'], 'purposes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]]]];
 
     private const array CHOICES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]];
 
@@ -50,6 +50,11 @@ class CommandController extends Controller
     public function open(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
     {
         return $this->opened($request, $purposes, $gateway);
+    }
+
+    public function picture(Request $request, Purposes $purposes): JsonResponse
+    {
+        return $this->pictured($request, $purposes);
     }
 
     public function document(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse
@@ -96,9 +101,9 @@ class CommandController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, up to 10 MB). It is taken on this server, goes to nobody and is not kept. "exact": the program knows this kind of file, and "url" is where it is taken in; no model is needed. "table": "url" is where a list of customers is imported.',
+        summary: 'Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, or a photo, up to 10 MB). It is taken on this server, goes to nobody and is not kept. "exact": the program knows this kind of file, and "url" is where it is taken in; no model is needed. "picture": it has no text yet, see /command-window/documents/picture. "table": "url" is where a list of customers is imported.',
         scope: 'command_window:write', permission: 'ai.use',
-        response: ['type' => 'object', 'required' => ['kind', 'text', 'cut', 'url'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['exact', 'table', 'text']], 'text' => ['type' => 'string'], 'cut' => ['type' => 'boolean', 'description' => 'The document is longer; only the beginning is here.'], 'url' => self::TEXT]],
+        response: ['type' => 'object', 'required' => ['kind', 'text', 'cut', 'url'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['exact', 'table', 'text', 'picture']], 'text' => ['type' => 'string'], 'cut' => ['type' => 'boolean', 'description' => 'The document is longer; only the beginning is here.'], 'url' => self::TEXT]],
         request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'format' => 'binary']]],
         requestType: 'multipart/form-data',
         tag: 'ai',
@@ -109,10 +114,23 @@ class CommandController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Write down the text of a photo or scan (JPEG, PNG or WebP). The picture itself goes to the AI provider set for pictures, without the place and time it was taken. Its text can then be given to /command-window/documents/proposal.',
+        scope: 'command_window:write', permission: 'ai.use',
+        response: ['type' => 'object', 'required' => ['request', 'text', 'cut'], 'properties' => ['request' => ['type' => 'string'], 'text' => ['type' => 'string'], 'cut' => ['type' => 'boolean']]],
+        request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'format' => 'binary']]],
+        requestType: 'multipart/form-data',
+        tag: 'ai',
+    )]
+    public function apiPicture(Request $request, Purposes $purposes): JsonResponse
+    {
+        return $this->pictured($request, $purposes);
+    }
+
+    #[ApiOperation(
         summary: 'Turn the text of a document into filled forms for one purpose. The text goes to the AI provider of the company. The answer is that of /command-window/proposal; each field has in "source" the line it is from, and what does not stand in the document stays empty. Nothing is changed.',
         scope: 'command_window:write', permission: 'ai.use',
         response: ['type' => 'object', 'required' => ['request', 'outcome', 'message', 'link', 'more', 'steps'], 'properties' => ['request' => ['type' => 'string'], 'outcome' => ['type' => 'string'], 'message' => self::TEXT, 'link' => ['type' => ['object', 'null']], 'more' => ['type' => 'boolean'], 'steps' => ['type' => 'array', 'items' => ['type' => 'object']]]],
-        request: ['type' => 'object', 'required' => ['text', 'purpose'], 'properties' => ['text' => ['type' => 'string', 'maxLength' => DocumentText::LONGEST], 'purpose' => ['type' => 'string', 'enum' => ['customer', 'project', 'tasks', 'expense', 'quote']], 'command' => ['type' => ['string', 'null'], 'maxLength' => 2000, 'description' => 'What the person adds in words.']]],
+        request: ['type' => 'object', 'required' => ['text', 'purpose'], 'properties' => ['text' => ['type' => 'string', 'maxLength' => DocumentText::LONGEST], 'purpose' => ['type' => 'string', 'enum' => ['customer', 'project', 'tasks', 'expense', 'quote', 'company']], 'command' => ['type' => ['string', 'null'], 'maxLength' => 2000, 'description' => 'What the person adds in words.']]],
         tag: 'ai',
     )]
     public function apiDocument(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse
@@ -139,18 +157,29 @@ class CommandController extends Controller
         $user = $this->currentUser($request);
         $there = $purposes->available($user);
 
-        return response()->json(['provider' => $there ? $gateway->provider(Purposes::USE_CASE) : null, 'words' => $there && $gateway->sends(Purposes::USE_CASE, 'commands'), 'purposes' => $there ? Field::words('command_window:purpose.', $purposes->offered($user)) : []]);
+        return response()->json(['provider' => $there ? $gateway->provider(Purposes::USE_CASE) : null, 'pictures' => $there && $gateway->available($user, Purposes::PICTURE) ? $gateway->provider(Purposes::PICTURE) : null, 'words' => $there && $gateway->sends(Purposes::USE_CASE, 'commands'), 'purposes' => $there ? Field::words('command_window:purpose.', $purposes->offered($user)) : []]);
+    }
+
+    private function pictured(Request $request, Purposes $purposes): JsonResponse
+    {
+        return response()->json($purposes->picture(self::file($request), $this->currentUser($request)));
+    }
+
+    private static function file(Request $request): UploadedFile
+    {
+        $request->validate(['file' => ['required', 'file']]);
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return $file;
     }
 
     private function opened(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
     {
         $user = $this->currentUser($request);
         abort_unless($purposes->available($user), 404);
-        $request->validate(['file' => ['required', 'file']]);
-        $file = $request->file('file');
-        abort_unless($file instanceof UploadedFile, 422);
 
-        return response()->json($purposes->open($file, $user));
+        return response()->json($purposes->open(self::file($request), $user));
     }
 
     private function read(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse

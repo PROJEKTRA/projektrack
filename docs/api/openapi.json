@@ -8538,6 +8538,7 @@
                                     "type": "object",
                                     "required": [
                                         "provider",
+                                        "pictures",
                                         "words",
                                         "purposes"
                                     ],
@@ -8547,6 +8548,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "pictures": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The provider photos and scans go to; null while they are not allowed."
                                         },
                                         "words": {
                                             "type": "boolean",
@@ -8613,7 +8621,7 @@
                 "tags": [
                     "ai"
                 ],
-                "summary": "Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, up to 10 MB). It is taken on this server, goes to nobody and is not kept. \"exact\": the program knows this kind of file, and \"url\" is where it is taken in; no model is needed. \"table\": \"url\" is where a list of customers is imported.",
+                "summary": "Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, or a photo, up to 10 MB). It is taken on this server, goes to nobody and is not kept. \"exact\": the program knows this kind of file, and \"url\" is where it is taken in; no model is needed. \"picture\": it has no text yet, see /command-window/documents/picture. \"table\": \"url\" is where a list of customers is imported.",
                 "x-scope": "command_window:write",
                 "responses": {
                     "200": {
@@ -8634,7 +8642,8 @@
                                             "enum": [
                                                 "exact",
                                                 "table",
-                                                "text"
+                                                "text",
+                                                "picture"
                                             ]
                                         },
                                         "text": {
@@ -8649,6 +8658,104 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/documents/picture": {
+            "post": {
+                "operationId": "api.v1.command_window.documents.picture",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Write down the text of a photo or scan (JPEG, PNG or WebP). The picture itself goes to the AI provider set for pictures, without the place and time it was taken. Its text can then be given to /command-window/documents/proposal.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "request",
+                                        "text",
+                                        "cut"
+                                    ],
+                                    "properties": {
+                                        "request": {
+                                            "type": "string"
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        },
+                                        "cut": {
+                                            "type": "boolean"
                                         }
                                     }
                                 }
@@ -8838,7 +8945,8 @@
                                             "project",
                                             "tasks",
                                             "expense",
-                                            "quote"
+                                            "quote",
+                                            "company"
                                         ]
                                     },
                                     "command": {

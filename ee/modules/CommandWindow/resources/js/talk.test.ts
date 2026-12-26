@@ -25,6 +25,7 @@ const step = (over: Partial<Proposed>) =>
         fields: [],
         message: null,
         note: null,
+        page: null,
         ...over,
     });
 

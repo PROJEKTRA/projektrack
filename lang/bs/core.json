@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "Dani",
     "assistant.unit.piece": "Komada",
     "assistant.unit.flat": "Paušal",
-    "keys.assistant": "Otvoriti asistenta"
+    "keys.assistant": "Otvoriti asistenta",
+    "assistant.keep": "Zadrži: {value}",
+    "assistant.take": "Preuzmi: {value}",
+    "admin_settings.handed": "Popunjeno iz vašeg dokumenta i još nije sačuvano. Provjerite i sačuvajte.",
+    "setup.papers": "Popuni iz memoranduma ili stare fakture",
+    "setup.papers_hint": "Asistent čita dokument, vi vidite tekst prije slanja, a podatke sami sačuvate na stranici postavki."
 }

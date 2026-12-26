@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "Days",
     "assistant.unit.piece": "Pieces",
     "assistant.unit.flat": "Flat",
-    "keys.assistant": "Open the assistant"
+    "keys.assistant": "Open the assistant",
+    "assistant.keep": "Keep: {value}",
+    "assistant.take": "Take: {value}",
+    "admin_settings.handed": "Filled in from your document, and not saved yet. Check it and save.",
+    "setup.papers": "Fill in from a letterhead or an old invoice",
+    "setup.papers_hint": "The assistant reads the document, you see its text before it is sent, and you save the data yourself on the settings page."
 }

@@ -906,5 +906,9 @@
     "assistant.no_project": "No project of this name or number that you may use.",
     "assistant.no_company": "No active customer has this name or number.",
     "assistant.draft": "A draft is made. Nothing is issued or sent. The program sets the number, the tax and the due day.",
-    "assistant.made": "Invoice draft made"
+    "assistant.made": "Invoice draft made",
+    "assistant.set_up_seller": "Data of our company",
+    "assistant.seller_note": "Nothing is saved here: the settings page is filled in, and you save it there. The VAT status stays as it is there.",
+    "assistant.seller_iban": "The IBAN in the document is not valid and was left out.",
+    "assistant.seller_same": "Nothing in the document differs from the settings."
 }

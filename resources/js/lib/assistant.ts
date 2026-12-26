@@ -19,6 +19,9 @@ export const assistantDocument = shallowRef<unknown>(null);
 /** A list handed over to the page that imports it; that page takes it once. */
 export const handedFile = shallowRef<File | null>(null);
 
+/** Company data from a document (S-1865), by setting: the settings page fills them in and the person saves them there. */
+export const handedSettings = shallowRef<Record<string, unknown> | null>(null);
+
 /** Nothing of it is left for the next person at this device. */
 export function forgetAssistant(): void {
     assistantOpen.value = false;
@@ -26,6 +29,7 @@ export function forgetAssistant(): void {
     assistantTalk.splice(0);
     assistantDocument.value = null;
     handedFile.value = null;
+    handedSettings.value = null;
 }
 
 const ID = '[0-9a-hjkmnp-tv-z]{26}';

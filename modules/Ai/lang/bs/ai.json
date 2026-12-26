@@ -114,5 +114,7 @@
     "rights.automate_help": "Dodavanje koraka s AI u pravilo; on se zatim izvršava sam. Potrebna su i prava „Korištenje AI“ i „Kreiranje i izmjena pravila“.",
     "rights.settings_manage": "Upravljanje postavkama AI",
     "rights.settings_manage_help": "Uključivanje AI, unos pružalaca i njihovih ključeva, izbor podataka koji im smiju ići, ograničenja i pregled upotrebe.",
-    "category.documents": "Tekst dokumenata datih asistentu"
+    "category.documents": "Tekst dokumenata datih asistentu",
+    "category.pictures": "Fotografije i skenovi dati asistentu",
+    "errors.pictures": "Ovaj model pružaoca „{name}“ nije primio sliku. Za ovu namjenu izaberite model koji čita slike."
 }

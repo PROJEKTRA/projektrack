@@ -42,6 +42,8 @@ final class DocumentText
 
     private const int TABLE_ROWS = 2000;
 
+    private const int PICTURE_SIDE = 1600;
+
     private const string WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
     /**
@@ -87,6 +89,25 @@ final class DocumentText
         }
 
         return implode("\n", $lines);
+    }
+
+    /** A picture as a JPEG no larger than a model needs to read it. */
+    public static function small(string $bytes): string
+    {
+        $image = @imagecreatefromstring($bytes);
+        if ($image === false) {
+            self::refuse('unreadable');
+        }
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $by = min(1, self::PICTURE_SIDE / max($width, $height));
+        [$w, $h] = [max(1, (int) round($width * $by)), max(1, (int) round($height * $by))];
+        $small = imagecreatetruecolor($w, $h);
+        imagefill($small, 0, 0, (int) imagecolorallocate($small, 255, 255, 255));
+        imagecopyresampled($small, $image, 0, 0, 0, 0, $w, $h, $width, $height);
+        ob_start();
+        imagejpeg($small, null, 85);
+
+        return (string) ob_get_clean();
     }
 
     private static function pdf(string $bytes): string

@@ -232,8 +232,6 @@
     "assistant.no_contact": "Le contact est omis : vous ne pouvez pas ajouter de contacts.",
     "assistant.change_company": "Ce client existe déjà",
     "assistant.there": "Client",
-    "assistant.keep": "Garder : {value}",
-    "assistant.take": "Reprendre : {value}",
     "assistant.there_same": "Rien ne diffère de ce qui est enregistré.",
     "assistant.there_differs": "Ce qui est enregistré reste, sauf si vous reprenez l'autre valeur."
 }

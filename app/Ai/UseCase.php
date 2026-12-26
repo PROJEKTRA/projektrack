@@ -17,7 +17,7 @@ namespace App\Ai;
 final readonly class UseCase
 {
     /** Kinds of data an administrator allows one by one. */
-    public const array CATEGORIES = ['texts', 'customers', 'hours', 'rules', 'commands', 'documents'];
+    public const array CATEGORIES = ['texts', 'customers', 'hours', 'rules', 'commands', 'documents', 'pictures'];
 
     public string $module;
 
@@ -29,8 +29,9 @@ final readonly class UseCase
      * @param  list<string>  $required  categories it cannot work without
      * @param  list<string>  $optional  categories it works better with
      * @param  bool  $fields  the answer is a JSON object instead of a text
+     * @param  bool  $copies  it copies what stands in the material, in the language of the material
      */
-    public function __construct(public string $key, public string $risk, public array $required, public array $optional = [], public bool $fields = false)
+    public function __construct(public string $key, public string $risk, public array $required, public array $optional = [], public bool $fields = false, public bool $copies = false)
     {
         [$this->module, $this->name] = explode('.', $key, 2);
     }

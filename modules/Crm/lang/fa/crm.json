@@ -232,8 +232,6 @@
     "assistant.no_contact": "مخاطب کنار گذاشته شد: شما اجازه افزودن مخاطب ندارید.",
     "assistant.change_company": "این مشتری از پیش وجود دارد",
     "assistant.there": "مشتری",
-    "assistant.keep": "نگه‌داشتن: {value}",
-    "assistant.take": "برداشتن: {value}",
     "assistant.there_same": "چیزی با آنچه ذخیره شده تفاوت ندارد.",
     "assistant.there_differs": "آنچه ذخیره شده می‌ماند، مگر مقدار دیگر را بردارید."
 }

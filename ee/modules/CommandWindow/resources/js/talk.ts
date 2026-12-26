@@ -41,6 +41,8 @@ export type Proposed = {
     fields: Field[];
     message: string | null;
     note: string | null;
+    /** The person saves it on that page, with what is filled in here (S-1865). */
+    page: string | null;
 };
 export type Answer = {
     request: string;
@@ -73,7 +75,7 @@ export type Said = {
     saving: boolean;
     /** Confirmed or discarded: nothing more to do here. */
     closed: boolean;
-    /** A PDF that can be kept as the receipt of an expense (S-1864). */
+    /** A file that can be kept as the receipt of an expense (S-1864). */
     receipt: File | null;
     keep: boolean;
 };
@@ -81,6 +83,8 @@ export type Said = {
 /** Where documents may go, and what they can be for; no provider: not allowed (S-1864). */
 export type Offer = {
     provider: string | null;
+    /** Where photos go (S-1866). */
+    pictures: string | null;
     words: boolean;
     purposes: Option[];
 };
@@ -91,13 +95,16 @@ export type Given = {
     reading: boolean;
     failed: string;
     read: {
-        kind: 'exact' | 'table' | 'text';
+        kind: 'exact' | 'table' | 'text' | 'picture';
         text: string;
         cut: boolean;
         url: string | null;
     } | null;
     text: string;
     purpose: string;
+    /** The call that read the picture, and the picture to compare with. */
+    request: string;
+    picture: string;
 };
 
 /** "@2" stands for what the third step makes, until it is made. */
@@ -139,6 +146,23 @@ export function optionsOf(field: Field, step: Step, steps: Step[]): Option[] {
         return maker === null || steps[maker]?.skipped === false;
     });
 }
+
+/** Choices between what is stored and what the document says, not all of them taken. */
+export const canTakeAll = (step: Step): boolean =>
+    changes(step).length > 1 &&
+    changes(step).some((f) => step.values[f.name] !== f.options.at(-1)?.value);
+
+export function takeAll(step: Step): void {
+    for (const field of changes(step)) {
+        step.values[field.name] = field.options.at(-1)?.value ?? '';
+    }
+}
+
+/** The value of the document stands last; a list of matches has no stored value to keep. */
+const changes = (step: Step): Field[] =>
+    ['change_company', 'set_up_seller'].includes(step.action ?? '')
+        ? step.fields.filter((f) => f.kind === 'choice' && f.source !== null)
+        : [];
 
 /** The first step it needs that was not done, else its values with the ids of what was made. */
 export function readyValues(

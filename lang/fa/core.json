@@ -1783,5 +1783,10 @@
     "assistant.unit.day": "روز",
     "assistant.unit.piece": "عدد",
     "assistant.unit.flat": "مبلغ ثابت",
-    "keys.assistant": "باز کردن دستیار"
+    "keys.assistant": "باز کردن دستیار",
+    "assistant.keep": "نگه‌داشتن: {value}",
+    "assistant.take": "برداشتن: {value}",
+    "admin_settings.handed": "از سند شما پر شده و هنوز ذخیره نشده است. بررسی و ذخیره کنید.",
+    "setup.papers": "پر کردن از سربرگ یا فاکتوری قدیمی",
+    "setup.papers_hint": "دستیار سند را می‌خواند، متن را پیش از ارسال می‌بینید و داده‌ها را خودتان در صفحه تنظیمات ذخیره می‌کنید."
 }
