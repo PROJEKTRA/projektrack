@@ -336,7 +336,7 @@ class InvoiceController extends Controller
         $names = User::query()->whereIn('id', $handovers->pluck('sent_by'))->pluck('name', 'id');
 
         return array_values($of()->whereNotIn('kind', InvoiceDelivery::BY_HAND)->limit(20)->get()->concat($handovers)->map(fn (InvoiceDelivery $d): array => [
-            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(),
+            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => ($d->status === 'sent' ? $d->updated_at : $d->created_at)?->toIso8601String(),
             'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference, 'by' => is_string($name = $names->get($d->sent_by)) ? $name : null, 'cleared' => $d->cleared_at !== null,
         ])->all());
     }
@@ -841,13 +841,8 @@ class InvoiceController extends Controller
     {
         $found = Invoice::query()->findOrFail($invoice);
         // A new address was looked at; who sends there shows once more who they are (S-1845).
-        if (self::newAddresses($request, $found, self::addresses($request), $this->currentUser($request)) !== []) {
-            if (! $confirmation->isOpen($request->session())) {
-                $confirmation->ask($request->session(), null);
-
-                return back()->withErrors(Confirmation::question($request, 'area'));
-            }
-            $confirmation->slide($request->session());
+        if (self::newAddresses($request, $found, self::addresses($request), $this->currentUser($request)) !== [] && ($ask = self::askWho($request, $confirmation)) !== null) {
+            return $ask;
         }
         self::queueSending($request, $found, $audit, $files, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
@@ -855,9 +850,28 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
-    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): RedirectResponse
+    /** Asks once more who somebody is when that is some time ago; null when it was answered. */
+    private static function askWho(Request $request, Confirmation $confirmation): ?RedirectResponse
     {
-        self::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        if (! $confirmation->isOpen($request->session())) {
+            $confirmation->ask($request->session(), null);
+
+            return back()->withErrors(Confirmation::question($request, 'area'));
+        }
+        $confirmation->slide($request->session());
+
+        return null;
+    }
+
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit, InvoiceMails $mails, Confirmation $confirmation): RedirectResponse
+    {
+        $found = Invoice::query()->findOrFail($invoice);
+        $again = InvoiceDelivery::query()->where('invoice_id', $found->id)->findOrFail($delivery);
+        // A mail from before the second look, or whose contact is gone, goes to somebody nobody knows (S-1845).
+        if ($again->status === 'failed' && $mails->unknown($found, [$again->recipient]) !== [] && ($ask = self::askWho($request, $confirmation)) !== null) {
+            return $ask;
+        }
+        self::queueAgain($found, $delivery, $audit, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
         return to_route('invoices.show', $invoice);
@@ -958,7 +972,7 @@ class InvoiceController extends Controller
         $seen = array_map(fn (string $a): string => mb_strtolower(trim($a)), Lists::strings($request->array('confirmed_recipients')));
         $open = array_diff($new, $seen);
         if ($open !== []) {
-            throw ValidationException::withMessages(['confirmed_recipients' => __('invoices:send.new_address', ['addresses' => implode(', ', $open)])]);
+            throw ValidationException::withMessages(['confirmed_recipients' => __('invoices:send.new_address', ['addresses' => implode(', ', array_map(fn (string $a): string => preg_match('/[^\x21-\x7E]/', $a) === 1 ? $a.' ('.__('invoices:send.unusual').')' : $a, $open))])]);
         }
 
         return $new;

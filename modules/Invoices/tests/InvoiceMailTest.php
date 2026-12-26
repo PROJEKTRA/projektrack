@@ -16,9 +16,11 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
@@ -141,12 +143,14 @@ it('deletes texts and extra files of mails after the time the company chose, and
     expect(InvoiceDelivery::query()->whereNotNull('message')->count())->toBe(2);
 
     $this->travelBack();
-    imMonths(12);
-    $this->travel(364)->days();
+    imMonths(72);
+    // Six whole years from the end of the year it was sent in.
+    $last = now()->addYears(6)->endOfYear();
+    $this->travelTo($last->subDay());
     $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
     app(TenantContext::class)->set($this->tenant);
     expect(InvoiceDelivery::query()->whereNotNull('message')->count())->toBe(2);
-    $this->travel(2)->days();
+    $this->travelTo($last->addDays(2));
     foreach ([1, 2] as $again) {
         $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
         app(TenantContext::class)->set($this->tenant);
@@ -156,16 +160,17 @@ it('deletes texts and extra files of mails after the time the company chose, and
         ['recipient' => 'boss@customer.example', 'status' => 'sent', 'subject' => null, 'message' => null, 'attachment_file_id' => null],
     ])->and(StoredFile::query()->whereKey($file->id)->exists())->toBeFalse()
         ->and(Storage::disk($file->disk)->exists($file->storage_key))->toBeFalse()
-        ->and(AuditEntry::query()->where('action', 'invoices.mails_cleared')->sole()->contextData())->toEqual(['mails' => 2, 'files' => 1])
+        ->and(AuditEntry::query()->where('action', 'invoices.mails_cleared')->sole()->contextData())->toEqual(['mails' => 2, 'files' => 1, 'sha256' => [$file->sha256]])
         ->and($this->invoice->refresh()->getAttributes())->toBe($before);
 });
 
 it('leaves a mail that still waits, and does not send a cleared one again', function () {
-    imMonths(6);
+    imMonths(72);
     $row = ['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello'];
     $waiting = InvoiceDelivery::query()->create([...$row, 'recipient' => 'a@customer.example', 'status' => 'queued']);
     $failed = InvoiceDelivery::query()->create([...$row, 'recipient' => 'ana@customer.example', 'status' => 'failed']);
-    $this->travel(7)->months();
+    $this->travel(7)->years();
+    $waiting->forceFill(['updated_at' => now()->subYear()])->saveQuietly();
     $this->flushSession();
     $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
     app(TenantContext::class)->set($this->tenant);
@@ -176,21 +181,125 @@ it('leaves a mail that still waits, and does not send a cleared one again', func
     expect(array_column($shown, 'cleared', 'recipient'))->toBe(['a@customer.example' => false, 'ana@customer.example' => true]);
 });
 
-it('takes a time from six months to the years an invoice is kept', function (?int $months, bool $taken) {
+it('takes a time from what the law asks for letters to the years an invoice is kept (review H4)', function (string $country, ?int $months, bool $taken) {
+    $this->tenant->update(['country_code' => $country]);
+    app(TenantContext::class)->set($this->tenant);
     $save = fn () => imMonths($months);
     $taken ? expect($save)->not->toThrow(ValidationException::class) : expect($save)->toThrow(ValidationException::class);
-})->with([[null, true], [5, false], [6, true], [96, true], [97, false]]);
+})->with([['DE', null, true], ['DE', 71, false], ['DE', 72, true], ['DE', 96, true], ['DE', 97, false], ['BA', 72, false], ['BA', 119, false], ['BA', 120, true]]);
 
 it('reads and sets the time over the API', function () {
     $token = fn (User $user, array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
     $secret = $token($this->admin, ['invoices:read', 'core:admin']);
     $reader = $token($this->admin, ['invoices:read']);
     app('auth')->forgetGuards();
-    $this->withToken($secret)->getJson('/api/v1/invoices/retention')->assertOk()->assertExactJson(['mail_months' => null, 'least' => 6, 'most' => 96]);
-    $this->putJson('/api/v1/invoices/retention', ['mail_months' => 12])->assertOk()->assertJsonPath('mail_months', 12);
-    $this->putJson('/api/v1/invoices/retention', ['mail_months' => 3])->assertUnprocessable()->assertJsonValidationErrors('mail_months');
+    $this->withToken($secret)->getJson('/api/v1/invoices/retention')->assertOk()->assertExactJson(['mail_months' => null, 'least' => 72, 'most' => 96]);
+    $this->putJson('/api/v1/invoices/retention', ['mail_months' => 84])->assertOk()->assertJsonPath('mail_months', 84);
+    $this->putJson('/api/v1/invoices/retention', ['mail_months' => 12])->assertUnprocessable()->assertJsonValidationErrors('mail_months');
     app(TenantContext::class)->set($this->tenant);
     expect(AuditEntry::query()->where('action', 'settings.changed')->latest('seq')->firstOrFail()->contextData())->toMatchArray(['keys' => ['mail_months']]);
     app('auth')->forgetGuards();
     $this->withToken($reader)->putJson('/api/v1/invoices/retention', ['mail_months' => null])->assertForbidden();
+});
+
+it('counts from the day the mail went out, not from a first try that failed (review L4)', function () {
+    imMonths(72);
+    $this->travelTo('2027-12-30 10:00:00');
+    $mail = InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello', 'recipient' => 'ana@customer.example', 'status' => 'failed']);
+    $this->travelTo('2028-01-10 10:00:00');
+    $mail->update(['status' => 'sent']);
+    $shown = $this->actingAs($this->controller)->get("/invoices/{$this->invoice->id}")->assertOk()->inertiaProps('deliveries.0.at');
+    expect($shown)->toStartWith('2028-01-10');
+    $clear = function (string $day): ?string {
+        $this->travelTo($day);
+        $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
+        app(TenantContext::class)->set($this->tenant);
+
+        return InvoiceDelivery::query()->sole()->message;
+    };
+    expect($clear('2034-12-31 09:00:00'))->toBe('Hello')->and($clear('2035-01-02 09:00:00'))->toBeNull()
+        // The last trace of the day it went out stays.
+        ->and($mail->refresh()->updated_at?->toDateString())->toBe('2028-01-10');
+});
+
+it('counts by the business year in Bosnia and Herzegovina', function () {
+    $this->tenant->update(['country_code' => 'BA']);
+    app(TenantContext::class)->set($this->tenant);
+    app(Settings::class)->save('core', ['fiscal_year_start' => 4], $this->admin, only: true);
+    imMonths(120);
+    $this->travelTo('2027-05-10 10:00:00');
+    InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello', 'recipient' => 'ana@customer.example', 'status' => 'sent']);
+    foreach (['2038-03-30' => 'Hello', '2038-04-02' => null] as $day => $message) {
+        $this->travelTo("{$day} 09:00:00");
+        $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
+        app(TenantContext::class)->set($this->tenant);
+        expect(InvoiceDelivery::query()->sole()->message)->toBe($message);
+    }
+});
+
+it('gives up a mail that hangs since then, so its words do not stay for ever', function () {
+    imMonths(72);
+    $mail = InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello', 'recipient' => 'ana@customer.example', 'status' => 'queued']);
+    $this->travel(8)->years();
+    $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect($mail->refresh())->status->toBe('failed')->message->toBeNull();
+});
+
+it('leaves a mail alone that is sent again while old ones are cleared', function () {
+    imMonths(72);
+    $mail = InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'message' => 'Hello', 'recipient' => 'ana@customer.example', 'status' => 'failed']);
+    $this->travel(8)->years();
+    // Between the look for old mails and the change somebody presses "Send again".
+    $done = false;
+    DB::listen(function ($query) use (&$done, $mail): void {
+        if (! $done && str_contains($query->sql, 'cleared_at') && str_starts_with($query->sql, 'select')) {
+            $done = true;
+            DB::table('invoice_deliveries')->where('id', $mail->id)->update(['status' => 'queued', 'updated_at' => now()]);
+        }
+    });
+    $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect($done)->toBeTrue()->and($mail->refresh())->status->toBe('queued')->message->toBe('Hello');
+});
+
+it('counts a contact as known only from the next day on, however it was added (review M-1)', function () {
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $ana = Contact::query()->sole();
+    $save = fn (array $contacts) => app(Companies::class)->update($this->company->refresh(), ['company' => [], 'contacts' => $contacts], $this->controller);
+    $row = ['id' => $ana->id, 'last_name' => 'Demo', 'email' => 'ana@customer.example'];
+    // Saving the customer again makes nobody new, a changed or an added address is.
+    $save([$row, ['last_name' => 'New', 'email' => 'evil@else.example', 'invoice_recipient' => true]]);
+    imSend(['ana@customer.example'])->assertSessionHasNoErrors();
+    imSend(['evil@else.example'])->assertSessionHasErrors('confirmed_recipients');
+    app(TenantContext::class)->set($this->tenant);
+    $save([[...$row, 'email' => 'other@else.example']]);
+    imSend(['other@else.example'])->assertSessionHasErrors('confirmed_recipients');
+    app(TenantContext::class)->set($this->tenant);
+    app(CompanyDirectory::class)->rememberContact($this->company->id, 'quote@else.example', $this->controller);
+    imSend(['quote@else.example'])->assertSessionHasErrors('confirmed_recipients');
+    $this->travel(25)->hours();
+    $this->flushSession();
+    $this->actingAs($this->controller);
+    imSend(['other@else.example', 'quote@else.example'])->assertSessionHasNoErrors();
+});
+
+it('asks who sends for the password before a failed mail goes to an unknown address again', function () {
+    $row = ['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'status' => 'failed'];
+    $known = InvoiceDelivery::query()->create([...$row, 'recipient' => 'ana@customer.example']);
+    $unknown = InvoiceDelivery::query()->create([...$row, 'recipient' => 'new@else.example']);
+    $retry = fn (InvoiceDelivery $d) => $this->post("/invoices/{$this->invoice->id}/deliveries/{$d->id}/retry");
+    $retry($known)->assertSessionHasNoErrors();
+    $retry($unknown)->assertSessionHasErrors('confirmation');
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $retry($unknown)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect($unknown->refresh()->status)->toBe('queued');
+});
+
+it('marks an address with letters that only look like others', function () {
+    imSend(["\u{0430}na@customer.example"])->assertSessionHasErrors('confirmed_recipients');
+    expect(session('errors')->first('confirmed_recipients'))->toContain('unusual letters');
+    imSend(['anna@customer.example'])->assertSessionHasErrors('confirmed_recipients');
+    expect(session('errors')->first('confirmed_recipients'))->not->toContain('unusual letters');
 });

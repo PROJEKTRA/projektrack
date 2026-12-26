@@ -130,6 +130,8 @@ final readonly class OfficialCheck
         // Neither a redirect nor a proxy of the server may take the invoice elsewhere.
         return Http::timeout($seconds)->connectTimeout(3)->withoutRedirecting()->withOptions([
             'proxy' => '',
+            // Unpacked, a small answer could be a very large one.
+            'decode_content' => false,
             // Stopped while it arrives: a report without an end must not fill the memory.
             // It returns nothing: any other value would stop every answer.
             'progress' => function (int|float $expected, int|float $received): void {

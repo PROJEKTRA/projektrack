@@ -60,6 +60,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Invoices\Domain\EInvoice;
@@ -778,6 +779,8 @@ it('mails issued invoices to known contacts only', function () {
         $sent[] = $e->message;
     });
     app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Billing', 'email' => 'billing@customer.test', 'invoice_recipient' => true], ['last_name' => 'Other', 'email' => 'other@customer.test', 'invoice_recipient' => false]]], $this->controller);
+    // Contacts of some days ago: one of the last day asks for a second look (S-1845).
+    Contact::query()->update(['email_since' => now()->subDays(2)]);
     $invoice = draft([freeLine('1', '100')]);
     $post = fn (array $to): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/send", ['recipients' => $to]);
     $post(['billing@customer.test'])->assertUnprocessable();

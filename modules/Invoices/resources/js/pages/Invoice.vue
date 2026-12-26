@@ -465,7 +465,10 @@ const addresses = computed(() => [
 ]);
 watch(
     () => addresses.value.join(),
-    () => (checked.value = false),
+    () => {
+        checked.value = false;
+        send.clearErrors('confirmed_recipients' as never);
+    },
 );
 
 function sendMail(): void {

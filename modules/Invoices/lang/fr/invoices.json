@@ -869,10 +869,11 @@
     "official.state.unavailable": "non contrôlé : le service ne répond pas ou n’a pas de règles pour ce format. Vous pouvez tout de même émettre la facture",
     "official.passed": "Les règles officielles ont accepté cette facture électronique lors de son émission.",
     "official.missing": "Cette facture électronique a été émise sans le contrôle selon les règles officielles, car le service n’a pas répondu ou n’a pas de règles pour ce format. Le client ne voit pas cette note.",
-    "send.new_address": "Ces adresses ne sont pas des contacts du client et n’ont jamais reçu de facture de celui-ci : {addresses}. Vérifiez-les avant l’envoi.",
+    "send.new_address": "Ces adresses sont nouvelles pour le client et n’ont jamais reçu de facture de celui-ci : {addresses}. Vérifiez-les avant l’envoi.",
     "send.address_checked": "Les adresses sont correctes. Envoyer.",
     "send.cleared": "Texte et pièce jointe supprimés",
     "settings.mail_months": "Supprimer les textes et pièces jointes des e-mails après (mois)",
-    "settings.mail_months_help": "Votre texte et la pièce jointe d’une facture envoyée sont supprimés ici après ce délai, 6 mois au moins. Vide : ils sont conservés. La facture, son XML, la date d’envoi, le destinataire et le résultat restent toujours. Si la pièce jointe fait partie de la facture, comme un relevé d’heures, conservez-la ailleurs : elle est supprimée ici seulement, pas chez le client.",
-    "settings.mail_months_most": "Au plus {months} mois, la durée de conservation d’une facture."
+    "settings.mail_months_help": "Votre texte et la pièce jointe d’une facture envoyée sont supprimés ici après ce délai, compté à partir de la fin de l’année d’envoi : 72 à 96 mois en Allemagne, 120 ailleurs. Un e-mail avec vos propres conditions, comme une remise, est une lettre commerciale à conserver selon la loi. Vide : rien n’est supprimé. La facture, son XML, la date d’envoi, le destinataire et le résultat restent toujours. Si la pièce jointe fait partie de la facture, comme un relevé d’heures, conservez-la aussi longtemps que la facture.",
+    "settings.mail_months_range": "Choisissez de {least} à {most} mois : c’est la durée de conservation des lettres commerciales et des factures ici.",
+    "send.unusual": "lettres inhabituelles"
 }

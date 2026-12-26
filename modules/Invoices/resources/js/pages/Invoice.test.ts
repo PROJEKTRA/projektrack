@@ -843,6 +843,8 @@ it('asks for a look at an address that is new for the customer, again after it w
 
     other().vm.$emit('update:modelValue', 'else@customer.example');
     await page.vm.$nextTick();
+    // The box named the address before: a tick there must not stand for this one (review M-2).
+    expect(page.find('[data-test="new-address"]').exists()).toBe(false);
     expect((await submit())[1].confirmed_recipients).toEqual([]);
 
     // A mail without its words and file is not sent again.

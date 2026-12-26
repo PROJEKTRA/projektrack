@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $attachment_file_id an extra file, never part of the sealed document
  * @property CarbonInterface|null $cleared_at when words and extra file were deleted (S-1845)
  * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at by when it went out, or last failed
  */
 #[Fillable(['invoice_id', 'recipient', 'status', 'sent_by', 'kind', 'subject', 'message', 'attachment_file_id', 'delivered_on', 'reference', 'cleared_at'])]
 class InvoiceDelivery extends Model

@@ -248,7 +248,7 @@
         "mail_months": {
             "type": ["integer", "null"],
             "default": null,
-            "minimum": 6,
+            "minimum": 72,
             "maximum": 120,
             "x-label": "invoices:settings.mail_months",
             "x-help": "invoices:settings.mail_months_help"

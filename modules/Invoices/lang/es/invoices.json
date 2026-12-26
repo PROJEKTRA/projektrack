@@ -869,10 +869,11 @@
     "official.state.unavailable": "sin comprobar: el servicio no responde o no tiene reglas para este formato. Aun así puede emitir la factura",
     "official.passed": "Las reglas oficiales aceptaron esta factura electrónica al emitirla.",
     "official.missing": "Esta factura electrónica se emitió sin la comprobación según las reglas oficiales porque el servicio no respondió o no tiene reglas para este formato. El cliente no ve esta nota.",
-    "send.new_address": "Estas direcciones no son contactos del cliente y nunca recibieron una factura suya: {addresses}. Compruébelas antes de enviar.",
+    "send.new_address": "Estas direcciones son nuevas para el cliente y nunca recibieron una factura suya: {addresses}. Compruébelas antes de enviar.",
     "send.address_checked": "Las direcciones son correctas. Enviar.",
     "send.cleared": "Texto y archivo adjunto eliminados",
     "settings.mail_months": "Eliminar textos y adjuntos de los correos tras (meses)",
-    "settings.mail_months_help": "Su texto y el archivo adjunto de una factura enviada se eliminan aquí tras este tiempo, como mínimo 6 meses. Vacío: se conservan. La factura, su XML, cuándo se envió, a quién y con qué resultado permanecen siempre. Si el adjunto pertenece a la factura, como una lista de horas, guárdelo en otro lugar: solo se elimina aquí, no en el cliente.",
-    "settings.mail_months_most": "Como máximo {months} meses, el tiempo que se conserva una factura."
+    "settings.mail_months_help": "Su texto y el archivo adjunto de una factura enviada se eliminan aquí tras este tiempo, contado desde el final del año del envío: de 72 a 96 meses en Alemania, 120 en otros países. Un correo con condiciones propias, como un descuento, es una carta comercial que la ley obliga a conservar. Vacío: no se elimina nada. La factura, su XML, cuándo se envió, a quién y con qué resultado permanecen siempre. Si el adjunto pertenece a la factura, como una lista de horas, consérvelo tanto como la factura.",
+    "settings.mail_months_range": "Elija de {least} a {most} meses: durante ese tiempo hay que conservar aquí las cartas comerciales y las facturas.",
+    "send.unusual": "letras inusuales"
 }

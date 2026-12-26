@@ -148,16 +148,21 @@ final class Companies
                 $kept[] = $contact['id'];
             }
         }
+        // An address the customer had already stays as old as it is, whichever contact has it now.
+        $since = $company->contacts()->whereNotNull('email_normalized')->get()->keyBy('email_normalized');
         $company->contacts()->whereNotIn('id', $kept)->delete();
         // Emptied first, so two contacts can swap their addresses.
         $company->contacts()->update(['email_normalized' => null]);
 
         foreach ($contacts as $contact) {
             $email = $contact['email'] ?? null;
+            $email = is_string($email) && $email !== '' ? mb_strtolower(trim($email)) : null;
+            $had = $email === null ? null : $since->get($email);
             $values = [
                 'first_name' => $contact['first_name'] ?? null,
                 'last_name' => $contact['last_name'],
-                'email_normalized' => is_string($email) && $email !== '' ? mb_strtolower(trim($email)) : null,
+                'email_normalized' => $email,
+                'email_since' => $email === null ? null : ($had === null ? now() : $had->email_since),
                 'phone' => $contact['phone'] ?? null,
                 'position' => $contact['position'] ?? null,
                 'invoice_recipient' => (bool) ($contact['invoice_recipient'] ?? false),

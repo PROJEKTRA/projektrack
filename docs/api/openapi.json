@@ -585,7 +585,11 @@
                                                     "carried",
                                                     "carries",
                                                     "waiting",
-                                                    "done"
+                                                    "done",
+                                                    "known",
+                                                    "by_hand",
+                                                    "came",
+                                                    "overdrawn"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -605,6 +609,26 @@
                                                     },
                                                     "done": {
                                                         "type": "boolean"
+                                                    },
+                                                    "known": {
+                                                        "type": "boolean",
+                                                        "description": "Whether there is a year before to carry from; false for who was added later, they stay as they are"
+                                                    },
+                                                    "by_hand": {
+                                                        "type": "boolean",
+                                                        "description": "A number entered by hand that a run for everybody replaces"
+                                                    },
+                                                    "came": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Added in the year before without vacation days of their own there: the whole vacation of the company counts"
+                                                    },
+                                                    "overdrawn": {
+                                                        "type": "integer",
+                                                        "description": "Taken in the year before beyond what there was; not taken off the new year"
                                                     }
                                                 }
                                             }
@@ -652,7 +676,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody or only for \"people\". Replaces what was carried before. Days in requests nobody decided on stay out; \"waiting\" names them.",
+                "summary": "Carry what was left of the year before into a year, up to the cap of the settings, for everybody or only for \"people\" (refused for a number entered by hand and for who was added later). From December of the year before on. Replaces what was carried before. Days in requests nobody decided on stay out; \"waiting\" names them.",
                 "x-scope": "absences:write",
                 "responses": {
                     "200": {
@@ -23444,7 +23468,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Choose after how many months the texts and extra files of mailed invoices are deleted, or null to keep them.",
+                "summary": "Choose after how many months the texts and extra files of mailed invoices are deleted, counted from the end of the year (\"least\" to \"most\" of the country), or null to keep them.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -35129,7 +35153,7 @@
                                         "items": {
                                             "type": "string"
                                         },
-                                        "description": "Addresses that are no contact of the customer and never got an invoice of theirs have to be named here as well (422 without)."
+                                        "description": "Addresses that never got an invoice of the customer and are no contact of theirs, or only since the last 24 hours, have to be named here as well (422 without)."
                                     },
                                     "cc": {
                                         "type": "array",

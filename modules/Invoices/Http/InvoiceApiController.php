@@ -719,7 +719,7 @@ class InvoiceApiController extends Controller
         permission: 'invoices.finalize',
         response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]],
         status: 202,
-        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Addresses that are no contact of the customer and never got an invoice of theirs have to be named here as well (422 without).'], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'confirmed_recipients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Addresses that never got an invoice of the customer and are no contact of theirs, or only since the last 24 hours, have to be named here as well (422 without).'], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
         tag: 'invoices',
     )]
     public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): JsonResponse
@@ -732,13 +732,13 @@ class InvoiceApiController extends Controller
     #[ApiOperation(summary: 'After how many months the texts and extra files of mailed invoices are deleted; null keeps them. Invoices, their XML and that they were sent always stay.', scope: 'invoices:read', permission: 'core.settings.manage', response: self::MAIL_MONTHS, tag: 'invoices')]
     public function retention(InvoiceMails $mails): JsonResponse
     {
-        return response()->json(['mail_months' => $mails->months(), 'least' => InvoiceMails::LEAST_MONTHS, 'most' => $mails->most()]);
+        return response()->json(['mail_months' => $mails->months(), 'least' => $mails->least(), 'most' => $mails->most()]);
     }
 
-    #[ApiOperation(summary: 'Choose after how many months the texts and extra files of mailed invoices are deleted, or null to keep them.', scope: 'core:admin', permission: 'core.settings.manage', response: self::MAIL_MONTHS, request: ['type' => 'object', 'required' => ['mail_months'], 'properties' => ['mail_months' => ['type' => ['integer', 'null']]]], tag: 'invoices')]
+    #[ApiOperation(summary: 'Choose after how many months the texts and extra files of mailed invoices are deleted, counted from the end of the year ("least" to "most" of the country), or null to keep them.', scope: 'core:admin', permission: 'core.settings.manage', response: self::MAIL_MONTHS, request: ['type' => 'object', 'required' => ['mail_months'], 'properties' => ['mail_months' => ['type' => ['integer', 'null']]]], tag: 'invoices')]
     public function setRetention(Request $request, InvoiceMails $mails, Settings $settings): JsonResponse
     {
-        $request->validate(['mail_months' => ['present', 'nullable', 'integer', 'min:'.InvoiceMails::LEAST_MONTHS, "max:{$mails->most()}"]]);
+        $request->validate(['mail_months' => ['present', 'nullable', 'integer', "min:{$mails->least()}", "max:{$mails->most()}"]]);
         $settings->save('invoices', ['mail_months' => $request->filled('mail_months') ? $request->integer('mail_months') : null], $this->currentUser($request), only: true);
 
         return $this->retention($mails);

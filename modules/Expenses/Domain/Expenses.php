@@ -236,7 +236,8 @@ final class Expenses
             if ($this->billed->invoices(array_values($rows->map(fn (Expense $e): string => $e->id)->all())) !== []) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.billed')]);
             }
-            if (ExpensePayment::query()->whereIn('expense_id', $rows->modelKeys())->exists()) {
+            // Read as it is now, not as it was before the rows were locked.
+            if (ExpensePayment::query()->whereIn('expense_id', $rows->modelKeys())->sharedLock()->first() !== null) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.paid_back')]);
             }
             foreach ($rows as $row) {

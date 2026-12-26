@@ -878,10 +878,11 @@
     "official.state.unavailable": "nije provjereno: servis ne odgovara ili nema pravila za ovaj format. Fakturu ipak možete izdati",
     "official.passed": "Službena pravila su prihvatila ovu e-fakturu pri izdavanju.",
     "official.missing": "Ova e-faktura je izdata bez provjere po službenim pravilima jer servis nije odgovorio ili nema pravila za ovaj format. Klijent ovo ne vidi.",
-    "send.new_address": "Ove adrese nisu kontakt klijenta i nikad nisu dobile njegovu fakturu: {addresses}. Provjerite ih prije slanja.",
+    "send.new_address": "Ove adrese su nove za klijenta i nikad nisu dobile njegovu fakturu: {addresses}. Provjerite ih prije slanja.",
     "send.address_checked": "Adrese su tačne. Pošalji na njih.",
     "send.cleared": "Tekst i dodatni prilog obrisani",
     "settings.mail_months": "Obrisati tekst i dodatne priloge e-poruka nakon (mjeseci)",
-    "settings.mail_months_help": "Vaš tekst i dodatni prilog poslane fakture brišu se ovdje nakon ovog vremena, najmanje 6 mjeseci. Prazno: čuvaju se. Faktura, njen XML, kada je poslana, kome i s kojim ishodom uvijek ostaju. Ako dodatni prilog pripada fakturi, na primjer popis sati, sačuvajte ga na drugom mjestu: briše se samo ovdje, ne kod klijenta.",
-    "settings.mail_months_most": "Najviše {months} mjeseci, koliko se čuva faktura."
+    "settings.mail_months_help": "Vaš tekst i dodatni prilog poslane fakture brišu se ovdje nakon ovog vremena, računajući od kraja godine slanja: 72 do 96 mjeseci u Njemačkoj, inače 120. E-mail s vašim uslovima, na primjer s popustom, poslovno je pismo koje se po zakonu čuva. Prazno: ništa se ne briše. Faktura, njen XML, kada je poslana, kome i s kojim ishodom uvijek ostaju. Ako dodatni prilog pripada fakturi, na primjer popis sati, čuvajte ga koliko i fakturu.",
+    "settings.mail_months_range": "Izaberite {least} do {most} mjeseci: poslovna pisma i fakture ovdje se moraju toliko čuvati.",
+    "send.unusual": "neobična slova"
 }

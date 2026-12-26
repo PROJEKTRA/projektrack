@@ -878,10 +878,11 @@
     "official.state.unavailable": "nicht geprüft: Der Dienst antwortet nicht oder hat keine Regeln für dieses Format. Sie können die Rechnung trotzdem ausstellen",
     "official.passed": "Die amtlichen Regeln haben diese E-Rechnung beim Ausstellen angenommen.",
     "official.missing": "Diese E-Rechnung wurde ohne die Prüfung nach den amtlichen Regeln ausgestellt, weil der Dienst nicht geantwortet hat oder keine Regeln für dieses Format hat. Der Kunde sieht das nicht.",
-    "send.new_address": "Diese Adressen sind kein Kontakt des Kunden und haben noch nie eine Rechnung von ihm erhalten: {addresses}. Prüfen Sie sie vor dem Senden.",
+    "send.new_address": "Diese Adressen sind für den Kunden neu und haben noch nie eine Rechnung von ihm erhalten: {addresses}. Prüfen Sie sie vor dem Senden.",
     "send.address_checked": "Die Adressen stimmen. Dorthin senden.",
     "send.cleared": "Text und Zusatzdatei gelöscht",
     "settings.mail_months": "Texte und Zusatzdateien von E-Mails löschen nach (Monaten)",
-    "settings.mail_months_help": "Ihr eigener Text und die Zusatzdatei einer versendeten Rechnung werden hier nach dieser Zeit gelöscht, frühestens nach 6 Monaten. Leer: Sie bleiben. Die Rechnung, ihr XML, wann sie gesendet wurde, an wen und mit welchem Ergebnis bleiben immer. Gehört die Zusatzdatei zur Rechnung, etwa eine Stundenliste, bewahren Sie sie woanders auf: Gelöscht wird nur hier, nicht beim Kunden.",
-    "settings.mail_months_most": "Höchstens {months} Monate, so lange wie eine Rechnung aufbewahrt wird."
+    "settings.mail_months_help": "Ihr eigener Text und die Zusatzdatei einer versendeten Rechnung werden hier nach dieser Zeit gelöscht, gerechnet ab dem Ende des Jahres, in dem sie gesendet wurde: 72 bis 96 Monate in Deutschland, sonst 120. Eine E-Mail mit eigenen Bedingungen, etwa einem Skonto, ist ein Geschäftsbrief, der aufbewahrt werden muss. Leer: Nichts wird gelöscht. Die Rechnung, ihr XML, wann sie gesendet wurde, an wen und mit welchem Ergebnis bleiben immer. Gehört die Zusatzdatei zur Rechnung, etwa eine Stundenliste, bewahren Sie sie so lange auf wie die Rechnung.",
+    "settings.mail_months_range": "Wählen Sie {least} bis {most} Monate: So lange müssen Geschäftsbriefe und Rechnungen hier aufbewahrt werden.",
+    "send.unusual": "ungewöhnliche Zeichen"
 }
