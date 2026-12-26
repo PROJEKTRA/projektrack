@@ -347,7 +347,7 @@
     "reports.approved_period": "Approved on the days of the period",
     "reports.booked_to_end": "Booked up to the end of the period",
     "reports.late_entries": "{count, plural, one {# time entry ({hours}) was entered after the period had ended.} other {# time entries ({hours}) were entered after the period had ended.}} They are in the hours booked up to the end of the period. An approved report keeps the figures it was sealed with; make a new version to report them.",
-    "reports.late_entries_hint": "Counted by the day an entry was first entered. A merged or edited entry keeps its first entry date, so time added to it later is not shown here.",
+    "reports.late_entries_hint": "Counted by the day an entry was first entered. Changes of older entries stand apart.",
     "reports.late_entries_net": "{count, plural, one {# time entry was entered after the period had ended.} other {# time entries were entered after the period had ended.}} Corrections among them bring their minutes to zero or below, so no hours are shown. They are in the hours booked up to the end of the period. An approved report keeps the figures it was sealed with; make a new version to report them.",
     "reports.milestones": "Milestones",
     "reports.milestone_open": "Open",
@@ -571,5 +571,7 @@
     "quota.add": "Add a job role",
     "quota.twice": "A job role can stand here once for each kind of period.",
     "field.role_quotas": "Hours of job roles",
-    "notice.role_hours": "{role} in contract {contract}: {percent} % of the planned hours are used{period, select, term {} other { ({from} to {to})}}."
+    "notice.role_hours": "{role} in contract {contract}: {percent} % of the planned hours are used{period, select, term {} other { ({from} to {to})}}.",
+    "reports.late_changes": "Time of this period was changed after it had ended: {added} added, {taken} taken away. Moving time to another work package counts as both.",
+    "reports.late_known_from": "Changes before {date} were not noted."
 }

@@ -30,6 +30,6 @@ final class NoBookedTime implements BookedTime, LateBookings
 
     public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array
     {
-        return ['booked_minutes' => 0, 'late_entries' => 0, 'late_minutes' => 0];
+        return ['booked_minutes' => 0, 'late_entries' => 0, 'late_minutes' => 0, 'added_minutes' => 0, 'taken_minutes' => 0, 'known_from' => null];
     }
 }

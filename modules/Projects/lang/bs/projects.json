@@ -347,7 +347,7 @@
     "reports.approved_period": "Odobreno za dane perioda",
     "reports.booked_to_end": "Evidentirano do kraja perioda",
     "reports.late_entries": "{count, plural, one {# stavka vremena ({hours}) unesena je nakon završetka perioda.} few {# stavke vremena ({hours}) unesene su nakon završetka perioda.} other {# stavki vremena ({hours}) uneseno je nakon završetka perioda.}} Nalaze se u satima evidentiranim do kraja perioda. Odobreni izvještaj zadržava brojke s kojima je zapečaćen; za njihov prikaz napravite novu verziju.",
-    "reports.late_entries_hint": "Računa se po danu prvog unosa stavke. Spojena ili izmijenjena stavka zadržava datum prvog unosa, pa vrijeme dodano naknadno nije ovdje prikazano.",
+    "reports.late_entries_hint": "Računa se po danu prvog unosa stavke. Izmjene starijih stavki navedene su posebno.",
     "reports.late_entries_net": "{count, plural, one {# stavka vremena unesena je nakon završetka perioda.} few {# stavke vremena unesene su nakon završetka perioda.} other {# stavki vremena uneseno je nakon završetka perioda.}} Zbog ispravki njihove minute iznose nula ili manje, pa se sati ne prikazuju. Nalaze se u satima evidentiranim do kraja perioda. Odobreni izvještaj zadržava brojke s kojima je zapečaćen; za njihov prikaz napravite novu verziju.",
     "reports.milestones": "Prekretnice",
     "reports.milestone_open": "Otvorena",
@@ -571,5 +571,7 @@
     "quota.add": "Dodaj radnu ulogu",
     "quota.twice": "Radna uloga može ovdje stajati jednom za svaku vrstu perioda.",
     "field.role_quotas": "Sati radnih uloga",
-    "notice.role_hours": "{role} u ugovoru {contract}: iskorišteno je {percent} % planiranih sati{period, select, term {} other { ({from} do {to})}}."
+    "notice.role_hours": "{role} u ugovoru {contract}: iskorišteno je {percent} % planiranih sati{period, select, term {} other { ({from} do {to})}}.",
+    "reports.late_changes": "Vrijeme ovog perioda mijenjano je nakon njegovog kraja: dodano {added}, oduzeto {taken}. Premještanje na drugi radni paket računa se kao oboje.",
+    "reports.late_known_from": "Izmjene prije {date} nisu zabilježene."
 }

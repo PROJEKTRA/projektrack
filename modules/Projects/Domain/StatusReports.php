@@ -27,12 +27,12 @@ use Modules\Projects\Contracts\LateBookings;
  * Reports sealed before the period figures existed lack them. A draft also shows
  * the hours booked up to the end of its period and those of them that were entered
  * after the period had closed (late entries, BL-119), by the day an entry was first
- * entered: an entry merged or edited later keeps that day; like the entries not approved
+ * entered: an entry merged or edited later keeps that day, and what changed in it is said apart (S-1848); like the entries not approved
  * yet they are never sealed, so an approved report keeps its figures and its seal.
  * The audit log
  * holds ids, the period and the version, never the text.
  *
- * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int, booked_to_end_minutes?: int, late_entries?: int, late_minutes?: int}
+ * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int, booked_to_end_minutes?: int, late_entries?: int, late_minutes?: int, late_added_minutes?: int, late_taken_minutes?: int, late_known_from?: string|null}
  * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>, mails_sent: int, mails_failed: int, last_sent_at: string|null}
  * @phpstan-type Mails array{mails_sent: int, mails_failed: int, last_sent_at: string|null}
  */
@@ -207,16 +207,20 @@ final class StatusReports
 
     /**
      * The hours booked up to the last day of a period and the part entered after the period had closed, by the day each entry was
-     * first entered (an entry merged or edited later keeps it, so time added to it later is not late). The period closes
+     * first entered; what was added to or taken from older entries since then stands apart (S-1848). The period closes
      * when its last day ends where the company is: the start of the next day there, so a day of 23 or 25 hours counts as it is.
      *
-     * @return array{booked_to_end_minutes: int, late_entries: int, late_minutes: int}
+     * @return array{booked_to_end_minutes: int, late_entries: int, late_minutes: int, late_added_minutes: int, late_taken_minutes: int, late_known_from: string|null}
      */
     private function toEnd(Project $project, string $end, string $zone): array
     {
-        $up = $this->late->upTo($project->id, $end, CarbonImmutable::parse($end, $zone)->addDay()->startOfDay()->utc());
+        $closed = CarbonImmutable::parse($end, $zone)->addDay()->startOfDay()->utc();
+        $up = $this->late->upTo($project->id, $end, $closed);
 
-        return ['booked_to_end_minutes' => $up['booked_minutes'], 'late_entries' => $up['late_entries'], 'late_minutes' => $up['late_minutes']];
+        return ['booked_to_end_minutes' => $up['booked_minutes'], 'late_entries' => $up['late_entries'], 'late_minutes' => $up['late_minutes'],
+            'late_added_minutes' => $up['added_minutes'], 'late_taken_minutes' => $up['taken_minutes'],
+            // Only where a change since the end of the period may be missing.
+            'late_known_from' => $up['known_from'] !== null && $closed < $up['known_from'] ? $up['known_from']->setTimezone($zone)->toDateString() : null];
     }
 
     /** @param array{period_from: string, period_to: string, health?: string|null, highlights?: string|null, risks?: string|null, next_steps?: string|null} $values */

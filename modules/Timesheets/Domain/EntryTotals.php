@@ -120,7 +120,15 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         // Whole numbers; some databases hand sums back as strings, and a sum of nothing is null.
         $whole = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
 
-        return ['booked_minutes' => $whole($row->minutes ?? null), 'late_entries' => $whole($row->late_entries ?? null), 'late_minutes' => $whole($row->late_minutes ?? null)];
+        // What came to or went from an entry made in time; an entry made late stands above as it is now.
+        $changes = TimeEntryChange::query()->where('project_id', $projectId)->where('changed_at', '>=', $at)->where('entered_at', '<', $at)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->select('cell')->selectRaw('sum(minutes) as minutes')->groupBy('cell')->toBase()->get()->map(fn (object $c): int => $whole($c->minutes ?? null));
+
+        return [
+            'booked_minutes' => $whole($row->minutes ?? null), 'late_entries' => $whole($row->late_entries ?? null), 'late_minutes' => $whole($row->late_minutes ?? null),
+            'added_minutes' => $whole($changes->filter(fn (int $m): bool => $m > 0)->sum()), 'taken_minutes' => -$whole($changes->filter(fn (int $m): bool => $m < 0)->sum()),
+            'known_from' => TimeEntryChange::query()->whereNull('project_id')->first()?->changed_at->toImmutable(),
+        ];
     }
 
     /** One sum, no models; plain comparisons keep the index on project and date in use, both days included. */

@@ -85,7 +85,7 @@ class TimesheetsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_entry_changes', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
         Event::listen(BookingRoleGiven::class, fn (BookingRoleGiven $event) => $this->app->make(Timesheets::class)->joinRows($event->userId, $event->projectId));
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

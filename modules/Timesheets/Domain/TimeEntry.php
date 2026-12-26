@@ -37,6 +37,7 @@ use LogicException;
  * @property string|null $reject_reason
  * @property string|null $corrects_id
  * @property string|null $correction_reason
+ * @property CarbonInterface|null $created_at
  * @property bool|null $billable the billable flag of the cell, frozen at its first approval (BL-032)
  * @property int|null $rounding_minutes the rounding step of the cell, frozen with it
  * @property int|null $minimum_minutes the minimum of the cell, frozen with it
@@ -67,6 +68,8 @@ class TimeEntry extends Model implements ProjectScoped
                 throw new LogicException('Only drafts and rejected entries can be deleted.');
             }
         });
+        static::updated(TimeEntryChange::note(...));
+        static::deleted(TimeEntryChange::note(...));
     }
 
     protected function casts(): array

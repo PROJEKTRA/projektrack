@@ -347,7 +347,7 @@
     "reports.approved_period": "Aprobado en los días del período",
     "reports.booked_to_end": "Registrado hasta el final del período",
     "reports.late_entries": "{count, plural, one {# registro de horas ({hours}) se introdujo después de terminar el período.} many {# registros de horas ({hours}) se introdujeron después de terminar el período.} other {# registros de horas ({hours}) se introdujeron después de terminar el período.}} Están incluidos en las horas registradas hasta el final del período. Un informe aprobado conserva las cifras con las que se selló; cree una nueva versión para incluirlos.",
-    "reports.late_entries_hint": "Se cuenta según el día en que un registro se introdujo por primera vez. Un registro combinado o editado conserva su primera fecha de entrada, por lo que las horas que se le añadieron después no se muestran aquí.",
+    "reports.late_entries_hint": "Se cuenta según el día en que un registro se introdujo por primera vez. Los cambios de registros anteriores figuran aparte.",
     "reports.late_entries_net": "{count, plural, one {# registro de horas se introdujo después de terminar el período.} many {# registros de horas se introdujeron después de terminar el período.} other {# registros de horas se introdujeron después de terminar el período.}} Las correcciones entre ellos dejan sus minutos en cero o menos, por lo que no se muestran horas. Están incluidos en las horas registradas hasta el final del período. Un informe aprobado conserva las cifras con las que se selló; cree una nueva versión para incluirlos.",
     "reports.milestones": "Hitos",
     "reports.milestone_open": "Abierto",
@@ -571,5 +571,7 @@
     "quota.add": "Añadir una función",
     "quota.twice": "Una función puede figurar aquí una vez por tipo de periodo.",
     "field.role_quotas": "Horas por función",
-    "notice.role_hours": "{role} en el contrato {contract}: se ha usado el {percent} % de las horas previstas{period, select, term {} other { (del {from} al {to})}}."
+    "notice.role_hours": "{role} en el contrato {contract}: se ha usado el {percent} % de las horas previstas{period, select, term {} other { (del {from} al {to})}}.",
+    "reports.late_changes": "El tiempo de este periodo se cambió después de su fin: {added} añadido, {taken} retirado. Moverlo a otro paquete de trabajo cuenta como ambos.",
+    "reports.late_known_from": "Los cambios anteriores al {date} no se anotaron."
 }

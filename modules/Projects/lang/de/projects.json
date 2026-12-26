@@ -347,7 +347,7 @@
     "reports.approved_period": "Für die Tage des Zeitraums freigegeben",
     "reports.booked_to_end": "Bis zum Ende des Zeitraums gebucht",
     "reports.late_entries": "{count, plural, one {# Zeiteintrag ({hours}) wurde nach Ende des Zeitraums erfasst.} other {# Zeiteinträge ({hours}) wurden nach Ende des Zeitraums erfasst.}} Sie sind in den bis zum Ende des Zeitraums gebuchten Stunden enthalten. Ein freigegebener Bericht behält die Zahlen, mit denen er versiegelt wurde; legen Sie eine neue Version an, um sie zu berichten.",
-    "reports.late_entries_hint": "Gezählt wird nach dem Tag der ersten Erfassung eines Eintrags. Ein zusammengeführter oder geänderter Eintrag behält das Datum seiner ersten Erfassung, daher ist später hinzugefügte Zeit hier nicht sichtbar.",
+    "reports.late_entries_hint": "Gezählt wird nach dem Tag der ersten Erfassung eines Eintrags. Änderungen älterer Einträge stehen getrennt.",
     "reports.late_entries_net": "{count, plural, one {# Zeiteintrag wurde nach Ende des Zeitraums erfasst.} other {# Zeiteinträge wurden nach Ende des Zeitraums erfasst.}} Durch Korrekturen ergeben ihre Minuten null oder weniger, daher werden keine Stunden gezeigt. Sie sind in den bis zum Ende des Zeitraums gebuchten Stunden enthalten. Ein freigegebener Bericht behält die Zahlen, mit denen er versiegelt wurde; legen Sie eine neue Version an, um sie zu berichten.",
     "reports.milestones": "Meilensteine",
     "reports.milestone_open": "Offen",
@@ -571,5 +571,7 @@
     "quota.add": "Rolle hinzufügen",
     "quota.twice": "Eine Rolle kann hier je Art des Zeitraums einmal stehen.",
     "field.role_quotas": "Stunden je Rolle",
-    "notice.role_hours": "{role} im Vertrag {contract}: {percent} % der geplanten Stunden sind verbraucht{period, select, term {} other { ({from} bis {to})}}."
+    "notice.role_hours": "{role} im Vertrag {contract}: {percent} % der geplanten Stunden sind verbraucht{period, select, term {} other { ({from} bis {to})}}.",
+    "reports.late_changes": "Zeit dieses Zeitraums wurde nach seinem Ende geändert: {added} hinzugefügt, {taken} abgezogen. Verschieben auf ein anderes Arbeitspaket zählt als beides.",
+    "reports.late_known_from": "Änderungen vor dem {date} wurden nicht festgehalten."
 }

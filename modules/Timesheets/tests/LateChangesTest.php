@@ -1,0 +1,182 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\Permissions;
+use App\Authorization\RoleManager;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Contracts\LateBookings;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * S-1848: time of a period that was changed after the period had ended.
+ */
+
+beforeEach(function () {
+    app(TenantModules::class)->enable('timesheets');
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    app(TenantContext::class)->set($this->tenant);
+    $this->travelTo('2026-06-28 10:00:00');
+    [$this->boss, $this->emir] = array_map(function (string $role): User {
+        $user = User::factory()->withTwoFactor()->create(['locale' => 'en', 'timezone' => 'Europe/Berlin']);
+        app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+        return $user;
+    }, ['admin', 'employee']);
+    $this->company = Company::query()->create(['number' => 'C-1', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $this->project = lateProject('P-1');
+    $this->package = latePackage('Build');
+});
+
+function lateProject(string $number): Project
+{
+    $project = Project::query()->create(['number' => $number, 'name' => $number, 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => test()->emir->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app(Permissions::class)->flush();
+    app()->forgetScopedInstances();
+
+    return $project;
+}
+
+function latePackage(string $name, ?Project $project = null): WorkPackage
+{
+    return app(WorkBreakdown::class)->add($project ?? test()->project, ['name' => $name, 'billable' => true], null);
+}
+
+function lateBook(int $minutes, string $day = '2026-06-28', ?WorkPackage $package = null): ?TimeEntry
+{
+    return app(Timesheets::class)->book(test()->emir, ($package ?? test()->package)->id, $day, $minutes, 'Work');
+}
+
+/** @return array{late_entries: int, late_minutes: int, added_minutes: int, taken_minutes: int} of June, or up to another day */
+function lateFigures(?Project $project = null, string $to = '2026-06-30'): array
+{
+    $up = app(LateBookings::class)->upTo(($project ?? test()->project)->id, $to, CarbonImmutable::parse($to, 'Europe/Berlin')->addDay()->startOfDay()->utc());
+
+    return array_intersect_key($up, array_flip(['late_entries', 'late_minutes', 'added_minutes', 'taken_minutes']));
+}
+
+const LATE_NONE = ['late_entries' => 0, 'late_minutes' => 0, 'added_minutes' => 0, 'taken_minutes' => 0];
+
+it('says how much was added to or taken from time of a period after it had ended', function () {
+    lateBook(240);
+    $this->travelTo('2026-07-03 09:00:00');
+    lateBook(360);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'added_minutes' => 120]);
+    // What counts is the difference to the end of the period, not the way there.
+    lateBook(180);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'taken_minutes' => 60]);
+    lateBook(240);
+    expect(lateFigures())->toEqual(LATE_NONE);
+    // Emptied: all of it is gone.
+    lateBook(0);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'taken_minutes' => 240]);
+});
+
+it('keeps a change before the end of the period out, to the second and in the zone of the company', function (string $at, int $added) {
+    lateBook(240);
+    $this->travelTo($at);
+    lateBook(300);
+    expect(lateFigures()['added_minutes'])->toBe($added);
+})->with(['last second' => ['2026-06-30 21:59:59', 0], 'first second after' => ['2026-06-30 22:00:00', 60]]);
+
+it('counts for each period by its own end', function () {
+    $this->travelTo('2026-06-10 18:00:00');
+    lateBook(240, '2026-06-10');
+    $this->travelTo('2026-06-20 09:00:00');
+    lateBook(300, '2026-06-10');
+    expect(lateFigures(to: '2026-06-15')['added_minutes'])->toBe(60)->and(lateFigures()['added_minutes'])->toBe(0)
+        // A day after the period is none of its time.
+        ->and(lateFigures(to: '2026-06-09'))->toEqual(LATE_NONE);
+});
+
+it('leaves an entry that was made late where it was: with the late entries, once', function () {
+    $this->travelTo('2026-07-03 09:00:00');
+    lateBook(60);
+    lateBook(90);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'late_entries' => 1, 'late_minutes' => 90]);
+    lateBook(0);
+    expect(lateFigures())->toEqual(LATE_NONE);
+});
+
+it('shows time that moves as late out of the one and late into the other', function () {
+    $other = lateProject('P-2');
+    $there = latePackage('Test', $other);
+    $here = latePackage('Test');
+    $entry = lateBook(240);
+    $this->travelTo('2026-07-03 09:00:00');
+    $entry?->update(['work_package_id' => $here->id]);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'added_minutes' => 240, 'taken_minutes' => 240]);
+    $entry?->update(['work_package_id' => $there->id, 'project_id' => $other->id]);
+    expect(lateFigures())->toEqual([...LATE_NONE, 'taken_minutes' => 240])->and(lateFigures($other))->toEqual([...LATE_NONE, 'added_minutes' => 240]);
+});
+
+it('counts nothing when two entries of one cell become one, and what was late stays late', function () {
+    lateBook(45);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    $handed = TimeEntry::query()->sole();
+    // The second one still in June, a third in July.
+    lateBook(30);
+    $this->travelTo('2026-07-03 09:00:00');
+    app(Timesheets::class)->reject($this->boss, [$handed->id], 'Please check');
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(75)->and(lateFigures())->toEqual(LATE_NONE);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    lateBook(20);
+    app(Timesheets::class)->reject($this->boss, [TimeEntry::query()->where('duration_minutes', 75)->sole()->id], 'Again');
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(95)->and(lateFigures())->toEqual([...LATE_NONE, 'added_minutes' => 20]);
+});
+
+it('counts an approved correction as an entry made late, with its sign', function () {
+    lateBook(240);
+    app(Timesheets::class)->submitWeek($this->emir, '2026-06-28');
+    $entry = TimeEntry::query()->sole();
+    app(Timesheets::class)->approve($this->boss, [$entry->id]);
+    $this->travelTo('2026-07-03 09:00:00');
+    app(Timesheets::class)->correct($this->boss, $entry->refresh(), 180, 'Break');
+    expect(lateFigures())->toEqual([...LATE_NONE, 'late_entries' => 1, 'late_minutes' => -60]);
+});
+
+it('keeps nobody and no text in what it notes', function () {
+    lateBook(240);
+    $this->travelTo('2026-07-03 09:00:00');
+    lateBook(300);
+    $row = (array) DB::table('time_entry_changes')->sole();
+    expect(json_encode($row))->not->toContain($this->emir->id)->not->toContain('Work')->and($row['minutes'])->toBe(60);
+});
+
+it('shows it on the draft, from which day changes are known, and never on an approved report', function () {
+    lateBook(240);
+    // As after the update: changes are noted from 2 July on.
+    DB::table('time_entry_changes')->insert(['id' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'project_id' => null, 'cell' => '', 'work_date' => '2026-07-02', 'minutes' => 0, 'entered_at' => '2026-07-02 08:00:00', 'changed_at' => '2026-07-02 08:00:00']);
+    $this->travelTo('2026-07-03 09:00:00');
+    lateBook(360);
+    $url = "/projects/{$this->project->id}/status-reports";
+    $this->actingAs($this->boss)->post($url, ['period_from' => '2026-06-01', 'period_to' => '2026-06-30', 'health' => 'green', 'highlights' => 'x'])->assertSessionHasNoErrors()->assertRedirect();
+    $figures = fn (): array => $this->get($url)->assertOk()->inertiaProps('reports.0.figures');
+    expect($figures())->toMatchArray(['late_entries' => 0, 'late_added_minutes' => 120, 'late_taken_minutes' => 0, 'late_known_from' => '2026-07-02']);
+    app(TenantContext::class)->set($this->tenant);
+    $report = StatusReport::query()->sole();
+    $this->post("{$url}/{$report->id}/approve")->assertSessionHasNoErrors();
+    expect(array_filter(array_keys($figures()), fn (string $k): bool => str_starts_with($k, 'late_')))->toBe([]);
+    app(TenantContext::class)->set($this->tenant);
+    // A period that ended after changes are noted says nothing about it.
+    $this->travelTo('2026-08-03 09:00:00');
+    $this->flushSession();
+    $this->actingAs($this->boss)->post($url, ['period_from' => '2026-07-01', 'period_to' => '2026-07-31', 'health' => 'green', 'highlights' => 'x'])->assertSessionHasNoErrors();
+    expect($figures())->toMatchArray(['late_known_from' => null, 'late_added_minutes' => 0]);
+});

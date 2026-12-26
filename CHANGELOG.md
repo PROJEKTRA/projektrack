@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- The draft of a status report says how much time was added to or taken from older entries after the period had ended, also by moving it to another work package (S-1848). REST: `late_added_minutes`, `late_taken_minutes` and `late_known_from` in the figures of a draft.
 - Book time from the search (Ctrl+K) on any page: `0:30 website call` offers the work packages that fit, adds the time to the day and can be taken back (S-1847). REST: `add` in `PUT /api/v1/timesheets/entries` adds to what is there and answers `undo`; sent back with `take_from`, it takes the same time away.
 - Carrying leave into the next year lists the days of requests that still wait, leaves them out, and offers the rest for each person when such a request is rejected or cancelled later (S-1846). REST: `GET /api/v1/absences/carry-over` shows what would be carried and what waits; `POST` takes `people` and answers `waiting`.
 - Mailing an invoice to an address that is new for the customer asks for a second look, and for the password when it was not entered in the last minutes; the company can have texts and extra files of mailed invoices deleted after a time it chooses (S-1845). REST: `confirmed_recipients` in `POST /api/v1/invoices/{invoice}/send` (an unknown address is refused with 422 without it), `GET` and `PUT /api/v1/invoices/retention`.
