@@ -23,5 +23,6 @@ Stand: fertig am 26.12.2026, noch nicht veröffentlicht.
 
 - Machen Sie zuerst eine Sicherung. Ausgestellte Dokumente bleiben, wie sie sind.
 - Passkeys funktionieren nur an einer Adresse mit Namen und https. Ein Passkey gehört zu der Adresse, an der er angelegt wurde.
+- **Eigene Felder:** Seit Version 0.16 löschte ein zweites Speichern auf der noch offenen Seite das gerade hinzugefügte Feld mit allen seinen Werten. Das ist behoben. Prüfen Sie, ob Ihnen ein Feld fehlt.
 - Alle Kunden erhalten Rechnungen weiter per E-Mail, bis Sie einen anderen Weg wählen.
 - Kommen Sie von 0.16, lesen Sie auch die Hinweise zu 0.17 bis 0.25 weiter unten: Dieses Update enthält sie alle.

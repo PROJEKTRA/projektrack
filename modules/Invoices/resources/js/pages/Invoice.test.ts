@@ -556,3 +556,49 @@ it('shows quantity and price of a line in the format of the person', () => {
     expect(page.text()).toContain('1,5');
     expect(page.text()).not.toMatch(/60\.0|1\.5/);
 });
+
+it.each([
+    ['email', 'paper'],
+    ['portal', 'portal'],
+    ['paper', 'paper'],
+])(
+    'lets an issued invoice be handed over also when the customer gets %s (review of 0.26)',
+    async (channel, way) => {
+        const page = shallowMount(Invoice, {
+            props: {
+                invoice,
+                channel,
+                today: '2026-12-01',
+                currencies: ['EUR'],
+                country: 'DE',
+                confirmed: true,
+                expenses: [],
+                hasXml: false,
+                cases: [],
+                fields: [],
+                fieldValues: {},
+                sealedFields: [],
+                recipients: [],
+                deliveries: [],
+                can: { create: true, finalize: true },
+            } as never,
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: {
+                    FormDialog: {
+                        props: ['title'],
+                        template: '<div>{{ title }}<slot /></div>',
+                    },
+                },
+            },
+        });
+        const button = page
+            .findAllComponents(Button)
+            .find((b) => b.attributes('data-test') === 'hand-over');
+        expect(button).toBeDefined();
+        button!.vm.$emit('click');
+        await page.vm.$nextTick();
+        expect(page.text()).toContain(`invoices:handover.${way}`);
+        expect(page.text()).not.toContain('invoices:handover.email');
+    },
+);

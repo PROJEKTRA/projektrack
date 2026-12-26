@@ -23,5 +23,6 @@ Stanje: završeno 26.12.2026, još nije objavljeno.
 
 - Prvo napravite sigurnosnu kopiju. Izdati dokumenti ostaju kakvi jesu.
 - Pristupni ključevi rade samo na adresi s imenom i https. Ključ pripada adresi na kojoj je napravljen.
+- **Vlastita polja:** od verzije 0.16 je drugo snimanje na još otvorenoj stranici brisalo polje koje ste upravo dodali, sa svim njegovim vrijednostima. To je popravljeno. Provjerite da li vam nedostaje neko polje.
 - Svi klijenti primaju fakture e-mailom dok ne izaberete drugi način.
 - Ako dolazite sa 0.16, pročitajte i napomene za 0.17 do 0.25 ispod: ovo ažuriranje sadrži sve njih.

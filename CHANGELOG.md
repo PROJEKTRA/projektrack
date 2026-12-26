@@ -11,7 +11,7 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Sign in and confirm with a passkey: fingerprint, face or PIN of the device instead of the password. A passkey that a password manager can copy to other devices asks for the code as well when the person has set up the app. Mails and the audit log name every new and removed passkey (S-1802).
-- Clients: how invoices get there, by e-mail, in a portal of the client or on paper; an invoice handed over is noted with day and receipt, and the reminders say when no delivery was noted (S-1803). REST: `/api/v1/invoices/{invoice}/handover`.
+- Customers: how invoices get there, by e-mail, in a portal of the customer or on paper; an invoice handed over is noted with day and receipt, and the reminders say when no delivery was noted (S-1803). REST: `/api/v1/invoices/{invoice}/handover`.
 - Copy a project with its work packages, milestones, links, tasks and the list for the start; all days count from the new start (S-1804). REST: `/api/v1/projects/{project}/copy`.
 - A list of points to settle before a project starts (S-1805). REST: `/api/v1/projects/{project}/kickoff`.
 - A template keeps the roles a project needs, and asks for the people when it is used (S-1806).
@@ -34,6 +34,8 @@ Release notes for users: `resources/release-notes/`.
 
 - A change of the language, the format of dates or the display counts at once on the open page, not only on the next one.
 - Sample data could not be removed any more once a sample project had its list for the start (S-1805).
+- Own fields of projects: a second save on the page that was still open deleted the field that had just been added, with all its values. In the program since 0.16.
+- A copy or a template says what it had no place for, and a project lead without rights over the whole company can copy the own project.
 - An invoice to a business in Germany as a plain PDF or on paper gets a warning, because an e-invoice is the rule there (S-1803).
 
 ## [0.25.0] „Ljubičica“ - 2026-12-25
