@@ -17,6 +17,9 @@ interface ProjectDirectory
     /** @return list<Bookable> open work packages in active projects the user is a member of */
     public function bookable(string $userId, string $onDate): array;
 
+    /** @return list<Bookable> what can be booked on any day of these, each package once */
+    public function bookableBetween(string $userId, string $from, string $to): array;
+
     /** Whether the user may book on this work package on that day. */
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool;
 

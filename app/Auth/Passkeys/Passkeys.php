@@ -15,6 +15,7 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -155,7 +156,10 @@ final class Passkeys
         $options = app(GenerateVerificationOptions::class)($user);
         $this->keep($request->session(), $for, $user, $options);
         // Asked beside what the person does: a notice or refusal stays for the next page.
-        $request->session()->reflash();
+        $session = $request->session();
+        if ($session instanceof Store) {
+            $session->reflash();
+        }
 
         return WebAuthn::toBrowserArray($options);
     }

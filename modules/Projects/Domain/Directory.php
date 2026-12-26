@@ -8,6 +8,7 @@
 namespace Modules\Projects\Domain;
 
 use App\Support\Lists;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Projects\Contracts\JobRoleCatalog;
@@ -21,6 +22,17 @@ final class Directory implements ProjectDirectory
     public function bookable(string $userId, string $onDate): array
     {
         return array_values($this->describe($this->ofRoles($userId, $this->open($userId, $onDate)->get())));
+    }
+
+    public function bookableBetween(string $userId, string $from, string $to): array
+    {
+        // Day by day only the projects, so a package counts where both the membership and the project hold on one same day.
+        $projects = [];
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+            $projects = [...$projects, ...$this->joined($userId, $day->toDateString())->pluck('id')->all()];
+        }
+
+        return array_values($this->describe($this->ofRoles($userId, $this->packages(array_values(array_unique(Lists::strings($projects))))->get())));
     }
 
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool
@@ -166,17 +178,28 @@ final class Directory implements ProjectDirectory
     /** @return Builder<WorkPackage> */
     private function open(string $userId, string $onDate): Builder
     {
+        return $this->packages($this->joined($userId, $onDate)->select('id'));
+    }
+
+    /**
+     * @param  list<mixed>|Builder<Project>  $projects
+     * @return Builder<WorkPackage>
+     */
+    private function packages(array|Builder $projects): Builder
+    {
+        return WorkPackage::query()->where('status', 'open')->whereIn('project_id', $projects)->orderBy('project_id')->orderBy('path');
+    }
+
+    /** @return Builder<Project> the active projects the person is a member of on that day */
+    private function joined(string $userId, string $onDate): Builder
+    {
         $members = ProjectMember::query()->where('user_id', $userId)
             ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $onDate))
             ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $onDate));
-        $projects = Project::query()->where('status', 'active')
+
+        return Project::query()->where('status', 'active')->whereIn('id', $members->select('project_id'))
             ->where(fn (Builder $q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $onDate))
             ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $onDate));
-
-        return WorkPackage::query()->where('status', 'open')
-            ->whereIn('project_id', $members->select('project_id'))
-            ->whereIn('project_id', $projects->select('id'))
-            ->orderBy('project_id')->orderBy('path');
     }
 
     /**
