@@ -9580,6 +9580,7 @@
                                                 "payment_days",
                                                 "einvoice_format",
                                                 "leitweg_id",
+                                                "delivery_channel",
                                                 "first_name",
                                                 "last_name",
                                                 "email",
@@ -34843,6 +34844,29 @@
                                     },
                                     "parts": {
                                         "type": "object"
+                                    },
+                                    "team": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "description": "How many people of each role the project needs, never who."
+                                    },
+                                    "kickoff": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        },
+                                        "description": "The list of the start; left out, the usual one."
+                                    },
+                                    "description": {
+                                        "description": "A text, or texts by language."
+                                    },
+                                    "category": {
+                                        "type": "string"
+                                    },
+                                    "billing_model": {
+                                        "type": "string"
                                     }
                                 }
                             }
@@ -34900,6 +34924,29 @@
                                         },
                                         "parts": {
                                             "type": "object"
+                                        },
+                                        "team": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            },
+                                            "description": "How many people of each role the project needs, never who."
+                                        },
+                                        "kickoff": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            },
+                                            "description": "The list of the start; left out, the usual one."
+                                        },
+                                        "description": {
+                                            "description": "A text, or texts by language."
+                                        },
+                                        "category": {
+                                            "type": "string"
+                                        },
+                                        "billing_model": {
+                                            "type": "string"
                                         }
                                     }
                                 }
@@ -35633,7 +35680,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Copy a project: packages, milestones, dependencies, tasks, workflows, board columns, rules and the list of its start, with days counted from \"start_date\" (without it from today). People, booked time, expenses, documents, comments, files and amounts are not copied. It also takes the right projects.create.",
+                "summary": "Copy a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, the own fields of the packages and the list of its start, with days counted from \"start_date\" (without it from today). People, booked time, expenses, documents, comments, files and amounts are not copied. \"left_out\" says what found no place, null when all went along: at most 300 of each kind and 50 rules. It also takes the right projects.create.",
                 "x-scope": "projects:write",
                 "responses": {
                     "201": {
@@ -35643,11 +35690,18 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "id"
+                                        "id",
+                                        "left_out"
                                     ],
                                     "properties": {
                                         "id": {
                                             "type": "string"
+                                        },
+                                        "left_out": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
                                         }
                                     }
                                 }
@@ -39343,7 +39397,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, the list of its start and how many people of each role it has, without people, customers, booked time or amounts.",
+                "summary": "Make a template of a project: packages, milestones, dependencies, tasks, workflows, board columns, rules, what stands in the own fields of the packages, the list of its start and how many people of each role it has, without people, customers, booked time or budgets. \"left_out\" says what found no place, null when all went along. Everybody who may start projects reads it, restricted own fields only with their right.",
                 "x-scope": "projects:write",
                 "responses": {
                     "201": {
@@ -39353,11 +39407,18 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "id"
+                                        "id",
+                                        "left_out"
                                     ],
                                     "properties": {
                                         "id": {
                                             "type": "string"
+                                        },
+                                        "left_out": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
                                         }
                                     }
                                 }
@@ -61312,6 +61373,9 @@
                                                     "own": {
                                                         "type": "boolean"
                                                     },
+                                                    "removable": {
+                                                        "type": "boolean"
+                                                    },
                                                     "tile": {
                                                         "type": "boolean"
                                                     },
@@ -61501,7 +61565,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Remove an own view.",
+                "summary": "Remove an own view, or with core.settings.manage a shared one of somebody else.",
                 "x-scope": "core:write",
                 "responses": {
                     "204": {

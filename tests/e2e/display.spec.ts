@@ -126,6 +126,7 @@ test('hints, compact display, people and keys on a tablet (S-1812 to S-1816)', a
     }
     await expect(words).toHaveCount(0);
     await page.getByTestId('people-search').fill('zavariv');
+    await page.getByTestId('people-search').press('Enter');
     await expect(page.locator('tbody tr')).toHaveCount(1);
     await expect(person).toContainText('Zavarivanje');
     await fits(page, 'people');
