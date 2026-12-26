@@ -12,6 +12,10 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
+Zaokruživanje i najmanje knjiženje računaju se pri odobravanju, za sve što jedna osoba u jednom danu knjiži za isti posao. Važi najbliže pravilo: ugovor, inače klijent, inače firma, i to za oba posebno. Primjer: firma zaokružuje na 15 minuta, klijent na 30, a jedan ugovor na 6. Od 35 minuta fakturiše se 45, kod tog klijenta 60, a po tom ugovoru 36.
+
+Pravilo firme postavlja administrator u postavkama pod **Projekti**. Pravilo klijenta stoji na njegovoj stranici pod **Zaokruživanje fakturisanog vremena**, uz pravo na ugovore cijele firme. Novi ugovor kaže **Kao klijent** i pokazuje vrijednost koja važi; možete izabrati drugu. Tako je i s ugovorom koji nastane iz ponude. Ugovori od ranije zadržavaju svoje pravilo. Odobreno vrijeme se nikada ne mijenja, ni kada se za isti dan kasnije odobri još vremena.
+
 Ugovor može imati i **Budžet (iznos)**, bez poreza i u valuti projekta. Vidite ga uz pravo na budžete i na cijene sata. U njega se računaju odobreno naplativo vrijeme po svojim cijenama i odobreni troškovi koje plaća klijent. Trošak pripada projektu: ugovoru se računa samo kada projekat nema drugi ugovor. Ono što se ne može uračunati stoji uz brojke, na primjer vrijeme bez cijene ili iznos u drugoj valuti.
 
 **Upozorenja (procenti)** kažu pri kojem dijelu budžeta se obavještavaju vođe projekta i oni koji vode ugovore, posebno za sate i posebno za iznos: do pet brojeva, na primjer 50, 80. Bez broja niko ne dobija obavijest. Budžet nikada ne zaustavlja rad.

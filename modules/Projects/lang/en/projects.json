@@ -545,5 +545,13 @@
     "rate_missing": "No hourly rate applies to this project yet. Its approved time has no value and cannot be invoiced.",
     "rate_missing_add": "Set an hourly rate",
     "client_event.started": "Project {number} started: {name}",
-    "client_event.closed": "Project {number} closed: {name}"
+    "client_event.closed": "Project {number} closed: {name}",
+    "settings.rounding_help": "What one person books on one day for the same work is added up and rounded up to this step when it is approved. Counts where neither the contract nor the customer says otherwise. 1 means every minute counts. Approved time stays as it is.",
+    "settings.minimum_help": "What one person books on one day for the same work is billed as at least so many minutes. Counts where neither the contract nor the customer says otherwise. 0 means no minimum.",
+    "rounding.title": "Rounding of billed time",
+    "rounding.as_company": "As the company ({minutes})",
+    "rounding.as_customer": "As the customer ({minutes})",
+    "rounding.client_note": "Counts for time of this customer where the contract says nothing else. An empty minimum is as the company. Approved time stays as it is.",
+    "rounding.contract_note": "As the customer means: when the rule of the customer or the company changes, it changes here too. An empty minimum is as the customer.",
+    "rounding.saved": "Rounding saved."
 }

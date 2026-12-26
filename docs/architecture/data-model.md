@@ -937,7 +937,8 @@ erDiagram
         bigint budget_minor
         char3 currency
         json budget_warnings
-        ulid rounding_rule_id
+        int rounding_minutes
+        int minimum_minutes
         string leitweg_id
         ulid signed_file_id
     }
@@ -954,6 +955,12 @@ erDiagram
         string budget
         int threshold_pct
         datetime created_at
+    }
+    client_roundings {
+        ulid id PK
+        ulid company_id FK
+        int rounding_minutes
+        int minimum_minutes
     }
     service_categories {
         ulid id PK
@@ -1084,6 +1091,7 @@ erDiagram
 | projects | Unique `(tenant_id, key)`, unique `(tenant_id, number)`; index `(tenant_id, company_id, status)`. `billing_model` = time_and_material, fixed_price, retainer, hour_package, mixed, internal. | 0.9 |
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
+| client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(contract_id, job_role_id, period)`; `period` = month, quarter, term. | 0.9 |
 | contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
@@ -1206,15 +1214,6 @@ erDiagram
         string rule_key
         json config
     }
-    rounding_rules {
-        ulid id PK
-        string scope_type
-        ulid scope_id
-        int increment_minutes
-        string mode
-        int minimum_minutes
-        date valid_from
-    }
     expense_rates {
         ulid id PK
         string type
@@ -1296,7 +1295,6 @@ erDiagram
 | time_correction_requests | A correction creates a reversal and a new correction entry; original stays unchanged. | 0.9 |
 | recurring_bookings, recurring_booking_answers | Built in 0.13 in place of the rules and proposals in the diagram: a rule of one person with days of the week as bits (Monday 1), minutes, validity and, since 0.18, the job role it books in (`job_role_id`, null: the main one). Proposals are computed and not stored; an answer (booked or not) is unique per `(tenant_id, recurring_booking_id, work_date)`, so nothing is booked twice. | 0.13 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
-| rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
 | expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
 | undone_expense_payments | A payment of an expense that was taken back, moved here from `expense_payments` with its id, plus who, when and why; append only. Sums, exports and the bank read only `expense_payments` (S-1832). | 0.27 |
 | invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |

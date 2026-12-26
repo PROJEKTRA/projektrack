@@ -545,5 +545,13 @@
     "rate_missing": "Za ovaj projekat još ne važi nijedna cijena sata. Njegovo odobreno vrijeme nema vrijednost i ne može se fakturisati.",
     "rate_missing_add": "Odredi cijenu sata",
     "client_event.started": "Projekat {number} počeo: {name}",
-    "client_event.closed": "Projekat {number} zatvoren: {name}"
+    "client_event.closed": "Projekat {number} zatvoren: {name}",
+    "settings.rounding_help": "Ono što jedna osoba u jednom danu knjiži za isti posao sabere se i pri odobravanju zaokruži naviše na ovaj korak. Važi gdje ni ugovor ni klijent ne kažu drugačije. 1 znači da se računa svaka minuta. Odobreno vrijeme ostaje kakvo jeste.",
+    "settings.minimum_help": "Ono što jedna osoba u jednom danu knjiži za isti posao fakturiše se kao najmanje toliko minuta. Važi gdje ni ugovor ni klijent ne kažu drugačije. 0 znači bez najmanjeg vremena.",
+    "rounding.title": "Zaokruživanje fakturisanog vremena",
+    "rounding.as_company": "Kao firma ({minutes})",
+    "rounding.as_customer": "Kao klijent ({minutes})",
+    "rounding.client_note": "Važi za vrijeme ovog klijenta gdje ugovor ne kaže drugačije. Prazno najmanje knjiženje je kao kod firme. Odobreno vrijeme ostaje kakvo jeste.",
+    "rounding.contract_note": "Kao klijent znači: kad se promijeni pravilo klijenta ili firme, mijenja se i ovdje. Prazno najmanje knjiženje je kao kod klijenta.",
+    "rounding.saved": "Zaokruživanje je sačuvano."
 }

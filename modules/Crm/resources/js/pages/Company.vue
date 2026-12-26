@@ -23,6 +23,7 @@ import CompanyDialog from '../components/CompanyDialog.vue';
 import VatCheck from '../components/VatCheck.vue';
 import type { VatCheckData } from '../components/VatCheck.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
+import ClientRounding from '@/components/ClientRounding.vue';
 import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
@@ -38,6 +39,8 @@ const props = defineProps<{
     vatCheck?: VatCheckData | null;
     /** The hourly rates in force for this client, for who manages them (S-1721). */
     rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
+    /** The rounding of billed time of this client, for who may set it (S-1836). */
+    rounding?: InstanceType<typeof ClientRounding>['$props']['rounding'] | null;
 }>();
 
 defineOptions({
@@ -340,6 +343,7 @@ const facts = computed(() => {
                 :manage="form.can.tax"
             />
             <RatesInForce v-if="rates" :rates="rates" />
+            <ClientRounding v-if="rounding" :rounding="rounding" />
         </div>
     </div>
 

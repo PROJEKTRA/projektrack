@@ -24,11 +24,12 @@ use Modules\Projects\Domain\ContractBudgetAlert;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
+use Modules\Projects\Domain\Roundings;
 
 class ContractController extends Controller
 {
     /** All of the dialog; "budget_minutes" on a contract that is there needs projects.budget.view, "budget_minor" also rates.view_sales and rates:read. */
-    private const array INPUT = ['type' => 'object', 'required' => ['number', 'contract_type', 'status', 'rounding_minutes', 'minimum_minutes'], 'properties' => [
+    private const array INPUT = ['type' => 'object', 'required' => ['number', 'contract_type', 'status'], 'properties' => [
         'number' => ['type' => 'string', 'maxLength' => 60],
         'contract_type' => ['type' => 'string', 'enum' => Contract::TYPES],
         'status' => ['type' => 'string', 'enum' => ['active', 'closed']],
@@ -37,8 +38,8 @@ class ContractController extends Controller
         'budget_minutes' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 60000000],
         'budget_minor' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000000000],
         'budget_warnings' => ['type' => ['array', 'null'], 'maxItems' => 5, 'uniqueItems' => true, 'items' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200]],
-        'rounding_minutes' => ['type' => 'integer', 'enum' => [1, 5, 6, 10, 15, 30, 60]],
-        'minimum_minutes' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 480],
+        'rounding_minutes' => ['type' => ['integer', 'null'], 'enum' => [...Roundings::STEPS, null], 'description' => 'null: as the customer'],
+        'minimum_minutes' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => Roundings::LONGEST, 'description' => 'null: as the customer'],
         'fields' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]],
     ]];
 
@@ -66,7 +67,7 @@ class ContractController extends Controller
         return response()->json(['id' => $this->add($request, $project)->id], 201);
     }
 
-    #[ApiOperation(summary: 'Change a contract. A budget, the warnings and the days that are not sent stay as they are. A new budget warns again from its first percentage on. The hour budget needs projects.budget.view, the budget of money also rates.view_sales and the scope rates:read.', scope: 'projects:write', permission: 'projects.contracts.manage,project', response: self::ID, request: self::INPUT, tag: 'projects')]
+    #[ApiOperation(summary: 'Change a contract. A budget, the warnings, the days, the rounding and the minimum that are not sent stay as they are; null for the rounding or the minimum means as the customer (S-1836). A new budget warns again from its first percentage on. The hour budget needs projects.budget.view, the budget of money also rates.view_sales and the scope rates:read.', scope: 'projects:write', permission: 'projects.contracts.manage,project', response: self::ID, request: self::INPUT, tag: 'projects')]
     public function apiUpdate(Request $request, string $project, string $contract): JsonResponse
     {
         return response()->json(['id' => $this->change($request, $project, $contract)->id]);
@@ -143,8 +144,8 @@ class ContractController extends Controller
                     $fail(__('projects:errors.budget_warnings'));
                 }
             }],
-            'rounding_minutes' => ['required', 'integer', Rule::in([1, 5, 6, 10, 15, 30, 60])],
-            'minimum_minutes' => ['required', 'integer', 'between:0,480'],
+            'rounding_minutes' => ['nullable', 'integer', Rule::in(Roundings::STEPS)],
+            'minimum_minutes' => ['nullable', 'integer', 'between:0,'.Roundings::LONGEST],
         ])->validate();
         if (is_array($values['budget_warnings'] ?? null)) {
             $values['budget_warnings'] = array_map(fn (mixed $v): int => is_numeric($v) ? (int) $v : 0, $values['budget_warnings']);

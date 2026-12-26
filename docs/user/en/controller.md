@@ -12,6 +12,10 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
+Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
+
+An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.
+
 A contract can also have a **Budget (amount)**, without tax and in the currency of the project. You see it with the rights to see budgets and hourly rates. The approved billable time at its rates and the approved expenses the customer pays count against it. An expense belongs to a project: it counts at the contract only when the project has no other. What cannot be counted stands beside the figures, for example time without a rate or an amount in another currency.
 
 **Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.

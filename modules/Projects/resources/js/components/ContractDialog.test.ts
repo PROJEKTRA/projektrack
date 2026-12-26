@@ -65,6 +65,7 @@ function show(
             currency,
             open: true,
             contract: existing ? contract : null,
+            clientRounding: { rounding: 30, minimum: 45 },
         },
         global: {
             mocks: { $t: (key: string) => key },
@@ -121,5 +122,21 @@ describe('contract dialog and the hour budget (BL-124)', () => {
         await w.find('input[name="budget_warnings"]').setValue('');
         await w.find('form').trigger('submit');
         expect(sent[2].budget_warnings).toEqual([]);
+    });
+
+    it('makes a new contract as the client and keeps what one from before says (S-1836)', async () => {
+        const fresh = show(false, false);
+        await fresh.find('form').trigger('submit');
+        expect(sent[0]).toMatchObject({
+            rounding_minutes: '',
+            minimum_minutes: '',
+        });
+
+        const old = show(false, true);
+        await old.find('form').trigger('submit');
+        expect(sent[1]).toMatchObject({
+            rounding_minutes: '15',
+            minimum_minutes: '0',
+        });
     });
 });

@@ -83,6 +83,7 @@ class ProjectApiController extends Controller
             'id' => ['type' => 'string'],
             'number' => ['type' => 'string'],
             'budget_warnings' => ['type' => 'array', 'items' => self::INT],
+            'rounding_minutes' => self::INT_OR_NULL, 'minimum_minutes' => self::INT_OR_NULL,
             ...self::OWN,
             'totals' => [
                 'type' => 'object',
@@ -111,6 +112,8 @@ class ProjectApiController extends Controller
         ...self::SCHEMA['properties'],
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
+        // What a contract without a rounding or a minimum of its own takes (S-1836).
+        'client_rounding' => ['type' => 'object', 'properties' => ['rounding' => self::INT, 'minimum' => self::INT]],
     ]];
 
     /** The plan of a work package (S-0942); the planned cost only for those who may see cost. */

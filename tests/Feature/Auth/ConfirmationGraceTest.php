@@ -462,6 +462,8 @@ it('lets apps use only these routes of the administration and of data protection
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
         // The list of service categories (S-1829): the page asks no confirmation either.
         'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
+        // Rounding of billed time (S-1836): approved time stays, and the page asks no confirmation either.
+        'api.v1.projects.rounding.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
     ]);

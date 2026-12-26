@@ -27,6 +27,8 @@ const props = defineProps<{
     currency?: string | null;
     /** Own fields of the company on contracts (S-1812). */
     fields?: CustomField[];
+    /** What an empty rounding or minimum takes: the client, else the company (S-1836). */
+    clientRounding: { rounding: number; minimum: number };
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -44,8 +46,8 @@ function values() {
         budget_minor:
             c?.budget_minor == null ? '' : (c.budget_minor / 100).toFixed(2),
         budget_warnings: (c?.budget_warnings ?? [70, 90, 100]).join(', '),
-        rounding_minutes: String(c?.rounding_minutes ?? 15),
-        minimum_minutes: c?.minimum_minutes ?? 0,
+        rounding_minutes: String(c?.rounding_minutes ?? ''),
+        minimum_minutes: String(c?.minimum_minutes ?? ''),
         fields: fieldValues(props.fields, c?.fields),
     };
 }
@@ -54,10 +56,18 @@ const form = useForm(values());
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
-const roundings = ['1', '5', '6', '10', '15', '30', '60'].map((value) => ({
-    value,
-    text: value,
-}));
+const roundings = computed(() => [
+    {
+        value: '',
+        text: t('projects:rounding.as_customer', {
+            minutes: props.clientRounding.rounding,
+        }),
+    },
+    ...['1', '5', '6', '10', '15', '30', '60'].map((value) => ({
+        value,
+        text: value,
+    })),
+]);
 
 watch(open, (shown) => {
     if (shown) {
@@ -204,9 +214,16 @@ function submit(): void {
             type="number"
             :label="$t('projects:field.minimum')"
             :hint="$t('projects:hint.minimum')"
+            :placeholder="
+                $t('projects:rounding.as_customer', {
+                    minutes: clientRounding.minimum,
+                })
+            "
             :errors="errors"
-            required
         />
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('projects:rounding.contract_note') }}
+        </p>
         <OwnFields
             v-model="form.fields"
             :fields="fields ?? []"

@@ -27,8 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $budget_minutes
  * @property int|null $budget_minor in the currency of the project
  * @property list<int>|null $budget_warnings in percent; null for the usual ones, empty for none
- * @property int $rounding_minutes
- * @property int $minimum_minutes
+ * @property int|null $rounding_minutes null: as the client (S-1836)
+ * @property int|null $minimum_minutes null: as the client
  */
 #[Fillable(['project_id', 'number', 'contract_type', 'status', 'start_date', 'end_date', 'budget_minutes', 'budget_minor', 'budget_warnings', 'rounding_minutes', 'minimum_minutes'])]
 class Contract extends Model

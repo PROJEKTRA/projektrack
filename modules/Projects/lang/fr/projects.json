@@ -545,5 +545,13 @@
     "rate_missing": "Aucun tarif horaire ne s’applique encore à ce projet. Son temps validé n’a pas de valeur et ne peut pas être facturé.",
     "rate_missing_add": "Définir un tarif horaire",
     "client_event.started": "Projet {number} démarré : {name}",
-    "client_event.closed": "Projet {number} clôturé : {name}"
+    "client_event.closed": "Projet {number} clôturé : {name}",
+    "settings.rounding_help": "Ce qu’une personne saisit en un jour pour le même travail est additionné et arrondi à ce pas lors de la validation. S’applique là où ni le contrat ni le client ne disent autre chose. 1 signifie que chaque minute compte. Le temps validé ne change pas.",
+    "settings.minimum_help": "Ce qu’une personne saisit en un jour pour le même travail est facturé au moins pour ce nombre de minutes. S’applique là où ni le contrat ni le client ne disent autre chose. 0 signifie sans minimum.",
+    "rounding.title": "Arrondi du temps facturé",
+    "rounding.as_company": "Comme l’entreprise ({minutes})",
+    "rounding.as_customer": "Comme le client ({minutes})",
+    "rounding.client_note": "S’applique au temps de ce client là où le contrat ne dit rien d’autre. Une saisie minimale vide suit l’entreprise. Le temps validé ne change pas.",
+    "rounding.contract_note": "Comme le client signifie : si la règle du client ou de l’entreprise change, elle change ici aussi. Une saisie minimale vide suit le client.",
+    "rounding.saved": "Arrondi enregistré."
 }

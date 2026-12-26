@@ -1013,6 +1013,7 @@ const contractValues = computed(() =>
         :money="form.can.money"
         :currency="form.can.sales ? project.currency : null"
         :fields="form.contractFields"
+        :client-rounding="project.client_rounding"
     />
     <PackageDialog
         v-model:open="packageOpen"

@@ -98,6 +98,7 @@ class ApprovalController extends Controller
         $query = $timesheets->pendingFor($user)->when($person !== null, fn (Builder $q) => $q->where('user_id', $person))
             ->when($month !== null, fn (Builder $q) => $q->whereDate('work_date', '>=', "{$month}-01")->whereDate('work_date', '<=', CarbonImmutable::parse("{$month}-01", 'UTC')->endOfMonth()->toDateString()));
         $entries = (clone $query)->orderBy('user_id')->orderBy('work_date')->orderBy('id')->limit(self::SHOWN)->get();
+        $timesheets->foresee($entries);
 
         return [$entries, $entries->count() < self::SHOWN ? 0 : $query->count() - self::SHOWN];
     }

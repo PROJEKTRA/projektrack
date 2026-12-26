@@ -525,6 +525,33 @@ final class Timesheets implements TimeBooking
     }
 
     /**
+     * Put what an approval bills now on entries that wait for it: a rule may have changed since they were booked
+     * (S-1836). Nothing is stored.
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     */
+    public function foresee(Collection $entries): void
+    {
+        if ($entries->isEmpty()) {
+            return;
+        }
+        $cell = fn (TimeEntry $e): string => "{$e->user_id}:{$e->work_package_id}:{$e->work_date->toDateString()}";
+        $days = $entries->map(fn (TimeEntry $e): string => $e->work_date->toDateString());
+        $begun = TimeEntry::query()->where('status', 'approved')->whereIn('user_id', $entries->pluck('user_id')->unique())->whereIn('work_package_id', $entries->pluck('work_package_id')->unique())
+            ->whereDate('work_date', '>=', $days->min())->whereDate('work_date', '<=', $days->max())->get(['id', 'tenant_id', 'user_id', 'work_package_id', 'work_date'])->mapWithKeys(fn (TimeEntry $e): array => [$cell($e) => true]);
+        $packages = $this->projects->workPackages(Lists::strings($entries->pluck('work_package_id')->unique()));
+        $rules = $this->projects->roundings(array_values($entries->map(fn (TimeEntry $e): array => ['project' => $e->project_id, 'contract' => $e->contract_id])->all()));
+        foreach ($entries->values() as $i => $e) {
+            $e->billable_minutes = match (true) {
+                // Approved in part already: the frozen rule and what is billed of it.
+                isset($begun[$cell($e)]) => $this->draftBillable($e->user_id, $e->work_package_id, $e->contract_id, $e->job_role_id, $e->work_date->toDateString(), $e->duration_minutes),
+                $packages[$e->work_package_id]['billable'] => Rounding::billable($e->duration_minutes, $rules[$i]['rounding'], $rules[$i]['minimum']),
+                default => 0,
+            };
+        }
+    }
+
+    /**
      * The rule of the cell of an entry: as frozen by the first approval of the cell,
      * else the rule of today. Cells approved before the rule was frozen keep their
      * billable flag as approved and take the rounding of today.
@@ -538,11 +565,10 @@ final class Timesheets implements TimeBooking
         if ($first !== null) {
             return ['billable' => (bool) $first->billable, 'rounding' => (int) $first->rounding_minutes, 'minimum' => (int) $first->minimum_minutes];
         }
-        // The terms of the contract the time was booked on (P-4, FIN-12 of 0.11).
-        $rule = $this->projects->rounding($entry->contract_id);
-        $billable = $approved->isNotEmpty()
-            ? $approved->contains(fn (TimeEntry $e): bool => $e->billable_minutes !== 0)
-            : $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'];
+        $package = $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id];
+        // The terms of the contract the time was booked on (P-4, FIN-12 of 0.11), else of the client or the company (S-1836).
+        $rule = $this->projects->roundings([['project' => $package['project_id'], 'contract' => $entry->contract_id]])[0];
+        $billable = $approved->isNotEmpty() ? $approved->contains(fn (TimeEntry $e): bool => $e->billable_minutes !== 0) : $package['billable'];
 
         return ['billable' => $billable, 'rounding' => $rule['rounding'], 'minimum' => $rule['minimum']];
     }

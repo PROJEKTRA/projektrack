@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientEvents;
+use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -80,6 +81,7 @@ use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
 use Modules\Projects\Domain\RoleAssignments;
+use Modules\Projects\Domain\Roundings;
 use Modules\Projects\Domain\SampleProjects;
 use Modules\Projects\Domain\Starter;
 use Modules\Projects\Domain\StatusReport;
@@ -109,6 +111,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->scoped(Categories::class);
         $this->app->scoped(ServiceCategories::class, fn (): ServiceCategories => $this->app->make(Categories::class));
         $this->app->bind(ProjectStarter::class, Starter::class);
+        // The rounding on the page of a client (S-1836).
+        $this->app->bind(ClientRoundings::class, Roundings::class);
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Projects in the global search (PRD-CORE-08).
         $this->app->tag([ProjectSearchSource::class], SearchSource::TAG);
@@ -142,7 +146,7 @@ class ProjectsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');

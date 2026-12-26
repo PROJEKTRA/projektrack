@@ -1,0 +1,20 @@
+{
+    "type": "object",
+    "properties": {
+        "rounding_minutes": {
+            "type": "integer",
+            "default": 1,
+            "enum": [1, 5, 6, 10, 15, 30, 60],
+            "x-label": "projects:field.rounding",
+            "x-help": "projects:settings.rounding_help"
+        },
+        "minimum_minutes": {
+            "type": "integer",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 480,
+            "x-label": "projects:field.minimum",
+            "x-help": "projects:settings.minimum_help"
+        }
+    }
+}

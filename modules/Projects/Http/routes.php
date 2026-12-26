@@ -21,6 +21,7 @@ use Modules\Projects\Http\PortfolioController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\ProjectFieldController;
+use Modules\Projects\Http\RoundingController;
 use Modules\Projects\Http\StatusReportApiController;
 use Modules\Projects\Http\StatusReportController;
 use Modules\Projects\Http\TemplateApiController;
@@ -55,6 +56,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
     });
+
+    // Rounding of the time of a client (S-1836).
+    Route::put('rounding/{company}', [RoundingController::class, 'client'])->whereUlid('company')->middleware(['permission:projects.contracts.manage', 'throttle:60,1'])->name('rounding.client');
 
     Route::prefix('{project}')->whereUlid('project')->group(function () {
         Route::post('template', [TemplateController::class, 'keep'])->middleware(['permission:projects.manage,project', 'throttle:30,1'])->name('template');
@@ -122,6 +126,16 @@ Route::prefix('api/v1/projects/fields')->name('api.v1.projects.fields.')
     ->group(function () {
         Route::get('/', 'apiShow')->middleware('scope:projects:read')->name('show');
         Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
+    });
+
+Route::prefix('api/v1/projects/rounding')->name('api.v1.projects.rounding.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(RoundingController::class)->whereUlid('company')
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware(['permission:projects.contracts.manage', 'scope:projects:read'])->name('show');
+        Route::put('/', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
+        Route::get('{company}', 'apiClient')->middleware(['permission:projects.contracts.manage', 'scope:projects:read'])->name('client');
+        Route::put('{company}', 'apiSetClient')->middleware(['permission:projects.contracts.manage', 'scope:projects:write', 'throttle:60,1'])->name('client.update');
     });
 
 Route::prefix('api/v1/projects/categories')->name('api.v1.projects.categories.')

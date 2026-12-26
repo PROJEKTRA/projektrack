@@ -89,6 +89,7 @@ function page(packages: PackageData[]): VueWrapper {
         health: 'green',
         company_id: 'c',
         currency: 'EUR',
+        client_rounding: { rounding: 1, minimum: 0 },
         amber_percent: 90,
         start_date: null,
         end_date: null,

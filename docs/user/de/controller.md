@@ -14,6 +14,10 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
 
+Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36.
+
+Die Regel der Firma setzt die Administration in den Einstellungen unter **Projekte**. Die Regel eines Kunden steht auf seiner Seite unter **Rundung der berechneten Zeit**, mit dem Recht auf Verträge der ganzen Firma. Ein neuer Vertrag sagt **Wie der Kunde** und zeigt den Wert, der gilt; Sie können einen anderen wählen. Das gilt auch für einen Vertrag aus einem Angebot. Verträge von früher behalten ihre Regel. Freigegebene Zeit ändert sich nie, auch wenn für denselben Tag später mehr freigegeben wird.
+
 Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Währung des Projekts. Sie sehen es mit den Rechten für Budgets und Stundensätze. Dagegen zählen die freigegebene abrechenbare Zeit zu ihren Sätzen und die freigegebenen Auslagen, die der Kunde zahlt. Eine Auslage gehört zum Projekt: Sie zählt beim Vertrag nur, wenn das Projekt keinen anderen hat. Was nicht gezählt werden kann, steht bei den Zahlen, etwa Zeit ohne Satz oder ein Betrag in anderer Währung.
 
 **Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.

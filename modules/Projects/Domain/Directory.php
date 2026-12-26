@@ -156,11 +156,9 @@ final class Directory implements ProjectDirectory
             ->pluck('id'));
     }
 
-    public function rounding(?string $contractId): array
+    public function roundings(array $of): array
     {
-        $contract = $contractId === null ? null : Contract::query()->find($contractId);
-
-        return ['rounding' => $contract->rounding_minutes ?? 1, 'minimum' => $contract->minimum_minutes ?? 0];
+        return app(Roundings::class)->counting($of);
     }
 
     public function lockForUpdate(string $projectId): void

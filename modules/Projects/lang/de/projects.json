@@ -545,5 +545,13 @@
     "rate_missing": "Für dieses Projekt gilt noch kein Stundensatz. Freigegebene Zeiten haben keinen Wert und können nicht berechnet werden.",
     "rate_missing_add": "Stundensatz festlegen",
     "client_event.started": "Projekt {number} begonnen: {name}",
-    "client_event.closed": "Projekt {number} abgeschlossen: {name}"
+    "client_event.closed": "Projekt {number} abgeschlossen: {name}",
+    "settings.rounding_help": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird addiert und beim Freigeben auf diesen Schritt aufgerundet. Gilt, wo weder Vertrag noch Kunde etwas anderes sagen. 1 bedeutet: Jede Minute zählt. Freigegebene Zeit bleibt, wie sie ist.",
+    "settings.minimum_help": "Was eine Person an einem Tag für dieselbe Arbeit bucht, wird mit mindestens so vielen Minuten berechnet. Gilt, wo weder Vertrag noch Kunde etwas anderes sagen. 0 bedeutet kein Mindestmaß.",
+    "rounding.title": "Rundung der berechneten Zeit",
+    "rounding.as_company": "Wie die Firma ({minutes})",
+    "rounding.as_customer": "Wie der Kunde ({minutes})",
+    "rounding.client_note": "Gilt für Zeit dieses Kunden, wo der Vertrag nichts anderes sagt. Eine leere Mindestbuchung ist wie bei der Firma. Freigegebene Zeit bleibt, wie sie ist.",
+    "rounding.contract_note": "Wie der Kunde bedeutet: Ändert sich die Regel des Kunden oder der Firma, ändert sie sich auch hier. Eine leere Mindestbuchung ist wie beim Kunden.",
+    "rounding.saved": "Rundung gespeichert."
 }

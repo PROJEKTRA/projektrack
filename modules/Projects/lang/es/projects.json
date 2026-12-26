@@ -545,5 +545,13 @@
     "rate_missing": "Todavía no se aplica ninguna tarifa por hora a este proyecto. Sus horas aprobadas no tienen valor y no se pueden facturar.",
     "rate_missing_add": "Definir una tarifa por hora",
     "client_event.started": "Proyecto {number} iniciado: {name}",
-    "client_event.closed": "Proyecto {number} cerrado: {name}"
+    "client_event.closed": "Proyecto {number} cerrado: {name}",
+    "settings.rounding_help": "Lo que una persona registra en un día para el mismo trabajo se suma y se redondea hacia arriba a este paso al aprobarlo. Vale donde ni el contrato ni el cliente dicen otra cosa. 1 significa que cuenta cada minuto. El tiempo aprobado no cambia.",
+    "settings.minimum_help": "Lo que una persona registra en un día para el mismo trabajo se factura al menos con estos minutos. Vale donde ni el contrato ni el cliente dicen otra cosa. 0 significa sin mínimo.",
+    "rounding.title": "Redondeo del tiempo facturado",
+    "rounding.as_company": "Como la empresa ({minutes})",
+    "rounding.as_customer": "Como el cliente ({minutes})",
+    "rounding.client_note": "Vale para el tiempo de este cliente donde el contrato no dice otra cosa. Un mínimo vacío es como el de la empresa. El tiempo aprobado no cambia.",
+    "rounding.contract_note": "Como el cliente significa: si cambia la regla del cliente o de la empresa, cambia también aquí. Un mínimo vacío es como el del cliente.",
+    "rounding.saved": "Redondeo guardado."
 }

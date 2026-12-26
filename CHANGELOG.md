@@ -23,12 +23,14 @@ Release notes for users: `resources/release-notes/`.
 - A payment of an expense that was undone stays visible with the expense: day, reference, who, when and why; only the one that stands counts (S-1832). REST: `undone_payments` in `GET /api/v1/expenses/approved`.
 - The page of an incoming invoice asks whether an expense of the same amount is the same cost; after a yes only the invoice counts in the result of the period (S-1833). REST: `PUT /api/v1/incoming-invoices/{invoice}/same-cost`.
 - Files on a quote: up to 10 go with the email and the link, are named on the document and sealed with the version (S-1835). REST: `GET`, `POST`, `PUT` and `DELETE /api/v1/quotes/{quote}/attachments`.
+- Rounding and the minimum of billed time can be set for the company and for a customer, not only on a contract; the nearest one counts, each of the two by itself. A new contract, also one made from a quote, is as the customer (S-1836). REST: `GET` and `PUT /api/v1/projects/rounding` and `/api/v1/projects/rounding/{company}`; `rounding_minutes` and `minimum_minutes` of a contract may be null or left out.
 - The history of a customer: quotes, projects, service reports, invoices, payments and reminders in one list, filtered by kind and year, each module by its own rights (S-1834). REST: `GET /api/v1/crm/companies/{company}/history`.
 - Invoices in euros of a company with KM count in the result of the period at the rate sealed in them, and the card says so (S-1833).
 
 ### Changed
 
 - A new sales rate must be above 0 and a first or last day of a rate before the year 2100; a job role whose name differs only in case or spaces is refused with the name of the one there is. What was saved before stays (S-1831).
+- The list of time to approve shows the billed time by the rule that counts now, not by the one of the day it was booked (S-1836).
 
 ## [0.26.0] „Perunika“ - 2026-12-26
 

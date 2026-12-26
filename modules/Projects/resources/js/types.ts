@@ -71,8 +71,9 @@ export type ContractData = {
     budget_warnings?: number[];
     /** In the currency of the project, only for who may see values as well (S-1826). */
     budget_minor?: number | null;
-    rounding_minutes: number;
-    minimum_minutes: number;
+    /** Null: as the client (S-1836). */
+    rounding_minutes: number | null;
+    minimum_minutes: number | null;
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
     totals?: ContractTotals;
@@ -197,6 +198,8 @@ export type ProjectDetails = ProjectRow & {
     rate_missing?: string | null;
     company_id: string;
     currency: string;
+    /** What a contract that is "as the client" takes (S-1836). */
+    client_rounding: { rounding: number; minimum: number };
     amber_percent: number;
     start_date: string | null;
     end_date: string | null;

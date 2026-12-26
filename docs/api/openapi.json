@@ -37964,6 +37964,487 @@
                 }
             }
         },
+        "/api/v1/projects/rounding": {
+            "get": {
+                "operationId": "api.v1.projects.rounding.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The rounding of billed time for the whole company (S-1836): the step it is rounded up to and the minimum, both in minutes for what one person books on one day for the same work. The nearest rule counts: contract, else customer, else company, each of the two by itself.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "rounding_minutes": {
+                                            "type": "integer",
+                                            "enum": [
+                                                1,
+                                                5,
+                                                6,
+                                                10,
+                                                15,
+                                                30,
+                                                60
+                                            ]
+                                        },
+                                        "minimum_minutes": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 480
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage"
+            },
+            "put": {
+                "operationId": "api.v1.projects.rounding.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set the rounding of billed time for the whole company. What is not sent stays. Approved time keeps the rule it was approved with.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "rounding_minutes": {
+                                            "type": "integer",
+                                            "enum": [
+                                                1,
+                                                5,
+                                                6,
+                                                10,
+                                                15,
+                                                30,
+                                                60
+                                            ]
+                                        },
+                                        "minimum_minutes": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 480
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "rounding_minutes": {
+                                        "type": "integer",
+                                        "enum": [
+                                            1,
+                                            5,
+                                            6,
+                                            10,
+                                            15,
+                                            30,
+                                            60
+                                        ]
+                                    },
+                                    "minimum_minutes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 480
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/rounding/{company}": {
+            "get": {
+                "operationId": "api.v1.projects.rounding.client",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The rounding of a customer: null where it is as the company. \"counts\" is what holds for time without a contract that says otherwise.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rounding_minutes",
+                                        "minimum_minutes",
+                                        "counts"
+                                    ],
+                                    "properties": {
+                                        "rounding_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                1,
+                                                5,
+                                                6,
+                                                10,
+                                                15,
+                                                30,
+                                                60,
+                                                null
+                                            ]
+                                        },
+                                        "minimum_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 0,
+                                            "maximum": 480
+                                        },
+                                        "counts": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rounding_minutes": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1,
+                                                        5,
+                                                        6,
+                                                        10,
+                                                        15,
+                                                        30,
+                                                        60
+                                                    ]
+                                                },
+                                                "minimum_minutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 480
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.projects.rounding.client.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set the rounding of a customer; null for as the company. Contracts that say something of their own and approved time stay as they are.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rounding_minutes",
+                                        "minimum_minutes",
+                                        "counts"
+                                    ],
+                                    "properties": {
+                                        "rounding_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                1,
+                                                5,
+                                                6,
+                                                10,
+                                                15,
+                                                30,
+                                                60,
+                                                null
+                                            ]
+                                        },
+                                        "minimum_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 0,
+                                            "maximum": 480
+                                        },
+                                        "counts": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rounding_minutes": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1,
+                                                        5,
+                                                        6,
+                                                        10,
+                                                        15,
+                                                        30,
+                                                        60
+                                                    ]
+                                                },
+                                                "minimum_minutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 480
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "rounding_minutes",
+                                    "minimum_minutes"
+                                ],
+                                "properties": {
+                                    "rounding_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            1,
+                                            5,
+                                            6,
+                                            10,
+                                            15,
+                                            30,
+                                            60,
+                                            null
+                                        ]
+                                    },
+                                    "minimum_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 480
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/templates": {
             "get": {
                 "operationId": "api.v1.projects.templates.index",
@@ -38751,6 +39232,18 @@
                                                             "type": "integer"
                                                         }
                                                     },
+                                                    "rounding_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minimum_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "fields": {
                                                         "type": "object",
                                                         "additionalProperties": {
@@ -38863,6 +39356,17 @@
                                                             }
                                                         }
                                                     }
+                                                }
+                                            }
+                                        },
+                                        "client_rounding": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rounding": {
+                                                    "type": "integer"
+                                                },
+                                                "minimum": {
+                                                    "type": "integer"
                                                 }
                                             }
                                         }
@@ -39022,9 +39526,7 @@
                                 "required": [
                                     "number",
                                     "contract_type",
-                                    "status",
-                                    "rounding_minutes",
-                                    "minimum_minutes"
+                                    "status"
                                 ],
                                 "properties": {
                                     "number": {
@@ -39094,7 +39596,10 @@
                                         }
                                     },
                                     "rounding_minutes": {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
                                         "enum": [
                                             1,
                                             5,
@@ -39102,13 +39607,19 @@
                                             10,
                                             15,
                                             30,
-                                            60
-                                        ]
+                                            60,
+                                            null
+                                        ],
+                                        "description": "null: as the customer"
                                     },
                                     "minimum_minutes": {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
                                         "minimum": 0,
-                                        "maximum": 480
+                                        "maximum": 480,
+                                        "description": "null: as the customer"
                                     },
                                     "fields": {
                                         "type": "object",
@@ -39132,7 +39643,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Change a contract. A budget, the warnings and the days that are not sent stay as they are. A new budget warns again from its first percentage on. The hour budget needs projects.budget.view, the budget of money also rates.view_sales and the scope rates:read.",
+                "summary": "Change a contract. A budget, the warnings, the days, the rounding and the minimum that are not sent stay as they are; null for the rounding or the minimum means as the customer (S-1836). A new budget warns again from its first percentage on. The hour budget needs projects.budget.view, the budget of money also rates.view_sales and the scope rates:read.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {
@@ -39232,9 +39743,7 @@
                                 "required": [
                                     "number",
                                     "contract_type",
-                                    "status",
-                                    "rounding_minutes",
-                                    "minimum_minutes"
+                                    "status"
                                 ],
                                 "properties": {
                                     "number": {
@@ -39304,7 +39813,10 @@
                                         }
                                     },
                                     "rounding_minutes": {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
                                         "enum": [
                                             1,
                                             5,
@@ -39312,13 +39824,19 @@
                                             10,
                                             15,
                                             30,
-                                            60
-                                        ]
+                                            60,
+                                            null
+                                        ],
+                                        "description": "null: as the customer"
                                     },
                                     "minimum_minutes": {
-                                        "type": "integer",
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
                                         "minimum": 0,
-                                        "maximum": 480
+                                        "maximum": 480,
+                                        "description": "null: as the customer"
                                     },
                                     "fields": {
                                         "type": "object",
@@ -39817,6 +40335,18 @@
                                                         "items": {
                                                             "type": "integer"
                                                         }
+                                                    },
+                                                    "rounding_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minimum_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "fields": {
                                                         "type": "object",
