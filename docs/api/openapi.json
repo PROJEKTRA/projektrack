@@ -7969,6 +7969,10 @@
                                                 "vat_status_confirmed": {
                                                     "type": "boolean",
                                                     "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                                },
+                                                "own_approval": {
+                                                    "type": "boolean",
+                                                    "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
                                                 }
                                             }
                                         },
@@ -8086,6 +8090,10 @@
                                                 "vat_status_confirmed": {
                                                     "type": "boolean",
                                                     "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                                },
+                                                "own_approval": {
+                                                    "type": "boolean",
+                                                    "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
                                                 }
                                             }
                                         },
@@ -8197,6 +8205,10 @@
                                     "vat_status_confirmed": {
                                         "type": "boolean",
                                         "description": "Send true after a 422 with \"vat_status_confirm\": it names documents of the time from that day on which were made with the old status."
+                                    },
+                                    "own_approval": {
+                                        "type": "boolean",
+                                        "description": "The own time and expenses count as approved when they are handed in. Only while the token user is the only active full user of the company; ends by itself when another one comes."
                                     }
                                 }
                             }

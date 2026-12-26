@@ -38,6 +38,7 @@ it('shows whether a secret is set and opens an input only on Replace', async () 
         maximum: null,
         maxLength: null,
         options: null,
+        blocked: null,
     };
     const page = shallowMount(Settings, {
         props: {

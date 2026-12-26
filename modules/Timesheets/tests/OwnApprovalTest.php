@@ -96,7 +96,7 @@ it('approves the own time when it is handed in, by the same rules, and says so i
         ->and(AuditEntry::query()->where('action', 'timesheets.entry.approved')->sole()->contextData())->toMatchArray(['approved_without_second_person' => true])
         ->and(session('inertia.flash_data')['toast']['message'])->toBe('1 entry handed in and approved.')
         // What an invoice takes.
-        ->and(app(ApprovedTime::class)->entries($this->project->id, '2026-11-01', '2026-11-30'))->toHaveCount(1);
+        ->and(app(ApprovedTime::class)->between($this->project->id, '2026-11-01', '2026-11-30'))->toHaveCount(1);
     $this->get('/timesheets')->assertInertia(fn (AssertableInertia $page) => $page->where('ownApproval', null));
 });
 
@@ -112,7 +112,7 @@ it('corrects the own approved time by a correction entry', function () {
     ownSwitch();
     $entry = ownHandIn(60);
     $this->get('/timesheets/periods')->assertInertia(fn (AssertableInertia $page) => $page->where('me', null));
-    $this->post("/timesheets/entries/{$entry->id}/correct", ['minutes' => 45, 'reason' => 'Typo'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 45, 'reason' => 'Typo'])->assertSessionHasNoErrors()->assertRedirect();
 
     expect(TimeEntry::query()->where('corrects_id', $entry->id)->sole()->duration_minutes)->toBe(-15)->and($entry->refresh()->duration_minutes)->toBe(60)
         ->and(AuditEntry::query()->where('action', 'timesheets.entry.corrected')->sole()->contextData())->toMatchArray(['approved_without_second_person' => true]);
@@ -129,15 +129,15 @@ it('approves the own expenses and records that they were paid back', function ()
 });
 
 it('needs the right to approve besides', function () {
-    $role = Role::query()->where('key', 'admin')->firstOrFail();
-    $alone = User::query()->findOrFail($this->owner->id);
     ownSwitch();
-    app(RoleManager::class)->unassign($alone, Role::query()->where('key', 'controller')->firstOrFail());
+    foreach (['admin', 'controller'] as $key) {
+        app(RoleManager::class)->revokePermissions(Role::query()->where('key', $key)->firstOrFail(), ['timesheets.approve', 'expenses.approve']);
+    }
     app()->forgetScopedInstances();
-    $may = $alone->fresh()?->can('timesheets.approve');
-    $this->owner = $alone->fresh();
+    $this->owner = $this->owner->fresh();
 
-    expect($role->permissionKeys())->not->toContain('timesheets.approve')->and($may)->toBeFalse()->and(ownHandIn()->status)->toBe('submitted');
+    expect($this->owner->can('timesheets.approve'))->toBeFalse()->and(app(Settings::class)->get('core.own_approval'))->toBeTrue()
+        ->and(ownHandIn()->status)->toBe('submitted')->and(ownExpense()->status)->toBe('submitted');
 });
 
 it('ends for good when another full user comes, and tells the person', function () {
@@ -152,7 +152,7 @@ it('ends for good when another full user comes, and tells the person', function 
 
     // What was approved stays, what comes now waits for the other person.
     expect(ownHandIn(30, '2026-11-04')->status)->toBe('submitted')->and($before->refresh()->status)->toBe('approved');
-    $this->post("/timesheets/entries/{$before->id}/correct", ['minutes' => 45, 'reason' => 'Typo'])->assertForbidden();
+    $this->post("/timesheets/entries/{$before->id}/corrections", ['minutes' => 45, 'reason' => 'Typo'])->assertForbidden();
 
     // It does not come back by itself when the other person leaves.
     $second->forceFill(['deactivated_at' => now()])->save();
