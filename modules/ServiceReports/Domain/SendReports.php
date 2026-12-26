@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -39,7 +40,12 @@ class SendReports implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(private readonly string $tenantId, private readonly string $mailId, private readonly string $recipient)
+    /**
+     * By their ids, never by the address: the message of a failed query names what it was asked with.
+     *
+     * @param  list<string>  $deliveryIds  the reports of one mail to one address
+     */
+    public function __construct(private readonly string $tenantId, private readonly array $deliveryIds)
     {
         $this->afterCommit();
     }
@@ -47,20 +53,23 @@ class SendReports implements ShouldBeEncrypted, ShouldQueue
     public function handle(TenantContext $tenants): void
     {
         $tenants->run(Tenant::query()->findOrFail($this->tenantId), function (): void {
-            $rows = ReportDelivery::query()->where('mail_id', $this->mailId)->where('recipient', $this->recipient)->where('status', 'queued')->get();
-            $sender = User::query()->find($rows->first()?->sent_by);
-            if ($rows->isEmpty()) {
+            $rows = ReportDelivery::query()->whereIn('id', $this->deliveryIds)->where('status', 'queued')->get();
+            $first = $rows->first();
+            if ($first === null) {
                 return;
             }
+            $sender = User::query()->find($first->sent_by);
             $reports = ServiceReport::query()->whereIn('id', $rows->pluck('service_report_id'))->orderBy('number')->get();
             try {
-                $company = $sender === null ? null : $this->customer($reports, $sender);
+                $company = $sender === null ? null : $this->customer($reports, $sender, $first->recipient);
                 if ($sender === null || $company === null) {
                     $this->mark('failed');
 
                     return;
                 }
-                Notification::route('mail', $this->recipient)->notifyNow(new ReportMail($this->message($reports, $company, $sender)));
+                // Other mails of the day may have gone out before this one.
+                app(PlanLimit::class)->ensureMails('mails');
+                Notification::route('mail', $first->recipient)->notifyNow(new ReportMail($this->message($reports, $company, $sender)));
             } catch (Throwable $e) {
                 // The class only: the message of a transport may name the address.
                 Log::warning('A mail with service reports failed.', ['exception' => $e::class]);
@@ -81,15 +90,15 @@ class SendReports implements ShouldBeEncrypted, ShouldQueue
      *
      * @param  Collection<int, ServiceReport>  $reports
      */
-    private function customer(Collection $reports, User $sender): ?string
+    private function customer(Collection $reports, User $sender, string $recipient): ?string
     {
         $mails = app(ReportMails::class);
         $company = $reports->first() === null ? null : $mails->companyOf($reports->first());
-        if ($company === null || $sender->deactivated_at !== null || ! in_array($this->recipient, app(CompanyDirectory::class)->contactAddresses($company), true)) {
+        if ($company === null || $sender->deactivated_at !== null || ! in_array($recipient, app(CompanyDirectory::class)->contactAddresses($company), true)) {
             return null;
         }
         // The policy for external sharing may have changed while the mail waited (BL-061).
-        if (! app(ExternalSharing::class)->allows($this->recipient)) {
+        if (! app(ExternalSharing::class)->allows($recipient)) {
             return null;
         }
 
@@ -120,7 +129,7 @@ class SendReports implements ShouldBeEncrypted, ShouldQueue
 
     private function mark(string $status): void
     {
-        ReportDelivery::query()->where('mail_id', $this->mailId)->where('recipient', $this->recipient)->where('status', 'queued')->update(['status' => $status]);
+        ReportDelivery::query()->whereIn('id', $this->deliveryIds)->where('status', 'queued')->update(['status' => $status]);
     }
 
     public function failed(?Throwable $e): void

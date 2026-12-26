@@ -182,5 +182,7 @@
     "mail.numbers": "En pièce jointe : {numbers}",
     "mail.sent_by": "Envoyé par {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "Aucun contact choisi : ce client ne reçoit rien."
+    "send.no_recipient": "Aucun contact choisi : ce client ne reçoit rien.",
+    "errors.send_too_many": "Envoyez au plus {max} rapports à la fois. Rien n’a été envoyé.",
+    "errors.send_waiting": "L’un de ces rapports attend déjà d’être envoyé à la même adresse chez {customer}. Rien n’a été envoyé."
 }

@@ -182,5 +182,7 @@
     "mail.numbers": "Attached: {numbers}",
     "mail.sent_by": "Sent by {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "No contact is chosen: this customer gets nothing."
+    "send.no_recipient": "No contact is chosen: this customer gets nothing.",
+    "errors.send_too_many": "Send at most {max} reports at once. Nothing was sent.",
+    "errors.send_waiting": "One of these reports is already waiting to be sent to the same address at {customer}. Nothing was sent."
 }

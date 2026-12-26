@@ -250,6 +250,8 @@ final class Reports
             }
             $snapshot = CanonicalJson::encode([
                 'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->seller(), 'company' => $company['name'] ?? '', 'project' => $about['project'],
+                // Two customers can have the same name (S-1837).
+                ...($company === null ? [] : ['company_id' => $company['id']]),
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
                 'scope' => ['kind' => $about['scope'], 'name' => $about['name']], 'contracts' => $this->contracts($rows),

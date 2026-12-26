@@ -182,5 +182,7 @@
     "mail.numbers": "Adjunto: {numbers}",
     "mail.sent_by": "Enviado por {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "No se ha elegido ningún contacto: este cliente no recibe nada."
+    "send.no_recipient": "No se ha elegido ningún contacto: este cliente no recibe nada.",
+    "errors.send_too_many": "Envíe como máximo {max} informes a la vez. No se ha enviado nada.",
+    "errors.send_waiting": "Uno de estos informes ya espera el envío a la misma dirección de {customer}. No se ha enviado nada."
 }

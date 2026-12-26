@@ -50,6 +50,9 @@ final class ReportMails
     /** Together the files of one mail; more is refused by many mail servers. */
     public const int MAIL_BYTES = 10 * 1024 * 1024;
 
+    /** What is read of many reports at once; the content and the entries are large. */
+    private const array COLUMNS = ['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'scope', 'scope_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at'];
+
     /** @var array<string, array{active: bool, name: string}> what is known of each customer on a day, for this request */
     private array $known = [];
 
@@ -69,7 +72,7 @@ final class ReportMails
     public function plan(string $from, string $to, User $user): array
     {
         $last = [];
-        foreach (ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'scope', 'scope_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at'])->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get() as $report) {
+        foreach (ServiceReport::query()->select(self::COLUMNS)->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get() as $report) {
             $last[$report->number] = $report;
         }
         $reports = array_values(array_filter($last, fn (ServiceReport $r): bool => $this->access->sees($user, $r)));
@@ -116,6 +119,9 @@ final class ReportMails
      */
     public function send(array $mails, User $actor): int
     {
+        if (count(array_merge([], ...array_column($mails, 'report_ids'))) > self::REPORTS) {
+            throw ValidationException::withMessages(['mails' => __('service_reports:errors.send_too_many', ['max' => self::REPORTS])]);
+        }
         $count = 0;
         foreach ($mails as $key => $mail) {
             $mails[$key]['recipients'] = array_values(array_unique(array_map(fn (string $address): string => mb_strtolower(trim($address)), $mail['recipients'])));
@@ -137,7 +143,7 @@ final class ReportMails
         try {
             DB::transaction(function () use ($mails, $actor, &$ids): void {
                 // One send at a time for each report, in one order: a double click finds what the first one made.
-                $reports = ServiceReport::query()->whereIn('id', array_merge([], ...array_column($mails, 'report_ids')))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $reports = ServiceReport::query()->whereIn('id', array_merge([], ...array_column($mails, 'report_ids')))->orderBy('id')->lockForUpdate()->get(self::COLUMNS)->keyBy('id');
                 foreach ($mails as $mail) {
                     $ids[] = $this->queue($mail, $reports, $actor);
                 }
@@ -171,19 +177,25 @@ final class ReportMails
         if ((int) ServiceReportFile::query()->whereIn('service_report_id', $mail['report_ids'])->where('format', 'pdf')->sum('size_bytes') > self::MAIL_BYTES) {
             throw ValidationException::withMessages(['mails' => __('service_reports:errors.send_large', ['customer' => $company, 'max' => intdiv(self::MAIL_BYTES, 1024 * 1024)])]);
         }
-        if (ReportDelivery::query()->whereIn('service_report_id', $mail['report_ids'])->whereIn('recipient', $mail['recipients'])->whereIn('status', ['queued', 'sent'])->where('created_at', '>=', now()->subMinutes(self::REPEAT_MINUTES))->exists()) {
+        $before = fn (string $status): Builder => ReportDelivery::query()->whereIn('service_report_id', $mail['report_ids'])->whereIn('recipient', $mail['recipients'])->where('status', $status);
+        // A slow queue is no reason for a second one.
+        if ($before('queued')->exists()) {
+            throw ValidationException::withMessages(['mails' => __('service_reports:errors.send_waiting', ['customer' => $company])]);
+        }
+        if ($before('sent')->where('created_at', '>=', now()->subMinutes(self::REPEAT_MINUTES))->exists()) {
             throw ValidationException::withMessages(['mails' => __('service_reports:errors.send_recent', ['customer' => $company, 'minutes' => self::REPEAT_MINUTES])]);
         }
         $mailId = (string) Str::ulid();
+        $deliveries = [];
         foreach ($mail['report_ids'] as $id) {
             foreach ($mail['recipients'] as $address) {
-                ReportDelivery::query()->create(['mail_id' => $mailId, 'service_report_id' => $id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);
+                $deliveries[$address][] = ReportDelivery::query()->create(['mail_id' => $mailId, 'service_report_id' => $id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id])->id;
             }
             $report = $reports->get($id);
             $this->audit->record('service_reports.sent', $report, ['number' => $report?->number, 'version' => $report?->version, 'with_amounts' => $report?->with_amounts, 'recipients' => count($mail['recipients'])], $actor);
         }
-        foreach ($mail['recipients'] as $address) {
-            SendReports::dispatch($actor->tenant_id, $mailId, $address);
+        foreach ($deliveries as $ids) {
+            SendReports::dispatch($actor->tenant_id, $ids);
         }
 
         return $mailId;
@@ -204,9 +216,21 @@ final class ReportMails
             ! $this->access->allows($user, 'service_reports.send', $report) => 'no_right',
             ! $this->known($company, $report->period_to->toDateString())['active'] => 'inactive',
             // The project can have gone to another customer since: a report never reaches somebody it does not name.
-            (ServiceReport::query()->findOrFail($report->id)->content()['company'] ?? null) !== $this->known($company, $report->period_to->toDateString())['name'] => 'other_customer',
+            ! $this->isFor($report, $company) => 'other_customer',
             default => null,
         };
+    }
+
+    /** By the customer in its content; one from before that was kept has only the name, which must then belong to one customer alone. */
+    private function isFor(ServiceReport $report, string $company): bool
+    {
+        $content = ServiceReport::query()->findOrFail($report->id)->content();
+        if (isset($content['company_id'])) {
+            return $content['company_id'] === $company;
+        }
+        $name = $this->known($company, $report->period_to->toDateString())['name'];
+
+        return ($content['company'] ?? null) === $name && $this->companies->find('', $name) === $company;
     }
 
     /** @param array<string, array{company_id: string}>|null $projects those read already */

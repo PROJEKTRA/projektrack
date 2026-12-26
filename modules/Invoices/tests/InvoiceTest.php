@@ -32,6 +32,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
@@ -2580,6 +2581,20 @@ it('never mails an extra file that the virus scan found infected (BL-010)', func
     (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
 
     expect($sent)->toBe([])->and($delivery->refresh()->status)->toBe('failed');
+});
+
+it('says that a mail failed when the mails of the day were used up while it waited', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Queue::fake();
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['ap@client.example']])->assertSessionHasNoErrors();
+    config(['queue.default' => 'sync']);
+    $this->tenant->update(['max_users' => 3]);
+    app(TenantContext::class)->set($this->tenant);
+    app(PlanLimit::class)->countMail(PlanLimit::MAILS_A_DAY);
+    $delivery = InvoiceDelivery::query()->sole();
+    (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    expect($delivery->refresh()->status)->toBe('failed');
 });
 
 it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {

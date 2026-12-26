@@ -182,5 +182,7 @@
     "mail.numbers": "U prilogu: {numbers}",
     "mail.sent_by": "Šalje: {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "Nije izabran nijedan kontakt: ovaj klijent ne dobija ništa."
+    "send.no_recipient": "Nije izabran nijedan kontakt: ovaj klijent ne dobija ništa.",
+    "errors.send_too_many": "Pošaljite najviše {max} izvještaja odjednom. Ništa nije poslano.",
+    "errors.send_waiting": "Jedan od ovih izvještaja već čeka na slanje na istu adresu kod klijenta {customer}. Ništa nije poslano."
 }

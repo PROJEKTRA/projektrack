@@ -6,6 +6,7 @@
  */
 
 use App\Api\ApiTokens;
+use App\Audit\CanonicalJson;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
@@ -14,9 +15,12 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -282,7 +286,7 @@ it('checks again when the mail leaves that it still may', function (Closure $cha
     $row = ReportDelivery::query()->sole();
     $change($a);
     app()->forgetScopedInstances();
-    (new SendReports($this->tenant->id, $row->mail_id, 'anna@muster.test'))->handle(app(TenantContext::class));
+    (new SendReports($this->tenant->id, [$row->id]))->handle(app(TenantContext::class));
     app(TenantContext::class)->set($this->tenant);
     expect($row->refresh()->status)->toBe('failed');
     Notification::assertNothingSent();
@@ -294,6 +298,11 @@ it('checks again when the mail leaves that it still may', function (Closure $cha
     'the sender lost the right' => [fn () => app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->sole(), ['service_reports.send'])],
     'the policy changed' => [fn () => app(Settings::class)->save('core', ['external_share_domains' => 'else.test'], test()->controller, only: true)],
     'the content was changed behind the model' => [fn (ServiceReport $r) => DB::table('service_reports')->where('id', $r->id)->update(['snapshot' => '{}'])],
+    'the contact was erased' => [fn () => app(ReportDeliveries::class)->forget('anna@muster.test')],
+    'the mails of the day are used up' => [function (): void {
+        app(TenantContext::class)->current()->update(['max_users' => 3]);
+        app(PlanLimit::class)->countMail(PlanLimit::MAILS_A_DAY);
+    }],
     'it was sent back by a restore' => [fn () => app(QueuedReports::class)->failAfterRestore()],
 ]);
 
@@ -308,6 +317,66 @@ it('refuses more than a mail holds and more than a person may send in a day', fu
     smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasNoErrors();
     expect(array_keys(smMails()))->toBe(['anna@muster.test']);
 });
+
+it('does not send a report again while its mail still waits, however long', function () {
+    $a = smReport($this->one);
+    Queue::fake();
+    smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasNoErrors();
+    $this->travel(20)->minutes();
+    smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasErrors(['mails' => __('service_reports:errors.send_waiting', ['customer' => 'Muster GmbH'])]);
+    Queue::assertPushed(SendReports::class, 1);
+    app(TenantContext::class)->set($this->tenant);
+    ReportDelivery::query()->update(['status' => 'sent']);
+    smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasNoErrors();
+});
+
+it('asks the database for its mails without naming the address', function () {
+    $a = smReport($this->one);
+    Queue::fake();
+    smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $job = new SendReports($this->tenant->id, [ReportDelivery::query()->sole()->id]);
+    $asked = [];
+    DB::listen(function (QueryExecuted $q) use (&$asked): void {
+        if (in_array('anna@muster.test', $q->bindings, true)) {
+            $asked[] = $q->sql;
+        }
+    });
+    $job->handle(app(TenantContext::class));
+    $job->failed(null);
+    expect($asked)->toBe([])->and(array_keys(smMails()))->toBe(['anna@muster.test']);
+});
+
+it('takes no more reports at once than the list shows, and reads them without their content', function () {
+    $mails = array_map(fn (int $n): array => ['company_id' => strtolower((string) Str::ulid()), 'recipients' => ['a@b.test'], 'report_ids' => array_map(fn (): string => strtolower((string) Str::ulid()), range(1, $n))], [50, 50, 50, 50, 50, 50, 1]);
+    $this->post('/service-reports/send', ['mails' => $mails])->assertSessionHasErrors(['mails' => __('service_reports:errors.send_too_many', ['max' => ReportMails::REPORTS])]);
+    $a = smReport($this->one);
+    $large = [];
+    DB::listen(function (QueryExecuted $q) use (&$large): void {
+        if (str_contains($q->sql, '"service_reports"') && str_starts_with($q->sql, 'select *') && ! str_contains($q->sql, 'limit 1')) {
+            $large[] = $q->sql;
+        }
+    });
+    Queue::fake();
+    smSend($this->muster, [$a], ['anna@muster.test'])->assertSessionHasNoErrors();
+    expect($large)->toBe([]);
+});
+
+it('tells two customers with the same name apart', function (bool $sealed) {
+    $a = smReport($this->one);
+    if (! $sealed) {
+        // Approved before the report kept who it is for.
+        $content = Arr::except($a->content(), ['company_id']);
+        DB::table('service_reports')->where('id', $a->id)->update(['snapshot' => $text = CanonicalJson::encode($content), 'content_hash' => hash('sha256', $text)]);
+    } else {
+        expect($a->content()['company_id'])->toBe($this->muster->id);
+    }
+    expect(smPlan()['left_out'])->toBe([]);
+    $twin = smCompany('Muster GmbH', 'en', ['twin@muster.test' => true]);
+    $this->one->update(['company_id' => $twin->id]);
+    expect(smPlan()['customers'])->toBe([])->and(array_column(smPlan()['left_out'], 'reason'))->toBe(['other_customer']);
+    smSend($twin, [$a], ['twin@muster.test'])->assertSessionHasErrors('mails');
+})->with(['of now' => [true], 'of before' => [false]]);
 
 it('checks what it is given', function (mixed $mails) {
     $this->from('/service-reports')->post('/service-reports/send', ['mails' => $mails])->assertSessionHasErrors();

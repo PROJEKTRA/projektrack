@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\ExternalSharing;
 use App\Support\MailText;
+use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -92,6 +93,8 @@ class SendInvoice implements ShouldBeEncrypted, ShouldQueue
                 $mail->attachData((string) Storage::disk($file->disk)->get($file->storage_key), $file->original_name, ['mime' => $file->mime_type]);
             }
             try {
+                // Other mails of the day may have gone out before this one.
+                app(PlanLimit::class)->ensureMails('mails');
                 Notification::route('mail', $delivery->recipient)->notifyNow(new InvoiceMail($mail));
             } catch (Throwable $e) {
                 // Without a queue the other mails of this send still have to go; with one it is tried again.

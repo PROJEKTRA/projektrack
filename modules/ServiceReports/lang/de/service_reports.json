@@ -182,5 +182,7 @@
     "mail.numbers": "Im Anhang: {numbers}",
     "mail.sent_by": "Gesendet von {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "Kein Kontakt gewählt: Dieser Kunde bekommt nichts."
+    "send.no_recipient": "Kein Kontakt gewählt: Dieser Kunde bekommt nichts.",
+    "errors.send_too_many": "Senden Sie höchstens {max} Leistungsnachweise auf einmal. Es wurde nichts gesendet.",
+    "errors.send_waiting": "Einer dieser Leistungsnachweise wartet schon auf den Versand an dieselbe Adresse bei {customer}. Es wurde nichts gesendet."
 }

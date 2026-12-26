@@ -182,5 +182,7 @@
     "mail.numbers": "المرفقات: {numbers}",
     "mail.sent_by": "أرسله {name}.",
     "mail.salutation": "{brand}",
-    "send.no_recipient": "لم تُختر أي جهة اتصال: لن يستلم هذا العميل شيئًا."
+    "send.no_recipient": "لم تُختر أي جهة اتصال: لن يستلم هذا العميل شيئًا.",
+    "errors.send_too_many": "أرسل {max} تقريرًا على الأكثر دفعة واحدة. لم يُرسل شيء.",
+    "errors.send_waiting": "أحد هذه التقارير ينتظر بالفعل الإرسال إلى العنوان نفسه لدى {customer}. لم يُرسل شيء."
 }

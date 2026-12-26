@@ -39,7 +39,10 @@ final readonly class ReportDeliveries implements ContactRecords
 
     public function forget(string $email): void
     {
-        ReportDelivery::query()->whereIn('id', OneAddress::rows(ReportDelivery::query(), 'recipient', $email)->modelKeys())->update(['recipient' => ReportDelivery::ERASED]);
+        $ids = OneAddress::rows(ReportDelivery::query(), 'recipient', $email)->modelKeys();
+        // What still waits has nobody to go to any more.
+        ReportDelivery::query()->whereIn('id', $ids)->where('status', 'queued')->update(['status' => 'failed']);
+        ReportDelivery::query()->whereIn('id', $ids)->update(['recipient' => ReportDelivery::ERASED]);
     }
 
     /** That a report went out and when stays; the address goes. */
