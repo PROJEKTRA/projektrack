@@ -39,8 +39,10 @@ class ApprovalController extends Controller
         $user = $this->currentUser($request);
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
         // Whom and which month there is something of to decide on (S-1825). A choice that is empty by now is none.
-        $people = User::query()->whereIn('id', $timesheets->pendingFor($user)->select('user_id')->distinct())->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
-        $months = $timesheets->pendingFor($user)->select('work_date')->distinct()->get()->map(fn (TimeEntry $e): string => $e->work_date->format('Y-m'))->unique()->sort()->values()->all();
+        // Read once and plainly: with DISTINCT some databases went through all time ever booked.
+        $pending = $timesheets->pendingFor($user)->get(['user_id', 'work_date']);
+        $people = User::query()->whereIn('id', $pending->pluck('user_id')->unique())->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
+        $months = $pending->map(fn (TimeEntry $e): string => $e->work_date->format('Y-m'))->unique()->sort()->values()->all();
         $person = $people->contains('id', $request->query('person')) ? $request->string('person')->toString() : null;
         $month = in_array($request->query('month'), $months, true) ? $request->string('month')->toString() : null;
         $seen = now()->toIso8601String();

@@ -444,5 +444,5 @@ it('locks and reads nothing for a lead without a right at the customer', functio
     wideJoin($lead, $else[0], 'project_lead');
     DB::enableQueryLog();
     widePost(['with_amounts' => false], $lead)->assertSessionHasErrors(['period_from' => __('service_reports:errors.empty')]);
-    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'from "time_entries"')))->toBe([]);
+    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains(str_replace('`', '"', $sql), 'from "time_entries"')))->toBe([]);
 });

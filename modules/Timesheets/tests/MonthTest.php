@@ -231,7 +231,9 @@ it('reads the time of a contract once for a whole approval, not once for each en
     app(Timesheets::class)->submitBetween($this->employee, '2026-06-01', '2026-06-30');
     $reads = 0;
     DB::listen(function ($q) use (&$reads): void {
-        $reads += (int) (str_contains($q->sql, 'from "time_entries"') && str_contains($q->sql, '"contract_id" = ?') && in_array('approved', $q->bindings, true) && ! str_contains($q->sql, '"user_id"'));
+        // MySQL and MariaDB quote names with backticks.
+        $sql = str_replace('`', '"', $q->sql);
+        $reads += (int) (str_contains($sql, 'from "time_entries"') && str_contains($sql, '"contract_id" = ?') && in_array('approved', $q->bindings, true) && ! str_contains($sql, '"user_id"'));
     });
     expect(app(Timesheets::class)->approve($this->controller, TimeEntry::query()->pluck('id')->all()))->toBe(5)->and($reads)->toBe(1)
         ->and(DB::table('contract_budget_alerts')->where('contract_id', $contract->id)->where('budget', 'hours')->count())->toBe(3);
@@ -249,7 +251,7 @@ it('asks for the jobs once for each person, not for each of their projects', fun
     app()->forgetScopedInstances();
     DB::enableQueryLog();
     $this->actingAs($this->controller)->get('/timesheets/approvals')->assertInertia(fn ($p) => $p->has('entries', 4)->etc());
-    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'from "project_job_roles"')))->toHaveCount(1);
+    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains(str_replace('`', '"', $sql), 'from "project_job_roles"')))->toHaveCount(1);
 });
 
 it('hands in and approves over the API with the scopes and rights of the page', function () {
