@@ -15,6 +15,7 @@ import {
     CalendarCheck,
     CalendarDays,
     Clock,
+    CloudDownload,
     Coins,
     FileText,
     FolderKanban,
@@ -52,6 +53,7 @@ import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageCon
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import UpdateController from '@/actions/App/Http/Controllers/Admin/UpdateController';
 import AddressController from '@/actions/App/Http/Controllers/Admin/AddressController';
 import ExternalSharingController from '@/actions/App/Http/Controllers/Admin/ExternalSharingController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
@@ -429,6 +431,12 @@ export function useMainNav() {
                           group: 'admin' as const,
                           href: DoctorController.index(),
                           icon: Stethoscope,
+                      },
+                      {
+                          title: t('core:nav.updates'),
+                          group: 'admin' as const,
+                          href: UpdateController.index(),
+                          icon: CloudDownload,
                       },
                   ]
                 : []),

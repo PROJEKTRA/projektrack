@@ -46,6 +46,7 @@ use App\Tenancy\Addresses;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
 use App\Tenancy\TenantScope;
+use App\Update\VersionList;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -649,6 +650,10 @@ Artisan::command('projektrack:license:show', function (InstanceLicense $licenses
 // of "Check now" (no queue worker needed on plain hosting).
 Schedule::command('projektrack:doctor')->dailyAt('04:30')->withoutOverlapping(10);
 Schedule::command('projektrack:doctor --requested')->everyMinute()->withoutOverlapping(10);
+
+// S-1876: the list of versions; asked for outside only where that is switched on, read from the folder in any case.
+Schedule::command('projektrack:update:look')->dailyAt('04:20')->withoutOverlapping(10);
+Schedule::command('projektrack:update:look --requested')->everyMinute()->withoutOverlapping(10)->when(fn (): bool => Cache::has(VersionList::REQUESTED_KEY));
 
 // S-0974: the license is validated anew and the clock watched; problems are logged as critical.
 Schedule::call(function (InstanceLicense $licenses): void {

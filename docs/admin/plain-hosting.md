@@ -113,6 +113,15 @@ When an invoice, cancellation or credit note is issued, its PDF (and the XML of 
 - Projektrack never deletes these files and refuses to delete a record before its last day. A company with stored originals cannot be deleted from the database. Deleting after the last day is a documented, logged step by the operator, never automatic.
 - Keep `storage/app` in the backup and copy it on every move (see above).
 
+## New versions and security notices
+
+**Administration** > **Updates** shows which version runs, newer versions with their notes, and security notices that concern yours. Only administrators of the operator see the page.
+
+- Off by default. When you switch it on, the program asks once a day for one signed file at `RELEASE_LIST_URL`. The request holds nothing about your installation: no name, no number, no version. The other side sees the address of your server, as with every request.
+- Without `RELEASE_LIST_URL`, or on a server without a way outside, put `versions.json` and `versions.json.sig` into `storage/releases` with the file manager. They are read in the same way.
+- A file that is not signed by the maker, or older than the one seen before, is not used, and the page says so. When nothing new came for 14 days, the page says since when.
+- A notice of high severity is a critical finding of the system check and goes to the administrators by e-mail, once.
+
 ## Newer ZIP
 
 There is no automatic update on plain hosting yet.

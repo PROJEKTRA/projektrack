@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
+use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
@@ -252,6 +253,12 @@ Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function
     Route::get('admin/doctor', [DoctorController::class, 'index'])->name('admin.doctor.index');
     Route::post('admin/doctor', [DoctorController::class, 'store'])->middleware('throttle:6,1')->name('admin.doctor.store');
     Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
+});
+
+// Admin > Updates (S-1876): of the whole installation, so the controller answers 404 to everybody but the operator.
+Route::middleware(['auth', 'verified', 'permission:core.admin'])->prefix('admin/updates')->name('admin.updates.')->controller(UpdateController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('look', 'look')->middleware('throttle:10,1')->name('look');
 });
 
 // Admin > Modules (BL-071): switch modules of the tenant on and off, behind a fresh password.
