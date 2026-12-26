@@ -18,6 +18,12 @@ interface JobRoleCatalog
     /** @return list<array{id: string, name: string}> by name */
     public function options(): array;
 
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, string> id => name, also of roles that are no longer offered
+     */
+    public function names(array $ids): array;
+
     /** @return list<string> role ids the person holds in the project now */
     public function held(string $userId, string $projectId): array;
 

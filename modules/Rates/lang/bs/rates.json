@@ -170,5 +170,6 @@
     "rights.override_entry_help": "Daje jednom unosu vremena vlastitu prodajnu cijenu dok nije odobren. Potrebna su i prava „Pregled prodajnih cijena sata“ i „Pregled troška rada i marže“.",
     "cost_person": "Vrijednost vremena uzima radnu ulogu u kojoj je knjiženo. Trošak uzima radnu ulogu koju osoba ima u firmi.",
     "errors.sales_zero": "Prodajna cijena mora biti veća od 0. Rad koji se ne naplaćuje označite kao nenaplativ.",
-    "errors.role_similar": "Već postoji radna uloga „{name}“."
+    "errors.role_similar": "Već postoji radna uloga „{name}“.",
+    "roles.used.contract_quotas": "{count, plural, one {sati u # ugovoru} few {sati u # ugovora} other {sati u # ugovora}}"
 }

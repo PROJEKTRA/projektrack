@@ -336,7 +336,7 @@ final class Timesheets implements TimeBooking
                 $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'], ...($entry->user_id === $approver->id ? ['approved_without_second_person' => true] : [])], $approver);
                 $this->announce($entry);
             }
-            $entries->unique('contract_id')->each(fn (TimeEntry $e) => $this->watchBudget($e->contract_id));
+            $entries->groupBy(fn (TimeEntry $e): string => $e->contract_id ?? '')->each(fn (Collection $of, string $contract) => $this->watchBudget($contract, array_values($of->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->unique()->all())));
 
             return $entries->count();
         }, 3);
@@ -480,7 +480,7 @@ final class Timesheets implements TimeBooking
             $this->audit->record('timesheets.entry.corrected', $correction, ['entry' => $entry->id, 'minutes' => $correction->duration_minutes, ...($entry->user_id === $actor->id ? ['approved_without_second_person' => true] : [])], $actor);
 
             $this->announce($correction);
-            $this->watchBudget($correction->contract_id);
+            $this->watchBudget($correction->contract_id ?? '', [$correction->work_date->toDateString()]);
 
             return $correction;
         }, 3);
@@ -671,14 +671,18 @@ final class Timesheets implements TimeBooking
         event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id, $entry->contract_id, $entry->job_role_id));
     }
 
-    /** The budget of the contract the time was booked on, counting only time booked on it (P-4). */
-    private function watchBudget(?string $contract): void
+    /**
+     * The budget of the contract the time was booked on, counting only time booked on it (P-4).
+     *
+     * @param  list<string>  $days
+     */
+    private function watchBudget(string $contract, array $days): void
     {
-        if ($contract === null) {
+        if ($contract === '') {
             return;
         }
         // Read with a lock, so a parallel approval is counted.
-        $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
+        $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes), $days);
     }
 
     private function ensureOpen(string $date): void

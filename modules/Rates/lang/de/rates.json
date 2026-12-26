@@ -170,5 +170,6 @@
     "rights.override_entry_help": "Einer einzelnen Zeitbuchung einen eigenen Verkaufssatz geben, solange sie nicht freigegeben ist. Braucht auch „Verkaufssätze ansehen“ und „Kosten und Deckungsbeitrag ansehen“.",
     "cost_person": "Der Wert einer Zeit folgt der Rolle, in der sie gebucht wurde. Die Kosten folgen der Rolle, die die Person in der Firma hat.",
     "errors.sales_zero": "Ein Verkaufssatz muss über 0 liegen. Markieren Sie Arbeit, die nicht berechnet wird, als nicht abrechenbar.",
-    "errors.role_similar": "Es gibt bereits die Rolle „{name}“."
+    "errors.role_similar": "Es gibt bereits die Rolle „{name}“.",
+    "roles.used.contract_quotas": "{count, plural, one {Stunden in # Vertrag} other {Stunden in # Verträgen}}"
 }

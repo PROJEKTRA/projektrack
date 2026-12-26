@@ -21,6 +21,7 @@ use Modules\Projects\Http\PortfolioController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\ProjectFieldController;
+use Modules\Projects\Http\RoleQuotaController;
 use Modules\Projects\Http\RoundingController;
 use Modules\Projects\Http\StatusReportApiController;
 use Modules\Projects\Http\StatusReportController;
@@ -95,6 +96,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->whereUlid('member')->middleware('permission:projects.members.manage,project')->name('members.destroy');
         Route::post('contracts', [ContractController::class, 'store'])->middleware('permission:projects.contracts.manage,project')->name('contracts.store');
         Route::put('contracts/{contract}', [ContractController::class, 'update'])->whereUlid('contract')->middleware('permission:projects.contracts.manage,project')->name('contracts.update');
+        Route::put('contracts/{contract}/quotas', [RoleQuotaController::class, 'update'])->whereUlid('contract')->middleware(['permission:projects.contracts.manage,project', 'permission:projects.budget.view,project'])->name('contracts.quotas');
         Route::post('work-packages', [WorkPackageController::class, 'store'])->middleware('permission:projects.wbs.manage,project')->name('wbs.store');
         Route::put('work-packages/{package}', [WorkPackageController::class, 'update'])->whereUlid('package')->middleware('permission:projects.wbs.manage,project')->name('wbs.update');
         Route::post('work-packages/{package}/move', [WorkPackageController::class, 'move'])->whereUlid('package')->middleware('permission:projects.wbs.manage,project')->name('wbs.move');
@@ -158,6 +160,9 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
         Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
         Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');
+        // Hours of job roles (S-1841): for who may see the budget.
+        Route::get('{project}/contracts/{contract}/quotas', [RoleQuotaController::class, 'apiShow'])->whereUlid(['project', 'contract'])->middleware('permission:projects.budget.view,project')->name('contracts.quotas.show');
+        Route::put('{project}/contracts/{contract}/quotas', [RoleQuotaController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project', 'permission:projects.budget.view,project'])->name('contracts.quotas.update');
         Route::put('{project}/contracts/{contract}/fields', [ProjectFieldController::class, 'apiContract'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.fields');
         Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
         Route::controller(KickoffController::class)->prefix('{project}/kickoff')->whereUlid(['project', 'point'])->name('kickoff.')->group(function () {

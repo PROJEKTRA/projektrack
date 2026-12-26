@@ -22,6 +22,7 @@ use Modules\Projects\Domain\Progress;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\RoleQuotas;
 use Modules\Projects\Domain\Roundings;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
@@ -87,6 +88,7 @@ final class ProjectView
         // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
         $figures = $this->figures->of($project, $packages, $contracts, $user);
         $money = $user->can('projects.budget.view', $project) && $this->figures->sees($user, $project->id)['sales'];
+        $quotas = $user->can('projects.budget.view', $project) ? app(RoleQuotas::class)->of(array_values($contracts->all())) : [];
         $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
         $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
         // Its hours have no value while no rate can price them (S-1831).
@@ -153,6 +155,7 @@ final class ProjectView
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'fields' => (object) ($custom['contract'][$c->id] ?? []),
+                ...(isset($quotas[$c->id]) ? ['quotas' => $quotas[$c->id]] : []),
                 'totals' => $figures['contracts'][$c->id] ?? [],
                 'invoice_url' => $setUp[$c->id] ?? null,
                 'rates' => $inForce[$c->id] ?? null,

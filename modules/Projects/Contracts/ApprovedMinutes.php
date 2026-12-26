@@ -23,6 +23,15 @@ interface ApprovedMinutes
     public function byWorkPackage(string $projectId): array;
 
     /**
+     * Approved minutes of job roles on contracts, before rounding; $from and $to (Y-m-d), both included, or null for all days.
+     * Time without a role counts for the first role the person ever had in the project; '' for people without one.
+     *
+     * @param  list<string>  $contractIds
+     * @return array<string, array<string, int>> contract id => job role id => minutes
+     */
+    public function byRole(array $contractIds, ?string $from, ?string $to): array;
+
+    /**
      * Approved minutes of one project on the days from $from to $to (Y-m-d), both included: the sum of
      * byWorkPackage() restricted by the work date. A correction carries the day of the entry it corrects.
      */

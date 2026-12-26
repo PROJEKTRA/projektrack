@@ -168,6 +168,11 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
             return ['a' => ['minutes' => $this->minutes, 'billable_minutes' => $this->minutes, 'contracts' => []]];
         }
 
+        public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return $this->period;
@@ -281,6 +286,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
         public function byWorkPackage(string $projectId): array
         {
             return ['a' => ['minutes' => 3000, 'billable_minutes' => 2900, 'contracts' => []], 'b' => ['minutes' => 600, 'billable_minutes' => 600, 'contracts' => []]];
+        }
+
+        public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
         }
 
         public function approvedInPeriod(string $projectId, string $from, string $to): int

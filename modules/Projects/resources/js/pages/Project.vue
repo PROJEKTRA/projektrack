@@ -28,6 +28,7 @@ import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
+import RoleHoursDialog from '../components/RoleHoursDialog.vue';
 import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import KeepDialog from '../components/KeepDialog.vue';
@@ -87,6 +88,7 @@ const shownFields = computed(() =>
 const keeping = ref(false);
 const copying = ref(false);
 const contractOpen = ref(false);
+const quotasOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
 const workPackage = ref<PackageData | null>(null);
@@ -988,6 +990,58 @@ const contractValues = computed(() =>
                                 </dd>
                             </template>
                         </dl>
+                        <dl
+                            v-if="c.quotas?.length"
+                            class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
+                            data-test="contract-quotas"
+                        >
+                            <template
+                                v-for="q in c.quotas"
+                                :key="q.job_role_id + q.period"
+                            >
+                                <dt>
+                                    <bdi>{{ q.role }}</bdi> ·
+                                    {{ $t(`projects:quota.now_${q.period}`) }}
+                                </dt>
+                                <dd
+                                    class="tabular-nums"
+                                    :class="{
+                                        'text-destructive': q.left_minutes < 0,
+                                    }"
+                                >
+                                    {{
+                                        $t(
+                                            q.left_minutes < 0
+                                                ? 'projects:quota.over'
+                                                : 'projects:quota.left',
+                                            {
+                                                used: hours(q.used_minutes),
+                                                planned: hours(q.minutes),
+                                                rest: hours(
+                                                    Math.abs(q.left_minutes),
+                                                ),
+                                            },
+                                        )
+                                    }}
+                                    <span v-if="q.part" class="block">{{
+                                        $t('projects:quota.part')
+                                    }}</span>
+                                </dd>
+                            </template>
+                        </dl>
+                        <Button
+                            v-if="
+                                form.can.contracts &&
+                                c.quotas &&
+                                jobRoles.length
+                            "
+                            variant="link"
+                            size="sm"
+                            class="h-auto px-0"
+                            :data-test="`quotas-${c.number}`"
+                            @click="((contract = c), (quotasOpen = true))"
+                            >{{ $t('projects:quota.title') }}</Button
+                        >
                     </li>
                 </ul>
                 <p
@@ -1015,6 +1069,13 @@ const contractValues = computed(() =>
         :currency="form.can.sales ? project.currency : null"
         :fields="form.contractFields"
         :client-rounding="project.client_rounding"
+    />
+    <RoleHoursDialog
+        v-if="form.can.contracts"
+        v-model:open="quotasOpen"
+        :project-id="project.id"
+        :contract="contract"
+        :job-roles="jobRoles"
     />
     <PackageDialog
         v-model:open="packageOpen"

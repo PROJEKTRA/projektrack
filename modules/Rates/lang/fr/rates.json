@@ -170,5 +170,6 @@
     "rights.override_entry_help": "Donner à une saisie de temps son propre tarif de vente tant qu’elle n’est pas validée. Nécessite aussi « Voir les tarifs de vente » et « Voir les coûts et la marge ».",
     "cost_person": "La valeur du temps suit la fonction dans laquelle il a été saisi. Le coût suit la fonction que la personne occupe dans l’entreprise.",
     "errors.sales_zero": "Un tarif de vente doit être supérieur à 0. Marquez plutôt le travail non facturé comme non facturable.",
-    "errors.role_similar": "La fonction « {name} » existe déjà."
+    "errors.role_similar": "La fonction « {name} » existe déjà.",
+    "roles.used.contract_quotas": "{count, plural, one {heures dans # contrat} many {heures dans # contrats} other {heures dans # contrats}}"
 }

@@ -58,6 +58,18 @@ export type PortfolioGroup = {
     };
 };
 
+/** Hours of a job role in a contract in the month, the quarter or the contract of today. */
+export type RoleQuota = {
+    job_role_id: string;
+    role: string;
+    period: string;
+    minutes: number;
+    used_minutes: number;
+    left_minutes: number;
+    /** The contract starts within this period. */
+    part: boolean;
+};
+
 export type ContractData = {
     id: string;
     number: string;
@@ -76,6 +88,8 @@ export type ContractData = {
     minimum_minutes: number | null;
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
+    /** Hours of job roles, for who may see the budget (S-1841). */
+    quotas?: RoleQuota[];
     totals?: ContractTotals;
     /** Where the monthly invoice of a retainer contract is set up (S-1722). */
     invoice_url?: string | null;

@@ -8,9 +8,11 @@
 namespace Modules\Timesheets\Domain;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
@@ -60,6 +62,26 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
                 }
                 $totals[$row->work_package_id] = $total;
             }
+        }
+
+        return $totals;
+    }
+
+    public function byRole(array $contractIds, ?string $from, ?string $to): array
+    {
+        $rows = TimeEntry::query()->whereIn('contract_id', $contractIds)->where('status', 'approved')->where('work_date', '>=', max($from ?? '', ApprovedEntries::FIRST_DAY))
+            ->when($to !== null, fn (Builder $q) => $q->where('work_date', '<', CarbonImmutable::parse($to ?? '', 'UTC')->addDay()->toDateString()))
+            ->select(['contract_id', 'job_role_id', 'project_id'])->selectRaw("case when job_role_id is null then user_id else '' end as person, sum(duration_minutes) as minutes")
+            ->groupBy('contract_id', 'job_role_id', 'project_id')->groupByRaw("case when job_role_id is null then user_id else '' end")->toBase()->get();
+        $main = [];
+        $totals = [];
+        foreach ($rows as $row) {
+            if (! is_string($row->contract_id ?? null) || ! is_string($row->project_id ?? null) || ! is_string($row->person ?? null) || ! is_numeric($row->minutes ?? null)) {
+                continue;
+            }
+            $role = is_string($row->job_role_id ?? null) ? $row->job_role_id
+                : $main["{$row->person}|{$row->project_id}"] ??= app(BookingRoles::class)->first($row->person, $row->project_id) ?? '';
+            $totals[$row->contract_id][$role] = ($totals[$row->contract_id][$role] ?? 0) + (int) $row->minutes;
         }
 
         return $totals;

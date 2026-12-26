@@ -40389,6 +40389,364 @@
                 }
             }
         },
+        "/api/v1/projects/{project}/contracts/{contract}/quotas": {
+            "get": {
+                "operationId": "api.v1.projects.contracts.quotas.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Hours of job roles in a contract: planned, used and left in the month, the quarter or the contract of today. For planning inside the company. Not found while job roles are switched off.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "quotas"
+                                    ],
+                                    "properties": {
+                                        "quotas": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "job_role_id",
+                                                    "role",
+                                                    "period",
+                                                    "from",
+                                                    "to",
+                                                    "minutes",
+                                                    "used_minutes",
+                                                    "left_minutes",
+                                                    "part"
+                                                ],
+                                                "properties": {
+                                                    "job_role_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "period": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "month",
+                                                            "quarter",
+                                                            "term"
+                                                        ],
+                                                        "description": "Calendar month, calendar quarter, or the whole contract"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 60000000
+                                                    },
+                                                    "role": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day of the period of today; null for the whole contract"
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "used_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Approved working time before rounding"
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Below 0 when more is used than planned"
+                                                    },
+                                                    "part": {
+                                                        "type": "boolean",
+                                                        "description": "The contract starts within this period, which has the full hours all the same"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.budget.view,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.projects.contracts.quotas.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set all hours of job roles in a contract; what is not named is removed. Needs projects.budget.view as well. Hours that changed warn again from the first percentage of the contract on.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "quotas"
+                                    ],
+                                    "properties": {
+                                        "quotas": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "job_role_id",
+                                                    "role",
+                                                    "period",
+                                                    "from",
+                                                    "to",
+                                                    "minutes",
+                                                    "used_minutes",
+                                                    "left_minutes",
+                                                    "part"
+                                                ],
+                                                "properties": {
+                                                    "job_role_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "period": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "month",
+                                                            "quarter",
+                                                            "term"
+                                                        ],
+                                                        "description": "Calendar month, calendar quarter, or the whole contract"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 60000000
+                                                    },
+                                                    "role": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day of the period of today; null for the whole contract"
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "used_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Approved working time before rounding"
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Below 0 when more is used than planned"
+                                                    },
+                                                    "part": {
+                                                        "type": "boolean",
+                                                        "description": "The contract starts within this period, which has the full hours all the same"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.contracts.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "quotas"
+                                ],
+                                "properties": {
+                                    "quotas": {
+                                        "type": "array",
+                                        "maxItems": 50,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "job_role_id",
+                                                "period",
+                                                "minutes"
+                                            ],
+                                            "properties": {
+                                                "job_role_id": {
+                                                    "type": "string"
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "month",
+                                                        "quarter",
+                                                        "term"
+                                                    ],
+                                                    "description": "Calendar month, calendar quarter, or the whole contract"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 60000000
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{project}/copy": {
             "post": {
                 "operationId": "api.v1.projects.templates.copy",
