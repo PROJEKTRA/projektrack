@@ -298,6 +298,16 @@ it('asks who sends for the password before a failed mail goes to an unknown addr
     expect($unknown->refresh()->status)->toBe('queued');
 });
 
+it('asks over the API too before a failed mail goes to an unknown address again (security review of 0.28, L2)', function () {
+    $failed = InvoiceDelivery::query()->create(['invoice_id' => $this->invoice->id, 'sent_by' => $this->controller->id, 'kind' => 'to', 'status' => 'failed', 'recipient' => 'new@else.example']);
+    $secret = app(ApiTokens::class)->create($this->admin, 't', ['invoices:issue'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($secret);
+    $to = "/api/v1/invoices/{$this->invoice->id}/deliveries/{$failed->id}/retry";
+    $this->postJson($to)->assertUnprocessable()->assertJsonValidationErrors('confirmed_recipients');
+    $this->postJson($to, ['confirmed_recipients' => ['New@else.example']])->assertStatus(202);
+});
+
 it('marks an address with letters that only look like others', function () {
     imSend(["\u{0430}na@customer.example"])->assertSessionHasErrors('confirmed_recipients');
     expect(session('errors')->first('confirmed_recipients'))->toContain('unusual letters');
@@ -316,5 +326,31 @@ it('counts the year a mail went out in as the company does', function () {
         $this->travelTo($at);
         app(InvoiceMails::class)->clear();
         expect($mail->refresh()->subject)->toBe($left);
+    }
+});
+
+it('clears the mails of each company by its own time, and of none that chose nothing', function () {
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    imMonths(72);
+    imSend(['ana@customer.example'], ['subject' => 'Yours', 'message' => 'Hello'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    InvoiceDelivery::query()->update(['status' => 'sent']);
+    // The mail of another company, before and after this one in the order of the run.
+    foreach (['aaa', 'zzz'] as $slug) {
+        $other = Tenant::factory()->create(['slug' => $slug, 'country_code' => 'DE']);
+        app(TenantContext::class)->run($other, function (): void {
+            app(TenantModules::class)->enable('invoices');
+            $user = User::factory()->create();
+            $company = Company::query()->create(['number' => 'C-1', 'name' => 'Theirs', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+            $invoice = Invoice::query()->create(['company_id' => $company->id, 'locale' => 'en', 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'kind' => 'invoice', 'status' => 'issued', 'currency' => 'EUR', 'issue_date' => '2026-11-01', 'created_by' => $user->id]);
+            InvoiceDelivery::query()->create(['invoice_id' => $invoice->id, 'kind' => 'to', 'sent_by' => $user->id, 'recipient' => 'their@customer.example', 'status' => 'sent', 'subject' => 'Theirs', 'message' => 'Stays']);
+        });
+    }
+    $this->travelTo(now()->addYears(8));
+    $this->artisan('projektrack:invoices:clear-mails')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDelivery::query()->sole()->message)->toBeNull();
+    foreach (['aaa', 'zzz'] as $slug) {
+        expect(app(TenantContext::class)->run(Tenant::query()->where('slug', $slug)->sole(), fn (): ?string => InvoiceDelivery::query()->sole()->message))->toBe('Stays');
     }
 });

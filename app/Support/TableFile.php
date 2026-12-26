@@ -17,6 +17,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use Stringable;
 use Throwable;
+use XMLReader;
 use ZipArchive;
 
 /**
@@ -42,6 +43,18 @@ final class TableFile
 
     /** What the cells may take while they are read; the longest list takes 50 million. One long text can stand in every cell. */
     private const int MEMORY_BYTES = 64_000_000;
+
+    /**
+     * What an element costs says nothing about its length: a format written with five characters takes 5 KB of memory,
+     * and each format is looked up among those of numbers. All parts of a file together may hold this many.
+     */
+    private const array MAX_ELEMENTS = [
+        'xf' => 5000, 'numFmt' => 500, 'font' => 5000, 'fill' => 5000, 'border' => 5000, 'dxf' => 2000, 'cfRule' => 2000, 'dataValidation' => 2000, 'comment' => 2000, 'mergeCell' => 5000, 'row' => 40_000,
+        // Bounded where they are read, by the number of cells.
+        'c' => 200_000, 'v' => 200_000, 'f' => 200_000, 'is' => 200_000, 'si' => 200_000, 't' => 200_000,
+    ];
+
+    private const int OTHER_ELEMENTS = 20_000;
 
     /**
      * The rows by their number as a spreadsheet shows it (the heading is row 1). A row with more cells
@@ -182,6 +195,9 @@ final class TableFile
             if ($zip->numFiles > 1000 || $size > self::UNPACKED_BYTES || $xml > self::XML_BYTES) {
                 $refuse('too_large');
             }
+            if (! self::light($zip)) {
+                $refuse('too_large');
+            }
             // The width of columns says nothing here, and the reader would go through all 16,384 of them for every row.
             foreach ($sheets as $name) {
                 $zip->addFromString($name, preg_replace('~<((?:\w+:)?)cols\b[^>]*>.*?</\1cols>~s', '', (string) $zip->getFromName($name), 1) ?? $refuse('not_table'));
@@ -222,7 +238,7 @@ final class TableFile
                     $lines[$row][] = match (true) {
                         is_int($value), is_float($value) => Date::isDateTimeFormatCode((string) $cell->getStyle()->getNumberFormat()->getFormatCode()) ? '#' : (string) json_encode($value),
                         $cell->isFormula() && ! is_string($value) => '#',
-                        is_bool($value), is_string($value) && preg_match('/^\d{1,3}(\.\d{3})+\z/', $value) === 1 => '#',
+                        is_bool($value), (is_string($value) || $value instanceof Stringable) && preg_match('/^\d{1,3}(\.\d{3})+\z/', trim((string) $value)) === 1 => '#',
                         is_scalar($value) || $value instanceof Stringable => (string) $value,
                         default => '',
                     };
@@ -243,5 +259,35 @@ final class TableFile
             $book?->disconnectWorksheets();
             @unlink($path);
         }
+    }
+
+    /** Whether the elements of all parts stay below what a list needs, whatever their prefix and encoding. */
+    private static function light(ZipArchive $zip): bool
+    {
+        $seen = [];
+        $errors = libxml_use_internal_errors(true);
+        try {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $part = str_starts_with((string) $zip->getNameIndex($i), 'xl/media/') ? '' : (string) $zip->getFromIndex($i);
+                if ($part === '') {
+                    continue;
+                }
+                $xml = XMLReader::fromString($part, flags: LIBXML_NONET);
+                // What is not well formed ends here, as it does for the library.
+                while (@$xml->read()) {
+                    if ($xml->nodeType === XMLReader::ELEMENT) {
+                        $seen[$xml->localName] = ($seen[$xml->localName] ?? 0) + 1;
+                        if ($seen[$xml->localName] > (self::MAX_ELEMENTS[$xml->localName] ?? self::OTHER_ELEMENTS)) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($errors);
+        }
+
+        return true;
     }
 }

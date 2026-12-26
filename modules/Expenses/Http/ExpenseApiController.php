@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\SavedViews\MovingMonth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -78,6 +79,7 @@ class ExpenseApiController extends Controller
     {
         $user = $this->currentUser($request);
         ExpenseController::ensureApprover($user);
+        $request->validate(['month' => ['nullable', MovingMonth::RULE]]);
 
         return response()->json(['data' => ExpenseController::waiting($user, $expenses, $projects, [...ExpenseController::only($request), ...($request->filled('month') ? ['state' => 'waiting', 'month' => $request->string('month')->toString()] : [])])]);
     }

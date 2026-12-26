@@ -509,6 +509,8 @@ it('asks before a reminder with its invoice goes to an address that is new for t
         ->and(session('inertia.flash_data')['new_recipients'])->toBe(['fresh@else.test']);
     // Named, but who sends has not shown who they are for a while.
     $this->post('/dunning', [...$items, 'confirmed_recipients' => ['fresh@else.test']])->assertSessionHasErrors('confirmation');
+    // Nor do capital letters lead around the question (security review of 0.28, M2).
+    $this->post('/dunning', ['items' => [['invoice_id' => strtoupper($invoice->id), 'level_no' => 1]], 'send' => true, 'confirmed_recipients' => ['fresh@else.test']])->assertSessionHasErrors('confirmation');
     app(TenantContext::class)->set($this->tenant);
     expect(DunningNotice::query()->count())->toBe(0);
     Notification::assertNothingSent();

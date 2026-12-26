@@ -404,7 +404,7 @@ function submit(): void {
                     >{{ $t('service_reports:batch.title') }}</Button
                 >
                 <Button
-                    v-if="maySend && reports.length > 0"
+                    v-if="maySend && (reports.length > 0 || filtered)"
                     variant="secondary"
                     data-test="send-reports"
                     @click="sendOpen = true"

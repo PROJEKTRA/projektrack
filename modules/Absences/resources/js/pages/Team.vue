@@ -288,9 +288,11 @@ function cancel(): void {
                 }}</Link></Button
             >
             <Button as-child variant="secondary" size="sm"
-                ><Link :href="link('last')" data-test="team-last-month">{{
-                    $t('core:list.last_month')
-                }}</Link></Button
+                ><Link
+                    :href="link('last', view === 'year' ? 'month' : view)"
+                    data-test="team-last-month"
+                    >{{ $t('core:list.last_month') }}</Link
+                ></Button
             >
             <Button
                 v-for="v in views"

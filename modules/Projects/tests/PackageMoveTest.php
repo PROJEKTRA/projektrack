@@ -97,3 +97,11 @@ it('writes down who moved a package, from where to where', function () {
     pmMove('Print', 'Design', 0, pmSeen())->assertSessionHasNoErrors();
     expect(AuditEntry::query()->where('action', 'projects.work_package.moved')->sole()->contextData())->toEqual(['from' => ['parent_id' => pmId('Design'), 'code' => '1.3'], 'to' => ['parent_id' => pmId('Design'), 'code' => '1.1']]);
 });
+
+it('starts from where a package stands now, also when it was read before somebody else moved it (security review of 0.28, L6)', function () {
+    $read = WorkPackage::query()->findOrFail(pmId('Print'));
+    pmMove('Print', 'Build', 0, pmSeen())->assertSessionHasNoErrors();
+    app(WorkBreakdown::class)->move($this->project, $read, pmId('Design'), 0);
+    expect(pmCodes()['Print'])->toBe('1.1')
+        ->and(AuditEntry::query()->where('action', 'projects.work_package.moved')->orderByDesc('seq')->firstOrFail()->contextData()['from'])->toEqual(['parent_id' => pmId('Build'), 'code' => '2.1']);
+});

@@ -108,10 +108,11 @@ final class CarryOver
             $known = $came === null || $came < "{$year}-01-01";
             // With a limit on earning, days nobody earned are not left either.
             $left = $known ? max(0, min($was['left'], $was['available'] ?? $was['left'])) : 0;
-            $carries = is_int($cap) ? min($left, $cap * 2) : $left;
             $now = $allowances->get($person->id);
             $carried = $now->carried_halves ?? 0;
             $done = $now->carried_over ?? false;
+            // A limit lowered later takes nothing back from who was in the run.
+            $carries = is_int($cap) ? min($left, $done ? max($cap * 2, $carried) : $cap * 2) : $left;
             $rows[] = [
                 'id' => $person->id, 'name' => $person->name, 'carried' => $carried, 'carries' => $carries, 'waiting' => $was['requested'], 'done' => $done, 'known' => $known,
                 'by_hand' => $known && ! $done && $carried > 0 && $carried !== $carries,

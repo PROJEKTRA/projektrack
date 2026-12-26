@@ -60,7 +60,9 @@ class DunningController extends Controller
 
     public function issue(Request $request, Dunning $dunning, OpenInvoices $invoices, Confirmation $confirmation): RedirectResponse
     {
-        if ($request->boolean('send') && ($ask = $this->look($request, $dunning->recipientsOf(Lists::strings(array_column(array_filter($request->array('items'), is_array(...)), 'invoice_id'))), $invoices, $confirmation)) !== null) {
+        // The same ids as run() takes, whatever letters they are written in; it refuses more than 100.
+        $ids = array_map(strtolower(...), array_slice(Lists::strings(array_column(array_filter($request->array('items'), is_array(...)), 'invoice_id')), 0, 100));
+        if ($request->boolean('send') && ($ask = $this->look($request, $dunning->recipientsOf($ids), $invoices, $confirmation)) !== null) {
             return $ask;
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('dunning:toast.issued', ['count' => count(self::run($request, $dunning, $this->currentUser($request)))])]);

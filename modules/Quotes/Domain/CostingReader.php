@@ -45,7 +45,9 @@ final class CostingReader
     public function check(Quote $quote, string $content, array $take, User $actor): array
     {
         // Saved as "take over" would, read, and always taken back: the totals shown are those that come.
-        return $this->audit->rehearse(fn (): array => $this->take($quote, $content, $take, $actor, null));
+        $cells = self::cells($content);
+
+        return $this->audit->rehearse(fn (): array => $this->take($quote, $content, $cells, $take, $actor, null));
     }
 
     /**
@@ -55,10 +57,13 @@ final class CostingReader
      */
     public function run(Quote $quote, string $content, array $take, User $actor, string $seen): array
     {
-        return DB::transaction(function () use ($quote, $content, $take, $actor, $seen): array {
+        // Before the lock: a file that takes its time holds nobody up.
+        $cells = self::cells($content);
+
+        return DB::transaction(function () use ($quote, $content, $cells, $take, $actor, $seen): array {
             // First of all: what was read before the lock would be read again the same after it, also when the quote was sent meanwhile.
             $quote = Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
-            $result = $this->take($quote, $content, $take, $actor, $seen);
+            $result = $this->take($quote, $content, $cells, $take, $actor, $seen);
             $lines = count(array_filter($result['changes'], fn (array $c): bool => $c['taken'] === true));
             $this->audit->record('quotes.costing_read', $quote, ['number' => $quote->number, 'version' => $result['version'], 'lines' => $lines], $actor);
 
@@ -66,15 +71,23 @@ final class CostingReader
         }, 3);
     }
 
+    /** @return array<int, list<string>> */
+    private static function cells(string $content): array
+    {
+        // A CSV file has lost what a number is in one country and a text in another.
+        return str_starts_with($content, "PK\x03\x04") ? TableFile::cells($content) : throw ValidationException::withMessages(['file' => __('quotes:costing_read.not_ours')]);
+    }
+
     /**
+     * @param  array<int, list<string>>  $cells  of the file
      * @param  array<string, string>  $take
      * @param  string|null  $seen  null for a check
      * @return Result
      */
-    private function take(Quote $quote, string $content, array $take, User $actor, ?string $seen): array
+    private function take(Quote $quote, string $content, array $cells, array $take, User $actor, ?string $seen): array
     {
         $before = $quote->latest();
-        $file = self::open($quote, $before, $content);
+        $file = self::open($quote, $before, $cells);
         $lines = $before->lines()->get();
         $known = $lines->keyBy(fn (QuoteLine $l): string => $l->key());
         $result = ['extra' => $file['extra'], 'unreadable' => $file['unreadable'], 'changes' => []];
@@ -143,15 +156,13 @@ final class CostingReader
     }
 
     /**
-     * The rows of the sheet by the key of their line.
-     *
+     * @param  array<int, list<string>>  $cells  of the file
+     *                                           The rows of the sheet by the key of their line.
      * @return array{rows: array<string, array{description: string, base: Values, file: Values}>, keys: list<string>, extra: list<string>, unreadable: list<array{row: int, description: string, fields: list<string>}>}
      */
-    private static function open(Quote $quote, QuoteVersion $version, string $content): array
+    private static function open(Quote $quote, QuoteVersion $version, array $cells): array
     {
         $refuse = fn (string $why, int $number = 0) => throw ValidationException::withMessages(['file' => __("quotes:costing_read.{$why}", ['file' => $number, 'quote' => $version->version])]);
-        // A CSV file has lost what a number is in one country and a text in another.
-        $cells = str_starts_with($content, "PK\x03\x04") ? TableFile::cells($content) : $refuse('not_ours');
         if (preg_match('/^projektrack:([0-9a-z]{26}):(\d{1,6})\z/', $cells[1][CostingSheet::MARK] ?? '', $of) !== 1) {
             $refuse('not_ours');
         }

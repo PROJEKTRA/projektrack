@@ -9,6 +9,7 @@ use App\Support\TableFile;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -149,8 +150,45 @@ it('stops at a small file that would take minutes or the memory (security review
 })->with([
     'many cells' => [3000, 60, 'too_large', 0],
     'more than a list ever has' => [5000, 60, 'too_large', 0],
-    'many rows' => [100_000, 1, 'too_many', 5000],
+    'many rows' => [30_000, 1, 'too_many', 5000],
+    'more rows than are counted' => [100_000, 1, 'too_large', 0],
 ]);
+
+it('stops at a small file whose elements take the memory or the time outside of cells (security review of 0.28, M1)', function (string $part, string $before, string $element, int $times) {
+    // Prefix and encoding say nothing about what an element costs.
+    $file = sheetWith(wideSheet(2, 2), $part, fn (string $xml): string => str_contains($xml, $before) ? str_replace($before, $before.str_repeat($element, $times), $xml) : '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si>'.str_repeat($element, $times).'</si></sst>');
+    expect(strlen($file))->toBeLessThan(1_000_000);
+    $from = sheetSeconds();
+    memory_reset_peak_usage();
+    $start = memory_get_usage();
+    expect(tableError($file))->toBe(__('core:table.too_large'))->and(sheetSeconds() - $from)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $start)->toBeLessThan(96_000_000);
+})->with([
+    'formats' => ['xl/styles.xml', '<cellXfs count="1">', '<xf/>', 20_000],
+    'formats of numbers' => ['xl/styles.xml', '<numFmts count="0"/>', '<numFmts><numFmt numFmtId="200" formatCode="0.0"/></numFmts>', 5000],
+    'pieces of a text' => ['xl/sharedStrings.xml', '@@', '<r><rPr/><t>a</t></r>', 100_000],
+    'pieces of a text with a prefix' => ['xl/sharedStrings.xml', '@@', '<x:r xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:t>a</x:t></x:r>', 40_000],
+    'conditions' => ['xl/worksheets/sheet1.xml', '</sheetData>', '<conditionalFormatting sqref="A1"><cfRule type="expression" priority="1"><formula>1</formula></cfRule></conditionalFormatting>', 20_000],
+    'empty rows' => ['xl/worksheets/sheet1.xml', '<sheetData>', '<row ht="20"/>', 150_000],
+    'merged cells' => ['xl/worksheets/sheet1.xml', '</sheetData>', '<mergeCell ref="A9:B9"/>', 20_000],
+]);
+
+it('reads a list with the formats, links and coloured texts of an ordinary office file', function () {
+    $file = sheetFile(function (Spreadsheet $book): void {
+        $sheet = $book->getActiveSheet();
+        $sheet->fromArray(['Name', 'Mail']);
+        for ($r = 2; $r <= 501; $r++) {
+            $text = new RichText;
+            $text->createTextRun('Synthetic ')->getFont()?->setBold(true);
+            $text->createTextRun("{$r}");
+            $sheet->setCellValue("A{$r}", $text)->setCellValue("B{$r}", "a{$r}@customer.example");
+            $sheet->getCell("B{$r}")->getHyperlink()->setUrl("mailto:a{$r}@customer.example");
+            $sheet->getStyle("A{$r}")->getFill()->setFillType('solid')->getStartColor()->setRGB(sprintf('%06X', $r * 97));
+            $sheet->getStyle("B{$r}")->getNumberFormat()->setFormatCode('0.'.str_repeat('0', $r % 20 + 1));
+        }
+    });
+    $table = TableFile::read($file, 500);
+    expect($table['rows'])->toHaveCount(500)->and($table['rows'][501])->toBe(['Synthetic 501', 'a501@customer.example']);
+});
 
 it('stops at a small file whose cells all repeat one long text, and leaves nothing behind', function (string $text) {
     $before = glob(sys_get_temp_dir().'/tab*') ?: [];

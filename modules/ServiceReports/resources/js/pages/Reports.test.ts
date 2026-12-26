@@ -161,5 +161,11 @@ describe('a report over several projects (S-1827)', () => {
         forms.forEach((form) => (form.errors = { with_amounts: 'Not here' }));
         await nextTick();
         expect(w.text()).toContain('Not here');
+
+        // Sending chooses its own reports: a filter that finds none hides nothing (QA of 0.28, L3).
+        await w.setProps({ maySend: true });
+        expect(w.find('[data-test="send-reports"]').exists()).toBe(false);
+        await w.setProps({ filters: { status: 'draft' } });
+        expect(w.find('[data-test="send-reports"]').exists()).toBe(true);
     });
 });

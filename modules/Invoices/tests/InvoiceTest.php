@@ -1006,6 +1006,27 @@ it('drafts an invoice from an approved service report of 42.5 h, per work packag
     $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.invoice', "/invoices/{$invoice->id}")->where('reports.0.may_invoice', false));
 });
 
+it('drafts the same invoice from a report whatever its look (S-1840)', function () {
+    Storage::fake('local');
+    [$project, $consulting, $support] = reportProject();
+    $senior = reportPerson($project, 'Senior', '91');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $date) {
+        reportBook($senior, $consulting, $date, 20);
+        reportBook($senior, $support, $date, 40);
+    }
+    $drafted = [];
+    foreach ([[], ['columns' => ['user', 'package'], 'group' => 'user', 'order' => 'date_desc']] as $look) {
+        $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true, ...($look === [] ? [] : ['look' => $look])])->assertSessionHasNoErrors();
+        $report = ServiceReport::query()->orderByDesc('number')->firstOrFail();
+        $this->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+        fromReport($report)->assertSessionHasNoErrors()->assertRedirect();
+        $draft = Invoice::query()->sole();
+        $drafted[] = [$draft->net_minor, invoiceLines()];
+        app(Invoices::class)->discard($draft, $this->controller);
+    }
+    expect($drafted[1])->toBe($drafted[0])->and($drafted[0][0])->toBe($report->content()['amounts']['EUR']);
+});
+
 it('groups per work package or per job role and rounds once per group and rate, to the total of the report', function () {
     Storage::fake('local');
     [$project, $consulting, $support] = reportProject();

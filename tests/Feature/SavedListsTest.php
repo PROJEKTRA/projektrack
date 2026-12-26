@@ -193,3 +193,30 @@ it('keeps the team calendar with its project and view, but gives it no number', 
     $this->actingAs($this->lejla);
     expect($this->followingRedirects()->get("/views/{$view->id}")->assertOk()->inertiaProps('address'))->toEqual(['view' => 'quarter', 'month' => 'last']);
 });
+
+it('counts on the dashboard what the list of expenses shows, also without a state (QA of 0.28, M1)', function () {
+    slExpense($this->emir, $this->one, '2026-06-03', 'June');
+    slExpense($this->emir, $this->one, '2026-07-02', 'July');
+    slExpense($this->emir, $this->one, '2026-07-03', 'Approved July', 'approved');
+    slExpense($this->emir, $this->two, '2026-07-03', 'Other');
+    $value = function (array $address, string $name): string {
+        $view = slSave('expenses', $address, $name);
+        $this->put("/views/{$view->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+        app()->forgetScopedInstances();
+
+        return (string) collect($this->get('/dashboard')->assertOk()->inertiaProps('cards') ?? [])->where('name', $name)->value('value');
+    };
+    $page = $this->get("/expenses/approvals?project_id={$this->one->id}")->assertOk();
+    expect($value(['project_id' => $this->one->id], 'All'))->toBe((string) (count($page->inertiaProps('waiting')) + count($page->inertiaProps('decided'))))->toBe('3');
+    $page = $this->get("/expenses/approvals?project_id={$this->one->id}&payment=open")->assertOk();
+    expect($value(['project_id' => $this->one->id, 'payment' => 'open'], 'Open'))->toBe((string) count($page->inertiaProps('decided')))->toBe('1');
+});
+
+it('refuses a month of expenses over the API that is none (QA of 0.28, L4)', function () {
+    slExpense($this->emir, $this->one, '2026-06-03', 'June');
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['expenses:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token);
+    $this->getJson('/api/v1/expenses/approvals?month=2026-6')->assertUnprocessable()->assertJsonValidationErrors('month');
+    $this->getJson('/api/v1/expenses/approvals?month=2026-06')->assertOk()->assertJsonCount(1, 'data');
+});

@@ -2072,6 +2072,31 @@ it('takes time from the newest where a task has several notes (S-1842)', functio
     expect(weekSaid())->toBe([20, 'CARO-1: Login', ['One' => 20]]);
 });
 
+it('keeps the time of a task apart by job role in the week (S-1842)', function () {
+    $task = timedTask('One');
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    [$lead, $developer] = array_map(function (string $name): JobRole {
+        $role = JobRole::query()->create(['name' => $name]);
+        ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->member->id, 'job_role_id' => $role->id]);
+
+        return $role;
+    }, ['Lead', 'Developer']);
+    weekTask($task, 60, ['job_role_id' => $lead->id])->assertOk();
+    weekTask($task, 90, ['job_role_id' => $developer->id])->assertOk();
+    weekTask($task, 30, ['job_role_id' => $lead->id])->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    $by = fn (): array => TimeEntry::query()->pluck('duration_minutes', 'job_role_id')->all();
+    expect($by())->toEqual([$lead->id => 30, $developer->id => 90])
+        ->and(IssueTime::query()->get()->mapWithKeys(fn (IssueTime $t): array => [TimeEntry::query()->findOrFail($t->time_entry_id)->job_role_id => $t->minutes])->all())->toEqual([$lead->id => 30, $developer->id => 90]);
+    // The page puts each below its own row.
+    $props = $this->get('/timesheets?date=2026-12-01')->assertOk();
+    expect(collect($props->inertiaProps('tasks'))->pluck('minutes', 'entry_id')->all())->toEqual(TimeEntry::query()->pluck('duration_minutes', 'id')->all());
+    weekTask($task, 0, ['job_role_id' => $developer->id])->assertOk()->assertJsonPath('entry', null);
+    app(TenantContext::class)->set($this->tenant);
+    expect($by())->toEqual([$lead->id => 30]);
+});
+
 it('keeps the work package from having less than its tasks, and empties both (S-1842)', function () {
     $task = timedTask('One');
     weekTask($task, 90)->assertOk();

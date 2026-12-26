@@ -1211,8 +1211,8 @@ Scenario: By the API
   Then an unknown address is refused with 422 unless `confirmed_recipients` names it
 
 Scenario: Clear
-  Given the company keeps extra files for 12 months
-  When 12 months have passed since the mail
+  Given the company in Germany keeps extra files for 72 months
+  When 72 months have passed since the end of the year of the mail
   Then the extra file and the text of the mail are deleted, and the audit log says how many
   And that the invoice was sent, when, to whom and with which result stays as long as the invoice
 
@@ -1220,7 +1220,7 @@ Scenario: Invoices stay
   Then invoices, their XML and handover records are never touched
 
 Scenario: Off until chosen
-  Then an update deletes nothing; the time is a setting of the company, from 6 months to the years an invoice is kept
+  Then an update deletes nothing; the time is a setting of the company, from what the law asks for business letters (Germany 72 months, elsewhere as long as an invoice) to the years an invoice is kept
 ```
 
 Rights: invoices.finalize to send, core.settings.manage for the time. New: `GET` and `PUT api/v1/invoices/retention` (invoices:read, core:admin).

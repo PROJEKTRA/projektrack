@@ -139,7 +139,7 @@ function siblings(p: PackageData): PackageData[] {
 /** The last move, said aloud, and where the package stood before it. */
 const moved = ref('');
 const moveError = ref('');
-const back = ref<(Place & { id: string }) | null>(null);
+const back = ref<(Place & { id: string; seen: string }) | null>(null);
 
 function move(
     p: PackageData,
@@ -159,7 +159,9 @@ function move(
                 moveError.value = '';
             },
             onSuccess: () => {
-                back.value = undoing ? null : from;
+                back.value = undoing
+                    ? null
+                    : { ...from, seen: props.project.wbs_seen };
                 moved.value = t('projects:moved', {
                     name: p.name,
                     code:
@@ -776,7 +778,7 @@ const contractValues = computed(() =>
             >
                 <p role="status" data-test="package-moved">{{ moved }}</p>
                 <Button
-                    v-if="back"
+                    v-if="back?.seen === project.wbs_seen"
                     size="sm"
                     variant="outline"
                     data-test="undo-move"

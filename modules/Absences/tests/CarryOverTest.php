@@ -104,6 +104,38 @@ it('stays within the limit of the company when it offers more', function () {
     expect(coCarried($this->emir))->toBe(8);
 });
 
+it('takes nothing back when the limit is lowered after the run, and offers more when it is raised (QA of 0.28, M3)', function () {
+    $this->open->update(['status' => 'rejected']);
+    $limit = function (?int $days): void {
+        app(Settings::class)->save('absences', ['carry_cap' => $days], $this->manager, only: true);
+    };
+    $limit(4);
+    coCarry();
+    expect(coCarried($this->emir))->toBe(8);
+    $limit(2);
+    expect(coShown($this->emir))->toMatchArray(['carried' => 8, 'carries' => 8]);
+    coCarry(['people' => [$this->emir->id]]);
+    expect(coCarried($this->emir))->toBe(8);
+    // Who was not in the run yet gets the limit of today.
+    $lena = coUser('employee');
+    expect(coShown($lena)['carries'])->toBe(4);
+    $limit(5);
+    expect(coShown($this->emir)['carries'])->toBe(10);
+    // Days that are really gone are still said, whatever the limit.
+    $limit(2);
+    coRequest($this->emir, ['2026-12-21', '2026-12-22'], 'approved');
+    expect(coShown($this->emir))->toMatchArray(['carried' => 8, 'carries' => 6]);
+});
+
+it('gives back only the days of the old year of a request over New Year that is refused after the run', function () {
+    $lena = coUser('employee');
+    $over = coRequest($lena, ['2026-12-30', '2026-12-31', '2027-01-04']);
+    coCarry();
+    expect(coCarried($lena))->toBe(6);
+    $over->update(['status' => 'rejected']);
+    expect(coShown($lena))->toMatchArray(['carried' => 6, 'carries' => 10, 'waiting' => 0]);
+});
+
 it('changes nothing when the request is approved later, and nothing by a second carry-over', function () {
     coCarry();
     $this->open->update(['status' => 'approved']);

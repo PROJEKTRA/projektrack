@@ -186,6 +186,8 @@ final class WorkBreakdown
                 }
             }
 
+            // As it is now, and not as it was before somebody else moved it.
+            $package->refresh();
             $from = ['parent_id' => $package->parent_id, 'code' => $package->wbs_code];
             $siblings = WorkPackage::query()->where('project_id', $project->id)->where('parent_id', $parentId)->whereKeyNot($package->id)->orderBy('sort_order')->orderBy('id')->get()->all();
             array_splice($siblings, max(0, min($place, count($siblings))), 0, [$package]);
