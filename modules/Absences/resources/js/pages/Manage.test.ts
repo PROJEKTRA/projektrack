@@ -18,9 +18,25 @@ const row = (
     carries: number,
     waiting: number,
     done: boolean,
-) => ({ id, name: id, carried, carries, waiting, done });
+    more: Record<string, unknown> = {},
+) => ({
+    id,
+    name: id,
+    carried,
+    carries,
+    waiting,
+    done,
+    known: true,
+    by_hand: false,
+    came: null,
+    overdrawn: 0,
+    ...more,
+});
 
-function page(carryOver: ReturnType<typeof row>[]) {
+function page(
+    carryOver: ReturnType<typeof row>[],
+    more: Record<string, unknown> = {},
+) {
     return mount(Manage, {
         shallow: true,
         props: {
@@ -31,9 +47,12 @@ function page(carryOver: ReturnType<typeof row>[]) {
             accrues: false,
             carryCap: null,
             carryOver,
+            carryOpen: true,
+            carryEarly: false,
             companyDays: [],
             canSetUp: false,
             tabs: { request: true, approve: true, manage: true },
+            ...more,
         } as never,
         global: {
             mocks: {
@@ -73,4 +92,47 @@ it('offers the days of a refused request for that person only', async () => {
     expect(post).not.toHaveBeenCalled();
     await rest.get('[data-test="carry-more"]').trigger('click');
     expect(post.mock.calls[0][1]).toEqual({ year: 2027, people: ['Emir'] });
+});
+
+it('says when less is left than went over, and corrects it for that person', async () => {
+    const post = vi.spyOn(router, 'post').mockImplementation(() => {});
+    post.mockClear();
+    const view = page([row('Emir', 10, 2, 0, true)]);
+    const rest = view.get('[data-test="carry-less-list"]');
+    expect(rest.text()).toContain('absences:carry.less_hint');
+    expect(view.find('[data-test="carry-more"]').exists()).toBe(false);
+    await rest.get('[data-test="carry-less"]').trigger('click');
+    expect(post.mock.calls[0][1]).toEqual({ year: 2027, people: ['Emir'] });
+});
+
+it('shows before the carry-over how much goes over and what to look at', () => {
+    const view = page(
+        [
+            row('Emir', 0, 6, 0, false),
+            row('Lena', 4, 9, 0, false, { by_hand: true }),
+            row('Sara', 0, 20, 0, false, { came: '2026-12-16' }),
+            row('Mirza', 0, 0, 0, false, { overdrawn: 4 }),
+            row('Dino', 0, 0, 0, false, { known: false }),
+        ],
+        { carryEarly: true },
+    );
+    expect(view.get('[data-test="carry-sum"]').text()).toMatch(/17\D.*3/);
+    expect(view.find('[data-test="carry-early"]').exists()).toBe(true);
+    for (const [key, name] of [
+        ['by_hand', 'Lena'],
+        ['came', 'Sara'],
+        ['overdrawn', 'Mirza'],
+        ['later', 'Dino'],
+    ]) {
+        expect(view.get(`[data-test="carry-${key}"]`).text()).toContain(name);
+    }
+    expect(view.find('[data-test="carry-waiting"]').exists()).toBe(false);
+});
+
+it('offers no carry-over into a year that is too far ahead', () => {
+    expect(
+        page([], { carryOpen: false })
+            .find('[data-test="carry-over"]')
+            .exists(),
+    ).toBe(false);
 });

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $user_id
  * @property int $year
- * @property int $halves
+ * @property int|null $halves null: the vacation of the company
  * @property int $carried_halves from the year before
  * @property bool $carried_over they came by the carry-over, not by hand (S-1846)
  */

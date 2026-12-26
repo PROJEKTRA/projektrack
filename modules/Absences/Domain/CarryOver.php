@@ -19,15 +19,17 @@ use Illuminate\Validation\ValidationException;
  * Vacation left of the year before goes into a year, up to the limit of the company (PRD-US-06). Days in a request
  * nobody decided on stay out and are named, so that they can follow when the request is refused (S-1846).
  *
- * @phpstan-type Row array{id: string, name: string, carried: int, carries: int, waiting: int, done: bool}
+ * @phpstan-type Row array{id: string, name: string, carried: int, carries: int, waiting: int, done: bool, known: bool, by_hand: bool, came: string|null, overdrawn: int}
  */
 final class CarryOver
 {
-    public function __construct(private readonly Absences $absences, private readonly Settings $settings, private readonly AuditLog $audit) {}
+    public function __construct(private readonly Absences $absences, private readonly Settings $settings, private readonly AuditLog $audit, private readonly WorkCalendar $calendar) {}
 
     /**
      * In half days: what is carried now, what would be, and what waits. "done": the carry-over ran for the person
-     * and nobody entered another number by hand since.
+     * and nobody entered another number by hand since. "known": there is a year before to carry from; without it the
+     * person came later and stays as they are. "by_hand": a number a run for everybody replaces. "came": the day the
+     * person was added in the year before, when nobody said how much vacation they had there. "overdrawn": taken beyond it.
      *
      * @return list<Row>
      */
@@ -36,23 +38,47 @@ final class CarryOver
         return $this->rows($this->people()->get(), $year);
     }
 
+    /** Before December of the year before nobody knows what will be left. */
+    public function open(int $year): bool
+    {
+        $today = $this->calendar->today();
+
+        return $year <= (int) substr($today, 0, 4) + (substr($today, 5, 2) === '12' ? 1 : 0);
+    }
+
+    /** Whether the year before still runs, so days of it can still be asked for. */
+    public function early(int $year): bool
+    {
+        return $year > (int) substr($this->calendar->today(), 0, 4);
+    }
+
     /** @param list<string>|null $only these people; null for everybody */
     public function run(int $year, ?array $only, User $actor): void
     {
+        if (! $this->open($year)) {
+            throw ValidationException::withMessages(['year' => __('absences:errors.carry_early')]);
+        }
         DB::transaction(function () use ($year, $only, $actor): void {
             $people = $this->people()->when($only !== null, fn (Builder $q) => $q->whereIn('id', $only ?? []))->lockForUpdate()->get();
             if ($only !== null && $people->count() !== count(array_unique($only))) {
                 throw ValidationException::withMessages(['people' => __('absences:errors.carry_person')]);
             }
             $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
-            $now = $this->absences->balances($ids, $year);
+            $before = $this->absences->balances($ids, $year - 1);
+            $entered = Allowance::query()->where('year', $year)->whereIn('user_id', $ids)->get()->keyBy('user_id');
             $people = $people->keyBy('id');
             foreach ($this->rows($people, $year) as $row) {
-                $new = ! $row['done'] && $row['carries'] + $row['waiting'] > 0;
-                if ($row['carries'] === $row['carried'] && ! $new) {
+                // For somebody alone only what the page offers: never over a number entered by hand, nor for who came later.
+                if ($only !== null && (! $row['known'] || (! $row['done'] && $entered->has($row['id'])))) {
+                    throw ValidationException::withMessages(['people' => __('absences:errors.carry_by_hand', ['name' => $row['name']])]);
+                }
+                if (! $row['known'] || ($row['done'] && $row['carries'] === $row['carried'])) {
                     continue;
                 }
-                Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['halves' => $now[$row['id']]['entitled'], 'carried_halves' => $row['carries'], 'carried_over' => true]);
+                // The old year keeps its number when the company changes its own; the new year follows the company.
+                $last = Allowance::query()->firstOrNew(['user_id' => $row['id'], 'year' => $year - 1], ['carried_halves' => 0]);
+                $last->fill(['halves' => $last->halves ?? $before[$row['id']]['entitled']])->save();
+                Allowance::query()->updateOrCreate(['user_id' => $row['id'], 'year' => $year], ['carried_halves' => $row['carries'], 'carried_over' => true]);
                 $this->audit->record('absences.allowance.carried', $people->get($row['id']), ['year' => $year, 'carried_halves' => $row['carries'], 'was' => $row['carried'], ...($row['waiting'] > 0 ? ['waiting_halves' => $row['waiting']] : [])], $actor);
             }
         }, 3);
@@ -70,14 +96,27 @@ final class CarryOver
      */
     private function rows(Collection $people, int $year): array
     {
-        $before = $this->absences->balances(array_values($people->map(fn (User $u): string => $u->id)->all()), $year - 1);
+        $before = $this->absences->balances(array_values($people->map(fn (User $u): string => $u->id)->all()), $year - 1, whole: true);
         $allowances = Allowance::query()->where('year', $year)->get()->keyBy('user_id');
+        $last = Allowance::query()->where('year', $year - 1)->whereNotNull('halves')->get()->keyBy('user_id');
         $cap = $this->settings->get('absences.carry_cap');
         $rows = [];
         foreach ($people as $person) {
-            $left = max(0, $before[$person->id]['left']);
+            $was = $before[$person->id];
+            $came = $last->has($person->id) ? null : $person->created_at?->toDateString();
+            $known = $came === null || $came < "{$year}-01-01";
+            // With a limit on earning, days nobody earned are not left either.
+            $left = $known ? max(0, min($was['left'], $was['available'] ?? $was['left'])) : 0;
+            $carries = is_int($cap) ? min($left, $cap * 2) : $left;
             $now = $allowances->get($person->id);
-            $rows[] = ['id' => $person->id, 'name' => $person->name, 'carried' => $now->carried_halves ?? 0, 'carries' => is_int($cap) ? min($left, $cap * 2) : $left, 'waiting' => $before[$person->id]['requested'], 'done' => $now->carried_over ?? false];
+            $carried = $now->carried_halves ?? 0;
+            $done = $now->carried_over ?? false;
+            $rows[] = [
+                'id' => $person->id, 'name' => $person->name, 'carried' => $carried, 'carries' => $carries, 'waiting' => $was['requested'], 'done' => $done, 'known' => $known,
+                'by_hand' => $known && ! $done && $carried > 0 && $carried !== $carries,
+                'came' => $known && $came !== null && $came >= ($year - 1).'-01-01' ? $came : null,
+                'overdrawn' => $known ? max(0, -$was['left']) : 0,
+            ];
         }
 
         return $rows;

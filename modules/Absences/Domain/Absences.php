@@ -83,15 +83,13 @@ final class Absences
     {
         $forwarded = [];
         $final = $this->permissions->allows($approver, 'absences.approve') || $this->settings->get('absences.second_step') !== true;
-        // Whose deputy this is a decision of (S-1844).
-        $behalf = fn (AbsenceRequest $r): array => $this->permissions->allows($approver, 'absences.approve') || ($for = $this->chosen->standsFor($approver->id, $r->user_id)) === null ? [] : ['stands_in_for' => $for];
-        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, $behalf, &$forwarded): Collection {
+        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, &$forwarded): Collection {
             $requests = $this->pendingFor($approver)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             foreach ($requests as $key => $request) {
                 // The yes of the chosen person is the first of two when the company wants to confirm, and can.
                 if ($approve && ! $final && $this->confirmers($request->user_id)->isNotEmpty()) {
                     $request->update(['first_by' => $approver->id, 'first_at' => now()]);
-                    $this->audit->record('absences.first_approved', $request, [...self::period($request), ...$behalf($request)], $approver);
+                    $this->audit->record('absences.first_approved', $request, [...self::period($request), ...$this->behalf($approver, $request)], $approver);
                     $forwarded[] = $request;
                     $requests->forget($key);
 
@@ -101,7 +99,7 @@ final class Absences
                 if (! $approve) {
                     $this->release($request);
                 }
-                $this->audit->record($approve ? 'absences.approved' : 'absences.rejected', $request, [...self::period($request), ...$behalf($request)], $approver);
+                $this->audit->record($approve ? 'absences.approved' : 'absences.rejected', $request, [...self::period($request), ...$this->behalf($approver, $request)], $approver);
             }
 
             return $requests;
@@ -133,7 +131,7 @@ final class Absences
             $was = $request->status;
             $request->update(['status' => 'cancelled', 'decision_note' => $reason]);
             $this->release($request);
-            $this->audit->record('absences.cancelled', $request, self::period($request), $actor);
+            $this->audit->record('absences.cancelled', $request, [...self::period($request), ...$this->behalf($actor, $request)], $actor);
 
             return [$request, $was];
         }, 3);
@@ -162,13 +160,16 @@ final class Absences
             abort_unless($this->hasDeputy($request), 422);
             $was = clone $request;
             $request->update(['deputy_id' => null]);
-            $this->audit->record('absences.deputy_ended', $request, [...self::period($request), 'deputy_id' => $was->deputy_id], $actor);
+            $this->audit->record('absences.deputy_ended', $request, [...self::period($request), 'deputy_id' => $was->deputy_id, ...$this->behalf($actor, $request)], $actor);
 
             return $was;
         }, 3);
         // Who only waited to be asked was never told.
         if ($was->status === 'approved') {
             $this->tellDeputy($was, 'deputy_free');
+        }
+        if ($actor->id !== $was->user_id) {
+            $this->tellOwner($was, 'deputy_ended', $actor);
         }
     }
 
@@ -256,9 +257,10 @@ final class Absences
 
     /**
      * @param  list<string>  $userIds
+     * @param  bool  $whole  as at the end of the year, for what goes over into the next one
      * @return array<string, array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int}> "available" is what was earned so far, when vacation accrues
      */
-    public function balances(array $userIds, int $year): array
+    public function balances(array $userIds, int $year, bool $whole = false): array
     {
         $default = $this->settings->get('absences.vacation_days');
         $allowances = Allowance::query()->whereIn('user_id', $userIds)->where('year', $year)->get()->keyBy('user_id');
@@ -267,9 +269,9 @@ final class Absences
             ->whereHas('request', fn (Builder $q) => $q->whereIn('type', $types))->get()->groupBy('user_id');
 
         $today = $this->calendar->today();
-        $months = match ((int) substr($today, 0, 4) <=> $year) {
-            -1 => 0,
-            1 => 12,
+        $months = match (true) {
+            $whole, (int) substr($today, 0, 4) > $year => 12,
+            (int) substr($today, 0, 4) < $year => 0,
             default => (int) substr($today, 5, 2) - 1,
         };
         $accrues = $this->settings->get('absences.accrual') === 'monthly';
@@ -379,10 +381,18 @@ final class Absences
         AbsenceDay::query()->where('request_id', $request->id)->delete();
     }
 
-    /** @param 'approved'|'rejected'|'cancelled' $what */
+    /** @param 'approved'|'rejected'|'cancelled'|'deputy_ended' $what */
     private function tellOwner(AbsenceRequest $request, string $what, User $actor): void
     {
         User::query()->findOrFail($request->user_id)->notify(new AbsenceNotice($what, $actor->name, ...self::period($request)));
+    }
+
+    /** @return array{}|array{stands_in_for: string} whose deputy decided (S-1844) */
+    private function behalf(User $actor, AbsenceRequest $request): array
+    {
+        $for = $actor->id === $request->user_id || $this->permissions->allows($actor, 'absences.approve') ? null : $this->chosen->standsFor($actor->id, $request->user_id);
+
+        return $for === null ? [] : ['stands_in_for' => $for];
     }
 
     /** @param 'deputy'|'deputy_free' $what */

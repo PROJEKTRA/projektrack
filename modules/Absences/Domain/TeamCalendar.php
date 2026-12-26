@@ -60,11 +60,11 @@ final class TeamCalendar
                 $n = (int) substr($date, 5, 2);
                 foreach ($absences as $absence) {
                     $halves = $absence['half'] ? 1 : 2;
-                    if ($absence['waiting']) {
-                        $waiting[$n] = ($waiting[$n] ?? 0) + $halves;
-                    } elseif (AbsenceRequest::TYPES[$absence['type']]['works'] ?? false) {
-                        // At work, only not here: no day absent, as in the numbers of a day.
+                    if (AbsenceRequest::TYPES[$absence['type']]['works'] ?? false) {
+                        // At work, only not here: no day absent, as in the numbers of a day; asked for or decided.
                         $elsewhere[$n][$absence['type']] = ($elsewhere[$n][$absence['type']] ?? 0) + $halves;
+                    } elseif ($absence['waiting']) {
+                        $waiting[$n] = ($waiting[$n] ?? 0) + $halves;
                     } else {
                         $away[$n][$absence['type']] = ($away[$n][$absence['type']] ?? 0) + $halves;
                     }

@@ -50,6 +50,8 @@ class AllowanceController extends Controller
             'accrues' => $settings->get('absences.accrual') === 'monthly',
             'carryCap' => $settings->get('absences.carry_cap'),
             'carryOver' => $carryOver->preview($year),
+            'carryOpen' => $carryOver->open($year),
+            'carryEarly' => $carryOver->early($year),
             'tabs' => AbsenceController::tabs($this->currentUser($request)),
         ]);
     }
@@ -67,7 +69,11 @@ class AllowanceController extends Controller
     {
         // "people": only these, when a request of theirs was refused since the last time (S-1846).
         $request->validate(['year' => ['required', 'integer', 'min:2001', 'max:2099'], 'people' => ['nullable', 'list', 'min:1', 'max:500'], 'people.*' => ['required', 'string', 'max:26']]);
-        $carryOver->run($request->integer('year'), $request->filled('people') ? array_map(strtolower(...), Lists::strings($request->array('people'))) : null, $actor);
+        $people = $request->filled('people') ? array_map(strtolower(...), Lists::strings($request->array('people'))) : null;
+        if (in_array($actor->id, $people ?? [], true)) {
+            self::refuseOwn($actor, $actor, 'people');
+        }
+        $carryOver->run($request->integer('year'), $people, $actor);
 
         return $request->integer('year');
     }

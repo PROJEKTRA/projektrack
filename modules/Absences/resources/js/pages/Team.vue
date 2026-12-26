@@ -128,7 +128,7 @@ const shade = (day: Day): string => {
           ? 'bg-primary/25'
           : 'bg-primary/10';
 };
-/** The day of each month on which the most are missing; of two such days the one with fewer people. */
+/** The day of each month on which the most are missing; none when nobody is. Of two such days the one with fewer people. */
 const fewest = computed(() => {
     const days = new Map<string, Day>();
 
@@ -138,7 +138,7 @@ const fewest = computed(() => {
         const most = least ? least.planned - least.there : -1;
 
         if (
-            day.planned > 0 &&
+            missing > 0 &&
             (missing > most ||
                 (missing === most && day.there < (least?.there ?? 0)))
         ) {
@@ -151,8 +151,9 @@ const fewest = computed(() => {
 type MonthOf = NonNullable<Person['months']>[number];
 const sorts = (of: MonthOf['away']): [string, number][] =>
     Object.entries(of as Record<string, number>);
-const sum = (m: MonthOf): number =>
-    sorts(m.away).reduce((all, [, halves]) => all + halves, 0);
+const total = (of: MonthOf['away']): number =>
+    sorts(of).reduce((all, [, halves]) => all + halves, 0);
+const sum = (m: MonthOf): number => total(m.away);
 const monthLabel = (m: MonthOf): string =>
     [
         ...[...sorts(m.away), ...sorts(m.elsewhere)].map(
@@ -352,20 +353,22 @@ function cancel(): void {
                             :title="
                                 fewest.get(m.month)
                                     ? `${formatDay(fewest.get(m.month)!.date)}: ${there(fewest.get(m.month)!)}`
-                                    : $t('absences:team.nobody')
+                                    : undefined
                             "
                         >
                             <template v-if="fewest.get(m.month)"
                                 ><span aria-hidden="true">{{
-                                    formatPlain(fewest.get(m.month)!.there / 2)
+                                    formatPlain(
+                                        (fewest.get(m.month)!.planned -
+                                            fewest.get(m.month)!.there) /
+                                            2,
+                                    )
                                 }}</span
                                 ><span class="sr-only"
                                     >{{ formatDay(fewest.get(m.month)!.date) }}:
                                     {{ there(fewest.get(m.month)!) }}</span
                                 ></template
-                            ><span v-else class="sr-only">{{
-                                $t('absences:team.nobody')
-                            }}</span>
+                            >
                         </td>
                     </tr>
                 </thead>
@@ -390,6 +393,12 @@ function cancel(): void {
                                     ><template v-if="sum(m) > 0">{{
                                         formatPlain(sum(m) / 2)
                                     }}</template
+                                    ><span
+                                        v-if="sorts(m.elsewhere).length"
+                                        class="ms-1 text-xs text-muted-foreground"
+                                        >({{
+                                            formatPlain(total(m.elsewhere) / 2)
+                                        }})</span
                                     ><span
                                         v-if="m.waiting > 0"
                                         class="ms-1 rounded-sm border border-dashed border-primary px-1"

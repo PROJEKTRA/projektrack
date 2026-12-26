@@ -173,7 +173,7 @@ describe('team calendar', () => {
         // Work from elsewhere is said, but is no day absent.
         const remote = w.get('[data-test="year-u1-2026-11"]');
         expect(remote.get('.sr-only').text()).toBe('absences:type.remote: ٢٠');
-        expect(remote.get('[aria-hidden]').text()).toBe('');
+        expect(remote.get('[aria-hidden]').text()).toBe('(٢٠)');
         // Only days on which anybody would work count for the fewest.
         expect(w.get('[data-test="fewest"]').text()).toContain(
             '2026-12-01: absences:team.there_of ١/٢',
@@ -198,5 +198,20 @@ describe('team calendar', () => {
         expect(w.get('[data-test="fewest"]').text()).not.toContain(
             '2026-11-07',
         );
+        // The number is of who is missing.
+        expect(w.get('[data-test="fewest"] [aria-hidden]').text()).toBe('٧');
+    });
+
+    it('names no day of a month in which nobody is missing', () => {
+        const w = mountTeam({
+            view: 'year',
+            people: [],
+            days: [
+                { date: '2026-11-07', weekend: true, planned: 2, there: 2 },
+                { date: '2026-11-10', weekend: false, planned: 20, there: 20 },
+            ],
+        });
+
+        expect(w.get('[data-test="fewest"]').text()).not.toContain('2026-11');
     });
 });

@@ -703,6 +703,9 @@ it('counts in a year only days somebody does not work, so the months agree with 
     }
     $own = collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10];
     expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0]);
+    // Asked for only: work from elsewhere is still no absence.
+    askAbsence($this->employee, '2026-11-26', '2026-11-27', 'remote');
+    expect(collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10])->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 8, 'training' => 2], 'waiting' => 0]);
     $year = app(TeamCalendar::class)->year($this->controller, 2028);
     expect($year['days'])->toHaveCount(366)->and(collect($year['days'])->firstWhere('date', '2028-02-29'))->toMatchArray(['weekend' => false, 'planned' => 6]);
 });

@@ -328,6 +328,11 @@ it('says in the log for whom a deputy decided on an absence', function () {
     app(Absences::class)->decide($this->amra, [$second->id], true, null);
     $said = AuditEntry::query()->where('action', 'absences.approved')->orderBy('seq')->get();
     expect($said[0]?->contextData()['stands_in_for'])->toBe($this->amra->id)->and($said[1]?->contextData())->not->toHaveKey('stands_in_for');
+    // The same for what a deputy takes back.
+    app(Absences::class)->cancel($this->emir, $first->refresh(), 'Too many');
+    app(Absences::class)->cancel($this->amra, $second->refresh(), 'Too many');
+    $said = AuditEntry::query()->where('action', 'absences.cancelled')->orderBy('seq')->get();
+    expect($said[0]?->contextData()['stands_in_for'])->toBe($this->amra->id)->and($said[1]?->contextData())->not->toHaveKey('stands_in_for');
 });
 
 it('freezes the rate of the person, whoever approves, and stops at a closed month', function () {
@@ -368,7 +373,9 @@ it('lets the person who is back early end the deputy, and keeps the absence', fu
     expect($absence->refresh())->deputy_id->toBeNull()->status->toBe('approved')->halves->toBe(20)
         ->and(depPending($this->emir))->toBe([])->and(depWaiting($this->emir))->toBe([])
         ->and(AuditEntry::query()->where('action', 'absences.deputy_ended')->sole()->contextData())->toEqual(['from' => '2026-08-03', 'to' => '2026-08-14', 'deputy_id' => $this->emir->id])
-        ->and(AppNotification::query()->where('user_id', $this->emir->id)->count())->toBe(1);
+        ->and(AppNotification::query()->where('user_id', $this->emir->id)->count())->toBe(1)
+        // Somebody else did it: the person has to know that nobody decides for them now.
+        ->and(AppNotification::query()->where('user_id', $this->amra->id)->count())->toBe($who()->is($this->amra) ? 0 : 1);
     $this->flushSession();
     $this->actingAs($this->emir)->post('/timesheets/approvals', ['ids' => [$time->id], 'decision' => 'approve'])->assertForbidden();
     // There is none left to end.
