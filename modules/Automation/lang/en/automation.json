@@ -134,7 +134,7 @@
     "validation.attributes.item": "entry",
     "field.amount": "Amount (gross)",
     "field.open": "Open amount",
-    "field.customer": "Client",
+    "field.customer": "Customer",
     "field.project": "Project",
     "field.days": "Days",
     "field.type": "Kind of absence",

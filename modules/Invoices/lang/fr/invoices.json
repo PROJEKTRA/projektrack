@@ -783,9 +783,9 @@
     "handover.done_portal": "Sur le portail du client le {date}",
     "handover.done_paper": "Sur papier le {date}",
     "handover.saved": "La remise est notée.",
-    "handover.help_xml": "Le fichier structuré (XML) fait partie de la facture : remettez-le aussi, car pour une facture électronique le PDF n’en est que l’image.",
-    "warning.einvoice_de": "Entre entreprises en Allemagne, la facture électronique (XRechnung ou ZUGFeRD) est la règle. Le papier et un simple PDF ne sont admis que par exception et pendant une période transitoire. Demandez à votre conseiller fiscal ou changez le format et le mode de remise chez le client.",
-    "settings.vat_status_help": "Détermine si une taxe figure sur vos factures. Allemagne : une petite entreprise n’en indique pas. Bosnie-Herzégovine : qui n’est pas enregistré à la TVA n’en indique pas.",
+    "handover.help_xml": "Avec XRechnung, le fichier XML est la facture : remettez-le. Un PDF ZUGFeRD le contient déjà, mais pas une version imprimée.",
+    "warning.einvoice_de": "Entre entreprises en Allemagne, la facture électronique (XRechnung ou ZUGFeRD) est la règle. Le papier, ou un simple PDF si le client l’accepte, est admis pour les factures jusqu’au 31.12.2026, en 2027 seulement si votre chiffre d’affaires de l’année précédente ne dépassait pas 800 000 EUR, et dans quelques exceptions. Demandez à votre conseiller fiscal ou changez le format et le mode de remise chez le client.",
+    "settings.vat_status_help": "Détermine si une taxe figure sur vos factures. Allemagne : une petite entreprise n’en indique pas. Bosnie-Herzégovine : qui n’est pas enregistré à la TVA n’en indique pas. États-Unis : seul qui perçoit la taxe de vente l’indique.",
     "settings.vat_id_help": "Le n° de TVA de votre entreprise. Allemagne : DE et neuf chiffres. Bosnie-Herzégovine : douze chiffres. Vide si vous n’en avez pas.",
     "settings.contact_name_help": "La personne que le client peut interroger sur une facture. Une XRechnung demande le nom, le téléphone et l’e-mail."
 }

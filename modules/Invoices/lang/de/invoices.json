@@ -792,9 +792,9 @@
     "handover.done_portal": "Im Portal des Kunden am {date}",
     "handover.done_paper": "Auf Papier am {date}",
     "handover.saved": "Die Übergabe ist vermerkt.",
-    "handover.help_xml": "Die strukturierte Datei (XML) gehört zur Rechnung: Übergeben Sie sie mit, denn bei einer E-Rechnung ist das PDF nur ihr Abbild.",
-    "warning.einvoice_de": "Zwischen Unternehmen in Deutschland ist die E-Rechnung (XRechnung oder ZUGFeRD) die Regel. Papier und ein einfaches PDF sind nur in Ausnahmen und für eine Übergangszeit erlaubt. Fragen Sie Ihre Steuerberatung, oder ändern Sie Format und Weg beim Kunden.",
-    "settings.vat_status_help": "Entscheidet, ob auf Ihren Rechnungen Steuer steht. Deutschland: Kleinunternehmer weisen keine aus. Bosnien und Herzegowina: Wer nicht für die Steuer registriert ist, weist keine aus.",
-    "settings.vat_id_help": "Die Umsatzsteuer-Nummer Ihres Unternehmens. Deutschland: DE und neun Ziffern. Bosnien und Herzegowina: zwölf Ziffern. Leer, wenn Sie keine haben.",
+    "handover.help_xml": "Bei XRechnung ist die XML-Datei die Rechnung: Übergeben Sie sie. Ein ZUGFeRD-PDF enthält sie schon, ein Ausdruck nicht.",
+    "warning.einvoice_de": "Zwischen Unternehmen in Deutschland ist die E-Rechnung (XRechnung oder ZUGFeRD) die Regel. Papier, oder ein einfaches PDF mit Zustimmung des Kunden, ist für Rechnungen bis 31.12.2026 erlaubt, in 2027 nur bei höchstens 800.000 EUR Umsatz im Jahr davor, und in wenigen Ausnahmen. Fragen Sie Ihre Steuerberatung, oder ändern Sie Format und Weg beim Kunden.",
+    "settings.vat_status_help": "Entscheidet, ob auf Ihren Rechnungen Steuer steht. Deutschland: Kleinunternehmer weisen keine aus. Bosnien und Herzegowina: Wer nicht für die Steuer registriert ist, weist keine aus. USA: Nur wer Sales Tax erhebt, weist sie aus.",
+    "settings.vat_id_help": "Die USt-IdNr. Ihres Unternehmens. Deutschland: DE und neun Ziffern. Bosnien und Herzegowina: zwölf Ziffern. Leer, wenn Sie keine haben.",
     "settings.contact_name_help": "Die Person, die der Kunde zu einer Rechnung fragen kann. Eine XRechnung braucht Name, Telefon und E-Mail."
 }

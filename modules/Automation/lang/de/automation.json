@@ -158,7 +158,7 @@
     "hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen. Deshalb werden sie und die Läufe nicht gezeigt, und Sie können die Regel nicht ändern.",
     "errors.hidden_conditions": "Diese Regel hat Bedingungen zu Dingen, die Sie nicht sehen dürfen, deshalb können Sie sie nicht ändern.",
     "privacy.open": "{count, plural, one {# Lauf einer Regel, der die Person nennt, wartet noch} other {# Läufe von Regeln, die die Person nennen, warten noch}}",
-    "errors.no_words": "Dieser Text ist eine Anweisung. Wörter wie der Titel einer Aufgabe können hier nicht eingesetzt werden.",
+    "errors.no_words": "Dieser Text ist eine Anweisung. Wörter wie der Titel eines Vorgangs können hier nicht eingesetzt werden.",
     "run.company_limit": "Angehalten: Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Die Regel bleibt eingeschaltet.",
     "notice.company_limit": "Die Regeln des Unternehmens liefen mehr als {limit} Mal an einem Tag. Sie ruhen, bis es weniger sind.",
     "run.manage": "Pausiert: Wem die Regel gehört, der darf hier keine Regeln mehr verwalten. Schalten Sie sie ein, um sie zu übernehmen.",

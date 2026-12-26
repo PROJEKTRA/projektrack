@@ -722,7 +722,7 @@
     "settings.profile.email_placeholder": "E-mail adresa",
     "settings.profile.email_unverified": "Vaša e-mail adresa nije potvrđena.",
     "settings.profile.format_default": "Kao jezik",
-    "settings.profile.format_help": "Izgled datuma, brojeva i iznosa, nezavisno od jezika. Polja za unos datuma prate vaš preglednik.",
+    "settings.profile.format_help": "Izgled datuma, brojeva i iznosa, nezavisno od jezika.",
     "settings.profile.format_label": "Regionalni format",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "Profil",
@@ -1310,7 +1310,6 @@
     "setup.skipped": "Preskočeno",
     "setup.back": "Nazad",
     "setup.next": "Dalje",
-    "setup.guide": "Vođeno podešavanje",
     "dashboard.result_title": "Rezultat perioda",
     "dashboard.result_scope": "Zadnjih 12 mjeseci, neto iznosi u {currency}: fakture minus evidentirani troškovi i e-fakture dobavljača. Plaće, najam i drugi troškovi koji ovdje nisu evidentirani nisu uključeni.",
     "dashboard.result_income": "Prihodi",
@@ -1465,7 +1464,7 @@
     "privacy.contact.found": "Sačuvano pod ovom adresom",
     "privacy.contact.links": "Dijeljeni linkovi",
     "privacy.contact.goes": "Uklanja se: kontakt kod klijenata i adresa na linkovima, izvještajima o stanju i ponudama iz kojih nije bilo ništa.",
-    "privacy.contact.stays": "Ostaje kao dokaz: kome su poslani računi, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano. Ime može stajati i na dokumentima, u tekstovima i u sigurnosnim kopijama.",
+    "privacy.contact.stays": "Ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano. Ime može stajati i na dokumentima, u tekstovima i u sigurnosnim kopijama.",
     "privacy.contact.remove": "Ukloni trajno",
     "privacy.contact.done": "Uklonjeno je sve što ne mora ostati.",
     "privacy.contact.account": "Ovu adresu koristi neko ko ima nalog. Nalog se ovdje ne dira: osobu ćete naći pod Korisnici.",
@@ -1727,5 +1726,8 @@
     "passkeys.mail.copied": "Pristupni ključ „{name}“ je upotrijebljen na adresi {address} i odbijen, jer je izgleda u međuvremenu korišten na drugom uređaju. Uklonite ga u sigurnosnim postavkama i napravite novi.",
     "hint.open": "Objašnjenje: {field}",
     "settings.appearance.compact": "Zbijeni prikaz",
-    "settings.appearance.compact_help": "Liste, tabele i obrasci su bliže jedni drugima, pa vidite više odjednom. Tekst zadržava veličinu. Važi na svim vašim uređajima."
+    "settings.appearance.compact_help": "Liste, tabele i obrasci su bliže jedni drugima, pa vidite više odjednom. Tekst zadržava veličinu. Važi na svim vašim uređajima.",
+    "brand.logo_light": "Svijetla pozadina iza loga",
+    "brand.logo_preview": "Logo na bočnoj traci",
+    "docs.tutorials": "Korak po korak"
 }

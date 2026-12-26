@@ -30,6 +30,10 @@ Viele Kunden auf einmal: Wählen Sie unter **Kunden** **CSV importieren**. Mögl
 
 Vergleichen Sie **Gelesene Zeilen** mit Ihrer Liste. Eine CSV-Datei mit einem nicht geschlossenen Anführungszeichen (") wird abgelehnt, mit der Zeile, in der es öffnet. Was die Datei auslässt, beginnt mit den Werten eines neuen Kunden: Ihr Land, Ihre Währung, Ihr Zahlungsziel. Hat die Datei eine Spalte für das Land, braucht jede Zeile eines. Eine Firma im Ausland wird an ihrer USt-IdNr. erkannt; ohne sie ist die Zeile fehlerhaft, bis die Spalte **Steuerstatus** sagt, was der Kunde ist. Die Prüfung zeigt, wie viele neue Kunden welchen Steuerstatus haben. Diese Spalten enthalten die Kürzel: Land mit zwei Buchstaben (BA, DE), Steuerstatus `domestic`, `eu_business`, `non_eu_business`, `private`, `exempt` oder `public_sector`, Art `customer`, `prospect`, `partner` oder `supplier`, Rechnungsformat `pdf`, `zugferd`, `xrechnung_cii` oder `xrechnung_ubl`. Ohne die Spalte **Steuerstatus** wird eine Privatperson im eigenen Land als Inlandskunde erfasst. Ein importierter Kontakt erhält Rechnungen; eine E-Mail ohne Person steht unter dem Namen des Kunden.
 
+Ein Fragezeichen neben einem Feld sagt, wozu das Feld da ist, mit einem Beispiel.
+
+**Weg der Rechnungen** sagt, wie dieser Kunde Rechnungen möchte: **Per E-Mail**, **Im Portal des Kunden** oder **Auf Papier**. Ohne Wahl ist es E-Mail.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Stundensätze
 
@@ -103,6 +107,15 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 1. Auf dem **Dashboard** öffnen die großen Schaltflächen oben (**Rechnung schreiben**, **Beleg hochladen**, **Zahlungen zuordnen**) mit einem Klick den echten Dialog oder die Seite. Sie sehen nur, was Sie nutzen dürfen. **Beleg hochladen** öffnet eine neue Auslage.
 2. In **Rechnungen** zeigen die Reiter **Alle**, **Entwurf**, **Offen**, **Überfällig** und **Bezahlt**, wie viele Rechnungen sie enthalten. Ein Reiter behält Ihre Suche und die anderen Filter; **Offen** zählt auch die überfälligen.
 
+<!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
+## Ansicht einer Liste speichern
+
+1. Stellen Sie Filter und Reihenfolge der Rechnungen, der Angebote, des Portfolios oder eines Boards ein, wie Sie sie brauchen.
+2. Wählen Sie unter **Gespeicherte Ansichten** **Diese Ansicht speichern** und geben Sie einen Namen ein.
+3. Wählen Sie, wer sie sieht: **Nur ich** oder **Alle, die diese Liste öffnen dürfen**.
+
+Wer eine geteilte Ansicht öffnet, sieht nur, was die eigenen Rechte erlauben. **Auf die Startseite** zeigt auf der Startseite, wie viele Einträge die Ansicht heute hat, für höchstens zwölf Ansichten; Boards haben keine solche Zahl. Passt ein Filter nicht mehr, etwa weil der Kunde entfernt wurde, öffnet sich die Ansicht ohne ihn und sagt es. Ändern oder entfernen kann eine Ansicht nur, wer sie angelegt hat.
+
 <!-- help: Dashboard -->
 ## Ergebnis des Zeitraums
 
@@ -156,6 +169,8 @@ XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontak
 Der Editor des Entwurfs (**Bearbeiten**) ist eine eigene Seite. Er ändert alles auf einmal, zeigt daneben schon beim Tippen, wie die Rechnung gedruckt aussieht (auf schmalen Bildschirmen als zweiten Schritt), ohne etwas zu speichern, und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. **Entwurf speichern** behält die Änderungen, **Abschließen** speichert sie und führt weiter zum Ausstellen der Rechnung, und beim Verlassen mit nicht gespeicherten Änderungen wird zuerst gefragt. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**. **Zahlungsziel (Tage)** bleibt leer, wenn das des Kunden gilt; geben Sie eine Zahl ein oder wählen Sie den Tag unter **Fällig am, wenn heute ausgestellt**, beide Felder bleiben im Gleichschritt. Die Fälligkeit der Rechnung zählt in Kalendertagen ab dem Ausstellungstag. Entwürfe aus Zeiten, einem Bericht, einem Angebot oder einer wiederkehrenden Rechnung beginnen mit dem Zahlungsziel des Kunden.
 
 Unter den Positionen zeigt der Editor **Netto**, die Steuer je Satz und **Brutto**, mit dem **Rabatt**, wenn es einen gibt, kurz nachdem Sie aufhören zu tippen. Solange eine Position unvollständig ist, bleibt die letzte Summe grau stehen. Gespeichert wird dabei nichts, und über die Steuer wird beim Ausstellen entschieden. Lässt sich die Steuer noch nicht bestimmen, steht dort der Grund statt Steuer und Summe.
+
+Bei einem Kunden, der Rechnungen in einem Portal oder auf Papier erhält, steht neben der E-Mail **Als im Portal übergeben vermerken** oder **Als auf Papier versandt vermerken**. Laden Sie die Datei herunter, übergeben Sie sie selbst und vermerken Sie den Tag und die Nummer des Belegs. Verschickt wird dadurch nichts. Bei XRechnung übergeben Sie die XML-Datei: Sie ist die Rechnung. Die Mahnungen sagen, wenn keine Zustellung vermerkt ist: Mit einem Nachweis beginnen Sie sicherer.
 
 <!-- help: Dunning::Dunning -->
 ## An überfällige Rechnungen erinnern

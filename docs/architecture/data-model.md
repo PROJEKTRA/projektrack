@@ -165,6 +165,7 @@ erDiagram
         string email_sender_name
         string email_sender_domain
         bool show_powered_by
+        bool logo_light
     }
     users {
         ulid id PK
@@ -203,14 +204,15 @@ erDiagram
         datetime confirmed_at
         datetime last_used_at
     }
-    webauthn_credentials {
+    passkeys {
         ulid id PK
         ulid tenant_id FK
         ulid user_id FK
-        string credential_id UK
-        text public_key
-        bigint sign_count
-        string label
+        string name
+        string address
+        text credential_id
+        hash credential_hash
+        json credential
         datetime last_used_at
     }
     sso_providers {
@@ -316,7 +318,7 @@ erDiagram
     tenants ||--o{ sso_providers : configures
     tenants ||--o{ user_invitations : issues
     users ||--o{ auth_factors : has
-    users ||--o{ webauthn_credentials : has
+    users ||--o{ passkeys : has
     users ||--o{ user_identities : "linked to"
     sso_providers ||--o{ user_identities : authenticates
     users ||--o{ user_sessions : opens
@@ -340,7 +342,7 @@ erDiagram
 | brand_profiles | Layered: `tenant_id` NULL = instance brand. Unique `(tenant_id)`. 0.9 stores tenant profiles only; the instance brand comes from `config/brand.php`. `tokens` is `primary_color` (#rrggbb) for now; the favicon follows (S-0911). | 0.9 |
 | users | Unique `(tenant_id, email_normalized)`; index `(tenant_id, status, user_type)` for license counting. `user_type` = full, light, portal, service. Soft delete plus anonymization. `session_version` (S-0903) moves on when other sessions are signed out or the password is changed or reset; sessions of an older version end. `deactivated_at` (BL-033) is set for a leaver: no sign-in, sessions, API tokens and shared links end, not counted for the license; null again on reactivation. | 0.9 |
 | auth_factors | `kind` = totp, recovery_codes. Secrets encrypted. | 0.9 |
-| webauthn_credentials | `credential_id` unique per instance. | 0.9 |
+| passkeys | Unique `(tenant_id, credential_hash)`; `address` is the host the passkey was made at and the only one it opens; `credential` holds the public key and the counter (S-1802). | 0.26 |
 | sso_providers, user_identities | Unique `(sso_provider_id, subject)`. OIDC in 0.9 data model, UI in 1.0; SAML and SCIM Enterprise. | 1.0 |
 | roles, role_translations | Unique `(tenant_id, key)`; unique `(role_id, locale)`. Role templates seeded per tenant. | 0.9 |
 | permissions | Instance-scoped, synced from `module.json` on module install. | 0.9 |
@@ -662,11 +664,16 @@ erDiagram
         ulid id PK
         ulid tenant_id FK
         ulid owner_id
-        string context
-        string view_type
-        text pql
-        json config
-        bool is_shared
+        string list
+        string name
+        json address
+        bool shared
+    }
+    saved_view_tiles {
+        ulid id PK
+        ulid tenant_id FK
+        ulid view_id FK
+        ulid user_id FK
     }
     idempotency_keys {
         ulid id PK
@@ -701,10 +708,20 @@ erDiagram
 | api_tokens | Personal access tokens with scopes. 0.9 uses the token library's column names: `token` (SHA-256 of the secret, unique), `abilities` (scopes), `tokenable` (the user); revoking deletes the row (audited), so there is no `revoked_at` (S-0913). | 0.9 |
 | oauth_clients, oauth_grants | Apps, ecosystem plugins, MCP clients. | 1.0 |
 | webhooks, webhook_deliveries | HMAC-signed; SSRF-checked target; exponential retry; disabled after repeated failure. | 1.0 |
-| saved_views | `view_type` = list, board, table, timeline, calendar, gantt, roadmap, workload. | 1.0 |
+| saved_views, saved_view_tiles | `list` = invoices, quotes, portfolio or `board:<project id>`; unique `(tenant_id, owner_id, list, name)`. `address` holds filters, order and groups as the address of the list takes them and is checked by the rules of the list each time the view is opened. A tile puts a view on the dashboard of one person (S-1808, S-1809). | 0.26 |
 | idempotency_keys | Unique `(tenant_id, user_id, key)`. Used by the API and by PWA offline sync. | 0.9 |
 
 ---
+
+### Added in 0.26
+
+| Table | What | Story |
+|---|---|---|
+| users | `skills`, `languages` (lists of words, part of the personal export, emptied when a person is anonymised), `compact` (the display of the person on every device). | S-1813, S-1816 |
+| brand_profiles | `logo_light`: a light ground behind the logo on the dark sidebar. | S-1820 |
+| project_checks | The points to settle before a project starts, in order, with who settled them and when. `projects.checks_closed_at` closes the list. | S-1805 |
+| project_fields, project_field_values | `object` = project, work_package or contract; a value belongs to exactly one of the three (`project_id`, `work_package_id`, `contract_id`). | S-1811, S-1812 |
+| invoice_deliveries | `delivered_on` and `reference`: an invoice handed over in the portal of the client or on paper. | S-1803 |
 
 ## 5. CRM
 

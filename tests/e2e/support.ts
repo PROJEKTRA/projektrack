@@ -77,6 +77,11 @@ export const USERS = {
         secret: 'DATESOFSOMEBODYX',
         locale: 'bs',
     },
+    display: {
+        email: 'e2e-display@example.test',
+        secret: 'DISPLAYOFSOMEONE',
+        locale: 'bs',
+    },
     passkey: {
         email: 'e2e-passkey@example.test',
         secret: 'PASSKEYOFSOMEONE',

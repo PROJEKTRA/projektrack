@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { computed, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -29,6 +29,7 @@ const props = defineProps<{
         product_name: string | null;
         primary_color: string | null;
         email_sender_name: string | null;
+        logo_light: boolean;
     };
     instanceName: string;
     logoUrl: string | null;
@@ -41,6 +42,7 @@ const form = useForm<{
     email_sender_name: string;
     logo: File | null;
     remove_logo: boolean;
+    logo_light: boolean;
     favicon: File | null;
     remove_favicon: boolean;
 }>({
@@ -49,6 +51,7 @@ const form = useForm<{
     email_sender_name: props.profile.email_sender_name ?? '',
     logo: null,
     remove_logo: false,
+    logo_light: props.profile.logo_light,
     favicon: null,
     remove_favicon: false,
 });
@@ -70,7 +73,23 @@ const faviconInput = useTemplateRef('faviconInput');
 function pickLogo(event: Event): void {
     const input = event.target as HTMLInputElement;
     form.logo = input.files?.[0] ?? null;
+    dropPicked();
+    picked.value = form.logo ? URL.createObjectURL(form.logo) : null;
 }
+
+// The logo as it will stand on the sidebar, also a new one that is not saved yet (S-1820).
+const picked = ref<string | null>(null);
+const shownLogo = computed(
+    () => picked.value ?? (form.remove_logo ? null : props.logoUrl),
+);
+
+function dropPicked(): void {
+    if (picked.value) {
+        URL.revokeObjectURL(picked.value);
+        picked.value = null;
+    }
+}
+onBeforeUnmount(dropPicked);
 
 function pickFavicon(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -83,6 +102,7 @@ function save(): void {
         forceFormData: true,
         onSuccess: () => {
             form.reset('logo', 'remove_logo', 'favicon', 'remove_favicon');
+            dropPicked();
             if (logoInput.value) {
                 logoInput.value.value = '';
             }
@@ -169,6 +189,31 @@ function save(): void {
                 />
                 {{ $t('core:brand.remove_logo') }}
             </label>
+            <template v-if="shownLogo">
+                <label class="flex items-center gap-2 text-sm">
+                    <input
+                        v-model="form.logo_light"
+                        type="checkbox"
+                        class="size-4 rounded border-input"
+                        data-test="logo-light"
+                    />
+                    {{ $t('core:brand.logo_light') }}
+                </label>
+                <div
+                    class="flex max-w-64 items-center gap-2 rounded-md bg-sidebar p-3 text-sm font-semibold text-sidebar-foreground"
+                    data-test="logo-preview"
+                >
+                    <img
+                        :src="shownLogo"
+                        :alt="$t('core:brand.logo_preview')"
+                        class="size-8 rounded-md object-contain"
+                        :class="{ 'bg-logo-ground p-0.5': form.logo_light }"
+                    />
+                    <span class="truncate">{{
+                        form.product_name || instanceName
+                    }}</span>
+                </div>
+            </template>
             <InputError :message="form.errors.logo" />
         </div>
 

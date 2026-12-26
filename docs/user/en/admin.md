@@ -33,6 +33,10 @@ Many people at once? Choose **Invite from a list**.
 
 Rows that are wrong or already there are left out. Correct them and send the same file again: nobody gets a second mail. A role that holds more than yours makes its row wrong. If your plan has too few places, nobody is invited and the page says how many are missing. The file has no projects: add the people to the team in the project.
 
+Need somebody for a project? Under **More** choose **Skills and languages** and note what a person can do and which languages they speak. The field **Name, address, skill or language** above the list then finds them by it. The person sees the entries in their profile, and they are part of the export of their data. Note only what the work needs.
+
+If a device is lost, **Remove passkeys** under **More** ends the sign-in with every passkey of the person. **Reset two-factor** does the same.
+
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
 
@@ -62,17 +66,17 @@ This cannot be undone. Issued invoices, approved service reports and signatures 
 <!-- help: admin/ContactData -->
 ## Data of an outside person
 
-A contact of a client asks what you store about them, or wants to be removed? Such a person has no account, so you search by e-mail address. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
+A contact of a customer asks what you store about them, or wants to be removed? Such a person has no account, so you search by e-mail address. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
 
 1. Enter the **E-mail address of the person** and choose **Search**. The page shows what is stored under this address, by area.
 2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
 3. Choose **Remove for good** and confirm. This asks for your code every time.
 
-- What goes: the contact at clients, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
+- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
-- Before you remove, the page warns you when a client would be left without anybody who gets the invoices, when a private person is a client themselves, and when an account uses the address. The account is not touched.
+- Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when an account uses the address. The account is not touched.
 
-Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the clients.
+Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the customers.
 
 Programs use `POST /api/v1/outside-people/data` and `POST /api/v1/outside-people/remove`, with a token of the scope `core:privacy`.
 
@@ -118,6 +122,8 @@ Français, Español, العربية and فارسی are marked **Preview**: trans
 Dates in another calendar or numbers in other digits are the choice of each person: **Settings** > **Profile** > **Regional format**. The organization can choose digits only.
 
 Legal notes of invoices: under the texts of a language search for `legal_notice` and change the sentence. Each tax case has its own sentence, and it needs the right to override legal notices. New invoices use it; issued ones keep their text. Have your accountant confirm every change.
+
+The sidebar is dark. If your logo is dark too, tick **Light background behind the logo**. **The logo on the sidebar** shows at once how it looks, also with a file you have just chosen. Documents do not change.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
@@ -328,10 +334,12 @@ People fill in the fields in the form of the project, and may change them when t
 
 Restricted fields stay closed for people who may not see the budget. If you may change the settings but not see the budget, this page only says that there are further fields; they stay as they are when you save. The **History** of the project leaves out every own field the reader may not see, with no hint that something is missing, also after the field was renamed or removed. The audit log still names the fields.
 
-<!-- help: admin/Setup admin/Basics -->
-## Guided setup
+Work packages and contracts can have fields of their own too: choose them under **Fields of**. They stand in the window of the work package or the contract and follow the same rules. A new field on contracts never changes an invoice that was issued.
 
-In a new company it opens by itself, once, when an administrator first reaches the **Dashboard**. Later, on the **Dashboard**, under **Getting started**, choose **Guided setup**. It lists the steps of the first setup in order and shows what is done. Choose **Open** to do a step on its own page, or **Skip this step**; a skipped step counts for the whole company. Come back whenever you like: the link stays while a step is open.
+<!-- help: admin/Setup admin/Basics -->
+## First setup
+
+In a new company it opens by itself, once, when an administrator first reaches the **Dashboard**. Later, on the **Dashboard**, under **Getting started**, choose **First setup**. It lists the steps of the first setup in order and shows what is done. Choose **Open** to do a step on its own page, or **Skip this step**; a skipped step counts for the whole company. Come back whenever you like: the link stays while a step is open.
 
 The first step is **Basics of the company**: country, currency, language, time zone and VAT status on one page. When you change the country, currency and time zone follow by themselves; nothing is kept before you choose **Save**. The currency is fixed as soon as there are amounts, the country as soon as a document with taxes was issued. The page then says why.
 

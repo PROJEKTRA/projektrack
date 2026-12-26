@@ -16,15 +16,14 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { keepGuides, keptGuides } from '@/lib/help';
+import type { Guide } from '@/lib/help';
 import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
 import { startWelcome } from '@/lib/welcome';
 
-/** The chapters of the guides about this page, beside it (PRD-HELP-01). */
-type Topic = { title: string; pages: string[]; html: string };
-type Guide = { key: string; title: string; topics: Topic[] };
-
+/* The chapters of the guides about this page, beside it (PRD-HELP-01). */
 const open = ref(false);
 const guides = ref<Guide[]>([]);
 const failed = ref(false);
@@ -38,6 +37,11 @@ watch(open, async (is) => {
     word.value = '';
     failed.value = false;
 
+    // Without a network, or with a slow one, what was read before (S-1817).
+    if (guides.value.length === 0) {
+        guides.value = keptGuides();
+    }
+
     try {
         const response = await fetch('/help', {
             credentials: 'same-origin',
@@ -49,6 +53,7 @@ watch(open, async (is) => {
         }
 
         guides.value = ((await response.json()) as { guides: Guide[] }).guides;
+        keepGuides(guides.value);
     } catch {
         // What was read before stays.
         failed.value = guides.value.length === 0;

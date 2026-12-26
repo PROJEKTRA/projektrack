@@ -51,6 +51,8 @@ function choose(day: DateValue | DateValue[] | undefined): void {
     }
 }
 
+// Persian and Arabic have no short names of the days: whole words would run into each other.
+const short = /^(fa|ar)/.test(formatsLocale()) ? 'narrow' : 'short';
 const allowed =
     (!props.min || now >= props.min) && (!props.max || now <= props.max);
 const step =
@@ -66,7 +68,7 @@ const step =
         :max-value="here(max)"
         :locale="calendarLocale(formatsLocale())"
         :week-starts-on="calendar.identifier === 'gregory' ? 1 : undefined"
-        weekday-format="short"
+        :weekday-format="short"
         :calendar-label="$t('core:date.choose')"
         initial-focus
         prevent-deselect

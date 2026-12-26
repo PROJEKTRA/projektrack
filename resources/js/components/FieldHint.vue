@@ -25,7 +25,7 @@ defineProps<{
         <PopoverTrigger
             type="button"
             :aria-label="$t('core:hint.open', { field: label })"
-            class="-my-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring pointer-coarse:-my-3 pointer-coarse:size-10"
+            class="-my-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring pointer-coarse:-mx-2 pointer-coarse:-my-4 pointer-coarse:size-10"
             data-test="hint"
         >
             <CircleHelp class="size-4" aria-hidden="true" />

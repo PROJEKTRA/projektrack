@@ -223,6 +223,28 @@ describe('theme', () => {
         expect(appCss + tokensCss).not.toMatch(/url\(['"]?https?:/);
     });
 
+    it('shows Arabic words on other pages in the own font, letters only (S-1821)', () => {
+        expect(
+            tokensCss.match(
+                /'Golos Text Variable',\s+'Arabic words',\s+system-ui/g,
+            ),
+        ).toHaveLength(2);
+        const face = /@font-face \{\s+font-family: 'Arabic words';[^}]+\}/.exec(
+            appCss,
+        )![0];
+        expect(face).toContain(
+            "url('@fontsource-variable/noto-naskh-arabic/files/",
+        );
+        // Neither arrows nor Greek nor Latin come from it.
+        expect(face.match(/U\+[0-9A-F]+/g)).toEqual([
+            'U+0600',
+            'U+0750',
+            'U+0870',
+            'U+FB50',
+            'U+FE70',
+        ]);
+    });
+
     it('keeps a solid two-pixel focus ring with an offset on fields', () => {
         expect(appCss).toContain('outline: 2px solid var(--ring);');
         expect(appCss).toContain('outline-offset: 2px;');

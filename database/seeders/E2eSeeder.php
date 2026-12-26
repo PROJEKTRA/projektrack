@@ -136,6 +136,7 @@ class E2eSeeder extends Seeder
         'setup' => ['email' => 'e2e-setup@example.test', 'secret' => 'SETUPBASICSPAGES', 'locale' => 'bs'],
         'newcomer' => ['email' => 'e2e-newcomer@example.test', 'secret' => 'FIRSTPAGEOFSOMEA', 'locale' => 'bs'],
         'dates' => ['email' => 'e2e-dates@example.test', 'secret' => 'DATESOFSOMEBODYX', 'locale' => 'bs'],
+        'display' => ['email' => 'e2e-display@example.test', 'secret' => 'DISPLAYOFSOMEONE', 'locale' => 'bs'],
         'passkey' => ['email' => 'e2e-passkey@example.test', 'secret' => 'PASSKEYOFSOMEONE', 'locale' => 'bs'],
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
@@ -195,7 +196,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),

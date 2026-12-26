@@ -722,7 +722,7 @@
     "settings.profile.email_placeholder": "Dirección de correo electrónico",
     "settings.profile.email_unverified": "Su dirección de correo electrónico no está verificada.",
     "settings.profile.format_default": "Igual que el idioma",
-    "settings.profile.format_help": "Cómo se muestran las fechas, los números y los importes, con independencia del idioma. Los campos para introducir una fecha siguen la configuración de su navegador.",
+    "settings.profile.format_help": "Cómo se muestran las fechas, los números y los importes, con independencia del idioma.",
     "settings.profile.format_label": "Formato regional",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "Perfil",
@@ -1310,7 +1310,6 @@
     "setup.skipped": "Omitido",
     "setup.back": "Atrás",
     "setup.next": "Siguiente",
-    "setup.guide": "Configuración guiada",
     "dashboard.result_title": "Resultado del período",
     "dashboard.result_scope": "Últimos 12 meses, importes netos en {currency}: facturas menos los gastos registrados y las facturas electrónicas de proveedores. No se incluyen salarios, alquiler ni otros costes no registrados aquí.",
     "dashboard.result_income": "Ingresos",
@@ -1727,5 +1726,8 @@
     "passkeys.mail.copied": "La clave de acceso «{name}» se usó en {address} y se rechazó, porque parece que entretanto se usó en otro dispositivo. Elimínela en su configuración de seguridad y cree una nueva.",
     "hint.open": "Explicación: {field}",
     "settings.appearance.compact": "Vista compacta",
-    "settings.appearance.compact_help": "Las listas, tablas y formularios están más juntos y se ve más a la vez. El texto conserva su tamaño. Vale en todos sus dispositivos."
+    "settings.appearance.compact_help": "Las listas, tablas y formularios están más juntos y se ve más a la vez. El texto conserva su tamaño. Vale en todos sus dispositivos.",
+    "brand.logo_light": "Fondo claro detrás del logotipo",
+    "brand.logo_preview": "El logotipo en la barra lateral",
+    "docs.tutorials": "Paso a paso"
 }

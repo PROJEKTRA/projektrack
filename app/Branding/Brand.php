@@ -27,7 +27,7 @@ final class Brand
 
     public const string DARK_SURFACE = '#0b1530';
 
-    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool}> */
+    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool}> */
     private array $resolved = [];
 
     public function __construct(
@@ -35,7 +35,7 @@ final class Brand
         private readonly AuditLog $audit,
     ) {}
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool} */
     public function current(): array
     {
         $key = $this->tenants->has() ? $this->tenants->id() : '';
@@ -118,11 +118,11 @@ final class Brand
     /**
      * Shared Inertia prop `brand`.
      *
-     * @return array{name: string, logoUrl: string|null, licensorMark: bool, poweredBy: bool}
+     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool}
      */
     public function toArray(): array
     {
-        return ['name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'licensorMark' => $this->licensorMark(), 'poweredBy' => $this->current()['poweredBy']];
+        return ['name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'logoLight' => $this->current()['logoLight'], 'licensorMark' => $this->licensorMark(), 'poweredBy' => $this->current()['poweredBy']];
     }
 
     /**
@@ -196,7 +196,7 @@ final class Brand
     /**
      * Store the tenant's brand; empty values fall back to the instance brand.
      *
-     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null}  $values
+     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool}  $values
      */
     public function save(array $values, User $actor): BrandProfile
     {
@@ -206,7 +206,7 @@ final class Brand
             'updated_by' => $actor->id,
         ]);
         // A new profile counts only the values it sets, not the empty ones.
-        $changed = array_keys(array_filter($profile->getDirty(), fn (mixed $value): bool => $profile->exists || $value !== null));
+        $changed = array_keys(array_filter($profile->getDirty(), fn (mixed $value): bool => $profile->exists || ! in_array($value, [null, false], true)));
         $changed = array_values(array_diff($changed, ['updated_by', 'tenant_id', 'id']));
 
         if ($changed === []) {
@@ -231,7 +231,7 @@ final class Brand
         return self::contrast($color, '#ffffff') >= self::contrast($color, '#000000') ? '#ffffff' : '#000000';
     }
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool} */
     private function resolve(): array
     {
         $profile = $this->profile();
@@ -245,6 +245,7 @@ final class Brand
             'primaryColor' => is_string($color) && self::isColor($color) ? $color : null,
             'logoFileId' => $profile?->logo_file_id,
             'faviconFileId' => $profile?->favicon_file_id,
+            'logoLight' => $profile !== null && $profile->logo_light,
             'senderName' => is_string($sender) && $sender !== '' ? $sender : $name,
             // White label removal needs an entitlement (ADR-0006); licensing is not built yet.
             'poweredBy' => true,

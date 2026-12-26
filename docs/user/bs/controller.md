@@ -28,6 +28,10 @@ Više klijenata odjednom: pod **Klijenti** izaberite **Uvezi CSV**. Prima CSV da
 
 Uporedite **Pročitano redova** sa svojom listom. CSV datoteka s navodnikom (") koji nije zatvoren odbija se, uz liniju u kojoj je otvoren. Što datoteka ne sadrži, počinje s vrijednostima novog klijenta: vaša država, vaša valuta, vaš rok plaćanja. Ako datoteka ima kolonu za državu, svaki red je mora imati. Firma u inostranstvu prepoznaje se po PDV broju; bez njega red ima grešku dok kolona **Porezni status** ne kaže šta je klijent. Provjera pokazuje koliko novih klijenata ima koji porezni status. Ove kolone sadrže oznake: država dva slova (BA, DE), porezni status `domestic`, `eu_business`, `non_eu_business`, `private`, `exempt` ili `public_sector`, vrsta `customer`, `prospect`, `partner` ili `supplier`, format fakture `pdf`, `zugferd`, `xrechnung_cii` ili `xrechnung_ubl`. Bez kolone **Porezni status** fizičko lice u vašoj državi unosi se kao domaći klijent. Uvezeni kontakt prima fakture; e-mail bez osobe čuva se pod nazivom klijenta.
 
+Upitnik pored polja kaže čemu polje služi, s primjerom.
+
+**Kako fakture stižu** kaže kako ovaj klijent želi fakture: **E-mailom**, **U portalu klijenta** ili **Na papiru**. Bez izbora je to e-mail.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Cijene
 
@@ -101,6 +105,15 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 1. Na **Nadzornoj ploči** velika dugmad na vrhu (**Napiši fakturu**, **Učitaj račun**, **Dodijeli uplate**) jednim klikom otvara pravi dijalog ili stranicu. Vidite samo ono što smijete koristiti. **Učitaj račun** otvara novi trošak.
 2. U **Fakturama** kartice **Sve**, **Nacrt**, **Otvorena**, **Dospjele** i **Plaćena** pokazuju koliko faktura sadrže. Kartica zadržava vašu pretragu i ostale filtere; **Otvorena** broji i dospjele.
 
+<!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
+## Sačuvajte pogled na listu
+
+1. Postavite filtere i redoslijed faktura, ponuda, portfolija ili table kako vam treba.
+2. Pod **Sačuvani pogledi** izaberite **Sačuvaj ovaj pogled** i dajte mu naziv.
+3. Izaberite ko ga vidi: **Samo ja** ili **Svi koji smiju otvoriti ovu listu**.
+
+Ko otvori podijeljen pogled, vidi samo ono što mu dozvoljavaju njegova prava. **Stavi na početnu stranu** pokazuje na početnoj strani koliko unosa pogled danas ima, za najviše dvanaest pogleda; table nemaju takvu brojku. Ako filter više ne važi, na primjer jer je klijent uklonjen, pogled se otvara bez njega i to kaže. Pogled mijenja ili uklanja samo onaj ko ga je napravio.
+
 <!-- help: Dashboard -->
 ## Rezultat perioda
 
@@ -154,6 +167,8 @@ XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontak
 Editor nacrta (**Uredi**) je zasebna stranica. Mijenja sve odjednom, dok kucate pokazuje pored kako će faktura izgledati (na užem ekranu kao drugi korak), ništa pri tome ne čuva, i čuva jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. **Sačuvaj nacrt** čuva izmjene, **Završi** ih sačuva i nastavlja na izdavanje fakture, a izlazak s nesačuvanim izmjenama prvo pita. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**. **Rok plaćanja (dana)** je prazan kada vrijedi rok klijenta; upišite broj ili odaberite dan u polju **Datum dospijeća ako se izda danas**, a oba polja ostaju usklađena. Dospijeće fakture računa se u kalendarskim danima od dana izdavanja. Nacrti iz vremena, izvještaja, ponude ili periodične fakture počinju s rokom klijenta.
 
 Ispod stavki editor pokazuje **Neto**, porez za svaku stopu i **Bruto**, uz **Popust** ako ga ima, čim na trenutak prestanete kucati. Dok je stavka nepotpuna, posljednji zbir ostaje, posivljen. Time se ništa ne čuva, a o porezu se odlučuje pri izdavanju fakture. Ako se o porezu još ne može odlučiti, umjesto poreza i zbira stoji razlog.
+
+Kod klijenta koji fakture prima u portalu ili na papiru pored maila stoji **Označi kao predato u portalu** ili **Označi kao poslano na papiru**. Preuzmite datoteku, sami je predajte i zabilježite dan i broj potvrde. Time se ništa ne šalje. Kod XRechnung predajte XML datoteku: ona je faktura. Opomene kažu kada dostava nije zabilježena: s dokazom počinjete sigurnije.
 
 <!-- help: Dunning::Dunning -->
 ## Opomenite za dospjele fakture

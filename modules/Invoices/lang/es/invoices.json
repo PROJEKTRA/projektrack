@@ -783,9 +783,9 @@
     "handover.done_portal": "En el portal del cliente el {date}",
     "handover.done_paper": "En papel el {date}",
     "handover.saved": "La entrega está anotada.",
-    "handover.help_xml": "El archivo estructurado (XML) forma parte de la factura: entréguelo también, porque en una factura electrónica el PDF es solo su imagen.",
-    "warning.einvoice_de": "Entre empresas en Alemania, la factura electrónica (XRechnung o ZUGFeRD) es la regla. El papel y un PDF simple solo se admiten en excepciones y durante un período transitorio. Pregunte a su asesor fiscal o cambie el formato y la vía de entrega del cliente.",
-    "settings.vat_status_help": "Decide si en sus facturas figura impuesto. Alemania: una pequeña empresa no lo indica. Bosnia y Herzegovina: quien no está registrado a efectos del IVA no lo indica.",
+    "handover.help_xml": "Con XRechnung, el archivo XML es la factura: entréguelo. Un PDF ZUGFeRD ya lo contiene, pero una copia impresa no.",
+    "warning.einvoice_de": "Entre empresas en Alemania, la factura electrónica (XRechnung o ZUGFeRD) es la regla. El papel, o un PDF simple si el cliente lo acepta, se admite para facturas hasta el 31.12.2026, en 2027 solo si su facturación del año anterior no superó los 800.000 EUR, y en pocas excepciones. Pregunte a su asesor fiscal o cambie el formato y la vía de entrega del cliente.",
+    "settings.vat_status_help": "Decide si en sus facturas figura impuesto. Alemania: una pequeña empresa no lo indica. Bosnia y Herzegovina: quien no está registrado a efectos del IVA no lo indica. EE. UU.: solo quien cobra el impuesto sobre las ventas lo indica.",
     "settings.vat_id_help": "El n.º de IVA de su empresa. Alemania: DE y nueve cifras. Bosnia y Herzegovina: doce cifras. Vacío si no tiene.",
     "settings.contact_name_help": "La persona a la que el cliente puede preguntar por una factura. Una XRechnung necesita nombre, teléfono y correo."
 }

@@ -722,7 +722,7 @@
     "settings.profile.email_placeholder": "عنوان البريد الإلكتروني",
     "settings.profile.email_unverified": "لم يتم تأكيد عنوان بريدك الإلكتروني.",
     "settings.profile.format_default": "مطابق للغة",
-    "settings.profile.format_help": "كيفية ظهور التواريخ والأرقام والمبالغ، بصرف النظر عن اللغة. أما حقول إدخال التاريخ فتتبع متصفحك.",
+    "settings.profile.format_help": "كيفية ظهور التواريخ والأرقام والمبالغ، بصرف النظر عن اللغة.",
     "settings.profile.format_label": "التنسيق الإقليمي",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "الملف الشخصي",
@@ -1310,7 +1310,6 @@
     "setup.skipped": "تم تخطيها",
     "setup.back": "رجوع",
     "setup.next": "التالي",
-    "setup.guide": "الإعداد الموجّه",
     "dashboard.result_title": "نتيجة الفترة",
     "dashboard.result_scope": "آخر 12 شهرًا، مبالغ صافية بعملة {currency}: الفواتير ناقص المصروفات المسجلة والفواتير الإلكترونية للمورّدين. لا تشمل الرواتب والإيجار والتكاليف الأخرى غير المسجلة هنا.",
     "dashboard.result_income": "الإيرادات",
@@ -1727,5 +1726,8 @@
     "passkeys.mail.copied": "استُخدم مفتاح المرور «{name}» على العنوان {address} ورُفض، إذ يبدو أنه استُخدم على جهاز آخر في هذه الأثناء. أزله في إعدادات الأمان وأنشئ مفتاحًا جديدًا.",
     "hint.open": "شرح: {field}",
     "settings.appearance.compact": "عرض مضغوط",
-    "settings.appearance.compact_help": "تتقارب القوائم والجداول والنماذج فترى المزيد دفعة واحدة. يحتفظ النص بحجمه. يسري ذلك على جميع أجهزتك."
+    "settings.appearance.compact_help": "تتقارب القوائم والجداول والنماذج فترى المزيد دفعة واحدة. يحتفظ النص بحجمه. يسري ذلك على جميع أجهزتك.",
+    "brand.logo_light": "خلفية فاتحة خلف الشعار",
+    "brand.logo_preview": "الشعار في الشريط الجانبي",
+    "docs.tutorials": "خطوة بخطوة"
 }

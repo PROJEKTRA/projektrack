@@ -11,16 +11,21 @@ vi.mock('@inertiajs/vue3', async () => ({
 }));
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
-const page = (primaryColor: string | null, faviconUrl: string | null = null) =>
+const page = (
+    primaryColor: string | null,
+    faviconUrl: string | null = null,
+    logoUrl: string | null = null,
+) =>
     mount(Brand, {
         props: {
             profile: {
                 product_name: null,
                 primary_color: primaryColor,
                 email_sender_name: null,
+                logo_light: false,
             },
             instanceName: 'Projektrack',
-            logoUrl: null,
+            logoUrl,
             faviconUrl,
         },
         global: {
@@ -67,4 +72,14 @@ it('shows the icon of the tab with its own remove box, apart from the logo (S-17
     );
     expect(own.text()).toContain('core:brand.remove_favicon');
     expect(own.find('[data-test="brand-logo"]').exists()).toBe(false);
+});
+
+it('shows the logo as it will stand on the sidebar before saving (S-1820)', async () => {
+    expect(page(null).find('[data-test="logo-preview"]').exists()).toBe(false);
+
+    const own = page(null, null, '/brand/logo/01J0000000000000000000000');
+    const logo = own.get('[data-test="logo-preview"] img');
+    expect(logo.classes()).not.toContain('bg-logo-ground');
+    await own.get('[data-test="logo-light"]').setValue(true);
+    expect(logo.classes()).toContain('bg-logo-ground');
 });

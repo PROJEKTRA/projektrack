@@ -36,6 +36,19 @@ Each recovery code works once. Signing in, opening **Security** and starting the
 
 A new password made of one or two common words is refused, also with digits and signs around them, such as "Sunshine2026!": take a longer phrase of several unrelated words.
 
+<!-- help: settings/Security -->
+## Sign in with a passkey
+
+A passkey opens your account with the fingerprint, the face or the PIN of your device instead of the password.
+
+1. Open **Settings** > **Security** and find **Passkeys**.
+2. Choose **Add a passkey**, give it a name by which you recognise the device, then **Continue**. Your device asks for the rest.
+3. Next time choose **Sign in with a passkey** on the sign-in page.
+
+If you have set up the app for codes, a passkey that stays on its device needs no code. One that your password manager can copy to your other devices does: then the code is asked for as well. Your password stays and always works.
+
+You get a mail for every new or removed passkey. Lost a device? Choose **Remove** beside its passkey. Setting up a second factor removes the passkeys made before; add them again afterwards. A passkey counts only at the address where you made it, and it is offered only when your browser and that address allow it.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Book your week
 
@@ -188,6 +201,12 @@ Logging out removes everything from the device. With the menu of the browser you
 
 After your first sign-in a small card shows four to six places you may use. The page stays usable beside it. **Next** and **Back** move through it, **Skip** or **Esc** closes it, and then it does not start by itself again. The question mark at the top explains the page you are on; there **Start the tour** shows the card again.
 
+Press **?** for **Keyboard shortcuts**: the keys of the page you are on, and those that work everywhere. The single keys rest while you write in a field, and a tick there switches them off.
+
+The help you have opened once also shows without a network. It is deleted from the device when you sign out.
+
+The whole documentation has three tutorials under **Step by step**: from the first customer to the first invoice, a week of an employee, and a project from start to report.
+
 ## Search and jump
 
 Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers and their contacts, projects, tasks, quotes and invoices are found too, only those you may open. A contact is found by name or email address and opens the customer. The arrow keys and **Enter** choose, **Esc** closes.
@@ -202,6 +221,12 @@ In the Business edition, where your company has set up AI for it, the menu and t
 
 The bell shows your notifications. Under **Settings** > **Notifications** you choose per type whether it also reaches you by e-mail at once, in one daily digest (a single e-mail at about 7:00 in your time zone) or not at all; security notices always come at once. **Profile** holds your name, e-mail address and language, **Appearance** the light or dark look.
 
+Every field for a day takes the date in your own format and calendar, as chosen in **Profile**. Type it, or open the calendar with the sign in the field.
+
+**Compact display** under **Appearance** moves lists, tables and forms closer together, so you see more at once. The text keeps its size. The choice counts on all your devices.
+
+**Profile** also shows the skills and languages your company noted about you. Your administrator changes them.
+
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Other accounts, apps and API tokens
 
@@ -215,3 +240,5 @@ A reset of your password ends all of them.
 ## Dashboard
 
 The dashboard shows what you work with: your time, your projects and what waits for you. What you see depends on your rights. Administrators also find the steps to get started there. With the module **Expenses** on, **Upload receipt** at the top opens a new expense. **About**, in the menu with your name, shows what is new.
+
+**In my projects** lists the last ten changes in the projects you belong to: what, who and when, with a link. You see only what the history of the project would show you.

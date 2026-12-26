@@ -204,6 +204,13 @@ function plain(value: string | null, least: number): string {
     return short ? `${whole}.${short}` : whole;
 }
 
+/** The same in the format of the person, for reading. */
+function readable(value: string | null, least: number): string {
+    const text = plain(value, least);
+
+    return formatNumber(Number(text), (text.split('.')[1] ?? '').length);
+}
+
 /** Sales tax in the United States, value added tax elsewhere. */
 const taxOn = (name: string) =>
     name.startsWith('US_')
@@ -1105,10 +1112,10 @@ function finishEdit(): void {
                                     >{{
                                         l.minutes !== null
                                             ? formatHours(l.minutes)
-                                            : l.quantity
+                                            : readable(l.quantity, 0)
                                     }}
                                     {{ $t(`invoices:unit.${l.unit}`) }}
-                                    {{ `(${plain(l.unit_price, 2)})` }}</bdi
+                                    {{ `(${readable(l.unit_price, 2)})` }}</bdi
                                 ></span
                             >
                             <Button
@@ -1128,7 +1135,7 @@ function finishEdit(): void {
                                 >{{
                                     l.minutes !== null
                                         ? formatHours(l.minutes)
-                                        : l.quantity
+                                        : readable(l.quantity, 0)
                                 }}
                                 {{ $t(`invoices:unit.${l.unit}`) }}</bdi
                             >
@@ -1136,7 +1143,7 @@ function finishEdit(): void {
                         <td
                             class="hidden px-4 py-2 text-end tabular-nums sm:table-cell"
                         >
-                            <bdi>{{ plain(l.unit_price, 2) }}</bdi>
+                            <bdi>{{ readable(l.unit_price, 2) }}</bdi>
                         </td>
                         <td class="px-4 py-2 text-end tabular-nums">
                             <bdi>{{ money(l.net_minor) }}</bdi>

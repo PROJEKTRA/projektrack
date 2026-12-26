@@ -145,7 +145,7 @@
     "ai.proposal": "Prijedlog AI. Provjerite da li je tačan.",
     "ai.drop": "Odbaci",
     "ai.busy": "Trenutak...",
-    "ai.improve_prompt": "Uređuješ opise utrošenog vremena koje klijent čita na izvještaju i računu. Napiši isti sadržaj jasno, u jednoj ili dvije kratke rečenice, poslovnim jezikom, bez prvog lica. Ništa ne dodaj i ništa ne uljepšavaj. Brojeve zadataka ostavi kakvi jesu.",
+    "ai.improve_prompt": "Uređuješ opise utrošenog vremena koje klijent čita na izvještaju i fakturi. Napiši isti sadržaj jasno, u jednoj ili dvije kratke rečenice, poslovnim jezikom, bez prvog lica. Ništa ne dodaj i ništa ne uljepšavaj. Brojeve zadataka ostavi kakvi jesu.",
     "ai.improve_hint": "U prikazu dana predlaže jasniji opis rada. Osoba ga preuzme ili odbaci; sate unosi sama.",
     "ai.improve": "Predloži jasniji opis",
     "dashboard.chart_own": "Moji sati po sedmici",

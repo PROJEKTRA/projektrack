@@ -34,6 +34,7 @@ class BrandController extends Controller
                 'product_name' => $profile?->product_name,
                 'primary_color' => $profile?->primary_color,
                 'email_sender_name' => $profile?->email_sender_name,
+                'logo_light' => $profile !== null && $profile->logo_light,
             ],
             'instanceName' => config()->string('brand.name'),
             'logoUrl' => $brand->logoUrl(),
@@ -51,15 +52,18 @@ class BrandController extends Controller
             'email_sender_name' => ['nullable', 'string', 'max:80', 'not_regex:/[<>{}\[\]()*_`\\\\#|~!"@]|\p{C}/u'],
             'logo' => ['nullable', 'file'],
             'remove_logo' => ['sometimes', 'boolean'],
+            'logo_light' => ['sometimes', 'boolean'],
             'favicon' => ['nullable', 'file'],
             'remove_favicon' => ['sometimes', 'boolean'],
         ]);
 
         $user = $this->currentUser($request);
+        /** @var array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool} $values */
         $values = [
             'product_name' => is_string($valid['product_name'] ?? null) ? trim($valid['product_name']) : null,
             'primary_color' => isset($valid['primary_color']) ? strtolower($valid['primary_color']) : null,
             'email_sender_name' => is_string($valid['email_sender_name'] ?? null) ? trim($valid['email_sender_name']) : null,
+            ...($request->has('logo_light') ? ['logo_light' => $request->boolean('logo_light')] : []),
         ];
 
         $favicon = $request->file('favicon');

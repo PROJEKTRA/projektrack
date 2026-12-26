@@ -23,6 +23,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Arabic and Persian words on pages in other languages (S-1821). Only the
+ * letters: the family also brings arrows and Greek, which are to stay as they
+ * are. The browser loads the file when such a word is on the page.
+ */
+@font-face {
+    font-family: 'Arabic words';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url('@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2')
+        format('woff2-variations');
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 @theme inline {
     --font-sans: var(--pt-font-body);
     --font-display: var(--pt-font-display);
@@ -46,6 +62,7 @@
     --shadow-lg: var(--pt-shadow-2);
 
     --color-background: var(--background);
+    --color-logo-ground: var(--pt-logo-ground);
     --color-foreground: var(--foreground);
     --color-heading: var(--heading);
 

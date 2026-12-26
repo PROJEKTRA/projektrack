@@ -722,7 +722,7 @@
     "settings.profile.email_placeholder": "نشانی ایمیل",
     "settings.profile.email_unverified": "نشانی ایمیل شما تأیید نشده است.",
     "settings.profile.format_default": "همانند زبان",
-    "settings.profile.format_help": "ظاهر تاریخ‌ها، اعداد و مبالغ، مستقل از زبان. فیلدهای ورود تاریخ از مرورگر شما پیروی می‌کنند.",
+    "settings.profile.format_help": "ظاهر تاریخ‌ها، اعداد و مبالغ، مستقل از زبان.",
     "settings.profile.format_label": "قالب منطقه‌ای",
     "settings.profile.format_option": "{name}: {example}",
     "settings.profile.heading": "نمایه",
@@ -1310,7 +1310,6 @@
     "setup.skipped": "ردشده",
     "setup.back": "بازگشت",
     "setup.next": "بعدی",
-    "setup.guide": "راه‌اندازی با راهنما",
     "dashboard.result_title": "نتیجه دوره",
     "dashboard.result_scope": "12 ماه گذشته، مبالغ خالص به {currency}: فاکتورها منهای هزینه‌های ثبت‌شده و فاکتورهای الکترونیکی تأمین‌کنندگان. حقوق، اجاره و سایر هزینه‌هایی که اینجا ثبت نشده‌اند در نظر گرفته نمی‌شوند.",
     "dashboard.result_income": "درآمد",
@@ -1727,5 +1726,8 @@
     "passkeys.mail.copied": "کلید عبور «{name}» در نشانی {address} استفاده و رد شد، زیرا به نظر می‌رسد در این میان در دستگاه دیگری استفاده شده است. آن را در تنظیمات امنیتی خود حذف کنید و کلید تازه‌ای بسازید.",
     "hint.open": "توضیح: {field}",
     "settings.appearance.compact": "نمایش فشرده",
-    "settings.appearance.compact_help": "فهرست‌ها، جدول‌ها و فرم‌ها به هم نزدیک‌ترند و یکجا بیشتر می‌بینید. اندازه متن همان می‌ماند. در همه دستگاه‌های شما اعتبار دارد."
+    "settings.appearance.compact_help": "فهرست‌ها، جدول‌ها و فرم‌ها به هم نزدیک‌ترند و یکجا بیشتر می‌بینید. اندازه متن همان می‌ماند. در همه دستگاه‌های شما اعتبار دارد.",
+    "brand.logo_light": "پس‌زمینه روشن پشت لوگو",
+    "brand.logo_preview": "لوگو در نوار کناری",
+    "docs.tutorials": "گام به گام"
 }

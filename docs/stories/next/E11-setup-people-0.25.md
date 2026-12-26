@@ -1113,6 +1113,8 @@ Scenario: On a tablet
 
 Finance review is needed for the texts about tax. There is nothing to do by the API.
 
+Fields of the settings keep the line of help that always stood below them: it is read without opening anything, and the sign would only repeat it.
+
 Not in this story: hints on further fields; they follow in the release that works on their page.
 
 ## S-1816 Choose a compact display

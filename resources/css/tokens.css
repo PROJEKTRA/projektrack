@@ -18,6 +18,8 @@
         --pt-ink: #000d0e;
         --pt-bg: #f5f7f7;
         --pt-surface: #ffffff;
+        /* Behind a dark logo (S-1820): light in both modes. */
+        --pt-logo-ground: #ffffff;
         --pt-line: #000d0e12;
         --pt-blue: #005eff;
         --pt-blue-light: #4d8dff;
@@ -96,8 +98,10 @@
 
         /* Typography */
         --pt-font-display:
-            'Mona Sans Variable', 'Golos Text Variable', system-ui, sans-serif;
-        --pt-font-body: 'Golos Text Variable', system-ui, sans-serif;
+            'Mona Sans Variable', 'Golos Text Variable', 'Arabic words',
+            system-ui, sans-serif;
+        --pt-font-body:
+            'Golos Text Variable', 'Arabic words', system-ui, sans-serif;
         --pt-font-mono:
             ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 

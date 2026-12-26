@@ -20,7 +20,8 @@ vi.mock('@/i18n/formats', () => ({
     }),
     formatDay: (v: string) => v,
     formatMoney: (v: number) => String(v),
-    formatNumber: (v: number) => String(v),
+    formatNumber: (v: number, digits = 0) =>
+        digits ? v.toFixed(digits).replace('.', ',') : String(v),
 }));
 vi.mock('@/lib/rateClasses', () => ({ rateClasses: () => [] }));
 
@@ -509,4 +510,49 @@ it('keeps the term of payment in days and the due day in step in the editor (S-1
     await type('payment_days', 0);
     expect(field('due_date').props('modelValue')).toBe('2026-12-23');
     expect(sent()).toBe(0);
+});
+
+it('shows quantity and price of a line in the format of the person', () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                lines: [
+                    {
+                        id: '1',
+                        position: 1,
+                        description: 'Work',
+                        minutes: null,
+                        quantity: '1.5000',
+                        unit: 'piece',
+                        unit_price: '60.0000',
+                        net_minor: 9000,
+                        discount_ppm: 0,
+                        expense_id: null,
+                    },
+                ],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { FormDialog: { template: '<div><slot /></div>' } },
+        },
+    });
+
+    expect(page.text()).toContain('60,00');
+    expect(page.text()).toContain('1,5');
+    expect(page.text()).not.toMatch(/60\.0|1\.5/);
 });

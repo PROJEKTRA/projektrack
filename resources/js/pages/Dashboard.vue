@@ -163,7 +163,7 @@ defineOptions({
                     :href="setup()"
                     class="order-last inline-flex min-h-6 items-center text-sm underline underline-offset-4 pointer-coarse:min-h-10"
                     data-test="setup-guide"
-                    >{{ $t('core:setup.guide') }}</Link
+                    >{{ $t('core:setup.title') }}</Link
                 >
                 <h2 class="font-medium">{{ $t('core:dashboard.steps') }}</h2>
                 <span class="text-sm text-muted-foreground">{{

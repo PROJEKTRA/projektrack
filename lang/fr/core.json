@@ -722,7 +722,7 @@
     "settings.profile.email_placeholder": "Adresse e-mail",
     "settings.profile.email_unverified": "Votre adresse e-mail n’est pas vérifiée.",
     "settings.profile.format_default": "Identique à la langue",
-    "settings.profile.format_help": "Présentation des dates, des nombres et des montants, indépendamment de la langue. Les champs de saisie d’une date suivent votre navigateur.",
+    "settings.profile.format_help": "Présentation des dates, des nombres et des montants, indépendamment de la langue.",
     "settings.profile.format_label": "Format régional",
     "settings.profile.format_option": "{name} : {example}",
     "settings.profile.heading": "Profil",
@@ -1310,7 +1310,6 @@
     "setup.skipped": "Ignorée",
     "setup.back": "Retour",
     "setup.next": "Suivant",
-    "setup.guide": "Configuration guidée",
     "dashboard.result_title": "Résultat de la période",
     "dashboard.result_scope": "12 derniers mois, montants HT en {currency} : factures moins les dépenses enregistrées et les factures électroniques fournisseurs. Les salaires, le loyer et les autres coûts non enregistrés ici ne sont pas compris.",
     "dashboard.result_income": "Recettes",
@@ -1727,5 +1726,8 @@
     "passkeys.mail.copied": "La clé d’accès « {name} » a été utilisée à l’adresse {address} et refusée, car elle semble avoir servi entre-temps sur un autre appareil. Supprimez-la dans vos paramètres de sécurité et créez-en une nouvelle.",
     "hint.open": "Explication : {field}",
     "settings.appearance.compact": "Affichage compact",
-    "settings.appearance.compact_help": "Listes, tableaux et formulaires sont plus rapprochés : vous en voyez plus à la fois. Le texte garde sa taille. Cela vaut sur tous vos appareils."
+    "settings.appearance.compact_help": "Listes, tableaux et formulaires sont plus rapprochés : vous en voyez plus à la fois. Le texte garde sa taille. Cela vaut sur tous vos appareils.",
+    "brand.logo_light": "Fond clair derrière le logo",
+    "brand.logo_preview": "Le logo dans la barre latérale",
+    "docs.tutorials": "Pas à pas"
 }

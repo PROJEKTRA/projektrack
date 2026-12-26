@@ -8211,7 +8211,7 @@
                 "tags": [
                     "Connections"
                 ],
-                "summary": "Sign-in providers, apps and webhooks of the company, without their secrets",
+                "summary": "Sign-in providers, apps and webhooks of the company, without their secrets, and the events a webhook can listen to",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -8264,7 +8264,13 @@
                                     ],
                                     "chat": {
                                         "host": "string|null"
-                                    }
+                                    },
+                                    "events": [
+                                        {
+                                            "value": "string",
+                                            "text": "string"
+                                        }
+                                    ]
                                 }
                             }
                         }
