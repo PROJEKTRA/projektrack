@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { BASE_URL } from '../../playwright.config';
-import { confirmWithCode, sideways, signIn } from './support';
+import { RECOVERY_CODES, sideways, signIn } from './support';
 
 // A company of one person outside the VAT system, a tenant of its own (E2eSeeder): the month handed in is approved at
 // once (S-1822, S-1825), then a down payment and the final invoice (S-1823).
@@ -22,7 +22,7 @@ const look = (page: Page, name: string) =>
     });
 
 /** Enters the number of the fiscal receipt and issues the draft on the screen. */
-async function issue(page: Page, receipt: string, ask: boolean): Promise<void> {
+async function issue(page: Page, receipt: string, code: string): Promise<void> {
     await page.getByTestId('draft-fiscal').click();
     await page
         .getByRole('dialog')
@@ -31,10 +31,10 @@ async function issue(page: Page, receipt: string, ask: boolean): Promise<void> {
     await page.getByTestId('dialog-save').click();
     await expect(page.getByTestId('finalize')).toBeEnabled();
     await page.getByTestId('finalize').click();
-    if (ask) {
-        await confirmWithCode(page, 'small');
-        await page.getByTestId('finalize').click();
-    }
+    // Each invoice asks for a code, and the app shows a new one only every 30 seconds.
+    await page.locator('#confirm-code').fill(code);
+    await page.getByTestId('confirm-password-button').click();
+    await page.getByTestId('finalize').click();
     await page.getByTestId('dialog-save').click();
     await expect(page.getByTestId('finalize')).toHaveCount(0);
 }
@@ -69,7 +69,7 @@ test('one person hands in a month, asks a down payment and takes it off the fina
     await look(page, 'down-payment');
     await page.getByTestId('dialog-save').click();
     await expect(page.getByTestId('gross')).toContainText(/300[.,]00/);
-    await issue(page, 'BF-SMALL-1', true);
+    await issue(page, 'BF-SMALL-1', RECOVERY_CODES[0]);
     await page.getByTestId('pay').click();
     await field('amount').fill('300');
     await page.getByTestId('dialog-save').click();
@@ -102,6 +102,6 @@ test('one person hands in a month, asks a down payment and takes it off the fina
     await expect(page.getByTestId('gross')).toContainText(/700[.,]00/);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await look(page, 'final-invoice');
-    await issue(page, 'BF-SMALL-2', false);
+    await issue(page, 'BF-SMALL-2', RECOVERY_CODES[1]);
     await expect(page.getByTestId('gross')).toContainText(/700[.,]00/);
 });

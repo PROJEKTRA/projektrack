@@ -305,7 +305,7 @@ class E2eSeeder extends Seeder
         app()->forgetScopedInstances();
         app(TenantModules::class)->enable('invoices');
         app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
-        $user = User::factory()->create(['name' => 'E2E small', 'email' => self::SMALL['email'], 'password' => self::PASSWORD, 'locale' => 'bs', 'two_factor_secret' => encrypt(self::SMALL['secret']), 'two_factor_recovery_codes' => json_encode([]), 'two_factor_confirmed_at' => now(), 'tour_seen_at' => now()]);
+        $user = User::factory()->create(['name' => 'E2E small', 'email' => self::SMALL['email'], 'password' => self::PASSWORD, 'locale' => 'bs', 'two_factor_secret' => encrypt(self::SMALL['secret']), 'two_factor_recovery_codes' => json_encode(array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES)), 'two_factor_confirmed_at' => now(), 'tour_seen_at' => now()]);
         app(RoleManager::class)->assign($user, Role::query()->where('key', Role::ADMIN)->firstOrFail());
         app(Settings::class)->save('core', ['own_approval' => true], $user, only: true);
         app(Settings::class)->save('invoices', ['legal_name' => 'E2E Small', 'street' => 'Testna 3', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000001', 'vat_status' => 'not_registered', 'legal_texts_confirmed' => true], $user, only: true);
