@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Quotes\Domain\CostingReader;
 use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Deliveries;
 use Modules\Quotes\Domain\DeliveryNote;
@@ -30,6 +31,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class QuoteApiController extends Controller
 {
+    private const array FROM_TO = ['type' => 'object', 'required' => ['from', 'to'], 'properties' => ['from' => ['type' => 'integer'], 'to' => ['type' => 'integer']]];
+
+    private const array COSTING = ['type' => 'object', 'required' => ['seen', 'version', 'changes', 'extra', 'missing', 'unreadable', 'net_minor', 'cost_minor'], 'properties' => [
+        'seen' => ['type' => 'string'], 'version' => ['type' => 'integer', 'description' => 'The version that is changed or that begins.'],
+        'changes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'position', 'description', 'both', 'taken', 'fields'], 'properties' => [
+            'key' => ['type' => 'string'], 'position' => ['type' => ['integer', 'null'], 'description' => 'null for the discount on the total.'], 'description' => ['type' => 'string'],
+            'both' => ['type' => 'boolean', 'description' => 'Changed in the file and, since the file was written, in the quote.'], 'taken' => ['type' => ['boolean', 'null'], 'description' => 'null while a choice in "take" is missing.'],
+            'fields' => ['type' => 'object', 'description' => 'quantity, unit_cost, unit_price, discount (percent)', 'additionalProperties' => ['type' => 'object', 'required' => ['from', 'to'], 'properties' => ['from' => ['type' => ['string', 'null']], 'to' => ['type' => ['string', 'null']]]]],
+        ]]],
+        'extra' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Lines of the file that the quote does not have; left out.'], 'missing' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Lines of the quote that are not in the file; they stay.'],
+        'unreadable' => ['type' => 'array', 'description' => 'Rows with a cell that holds no number that fits; left out.', 'items' => ['type' => 'object', 'required' => ['row', 'description', 'fields'], 'properties' => ['row' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'fields' => ['type' => 'array', 'items' => ['type' => 'string']]]]],
+        'net_minor' => self::FROM_TO, 'cost_minor' => self::FROM_TO,
+    ]];
+
     private const array ROW = [
         'type' => 'object',
         'required' => ['id', 'number', 'title', 'version', 'status'],
@@ -274,6 +289,12 @@ class QuoteApiController extends Controller
     public function costing(Request $request, string $quote, CostingSheet $sheet, AuditLog $audit): Response
     {
         return QuoteController::costingFile($request, Quote::query()->findOrFail($quote), $sheet, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'Take the quantities, costs, prices and discounts of a changed costing (GET of the same address) back into the quote: multipart/form-data field "file", XLSX, at most 2 MB. Its sums are never read. With "preview" set nothing is saved: the answer shows each line that would change and the new totals. To take the changes over, send the file again with "seen" of that answer. A line that changed in the file and in the quote needs a choice in "take". A sent quote gets a new version. Also needs the scope rates:read and the permission rates.view_cost.', scope: 'quotes:write', permission: 'quotes.create', response: self::COSTING, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], 'preview' => ['type' => 'boolean'], 'seen' => ['type' => 'string', 'description' => 'Required without "preview".'], 'take' => ['type' => 'object', 'additionalProperties' => ['type' => 'string', 'enum' => ['file', 'quote']], 'description' => 'By the "key" of the line.']]], requestType: 'multipart/form-data', tag: 'quotes')]
+    public function readCosting(Request $request, string $quote, CostingReader $reader): JsonResponse
+    {
+        return response()->json(QuoteController::costingRead($request, Quote::query()->findOrFail($quote), $reader, $this->currentUser($request)));
     }
 
     /** @return array<string, mixed> */

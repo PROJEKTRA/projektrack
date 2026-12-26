@@ -9,6 +9,7 @@ import {
     ArrowUp,
     IndentDecrease,
     IndentIncrease,
+    GripVertical,
     Pencil,
     Plus,
     Trash2,
@@ -27,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
+import { useTouchDrag } from '@/lib/touch';
 import ContractDialog from '../components/ContractDialog.vue';
 import RoleHoursDialog from '../components/RoleHoursDialog.vue';
 import OwnFieldValues from '../components/OwnFieldValues.vue';
@@ -39,6 +41,8 @@ import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
 import { fieldText } from '../customFields';
+import { ZONES, dropPlace, placeOf } from '../packageOrder';
+import type { Place, Zone } from '../packageOrder';
 import { namesOf } from '../people';
 import type {
     ContractData,
@@ -132,12 +136,106 @@ function siblings(p: PackageData): PackageData[] {
     );
 }
 
-function move(p: PackageData, parentId: string | null, place: number): void {
+/** The last move, said aloud, and where the package stood before it. */
+const moved = ref('');
+const moveError = ref('');
+const back = ref<(Place & { id: string }) | null>(null);
+
+function move(
+    p: PackageData,
+    parentId: string | null,
+    place: number,
+    undoing = false,
+): void {
+    const from = { id: p.id, ...placeOf(props.project.work_packages, p.id) };
     router.post(
         WorkPackageController.move.url([props.project.id, p.id]),
-        { parent_id: parentId, place },
-        { preserveScroll: true },
+        { parent_id: parentId, place, seen: props.project.wbs_seen },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => {
+                moved.value = '';
+                moveError.value = '';
+            },
+            onSuccess: () => {
+                back.value = undoing ? null : from;
+                moved.value = t('projects:moved', {
+                    name: p.name,
+                    code:
+                        props.project.work_packages.find((x) => x.id === p.id)
+                            ?.wbs_code ?? '',
+                });
+            },
+            onError: (errors) => {
+                back.value = null;
+                moveError.value =
+                    Object.values(errors)[0] ?? t('core:common.error_title');
+            },
+        },
     );
+}
+
+function undoMove(): void {
+    const p = props.project.work_packages.find((x) => x.id === back.value?.id);
+
+    if (p && back.value) {
+        move(p, back.value.parentId, back.value.place, true);
+    }
+}
+
+/* Dragging a package to its place (S-1851); the buttons do the same by keyboard. */
+const dragged = ref<string | null>(null);
+const over = ref<{ id: string; zone: Zone } | null>(null);
+const goal = computed(() =>
+    dragged.value && over.value
+        ? dropPlace(
+              props.project.work_packages,
+              dragged.value,
+              over.value.id,
+              over.value.zone,
+          )
+        : null,
+);
+
+function hover(cell: string | null): void {
+    const [id, zone] = (cell ?? '').split(':');
+    over.value = id && zone ? { id, zone: zone as Zone } : null;
+}
+
+function letGo(cell: string | null): void {
+    hover(cell);
+    const place = goal.value;
+    const p = props.project.work_packages.find((x) => x.id === dragged.value);
+    dragged.value = null;
+    over.value = null;
+
+    if (p && place) {
+        move(p, place.parentId, place.place);
+    }
+}
+
+const touch = useTouchDrag({
+    start: (id) => (dragged.value = id),
+    over: hover,
+    drop: letGo,
+});
+
+function grab(event: DragEvent, p: PackageData): void {
+    if (touch.holding()) {
+        event.preventDefault();
+
+        return;
+    }
+    const row = (event.target as Element).closest('li');
+
+    if (event.dataTransfer && row) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', p.name);
+        event.dataTransfer.setDragImage(row, 0, 0);
+    }
+    // A page that changes under the pointer at once ends the drag in some browsers.
+    setTimeout(() => (dragged.value = p.id));
 }
 
 function shift(p: PackageData, by: number): void {
@@ -672,20 +770,110 @@ const contractValues = computed(() =>
             >
                 {{ $t('projects:none') }}
             </p>
+            <div
+                v-if="project.work_packages.length > 0"
+                class="flex flex-wrap items-center gap-2 text-sm empty:hidden"
+            >
+                <p role="status" data-test="package-moved">{{ moved }}</p>
+                <Button
+                    v-if="back"
+                    size="sm"
+                    variant="outline"
+                    data-test="undo-move"
+                    @click="undoMove"
+                    >{{ $t('projects:undo_move') }}</Button
+                >
+                <p
+                    v-if="moveError"
+                    role="alert"
+                    class="text-destructive"
+                    data-test="move-error"
+                >
+                    {{ moveError }}
+                </p>
+            </div>
             <PackageBoard
-                v-else-if="packageView === 'board'"
+                v-if="
+                    project.work_packages.length > 0 && packageView === 'board'
+                "
                 :project="project"
                 :can-move="form.can.wbs"
                 :today="today"
                 @open="((workPackage = $event), (packageOpen = true))"
             />
-            <ul v-else class="divide-y rounded-lg border">
+            <ul
+                v-else-if="project.work_packages.length > 0"
+                class="divide-y rounded-lg border"
+            >
                 <li
                     v-for="p in project.work_packages"
                     :key="p.id"
-                    class="flex flex-wrap items-center gap-2 px-4 py-2 text-sm"
+                    class="relative flex flex-wrap items-center gap-2 px-4 py-2 text-sm"
+                    :class="dragged === p.id ? 'opacity-60' : ''"
                     :style="{ paddingInlineStart: `${1 + depth(p) * 1.5}rem` }"
+                    :data-test="`package-row-${p.wbs_code}`"
                 >
+                    <template v-if="dragged && dragged !== p.id">
+                        <div
+                            v-for="zone in ZONES"
+                            :key="zone"
+                            class="absolute inset-x-0 z-10"
+                            :class="{
+                                'top-0 h-[30%]': zone === 'before',
+                                'top-[30%] h-[40%]': zone === 'into',
+                                'bottom-0 h-[30%]': zone === 'after',
+                            }"
+                            :data-cell="`${p.id}:${zone}`"
+                            @dragover.prevent="hover(`${p.id}:${zone}`)"
+                            @dragleave="over = null"
+                            @drop.prevent="letGo(`${p.id}:${zone}`)"
+                        />
+                        <span
+                            v-if="goal && over?.id === p.id"
+                            aria-hidden="true"
+                            class="pointer-events-none absolute"
+                            :class="{
+                                'inset-0 ring-2 ring-ring ring-inset':
+                                    over.zone === 'into',
+                                'end-0 h-1 rounded-full bg-primary':
+                                    over.zone !== 'into',
+                                '-top-0.5': over.zone === 'before',
+                                '-bottom-0.5': over.zone === 'after',
+                            }"
+                            :style="
+                                over.zone === 'into'
+                                    ? {}
+                                    : {
+                                          insetInlineStart: `${1 + (depth(p) + (goal.parentId === p.id ? 1 : 0)) * 1.5}rem`,
+                                      }
+                            "
+                            data-test="drop-mark"
+                        />
+                    </template>
+                    <span
+                        v-if="form.can.wbs"
+                        class="-ms-2 flex size-9 shrink-0 cursor-grab items-center justify-center text-muted-foreground pointer-coarse:size-11 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+                        draggable="true"
+                        aria-hidden="true"
+                        :title="$t('projects:drag')"
+                        data-test="package-grip"
+                        @dragstart="grab($event, p)"
+                        @dragend="
+                            dragged = null;
+                            over = null;
+                        "
+                        @touchstart.passive="touch.begin($event, p.id)"
+                        @touchmove="touch.move($event)"
+                        @touchend="touch.end($event)"
+                        @touchcancel="
+                            touch.cancel();
+                            dragged = null;
+                        "
+                        @contextmenu="
+                            touch.holding() && $event.preventDefault()
+                        "
+                        ><GripVertical class="size-4"
+                    /></span>
                     <bdi class="font-mono text-xs text-muted-foreground">{{
                         p.wbs_code
                     }}</bdi>

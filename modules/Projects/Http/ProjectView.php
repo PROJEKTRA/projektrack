@@ -24,6 +24,7 @@ use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\RoleQuotas;
 use Modules\Projects\Domain\Roundings;
+use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
 use Modules\Projects\Domain\WorkPackageRole;
@@ -161,6 +162,7 @@ final class ProjectView
                 'rates' => $inForce[$c->id] ?? null,
             ])->all(),
             'work_packages' => array_values($rows),
+            'wbs_seen' => WorkBreakdown::order($packages),
         ];
     }
 

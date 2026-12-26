@@ -8,6 +8,8 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Drag a work package to its place in the breakdown, with the mouse or a long press; the new number is said, one press takes the move back, and nothing moves when somebody else changed the order meanwhile (S-1851). REST: `POST /api/v1/projects/{project}/work-packages/{package}/move`, `wbs_seen` in the project.
+- Read a changed costing back into the quote: quantity, cost, price and discount of the downloaded XLSX, every change shown with the new total before it counts, and a choice for each line that somebody changed in the quote meanwhile (S-1849). REST: `POST /api/v1/quotes/{quote}/costing`, with `preview` for a trial run.
 - The draft of a status report says how much time was added to or taken from older entries after the period had ended, also by moving it to another work package (S-1848). REST: `late_added_minutes`, `late_taken_minutes` and `late_known_from` in the figures of a draft.
 - Book time from the search (Ctrl+K) on any page: `0:30 website call` offers the work packages that fit, adds the time to the day and can be taken back (S-1847). REST: `add` in `PUT /api/v1/timesheets/entries` adds to what is there and answers `undo`; sent back with `take_from`, it takes the same time away.
 - Carrying leave into the next year lists the days of requests that still wait, leaves them out, and offers the rest for each person when such a request is rejected or cancelled later; it names who came during the year, whose number by hand is replaced and who took too much (S-1846). A carry-over made before this version is only followed up after the next one. REST: `GET /api/v1/absences/carry-over` shows what would be carried and what waits; `POST` takes `people` and answers `waiting`.

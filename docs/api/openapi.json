@@ -40176,6 +40176,10 @@
                                                 }
                                             }
                                         },
+                                        "wbs_seen": {
+                                            "type": "string",
+                                            "description": "What the order of the work packages is told by, for \"seen\" when one is moved."
+                                        },
                                         "contracts": {
                                             "type": "array",
                                             "items": {
@@ -46023,6 +46027,171 @@
                 }
             }
         },
+        "/api/v1/projects/{project}/work-packages/{package}/move": {
+            "post": {
+                "operationId": "api.v1.projects.wbs.move",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Move a work package, with all below it, under another one (\"parent_id\"; null for the top level) at a \"place\" among those there, counted from 0 without itself; the numbers follow. With \"seen\" (\"wbs_seen\" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now. Right in the project: projects.wbs.manage.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "wbs_code",
+                                        "wbs_seen",
+                                        "work_packages"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "wbs_code": {
+                                            "type": "string"
+                                        },
+                                        "wbs_seen": {
+                                            "type": "string"
+                                        },
+                                        "work_packages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "parent_id",
+                                                    "wbs_code",
+                                                    "name"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "parent_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "wbs_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "package",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "place"
+                                ],
+                                "properties": {
+                                    "parent_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "place": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9999
+                                    },
+                                    "seen": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/{project}/work-packages/{package}/people": {
             "put": {
                 "operationId": "api.v1.projects.wbs.people",
@@ -48294,6 +48463,278 @@
                         }
                     }
                 ]
+            },
+            "post": {
+                "operationId": "api.v1.quotes.costing.read",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "Take the quantities, costs, prices and discounts of a changed costing (GET of the same address) back into the quote: multipart/form-data field \"file\", XLSX, at most 2 MB. Its sums are never read. With \"preview\" set nothing is saved: the answer shows each line that would change and the new totals. To take the changes over, send the file again with \"seen\" of that answer. A line that changed in the file and in the quote needs a choice in \"take\". A sent quote gets a new version. Also needs the scope rates:read and the permission rates.view_cost.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "seen",
+                                        "version",
+                                        "changes",
+                                        "extra",
+                                        "missing",
+                                        "unreadable",
+                                        "net_minor",
+                                        "cost_minor"
+                                    ],
+                                    "properties": {
+                                        "seen": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer",
+                                            "description": "The version that is changed or that begins."
+                                        },
+                                        "changes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "position",
+                                                    "description",
+                                                    "both",
+                                                    "taken",
+                                                    "fields"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "position": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "null for the discount on the total."
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "both": {
+                                                        "type": "boolean",
+                                                        "description": "Changed in the file and, since the file was written, in the quote."
+                                                    },
+                                                    "taken": {
+                                                        "type": [
+                                                            "boolean",
+                                                            "null"
+                                                        ],
+                                                        "description": "null while a choice in \"take\" is missing."
+                                                    },
+                                                    "fields": {
+                                                        "type": "object",
+                                                        "description": "quantity, unit_cost, unit_price, discount (percent)",
+                                                        "additionalProperties": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "from",
+                                                                "to"
+                                                            ],
+                                                            "properties": {
+                                                                "from": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "to": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "extra": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Lines of the file that the quote does not have; left out."
+                                        },
+                                        "missing": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Lines of the quote that are not in the file; they stay."
+                                        },
+                                        "unreadable": {
+                                            "type": "array",
+                                            "description": "Rows with a cell that holds no number that fits; left out.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "row",
+                                                    "description",
+                                                    "fields"
+                                                ],
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "fields": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "net_minor": {
+                                            "type": "object",
+                                            "required": [
+                                                "from",
+                                                "to"
+                                            ],
+                                            "properties": {
+                                                "from": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "cost_minor": {
+                                            "type": "object",
+                                            "required": [
+                                                "from",
+                                                "to"
+                                            ],
+                                            "properties": {
+                                                "from": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.create",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    },
+                                    "preview": {
+                                        "type": "boolean"
+                                    },
+                                    "seen": {
+                                        "type": "string",
+                                        "description": "Required without \"preview\"."
+                                    },
+                                    "take": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string",
+                                            "enum": [
+                                                "file",
+                                                "quote"
+                                            ]
+                                        },
+                                        "description": "By the \"key\" of the line."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/decision": {

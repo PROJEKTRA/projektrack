@@ -92,6 +92,19 @@ final class TableFile
     }
 
     /**
+     * Every row of the first sheet of an XLSX file by its number, with the values as they are stored and not as
+     * they look: "1234.5", never "1,234.50 EUR". A formula nobody has worked out yet, or that failed, is a "#".
+     *
+     * @return array<int, list<string>>
+     *
+     * @throws ValidationException
+     */
+    public static function cells(string $content): array
+    {
+        return self::sheet($content, fn (string $why, int $number = 0) => throw ValidationException::withMessages(['file' => __("core:table.{$why}", ['max' => $number, 'line' => $number])]), true);
+    }
+
+    /**
      * @param  iterable<int, array<array-key, string|null>>  $lines  by their number, the headings first
      * @param  Closure(string, int=): never  $refuse
      * @return array{columns: list<string>, rows: array<int, list<string>|null>}
@@ -138,7 +151,7 @@ final class TableFile
      * @param  Closure(string, int=): never  $refuse
      * @return array<int, list<string>>
      */
-    private static function sheet(string $content, Closure $refuse): array
+    private static function sheet(string $content, Closure $refuse, bool $stored = false): array
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'table');
         $book = null;
@@ -196,6 +209,17 @@ final class TableFile
                 $lines[$row] ??= [];
                 while (count($lines[$row]) < $column - 1) {
                     $lines[$row][] = '';
+                }
+                if ($stored) {
+                    $lines[$row][] = match (true) {
+                        is_int($value), is_float($value) => (string) json_encode($value),
+                        $cell->isFormula() && ! is_string($value) => '#',
+                        is_bool($value) => '#',
+                        is_scalar($value) || $value instanceof Stringable => (string) $value,
+                        default => '',
+                    };
+
+                    continue;
                 }
                 $lines[$row][] = is_scalar($value) || $value instanceof Stringable ? NumberFormat::toFormattedString(is_bool($value) || $value instanceof Stringable ? (string) $value : $value, (string) $cell->getStyle()->getNumberFormat()->getFormatCode()) : '';
             }

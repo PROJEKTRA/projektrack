@@ -311,7 +311,7 @@ function xtPayload(string $name): array
         'projects.contracts.update' => ['number' => 'X', 'contract_type' => 'retainer', 'status' => 'closed', 'rounding_minutes' => 60, 'minimum_minutes' => 0],
         'projects.wbs.store' => ['name' => 'X', 'billable' => true],
         'projects.wbs.update' => ['name' => 'X', 'billable' => false],
-        'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
+        ...$both('projects.wbs.move', ['parent_id' => null, 'place' => 0]),
         'api.v1.projects.wbs.people' => ['owner_id' => null, 'assignee_ids' => []],
         'rates.end' => ['valid_to' => '2026-12-31'],
         'api.v1.rates.rules.end' => ['valid_to' => '2026-12-31'],

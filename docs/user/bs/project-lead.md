@@ -30,7 +30,7 @@ Predložak može reći koje uloge projekat treba. Kada ga koristite, izaberite o
 3. Po potrebi izaberite **Ugovor** i **Kategoriju usluge**.
 4. Upišite **Planirane sate**. Isključite **Naplativo** za rad koji ne naplaćujete.
 5. Izaberite **Sačuvaj**.
-6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**.
+6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**. Ili prevucite paket za ručicu na početku reda, na tabletu dugim pritiskom: linija pokazuje gdje će stajati, a okvir da ide pod taj paket. Novi broj piše iznad liste, a **Poništi pomjeranje** ga vraća.
 7. Paket je završen? Izaberite **Uredi radni paket**, postavite **Status** na **Zatvoren** i izaberite **Sačuvaj**.
 
 Pod **Završeno (%)** upišite koliko je paket gotov, od 0 do 100. Vidi se u listi, na tabli i u planu. Paket koji ima druge ispod sebe uzima procenat od njih, prema planiranim satima; paket bez planiranih sati računa se kao prosjek ostalih.
@@ -109,6 +109,8 @@ Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu, i to cijenu dogovorenu s klijentom ako postoji, inače opću. Stavke koje su već u ponudi zadržavaju svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne čuva. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
 4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
+
+Na cijenama možete raditi i u tabeli: preuzmite **Kalkulacija (XLSX)**, promijenite količinu, trošak, cijenu ili popust, sačuvajte kao XLSX i pod **Kalkulacija** izaberite **Učitaj izmijenjenu kalkulaciju**. Stranica pokazuje svaku izmjenu i novi ukupni iznos prije nego što je preuzmete. Navodi redove kojih ima samo u datoteci ili samo u ponudi i ne dira ih. Ako je neko u međuvremenu izmijenio isti red u ponudi, za svaki odlučujete vi. Ne dodajite i ne brišite kolone; tekstovi i zbirovi iz datoteke se ne čitaju. Poslana ponuda dobija novu verziju. Potrebno je pravo da vidite troškove.
 
 Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju pošaljete, stariji linkovi prestaju raditi. **Dupliciraj** pravi novu ponudu s istim stavkama, za istog ili drugog klijenta.
 

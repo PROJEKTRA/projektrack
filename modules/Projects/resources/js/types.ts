@@ -227,6 +227,8 @@ export type ProjectDetails = ProjectRow & {
     }[];
     contracts: ContractData[];
     work_packages: PackageData[];
+    /** What the order was, so a move over that of somebody else is refused. */
+    wbs_seen: string;
 };
 
 export type ProjectFormMeta = {

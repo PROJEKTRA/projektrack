@@ -30,7 +30,7 @@ A template can say which roles the project needs. When you use it, choose the pe
 3. Choose the **Contract** and **Service category** if they apply.
 4. Enter **Planned hours**. Clear **Billable** for work you do not charge.
 5. Choose **Save**.
-6. Arrange packages with the arrows: **Move up**, **Move down**, **Move under the package above**, **Move one level up**.
+6. Arrange packages with the arrows: **Move up**, **Move down**, **Move under the package above**, **Move one level up**. Or drag a package by the handle at its start, on a tablet with a long press: a line shows where it will stand, a frame that it goes under that package. Its new number is said above the list, and **Undo the move** puts it back.
 7. Done with a package? Choose **Edit work package**, set **Status** to **Closed** and choose **Save**.
 
 Under **Percent complete** enter how far a package is, from 0 to 100. It shows in the list, on the board and in the plan. A package with others below it takes its percent from them, weighted by planned hours; a package without planned hours weighs as much as the others do on average.
@@ -109,6 +109,8 @@ If the module **Quotes** is on, the menu shows **Quotes**.
 2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price, the customer's own rate where one is agreed, else the general one. Lines already in the quote keep their price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
 3. Click **Save** and read what is listed under **Before sending**.
 4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only, each in a mail of their own, so nobody sees the other addresses. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
+
+Prices can also be worked on in a spreadsheet: download **Costing (XLSX)**, change quantity, cost, price or discount, save it as XLSX and choose **Read a changed costing** under **Costing**. The page shows every change with the new total before you take it over. It names lines that are only in the file or only in the quote and leaves both alone. If somebody changed the same line in the quote meanwhile, you decide for each. Do not add or remove columns; texts and sums of the file are not read. A sent quote gets a new version. You need the right to see costs.
 
 A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working. **Duplicate** starts a new quote with the same items, for the same or another customer.
 

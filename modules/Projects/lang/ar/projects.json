@@ -573,5 +573,9 @@
     "field.role_quotas": "ساعات الأدوار الوظيفية",
     "notice.role_hours": "{role} في العقد {contract}: استُخدم {percent} % من الساعات المخططة{period, select, term {} other { (من {from} إلى {to})}}.",
     "reports.late_changes": "تغيّر وقت هذه الفترة بعد انتهائها: أُضيف {added} وأُزيل {taken}. النقل إلى حزمة عمل أخرى يُحسب كليهما.",
-    "reports.late_known_from": "لم تُسجَّل التغييرات قبل {date}."
+    "reports.late_known_from": "لم تُسجَّل التغييرات قبل {date}.",
+    "drag": "اسحب إلى مكان آخر",
+    "moved": "{name} أصبح الآن {code}.",
+    "undo_move": "التراجع عن النقل",
+    "errors.wbs_moved": "غيّر شخص ما ترتيب حزم العمل في هذه الأثناء. ترى الآن الترتيب الحالي؛ لم يُنقل شيء."
 }

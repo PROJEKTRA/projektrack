@@ -573,5 +573,9 @@
     "field.role_quotas": "Heures par fonction",
     "notice.role_hours": "{role} dans le contrat {contract} : {percent} % des heures prévues sont utilisées{period, select, term {} other { (du {from} au {to})}}.",
     "reports.late_changes": "Du temps de cette période a été modifié après sa fin : {added} ajouté, {taken} retiré. Un déplacement vers un autre lot de travail compte pour les deux.",
-    "reports.late_known_from": "Les modifications avant le {date} n’ont pas été notées."
+    "reports.late_known_from": "Les modifications avant le {date} n’ont pas été notées.",
+    "drag": "Faire glisser vers une autre place",
+    "moved": "{name} est maintenant {code}.",
+    "undo_move": "Annuler le déplacement",
+    "errors.wbs_moved": "Quelqu’un a modifié l’ordre des lots de travail entre-temps. Vous voyez maintenant l’ordre actuel ; rien n’a été déplacé."
 }

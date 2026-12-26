@@ -111,6 +111,7 @@ class ProjectApiController extends Controller
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
         ...self::SCHEMA['properties'],
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
+        'wbs_seen' => ['type' => 'string', 'description' => 'What the order of the work packages is told by, for "seen" when one is moved.'],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
         // What a contract without a rounding or a minimum of its own takes (S-1836).
         'client_rounding' => ['type' => ['object', 'null'], 'properties' => ['rounding' => self::INT, 'minimum' => self::INT]],
@@ -192,5 +193,17 @@ class ProjectApiController extends Controller
         });
 
         return response()->json([...$row->only(['id', 'wbs_code', 'name', 'planned_minutes']), 'percent_complete' => Progress::of(WorkPackage::query()->where('project_id', $model->id)->get())[$row->id], ...($figures->sees($user, $model->id)['cost'] ? ['planned_cost_minor' => $row->planned_cost_minor] : [])]);
+    }
+
+    #[ApiOperation(summary: 'Move a work package, with all below it, under another one ("parent_id"; null for the top level) at a "place" among those there, counted from 0 without itself; the numbers follow. With "seen" ("wbs_seen" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now. Right in the project: projects.wbs.manage.', scope: 'projects:write', response: ['type' => 'object', 'required' => ['id', 'wbs_code', 'wbs_seen', 'work_packages'], 'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'wbs_seen' => ['type' => 'string'], 'work_packages' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'parent_id', 'wbs_code', 'name'], 'properties' => ['id' => ['type' => 'string'], 'parent_id' => ['type' => ['string', 'null']], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string']]]]]], request: ['type' => 'object', 'required' => ['place'], 'properties' => ['parent_id' => ['type' => ['string', 'null']], 'place' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 9999], 'seen' => ['type' => 'string']]], tag: 'projects')]
+    public function move(Request $request, string $project, string $package, WorkBreakdown $wbs): JsonResponse
+    {
+        $row = WorkPackageController::moved($request, $project, $package, $wbs);
+        $all = WorkPackage::query()->where('project_id', $row->project_id)->orderBy('path')->get();
+
+        return response()->json([
+            ...$row->only(['id', 'wbs_code']), 'wbs_seen' => WorkBreakdown::order($all),
+            'work_packages' => $all->map(fn (WorkPackage $p): array => $p->only(['id', 'parent_id', 'wbs_code', 'name']))->all(),
+        ]);
     }
 }

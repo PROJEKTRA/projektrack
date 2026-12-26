@@ -8,6 +8,7 @@
 namespace Modules\Projects\Domain;
 
 use App\Support\Lists;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -155,13 +156,28 @@ final class WorkBreakdown
     }
 
     /**
+     * What a person saw of the order of the packages, new and removed ones included.
+     *
+     * @param  Collection<int, WorkPackage>  $packages  all of a project
+     */
+    public static function order(Collection $packages): string
+    {
+        return hash('sha256', $packages->sortBy('id')->map(fn (WorkPackage $p): string => "{$p->id}|{$p->parent_id}|{$p->sort_order}")->implode("\n"));
+    }
+
+    /**
      * Move a package under a parent (null: top level) at a place among its
      * siblings, counted from 0.
+     *
+     * @param  string|null  $seen  order() as the person saw it; refused when somebody moved one since
      */
-    public function move(Project $project, WorkPackage $package, ?string $parentId, int $place): void
+    public function move(Project $project, WorkPackage $package, ?string $parentId, int $place, ?string $seen = null): void
     {
-        DB::transaction(function () use ($project, $package, $parentId, $place): void {
+        DB::transaction(function () use ($project, $package, $parentId, $place, $seen): void {
             $this->lock($project);
+            if ($seen !== null && ! hash_equals(self::order(WorkPackage::query()->where('project_id', $project->id)->get()), $seen)) {
+                throw ValidationException::withMessages(['seen' => __('projects:errors.wbs_moved')]);
+            }
             for ($id = $parentId; $id !== null; $id = WorkPackage::query()->findOrFail($id)->parent_id) {
                 if ($id === $package->id) {
                     throw ValidationException::withMessages(['parent_id' => __('projects:errors.wbs_cycle')]);
