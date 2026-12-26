@@ -32,6 +32,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -74,6 +75,7 @@ use Modules\Projects\Domain\NothingRebilled;
 use Modules\Projects\Domain\PersonalProjects;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
+use Modules\Projects\Domain\ProjectEvents;
 use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
@@ -110,6 +112,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Projects in the global search (PRD-CORE-08).
         $this->app->tag([ProjectSearchSource::class], SearchSource::TAG);
+        $this->app->tag([ProjectEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).
         $this->app->tag([PortfolioViews::class], ListSource::TAG);
         // The seals of approved status reports (BL-118).

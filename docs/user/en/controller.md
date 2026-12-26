@@ -2,7 +2,7 @@
 
 From customer to paid invoice. Your role requires two-factor sign-in: see the employee quick start.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Customer and contract
 
 1. Open **Customers**, choose **New customer** and enter **Name** and **Billing address**.
@@ -35,6 +35,8 @@ Compare **Rows read** with your list. A CSV file with a quote (") that is not cl
 A question mark beside a field says what the field is for, with an example.
 
 **How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
+
+**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, and reminders, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. For projects closed before this version the planned end stands as the day, when it is over.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates

@@ -543,5 +543,7 @@
     "categories.country": "لهذه الفئات من الخدمات فئة ضريبية لا يعرفها هذا البلد: {names}. أعطها فئة أخرى أولًا.",
     "categories.remove": "أزل الفئة {name}",
     "rate_missing": "لا يسري أي سعر للساعة على هذا المشروع بعد. وقته المعتمد بلا قيمة ولا يمكن إصدار فاتورة به.",
-    "rate_missing_add": "تحديد سعر الساعة"
+    "rate_missing_add": "تحديد سعر الساعة",
+    "client_event.started": "بدأ المشروع {number}: {name}",
+    "client_event.closed": "أُغلق المشروع {number}: {name}"
 }

@@ -844,5 +844,11 @@
     "currency_no_rate": "هر ردیف قیمت قبلی خود را پس می‌گیرد، پس نرخ تبدیل چاپ نمی‌شود.",
     "currency_restored": "{count, plural, one {# ردیف قیمت قبلی خود را پس می‌گیرد} other {# ردیف قیمت قبلی خود را پس می‌گیرند}}، چون از آن زمان کسی آن را تغییر نداده است. بقیه با این نرخ تبدیل می‌شوند.",
     "currency_now": "اکنون",
-    "currency_then": "پس از آن"
+    "currency_then": "پس از آن",
+    "client_event.invoice": "فاکتور {number} صادر شد",
+    "client_event.credit_note": "یادداشت بستانکاری {number} صادر شد",
+    "client_event.cancellation": "ابطال {number} صادر شد",
+    "client_event.paid": "پرداخت بابت {number}",
+    "client_event.sent": "{number} با ایمیل ارسال شد",
+    "client_event.handed_over": "{number} تحویل داده شد"
 }

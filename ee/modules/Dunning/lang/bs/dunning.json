@@ -106,5 +106,6 @@
     "rights.run_help": "Izdavanje opomena i slanje klijentima e-mailom, ili zaustavljanje opomena za neku fakturu. Izdate opomene se nikad ne mijenjaju. Potrebno je i pravo „Pregled opomena“.",
     "rights.levels_manage": "Podešavanje nivoa opomena",
     "rights.levels_manage_help": "Određuje kada se opomena šalje, njenu naknadu i kamatu i šta piše u njoj. Potrebno je i pravo „Pregled opomena“.",
-    "undelivered": "Dostava nije zabilježena"
+    "undelivered": "Dostava nije zabilježena",
+    "client_event.reminded": "Opomena {level, number} za {number}"
 }

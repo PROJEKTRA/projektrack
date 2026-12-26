@@ -543,5 +543,7 @@
     "categories.country": "Estas categorías de servicios tienen una clase de impuesto que este país no conoce: {names}. Asígneles antes otra.",
     "categories.remove": "Quitar la categoría {name}",
     "rate_missing": "Todavía no se aplica ninguna tarifa por hora a este proyecto. Sus horas aprobadas no tienen valor y no se pueden facturar.",
-    "rate_missing_add": "Definir una tarifa por hora"
+    "rate_missing_add": "Definir una tarifa por hora",
+    "client_event.started": "Proyecto {number} iniciado: {name}",
+    "client_event.closed": "Proyecto {number} cerrado: {name}"
 }

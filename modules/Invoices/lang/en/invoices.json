@@ -853,5 +853,11 @@
     "currency_no_rate": "Every line gets its old price back, so no exchange rate is printed.",
     "currency_restored": "{count, plural, one {# line gets its old price back} other {# lines get their old price back}}, because nobody changed it since. The others are converted at this rate.",
     "currency_now": "Now",
-    "currency_then": "Afterwards"
+    "currency_then": "Afterwards",
+    "client_event.invoice": "Invoice {number} issued",
+    "client_event.credit_note": "Credit note {number} issued",
+    "client_event.cancellation": "Cancellation {number} issued",
+    "client_event.paid": "Payment for {number}",
+    "client_event.sent": "{number} sent by e-mail",
+    "client_event.handed_over": "{number} handed over"
 }

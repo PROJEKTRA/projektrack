@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import CompanyLogoController from '@/actions/Modules/Crm/Http/CompanyLogoController';
+import HistoryController from '@/actions/Modules/Crm/Http/HistoryController';
 import ProspectController from '@/actions/Modules/Crm/Http/ProspectController';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -205,14 +206,21 @@ const facts = computed(() => {
                     </div>
                 </div>
             </div>
-            <Button
-                v-if="form.can.manage"
-                data-test="edit-company"
-                @click="open = true"
-            >
-                <Pencil class="size-4" />
-                {{ $t('crm:edit') }}
-            </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="secondary" data-test="history"
+                    ><Link :href="HistoryController.show(company.id)">{{
+                        $t('crm:history.title')
+                    }}</Link></Button
+                >
+                <Button
+                    v-if="form.can.manage"
+                    data-test="edit-company"
+                    @click="open = true"
+                >
+                    <Pencil class="size-4" />
+                    {{ $t('crm:edit') }}
+                </Button>
+            </div>
         </div>
 
         <div

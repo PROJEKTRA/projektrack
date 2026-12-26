@@ -219,5 +219,13 @@
     "hint.einvoice_format": "Kod elektronske fakture program klijenta može čitati podatke. ZUGFeRD je PDF s podacima u sebi. XRechnung su samo podaci, kako ih traže javni klijenti u Njemačkoj. Sam PDF nije elektronska faktura.",
     "hint.leitweg_id": "Adresa javnog klijenta u Njemačkoj za elektronske fakture. Daje vam je klijent, najčešće uz narudžbu. Primjer: 04011000-1234512345-06.",
     "hint.delivery_channel": "Kako klijent želi dobijati fakture. Kod „U portalu klijenta“ i „Na papiru“ program ništa ne šalje: vi predate fakturu i na njoj zabilježite dan.",
-    "hint.tax_number": "Broj porezne uprave, a ne PDV broj. U Bosni i Hercegovini JIB s 13 cifara. Primjer za Njemačku: 99/999/99999."
+    "hint.tax_number": "Broj porezne uprave, a ne PDV broj. U Bosni i Hercegovini JIB s 13 cifara. Primjer za Njemačku: 99/999/99999.",
+    "history.title": "Historija",
+    "history.description": "Sve što se desilo s ovim klijentom, najnovije prvo. Vidite ono što vaša prava dozvoljavaju.",
+    "history.empty": "Ovdje se još ništa nije desilo.",
+    "history.none_found": "Ništa ne odgovara ovom izboru.",
+    "history.kind": "Vrsta",
+    "history.all_kinds": "Sve vrste",
+    "history.year": "Godina",
+    "history.all_years": "Sve godine"
 }

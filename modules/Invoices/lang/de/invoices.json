@@ -853,5 +853,11 @@
     "currency_no_rate": "Jede Position erhält ihren alten Preis zurück, deshalb wird kein Wechselkurs gedruckt.",
     "currency_restored": "{count, plural, one {# Position erhält ihren alten Preis zurück} other {# Positionen erhalten ihren alten Preis zurück}}, weil ihn seitdem niemand geändert hat. Die übrigen werden zu diesem Kurs umgerechnet.",
     "currency_now": "Jetzt",
-    "currency_then": "Danach"
+    "currency_then": "Danach",
+    "client_event.invoice": "Rechnung {number} ausgestellt",
+    "client_event.credit_note": "Gutschrift {number} ausgestellt",
+    "client_event.cancellation": "Storno {number} ausgestellt",
+    "client_event.paid": "Zahlung zu {number}",
+    "client_event.sent": "{number} per E-Mail gesendet",
+    "client_event.handed_over": "{number} übergeben"
 }

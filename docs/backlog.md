@@ -225,3 +225,5 @@ Rules:
 | BL-211 | A hint when the same fiscal receipt number is entered on two invoices. | Finance review of S-1823 | 26.12.2026 | open |
 | BL-212 | A hard limit for all down payments of one quote together; today the draft warns (`advance_more`). | Finance review of S-1823 | 26.12.2026 | open |
 | BL-213 | One invoice from a service report over several projects; today a draft for each project stays the way (S-1827). | Scope of S-1827 | 26.12.2026 | open |
+| BL-214 | Notes, calls and mails typed by hand in the history of a customer (S-1834). | Scope of S-1834 | 26.12.2026 | open |
+| BL-215 | Import of exchange rates from a list or a public source instead of typing each one (S-1831). | Scope of S-1831 | 26.12.2026 | open |

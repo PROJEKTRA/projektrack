@@ -4,7 +4,7 @@ Vom Kunden zur bezahlten Rechnung. Ihre Rolle verlangt die Zwei-Faktor-Anmeldung
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Kunde und Vertrag
 
 1. Öffnen Sie **Kunden**, wählen Sie **Neuer Kunde** und erfassen Sie **Name** und **Rechnungsadresse**.
@@ -37,6 +37,8 @@ Vergleichen Sie **Gelesene Zeilen** mit Ihrer Liste. Eine CSV-Datei mit einem ni
 Ein Fragezeichen neben einem Feld sagt, wozu das Feld da ist, mit einem Beispiel.
 
 **Weg der Rechnungen** sagt, wie dieser Kunde Rechnungen möchte: **Per E-Mail**, **Im Portal des Kunden** oder **Auf Papier**. Ohne Wahl ist es E-Mail.
+
+**Verlauf** auf der Seite eines Kunden zeigt in einer Liste, was mit ihm geschah: gesendete und angenommene oder abgelehnte Angebote, Beginn und Abschluss von Projekten, freigegebene Leistungsnachweise, ausgestellte, gesendete, bezahlte und stornierte Rechnungen und Mahnungen, das Neueste zuerst. Wählen Sie eine Art oder ein Jahr; die Adresse der Seite behält die Auswahl. Sie sehen nur, was Ihre Rechte erlauben. Bei Projekten, die vor dieser Version abgeschlossen wurden, steht das geplante Ende als Tag, wenn es vorbei ist.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Stundensätze

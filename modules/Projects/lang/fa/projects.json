@@ -543,5 +543,7 @@
     "categories.country": "این دسته‌های خدمات طبقه مالیاتی دارند که این کشور نمی‌شناسد: {names}. ابتدا طبقه دیگری به آن‌ها بدهید.",
     "categories.remove": "حذف دسته {name}",
     "rate_missing": "هنوز هیچ نرخ ساعتی برای این پروژه اعمال نمی‌شود. زمان تأییدشده آن ارزشی ندارد و نمی‌توان برای آن فاکتور صادر کرد.",
-    "rate_missing_add": "تعیین نرخ ساعتی"
+    "rate_missing_add": "تعیین نرخ ساعتی",
+    "client_event.started": "پروژه {number} آغاز شد: {name}",
+    "client_event.closed": "پروژه {number} بسته شد: {name}"
 }

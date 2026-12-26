@@ -144,5 +144,6 @@
     "errors.amounts_somewhere": "Dans l’un des projets, vous ne pouvez pas voir les montants. Créez le rapport sans montants.",
     "errors.many_projects": "Une facture concerne un projet. Créez un rapport par projet, ou la facture à partir du temps.",
     "document.left_out_person": "Il manque dans ce rapport du temps de cette personne dans d’autres projets.",
-    "errors.left_out_person": "Il manque dans ce rapport du temps de cette personne dans d’autres projets. Il peut être créé et approuvé par quelqu’un qui peut créer des rapports dans tous."
+    "errors.left_out_person": "Il manque dans ce rapport du temps de cette personne dans d’autres projets. Il peut être créé et approuvé par quelqu’un qui peut créer des rapports dans tous.",
+    "client_event.approved": "Rapport d’intervention {number} approuvé"
 }

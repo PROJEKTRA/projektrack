@@ -303,5 +303,8 @@
     "tax_changes": "Another VAT status of the company counts from a later day. A service after that day gets another tax than this quote shows. Agree with a private customer which total price counts.",
     "errors.advance_above": "More than the accepted net.",
     "down_payment.create": "Down payment",
-    "down_payment.confirm": "Makes an invoice draft for a part of the accepted {amount} net. The quote stays open for its final invoice, which takes the down payment off."
+    "down_payment.confirm": "Makes an invoice draft for a part of the accepted {amount} net. The quote stays open for its final invoice, which takes the down payment off.",
+    "client_event.sent": "Quote {number} sent: {title}",
+    "client_event.accepted": "Quote {number} accepted: {title}",
+    "client_event.declined": "Quote {number} declined: {title}"
 }

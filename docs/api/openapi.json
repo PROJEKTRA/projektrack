@@ -10628,6 +10628,152 @@
                 ]
             }
         },
+        "/api/v1/crm/companies/{company}/history": {
+            "get": {
+                "operationId": "api.v1.crm.companies.history",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "What happened with a customer, from all modules in one list, the newest first, 50 per page (\"page\"): quotes sent and answered, projects started and closed, service reports approved, invoices issued, sent, paid and cancelled, reminders. \"kind\" takes only one of \"kinds\", \"year\" one year (YYYY). A module that is off, that the user has no right for or whose scope (such as invoices:read) the token lacks is left out. \"text\" is the id of a sentence and \"args\" its values; \"href\" leads to the page, or with \"file\" to the document.",
+                "x-scope": "crm:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages",
+                                        "kinds",
+                                        "years"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "day",
+                                                    "kind",
+                                                    "text",
+                                                    "args",
+                                                    "href"
+                                                ],
+                                                "properties": {
+                                                    "day": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "args": {
+                                                        "type": "object"
+                                                    },
+                                                    "href": {
+                                                        "type": "string"
+                                                    },
+                                                    "file": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        },
+                                        "kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "years": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.view",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/crm/companies/{company}/logo": {
             "post": {
                 "operationId": "api.v1.crm.companies.logo.store",

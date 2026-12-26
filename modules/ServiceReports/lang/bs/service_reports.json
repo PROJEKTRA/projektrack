@@ -144,5 +144,6 @@
     "errors.amounts_somewhere": "U jednom od projekata ne smijete vidjeti iznose. Napravite izvještaj bez iznosa.",
     "errors.many_projects": "Faktura se pravi za jedan projekat. Napravite izvještaj za svaki projekat ili fakturu iz vremena.",
     "document.left_out_person": "U ovom izvještaju nedostaje vrijeme ove osobe u drugim projektima.",
-    "errors.left_out_person": "U ovom izvještaju nedostaje vrijeme ove osobe u drugim projektima. Može ga napraviti i odobriti neko ko smije praviti izvještaje u svima."
+    "errors.left_out_person": "U ovom izvještaju nedostaje vrijeme ove osobe u drugim projektima. Može ga napraviti i odobriti neko ko smije praviti izvještaje u svima.",
+    "client_event.approved": "Servisni izvještaj {number} odobren"
 }

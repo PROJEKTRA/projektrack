@@ -543,5 +543,7 @@
     "categories.country": "These service categories have a tax class that this country does not know: {names}. Give them another one first.",
     "categories.remove": "Remove category {name}",
     "rate_missing": "No hourly rate applies to this project yet. Its approved time has no value and cannot be invoiced.",
-    "rate_missing_add": "Set an hourly rate"
+    "rate_missing_add": "Set an hourly rate",
+    "client_event.started": "Project {number} started: {name}",
+    "client_event.closed": "Project {number} closed: {name}"
 }

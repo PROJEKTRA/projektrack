@@ -543,5 +543,7 @@
     "categories.country": "Diese Leistungsarten haben eine Steuerklasse, die dieses Land nicht kennt: {names}. Geben Sie ihnen zuerst eine andere.",
     "categories.remove": "Leistungsart {name} entfernen",
     "rate_missing": "Für dieses Projekt gilt noch kein Stundensatz. Freigegebene Zeiten haben keinen Wert und können nicht berechnet werden.",
-    "rate_missing_add": "Stundensatz festlegen"
+    "rate_missing_add": "Stundensatz festlegen",
+    "client_event.started": "Projekt {number} begonnen: {name}",
+    "client_event.closed": "Projekt {number} abgeschlossen: {name}"
 }

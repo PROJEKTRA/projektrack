@@ -26,6 +26,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Invoices\Contracts\BillableQuotes;
@@ -41,6 +42,7 @@ use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
 use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteEvents;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
 use Modules\Quotes\Domain\QuoteRoleHistory;
@@ -63,6 +65,7 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
         $this->app->tag([QuoteSearchSource::class], SearchSource::TAG);
+        $this->app->tag([QuoteEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).
         $this->app->tag([QuoteViews::class], ListSource::TAG);
         $this->app->tag([ContactQuotes::class], ContactRecords::TAG);

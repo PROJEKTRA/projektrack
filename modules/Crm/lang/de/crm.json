@@ -219,5 +219,13 @@
     "hint.einvoice_format": "Bei einer elektronischen Rechnung kann das Programm des Kunden die Daten lesen. ZUGFeRD ist ein PDF mit den Daten darin. XRechnung sind nur die Daten, wie sie öffentliche Kunden in Deutschland verlangen. Ein PDF allein ist keine elektronische Rechnung.",
     "hint.leitweg_id": "Die Adresse eines öffentlichen Kunden in Deutschland für elektronische Rechnungen. Der Kunde nennt sie Ihnen, meist mit dem Auftrag. Beispiel: 04011000-1234512345-06.",
     "hint.delivery_channel": "Wie der Kunde Rechnungen bekommen will. Bei „Im Portal des Kunden“ und „Auf Papier“ versendet das Programm nichts: Sie übergeben die Rechnung und vermerken dort den Tag.",
-    "hint.tax_number": "Die Nummer des Finanzamts, nicht die USt-IdNr. In Bosnien und Herzegowina die JIB mit 13 Ziffern. Beispiel für Deutschland: 99/999/99999."
+    "hint.tax_number": "Die Nummer des Finanzamts, nicht die USt-IdNr. In Bosnien und Herzegowina die JIB mit 13 Ziffern. Beispiel für Deutschland: 99/999/99999.",
+    "history.title": "Verlauf",
+    "history.description": "Alles, was mit diesem Kunden geschah, das Neueste zuerst. Sie sehen, was Ihre Rechte erlauben.",
+    "history.empty": "Hier ist noch nichts geschehen.",
+    "history.none_found": "Zu dieser Auswahl gibt es nichts.",
+    "history.kind": "Art",
+    "history.all_kinds": "Alle Arten",
+    "history.year": "Jahr",
+    "history.all_years": "Alle Jahre"
 }

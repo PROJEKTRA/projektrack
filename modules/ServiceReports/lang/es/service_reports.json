@@ -144,5 +144,6 @@
     "errors.amounts_somewhere": "En uno de los proyectos no puede ver importes. Cree el informe sin importes.",
     "errors.many_projects": "Una factura es para un proyecto. Cree un informe por proyecto o la factura a partir de las horas.",
     "document.left_out_person": "En este informe faltan horas de esta persona en otros proyectos.",
-    "errors.left_out_person": "En este informe faltan horas de esta persona en otros proyectos. Puede crearlo y aprobarlo quien pueda crear informes en todos."
+    "errors.left_out_person": "En este informe faltan horas de esta persona en otros proyectos. Puede crearlo y aprobarlo quien pueda crear informes en todos.",
+    "client_event.approved": "Informe de servicio {number} aprobado"
 }

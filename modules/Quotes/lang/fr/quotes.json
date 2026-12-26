@@ -303,5 +303,8 @@
     "tax_changes": "À partir d’un jour ultérieur, un autre statut de TVA de l’entreprise compte. Une prestation après ce jour reçoit une autre taxe que celle de ce devis. Convenez avec un client particulier du prix total valable.",
     "errors.advance_above": "Plus que le net accepté.",
     "down_payment.create": "Acompte",
-    "down_payment.confirm": "Crée un brouillon de facture pour une partie des {amount} nets acceptés. Le devis reste ouvert pour la facture finale, qui déduit l’acompte."
+    "down_payment.confirm": "Crée un brouillon de facture pour une partie des {amount} nets acceptés. Le devis reste ouvert pour la facture finale, qui déduit l’acompte.",
+    "client_event.sent": "Devis {number} envoyé : {title}",
+    "client_event.accepted": "Devis {number} accepté : {title}",
+    "client_event.declined": "Devis {number} refusé : {title}"
 }

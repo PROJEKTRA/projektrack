@@ -543,5 +543,7 @@
     "categories.country": "Ove kategorije usluga imaju poreznu klasu koju ova država ne poznaje: {names}. Prvo im dajte drugu.",
     "categories.remove": "Ukloni kategoriju {name}",
     "rate_missing": "Za ovaj projekat još ne važi nijedna cijena sata. Njegovo odobreno vrijeme nema vrijednost i ne može se fakturisati.",
-    "rate_missing_add": "Odredi cijenu sata"
+    "rate_missing_add": "Odredi cijenu sata",
+    "client_event.started": "Projekat {number} počeo: {name}",
+    "client_event.closed": "Projekat {number} zatvoren: {name}"
 }

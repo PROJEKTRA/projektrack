@@ -303,5 +303,8 @@
     "tax_changes": "Desde un día posterior cuenta otro estado de IVA de la empresa. Un servicio después de ese día lleva otro impuesto que el de este presupuesto. Acuerde con un cliente particular qué precio total vale.",
     "errors.advance_above": "Más que el neto aceptado.",
     "down_payment.create": "Anticipo",
-    "down_payment.confirm": "Crea un borrador de factura por una parte de los {amount} netos aceptados. El presupuesto sigue abierto para la factura final, que descuenta el anticipo."
+    "down_payment.confirm": "Crea un borrador de factura por una parte de los {amount} netos aceptados. El presupuesto sigue abierto para la factura final, que descuenta el anticipo.",
+    "client_event.sent": "Presupuesto {number} enviado: {title}",
+    "client_event.accepted": "Presupuesto {number} aceptado: {title}",
+    "client_event.declined": "Presupuesto {number} rechazado: {title}"
 }

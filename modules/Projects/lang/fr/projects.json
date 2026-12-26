@@ -543,5 +543,7 @@
     "categories.country": "Ces catégories de services ont une classe de taxe inconnue dans ce pays : {names}. Donnez-leur d’abord une autre classe.",
     "categories.remove": "Retirer la catégorie {name}",
     "rate_missing": "Aucun tarif horaire ne s’applique encore à ce projet. Son temps validé n’a pas de valeur et ne peut pas être facturé.",
-    "rate_missing_add": "Définir un tarif horaire"
+    "rate_missing_add": "Définir un tarif horaire",
+    "client_event.started": "Projet {number} démarré : {name}",
+    "client_event.closed": "Projet {number} clôturé : {name}"
 }

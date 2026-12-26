@@ -853,5 +853,11 @@
     "currency_no_rate": "Svaka stavka dobija svoju staru cijenu, pa se kurs ne ispisuje.",
     "currency_restored": "{count, plural, one {# stavka dobija staru cijenu} few {# stavke dobijaju staru cijenu} other {# stavki dobija staru cijenu}} jer je od tada niko nije mijenjao. Ostale se preračunavaju po ovom kursu.",
     "currency_now": "Sada",
-    "currency_then": "Poslije"
+    "currency_then": "Poslije",
+    "client_event.invoice": "Faktura {number} izdata",
+    "client_event.credit_note": "Knjižno odobrenje {number} izdato",
+    "client_event.cancellation": "Storno {number} izdat",
+    "client_event.paid": "Uplata za {number}",
+    "client_event.sent": "{number} poslano e-poštom",
+    "client_event.handed_over": "{number} uručeno"
 }

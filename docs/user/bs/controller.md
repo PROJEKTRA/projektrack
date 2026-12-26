@@ -2,7 +2,7 @@
 
 Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika.
 
-<!-- help: Crm::Companies Crm::Company -->
+<!-- help: Crm::Companies Crm::Company Crm::History -->
 ## Klijent i ugovor
 
 1. Otvorite **Klijenti**, izaberite **Novi klijent** i upišite **Naziv** i **Adresu za fakturisanje**.
@@ -35,6 +35,8 @@ Uporedite **Pročitano redova** sa svojom listom. CSV datoteka s navodnikom (") 
 Upitnik pored polja kaže čemu polje služi, s primjerom.
 
 **Kako fakture stižu** kaže kako ovaj klijent želi fakture: **E-mailom**, **U portalu klijenta** ili **Na papiru**. Bez izbora je to e-mail.
+
+**Historija** na stranici klijenta pokazuje u jednoj listi šta se s njim desilo: poslane i prihvaćene ili odbijene ponude, početak i zatvaranje projekata, odobrene servisne izvještaje, izdate, poslane, plaćene i stornirane fakture i opomene, najnovije prvo. Izaberite vrstu ili godinu; adresa stranice čuva izbor. Vidite samo ono što vaša prava dozvoljavaju. Za projekte zatvorene prije ove verzije kao dan stoji planirani kraj, ako je prošao.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Cijene

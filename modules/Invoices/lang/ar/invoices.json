@@ -844,5 +844,11 @@
     "currency_no_rate": "يستعيد كل بند سعره القديم، لذلك لا يُطبع سعر صرف.",
     "currency_restored": "{count, plural, zero {لا يستعيد أي بند سعره القديم} one {يستعيد بند واحد سعره القديم} two {يستعيد بندان سعرهما القديم} few {تستعيد # بنود سعرها القديم} many {يستعيد # بندًا سعره القديم} other {يستعيد # بند سعره القديم}} لأن أحدًا لم يغيّره منذ ذلك الحين. وتُحوَّل البنود الأخرى بهذا السعر.",
     "currency_now": "الآن",
-    "currency_then": "بعد ذلك"
+    "currency_then": "بعد ذلك",
+    "client_event.invoice": "صدرت الفاتورة {number}",
+    "client_event.credit_note": "صدر إشعار دائن {number}",
+    "client_event.cancellation": "صدر إلغاء {number}",
+    "client_event.paid": "دفعة عن {number}",
+    "client_event.sent": "أُرسل {number} بالبريد الإلكتروني",
+    "client_event.handed_over": "سُلّم {number}"
 }

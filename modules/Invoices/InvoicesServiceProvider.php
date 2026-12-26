@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Expenses\Contracts\BilledExpenses;
@@ -61,6 +62,7 @@ use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\ExpenseInvoices;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceAutomation;
+use Modules\Invoices\Domain\InvoiceEvents;
 use Modules\Invoices\Domain\KeepLayoutVersion;
 use Modules\Invoices\Domain\KeepVatStatus;
 use Modules\Invoices\Domain\MonthlyRevenue;
@@ -110,6 +112,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
         $this->app->tag([InvoiceSearchSource::class], SearchSource::TAG);
+        $this->app->tag([InvoiceEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).
         $this->app->tag([InvoiceViews::class], ListSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);

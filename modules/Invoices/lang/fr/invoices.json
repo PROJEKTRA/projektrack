@@ -844,5 +844,11 @@
     "currency_no_rate": "Chaque ligne retrouve son ancien prix, aucun taux de change n’est donc imprimé.",
     "currency_restored": "{count, plural, one {# ligne retrouve son ancien prix} many {# lignes retrouvent leur ancien prix} other {# lignes retrouvent leur ancien prix}}, car personne ne l’a modifié depuis. Les autres sont converties à ce taux.",
     "currency_now": "Maintenant",
-    "currency_then": "Ensuite"
+    "currency_then": "Ensuite",
+    "client_event.invoice": "Facture {number} émise",
+    "client_event.credit_note": "Avoir {number} émis",
+    "client_event.cancellation": "Annulation {number} émise",
+    "client_event.paid": "Paiement pour {number}",
+    "client_event.sent": "{number} envoyé par e-mail",
+    "client_event.handed_over": "{number} remis"
 }

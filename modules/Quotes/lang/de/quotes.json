@@ -303,5 +303,8 @@
     "tax_changes": "Ab einem späteren Tag zählt ein anderer Umsatzsteuerstatus des Unternehmens. Eine Leistung danach bekommt eine andere Steuer, als dieses Angebot zeigt. Klären Sie mit einem Privatkunden, welcher Gesamtpreis gilt.",
     "errors.advance_above": "Mehr als der angenommene Nettobetrag.",
     "down_payment.create": "Anzahlung",
-    "down_payment.confirm": "Erstellt einen Rechnungsentwurf über einen Teil der angenommenen {amount} netto. Das Angebot bleibt für die Schlussrechnung offen, die die Anzahlung abzieht."
+    "down_payment.confirm": "Erstellt einen Rechnungsentwurf über einen Teil der angenommenen {amount} netto. Das Angebot bleibt für die Schlussrechnung offen, die die Anzahlung abzieht.",
+    "client_event.sent": "Angebot {number} gesendet: {title}",
+    "client_event.accepted": "Angebot {number} angenommen: {title}",
+    "client_event.declined": "Angebot {number} abgelehnt: {title}"
 }

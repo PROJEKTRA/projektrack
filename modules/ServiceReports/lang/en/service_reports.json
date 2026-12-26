@@ -144,5 +144,6 @@
     "errors.amounts_somewhere": "In one of the projects you may not see amounts. Make the report without amounts.",
     "errors.many_projects": "An invoice is made for one project. Make a report for each project, or draft the invoice from the time.",
     "document.left_out_person": "Time of this person in other projects is missing in this report.",
-    "errors.left_out_person": "Time of this person in other projects is missing in this report. It can be made and approved by someone who may make reports in all of them."
+    "errors.left_out_person": "Time of this person in other projects is missing in this report. It can be made and approved by someone who may make reports in all of them.",
+    "client_event.approved": "Service report {number} approved"
 }

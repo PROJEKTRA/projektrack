@@ -303,5 +303,8 @@
     "tax_changes": "Od jednog kasnijeg dana važi drugi PDV status firme. Usluga nakon tog dana dobija drugi porez nego što ova ponuda pokazuje. S privatnim klijentom dogovorite koja ukupna cijena važi.",
     "errors.advance_above": "Više od prihvaćenog neto iznosa.",
     "down_payment.create": "Avans",
-    "down_payment.confirm": "Pravi nacrt fakture za dio prihvaćenih {amount} neto. Ponuda ostaje otvorena za konačnu fakturu, koja odbija avans."
+    "down_payment.confirm": "Pravi nacrt fakture za dio prihvaćenih {amount} neto. Ponuda ostaje otvorena za konačnu fakturu, koja odbija avans.",
+    "client_event.sent": "Ponuda {number} poslana: {title}",
+    "client_event.accepted": "Ponuda {number} prihvaćena: {title}",
+    "client_event.declined": "Ponuda {number} odbijena: {title}"
 }

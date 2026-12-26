@@ -749,6 +749,8 @@ New: `GET api/v1/crm/companies/{company}/history` (crm:read), with the rights of
 
 Security review is needed: one page over several modules.
 
+Decided while building: each module answers for its own tables through the contract `ClientEvents` (tag `crm.client_events`) and by its own rights; a token also needs the scope of the module. When a project was closed was not kept, so `projects.closed_at` is new; for one closed before, its planned end stands when it is over. A report on a person is for the inside and not in the list. A reminder needs the rights to reminders and to invoices, as it names an invoice and its amount.
+
 Not in this story: notes, calls and mails typed by hand (to be added to the backlog); tickets (0.30).
 
 ## S-1835 Attach files to a quote

@@ -144,5 +144,6 @@
     "errors.amounts_somewhere": "In einem der Projekte dürfen Sie keine Beträge sehen. Erstellen Sie den Leistungsnachweis ohne Beträge.",
     "errors.many_projects": "Eine Rechnung gilt für ein Projekt. Erstellen Sie je Projekt einen Leistungsnachweis oder die Rechnung aus der Zeit.",
     "document.left_out_person": "In diesem Leistungsnachweis fehlt Zeit dieser Person in anderen Projekten.",
-    "errors.left_out_person": "In diesem Leistungsnachweis fehlt Zeit dieser Person in anderen Projekten. Erstellen und freigeben kann ihn, wer in allen Leistungsnachweise erstellen darf."
+    "errors.left_out_person": "In diesem Leistungsnachweis fehlt Zeit dieser Person in anderen Projekten. Erstellen und freigeben kann ihn, wer in allen Leistungsnachweise erstellen darf.",
+    "client_event.approved": "Leistungsnachweis {number} freigegeben"
 }
