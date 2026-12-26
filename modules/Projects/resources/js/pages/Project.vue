@@ -28,8 +28,10 @@ import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
+import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import KeepDialog from '../components/KeepDialog.vue';
+import KickoffPoints from '../components/KickoffPoints.vue';
 import PackageBoard from '../components/PackageBoard.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import PasteRows from '../components/PasteRows.vue';
@@ -39,6 +41,7 @@ import { fieldText } from '../customFields';
 import { namesOf } from '../people';
 import type {
     ContractData,
+    Kickoff,
     Option,
     PackageData,
     PackageTotals,
@@ -51,6 +54,10 @@ const props = defineProps<{
     /** What the project was made from, for example a quote. */
     origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
+    /** For the window that copies: the choices of a new project. */
+    copyForm: ProjectFormMeta | null;
+    /** What must be settled at its start (S-1805). */
+    kickoff: Kickoff;
     users: Option[];
     roles: Option[];
     contractTypes: string[];
@@ -78,6 +85,7 @@ const shownFields = computed(() =>
     (props.form.fields ?? []).filter((f) => props.project.fields?.[f.id]),
 );
 const keeping = ref(false);
+const copying = ref(false);
 const contractOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
@@ -456,6 +464,14 @@ const contractValues = computed(() =>
                         @click="keeping = true"
                         >{{ $t('projects:templates.keep') }}</Button
                     >
+                    <Button
+                        v-if="form.can.copy"
+                        size="sm"
+                        variant="outline"
+                        data-test="copy-project"
+                        @click="copying = true"
+                        >{{ $t('projects:copy') }}</Button
+                    >
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
                     }}</Badge>
@@ -492,6 +508,12 @@ const contractValues = computed(() =>
                 {{ $t('projects:edit') }}
             </Button>
         </div>
+
+        <KickoffPoints
+            :project-id="project.id"
+            :kickoff="kickoff"
+            :can-edit="form.can.edit"
+        />
 
         <section v-if="shownFields.length > 0" class="space-y-3">
             <h2 class="font-medium">{{ $t('projects:fields.title') }}</h2>
@@ -653,6 +675,10 @@ const contractValues = computed(() =>
                             ><Pencil class="size-4"
                         /></Button>
                     </span>
+                    <OwnFieldValues
+                        :fields="form.packageFields ?? []"
+                        :values="p.fields"
+                    />
                     <dl
                         v-if="packageFigures(p).length"
                         class="flex basis-full flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
@@ -823,6 +849,10 @@ const contractValues = computed(() =>
                             @click="((contract = c), (contractOpen = true))"
                             ><Pencil class="size-4"
                         /></Button>
+                        <OwnFieldValues
+                            :fields="form.contractFields ?? []"
+                            :values="c.fields"
+                        />
                         <dl
                             v-if="contractFigures(c).length"
                             class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
@@ -864,6 +894,7 @@ const contractValues = computed(() =>
         :contract="contract"
         :types="contractTypes"
         :money="form.can.money"
+        :fields="form.contractFields"
     />
     <PackageDialog
         v-model:open="packageOpen"
@@ -872,7 +903,14 @@ const contractValues = computed(() =>
         :categories="categories"
         :job-roles="jobRoles"
         :cost="form.can.cost ?? false"
+        :fields="form.packageFields"
     />
 
     <KeepDialog v-model:open="keeping" :project="project" />
+    <ProjectDialog
+        v-if="copyForm"
+        v-model:open="copying"
+        :meta="copyForm"
+        :copy-of="project"
+    />
 </template>

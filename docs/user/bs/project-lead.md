@@ -16,6 +16,12 @@ Ugovore unosi kontroler. Zatražite ugovor prije nego što ga dodijelite radnim 
 
 Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte, na primjer web-stranicu ili uvođenje softvera. Izaberite **Koristi**, zatim upišite naziv, klijenta i početak. Predložak donosi i tok rada zadataka, kolone ploče i pravila. Pravila su isključena: otvorite **Automatizacija**, pročitajte pravilo i uključite ono što vam odgovara. Da ponovo koristite svoj projekat, otvorite ga i izaberite **Sačuvaj kao predložak**. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze u njega.
 
+Sljedeći projekat liči na prošli? Otvorite ga i izaberite **Kopiraj**. Unesite naziv i početak. Kopija ima radne pakete, prekretnice, veze, zadatke i listu za početak, a svi dani se računaju od novog početka. Ljudi, sati, iznosi i dokumenti se ne kopiraju.
+
+Predložak može reći koje uloge projekat treba. Kada ga koristite, izaberite osobu za svako mjesto ili **Odluči kasnije**.
+
+**Za početak projekta**: ova lista na stranici projekta kaže šta treba riješiti prije početka rada, na primjer početni sastanak. Označite svaku tačku; ostaje zapisano ko je to uradio i kada. **Uredi listu** mijenja tačke. Kada su sve riješene, izaberite **Zatvori listu**. Još nema liste? Izaberite **Dodaj listu za početak**.
+
 <!-- help: Projects::Project -->
 ## Planirajte radne pakete
 
@@ -123,18 +129,18 @@ Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni za
 
 Je li neko greškom upisao lozinku u zadatak? Prvo je uklonite iz samog zadatka. Zatim na stranici zadatka otvorite **Historija** i pored zapisa izaberite **Ukloni stari tekst**. To važi za naslov, opis i vlastita polja, zapis po zapis. Zapis ostaje, s osobom i vremenom; tekst je trajno uklonjen, i tamo gdje ga drugi zapisi istog polja ponavljaju. To može uraditi ko u projektu smije brisati zadatke. Revizijski zapisnik čuva da je to urađeno. Lozinku ipak promijenite: drugi su je mogli vidjeti.
 
-Izbrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov.
+Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov.
 
 <!-- help: Work::Deleted -->
-## Vratite izbrisani zadatak
+## Vratite obrisani zadatak
 
-**Izbriši** na stranici zadatka ne pita prije brisanja, jer ga možete poništiti.
+**Obriši** na stranici zadatka ne pita prije brisanja, jer ga možete poništiti.
 
-1. Upravo ste ga izbrisali? Izaberite **Poništi** u poruci koja se pojavi.
-2. Kasnije otvorite **Zadaci** > projekat > **Backlog** i na dnu izaberite **Obrisani zadaci**. Lista pokazuje ko je i kada izbrisao koji zadatak.
+1. Upravo ste ga obrisali? Izaberite **Poništi** u poruci koja se pojavi.
+2. Kasnije otvorite **Zadaci** > projekat > **Backlog** i na dnu izaberite **Obrisani zadaci**. Lista pokazuje ko je i kada obrisao koji zadatak.
 3. Pored zadatka izaberite **Vrati**.
 
-To je moguće 90 dana, za svakoga ko u projektu smije brisati zadatke. Zadatak se vraća s brojem, komentarima, datotekama i vezama. Ako je nadređeni zadatak izbrisan, stoji samostalno; ako je njegov sprint zatvoren ili ga više nema, otvoren zadatak ide u backlog. Zadatak koji ima zadatke ispod sebe ne može se izbrisati. Knjiženi sati se ne diraju.
+To je moguće 90 dana, za svakoga ko u projektu smije brisati zadatke. Zadatak se vraća s brojem, komentarima, datotekama i vezama. Ako je nadređeni zadatak obrisan, stoji samostalno; ako je njegov sprint zatvoren ili ga više nema, otvoren zadatak ide u backlog. Zadatak koji ima zadatke ispod sebe ne može se obrisati. Knjiženi sati se ne diraju.
 
 <!-- help: Projects::Plan -->
 ## Plan kroz vrijeme
@@ -168,7 +174,7 @@ Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za ure�
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
 
 1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
-2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve. Za račune, odsustva i vrijeme uslove birate s liste, na primjer „Iznos (bruto) je najmanje 5000 BAM“. Svi moraju biti ispunjeni. Iznosi se porede samo u istoj valuti, zato za svaku valutu napravite posebno pravilo. Sati su svi predani sati te sedmice, i kad je predajete u dijelovima.
+2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve. Za fakture, odsustva i vrijeme uslove birate s liste, na primjer „Iznos (bruto) je najmanje 5000 BAM“. Svi moraju biti ispunjeni. Iznosi se porede samo u istoj valuti, zato za svaku valutu napravite posebno pravilo. Sati su svi predani sati te sedmice, i kad je predajete u dijelovima.
 3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same. Polja postavljate ili praznite korakom „Izmijeni polja zadatka“, i ona koja je dodala firma. Polje koje projekat ne koristi se izostavlja i navodi u dnevniku. Korak ne može postaviti rok prije početka; pravilo se ne sačuva dok se to ne uskladi. Komentar koji napiše pravilo navodi to pravilo.
 4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
 5. Sačuvajte, pa uključite.

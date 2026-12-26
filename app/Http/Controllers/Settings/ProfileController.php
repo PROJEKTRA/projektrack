@@ -61,6 +61,9 @@ class ProfileController extends Controller
             'formats' => $formats->options(App::getLocale()),
             'timezone' => $user->timezone,
             'timezones' => $formats->timezones(),
+            // What the company noted (S-1813): to be seen, not to be changed here.
+            'skills' => $user->skills,
+            'languages' => $user->languages,
             'tenantTimezone' => app(TenantContext::class)->current()->timezone,
         ]);
     }

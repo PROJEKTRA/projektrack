@@ -53,6 +53,11 @@ vi.mock('@/i18n/strings', () => ({
     useStrings: () => ({ locale: ref('en') }),
 }));
 vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
     formatDay: (date: string) => date,
     formatMoney: (minor: number, currency: string) => `${minor} ${currency}`,
 }));

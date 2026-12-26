@@ -209,5 +209,15 @@
     "vat_check.days": "Válido del {from} al {to}",
     "vat_check.outcome.differs": "El número de IVA es válido, pero el registro lo tiene con otro nombre. Compare el nombre y la dirección con el cliente antes de la próxima factura sin impuesto.",
     "vat_check.outcome.limited": "El número de IVA no es válido hoy. La respuesta indica los días en que lo es: compárelos con el día del servicio.",
-    "vat_check.outcome.special": "El número de IVA es válido, pero hay un caso especial para el nombre y la dirección. La Oficina Central Federal de Impuestos de Alemania pide que se le consulte."
+    "vat_check.outcome.special": "El número de IVA es válido, pero hay un caso especial para el nombre y la dirección. La Oficina Central Federal de Impuestos de Alemania pide que se le consulte.",
+    "field.delivery_channel": "Cómo llegan las facturas",
+    "channel.email": "Por correo electrónico",
+    "channel.portal": "En un portal del cliente",
+    "channel.paper": "En papel",
+    "hint.tax_status": "Indica qué es el cliente a efectos fiscales. Junto con el país decide qué impuesto figura en la factura. Ejemplo: una empresa de Austria con n.º de IVA es «Empresa en otro país de la UE» para un vendedor de Alemania.",
+    "hint.vat_id": "El número de una empresa a efectos del IVA, en la UE con el país delante. Ejemplo: DE123456789. Si usted cobra IVA, sin él no se puede emitir una factura a una empresa de otro país de la UE.",
+    "hint.einvoice_format": "En una factura electrónica, el programa del cliente puede leer los datos. ZUGFeRD es un PDF con los datos dentro. XRechnung son solo los datos, como los piden los clientes públicos en Alemania. Un PDF por sí solo no es una factura electrónica.",
+    "hint.leitweg_id": "La dirección de un cliente público en Alemania para facturas electrónicas. Se la da el cliente, casi siempre con el pedido. Ejemplo: 04011000-1234512345-06.",
+    "hint.delivery_channel": "Cómo quiere recibir el cliente las facturas. Con «En un portal del cliente» y «En papel» el programa no envía nada: usted entrega la factura y anota en ella el día.",
+    "hint.tax_number": "El número de la oficina tributaria, no el NIF-IVA. En Bosnia y Herzegovina, el JIB de 13 cifras. Ejemplo para Alemania: 99/999/99999."
 }

@@ -13,6 +13,7 @@ use App\Authorization\UserType;
 use App\Branding\Brand;
 use App\I18n\Strings;
 use App\Notifications\ResetPasswordLink;
+use App\Support\Words;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
@@ -33,6 +34,8 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -48,6 +51,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $locale
  * @property string|null $timezone
  * @property string|null $format_locale
+ * @property bool $compact lists and forms closer together (S-1816)
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -57,23 +61,25 @@ use Laravel\Sanctum\HasApiTokens;
  * @property bool $asks_profile
  * @property Carbon|null $tour_seen_at
  * @property Carbon|null $anonymized_at
+ * @property list<string> $skills
+ * @property list<string> $languages
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'format_locale', 'timezone'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use BelongsToTenant, HasApiTokens, HasFactory, HasUlids, Notifiable, TwoFactorAuthenticatable;
+    use BelongsToTenant, HasApiTokens, HasFactory, HasUlids, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * Internal users start as Light; the type follows their permissions.
      *
      * @var array<string, mixed>
      */
-    protected $attributes = ['user_type' => 'light', 'session_version' => 1];
+    protected $attributes = ['user_type' => 'light', 'session_version' => 1, 'compact' => false];
 
     /**
      * A new password, a new address or a deactivation ends every open
@@ -211,6 +217,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'asks_profile' => 'boolean',
             'tour_seen_at' => 'datetime',
             'anonymized_at' => 'datetime',
+            'compact' => 'boolean',
+            'skills' => Words::class,
+            'languages' => Words::class,
         ];
     }
 }

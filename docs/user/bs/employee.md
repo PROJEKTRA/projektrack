@@ -36,6 +36,19 @@ Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** 
 
 Nova lozinka od jedne ili dvije česte riječi se odbija, i kada su oko njih cifre i znakovi, na primjer "Sunshine2026!": uzmite dužu frazu od više nepovezanih riječi.
 
+<!-- help: settings/Security -->
+## Prijava pristupnim ključem
+
+Pristupni ključ otvara vaš račun otiskom prsta, licem ili PIN-om uređaja umjesto lozinke.
+
+1. Otvorite **Postavke** > **Sigurnost** i pronađite **Pristupni ključevi**.
+2. Izaberite **Dodaj pristupni ključ**, dajte mu naziv po kojem ćete prepoznati uređaj, pa **Nastavi**. Ostalo traži vaš uređaj.
+3. Sljedeći put na stranici za prijavu izaberite **Prijava pristupnim ključem**.
+
+Ako ste postavili aplikaciju za kodove, ključu koji ostaje na svom uređaju ne treba kod. Ključu koji vaš upravitelj lozinki može kopirati na druge uređaje treba: tada se traži i kod. Lozinka ostaje i uvijek radi.
+
+Za svaki novi ili uklonjen ključ dobijate mail. Izgubili ste uređaj? Pored njegovog ključa izaberite **Ukloni**. Postavljanje drugog faktora uklanja ključeve napravljene prije toga; dodajte ih ponovo. Ključ važi samo na adresi na kojoj ste ga napravili, a nudi se samo kada to dozvoljavaju preglednik i ta adresa.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Knjižite sedmicu
 
@@ -188,6 +201,12 @@ Odjava briše sve s uređaja. Kroz meni preglednika stranicu možete staviti na 
 
 Poslije prve prijave mala kartica pokazuje četiri do šest mjesta koja smijete koristiti. Stranica se uz nju normalno koristi. **Dalje** i **Nazad** vode kroz korake, **Preskoči** ili **Esc** zatvara karticu i ona se više ne pojavljuje sama. Upitnik gore objašnjava stranicu na kojoj ste; tamo **Pokreni obilazak** ponovo prikazuje karticu.
 
+Tipka **?** otvara **Prečice na tastaturi**: tipke stranice na kojoj ste i one koje rade svuda. Pojedinačne tipke miruju dok pišete u polju, a kvačica ih isključuje.
+
+Pomoć koju ste jednom otvorili vidi se i bez mreže. Briše se s uređaja kada se odjavite.
+
+Cijela dokumentacija ima tri vodiča pod **Korak po korak**: od prvog klijenta do prve fakture, jedna sedmica zaposlenika i projekat od početka do izvještaja.
+
 ## Pretraga i skok
 
 Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti i njihovi kontakti, projekti, zadaci, ponude i fakture, samo ono što smijete otvoriti. Kontakt se nalazi po imenu ili e-mail adresi i otvara klijenta. Strelice i **Enter** biraju, **Esc** zatvara.
@@ -195,12 +214,18 @@ Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvori
 <!-- help: CommandWindow::CommandWindow -->
 ## Komandni prozor
 
-U izdanju Business, gdje je vaša firma za to podesila AI, meni i pretraga imaju **Komandni prozor**. Upišite jednu naredbu, na primjer "napravi zadatak u Portalu: provjeriti backup", "dodijeli PORT-12 Amaru" ili "napravi račun za Portal za januar", i izaberite **Predloži**. Vidite popunjen obrazac. Gdje odgovara više projekata, zadataka ili osoba, birate vi. Ništa se ne događa dok ne izaberete **Potvrdi**, i tada s vašim pravima: račun je samo nacrt. Prozor nikad ništa ne izdaje, ne šalje, ne stornira i ne briše. Tekst koji upišete šalje se AI pružaocu vaše firme; vaši popisi i zapisi ne. Sve se i bez njega radi na svojoj stranici.
+U izdanju Business, gdje je vaša firma za to podesila AI, meni i pretraga imaju **Komandni prozor**. Upišite jednu naredbu, na primjer "napravi zadatak u Portalu: provjeriti backup", "dodijeli PORT-12 Amaru" ili "napravi fakturu za Portal za januar", i izaberite **Predloži**. Vidite popunjen obrazac. Gdje odgovara više projekata, zadataka ili osoba, birate vi. Ništa se ne događa dok ne izaberete **Potvrdi**, i tada s vašim pravima: faktura je samo nacrt. Prozor nikad ništa ne izdaje, ne šalje, ne stornira i ne briše. Tekst koji upišete šalje se AI pružaocu vaše firme; vaši popisi i zapisi ne. Sve se i bez njega radi na svojoj stranici.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Obavijesti i profil
 
 Zvono pokazuje vaše obavijesti. U **Postavke** > **Obavijesti** birate za svaku vrstu da li stiže i e-mailom odmah, u jednom dnevnom pregledu (jedan e-mail dnevno, oko 7:00 po vašoj vremenskoj zoni) ili uopće ne; sigurnosne stižu uvijek odmah. **Profil** sadrži vaše ime, e-mail adresu i jezik, a **Izgled** svijetli ili tamni prikaz.
+
+Svako polje za dan prima datum u vašem formatu i kalendaru, kako ste izabrali u profilu. Upišite ga ili znakom u polju otvorite kalendar.
+
+**Zbijeni prikaz** na stranici o izgledu približava liste, tabele i obrasce, pa vidite više odjednom. Tekst zadržava veličinu. Izbor važi na svim vašim uređajima.
+
+Profil pokazuje i vještine i jezike koje je vaša firma o vama zabilježila. Mijenja ih vaš administrator.
 
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Drugi nalozi, aplikacije i API tokeni
@@ -215,3 +240,5 @@ Postavljanje nove lozinke ukida sve to.
 ## Nadzorna ploča
 
 Nadzorna ploča pokazuje ono s čim radite: vaše vrijeme, vaše projekte i ono što čeka na vas. Šta vidite zavisi od vaših prava. Administratori tu nalaze i korake za početak. Ako je modul **Troškovi** uključen, **Učitaj račun** na vrhu otvara novi trošak. **O aplikaciji**, u meniju s vašim imenom, pokazuje šta je novo.
+
+**U mojim projektima** navodi zadnjih deset izmjena u projektima kojima pripadate: šta, ko i kada, s linkom. Vidite samo ono što bi vam pokazala historija projekta.

@@ -43,7 +43,7 @@ final class CompanyImport
         'name' => 'name', 'legal_name' => 'legal_name',
         'line1' => 'address.line1', 'line2' => 'address.line2', 'postal_code' => 'address.postal_code', 'city' => 'address.city', 'region' => 'address.region', 'country_code' => 'address.country_code',
         'vat_id' => 'tax.vat_id', 'tax_number' => 'tax.tax_number', 'tax_status' => 'tax.tax_status',
-        'kind' => 'kind', 'document_locale' => 'document_locale', 'currency' => 'currency', 'payment_days' => 'payment_days', 'einvoice_format' => 'einvoice_format', 'leitweg_id' => 'leitweg_id',
+        'kind' => 'kind', 'document_locale' => 'document_locale', 'currency' => 'currency', 'payment_days' => 'payment_days', 'einvoice_format' => 'einvoice_format', 'leitweg_id' => 'leitweg_id', 'delivery_channel' => 'delivery_channel',
         ...self::CONTACT,
     ];
 
@@ -239,6 +239,7 @@ final class CompanyImport
         $row['currency'] ??= $home->base_currency;
         $row['payment_days'] ??= $this->settings->get('crm.payment_days');
         $row['einvoice_format'] ??= 'pdf';
+        $row['delivery_channel'] ??= 'email';
         $contact = array_filter(array_intersect_key($row, self::CONTACT), fn (mixed $value): bool => $value !== null);
         if ($contact !== []) {
             // An address without a person is kept under the name of the client, as for a prospect.

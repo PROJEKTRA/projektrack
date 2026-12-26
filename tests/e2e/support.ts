@@ -72,6 +72,21 @@ export const USERS = {
         secret: 'FIRSTPAGEOFSOMEA',
         locale: 'bs',
     },
+    dates: {
+        email: 'e2e-dates@example.test',
+        secret: 'DATESOFSOMEBODYX',
+        locale: 'bs',
+    },
+    display: {
+        email: 'e2e-display@example.test',
+        secret: 'DISPLAYOFSOMEONE',
+        locale: 'bs',
+    },
+    passkey: {
+        email: 'e2e-passkey@example.test',
+        secret: 'PASSKEYOFSOMEONE',
+        locale: 'bs',
+    },
     taxcase: {
         email: 'e2e-taxcase@example.test',
         secret: 'TAXCASEOFCLIENTA',
@@ -129,6 +144,11 @@ export const USERS = {
         locale: 'bs',
     },
     // Status reports: an administrator, and one who writes and approves but may not mail.
+    copylead: {
+        email: 'e2e-copylead@example.test',
+        secret: 'COPYPROJECTLEADA',
+        locale: 'bs',
+    },
     status: {
         email: 'e2e-status@example.test',
         secret: 'ON2HE2LOM5ZXI4TJ',

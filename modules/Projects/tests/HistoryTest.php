@@ -15,9 +15,11 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\History;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectMember;
@@ -224,4 +226,80 @@ it('never shows another project or another tenant', function () {
     $secret = historyToken($admin);
     $this->withToken($secret)->getJson("/api/v1/projects/{$foreign->id}/history")->assertNotFound();
     $this->withToken($secret)->getJson("/api/v1/projects/{$project->id}/history")->assertJsonCount(2, 'data');
+});
+
+it('shows the last ten changes of the own projects on the dashboard, with project, person and a link (S-1810)', function () {
+    [$admin, $first, $package] = historyProject();
+    $projects = [$first];
+    foreach (['Second', 'Third', 'Of others'] as $name) {
+        $this->post('/projects', historyInput(['name' => $name]))->assertSessionHasNoErrors();
+        $projects[] = Project::query()->where('name', $name)->sole();
+    }
+    $lead = historyLead($projects[0]);
+    foreach ([1, 2] as $i) {
+        ProjectMember::query()->create(['project_id' => $projects[$i]->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    }
+    $log = app(AuditLog::class);
+    foreach (range(1, 7) as $i) {
+        $log->record('projects.project.updated', $projects[$i % 4], ['fields' => ['name']], $admin);
+    }
+    $log->record('projects.work_package.updated', $package, ['fields' => ['name']], $admin);
+    // Of no project, and an action the history does not show.
+    $log->record('invoices.something', $first, [], $admin);
+
+    $this->actingAs($lead)->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->has('events', 10)
+        ->where('events.0.place', "{$first->number} {$first->name}")->where('events.0.actor', $admin->name)->where('events.0.object', '1 Consulting')
+        ->where('events.0.text', 'projects:history.updated')->where('events.0.href', "/projects/{$first->id}/history")
+        ->where('events.1.place', "{$projects[2]->number} Third")
+        ->where('events', fn ($events) => collect($events)->pluck('at')->all() === collect($events)->pluck('at')->sortDesc()->values()->all()
+            && ! str_contains((string) json_encode($events), 'Of others')));
+
+    // Somebody who sees every project, but works in none.
+    $this->actingAs(historyUser('admin'))->get('/dashboard')->assertInertia(fn ($page) => $page->has('events', 0)->etc());
+    $json = $this->withToken(historyToken($lead))->getJson('/api/v1/projects/latest-changes')->assertOk()->assertJsonCount(10, 'data')->assertJsonPath('data.0.project.id', $first->id)->assertJsonPath('data.0.entry.fields', ['name']);
+    expect($json->getContent())->not->toContain('Of others');
+});
+
+it('leaves out of the dashboard what the history of a project hides, and everything after leaving it (S-1810)', function () {
+    [$admin, $project] = historyProject();
+    $secret = ProjectField::query()->create(['name' => 'Margin note', 'type' => 'text', 'options' => null, 'required' => false, 'restricted' => true, 'in_list' => false, 'sort_order' => 0]);
+    app()->forgetScopedInstances();
+    // More of them than are read at once.
+    foreach (range(1, 35) as $i) {
+        app(AuditLog::class)->record('projects.project.fields_changed', $project, ['fields' => ['Margin note'], 'field_ids' => [$secret->id]], $admin);
+    }
+    app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['budget_minor']], $admin);
+    $lead = historyLead($project);
+    $token = historyToken($lead);
+    $json = $this->withToken($token)->getJson('/api/v1/projects/latest-changes')->assertOk()
+        ->assertJsonCount(3, 'data')->assertJsonPath('data.0.entry.fields', [null]);
+    expect($json->getContent())->not->toContain('Margin')->not->toContain('fields_changed')->not->toContain('budget_minor');
+
+    ProjectMember::query()->where('user_id', $lead->id)->update(['left_on' => now()->subDay()->toDateString()]);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson('/api/v1/projects/latest-changes')->assertOk()->assertJsonCount(0, 'data');
+    $this->actingAs($lead)->get('/dashboard')->assertInertia(fn ($page) => $page->has('events', 0)->etc());
+});
+
+it('reads names with one of the queries for all projects, not once for each', function () {
+    [$admin, $first] = historyProject();
+    $projects = [$first];
+    foreach (['Second', 'Third', 'Fourth', 'Fifth'] as $name) {
+        $this->post('/projects', historyInput(['name' => $name]))->assertSessionHasNoErrors();
+        $projects[] = Project::query()->where('name', $name)->sole();
+    }
+    $lead = historyLead($first);
+    foreach (array_slice($projects, 1) as $project) {
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    }
+    foreach ($projects as $project) {
+        app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['name']], $admin);
+    }
+    $names = 0;
+    DB::listen(function ($query) use (&$names): void {
+        $names += preg_match('/^select .id., .name. from .users./', $query->sql);
+    });
+    expect(array_unique(array_map(fn (array $row): string => $row['project']['id'], app(History::class)->latest($lead->fresh()))))->toHaveCount(5)
+        ->and($names)->toBe(1);
 });

@@ -255,14 +255,14 @@
     "validation.attributes.valid_days": "validity of new quotes in days",
     "validation.attributes.prospect": "new recipient",
     "invoice.also": "Also create the invoice draft",
-    "invoice.also_help": "Needs the name of the person who accepted. Acceptance and draft are saved together or not at all, and a prospect becomes a client.",
+    "invoice.also_help": "Needs the name of the person who accepted. Acceptance and draft are saved together or not at all, and a prospect becomes a customer.",
     "document.confirmation": "Order confirmation",
     "document.confirmation_of": "For quote {number}, accepted on {date}",
     "document.confirmation_draft": "Draft of an order confirmation",
     "document.confirmation_not_invoice": "This confirmation is not an invoice.",
     "errors.confirmation_not_accepted": "Only an accepted quote gets an order confirmation.",
     "errors.has_confirmation": "This quote has its order confirmation already.",
-    "errors.confirmation_company": "The customer must be an active client, not a prospect.",
+    "errors.confirmation_company": "The customer must be an active customer, not a prospect.",
     "errors.confirmation_total": "The accepted total does not fit the lines; no confirmation is made.",
     "confirmation.make": "Make order confirmation",
     "confirmation.download": "Order confirmation {number}",
@@ -300,5 +300,5 @@
     "rights.send_help": "Send a quote to the customer by e-mail or link, end the link and record the answer. Also needs \"View quotes\".",
     "rights.convert": "Turn quotes into orders",
     "rights.convert_help": "Make the order confirmation or a delivery note from an accepted quote. Also needs \"View quotes\", for a project \"Create projects\" and for an invoice \"Create invoice drafts\".",
-    "tax_changes": "Another VAT status of the company counts from a later day. A service after that day gets another tax than this quote shows. Agree with a private client which total price counts."
+    "tax_changes": "Another VAT status of the company counts from a later day. A service after that day gets another tax than this quote shows. Agree with a private customer which total price counts."
 }

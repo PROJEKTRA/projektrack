@@ -8,6 +8,7 @@
 namespace App\Console\Commands;
 
 use App\Help\HelpLibrary;
+use App\I18n\StringCatalog;
 use App\I18n\Strings;
 use App\Support\Lists;
 use Illuminate\Console\Command;
@@ -28,9 +29,12 @@ class BuildDocs extends Command
 
     private const array LOCALES = ['bs' => 'Bosanski', 'en' => 'English', 'de' => 'Deutsch'];
 
+    /** Whole tasks step by step (S-1818); the text names what the pages say by its string. */
+    private const array TUTORIALS = ['first-invoice', 'employee-week', 'project-report'];
+
     private const array OPERATION = ['plain-hosting', 'docker', 'server', 'licensing', 'releases'];
 
-    public function handle(HelpLibrary $help, Strings $strings): int
+    public function handle(HelpLibrary $help, Strings $strings, StringCatalog $texts): int
     {
         $folder = $this->argument('folder');
         $version = config()->string('app.version');
@@ -66,7 +70,8 @@ class BuildDocs extends Command
                 }
                 $pages[] = ['file' => $guide['key'], 'title' => $guide['title'], 'group' => 'guides', 'html' => $html];
             }
-            $pages = [...$pages, ...$cards];
+            $tutorials = array_map(fn (string $name): array => ['file' => $name, 'group' => 'tutorials', ...$this->tutorial($out, $locale, $name, $texts)], self::TUTORIALS);
+            $pages = [...$tutorials, ...$pages, ...$cards];
             foreach (self::OPERATION as $name) {
                 $file = is_file(base_path("docs/admin/{$locale}/{$name}.md")) ? base_path("docs/admin/{$locale}/{$name}.md") : base_path("docs/admin/{$name}.md");
                 $pages[] = ['file' => $name, 'group' => 'operation', ...$this->markdown($file)];
@@ -82,10 +87,13 @@ class BuildDocs extends Command
                 $notes .= "<h2 id=\"{$id}\">".e($note['title']).'</h2>'.preg_replace_callback('/<(\/?)h([23])( id=")?/', fn (array $m): string => "<{$m[1]}h".((int) $m[2] + 1).(isset($m[3]) ? "{$m[3]}{$id}-" : ''), $note['html']);
             }
             $pages[] = ['file' => 'release-notes', 'title' => $strings->get('core:docs.notes'), 'group' => 'development', 'html' => $notes];
+            // Written in English, like the description of the API (S-1819).
+            $guide = $this->markdown(base_path('docs/api/developer-guide.md'));
+            $pages[] = ['file' => 'developer-guide', 'title' => $guide['title'], 'group' => 'development', 'html' => "<div lang=\"en\">{$guide['html']}</div>"];
             $pages[] = ['file' => 'api', 'title' => $strings->get('core:docs.api'), 'group' => 'development', 'html' => $this->api($strings)];
 
             $index = '';
-            foreach (['guides', 'cards', 'operation', 'development'] as $group) {
+            foreach (['tutorials', 'guides', 'cards', 'operation', 'development'] as $group) {
                 $index .= '<h2>'.e($strings->get("core:docs.{$group}")).'</h2><ul>';
                 foreach (array_filter($pages, fn (array $p): bool => $p['group'] === $group) as $page) {
                     $index .= '<li><a href="'.e($page['file']).'.html">'.e($page['title']).'</a></li>';
@@ -137,6 +145,20 @@ class BuildDocs extends Command
         $html = (string) preg_replace_callback('/<h([23])>(.*?)<\/h\1>/', fn (array $m): string => "<h{$m[1]} id=\"".e(Str::slug(strip_tags($m[2])))."\">{$m[2]}</h{$m[1]}>", $html);
 
         return ['title' => $title[1] ?? basename($file, '.md'), 'html' => (string) preg_replace('/href="(?:\.\.\/)*([a-z-]+)\.md(#[^"]*)?"/', 'href="$1.html$2"', $html)];
+    }
+
+    /** @return array{title: string, html: string} with the picture of each step below it */
+    private function tutorial(string $out, string $locale, string $name, StringCatalog $texts): array
+    {
+        $page = $this->markdown(base_path("docs/tutorials/{$locale}/{$name}.md"));
+        $html = (string) preg_replace_callback('/\{([a-z_]+:[a-z_.]+)\}/', fn (array $m): string => e($texts->message($locale, $m[1]) ?? ''), $page['html']);
+        $steps = preg_split('/(?=<h2 )/', $html) ?: [];
+        foreach ($steps as $i => $step) {
+            $title = preg_match('/<h2[^>]*>(.*?)<\/h2>/', $step, $m) === 1 ? strip_tags($m[1]) : '';
+            $steps[$i] .= $this->pictures($out, $locale, ["tutorial-{$name}-{$i}"], $title);
+        }
+
+        return ['title' => $page['title'], 'html' => implode('', $steps)];
     }
 
     /**

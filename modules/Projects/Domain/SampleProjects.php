@@ -25,7 +25,7 @@ final class SampleProjects implements SampleSource
         'move' => ['move_prepare', 'move_day', 'move_after'],
     ];
 
-    public function __construct(private readonly Projects $projects, private readonly WorkBreakdown $packages, private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly RoleManager $roles) {}
+    public function __construct(private readonly Projects $projects, private readonly WorkBreakdown $packages, private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly RoleManager $roles, private readonly KickoffList $kickoff) {}
 
     public function module(): string
     {
@@ -49,7 +49,7 @@ final class SampleProjects implements SampleSource
 
     public function parts(): array
     {
-        return ['project_members', 'project_job_roles', 'project_field_values', 'plan_dependencies', 'work_package_assignees', 'work_package_roles'];
+        return ['project_members', 'project_job_roles', 'project_field_values', 'plan_dependencies', 'work_package_assignees', 'work_package_roles', 'project_checks'];
     }
 
     public function make(array $ids, User $actor, string $locale): array
@@ -78,7 +78,8 @@ final class SampleProjects implements SampleSource
     {
         $names = [];
         foreach (Project::query()->whereIn('id', $ids['projects'] ?? [])->orderBy('number')->get(['id', 'name']) as $project) {
-            $names[$project->id] = $project->name;
+            // A point of one's own at the start is work of the company; ticking the given ones is trying out.
+            $names[$project->id] = $this->kickoff->isUsual($project) ? $project->name : "{$project->name}: ".__('projects:kickoff.title');
         }
         foreach (WorkPackage::query()->whereIn('id', $ids['work_packages'] ?? [])->orderBy('id')->get(['id', 'name']) as $package) {
             $names[$package->id] = $package->name;
@@ -96,6 +97,7 @@ final class SampleProjects implements SampleSource
         foreach (WorkPackage::query()->whereIn('id', $ids['work_packages'] ?? [])->get()->sortByDesc(fn (WorkPackage $p): int => strlen($p->path)) as $package) {
             $package->delete();
         }
+        ProjectCheck::query()->whereIn('project_id', $projects)->delete();
         Project::query()->whereIn('id', $projects)->delete();
         // Roles in projects count for the kind of user.
         $this->permissions->flush();

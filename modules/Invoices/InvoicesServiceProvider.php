@@ -16,6 +16,7 @@ use App\Documents\NumberSequence;
 use App\I18n\Formats;
 use App\Models\User;
 use App\Privacy\ContactRecords;
+use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Settings\CountryChanging;
@@ -73,6 +74,7 @@ use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\Stock;
 use Modules\Invoices\Domain\VatStatus;
 use Modules\Invoices\Http\InvoiceSearchSource;
+use Modules\Invoices\Http\InvoiceViews;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\ServiceReports\Contracts\ReportInvoices;
@@ -104,6 +106,8 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
         $this->app->tag([InvoiceSearchSource::class], SearchSource::TAG);
+        // The list under a name (S-1808, S-1809).
+        $this->app->tag([InvoiceViews::class], ListSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
         $this->app->tag([ContactInvoices::class], ContactRecords::TAG);

@@ -44,6 +44,8 @@ declare module '@inertiajs/core' {
             brand: {
                 name: string;
                 logoUrl: string | null;
+                /** A dark logo stands on a light area (S-1820). */
+                logoLight: boolean;
                 licensorMark: boolean;
                 poweredBy: boolean;
             };

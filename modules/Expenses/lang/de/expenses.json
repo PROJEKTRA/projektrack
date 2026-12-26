@@ -166,5 +166,6 @@
     "rights.approve": "Auslagen genehmigen",
     "rights.approve_help": "Auslagen anderer mit Beträgen sehen und genehmigen oder zurückgeben. Für die ganze Firma gehört auch dazu, sie als erstattet zu markieren, als Datei zu speichern und die Bankkonten anderer zu ändern. Braucht auch „Eigene Auslagen ansehen“.",
     "rights.types_manage": "Auslagensätze festlegen",
-    "rights.types_manage_help": "Festlegen, was ein Kilometer oder ein Reisetag wert ist. Bereits erfasste Auslagen behalten ihren Satz. Zur Seite gelangt man mit „Eigene Auslagen ansehen“."
+    "rights.types_manage_help": "Festlegen, was ein Kilometer oder ein Reisetag wert ist. Bereits erfasste Auslagen behalten ihren Satz. Zur Seite gelangt man mit „Eigene Auslagen ansehen“.",
+    "hint.tax": "Der Steuerbetrag, wie er auf dem Beleg steht, nicht der Satz. Beispiel: 19,00 bei 119,00 mit 19 Prozent. Bei Belegen aus dem Ausland leer lassen."
 }

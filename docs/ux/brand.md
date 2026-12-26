@@ -215,6 +215,7 @@ All fonts are self-hosted, subsetted WOFF2 files under the SIL Open Font License
 | UI and body | Golos Text | 400, 500, 600 | Base 14 px in dense views, 16 px in reading views |
 | Arabic (`ar`) | Noto Naskh Arabic | 400, 600 | Replaces both families for Arabic script |
 | Farsi (`fa`) | Vazirmatn | 400, 500, 600 | Replaces both families for Persian |
+| Arabic and Persian words on pages in other languages | Noto Naskh Arabic (letters only) | 400 to 700 | Family `Arabic words`, loaded only when such a word is on the page |
 | Monospace (IDs, code, API keys) | System monospace stack | 400 | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` |
 
 Type scale:
@@ -344,8 +345,8 @@ Note: Bosnian example strings show style only. The authoritative translations li
   --pt-chart-4: #0f8fa8; --pt-chart-5: #5e6e78; --pt-chart-6: #3358dd;
 
   /* Typography */
-  --pt-font-display: "Mona Sans", "Golos Text", system-ui, sans-serif;
-  --pt-font-body: "Golos Text", system-ui, sans-serif;
+  --pt-font-display: "Mona Sans", "Golos Text", "Arabic words", system-ui, sans-serif;
+  --pt-font-body: "Golos Text", "Arabic words", system-ui, sans-serif;
   --pt-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Shape */

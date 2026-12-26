@@ -199,3 +199,14 @@ Rules:
 | BL-185 | The running total while typing (S-1800) is on drafts of invoices only; contracts and expenses do not show one. | S-1800 | 25.12.2026 | open |
 | BL-186 | A seller in the USA with a receipt in EUR: the tax on the receipt is taken off as if it came back (`ProjectExpenses::refunded`), low, already so before. Needs a rule from the accountant. | Finance review 0.25 | 25.12.2026 | open |
 | BL-187 | Sample tasks are not marked by their name, only their clients and projects are; in "My tasks" they look like others. | QA review 0.25 | 25.12.2026 | open |
+| BL-188 | Times of day (start of a meeting, a timer that was forgotten) still follow the browser; only days take the own format. | S-1807 | 26.12.2026 | open |
+| BL-189 | Words such as "tomorrow" or "in two weeks" in a field for a day. | S-1807 | 26.12.2026 | open |
+| BL-190 | Asking everybody in the company for a passkey. | S-1802 | 26.12.2026 | open |
+| BL-191 | Saved views for expenses, absences and reports. | S-1809 | 26.12.2026 | open |
+| BL-192 | Levels and proofs of a skill; choosing people for a project by a skill. | S-1813 | 26.12.2026 | open |
+| BL-193 | Changing the keys, and keys for more pages. | S-1814 | 26.12.2026 | open |
+| BL-194 | A compact display chosen for the whole company; own sizes of text; the display by the API. | S-1816 | 26.12.2026 | open |
+| BL-195 | Pages other than the help and the timesheet without a network. | S-1817 | 26.12.2026 | open |
+| BL-196 | The brand (name, logo, colour) has no address in the API. | S-1820 | 26.12.2026 | open |
+| BL-197 | A company of one person can not invoice booked time: nobody approves their own time. A free invoice is the way today. A setting for companies with a single full user, noted in the audit log, would close the gap. | Tutorials of 0.26 (S-1818) | 26.12.2026 | open, for 0.27 |
+| BL-198 | A wrong note that an invoice was handed over (way or day) can not be corrected; today a second note is added and both stay. | Review of 0.26 | 26.12.2026 | open |

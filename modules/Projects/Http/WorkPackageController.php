@@ -19,6 +19,7 @@ use Illuminate\Validation\Rule;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 
@@ -27,34 +28,38 @@ class WorkPackageController extends Controller
     /** Planned cost in minor units of the project currency (S-0942); a field not sent stays as it is. */
     public const array PLANNED_COST = ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'];
 
-    public function store(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit): RedirectResponse
+    public function store(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $values = $this->values($request, $model);
         $parent = $this->parent($request, $model);
         $people = self::people($request);
-        DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit): void {
+        $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model);
+        DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit, $fields, $own): void {
             $package = $wbs->add($model, $values, $parent);
-            $fields = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees'], $people['roles']);
-            $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code, ...($fields === [] ? [] : ['fields' => $fields])], $this->currentUser($request));
+            $changed = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees'], $people['roles']);
+            $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code, ...($changed === [] ? [] : ['fields' => $changed])], $this->currentUser($request));
+            $fields->of('work_package')->put($package, $own, $this->currentUser($request));
         });
 
         return to_route('projects.show', $project);
     }
 
-    public function update(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit): RedirectResponse
+    public function update(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit, ProjectFields $fields): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
         // An update changes what is sent; name and billing may be left as they are.
         $row->fill($this->values($request, $model, ['sometimes', 'required']));
         $people = self::people($request, $row);
-        DB::transaction(function () use ($request, $row, $people, $wbs, $audit): void {
-            $fields = array_keys($row->getDirty());
+        $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);
+        DB::transaction(function () use ($request, $row, $people, $wbs, $audit, $fields, $own): void {
+            $changed = array_keys($row->getDirty());
             $row->save();
             // Owner and assignees stay as they are when the form does not send them.
-            $fields = [...$fields, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']))];
-            $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
+            $changed = [...$changed, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']))];
+            $audit->record('projects.work_package.updated', $row, ['fields' => $changed], $this->currentUser($request));
+            $fields->of('work_package')->put($row, $own, $this->currentUser($request));
         });
 
         return to_route('projects.show', $project);

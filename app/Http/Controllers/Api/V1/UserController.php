@@ -17,6 +17,7 @@ use App\Users\PeopleList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -26,9 +27,11 @@ use Illuminate\Validation\ValidationException;
  */
 class UserController extends Controller
 {
+    private const array WORDS = ['type' => 'array', 'maxItems' => 30, 'items' => ['type' => 'string', 'maxLength' => 60]];
+
     private const array USER = [
         'type' => 'object',
-        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles'],
+        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages'],
         'properties' => [
             'id' => ['type' => 'string'],
             'name' => ['type' => 'string'],
@@ -38,6 +41,8 @@ class UserController extends Controller
             'invitation_open' => ['type' => 'boolean', 'description' => 'Invited and never signed in.'],
             'two_factor' => ['type' => 'boolean', 'description' => 'A second factor is set up.'],
             'roles' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Role ids, as /api/v1/roles gives them.'],
+            'skills' => self::WORDS,
+            'languages' => self::WORDS,
         ],
     ];
 
@@ -45,10 +50,10 @@ class UserController extends Controller
 
     public function __construct(private readonly People $people, private readonly Permissions $permissions) {}
 
-    #[ApiOperation(summary: 'The people of the company in the order of their names, 100 on a page ("page"), those who left included.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => self::USER], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]])]
-    public function index(): JsonResponse
+    #[ApiOperation(summary: 'The people of the company in the order of their names, 100 on a page ("page"), those who left included. "q" finds them by a part of the name, the address, a skill or a language.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => self::USER], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]])]
+    public function index(Request $request): JsonResponse
     {
-        $page = User::query()->orderBy('name')->orderBy('id')->paginate(100);
+        $page = $this->people->page($request->string('q')->trim()->limit(100, '')->toString());
         $people = array_values($page->items());
 
         return response()->json(['data' => $this->shown(...$people), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()]);
@@ -84,17 +89,27 @@ class UserController extends Controller
         return response()->json(['sent' => $this->people->inviteAgain($this->currentUser($request), $user) === Password::RESET_LINK_SENT]);
     }
 
-    #[ApiOperation(summary: 'Change name or roles; what is left out stays. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES]])]
+    #[ApiOperation(summary: 'Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'skills' => self::WORDS, 'languages' => self::WORDS]])]
     public function update(Request $request, string $user): JsonResponse
     {
-        $input = $request->all();
+        $input = $request->except(['skills', 'languages']);
+        $words = $request->only(['skills', 'languages']);
+        if ($input === [] && $words !== []) {
+            return $this->one($this->people->describe($this->currentUser($request), $user, $words)->refresh());
+        }
         // Whoever holds the address can set a password: a token must not become a way into an account.
         if (isset($input['email']) && $this->people->unusedInvitations([strtolower($user)]) === []) {
             throw ValidationException::withMessages(['email' => __('core:users.email_page')]);
         }
         $input['roles'] ??= $this->permissions->roleIdsOf(User::query()->findOrFail($user));
 
-        return $this->one($this->people->change($this->currentUser($request), $user, $input)->refresh());
+        $person = DB::transaction(function () use ($request, $user, $input, $words): User {
+            $this->people->describe($this->currentUser($request), $user, $words);
+
+            return $this->people->change($this->currentUser($request), $user, $input);
+        });
+
+        return $this->one($person->refresh());
     }
 
     #[ApiOperation(summary: 'Deactivate somebody who left: sessions, tokens and shared links end at once, the data stays. Never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER)]
@@ -128,6 +143,7 @@ class UserController extends Controller
         return array_values(array_map(fn (User $u): array => [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'active' => $u->deactivated_at === null,
             'invitation_open' => isset($unused[$u->id]), 'two_factor' => $u->two_factor_confirmed_at !== null, 'roles' => $this->permissions->roleIdsOf($u),
+            'skills' => $u->skills, 'languages' => $u->languages,
         ], $people));
     }
 }

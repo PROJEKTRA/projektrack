@@ -13,11 +13,12 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import ProjectDialog from '../components/ProjectDialog.vue';
-import type { ProjectFormMeta, TemplateCard } from '../types';
+import type { Option, ProjectFormMeta, TemplateCard } from '../types';
 
 const props = defineProps<{
     templates: TemplateCard[];
     form: ProjectFormMeta;
+    people?: Option[];
 }>();
 
 defineOptions({
@@ -152,6 +153,15 @@ function send(e: Event): void {
                                     : ''
                             }}
                         </p>
+                        <p v-if="card.team.length > 0" class="text-sm">
+                            {{
+                                $t('projects:team.needs', {
+                                    roles: card.team
+                                        .map((x) => `${x.count} × ${x.name}`)
+                                        .join(', '),
+                                })
+                            }}
+                        </p>
                         <details
                             v-if="card.packages.length > 0"
                             class="text-sm"
@@ -199,5 +209,6 @@ function send(e: Event): void {
         v-model:open="open"
         :meta="form"
         :template="chosen ?? undefined"
+        :people="people"
     />
 </template>

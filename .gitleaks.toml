@@ -23,3 +23,17 @@ condition = "AND"
 paths = ['''^tests/docker/(edge|stack)\.sh$''']
 regexTarget = "secret"
 regexes = ['''^0123456789abcdef$''']
+
+# Synthetic passwords of the passkey tests: words that say so, with a digit at the end.
+[[allowlists]]
+condition = "AND"
+paths = ['''^tests/Feature/Auth/PasskeyTest\.php$''']
+regexTarget = "secret"
+regexes = ['''^Synthetic-[A-Za-z]+-Battery-\d$''']
+
+# The placeholder for the token in the guide for developers.
+[[allowlists]]
+condition = "AND"
+paths = ['''^docs/api/developer-guide\.md$''']
+regexTarget = "secret"
+regexes = ['''^YOUR_TOKEN$''']

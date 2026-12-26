@@ -110,6 +110,8 @@ final class AuthenticationSubscriber
         if ($request->hasSession()) {
             $this->sessions->endOthers($event->user, $request->session());
         }
+        // The same holds for a passkey made with the password only (S-1802).
+        $this->sessions->endPasskeys($event->user);
     }
 
     private function count(string $email): void

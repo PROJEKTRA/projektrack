@@ -687,16 +687,24 @@ Scenario: Register
   Then they can sign in with it without password and code
 
 Scenario: Second factor
-  Given a role that asks for a second factor
-  Then a passkey that checks the person on the device fulfils it
+  Given a role that asks for a second factor and a person who has set it up
+  When they sign in or confirm who they are with a passkey that stays on its device
+  Then no code is asked for
+  But when their password store can copy the passkey to other devices
+  Then the sign-in asks for the code as well, and to confirm who they are they give the code
 
 Scenario: Manage
-  Then a person can list, rename and remove their passkeys, each with the day it was last used
-  And the last way to sign in cannot be removed
+  Then a person can list, rename and remove their passkeys, each with its address and the day it was last used
+  And the password stays, so nobody removes their last way to sign in
+
+Scenario: A lost phone
+  When an administrator resets the second factor of a person
+  Then their passkeys are gone as well
 
 Scenario: Abuse
   When an answer is used twice, comes from another address of the program or belongs to another company
-  Then the sign-in fails, says no more than with a wrong password and counts for the lock
+  Then the sign-in fails and says no more than with a wrong password
+  And it counts for the lock once it is known whose passkey it is
 
 Scenario: A browser that cannot do it
   Then nothing is offered and the sign-in works as before
@@ -706,6 +714,14 @@ Scenario: Audit
 ```
 
 An independent security review is needed (sign-in, highest level).
+
+Decided: who needs a second factor still sets up the app with codes once. Its recovery codes are the way back when the device with the passkey is lost; without them everybody who knows the password could set up a new device.
+
+A passkey belongs to the address it was made at. A company that uses its program at another address registers new ones there.
+
+Setting up a second factor removes the passkeys made before it: whoever knew only the password could have made one. A new password or a new app keeps them, as neither says that a passkey is lost, and the message names how many still open the account.
+
+Exception from "every action has an address in the API": a passkey is made and used by a browser and a device together, so there is none for it.
 
 Not in this story: forcing passkeys for everybody (to be added to the backlog), sign-in by a company directory (0.28).
 
@@ -979,6 +995,7 @@ Scenario: Define
 Scenario: Fill in
   Given the right projects.wbs.manage
   Then the field stands in the window of a work package, and a required one is asked for new packages
+  And packages that the program makes itself (from a quote, a template, a copy, a sample) may be without it; it is asked for at the next change
 
 Scenario: Restricted
   Then value and name are hidden from who may not see them, on the page, in exports, in the history and by the API
@@ -1096,6 +1113,8 @@ Scenario: On a tablet
 ```
 
 Finance review is needed for the texts about tax. There is nothing to do by the API.
+
+Fields of the settings keep the line of help that always stood below them: it is read without opening anything, and the sign would only repeat it.
 
 Not in this story: hints on further fields; they follow in the release that works on their page.
 

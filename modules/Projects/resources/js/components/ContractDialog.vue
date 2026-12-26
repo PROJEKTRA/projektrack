@@ -12,7 +12,9 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
-import type { ContractData } from '../types';
+import OwnFields from './OwnFields.vue';
+import { fieldValues } from '../customFields';
+import type { ContractData, CustomField } from '../types';
 
 const props = defineProps<{
     projectId: string;
@@ -20,6 +22,8 @@ const props = defineProps<{
     types: string[];
     /** Whether the hour budget may be seen (projects.budget.view, BL-124). */
     money: boolean;
+    /** Own fields of the company on contracts (S-1812). */
+    fields?: CustomField[];
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -36,6 +40,7 @@ function values() {
             c?.budget_minutes == null ? '' : formatHours(c.budget_minutes),
         rounding_minutes: String(c?.rounding_minutes ?? 15),
         minimum_minutes: c?.minimum_minutes ?? 0,
+        fields: fieldValues(props.fields, c?.fields),
     };
 }
 
@@ -132,6 +137,7 @@ function submit(): void {
             v-model="form.budget_minutes"
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"
+            :hint="$t('projects:hint.budget_hours')"
             :errors="errors"
         />
         <TextField
@@ -152,6 +158,7 @@ function submit(): void {
             v-model="form.rounding_minutes"
             name="rounding_minutes"
             :label="$t('projects:field.rounding')"
+            :hint="$t('projects:hint.rounding')"
             :errors="errors"
             :options="roundings"
         />
@@ -160,8 +167,14 @@ function submit(): void {
             name="minimum_minutes"
             type="number"
             :label="$t('projects:field.minimum')"
+            :hint="$t('projects:hint.minimum')"
             :errors="errors"
             required
+        />
+        <OwnFields
+            v-model="form.fields"
+            :fields="fields ?? []"
+            :errors="errors"
         />
         <RatesInForce
             v-if="contract?.rates"

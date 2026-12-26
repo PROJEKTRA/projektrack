@@ -202,5 +202,7 @@
     "rights.lock_period": "Clôturer les mois",
     "rights.lock_period_help": "Voir le temps de toute l’entreprise, verrouiller un mois pour que rien n’y change et le rouvrir.",
     "rights.correct": "Corriger le temps validé",
-    "rights.correct_help": "Corriger le temps validé des autres. La saisie reste et la différence est enregistrée comme correction. Nécessite aussi « Clôturer les mois »."
+    "rights.correct_help": "Corriger le temps validé des autres. La saisie reste et la différence est enregistrée comme correction. Nécessite aussi « Clôturer les mois ».",
+    "keys.week": "De champ en champ dans la semaine ; Entrée descend",
+    "settings.day_warning_minutes_help": "Si quelqu’un saisit davantage en un jour, sa feuille de temps affiche un avertissement. L’enregistrement reste possible. Exemple : 600 pour 10 heures."
 }

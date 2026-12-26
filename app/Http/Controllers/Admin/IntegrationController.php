@@ -131,10 +131,10 @@ class IntegrationController extends Controller
         return to_route('admin.integrations.index');
     }
 
-    #[ApiOperation(summary: 'Sign-in providers, apps and webhooks of the company, without their secrets', scope: 'core:admin', permission: 'core.settings.manage', response: ['providers' => [['id' => 'string', 'name' => 'string', 'issuer' => 'string', 'client_id' => 'string']], 'apps' => [['id' => 'string', 'name' => 'string', 'confidential' => 'boolean', 'redirects' => ['string'], 'scopes' => ['string'], 'per_minute' => 'integer']], 'webhooks' => [['id' => 'string', 'name' => 'string', 'url' => 'string', 'events' => ['string'], 'active' => 'boolean', 'calls' => [['id' => 'string', 'event' => 'string', 'status' => 'string', 'attempts' => 'integer', 'answer' => 'integer|null', 'at' => 'string']]]], 'chat' => ['host' => 'string|null']], tag: 'Connections')]
+    #[ApiOperation(summary: 'Sign-in providers, apps and webhooks of the company, without their secrets, and the events a webhook can listen to', scope: 'core:admin', permission: 'core.settings.manage', response: ['providers' => [['id' => 'string', 'name' => 'string', 'issuer' => 'string', 'client_id' => 'string']], 'apps' => [['id' => 'string', 'name' => 'string', 'confidential' => 'boolean', 'redirects' => ['string'], 'scopes' => ['string'], 'per_minute' => 'integer']], 'webhooks' => [['id' => 'string', 'name' => 'string', 'url' => 'string', 'events' => ['string'], 'active' => 'boolean', 'calls' => [['id' => 'string', 'event' => 'string', 'status' => 'string', 'attempts' => 'integer', 'answer' => 'integer|null', 'at' => 'string']]]], 'chat' => ['host' => 'string|null'], 'events' => [['value' => 'string', 'text' => 'string']]], tag: 'Connections')]
     public function list(): JsonResponse
     {
-        return response()->json($this->state());
+        return response()->json([...$this->state(), 'events' => $this->webhooks->events()]);
     }
 
     #[ApiOperation(summary: 'Delete a sign-in provider; people sign in with their password again', scope: 'core:admin', permission: 'core.settings.manage', response: ['deleted' => 'boolean'], tag: 'Connections')]

@@ -7,6 +7,7 @@
 
 namespace App\Notifications;
 
+use App\Auth\Passkeys\Passkeys;
 use App\I18n\Strings;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -43,10 +44,13 @@ class TwoFactorAppReplaced extends AppNotice
         $strings = app(Strings::class);
         $locale = $notifiable->preferredLocale();
 
+        $passkeys = Passkeys::count($notifiable);
+
         return (new MailMessage)
             ->subject($strings->get('core:two_factor.replaced_mail.subject', [], $locale))
             ->greeting($strings->get('core:two_factor.reset_mail.greeting', ['name' => $notifiable->name], $locale))
             ->line($strings->get('core:two_factor.replaced_mail.body', [], $locale))
+            ->lines($passkeys === 0 ? [] : [$strings->get('core:passkeys.stay', ['count' => $passkeys], $locale)])
             ->line($strings->get('core:two_factor.replaced_mail.not_you', [], $locale))
             ->salutation($strings->get('core:two_factor.reset_mail.salutation', [], $locale));
     }

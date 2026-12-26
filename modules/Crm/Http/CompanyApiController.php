@@ -34,6 +34,7 @@ class CompanyApiController extends Controller
             'payment_days' => ['type' => 'integer'],
             'einvoice_format' => ['type' => 'string', 'enum' => Company::EINVOICE_FORMATS],
             'leitweg_id' => ['type' => ['string', 'null']],
+            'delivery_channel' => ['type' => 'string', 'enum' => Company::CHANNELS],
             'tax' => ['type' => ['object', 'null']],
             'address' => ['type' => ['object', 'null']],
             'contacts' => ['type' => 'array', 'items' => ['type' => 'object']],

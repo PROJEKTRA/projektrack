@@ -105,5 +105,6 @@
     "rights.run": "Enviar recordatorios de pago",
     "rights.run_help": "Emitir recordatorios y enviarlos a los clientes por correo electrónico, o poner una factura en espera. Los recordatorios emitidos nunca cambian. También requiere «Ver recordatorios de pago».",
     "rights.levels_manage": "Definir niveles de recordatorios",
-    "rights.levels_manage_help": "Decidir cuándo se envía un recordatorio, su cargo e intereses y qué dice. También requiere «Ver recordatorios de pago»."
+    "rights.levels_manage_help": "Decidir cuándo se envía un recordatorio, su cargo e intereses y qué dice. También requiere «Ver recordatorios de pago».",
+    "undelivered": "Ninguna entrega anotada"
 }

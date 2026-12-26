@@ -23,6 +23,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import ListFilters from '@/components/ListFilters.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { SavedViewsBar } from '@/types/savedViews';
 import LinesEditor from '../components/LinesEditor.vue';
 import type { Line } from '../components/LinesEditor.vue';
 
@@ -66,6 +68,7 @@ type QuoteRow = {
 const props = defineProps<{
     /** What the list is filtered by. */
     filters: Record<string, string>;
+    saved: SavedViewsBar;
     invoices: {
         data: Row[];
         prev_page_url: string | null;
@@ -319,6 +322,7 @@ const timeErrors = computed(
             :current="filters.status ?? 'all'"
             :label="$t('invoices:status_tabs')"
         />
+        <SavedViews :saved="saved" :address="filters" />
         <ListFilters
             :empty="invoices.data.length === 0"
             :url="InvoiceController.index.url()"

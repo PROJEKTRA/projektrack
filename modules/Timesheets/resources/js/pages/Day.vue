@@ -263,9 +263,9 @@ function shift(offset: number): string {
 }
 
 function pick(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const value = (event.target as HTMLInputElement).dataset.day;
 
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value !== props.date) {
+    if (value && value !== props.date) {
         router.get(TimesheetController.day.url({ query: { date: value } }));
     }
 }

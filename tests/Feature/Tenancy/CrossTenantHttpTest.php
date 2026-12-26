@@ -14,6 +14,7 @@ use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\SavedViews\SavedView;
 use App\Settings\Settings;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
@@ -56,6 +57,7 @@ use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Plan;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectCheck;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\ProjectTemplate;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -214,8 +216,9 @@ function xtWorld(): array
 
     return [
         // Where modules use the same word, "<module>.<parameter>".
+        'view' => SavedView::query()->create(['owner_id' => $admin->id, 'list' => 'invoices', 'name' => 'Victim view', 'address' => ['status' => 'open'], 'shared' => true])->id,
         'issue' => $issue->id, 'comment' => $comment->id, 'event' => IssueEvent::query()->create(['issue_id' => $issue->id, 'field' => 'title', 'old_value' => 'Old', 'new_value' => 'New', 'occurred_at' => now()])->id, 'work.link' => IssueLink::query()->sole()->id, 'check' => IssueCheck::query()->create(['issue_id' => $issue->id, 'text' => 'Point', 'done' => false, 'sort_order' => 1])->id, 'file' => $file->id, 'time' => $time->id, 'sprint' => $sprint->id, 'filter' => $filter->id, 'field' => $field->id, 'work.type' => IssueType::query()->orderBy('id')->firstOrFail()->id,
-        'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'item' => $package->id, 'template' => $template->id,
+        'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'point' => ProjectCheck::query()->create(['project_id' => $project->id, 'text' => 'Victim point', 'sort_order' => 9])->id, 'item' => $package->id, 'template' => $template->id,
         'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id, 'role' => $jobRole->id,

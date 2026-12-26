@@ -27,6 +27,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectCheck;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\RateRule;
 use Modules\Timesheets\Domain\Timesheets;
@@ -81,7 +82,7 @@ it('makes three clients, two projects with packages and fifteen tasks, marked, a
     $after = sampleRows();
     $changed = array_keys(array_filter($after, fn (int $n, string $table): bool => $n !== $before[$table], ARRAY_FILTER_USE_BOTH));
     // Nothing else appeared: no people, hours, reports, quotes, invoices, rates or amounts.
-    expect($changed)->toEqualCanonicalizing(['addresses', 'companies', 'company_tax_profiles', 'contacts', 'issue_events', 'issues', 'project_members', 'projects', 'sample_records', 'work_packages', 'work_projects'])
+    expect($changed)->toEqualCanonicalizing(['addresses', 'companies', 'company_tax_profiles', 'contacts', 'issue_events', 'issues', 'project_checks', 'project_members', 'projects', 'sample_records', 'work_packages', 'work_projects'])
         ->and([Company::query()->count(), Project::query()->count(), WorkPackage::query()->count(), Issue::query()->count()])->toBe([3, 2, 6, 15])
         ->and(NumberSequence::query()->count())->toBe(0)
         ->and(Project::query()->whereNotNull('budget_minor')->orWhereNotNull('budget_minutes')->count())->toBe(0)
@@ -177,6 +178,7 @@ it('removes nothing while something of the company hangs on a sample, and says w
     'an own rate of a sample client' => [fn () => RateRule::query()->create(['kind' => 'sales', 'scope' => 'company', 'scope_id' => Company::query()->firstOrFail()->id, 'rate' => '90', 'currency' => 'EUR', 'valid_from' => '2026-01-01']), ['rates' => 1], 0],
     'a rewritten task' => [fn () => app(Issues::class)->change(Issue::query()->firstOrFail()->id, ['title' => 'Our own task'], null, null, test()->admin), [], 1],
     'a task with a description' => [fn () => app(Issues::class)->change(Issue::query()->firstOrFail()->id, ['description' => 'What we agreed'], null, null, test()->admin), [], 1],
+    'a point of one\'s own at the start of a project' => [fn () => ProjectCheck::query()->firstOrFail()->update(['text' => 'Our own point']), [], 1],
     'a renamed package' => [fn () => WorkPackage::query()->firstOrFail()->update(['name' => 'Our own package']), [], 1],
     'a sample made one\'s own' => [fn () => Company::query()->firstOrFail()->update(['name' => 'Real Client']), [], 1],
 ]);

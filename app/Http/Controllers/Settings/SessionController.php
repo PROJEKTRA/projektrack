@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLog;
+use App\Auth\Passkeys\Passkeys;
 use App\Auth\Sessions;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class SessionController extends Controller
         $ended = $sessions->endOthers($user, $request->session());
 
         $audit->record('auth.sessions_ended', $user, ['count' => $ended]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.other_sessions_ended')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => Passkeys::remind(__('core:flash.other_sessions_ended'), $user)]);
 
         return back();
     }

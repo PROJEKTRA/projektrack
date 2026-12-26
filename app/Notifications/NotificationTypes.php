@@ -23,6 +23,7 @@ final class NotificationTypes
     public const array CORE = [
         ['type' => 'core.two_factor_reset', 'label' => 'core:notifications.types.two_factor_reset', 'mandatory' => true],
         ['type' => 'core.two_factor_replaced', 'label' => 'core:notifications.types.two_factor_replaced', 'mandatory' => true],
+        ['type' => 'core.passkey', 'label' => 'core:notifications.types.passkey', 'mandatory' => true],
         ['type' => 'core.account_connected', 'label' => 'core:notifications.types.account_connected', 'mandatory' => true],
         ['type' => 'core.address_lost', 'label' => 'core:notifications.types.address_lost', 'mandatory' => false],
     ];

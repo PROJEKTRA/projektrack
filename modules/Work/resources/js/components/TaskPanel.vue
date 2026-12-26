@@ -139,8 +139,12 @@ function keep(values: Values): void {
 }
 
 /** A typed date is complete only when the field is left or Enter is pressed. */
-function keepDue(): void {
-    if (due.value !== (shown.value?.due_date ?? '')) {
+function keepDue(event: Event): void {
+    // A day that was not understood takes no date away.
+    if (
+        (event.target as HTMLInputElement).validity?.valid !== false &&
+        due.value !== (shown.value?.due_date ?? '')
+    ) {
         keep({ due_date: due.value || null });
     }
 }

@@ -18,11 +18,12 @@ import { Button } from '@/components/ui/button';
 import { formatDay, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
+import { useShortcuts } from '@/lib/shortcuts';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TextArea from '../components/TextArea.vue';
-import { useShortcuts, walkTasks } from '../shortcuts';
+import { walkTasks } from '../shortcuts';
 import type { Options, Project, Row, Sprint } from '../types';
 
 /** What the server sends of a task here (IssueReader::lines). */
@@ -64,13 +65,15 @@ defineOptions({
 });
 
 const uid = useId();
-const help = ref(false);
 
 useShortcuts({
-    c: () => (creating.value = props.backlog.may.create),
-    j: () => walkTasks(1),
-    k: () => walkTasks(-1),
-    '?': () => (help.value = true),
+    c: {
+        text: 'work:keys.c',
+        on: () => props.backlog.may.create,
+        run: () => (creating.value = true),
+    },
+    j: { text: 'work:keys.j', run: () => walkTasks(1) },
+    k: { text: 'work:keys.k', run: () => walkTasks(-1) },
 });
 const lists = computed(() =>
     [...props.backlog.sprints, null].map((sprint) => {
@@ -190,10 +193,7 @@ function removeSprint(s: Sprint): void {
                 :description="$t('work:backlog.description')"
             />
             <div class="flex flex-wrap gap-2">
-                <ShortcutHelp
-                    v-model:open="help"
-                    :keys="['c', 'j', 'k', '?']"
-                />
+                <ShortcutHelp />
                 <Button
                     v-if="backlog.may.sprints"
                     variant="outline"

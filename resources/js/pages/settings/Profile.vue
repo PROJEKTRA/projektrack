@@ -42,6 +42,9 @@ defineProps<{
     tenantTimezone: string;
     /** A new address or deleting the account asks for a code, not the password (SEC-57). */
     acceptsCode: boolean;
+    /** What the company noted about the person (S-1813). */
+    skills: string[];
+    languages: string[];
 }>();
 
 const page = usePage();
@@ -253,6 +256,37 @@ const emailChanged = computed(
                 >
             </div>
         </Form>
+
+        <section
+            v-if="skills.length + languages.length > 0"
+            class="space-y-2 border-t pt-6"
+            data-test="own-words"
+        >
+            <h2 class="text-sm font-medium">
+                {{ $t('core:users.words') }}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('core:settings.profile.words') }}
+            </p>
+            <dl class="grid gap-1 text-sm">
+                <div v-if="skills.length > 0" class="flex flex-wrap gap-x-2">
+                    <dt class="text-muted-foreground">
+                        {{ $t('core:users.skills') }}
+                    </dt>
+                    <dd>
+                        <bdi>{{ skills.join(', ') }}</bdi>
+                    </dd>
+                </div>
+                <div v-if="languages.length > 0" class="flex flex-wrap gap-x-2">
+                    <dt class="text-muted-foreground">
+                        {{ $t('core:users.languages') }}
+                    </dt>
+                    <dd>
+                        <bdi>{{ languages.join(', ') }}</bdi>
+                    </dd>
+                </div>
+            </dl>
+        </section>
     </div>
 
     <DeleteUser :accepts-code="acceptsCode" />

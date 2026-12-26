@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AccountingController from '@/actions/Modules/Invoices/Http/AccountingController';
 import Heading from '@/components/Heading.vue';
@@ -47,6 +47,9 @@ const from = ref(props.from);
 const to = ref(props.to);
 const company = ref(props.companies[0]?.value ?? '');
 const period = computed(() => ({ from: from.value, to: to.value }));
+// Links are no form: without both days they lead nowhere.
+const errors = computed(() => usePage().props.errors ?? {});
+const whole = computed(() => from.value !== '' && to.value !== '');
 
 function show(): void {
     router.get(AccountingController.index.url(), period.value, {
@@ -73,7 +76,7 @@ function show(): void {
                 name="from"
                 type="date"
                 :label="$t('invoices:field.from')"
-                :errors="{}"
+                :errors="errors"
                 required
             />
             <TextField
@@ -81,7 +84,7 @@ function show(): void {
                 name="to"
                 type="date"
                 :label="$t('invoices:field.to')"
-                :errors="{}"
+                :errors="errors"
                 required
             />
             <Button v-if="salesTax" type="submit" variant="secondary">{{
@@ -109,10 +112,14 @@ function show(): void {
                     class="rounded-none"
                     ><a
                         :href="
-                            AccountingController.export.url({
-                                query: { ...period, format },
-                            })
+                            whole
+                                ? AccountingController.export.url({
+                                      query: { ...period, format },
+                                  })
+                                : undefined
                         "
+                        :aria-disabled="!whole"
+                        :class="!whole && 'opacity-50'"
                         :data-test="`export-${format}`"
                         ><bdi>{{ format.toUpperCase() }}</bdi></a
                     ></Button
@@ -136,10 +143,14 @@ function show(): void {
                 <Button as-child variant="secondary"
                     ><a
                         :href="
-                            AccountingController.statement.url({
-                                query: { ...period, company_id: company },
-                            })
+                            whole
+                                ? AccountingController.statement.url({
+                                      query: { ...period, company_id: company },
+                                  })
+                                : undefined
                         "
+                        :aria-disabled="!whole"
+                        :class="!whole && 'opacity-50'"
                         data-test="statement"
                         >{{ $t('invoices:pdf') }}</a
                     ></Button
@@ -147,7 +158,10 @@ function show(): void {
             </div>
         </section>
 
-        <section v-if="salesTax" class="space-y-2">
+        <section
+            v-if="salesTax && from === props.from && to === props.to"
+            class="space-y-2"
+        >
             <h2 class="font-medium">{{ $t('invoices:sales_tax.report') }}</h2>
             <p v-if="salesTax.length === 0" class="text-muted-foreground">
                 {{ $t('invoices:sales_tax.report_empty') }}

@@ -166,5 +166,6 @@
     "rights.approve": "Aprobar gastos",
     "rights.approve_help": "Ver los gastos de otras personas con sus importes y aprobarlos o devolverlos. Para toda la empresa incluye también marcarlos como reembolsados, guardarlos en un archivo y cambiar las cuentas bancarias de otras personas. También requiere «Ver gastos propios».",
     "rights.types_manage": "Definir tarifas de gastos",
-    "rights.types_manage_help": "Fijar cuánto vale un kilómetro o un día fuera. Los gastos ya introducidos conservan su tarifa. A la página se llega con «Ver gastos propios»."
+    "rights.types_manage_help": "Fijar cuánto vale un kilómetro o un día fuera. Los gastos ya introducidos conservan su tarifa. A la página se llega con «Ver gastos propios».",
+    "hint.tax": "El importe del impuesto tal como figura en el justificante, no el porcentaje. Ejemplo: 21,00 para 121,00 al 21 por ciento. Déjelo vacío si el justificante es del extranjero."
 }

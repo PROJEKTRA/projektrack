@@ -96,9 +96,10 @@ it('does not serve private files through a generic route', function () {
         ->toBeFalse();
 });
 
-it('serves no passkey route until passkeys are built', function () {
-    expect(collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_contains($route->uri(), 'passkey'))->map(fn (RouteDefinition $route): string => $route->uri())->values()->all())
-        ->toBe([]);
+// Neither the package nor the sign-in library adds one of its own (S-1802).
+it('serves only the own passkey routes', function () {
+    expect(collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_contains($route->uri(), 'passkey'))->map(fn (RouteDefinition $route): string => $route->methods()[0].' '.$route->uri())->sort()->values()->all())
+        ->toBe(['DELETE settings/passkeys/{key}', 'POST passkey', 'POST passkey/options', 'POST settings/passkeys', 'POST settings/passkeys/start', 'POST user/confirm-passkey', 'POST user/confirm-passkey/options', 'PUT settings/passkeys/{key}']);
 });
 
 it('refuses guests on own-account routes even without the auth middleware', function () {

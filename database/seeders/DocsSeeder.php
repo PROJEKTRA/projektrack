@@ -17,8 +17,12 @@ class DocsSeeder extends Seeder
     public function run(): void
     {
         $this->call(E2eSeeder::class);
-        foreach (['flow' => 'en', 'boss' => 'de'] as $key => $locale) {
+        foreach (['flow' => 'en', 'boss' => 'de', 'projects' => 'en', 'users' => 'en', 'crm' => 'de', 'audit' => 'de'] as $key => $locale) {
             User::withoutGlobalScope(TenantScope::class)->where('email', E2eSeeder::USERS[$key]['email'])->update(['locale' => $locale]);
+        }
+        // The people of the tutorials (tests/docs/tutorials.spec.ts) stand in the pictures by a name.
+        foreach (['invoices' => 'Amra Primjer', 'reports' => 'Tarik Primjer', 'projects' => 'Emma Example', 'users' => 'Noah Example', 'crm' => 'Lena Beispiel', 'audit' => 'Jonas Beispiel'] as $key => $name) {
+            User::withoutGlobalScope(TenantScope::class)->where('email', E2eSeeder::USERS[$key]['email'])->update(['name' => $name]);
         }
     }
 }

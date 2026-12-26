@@ -12,6 +12,7 @@ use App\I18n\Strings;
 use App\Models\AppNotification;
 use App\Models\Tenant;
 use App\Notifications\AppNotice;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,6 @@ class DashboardController extends Controller
         // The result of the period replaces the older chart of invoiced amounts, which counts otherwise (S-1742).
         $charts = array_values(array_filter($dashboard->chartsFor($user), fn (array $chart): bool => $result === null || $chart['key'] !== 'invoices.months'));
 
-        return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'actions' => $dashboard->actionsFor($user), 'charts' => $charts, 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news, 'result' => $result]);
+        return Inertia::render('Dashboard', ['cards' => [...$dashboard->for($user), ...app(SavedViews::class)->cards($user)], 'actions' => $dashboard->actionsFor($user), 'charts' => $charts, 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news, 'events' => $dashboard->eventsFor($user), 'result' => $result]);
     }
 }

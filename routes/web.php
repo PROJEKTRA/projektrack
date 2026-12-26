@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\SignUpController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandFaviconController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SampleController;
+use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -113,6 +115,8 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::post('admin/users/list', [UserController::class, 'storeList'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:10,1'])->name('admin.users.list');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users'])->name('admin.users.update');
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
+    // Skills and languages give no rights: no further confirmation (S-1813).
+    Route::put('admin/users/{user}/words', [UserController::class, 'describe'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:60,1'])->name('admin.users.words');
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.reactivate');
     // Lift a sign-in lock after failed attempts (BL-005).
@@ -274,6 +278,15 @@ Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'ac
 Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1', KeepFlash::class])->name('search');
 Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self', KeepFlash::class])->name('help');
 
+// Lists and boards under a name (S-1808, S-1809): each list asks for the rights of the person itself.
+Route::middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->prefix('views')->name('views.')->controller(SavedViewController::class)->group(function () {
+    Route::post('/', 'store')->name('store');
+    Route::get('{view}', 'open')->whereUlid('view')->name('open');
+    Route::put('{view}', 'update')->whereUlid('view')->name('update');
+    Route::put('{view}/tile', 'tile')->whereUlid('view')->name('tile');
+    Route::delete('{view}', 'destroy')->whereUlid('view')->name('destroy');
+});
+
 // Uploads and signed downloads (S-0909). A download link is signed, expires and
 // is bound to the user it was made for (FileController::download).
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -317,6 +330,17 @@ Route::middleware(['auth', 'verified', 'access:self'])
 Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.')->controller(SsoController::class)->group(function () {
     Route::get('{provider}/callback', 'callback')->whereUlid('provider')->name('callback');
     Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
+});
+// Sign-in and confirmation with a passkey (S-1802). The questions are kept in the session, so none of these is KeepFlash.
+Route::controller(PasskeyController::class)->name('passkey.')->group(function () {
+    Route::middleware(['access:public', 'guest'])->group(function () {
+        Route::post('passkey/options', 'options')->middleware('throttle:passkey-question')->name('options');
+        Route::post('passkey', 'store')->middleware('throttle:login')->name('store');
+    });
+    Route::middleware(['auth', 'access:self', 'throttle:20,1'])->group(function () {
+        Route::post('user/confirm-passkey/options', 'confirmOptions')->name('confirm.options');
+        Route::post('user/confirm-passkey', 'confirm')->name('confirm');
+    });
 });
 Route::middleware(['auth', 'verified', 'access:self'])->name('sso.')->controller(SsoController::class)->group(function () {
     // Linking another way to sign in asks each time (S-1712); it is a link, so "once".

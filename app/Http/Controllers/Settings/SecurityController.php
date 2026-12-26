@@ -8,6 +8,8 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLog;
+use App\Auth\Passkeys\Passkeys;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\Sessions;
 use App\Authorization\TwoFactorRequirement;
 use App\Http\Controllers\Controller;
@@ -42,6 +44,9 @@ class SecurityController extends Controller
             'otherSessions' => $this->sessions->countOthers($this->currentUser($request), $request->session()),
             // Each session with device and last activity, null as above (BL-006).
             'sessions' => $this->sessions->list($this->currentUser($request), $request->session(), $request->userAgent(), $request->ip()),
+            // Only what tells them apart (S-1802).
+            'passkeys' => array_values(UserPasskey::query()->where('user_id', $this->currentUser($request)->id)->oldest()->get()
+                ->map(fn (UserPasskey $p): array => ['id' => $p->id, 'name' => $p->name, 'address' => $p->address, 'copied' => $p->copied(), 'last_used_at' => $p->last_used_at?->toIso8601ZuluString()])->all()),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {
@@ -79,7 +84,7 @@ class SecurityController extends Controller
         // A new password ends every other session (S-0903).
         $this->sessions->endOthers($user, $request->session());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.password_updated')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => Passkeys::remind(__('core:flash.password_updated'), $user)]);
 
         return back();
     }

@@ -86,7 +86,7 @@ final class RequireFreshConfirmation
         // Inside an open grace period the question comes on the page itself, so what was typed stays.
         if (! $request->isMethodSafe() && $request->hasHeader('X-Inertia') && $this->confirmation->isOpen($session)) {
             // The dialog posts back what it was asked for (App\Auth\Confirmation::confirmed).
-            return back()->withErrors(['confirmation' => __('core:auth.confirm_again.needed'), 'confirmation_for' => $for]);
+            return back()->withErrors(Confirmation::question($request, $for));
         }
 
         return redirect()->guest(route('password.confirm'));

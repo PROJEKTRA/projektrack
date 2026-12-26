@@ -92,15 +92,17 @@ it('proposes the entry itself for the correction, dated today when its month is 
     const value = (wrapper: ReturnType<typeof page>, name: string) =>
         (wrapper.get(`input[name="${name}"]`).element as HTMLInputElement)
             .value;
+    const day = (wrapper: ReturnType<typeof page>) =>
+        wrapper.get<HTMLInputElement>('input[name="day"]').element.dataset.day;
 
     const open = page({ write: true, seal: true });
     await open.get('[data-test="correct-CB-2026-0001"]').trigger('click');
-    expect(value(open, 'day')).toBe('2026-11-02');
+    expect(day(open)).toBe('2026-11-02');
     expect(value(open, 'amount')).toBe('10.00');
 
     const sealed = page({ write: true, seal: false }, true);
     await sealed.get('[data-test="correct-CB-2026-0001"]').trigger('click');
-    expect(value(sealed, 'day')).toBe('2026-12-23');
+    expect(day(sealed)).toBe('2026-12-23');
 
     await sealed.get('[data-test="with-new"]').setValue(false);
     expect(sealed.find('input[name="amount"]').exists()).toBe(false);

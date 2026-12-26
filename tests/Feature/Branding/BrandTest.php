@@ -531,3 +531,20 @@ it('keeps the icon when the logo goes and the logo when the icon is replaced (S-
         ->and(app(Brand::class)->current()['faviconFileId'])->not->toBe($icon)
         ->and(StoredFile::query()->find($icon))->toBeNull();
 });
+
+it('puts a light area behind the logo only when asked, and notes it (S-1820)', function () {
+    $admin = brandAdmin();
+    $shown = fn (bool $light) => $this->actingAs($admin)->get('/admin/brand')->assertInertia(fn (AssertableInertia $p) => $p->where('brand.logoLight', $light)->where('profile.logo_light', $light));
+    $shown(false);
+
+    $this->post('/admin/brand', ['logo_light' => 'perhaps'])->assertSessionHasErrors('logo_light');
+    $this->post('/admin/brand', ['logo_light' => '1'])->assertSessionHasNoErrors()->assertRedirect();
+    app()->forgetScopedInstances();
+    $shown(true);
+    expect(AuditEntry::query()->where('action', 'branding.changed')->latest('seq')->firstOrFail()->contextData())->toEqual(['fields' => ['logo_light']]);
+
+    // Whoever sends the form without it changes nothing.
+    $this->post('/admin/brand', ['product_name' => 'Acme'])->assertSessionHasNoErrors();
+    expect(BrandProfile::query()->firstOrFail()->logo_light)->toBeTrue();
+    $this->actingAs(User::factory()->create())->post('/admin/brand', ['logo_light' => '0'])->assertForbidden();
+});

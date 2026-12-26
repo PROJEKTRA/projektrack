@@ -124,5 +124,6 @@
     "rights.view": "View workflows",
     "rights.view_help": "See which statuses tasks go through and in which order. Does not include changing them.",
     "rights.design": "Create and change workflows",
-    "rights.design_help": "Set which statuses there are and who may move a task on. A change affects all projects that use the workflow. Also needs \"View workflows\"."
+    "rights.design_help": "Set which statuses there are and who may move a task on. A change affects all projects that use the workflow. Also needs \"View workflows\".",
+    "keys.move": "Move the chosen box in the drawing"
 }

@@ -17,6 +17,7 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\SignUp;
 use App\Models\Tenant;
+use App\Models\TenantDomain;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
@@ -99,6 +100,8 @@ class E2eSeeder extends Seeder
         'p16tv' => ['email' => 'e2e-p16tv@example.test', 'secret' => 'PAGETASKSVIEWERA', 'locale' => 'bs'],
         'p16ca' => ['email' => 'e2e-p16ca@example.test', 'secret' => 'PAGECALENDARADMN', 'locale' => 'bs'],
         'p16cv' => ['email' => 'e2e-p16cv@example.test', 'secret' => 'PAGECALENDARVIEW', 'locale' => 'bs'],
+        // A project lead without company-wide rights copies a project and keeps a view (tests/e2e/copy-view.spec.ts).
+        'copylead' => ['email' => 'e2e-copylead@example.test', 'secret' => 'COPYPROJECTLEADA', 'locale' => 'bs'],
         // The bank pages (tests/e2e/bank.spec.ts, S-1727): the only spec that signs in as this user.
         'bank' => ['email' => 'e2e-bank@example.test', 'secret' => 'BANKSTATEMENTSAA', 'locale' => 'bs'],
         // The transfer panel of an account (tests/e2e/bank-transfer.spec.ts): a user of its own, a code is accepted once.
@@ -134,6 +137,9 @@ class E2eSeeder extends Seeder
         // Release 0.25: the setup pages, the first page of an invited person, and a client with its tax case (tests/e2e/setup-people.spec.ts).
         'setup' => ['email' => 'e2e-setup@example.test', 'secret' => 'SETUPBASICSPAGES', 'locale' => 'bs'],
         'newcomer' => ['email' => 'e2e-newcomer@example.test', 'secret' => 'FIRSTPAGEOFSOMEA', 'locale' => 'bs'],
+        'dates' => ['email' => 'e2e-dates@example.test', 'secret' => 'DATESOFSOMEBODYX', 'locale' => 'bs'],
+        'display' => ['email' => 'e2e-display@example.test', 'secret' => 'DISPLAYOFSOMEONE', 'locale' => 'bs'],
+        'passkey' => ['email' => 'e2e-passkey@example.test', 'secret' => 'PASSKEYOFSOMEONE', 'locale' => 'bs'],
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
@@ -169,6 +175,8 @@ class E2eSeeder extends Seeder
         SignUp::query()->forceCreate(['id' => '01kdaaaaaaaaaaaaaaaaaaaaaa', 'company' => 'Primjer d.o.o.', 'name' => 'Ana Primjer', 'email' => 'ana@example.test', 'country' => 'BA', 'locale' => 'bs', 'token' => hash('sha256', str_repeat('e2e', 20)), 'accepted' => []]);
 
         app(TenantContext::class)->run($tenant, function (): void {
+            // A second address with a name: devices make no passkey for 127.0.0.1 (S-1802).
+            TenantDomain::query()->create(['host' => 'company.localhost', 'verified_at' => now()]);
             $admin = Role::query()->where('key', Role::ADMIN)->firstOrFail();
             /** @var array<string, User> $users every key of self::USERS */
             $users = [];
@@ -190,7 +198,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),
@@ -226,6 +234,11 @@ class E2eSeeder extends Seeder
 
             // Somebody who can book on the project enters expenses (S-0999).
             ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+
+            // Leads that project and may start others, but has no right over the whole company.
+            app(RoleManager::class)->assign($users['copylead'], Role::query()->where('key', 'project_lead')->firstOrFail());
+            app(RoleManager::class)->revoke($users['copylead'], $admin);
+            ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['copylead']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
 
             // The portfolio (BL-053) with one project of each health: 90 of 60 minutes (red), 95 of 100 (amber), 60 of 600 (green).
             foreach ([['E2E-3', 'Portfolio red', 60, 90], ['E2E-4', 'Portfolio amber', 100, 95], ['E2E-5', 'Portfolio green', 600, 60]] as [$number, $name, $budget, $booked]) {

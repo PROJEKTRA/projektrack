@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Lock, Plus } from '@lucide/vue';
+import { ChevronDown, Lock, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
@@ -18,8 +18,17 @@ import InputError from '@/components/InputError.vue';
 import InvitationChoice from '@/components/InvitationChoice.vue';
 import PeopleListDialog from '@/components/PeopleListDialog.vue';
 import TextField from '@/components/TextField.vue';
+import WordList from '@/components/WordList.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type { Chosen, Offer } from '@/types/invitation';
@@ -30,6 +39,8 @@ type Person = {
     email: string;
     type: string;
     two_factor: boolean;
+    /** Opens the account without password and code. */
+    passkeys: boolean;
     portal: boolean;
     active: boolean;
     /** The name was removed after the person left (S-1766). */
@@ -41,12 +52,25 @@ type Person = {
     /** Last sign-in from the audit log, UTC; null when never. */
     last_login: string | null;
     roles: string[];
+    /** S-1813. */
+    skills: string[];
+    languages: string[];
     /** Links of modules, such as the hourly rate (BL-071). */
     links: { label: string; href: string }[];
 };
 
 const props = defineProps<{
-    users: { data: Person[] };
+    users: {
+        data: Person[];
+        current_page: number;
+        last_page: number;
+        prev_page_url: string | null;
+        next_page_url: string | null;
+    };
+    /** The search: name, address, skill or language (S-1813). */
+    q: string;
+    /** Skills and languages already used; asked for when their window opens. */
+    words?: { skills: string[]; languages: string[] };
     roles: { value: string; text: string; own: boolean; allowed: boolean }[];
     /** What modules add to an invitation, by field, such as the projects (S-1789); asked for when its window opens. */
     choices?: Record<string, Offer>;
@@ -109,6 +133,54 @@ function show(who: Person | null): void {
         router.reload({ only: ['choices'] });
     }
 }
+
+// Find people by name, address, skill or language (S-1813).
+const search = ref(props.q);
+watch(
+    () => props.q,
+    (q) => (search.value = q),
+);
+
+function find(): void {
+    router.get(
+        UserController.index.url(),
+        search.value.trim() === '' ? {} : { q: search.value.trim() },
+        { preserveState: true, replace: true },
+    );
+}
+
+// Skills and languages of a person (S-1813).
+const described = ref<Person | null>(null);
+const describing = ref(false);
+const wordForm = useForm({
+    skills: [] as string[],
+    languages: [] as string[],
+});
+const wordError = (field: string) =>
+    Object.entries(wordForm.errors as Record<string, string>).find(
+        ([key]) => key === field || key.startsWith(`${field}.`),
+    )?.[1];
+const removeWord = (word: string) => t('core:users.word_remove', { word });
+
+function describe(who: Person): void {
+    described.value = who;
+    wordForm.clearErrors();
+    wordForm.skills = [...who.skills];
+    wordForm.languages = [...who.languages];
+    describing.value = true;
+    router.reload({ only: ['words'] });
+}
+
+function saveWords(): void {
+    if (described.value) {
+        wordForm.put(UserController.describe.url(described.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (describing.value = false),
+        });
+    }
+}
+
+const self = computed(() => page.props.auth.user.id);
 
 // A leaver (BL-033): asked once, then signed out everywhere.
 const leaver = ref<Person | null>(null);
@@ -280,7 +352,23 @@ function submit(): void {
                 >
             </div>
         </div>
-        <div class="relative overflow-x-auto rounded-lg border">
+        <form role="search" class="flex flex-wrap gap-2" @submit.prevent="find">
+            <Input
+                v-model="search"
+                type="search"
+                class="max-w-sm"
+                :aria-label="$t('core:users.search')"
+                :placeholder="$t('core:users.search')"
+                data-test="people-search"
+            />
+            <Button variant="outline" type="submit">{{
+                $t('core:users.find')
+            }}</Button>
+        </form>
+        <p v-if="users.data.length === 0" class="text-sm text-muted-foreground">
+            {{ $t('core:users.none_found') }}
+        </p>
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -349,6 +437,28 @@ function submit(): void {
                                     })
                                 }}</Badge
                             >
+                            <dl
+                                v-if="u.skills.length + u.languages.length > 0"
+                                class="mt-1 space-y-0.5 text-xs text-muted-foreground"
+                                data-test="words"
+                            >
+                                <div v-if="u.skills.length > 0">
+                                    <dt class="inline">
+                                        {{ $t('core:users.skills') }}:
+                                    </dt>
+                                    <dd class="ms-1 inline text-foreground">
+                                        <bdi>{{ u.skills.join(', ') }}</bdi>
+                                    </dd>
+                                </div>
+                                <div v-if="u.languages.length > 0">
+                                    <dt class="inline">
+                                        {{ $t('core:users.languages') }}:
+                                    </dt>
+                                    <dd class="ms-1 inline text-foreground">
+                                        <bdi>{{ u.languages.join(', ') }}</bdi>
+                                    </dd>
+                                </div>
+                            </dl>
                         </td>
                         <td class="space-x-1 px-4 py-2 rtl:space-x-reverse">
                             <Badge
@@ -407,128 +517,213 @@ function submit(): void {
                                 >{{ $t('core:users.invite_again') }}</Button
                             >
                             <Button
-                                v-for="l in u.links"
-                                :key="l.href"
-                                as-child
-                                size="sm"
-                                variant="ghost"
-                                data-test="user-link"
-                                ><Link :href="l.href">{{
-                                    $t(l.label)
-                                }}</Link></Button
-                            >
-                            <Button
                                 v-if="
-                                    !u.portal &&
-                                    !u.anonymous &&
-                                    u.id !== $page.props.auth.user.id
+                                    !u.portal && !u.anonymous && u.id !== self
                                 "
                                 size="sm"
                                 variant="ghost"
                                 @click="show(u)"
                                 >{{ $t('core:users.edit_roles') }}</Button
                             >
-                            <Button
-                                v-if="
-                                    u.active &&
-                                    !u.portal &&
-                                    !u.invitation_open &&
-                                    u.id !== $page.props.auth.user.id
-                                "
-                                size="sm"
-                                variant="ghost"
-                                :disabled="linking.processing"
-                                data-test="password-link"
-                                @click="passwordLink(u)"
-                                >{{ $t('core:users.password_link') }}</Button
-                            >
-                            <Button
-                                v-if="
-                                    u.active &&
-                                    !u.portal &&
-                                    u.id !== $page.props.auth.user.id
-                                "
-                                size="sm"
-                                variant="ghost"
-                                data-test="set-password"
-                                @click="askSetPassword(u)"
-                                >{{ $t('core:users.set_password') }}</Button
-                            >
-                            <Button
-                                v-if="
-                                    u.two_factor &&
-                                    u.id !== $page.props.auth.user.id
-                                "
-                                size="sm"
-                                variant="ghost"
-                                data-test="reset-two-factor"
-                                @click="askResetTwoFactor(u)"
-                                >{{ $t('core:users.reset_two_factor') }}</Button
-                            >
-                            <Button
-                                v-if="
-                                    mayLook &&
-                                    u.active &&
-                                    u.id !== $page.props.auth.user.id
-                                "
-                                size="sm"
-                                variant="ghost"
-                                data-test="preview-person"
-                                @click="
-                                    router.post(
-                                        PreviewController.person.url(u.id),
-                                    )
-                                "
-                                >{{ $t('core:preview.start') }}</Button
-                            >
-                            <Button
-                                v-if="mayData"
-                                as-child
-                                size="sm"
-                                variant="ghost"
-                                data-test="person-data"
-                                ><Link
-                                    :href="PersonDataController.show(u.id)"
-                                    >{{ $t('core:privacy.button') }}</Link
-                                ></Button
-                            >
-                            <template
-                                v-if="
-                                    !u.anonymous &&
-                                    u.id !== $page.props.auth.user.id
-                                "
-                            >
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    class="text-destructive"
-                                    data-test="delete"
-                                    @click="askDelete(u)"
-                                    >{{ $t('core:users.delete') }}</Button
-                                >
-                                <Button
-                                    v-if="u.active"
-                                    size="sm"
-                                    variant="ghost"
-                                    data-test="deactivate"
-                                    @click="askDeactivate(u)"
-                                    >{{ $t('core:users.deactivate') }}</Button
-                                >
-                                <Button
-                                    v-else
-                                    size="sm"
-                                    variant="ghost"
-                                    :disabled="deactivation.processing"
-                                    @click="reactivate(u)"
-                                    >{{ $t('core:users.reactivate') }}</Button
-                                >
-                            </template>
+                            <!-- What is done now and then waits in a menu, so a person takes one line on a tablet too. -->
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        data-test="more"
+                                    >
+                                        {{ $t('core:users.more') }}
+                                        <span class="sr-only">{{
+                                            u.name
+                                        }}</span>
+                                        <ChevronDown aria-hidden="true" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                        v-if="!u.portal && !u.anonymous"
+                                        data-test="describe"
+                                        @select="describe(u)"
+                                        >{{
+                                            $t('core:users.words')
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-for="l in u.links"
+                                        :key="l.href"
+                                        as-child
+                                        data-test="user-link"
+                                        ><Link :href="l.href">{{
+                                            $t(l.label)
+                                        }}</Link></DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="
+                                            u.active &&
+                                            !u.portal &&
+                                            !u.invitation_open &&
+                                            u.id !== self
+                                        "
+                                        data-test="password-link"
+                                        @select="passwordLink(u)"
+                                        >{{
+                                            $t('core:users.password_link')
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="
+                                            u.active &&
+                                            !u.portal &&
+                                            u.id !== self
+                                        "
+                                        data-test="set-password"
+                                        @select="askSetPassword(u)"
+                                        >{{
+                                            $t('core:users.set_password')
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="
+                                            (u.two_factor || u.passkeys) &&
+                                            u.id !== self
+                                        "
+                                        data-test="reset-two-factor"
+                                        @select="askResetTwoFactor(u)"
+                                        >{{
+                                            u.two_factor
+                                                ? $t(
+                                                      'core:users.reset_two_factor',
+                                                  )
+                                                : $t(
+                                                      'core:users.remove_passkeys',
+                                                  )
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="
+                                            mayLook && u.active && u.id !== self
+                                        "
+                                        data-test="preview-person"
+                                        @select="
+                                            router.post(
+                                                PreviewController.person.url(
+                                                    u.id,
+                                                ),
+                                            )
+                                        "
+                                        >{{
+                                            $t('core:preview.start')
+                                        }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
+                                        v-if="mayData"
+                                        as-child
+                                        data-test="person-data"
+                                        ><Link
+                                            :href="
+                                                PersonDataController.show(u.id)
+                                            "
+                                            >{{
+                                                $t('core:privacy.button')
+                                            }}</Link
+                                        ></DropdownMenuItem
+                                    >
+                                    <template
+                                        v-if="!u.anonymous && u.id !== self"
+                                    >
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            v-if="u.active"
+                                            data-test="deactivate"
+                                            @select="askDeactivate(u)"
+                                            >{{
+                                                $t('core:users.deactivate')
+                                            }}</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            v-else
+                                            data-test="reactivate"
+                                            @select="reactivate(u)"
+                                            >{{
+                                                $t('core:users.reactivate')
+                                            }}</DropdownMenuItem
+                                        >
+                                        <DropdownMenuItem
+                                            class="text-destructive"
+                                            data-test="delete"
+                                            @select="askDelete(u)"
+                                            >{{
+                                                $t('core:users.delete')
+                                            }}</DropdownMenuItem
+                                        >
+                                    </template>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <nav
+            v-if="users.last_page > 1"
+            class="flex flex-wrap items-center gap-3"
+            :aria-label="$t('core:users.title')"
+        >
+            <Button
+                v-if="users.prev_page_url"
+                as-child
+                variant="secondary"
+                size="sm"
+                ><Link :href="users.prev_page_url">{{
+                    $t('core:audit.page.previous')
+                }}</Link></Button
+            >
+            <span class="text-sm text-muted-foreground tabular-nums">{{
+                $t('core:audit.page.page_of', {
+                    page: users.current_page,
+                    pages: users.last_page,
+                })
+            }}</span>
+            <Button
+                v-if="users.next_page_url"
+                as-child
+                variant="secondary"
+                size="sm"
+                ><Link :href="users.next_page_url">{{
+                    $t('core:audit.page.next')
+                }}</Link></Button
+            >
+        </nav>
     </div>
+
+    <FormDialog
+        v-model:open="describing"
+        :title="$t('core:users.words_title', { name: described?.name ?? '' })"
+        :description="$t('core:users.words_description')"
+        :save="$t('core:users.save')"
+        :processing="wordForm.processing"
+        @submit="saveWords"
+    >
+        <WordList
+            v-model="wordForm.skills"
+            name="skills"
+            :label="$t('core:users.skills')"
+            :hint="$t('core:users.words_hint')"
+            :remove="removeWord"
+            :suggestions="words?.skills ?? []"
+            :error="wordError('skills')"
+        />
+        <WordList
+            v-model="wordForm.languages"
+            name="languages"
+            :label="$t('core:users.languages')"
+            :hint="$t('core:users.words_hint')"
+            :remove="removeWord"
+            :suggestions="words?.languages ?? []"
+            :error="wordError('languages')"
+        />
+    </FormDialog>
 
     <PeopleListDialog v-model:open="listing" />
 

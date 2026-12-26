@@ -38,6 +38,19 @@ Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit
 
 Ein neues Passwort aus einem oder zwei häufigen Wörtern wird abgelehnt, auch mit Ziffern und Zeichen darum herum, etwa "Sunshine2026!": Nehmen Sie eine längere Folge aus mehreren Wörtern, die nichts miteinander zu tun haben.
 
+<!-- help: settings/Security -->
+## Mit einem Passkey anmelden
+
+Ein Passkey öffnet Ihr Konto mit Fingerabdruck, Gesicht oder PIN Ihres Geräts statt mit dem Passwort.
+
+1. Öffnen Sie **Einstellungen** > **Sicherheit** und suchen Sie **Passkeys**.
+2. Wählen Sie **Passkey hinzufügen**, geben Sie einen Namen ein, an dem Sie das Gerät erkennen, dann **Weiter**. Den Rest fragt Ihr Gerät.
+3. Wählen Sie beim nächsten Mal auf der Anmeldeseite **Mit Passkey anmelden**.
+
+Haben Sie die App für Codes eingerichtet, braucht ein Passkey, der auf seinem Gerät bleibt, keinen Code. Kann Ihr Passwortmanager ihn auf andere Geräte kopieren, wird der Code zusätzlich verlangt. Ihr Passwort bleibt und funktioniert immer.
+
+Zu jedem neuen oder entfernten Passkey bekommen Sie eine E-Mail. Gerät verloren? Wählen Sie neben seinem Passkey **Entfernen**. Wer einen zweiten Faktor einrichtet, verliert die vorher angelegten Passkeys; legen Sie sie danach neu an. Ein Passkey gilt nur an der Adresse, an der er angelegt wurde, und er wird nur angeboten, wenn Ihr Browser und diese Adresse es zulassen.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Woche buchen
 
@@ -189,6 +202,12 @@ Die Abmeldung entfernt alles vom Gerät. Über das Menü des Browsers legen Sie 
 
 Nach der ersten Anmeldung zeigt eine kleine Karte vier bis sechs Stellen, die Sie nutzen dürfen. Die Seite bleibt daneben bedienbar. **Weiter** und **Zurück** führen durch die Schritte, **Überspringen** oder **Esc** schließt die Karte, danach startet sie nicht mehr von selbst. Das Fragezeichen oben erklärt die aktuelle Seite; dort zeigt **Rundgang starten** die Karte erneut.
 
+Die Taste **?** öffnet **Tastenkürzel**: die Tasten der Seite, auf der Sie sind, und die, die überall gelten. Die einzelnen Tasten ruhen, solange Sie in ein Feld schreiben, und ein Haken schaltet sie aus.
+
+Die Hilfe, die Sie einmal geöffnet haben, sehen Sie auch ohne Netz. Beim Abmelden wird sie vom Gerät gelöscht.
+
+Die ganze Dokumentation hat unter **Schritt für Schritt** drei Anleitungen: vom ersten Kunden zur ersten Rechnung, eine Woche im Betrieb und ein Projekt vom Start bis zum Bericht.
+
 ## Suchen und springen
 
 Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden und deren Kontakte, Projekte, Aufgaben, Angebote und Rechnungen gefunden, nur die, die Sie öffnen dürfen. Ein Kontakt wird über Name oder E-Mail-Adresse gefunden und öffnet den Kunden. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
@@ -203,6 +222,12 @@ In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, ha
 
 Die Glocke zeigt Ihre Benachrichtigungen. Unter **Einstellungen** > **Benachrichtigungen** wählen Sie je Art, ob sie auch sofort per E-Mail kommt, in einer täglichen Übersicht (eine E-Mail gegen 7:00 Uhr in Ihrer Zeitzone) oder gar nicht; Sicherheitshinweise kommen immer sofort. **Profil** enthält Namen, E-Mail-Adresse und Sprache, **Darstellung** das helle oder dunkle Aussehen.
 
+Jedes Feld für einen Tag nimmt das Datum in Ihrem Format und Kalender an, wie im Profil gewählt. Tippen Sie es, oder öffnen Sie mit dem Zeichen im Feld den Kalender.
+
+**Kompakte Anzeige** auf der Seite zur Darstellung rückt Listen, Tabellen und Formulare zusammen, Sie sehen mehr auf einmal. Die Schrift behält ihre Größe. Die Wahl gilt auf allen Ihren Geräten.
+
+Das Profil zeigt auch die Fähigkeiten und Sprachen, die Ihre Firma über Sie vermerkt hat. Ihre Administration ändert sie.
+
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Andere Konten, Apps und API-Tokens
 
@@ -216,3 +241,5 @@ Ein neues Passwort nach dem Zurücksetzen beendet alles davon.
 ## Dashboard
 
 Das Dashboard zeigt, womit Sie arbeiten: Ihre Zeit, Ihre Projekte und was auf Sie wartet. Was Sie sehen, hängt von Ihren Rechten ab. Administratoren finden dort auch die Schritte für den Anfang. Ist das Modul **Auslagen** eingeschaltet, öffnet **Beleg hochladen** oben eine neue Auslage. **Über**, im Menü mit Ihrem Namen, zeigt die Neuerungen.
+
+**In meinen Projekten** zeigt die letzten zehn Änderungen in den Projekten, zu denen Sie gehören: was, wer und wann, mit Link. Sie sehen nur, was Ihnen auch der Verlauf des Projekts zeigt.

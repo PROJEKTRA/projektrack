@@ -3,8 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head, router, setLayoutProps } from '@inertiajs/vue3';
+import { Form, Head, router, setLayoutProps, usePage } from '@inertiajs/vue3';
+import PasskeyController from '@/actions/App/Http/Controllers/Auth/PasskeyController';
 import InputError from '@/components/InputError.vue';
+import PasskeyButton from '@/components/PasskeyButton.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +17,7 @@ import { dashboard } from '@/routes';
 import { store } from '@/routes/password/confirm';
 
 // Users with two-factor authentication confirm with a code, never with the password (SEC-57).
-const props = defineProps<{ acceptsCode?: boolean }>();
+const props = defineProps<{ acceptsCode?: boolean; passkey?: boolean }>();
 
 defineOptions({
     layout: () => ({
@@ -24,6 +26,14 @@ defineOptions({
         branded: true,
     }),
 });
+
+const page = usePage();
+
+function withPasskey(credential: Record<string, unknown>): void {
+    router.post(PasskeyController.confirm.url(), {
+        credential: credential as never,
+    });
+}
 
 // Leave the gate the way one came in; with no page before it, the dashboard.
 function back(): void {
@@ -106,6 +116,14 @@ if (props.acceptsCode) {
                             : $t('core:auth.confirm_password.submit')
                     }}
                 </Button>
+                <PasskeyButton
+                    v-if="props.passkey"
+                    :question="PasskeyController.confirmOptions.url()"
+                    :label="$t('core:passkeys.confirm')"
+                    :error="page.props.errors.credential"
+                    :disabled="processing"
+                    @answer="withPasskey"
+                />
                 <Button
                     type="button"
                     variant="ghost"

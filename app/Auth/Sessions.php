@@ -8,13 +8,17 @@
 namespace App\Auth;
 
 use App\Api\ApiTokens;
+use App\Audit\AuditLog;
+use App\Auth\Passkeys\UserPasskey;
 use App\Models\User;
+use App\Notifications\PasskeyChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Session lifetime rules (S-0903, security baseline section 1, V7):
@@ -87,11 +91,41 @@ final class Sessions
             ->delete();
     }
 
-    /** End every session of the user, also "remember me" on other devices. */
-    public function endAll(User $user): void
+    /**
+     * End every session of the user, also "remember me" on other devices. Whoever got into the account
+     * may have left a passkey, and a lost phone holds one: they go as well (S-1802).
+     *
+     * @param  bool  $told  another mail already says that the passkeys are gone
+     */
+    public function endAll(User $user, bool $told = false): void
     {
         $this->moveOn($user);
+        $this->endPasskeys($user, $told);
         app(ApiTokens::class)->revokeAll($user, 'sessions_ended');
+    }
+
+    /**
+     * All passkeys of the person go; after the version of the sessions moved on, so one that is being made at
+     * this moment does not stay. Written down once, and the person hears of it while they still use the account.
+     */
+    public function endPasskeys(User $user, bool $told = false): void
+    {
+        $count = UserPasskey::query()->where('user_id', $user->id)->delete();
+        if (! is_int($count) || $count === 0) {
+            return;
+        }
+        app(AuditLog::class)->record('auth.passkeys_ended', $user, ['count' => $count]);
+        if ($told || $user->deactivated_at !== null) {
+            return;
+        }
+        // Not while the change is still open: a slow mail server would hold it, and it may still be taken back.
+        DB::afterCommit(function () use ($user, $count): void {
+            try {
+                $user->notify(new PasskeyChanged('all_removed', count: $count));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /** Other sessions in the session table (database driver only, else null). */

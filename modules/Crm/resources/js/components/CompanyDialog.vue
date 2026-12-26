@@ -73,6 +73,7 @@ function values() {
         currency: c?.currency ?? props.meta.defaults.currency,
         payment_days: c?.payment_days ?? props.meta.defaults.payment_days,
         einvoice_format: c?.einvoice_format ?? 'pdf',
+        delivery_channel: c?.delivery_channel ?? 'email',
         leitweg_id: c?.leitweg_id ?? null,
         tax: {
             ...(c?.tax ?? {
@@ -217,6 +218,7 @@ function submit(): void {
                                 v-model="form.tax.tax_status"
                                 name="tax.tax_status"
                                 :label="$t('crm:field.tax_status')"
+                                :hint="$t('crm:hint.tax_status')"
                                 :errors="errors"
                                 :options="options('tax', meta.taxStatuses)"
                             />
@@ -230,12 +232,14 @@ function submit(): void {
                                 v-model="form.tax.vat_id"
                                 name="tax.vat_id"
                                 :label="$t('crm:field.vat_id')"
+                                :hint="$t('crm:hint.vat_id')"
                                 :errors="errors"
                             />
                             <TextField
                                 v-model="form.tax.tax_number"
                                 name="tax.tax_number"
                                 :label="$t('crm:field.tax_number')"
+                                :hint="$t('crm:hint.tax_number')"
                                 :errors="errors"
                             />
                             <TextField
@@ -291,6 +295,7 @@ function submit(): void {
                                 v-model="form.einvoice_format"
                                 name="einvoice_format"
                                 :label="$t('crm:field.einvoice_format')"
+                                :hint="$t('crm:hint.einvoice_format')"
                                 :errors="errors"
                                 :options="
                                     options('einvoice', meta.einvoiceFormats)
@@ -304,7 +309,17 @@ function submit(): void {
                                 v-model="form.leitweg_id"
                                 name="leitweg_id"
                                 :label="$t('crm:field.leitweg_id')"
+                                :hint="$t('crm:hint.leitweg_id')"
                                 :errors="errors"
+                            />
+                            <SelectField
+                                v-if="meta.can.tax"
+                                v-model="form.delivery_channel"
+                                name="delivery_channel"
+                                :label="$t('crm:field.delivery_channel')"
+                                :hint="$t('crm:hint.delivery_channel')"
+                                :errors="errors"
+                                :options="options('channel', meta.channels)"
                             />
                         </div>
                     </fieldset>

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Privacy\PersonalRecords;
 use App\Samples\SampleSource;
+use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -49,6 +50,7 @@ use Modules\Work\Domain\TaskFinder;
 use Modules\Work\Domain\TasksInPlan;
 use Modules\Work\Domain\TasksInTemplate;
 use Modules\Work\Domain\WorkAutomation;
+use Modules\Work\Http\BoardViews;
 use Modules\Workflow\Contracts\WorkflowItems;
 
 /**
@@ -68,6 +70,8 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->scoped(Fields::class);
         // Tasks in the global search (PRD-CORE-08).
         $this->app->tag([IssueSearchSource::class], SearchSource::TAG);
+        // The list under a name (S-1808, S-1809).
+        $this->app->tag([BoardViews::class], ListSource::TAG);
         // The daily digest asks again whether a person may still open a task.
         $this->app->tag([IssueGuard::class], NoticeGuard::TAG);
     }

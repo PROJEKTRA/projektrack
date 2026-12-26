@@ -16,6 +16,12 @@ Contracts are entered by the controller. Ask for one before you assign it to wor
 
 You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. A template also brings the workflow of the tasks, the board columns and rules. The rules are switched off: open **Automation**, read a rule and switch on what fits. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
 
+Is the next project like the last one? Open it and choose **Copy**. Give the name and the start. The copy has the work packages, milestones, links, tasks and the list for the start, and all days count from the new start. People, hours, amounts and documents are not copied.
+
+A template can say which roles the project needs. When you use it, choose the person for each place, or **Decide later**.
+
+**For the start of the project**: this list on the page of the project says what to settle before the work begins, such as the kickoff meeting. Tick each point; it keeps who did it and when. **Edit the list** changes the points. When all are settled, choose **Close the list**. No list yet? Choose **Add a list for the start**.
+
 <!-- help: Projects::Project -->
 ## Plan work packages
 
@@ -89,7 +95,7 @@ For all projects at once choose **All reports of a period**: **Create reports** 
 If the module **Quotes** is on, the menu shows **Quotes**.
 
 1. Click **New quote**, choose the customer and enter a title. For somebody who is not a customer yet, choose **New recipient** and enter name, email and address. Without an order their data is erased after the time set for the module **Customers**; you are told 30 days before.
-2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price, the client's own rate where one is agreed, else the general one. Lines already in the quote keep their price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price, the customer's own rate where one is agreed, else the general one. Lines already in the quote keep their price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
 3. Click **Save** and read what is listed under **Before sending**.
 4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only, each in a mail of their own, so nobody sees the other addresses. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
 

@@ -28,6 +28,10 @@ Many customers at once: under **Customers** choose **Import CSV**. It takes a CS
 
 Compare **Rows read** with your list. A CSV file with a quote (") that is not closed is refused, with the line where it opens. What the file leaves out starts with the values of a new customer: your country, your currency, your payment term. If the file has a column for the country, every row needs one. A business abroad is recognised by its VAT ID; without one the row is faulty until the column **Tax status** says what the customer is. The check shows how many new customers have which tax status. These columns take the codes: country as two letters (BA, DE), tax status `domestic`, `eu_business`, `non_eu_business`, `private`, `exempt` or `public_sector`, kind `customer`, `prospect`, `partner` or `supplier`, invoice format `pdf`, `zugferd`, `xrechnung_cii` or `xrechnung_ubl`. Without the column **Tax status** a private person in your own country is entered as domestic. An imported contact receives invoices; an email without a person is kept under the name of the customer.
 
+A question mark beside a field says what the field is for, with an example.
+
+**How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
 
@@ -36,7 +40,7 @@ Compare **Rows read** with your list. A CSV file with a quote (") that is not cl
 3. The most specific rate wins. Set rates before time is approved.
 4. Use **End** to close a rate. Approved time that has a value keeps it.
 
-A rate can also hold for one **Contract**, and on a project, client or contract for one job role only (**Only for job role**). A contract rate prices the work packages linked to that contract; a price agreed on a work package, for example from a quote, stays.
+A rate can also hold for one **Contract**, and on a project, customer or contract for one job role only (**Only for job role**). A contract rate prices the work packages linked to that contract; a price agreed on a work package, for example from a quote, stays.
 
 Rate in another currency than the project? Under **Exchange rates** choose **New exchange rate**. A rate may be at most 31 days older than the work day. BAM and EUR are fixed.
 
@@ -48,12 +52,12 @@ Choose **Rename** to change a name, or **Retire** to stop using a role. A retire
 
 **Delete** works only for a role without history: no rate, no time or timer, no recurring booking, no quote line, and no approved time of a person while they held it. Its assignments to people, projects and work packages are removed with it, after you confirm the list. A work package without another role is then open to everybody on the project. A role with history says where it is named; retire it instead.
 
-Rates at a client and a contract: the client page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
+Rates at a customer and a contract: the customer page and the contract dialog list, per job role, the hourly rate that holds today and where it comes from; **Add rate** opens the rate dialog with that level chosen. Only who manages sales rates sees them. A rate of one person or one work package is not in this list.
 
 <!-- help: Quotes::Quote -->
 ## Order confirmation and delivery note
 
-Order confirmation: on an accepted quote, **Make order confirmation** gives the accepted lines and total a number of their own (OC-...). It is made once and does not change; **Preview order confirmation** shows it before. The format of the number is set under Settings > Quotes. The customer must be an active client, not a prospect. The invoice draft made from the quote names the confirmation.
+Order confirmation: on an accepted quote, **Make order confirmation** gives the accepted lines and total a number of their own (OC-...). It is made once and does not change; **Preview order confirmation** shows it before. The format of the number is set under Settings > Quotes. The customer must be an active customer, not a prospect. The invoice draft made from the quote names the confirmation.
 
 Delivery note: on an accepted quote, **Make delivery note** takes the quantities handed over (what is left is filled in; 0 leaves a line out). A wrong note is taken back with **Take back** and a reason. It shows no prices, gets its own number (DN-...) and is named on the invoice made from the quote. If an invoice draft already names it, discard the draft before you take the note back.
 
@@ -101,6 +105,15 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 1. On the **Dashboard**, the large buttons at the top (**Write invoice**, **Upload receipt**, **Assign payments**) open the real dialog or page in one click. You see only those you may use. **Upload receipt** opens a new expense.
 2. In **Invoices**, the tabs **All**, **Draft**, **Open**, **Overdue** and **Paid** each show how many invoices they hold. A tab keeps your search and the other filters; **Open** also counts the overdue ones.
 
+<!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
+## Save a view of a list
+
+1. Set the filters and the order of the invoices, the quotes, the portfolio or a board as you need them.
+2. Under **Saved views** choose **Save this view** and give it a name.
+3. Choose who sees it: **Only me** or **Everybody who may open this list**.
+
+Whoever opens a shared view sees only what their own rights allow. **Put on the dashboard** shows on the dashboard how many entries the view has today, up to twelve views; boards have no such figure. If a filter no longer fits, for example because the customer was removed, the view opens without it and says so. Only who made a view changes or removes it.
+
 <!-- help: Dashboard -->
 ## Result of the period
 
@@ -139,7 +152,7 @@ New prices count from the next draft on. To end it, enter the last day of a peri
 
 With a draft at the beginning of the period you bill in advance. The preview says so, and the invoice can be issued at once. Whether the tax is due with the invoice or with the payment depends on your country: ask your tax advisor once.
 
-**Retainer and maintenance contracts:** on the project, **Set up monthly invoice** next to the contract fills the dialog with the client, the contract number and its dates; you type the amount. Under **Recurring invoices** you also see which active contracts have none. No draft is made for a period that starts before the contract or reaches past its end. A closed contract gets drafts only for periods up to its end date, and none without an end date. The reason stands at the recurring invoice. A draft from time says when its contract is already billed this way.
+**Retainer and maintenance contracts:** on the project, **Set up monthly invoice** next to the contract fills the dialog with the customer, the contract number and its dates; you type the amount. Under **Recurring invoices** you also see which active contracts have none. No draft is made for a period that starts before the contract or reaches past its end. A closed contract gets drafts only for periods up to its end date, and none without an end date. The reason stands at the recurring invoice. A draft from time says when its contract is already billed this way.
 
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Send, e-invoice, payment
@@ -154,6 +167,8 @@ XRechnung needs the **Leitweg-ID** and an email contact of the customer, and you
 The **Edit** editor of a draft is a page of its own. It changes everything at once, shows beside it how the invoice will print while you type (on narrow screens as a second step) without saving anything, and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. **Save draft** keeps the changes, **Finish** saves them and goes on to issuing the invoice, and leaving with unsaved changes asks first. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**. **Payment term (days)** is empty for the term of the customer; type a number, or pick the day in **Due date if issued today**, and the two stay in step. The due date of the invoice is counted in calendar days from the day it is issued. Drafts made from time, a report, a quote or a recurring invoice start with the term of the customer.
 
 Under the lines the editor shows **Net**, the tax for each rate and **Gross**, with the **Discount** if there is one, shortly after you stop typing. While a line is incomplete, the last total stays, greyed. Nothing is saved by this, and the tax is decided when the invoice is issued. If the tax cannot be decided yet, the reason stands there instead of tax and total.
+
+A customer who gets invoices in a portal or on paper shows **Mark as handed over in the portal** or **Mark as sent on paper** next to the mail. Download the file, hand it over yourself, and note the day and the number of the receipt. Nothing is sent by this. With XRechnung hand over the XML file: it is the invoice. Reminders say when no delivery was noted: they start more safely with a proof.
 
 <!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices
@@ -236,7 +251,7 @@ Open **Invoices** > **Accounting** and choose the period.
 - **CSV** and **XLSX** hold all issued documents and payments for a spreadsheet. **IIF** is for desktop accounting programs and holds only your own currency.
 - **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.
 
-For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time. When you enter the acceptance of a sent quote, **Also create the invoice draft** does both in one step: you give the name of the person who accepted and the day, the draft opens, and a prospect becomes a client. If the draft cannot be made, nothing is saved and the reason is shown.
+For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time. When you enter the acceptance of a sent quote, **Also create the invoice draft** does both in one step: you give the name of the person who accepted and the day, the draft opens, and a prospect becomes a customer. If the draft cannot be made, nothing is saved and the reason is shown.
 
 <!-- help: Bank::Accounts Bank::Account -->
 ## Bank accounts and statements

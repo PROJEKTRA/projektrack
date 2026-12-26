@@ -9,6 +9,7 @@ namespace Modules\Work\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ use Modules\Work\Domain\Sprints;
  */
 class BoardController extends Controller
 {
-    public function board(Request $request, string $project, Access $access, IssueReader $reader, Boards $boards): Response
+    public function board(Request $request, string $project, Access $access, IssueReader $reader, Boards $boards, BoardViews $views): Response
     {
         $user = $this->currentUser($request);
         // The day and the zone it is counted in come from one place.
@@ -37,6 +38,9 @@ class BoardController extends Controller
         return Inertia::render('Work::Board', [
             'project' => $access->heading($project, $user), 'board' => $reader->board($project, $user), 'options' => $reader->options($project),
             'today' => now()->setTimezone($zone)->toDateString(), 'timeZone' => $zone,
+            // What the address asks for, as a saved view does; null for the usual look.
+            'asked' => ($asked = $views->fit($request->query(), $user, $project)) === [] ? null : (object) $asked,
+            'saved' => app(SavedViews::class)->bar("board:{$project}", $user, $request),
             'statuses' => array_map(fn (string $id, array $s): array => ['id' => $id, ...$s], array_keys($boards->statuses($project)), array_values($boards->statuses($project))),
         ]);
     }

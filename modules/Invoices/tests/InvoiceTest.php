@@ -8,6 +8,7 @@
 use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
 use App\Auth\TwoFactor\RecoveryCodes;
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Doctor\FindingSource;
@@ -531,6 +532,8 @@ it('lets project leads report hours of their project, never amounts', function (
     $lead = invUser('project_lead');
     $this->actingAs($lead)->get('/service-reports')->assertForbidden();
     ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    // As adding a member in the program does; the controller of the first call is still there.
+    app(Permissions::class)->flush();
     app()->forgetScopedInstances();
     $data = ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
 
@@ -1710,6 +1713,8 @@ it('issues only what the person saw, not only the same total (BL-035)', function
 });
 
 it('warns when the tax country and the billing address differ (BL-031)', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     $invoice = draft([freeLine('1', '100')]);
     expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe([]);
     app(Companies::class)->update($this->company, ['company' => [], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null], 'address' => ['line1' => 'Weg 2', 'city' => 'Wien', 'postal_code' => '1010', 'country_code' => 'AT']], $this->controller);
@@ -1721,6 +1726,8 @@ it('warns when the tax country and the billing address differ (BL-031)', functio
 });
 
 it('warns when time held by the draft was corrected after drafting (BL-031)', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     [$project] = billedProject();
     $invoice = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
     expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe([]);

@@ -5,7 +5,9 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onUnmounted, ref } from 'vue';
+import PasskeyController from '@/actions/App/Http/Controllers/Auth/PasskeyController';
 import InputError from '@/components/InputError.vue';
+import PasskeyButton from '@/components/PasskeyButton.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +31,8 @@ const open = ref(false);
 const secret = ref('');
 // What the server asked for: posted back, so an answer opens nothing else.
 const subject = ref<string>();
+// Offered only to somebody who has one at this address.
+const passkey = ref(false);
 const error = ref('');
 const busy = ref(false);
 
@@ -43,15 +47,21 @@ onUnmounted(
             secret.value = '';
             error.value = '';
             subject.value = event.detail.errors.confirmation_for;
+            passkey.value = Boolean(event.detail.errors.confirmation_passkey);
             open.value = true;
         }
     }),
 );
 
-async function submit(): Promise<void> {
+const submit = () => send(store.url(), { password: secret.value });
+
+const withPasskey = (credential: Record<string, unknown>) =>
+    send(PasskeyController.confirm.url(), { credential });
+
+async function send(url: string, proof: object): Promise<void> {
     busy.value = true;
-    const result = await requestJson('POST', store.url(), {
-        password: secret.value,
+    const result = await requestJson('POST', url, {
+        ...proof,
         subject: subject.value,
     });
     busy.value = false;
@@ -117,6 +127,13 @@ async function submit(): Promise<void> {
                     }}
                 </Button>
             </form>
+            <PasskeyButton
+                v-if="passkey"
+                :question="PasskeyController.confirmOptions.url()"
+                :label="$t('core:passkeys.confirm')"
+                :disabled="busy"
+                @answer="withPasskey"
+            />
         </DialogContent>
     </Dialog>
 </template>

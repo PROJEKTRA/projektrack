@@ -23,6 +23,7 @@ import GettingStartedController from '@/actions/App/Http/Controllers/GettingStar
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import DashboardActions from '@/components/DashboardActions.vue';
 import DashboardChart from '@/components/DashboardChart.vue';
+import DashboardEvents from '@/components/DashboardEvents.vue';
 import DashboardResult from '@/components/DashboardResult.vue';
 import DashboardToday from '@/components/DashboardToday.vue';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,7 @@ const props = defineProps<{
     steps: Step[];
     tasks: InstanceType<typeof DashboardToday>['$props']['tasks'];
     news: InstanceType<typeof DashboardToday>['$props']['news'];
+    events: InstanceType<typeof DashboardEvents>['$props']['events'];
 }>();
 
 // The week page is offered where the person has the hours card, that is: the module is on and may be used.
@@ -161,7 +163,7 @@ defineOptions({
                     :href="setup()"
                     class="order-last inline-flex min-h-6 items-center text-sm underline underline-offset-4 pointer-coarse:min-h-10"
                     data-test="setup-guide"
-                    >{{ $t('core:setup.guide') }}</Link
+                    >{{ $t('core:setup.title') }}</Link
                 >
                 <h2 class="font-medium">{{ $t('core:dashboard.steps') }}</h2>
                 <span class="text-sm text-muted-foreground">{{
@@ -287,6 +289,7 @@ defineOptions({
             >{{ $t('core:dashboard.show') }}</Button
         >
         <DashboardToday :tasks="tasks" :news="news" />
+        <DashboardEvents v-if="events.length" :events="events" />
         <p v-if="cards.length === 0" class="text-muted-foreground">
             {{ $t('core:dashboard.empty') }}
         </p>

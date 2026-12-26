@@ -4,7 +4,7 @@
  */
 export type Option = { value: string; text: string };
 
-/** An own field of the company on its projects (BL-052). */
+/** An own field of the company on its projects (BL-052), work packages or contracts. */
 export type CustomField = {
     id: string;
     name: string;
@@ -69,6 +69,8 @@ export type ContractData = {
     budget_minutes?: number | null;
     rounding_minutes: number;
     minimum_minutes: number;
+    /** What stands in the own fields the user may see, by field id. */
+    fields?: Record<string, string>;
     totals?: ContractTotals;
     /** Where the monthly invoice of a retainer contract is set up (S-1722). */
     invoice_url?: string | null;
@@ -129,6 +131,8 @@ export type PackageData = {
     assignee_ids: string[];
     /** Work roles the package is assigned to (S-1710). */
     role_ids: string[];
+    /** What stands in the own fields the user may see, by field id. */
+    fields?: Record<string, string>;
     /** Plan against actual (S-0942); values only for those who may see them. */
     approved_minutes?: number;
     billable_minutes?: number;
@@ -188,8 +192,11 @@ export type ProjectFormMeta = {
     currency: string;
     /** The own fields the user may see. */
     fields?: CustomField[];
+    packageFields?: CustomField[];
+    contractFields?: CustomField[];
     can: {
         edit: boolean;
+        copy?: boolean;
         fields?: boolean;
         money: boolean;
         members: boolean;
@@ -219,4 +226,17 @@ export type TemplateCard = {
     rules: number;
     /** Length in working days. */
     days: number;
+    /** People it asks for, by role (S-1806). */
+    team: { role: string; name: string; count: number }[];
+};
+
+/** What must be settled at the start of a project (S-1805). */
+export type Kickoff = {
+    closed: boolean;
+    points: {
+        id: string;
+        text: string;
+        done_at: string | null;
+        done_by: string | null;
+    }[];
 };

@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { nextTick, ref } from 'vue';
+import DateInput from '@/components/DateInput.vue';
 
 /** A value that turns into its input when somebody chooses it. */
 const props = defineProps<{
@@ -17,7 +18,8 @@ const emit = defineEmits<{ open: []; save: [value: string] }>();
 
 const editing = ref(false);
 const draft = ref('');
-const input = ref<HTMLInputElement | HTMLSelectElement | null>(null);
+const input = ref<{ focus: () => void } | null>(null);
+const day = ref<{ focus: () => void; understood: () => boolean } | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
 
 async function edit(): Promise<void> {
@@ -25,7 +27,7 @@ async function edit(): Promise<void> {
     draft.value = props.value;
     editing.value = true;
     await nextTick();
-    input.value?.focus();
+    (day.value ?? input.value)?.focus();
 }
 
 async function close(save: boolean, back = true): Promise<void> {
@@ -33,10 +35,13 @@ async function close(save: boolean, back = true): Promise<void> {
         return;
     }
 
+    // A day that was not understood takes no date away.
+    const understood = day.value?.understood() ?? true;
     editing.value = false;
 
     if (
         save &&
+        understood &&
         draft.value !== props.value &&
         (props.kind !== 'text' || draft.value.trim() !== '')
     ) {
@@ -65,13 +70,22 @@ async function close(save: boolean, back = true): Promise<void> {
             {{ o.text }}
         </option>
     </select>
+    <DateInput
+        v-else-if="editing && kind === 'date'"
+        ref="day"
+        v-model="draft"
+        class="w-40"
+        :aria-label="label"
+        @blur="close(true, false)"
+        @keydown.enter.prevent="close(true)"
+        @keydown.esc.stop="close(false)"
+    />
     <input
         v-else-if="editing"
         ref="input"
         v-model="draft"
-        class="h-8 rounded-input border border-input bg-background px-2 text-sm"
-        :class="kind === 'text' ? 'w-full' : ''"
-        :type="kind === 'date' ? 'date' : 'text'"
+        class="h-8 w-full rounded-input border border-input bg-background px-2 text-sm"
+        type="text"
         :maxlength="255"
         :aria-label="label"
         dir="auto"

@@ -100,7 +100,8 @@ class AccountingController extends Controller
     /** @return array{0: string, 1: string} the fiscal year to date unless chosen */
     private static function period(Request $request, Ledger $ledger): array
     {
-        $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])]]);
+        // Sent but empty is a day somebody has not finished, not a period of our choice.
+        $request->validate(['from' => ['sometimes', 'required', 'date_format:Y-m-d'], 'to' => ['sometimes', 'required', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])]]);
         $to = $request->filled('to') ? $request->string('to')->toString() : $ledger->today();
 
         return [$request->filled('from') ? $request->string('from')->toString() : $ledger->fiscalYearStart($to), $to];

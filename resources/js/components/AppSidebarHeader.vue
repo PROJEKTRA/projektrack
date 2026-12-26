@@ -11,6 +11,7 @@ import NotificationController from '@/actions/App/Http/Controllers/NotificationC
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
+import KeyHelp from '@/components/KeyHelp.vue';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { formatPlain } from '@/i18n/formats';
 import type { BreadcrumbItem } from '@/types';
@@ -46,6 +47,7 @@ withDefaults(
         <div class="ms-auto flex items-center gap-1">
             <CommandPalette :trigger="isMobile" />
             <HelpPanel />
+            <KeyHelp />
         </div>
         <Link
             :href="NotificationController.index()"

@@ -209,5 +209,15 @@
     "vat_check.days": "Valide du {from} au {to}",
     "vat_check.outcome.differs": "Le numéro de TVA est valide, mais le registre le connaît sous un autre nom. Comparez le nom et l’adresse avec le client avant la prochaine facture sans taxe.",
     "vat_check.outcome.limited": "Le numéro de TVA n’est pas valide aujourd’hui. La réponse indique les jours où il l’est : comparez-les au jour de la prestation.",
-    "vat_check.outcome.special": "Le numéro de TVA est valide, mais un cas particulier s’applique au nom et à l’adresse. L’Office central fédéral des impôts allemand demande à être contacté à ce sujet."
+    "vat_check.outcome.special": "Le numéro de TVA est valide, mais un cas particulier s’applique au nom et à l’adresse. L’Office central fédéral des impôts allemand demande à être contacté à ce sujet.",
+    "field.delivery_channel": "Envoi des factures",
+    "channel.email": "Par e-mail",
+    "channel.portal": "Dans un portail du client",
+    "channel.paper": "Sur papier",
+    "hint.tax_status": "Indique ce que le client est pour l’impôt. Avec le pays, cela détermine la taxe sur la facture. Exemple : une entreprise en Autriche avec un n° de TVA est « Entreprise d’un autre pays de l’UE » pour un vendeur en Allemagne.",
+    "hint.vat_id": "Le numéro d’une entreprise pour la TVA, précédé du pays dans l’UE. Exemple : DE123456789. Si vous facturez la TVA, aucune facture ne peut être émise sans lui à une entreprise d’un autre pays de l’UE.",
+    "hint.einvoice_format": "Dans une facture électronique, le programme du client peut lire les données. ZUGFeRD est un PDF qui contient les données. XRechnung ne contient que les données, comme le demandent les clients publics en Allemagne. Un PDF seul n’est pas une facture électronique.",
+    "hint.leitweg_id": "L’adresse d’un client public en Allemagne pour les factures électroniques. Le client vous la donne, le plus souvent avec la commande. Exemple : 04011000-1234512345-06.",
+    "hint.delivery_channel": "Comment le client veut recevoir les factures. Avec « Dans un portail du client » et « Sur papier », le programme n’envoie rien : vous remettez la facture et y notez le jour.",
+    "hint.tax_number": "Le numéro du service des impôts, pas le numéro de TVA. En Bosnie-Herzégovine, le JIB à 13 chiffres. Exemple pour l’Allemagne : 99/999/99999."
 }

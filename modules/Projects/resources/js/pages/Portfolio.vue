@@ -11,11 +11,13 @@ import PortfolioController from '@/actions/Modules/Projects/Http/PortfolioContro
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import Heading from '@/components/Heading.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { Address, SavedViewsBar } from '@/types/savedViews';
 import { formatHours } from '@/lib/hours';
 import HealthBadge from '../components/HealthBadge.vue';
 import { fieldText } from '../customFields';
@@ -39,6 +41,8 @@ const props = defineProps<{
     /** Every own field the user may see, for the filter. */
     fields: CustomField[];
     canEdit: boolean;
+    /** Null for who may see no project. */
+    saved?: SavedViewsBar | null;
 }>();
 
 defineOptions({
@@ -59,6 +63,15 @@ const filtering = ref<Record<string, string>>(
     ),
 );
 const filtered = computed(() => Object.keys(props.filters).length > 0);
+/** What is shown now, without the usual order. */
+const address = computed((): Address => ({
+    ...(props.status ? { status: props.status } : {}),
+    ...(props.group ? { group: props.group } : {}),
+    ...(props.sort === 'name' && props.dir === 'asc'
+        ? {}
+        : { sort: props.sort, dir: props.dir }),
+    ...(filtered.value ? { field: props.filters } : {}),
+}));
 
 // The budget is a column only when it is shown for at least one project.
 const showBudget = computed(() =>
@@ -110,6 +123,8 @@ function link(change: Query) {
         sort: props.sort,
         dir: props.dir,
         ...(filtered.value ? { field: props.filters } : {}),
+        // The view that was opened, so that it can be changed.
+        saved: props.saved?.opened ?? null,
         ...change,
     };
 
@@ -133,6 +148,7 @@ function applyFilter(): void {
             sort: props.sort,
             dir: props.dir,
             ...(Object.keys(field).length ? { field } : {}),
+            ...(props.saved?.opened ? { saved: props.saved.opened } : {}),
         },
         { preserveState: true },
     );
@@ -167,6 +183,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
             :description="$t('projects:portfolio.description')"
         />
         <ProjectListTabs current="portfolio" :can-edit="canEdit" />
+        <SavedViews v-if="saved" :saved="saved" :address="address" />
 
         <div class="flex flex-wrap gap-2">
             <Button

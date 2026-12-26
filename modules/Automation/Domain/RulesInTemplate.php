@@ -61,6 +61,7 @@ final class RulesInTemplate implements TemplatePart
                 $from[substr($key, 8)] = "{package:{$name}}";
             }
         }
+        $tools->left['rules'] = max(0, $this->rules->visible($actor)->where('project_id', $projectId)->count() - self::MOST);
         foreach ($this->rules->visible($actor)->where('project_id', $projectId)->limit(self::MOST)->get() as $rule) {
             $content = $this->rules->version($rule)->content;
             if (! self::personal($content)) {

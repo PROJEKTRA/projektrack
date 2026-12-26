@@ -13,9 +13,15 @@ import Invoice from './Invoice.vue';
 
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
     formatDay: (v: string) => v,
     formatMoney: (v: number) => String(v),
-    formatNumber: (v: number) => String(v),
+    formatNumber: (v: number, digits = 0) =>
+        digits ? v.toFixed(digits).replace('.', ',') : String(v),
 }));
 vi.mock('@/lib/rateClasses', () => ({ rateClasses: () => [] }));
 
@@ -505,3 +511,94 @@ it('keeps the term of payment in days and the due day in step in the editor (S-1
     expect(field('due_date').props('modelValue')).toBe('2026-12-23');
     expect(sent()).toBe(0);
 });
+
+it('shows quantity and price of a line in the format of the person', () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                lines: [
+                    {
+                        id: '1',
+                        position: 1,
+                        description: 'Work',
+                        minutes: null,
+                        quantity: '1.5000',
+                        unit: 'piece',
+                        unit_price: '60.0000',
+                        net_minor: 9000,
+                        discount_ppm: 0,
+                        expense_id: null,
+                    },
+                ],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { FormDialog: { template: '<div><slot /></div>' } },
+        },
+    });
+
+    expect(page.text()).toContain('60,00');
+    expect(page.text()).toContain('1,5');
+    expect(page.text()).not.toMatch(/60\.0|1\.5/);
+});
+
+it.each([
+    ['email', 'paper'],
+    ['portal', 'portal'],
+    ['paper', 'paper'],
+])(
+    'lets an issued invoice be handed over also when the customer gets %s (review of 0.26)',
+    async (channel, way) => {
+        const page = shallowMount(Invoice, {
+            props: {
+                invoice,
+                channel,
+                today: '2026-12-01',
+                currencies: ['EUR'],
+                country: 'DE',
+                confirmed: true,
+                expenses: [],
+                hasXml: false,
+                cases: [],
+                fields: [],
+                fieldValues: {},
+                sealedFields: [],
+                recipients: [],
+                deliveries: [],
+                can: { create: true, finalize: true },
+            } as never,
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: {
+                    FormDialog: {
+                        props: ['title'],
+                        template: '<div>{{ title }}<slot /></div>',
+                    },
+                },
+            },
+        });
+        const button = page
+            .findAllComponents(Button)
+            .find((b) => b.attributes('data-test') === 'hand-over');
+        expect(button).toBeDefined();
+        button!.vm.$emit('click');
+        await page.vm.$nextTick();
+        expect(page.text()).toContain(`invoices:handover.${way}`);
+        expect(page.text()).not.toContain('invoices:handover.email');
+    },
+);

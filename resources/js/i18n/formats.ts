@@ -40,6 +40,11 @@ export function formatsLocale(): string {
     return numberLocale(current.value.locale);
 }
 
+/** The current formats, for what reads dates back (dates.ts). */
+export function formatsMeta(): FormatsMeta {
+    return current.value;
+}
+
 /** Use the format of the current page (app.ts, on every visit). */
 export function setFormats(meta: FormatsMeta | null | undefined): void {
     if (meta) {

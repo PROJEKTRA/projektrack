@@ -18,6 +18,8 @@ import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { edit } from '@/routes/security';
 import type { Props as ManageTwoFactorProps } from '@/components/ManageTwoFactor.vue';
+import ManagePasskeys from '@/components/ManagePasskeys.vue';
+import type { Passkey } from '@/components/ManagePasskeys.vue';
 import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 
 /** One session of the user (BL-006); `key` is a keyed hash, never the session id. */
@@ -39,6 +41,7 @@ type Props = {
     otherSessions: number | null;
     /** Every session of the user, this device first; null as above. */
     sessions: Session[] | null;
+    passkeys: Passkey[];
 } & ManageTwoFactorProps;
 
 const props = defineProps<Props>();
@@ -181,6 +184,8 @@ defineOptions({
         :two-factor-required="twoFactorRequired"
         :two-factor-notices="twoFactorNotices"
     />
+
+    <ManagePasskeys :passkeys="passkeys" />
 
     <div class="space-y-6">
         <Heading

@@ -80,6 +80,7 @@ final class CompanyInput
                 Rule::in(Currencies::allowed($this->tenant->current()->base_currency, $storedCurrency))],
             'payment_days' => ['required', 'integer', 'between:0,365'],
             'einvoice_format' => ['required', Rule::in(Company::EINVOICE_FORMATS)],
+            'delivery_channel' => ['sometimes', 'required', Rule::in(Company::CHANNELS)],
             'leitweg_id' => ['nullable', 'string', 'max:46', function (string $attribute, mixed $value, callable $fail): void {
                 if (! is_string($value) || ! LeitwegId::isValid($value)) {
                     $fail(__('crm:errors.leitweg_id'));
@@ -114,7 +115,7 @@ final class CompanyInput
 
         /** @var CompanyData */
         return [
-            'company' => Arr::only($data, ['name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id']),
+            'company' => Arr::only($data, ['name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel']),
             ...Arr::only($data, ['tax', 'address', 'contacts', 'sites']),
         ];
     }

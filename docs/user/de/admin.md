@@ -35,6 +35,10 @@ Viele Personen auf einmal? Wählen Sie **Aus einer Liste einladen**.
 
 Fehlerhafte und schon vorhandene Zeilen bleiben aus. Korrigieren Sie sie und senden Sie dieselbe Datei erneut: Niemand bekommt eine zweite E-Mail. Eine Rolle, die mehr erlaubt als Ihre, macht die Zeile fehlerhaft. Hat Ihr Tarif zu wenige Plätze, wird niemand eingeladen, und die Seite sagt, wie viele fehlen. Projekte stehen nicht in der Datei: Nehmen Sie die Personen im Projekt ins Team auf.
 
+Sie suchen jemanden für ein Projekt? Wählen Sie unter **Mehr** **Fähigkeiten und Sprachen** und vermerken Sie, was jemand kann und welche Sprachen er oder sie spricht. Das Feld **Name, Adresse, Fähigkeit oder Sprache** über der Liste findet die Person dann danach. Sie sieht die Einträge in ihrem Profil, und sie gehören zum Export ihrer Daten. Vermerken Sie nur, was die Arbeit braucht.
+
+Ist ein Gerät verloren, beendet **Passkeys entfernen** unter **Mehr** die Anmeldung mit allen Passkeys der Person. Das Zurücksetzen der Zwei-Faktor-Authentifizierung tut dasselbe.
+
 <!-- help: admin/Roles admin/Role -->
 ## Rollen und Rechte
 
@@ -120,6 +124,8 @@ Français, Español, العربية und فارسی tragen den Hinweis **Vorschau
 Daten in einem anderen Kalender oder Zahlen in anderen Ziffern wählt jede Person selbst: **Einstellungen** > **Profil** > **Regionales Format**. Die Organisation kann nur die Ziffern wählen.
 
 Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_notice` suchen und den Satz ändern. Jeder Steuerfall hat seinen eigenen Satz; dafür ist das Recht zum Ändern rechtlicher Hinweise nötig. Neue Rechnungen verwenden ihn, ausgestellte behalten ihren Text. Lassen Sie jede Änderung von Ihrer Buchhaltung bestätigen.
+
+Die Seitenleiste ist dunkel. Ist Ihr Logo auch dunkel, haken Sie **Heller Hintergrund hinter dem Logo** an. **Das Logo in der Seitenleiste** zeigt sofort, wie es aussieht, auch mit einer Datei, die Sie gerade gewählt haben. Dokumente ändern sich nicht.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
@@ -330,10 +336,12 @@ Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen ge�
 
 Eingeschränkte Felder bleiben für alle verschlossen, die das Budget nicht sehen dürfen. Dürfen Sie die Einstellungen ändern, aber das Budget nicht sehen, sagt diese Seite nur, dass es weitere Felder gibt; beim Speichern bleiben sie, wie sie sind. Der **Verlauf** des Projekts lässt jedes eigene Feld weg, das der Leser nicht sehen darf, ohne Hinweis darauf, dass etwas fehlt, auch nachdem das Feld umbenannt oder entfernt wurde. Das Prüfprotokoll nennt die Felder weiterhin.
 
-<!-- help: admin/Setup admin/Basics -->
-## Geführte Einrichtung
+Auch Arbeitspakete und Verträge können eigene Felder haben: Wählen Sie sie unter **Felder für**. Sie stehen im Fenster des Arbeitspakets oder des Vertrags und folgen denselben Regeln. Ein neues Feld an Verträgen ändert nie eine ausgestellte Rechnung.
 
-In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator erstmals das **Dashboard** erreicht. Später wählen Sie auf dem **Dashboard** unter **Erste Schritte** die **Geführte Einrichtung**. Sie zeigt die Schritte der Ersteinrichtung der Reihe nach und was erledigt ist. Mit **Öffnen** erledigen Sie einen Schritt auf seiner eigenen Seite, mit **Schritt überspringen** lassen Sie ihn aus; das gilt für die ganze Firma. Kommen Sie jederzeit zurück: Der Link bleibt, solange ein Schritt offen ist.
+<!-- help: admin/Setup admin/Basics -->
+## Ersteinrichtung
+
+In einer neuen Firma öffnet sie sich einmal von selbst, wenn ein Administrator erstmals das **Dashboard** erreicht. Später wählen Sie auf dem **Dashboard** unter **Erste Schritte** die **Ersteinrichtung**. Sie zeigt die Schritte der Ersteinrichtung der Reihe nach und was erledigt ist. Mit **Öffnen** erledigen Sie einen Schritt auf seiner eigenen Seite, mit **Schritt überspringen** lassen Sie ihn aus; das gilt für die ganze Firma. Kommen Sie jederzeit zurück: Der Link bleibt, solange ein Schritt offen ist.
 
 Der erste Schritt sind die **Grunddaten der Firma**: Land, Währung, Sprache, Zeitzone und USt-Status auf einer Seite. Wenn Sie das Land ändern, passen sich Währung und Zeitzone an; vor **Speichern** wird nichts übernommen. Die Währung steht fest, sobald es Beträge gibt, das Land, sobald ein Dokument mit Steuern ausgestellt ist. Die Seite sagt dann, warum.
 

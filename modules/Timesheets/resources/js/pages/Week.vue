@@ -25,6 +25,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
+import { noteKeys } from '@/lib/shortcuts';
 import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 import { booked, keyOf, rowKey, rowText } from '../rows';
@@ -223,6 +224,14 @@ async function undoLast(): Promise<void> {
         await save(last.key, false);
     }
 }
+
+noteKeys([
+    {
+        keys: ['↑', '↓', '←', '→'],
+        text: 'timesheets:keys.week',
+        on: () => rows.value.length > 0,
+    },
+]);
 
 /** Arrow keys and Enter move between cells. */
 function onKey(event: KeyboardEvent, row: number, column: number): void {

@@ -22,6 +22,7 @@ use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Samples\Samples;
 use App\Samples\SampleSource;
+use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Settings\CompanyBasics;
 use App\Tenancy\TenantContext;
@@ -50,6 +51,7 @@ use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\ContactStatusReports;
 use Modules\Projects\Domain\Directory;
+use Modules\Projects\Domain\History;
 use Modules\Projects\Domain\Members;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\Milestone;
@@ -75,6 +77,7 @@ use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Projects\Http\PortfolioViews;
 use Modules\Rates\Contracts\JobRoleUse;
 
 /**
@@ -97,6 +100,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Projects in the global search (PRD-CORE-08).
         $this->app->tag([ProjectSearchSource::class], SearchSource::TAG);
+        // The list under a name (S-1808, S-1809).
+        $this->app->tag([PortfolioViews::class], ListSource::TAG);
         // The seals of approved status reports (BL-118).
         $this->app->tag([StatusReportFindings::class], FindingSource::TAG);
         // Mails of status reports queued at a backup are not sent after a restore (BL-036).
@@ -123,7 +128,7 @@ class ProjectsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
@@ -155,6 +160,13 @@ class ProjectsServiceProvider extends ServiceProvider
         // S-1787: amounts of the company, so its currency stays.
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Project::query()->whereNotNull('budget_minor')->exists() || WorkPackage::query()->whereNotNull('planned_cost_minor')->exists());
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Samples::without(Project::query())->exists());
+        $this->app->make(Dashboard::class)->events('projects', fn (User $user): array => array_map(fn (array $e): array => [
+            'id' => (string) $e['entry']['seq'], 'at' => $e['entry']['occurred_at'], 'actor' => $e['entry']['actor']['name'],
+            'by' => 'core:audit.actor.'.(in_array($e['entry']['actor']['type'], ['system', 'guest'], true) ? $e['entry']['actor']['type'] : 'unknown'),
+            'text' => "projects:history.{$e['entry']['action']}", 'kind' => "projects:history.object.{$e['entry']['object']['type']}",
+            'object' => $e['entry']['object']['type'] === 'project' ? null : $e['entry']['object']['label'],
+            'place' => "{$e['project']['number']} {$e['project']['name']}", 'href' => route('projects.history', $e['project']['id'], absolute: false),
+        ], app(History::class)->latest($user)));
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }
 }

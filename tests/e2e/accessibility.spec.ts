@@ -11,8 +11,9 @@ import { confirmWithCode, PASSWORD, signIn, USERS } from './support';
  * S-1767: every page a person reaches by links is checked for accessibility
  * (WCAG 2.2 AA) with what the browser brings along: the names of its
  * accessibility tree (4.1.2, 1.1.1) and the colours it paints (contrast,
- * 1.4.3), in light and in dark. Dialogs that open by a click and the page
- * that confirms an address are not covered.
+ * 1.4.3), in light and in dark, also of the windows for a client, a task and
+ * an invoice (S-1821). Further dialogs that open by a click and the page that
+ * confirms an address are not covered.
  */
 
 test.describe.configure({ timeout: 900_000 });
@@ -384,6 +385,29 @@ test('every page behind the sign-in is accessible', async ({ page }) => {
             .filter((url) => url.host === HOST)
             .map((url) => url.pathname + url.search);
     }
+
+    // Windows that a click opens. What lies behind them is hidden, so only names and colours count.
+    const cdp = await page.context().newCDPSession(page);
+    for (const [path, button] of [
+        ['/crm/companies', 'new-company'],
+        ['/tasks', 'new-task'],
+        ['/invoices', 'new-invoice'],
+    ] as const) {
+        await page.goto(path);
+        await page.getByTestId(button).click();
+        const window = page.getByRole('dialog').first();
+        await expect(window).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await window.evaluate((e) =>
+            Promise.all(e.getAnimations().map((a) => a.finished)),
+        );
+        problems.push(
+            ...[...(await nameless(cdp)), ...(await contrast(page))].map(
+                (p) => `${button}: ${p}`,
+            ),
+        );
+    }
+    await cdp.detach();
 
     console.log(`${checked} kinds of pages checked`);
     expect(checked).toBeGreaterThan(40);

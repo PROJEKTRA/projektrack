@@ -14,7 +14,8 @@
             "default": 600,
             "minimum": 60,
             "maximum": 1440,
-            "x-label": "timesheets:settings.day_warning_minutes"
+            "x-label": "timesheets:settings.day_warning_minutes",
+            "x-help": "timesheets:settings.day_warning_minutes_help"
         }
     }
 }

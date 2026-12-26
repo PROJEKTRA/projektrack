@@ -24,6 +24,7 @@ final class Projects
         private readonly AuditLog $audit,
         private readonly RoleManager $roles,
         private readonly ProjectFields $fields,
+        private readonly KickoffList $kickoff,
     ) {}
 
     /** @return Builder<Project> projects the user may open */
@@ -40,10 +41,11 @@ final class Projects
     /**
      * @param  array<string, mixed>  $values
      * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
+     * @param  list<string>  $kickoff  points of the list of its start; without any the usual ones
      */
-    public function create(array $values, User $actor, string $leadRoleId, array $custom = []): Project
+    public function create(array $values, User $actor, string $leadRoleId, array $custom = [], ?array $kickoff = null): Project
     {
-        return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom): Project {
+        return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom, $kickoff): Project {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
             $last = Project::query()->orderByDesc('number')->first()->number ?? 'P-0';
             $project = Project::query()->create([...$values, 'number' => sprintf('P-%05d', (int) substr($last, 2) + 1), 'status' => 'active']);
@@ -53,6 +55,7 @@ final class Projects
             $this->roles->refreshUserType($actor);
             $this->audit->record('projects.project.created', $project, ['number' => $project->number], $actor);
             $this->fields->put($project, $custom, $actor);
+            $this->kickoff->begin($project, $kickoff);
 
             return $project;
         }, 3);

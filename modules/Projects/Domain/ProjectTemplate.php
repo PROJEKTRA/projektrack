@@ -43,6 +43,7 @@ class ProjectTemplate extends Model
 
         return [
             ...array_intersect_key($payload, array_flip(['name', 'description', 'category', 'billing_model'])),
+            'team' => $rows($payload['team'] ?? null, 'role', 'name', 'count'),
             'packages' => $rows($payload['packages'] ?? null, 'name', 'end'), 'milestones' => $rows($payload['milestones'] ?? null, 'day'),
             'parts' => ['work' => ['tasks' => $rows($of('work', 'tasks'))], 'automation' => ['rules' => $rows($of('automation', 'rules'))]],
         ];

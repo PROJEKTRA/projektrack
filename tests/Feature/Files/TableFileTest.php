@@ -124,20 +124,28 @@ function wideSheet(int $rows, int $cells): string
     return sheetWith(sheetFile(fn (Spreadsheet $b) => $b->getActiveSheet()->fromArray([['A'], ['b']])), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace('~(<cols>.*?</cols>)?<sheetData>.*</sheetData>~s', "<cols><col min=\"1\" max=\"16384\" width=\"12\"/></cols><sheetData>{$lines}</sheetData>", $xml));
 }
 
+/** Seconds this process has worked. A clock on the wall would also count what else the computer does. */
+function sheetSeconds(): float
+{
+    $used = (array) getrusage();
+
+    return $used['ru_utime.tv_sec'] + $used['ru_stime.tv_sec'] + ($used['ru_utime.tv_usec'] + $used['ru_stime.tv_usec']) / 1e6;
+}
+
 it('reads a list whose columns are widened to the edge of the sheet, and quickly', function () {
     $file = wideSheet(400, 3);
-    $from = hrtime(true);
-    expect(TableFile::read($file, 500)['rows'])->toHaveCount(399)->and((hrtime(true) - $from) / 1e9)->toBeLessThan(3.0);
+    $from = sheetSeconds();
+    expect(TableFile::read($file, 500)['rows'])->toHaveCount(399)->and(sheetSeconds() - $from)->toBeLessThan(3.0);
 });
 
 it('stops at a small file that would take minutes or the memory (security review)', function (int $rows, int $cells, string $why, int $max) {
     $file = wideSheet($rows, $cells);
     expect(strlen($file))->toBeLessThan(1_000_000);
-    $from = hrtime(true);
+    $from = sheetSeconds();
     memory_reset_peak_usage();
     $before = memory_get_usage();
     expect(tableError($file))->toBe(__("core:table.{$why}", ['max' => $max, 'line' => $max]))
-        ->and((hrtime(true) - $from) / 1e9)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $before)->toBeLessThan(96_000_000);
+        ->and(sheetSeconds() - $from)->toBeLessThan(5.0)->and(memory_get_peak_usage() - $before)->toBeLessThan(96_000_000);
 })->with([
     'many cells' => [3000, 60, 'too_large', 0],
     'more than a list ever has' => [5000, 60, 'too_large', 0],

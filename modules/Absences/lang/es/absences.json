@@ -298,5 +298,6 @@
     "errors.week_empty": "Introduzca horas para al menos un día.",
     "errors.region_page": "Ya hay horas o ausencias, por eso otros festivos necesitan un primer día. Cámbielos en Ausencias, Vacaciones y festivos, Festivos y semana habitual.",
     "notice.recounted": "Han cambiado los festivos o el horario ({name}). Su ausencia del {from} al {to} cuenta ahora otro número de días.",
-    "validation.attributes.region_from": "primer día de los festivos"
+    "validation.attributes.region_from": "primer día de los festivos",
+    "hint.time_from": "Desde este día, las horas de abajo son el objetivo y las horas extra se cuentan respecto a ellas. Los días anteriores conservan lo que valía entonces. Ejemplo: el primer día de un cambio a tiempo parcial."
 }

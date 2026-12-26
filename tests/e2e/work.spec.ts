@@ -264,7 +264,7 @@ test('the panel of a task takes a priority and a due date', async ({
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.reload();
     await expect(priority).toHaveValue('high');
-    await expect(date).toHaveValue('2027-03-15');
+    await expect(date).toHaveValue('15.03.2027');
     await expect(panel.locator('[name="assignee"]')).not.toHaveValue('');
 
     // The date of this task does not follow to one without a date.
@@ -276,7 +276,7 @@ test('the panel of a task takes a priority and a due date', async ({
     await expect(date).toHaveValue('');
     await page.keyboard.press('Escape');
     await page.getByRole('link', { name: /Set beside/ }).click();
-    await expect(date).toHaveValue('2027-03-15');
+    await expect(date).toHaveValue('15.03.2027');
     await page.keyboard.press('Escape');
     await page.getByRole('link', { name: /Without a date/ }).click();
     await expect(date).toHaveValue('');

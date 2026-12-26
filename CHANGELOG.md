@@ -6,6 +6,39 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.26.0] „Perunika“ - 2026-12-26
+
+### Added
+
+- Sign in and confirm with a passkey: fingerprint, face or PIN of the device instead of the password. A passkey that a password manager can copy to other devices asks for the code as well when the person has set up the app. Mails and the audit log name every new and removed passkey (S-1802).
+- Customers: how invoices get there, by e-mail, in a portal of the customer or on paper; an invoice handed over is noted with day and receipt, and the reminders say when no delivery was noted (S-1803). REST: `/api/v1/invoices/{invoice}/handover`.
+- Copy a project with its work packages, milestones, links, tasks and the list for the start; all days count from the new start (S-1804). REST: `/api/v1/projects/{project}/copy`.
+- A list of points to settle before a project starts (S-1805). REST: `/api/v1/projects/{project}/kickoff`.
+- A template keeps the roles a project needs, and asks for the people when it is used (S-1806).
+- Every field for a day takes the date in the format and calendar of the person, with a calendar of its own (S-1807).
+- Saved views of invoices, quotes, the portfolio and boards: shared if wanted, and with their number on the dashboard; a view of a board brings back rows, colour and cards (S-1808, S-1809). REST: `/api/v1/views`.
+- The dashboard shows the last changes in the own projects (S-1810).
+- Own fields on work packages and contracts (S-1811, S-1812).
+- Skills and languages of a person, and a search in the list of people (S-1813).
+- The keys of every page with **?** (S-1814), explanations beside difficult fields (S-1815), a compact display (S-1816), and the help without a network (S-1817).
+- Documentation: three tutorials in Bosnian, English and German, walked in a browser before every release, and a guide for developers (S-1818, S-1819).
+- Brand: a light background behind the logo on the sidebar, with a preview (S-1820).
+- REST: `/api/v1/connections` lists the events a web hook can listen to.
+
+### Changed
+
+- The list of people keeps its less used actions in one menu (S-1813).
+- The dashboard and the week of times ask less of the database, with many projects and a long audit log above all.
+- An Arabic word inside a Bosnian, English or German page is shown in the font of the program (S-1821).
+
+### Fixed
+
+- A change of the language, the format of dates or the display counts at once on the open page, not only on the next one.
+- Sample data could not be removed any more once a sample project had its list for the start (S-1805).
+- Own fields of projects: a second save on the page that was still open deleted the field that had just been added, with all its values. In the program since 0.16.
+- A copy or a template says what it had no place for, and a project lead without rights over the whole company can copy the own project.
+- An invoice to a business in Germany as a plain PDF or on paper gets a warning, because an e-invoice is the rule there (S-1803).
+
 ## [0.25.0] „Ljubičica“ - 2026-12-25
 
 ### Added

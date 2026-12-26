@@ -127,6 +127,7 @@ const facts = computed(() => {
         ['payment_days', String(c.payment_days)],
         ['einvoice_format', t(`crm:einvoice.${c.einvoice_format}`)],
         ['leitweg_id', c.leitweg_id],
+        ['delivery_channel', t(`crm:channel.${c.delivery_channel}`)],
         ['tax_status', c.tax && t(`crm:tax.${c.tax.tax_status}`)],
         ['tax_country', c.tax && countryName(c.tax.country_code, locale.value)],
         ['vat_id', c.tax?.vat_id],

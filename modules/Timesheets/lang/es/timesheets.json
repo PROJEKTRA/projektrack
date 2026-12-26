@@ -202,5 +202,7 @@
     "rights.lock_period": "Cerrar meses",
     "rights.lock_period_help": "Ver las horas de toda la empresa, bloquear un mes para que nada cambie en él y reabrirlo.",
     "rights.correct": "Corregir horas aprobadas",
-    "rights.correct_help": "Corregir horas aprobadas de otras personas. El registro se conserva y la diferencia se registra como corrección. También requiere «Cerrar meses»."
+    "rights.correct_help": "Corregir horas aprobadas de otras personas. El registro se conserva y la diferencia se registra como corrección. También requiere «Cerrar meses».",
+    "keys.week": "De campo en campo en la semana; Intro baja",
+    "settings.day_warning_minutes_help": "Si alguien registra más en un día, su hoja de horas muestra un aviso. Aun así puede guardar. Ejemplo: 600 para 10 horas."
 }

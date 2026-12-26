@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Projects\Http\ContractController;
 use Modules\Projects\Http\HistoryApiController;
 use Modules\Projects\Http\HistoryController;
+use Modules\Projects\Http\KickoffController;
 use Modules\Projects\Http\MemberController;
 use Modules\Projects\Http\PlanApiController;
 use Modules\Projects\Http\PlanController;
@@ -50,6 +51,14 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
 
     Route::prefix('{project}')->whereUlid('project')->group(function () {
         Route::post('template', [TemplateController::class, 'keep'])->middleware(['permission:projects.manage,project', 'throttle:30,1'])->name('template');
+        Route::post('copy', [TemplateController::class, 'copy'])->middleware(['permission:projects.create', 'permission:projects.manage,project', 'throttle:30,1'])->name('copy');
+        // What must be settled at the start (S-1805); members see it on the page of the project.
+        Route::controller(KickoffController::class)->middleware(['permission:projects.manage,project', 'throttle:120,1'])->prefix('kickoff')->name('kickoff.')->group(function () {
+            Route::post('/', 'begin')->name('begin');
+            Route::put('/', 'update')->name('update');
+            Route::put('closed', 'close')->name('close');
+            Route::put('points/{point}', 'tick')->whereUlid('point')->name('tick');
+        });
         Route::get('/', [ProjectController::class, 'show'])->middleware('permission:projects.view,project')->name('show');
         Route::get('history', [HistoryController::class, 'show'])->middleware('permission:projects.view,project')->name('history');
         Route::put('/', [ProjectController::class, 'update'])->middleware('permission:projects.manage,project')->name('update');
@@ -114,8 +123,19 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('portfolio', [PortfolioController::class, 'api'])->name('portfolio');
+        Route::get('latest-changes', [HistoryApiController::class, 'latest'])->name('latest_changes');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
+        Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
+        Route::put('{project}/contracts/{contract}/fields', [ProjectFieldController::class, 'apiContract'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.fields');
         Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
+        Route::controller(KickoffController::class)->prefix('{project}/kickoff')->whereUlid(['project', 'point'])->name('kickoff.')->group(function () {
+            Route::get('/', 'apiShow')->middleware('permission:projects.view,project')->name('show');
+            Route::middleware(['scope:projects:write', 'permission:projects.manage,project'])->group(function () {
+                Route::put('/', 'apiUpdate')->name('update');
+                Route::put('closed', 'apiClose')->name('close');
+                Route::put('points/{point}', 'apiTick')->name('tick');
+            });
+        });
     });
 
 // Project templates (PRD-TPL-01).
@@ -133,6 +153,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.templates.')->where(['te
             Route::delete('templates/{template}', 'destroy')->name('destroy');
         });
         Route::post('{project}/template', 'keep')->middleware(['scope:projects:write', 'permission:projects.manage,project'])->name('keep');
+        Route::post('{project}/copy', 'copy')->middleware(['scope:projects:write', 'permission:projects.create', 'permission:projects.manage,project', 'throttle:30,1'])->name('copy');
     });
 
 // The plan over time (PRD-GANTT-01): work packages and milestones; tasks have their own API.

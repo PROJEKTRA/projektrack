@@ -2,11 +2,13 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import type { Page, SharedPageProps } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { ConfigProvider } from 'reka-ui';
 import { createApp, h, ref } from 'vue';
 import type { DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
+import { forgetGuides } from '@/lib/help';
 import { setFormats } from '@/i18n/formats';
 import type { FormatsMeta } from '@/i18n/formats';
 import { loadStrings, setBrand, t } from '@/i18n/strings';
@@ -43,7 +45,7 @@ function initialStrings(): StringsMeta | null {
 }
 
 // A language change (profile, tenant) arrives as a new bundle version.
-router.on('navigate', (event) => {
+function follow(event: { detail: { page: Page<SharedPageProps> } }): void {
     const meta = event.detail.page.props.strings as StringsMeta | undefined;
 
     if (meta) {
@@ -54,9 +56,23 @@ router.on('navigate', (event) => {
     }
 
     setFormats(event.detail.page.props.formats as FormatsMeta | undefined);
+    document.documentElement.classList.toggle(
+        'compact',
+        Boolean(event.detail.page.props.auth?.user?.compact),
+    );
+
+    // Signed out, whichever way: the guides leave the device (S-1817).
+    if (!event.detail.page.props.auth?.user) {
+        forgetGuides();
+    }
+
     brandName.value = String(event.detail.page.props.name ?? '');
     setBrand(brandName.value);
-});
+}
+
+router.on('navigate', follow);
+// A save that comes back to the same address is no navigation, but may have changed the language, format or display.
+router.on('success', follow);
 
 async function boot(): Promise<void> {
     try {

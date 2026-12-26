@@ -514,6 +514,8 @@ it('counts the lines of a draft from 1, expenses last', function () {
 });
 
 it('warns when an expense is later than the period of the invoice', function () {
+    // A PDF alone to a business in Germany has a warning of its own.
+    $this->company->update(['einvoice_format' => 'zugferd']);
     $expense = approvedExpense(enterExpense(['spent_on' => '2026-11-05']));
     $invoice = expDraft();
     billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();

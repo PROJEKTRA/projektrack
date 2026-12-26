@@ -209,5 +209,15 @@
     "vat_check.days": "Gültig vom {from} bis {to}",
     "vat_check.outcome.differs": "Die USt-IdNr. ist gültig, das Register führt sie aber unter einem anderen Namen. Klären Sie Name und Anschrift mit dem Kunden vor der nächsten Rechnung ohne Steuer.",
     "vat_check.outcome.limited": "Die USt-IdNr. ist heute nicht gültig. Die Antwort nennt die Tage, an denen sie gültig ist: Vergleichen Sie sie mit dem Tag der Leistung.",
-    "vat_check.outcome.special": "Die USt-IdNr. ist gültig, für Name und Anschrift gilt aber eine Besonderheit. Das Bundeszentralamt für Steuern bittet, sich dazu an das Amt zu wenden."
+    "vat_check.outcome.special": "Die USt-IdNr. ist gültig, für Name und Anschrift gilt aber eine Besonderheit. Das Bundeszentralamt für Steuern bittet, sich dazu an das Amt zu wenden.",
+    "field.delivery_channel": "Weg der Rechnungen",
+    "channel.email": "Per E-Mail",
+    "channel.portal": "Im Portal des Kunden",
+    "channel.paper": "Auf Papier",
+    "hint.tax_status": "Sagt, was der Kunde für die Steuer ist. Zusammen mit dem Land entscheidet das, welche Steuer auf der Rechnung steht. Beispiel: Eine Firma in Österreich mit USt-IdNr. ist für einen Verkäufer in Deutschland „Unternehmen in einem anderen EU-Land“.",
+    "hint.vat_id": "Die Nummer eines Unternehmens für die Umsatzsteuer, in der EU mit dem Land davor. Beispiel: DE123456789. Wenn Sie Umsatzsteuer berechnen, kann ohne sie keine Rechnung an ein Unternehmen in einem anderen EU-Land ausgestellt werden.",
+    "hint.einvoice_format": "Bei einer elektronischen Rechnung kann das Programm des Kunden die Daten lesen. ZUGFeRD ist ein PDF mit den Daten darin. XRechnung sind nur die Daten, wie sie öffentliche Kunden in Deutschland verlangen. Ein PDF allein ist keine elektronische Rechnung.",
+    "hint.leitweg_id": "Die Adresse eines öffentlichen Kunden in Deutschland für elektronische Rechnungen. Der Kunde nennt sie Ihnen, meist mit dem Auftrag. Beispiel: 04011000-1234512345-06.",
+    "hint.delivery_channel": "Wie der Kunde Rechnungen bekommen will. Bei „Im Portal des Kunden“ und „Auf Papier“ versendet das Programm nichts: Sie übergeben die Rechnung und vermerken dort den Tag.",
+    "hint.tax_number": "Die Nummer des Finanzamts, nicht die USt-IdNr. In Bosnien und Herzegowina die JIB mit 13 Ziffern. Beispiel für Deutschland: 99/999/99999."
 }

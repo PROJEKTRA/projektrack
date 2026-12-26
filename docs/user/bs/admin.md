@@ -33,6 +33,10 @@ Više osoba odjednom? Izaberite **Pozovi s liste**.
 
 Pogrešni redovi i osobe koje već postoje se izostavljaju. Ispravite ih i pošaljite istu datoteku ponovo: niko ne dobija drugi e-mail. Red s ulogom koja ima više prava od vaših je pogrešan. Ako vaš plan nema dovoljno mjesta, niko se ne poziva, a stranica kaže koliko mjesta nedostaje. Datoteka ne sadrži projekte: osobe dodajte u tim na samom projektu.
 
+Trebate nekoga za projekat? Pod **Više** izaberite **Vještine i jezici** i zabilježite šta osoba zna i koje jezike govori. Polje **Ime, adresa, vještina ili jezik** iznad liste je zatim pronalazi po tome. Osoba vidi unose na svom profilu, a dio su i izvoza njenih podataka. Bilježite samo ono što posao traži.
+
+Ako se uređaj izgubi, **Ukloni pristupne ključeve** pod **Više** ukida prijavu svim pristupnim ključevima osobe. Isto radi i poništavanje dvofaktorske autentifikacije.
+
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava
 
@@ -69,8 +73,8 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba
 3. Izaberite **Ukloni trajno** i potvrdite. Ovdje se kod traži svaki put.
 
 - Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
-- Šta ostaje kao dokaz: kome su poslani računi, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
-- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima račune, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
+- Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
+- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
 
 Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
 
@@ -117,7 +121,9 @@ Français, Español, العربية i فارسی nose oznaku **Pregled**: mašin
 
 Datume u drugom kalendaru ili brojeve drugim ciframa bira svaka osoba za sebe: **Postavke** > **Profil** > **Regionalni format**. Organizacija može izabrati samo cifre.
 
-Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice` i izmijenite rečenicu. Svaki poreski slučaj ima svoju rečenicu, a za izmjenu je potrebno pravo izmjene zakonskih napomena. Nove fakture je koriste, izdate zadržavaju svoj tekst. Svaku izmjenu neka potvrdi vaš računovođa.
+Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice` i izmijenite rečenicu. Svaki porezni slučaj ima svoju rečenicu, a za izmjenu je potrebno pravo izmjene zakonskih napomena. Nove fakture je koriste, izdate zadržavaju svoj tekst. Svaku izmjenu neka potvrdi vaš računovođa.
+
+Bočna traka je tamna. Ako je i vaš logo taman, označite **Svijetla pozadina iza loga**. **Logo na bočnoj traci** odmah pokazuje kako izgleda, i s datotekom koju ste upravo izabrali. Dokumenti se ne mijenjaju.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
@@ -192,7 +198,7 @@ Pitajte pravnika ili poreznog savjetnika koje naknade i kamate smijete naplatiti
 
 Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 
-1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
+1. Otvorite **Tokovi rada**. Isporučeni se ne mogu obrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
 2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
    - **Ko**: svako, izvršilac, onaj ko je prijavio zadatak, osobe s odabranom ulogom na projektu ili samo voditelj projekta. Voditelj projekta može svaki korak.
    - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak. Kod koraka koji uradi pravilo računaju se i vlasnik pravila i ko je pritisnuo dugme. Zadatak koji dobije drugi tip kreće ispočetka ako bi njegov status tražio ovu provjeru. Ko smije mijenjati tokove rada ili tipove zadataka, može promijeniti i ovu provjeru; to ostaje u zapisniku. Gdje bi zadaci zaobišli provjeru, voditelj projekta ne može izabrati drugi tok rada.
@@ -208,7 +214,7 @@ Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u
 
 Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.
 
-Izbrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
+Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
 
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
@@ -218,7 +224,7 @@ Uz modul Napredna automatizacija otvorite **Veze**.
 - **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
 - **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima. Uz **Pozivi moraju biti potpisani** jednom dobijate i ključ: svaki poziv tada treba zaglavlje `X-Signature`, napravljeno kao za odlazne pozive, staro najviše 5 minuta, i svako važi jednom.
 
-Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adresu iz polja `from`? Onda tražite potpis ili postavite listu dozvoljenih domena za dijeljenje: inače pozivalac bira ko dobija e-poštu od vas. Ako adresa procuri, izbrišite vezu i napravite novu.
+Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adresu iz polja `from`? Onda tražite potpis ili postavite listu dozvoljenih domena za dijeljenje: inače pozivalac bira ko dobija e-poštu od vas. Ako adresa procuri, obrišite vezu i napravite novu.
 
 Adresa odlazne veze čuva se šifrirana; stranica pokazuje samo njen host. Primalac može odgovoriti s najviše 1 MB. Duži odgovor prekida poziv i korak se računa kao neuspješan.
 
@@ -303,7 +309,7 @@ Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
 3. Dodajte tekst iznad stavki i ispod ukupnih iznosa. **Tekst zaglavlja** i **Tekst podnožja** su običan tekst do četiri reda i 200 znakova, za fakture, ponude i izvještaje o radu: zaglavlje na vrhu prve stranice, podnožje ispod podataka o firmi na svakoj stranici. Čuvaju se, pečate uz dokument i vraćaju kao i ostatak izgleda, a stoje i na stornima i djelimičnim stornima.
 4. Dodajte vlastita polja, na primjer broj ugovora. Popunjavaju se na svakom nacrtu preko **Dodatna polja**; na fakturi i u e-fakturi pojavljuju se samo polja označena za štampu.
 5. Primjer pored obrasca (od širine 1024 piksela; na užim ekranima pod **Pregled**) prati vaš izbor dok mijenjate izgled, prije nego što ga sačuvate. Vlastita polja prikazuje kako su zadnji put sačuvana, a njegov kod za uplatu ne sadrži ništa za platiti. **Prikaži primjer** ga otvara u zasebnoj kartici.
-6. **QR kod za uplatu**: odaberite bez koda, kod generisan iz fakture ili vlastitu sliku koju vam je dala banka. Generisani kod štampa se na fakturama u eurima s računom (IBAN) iz zemlje SEPA područja i sadrži iznos i broj fakture. Vlastita slika (PNG ili JPG) štampa se takva kakva je; prvo je provjerite aplikacijom svoje banke. Djelimični storni, storna i Word kopija nemaju kod. Računi u Bosni i Hercegovini još nisu u SEPA: učitajte kod koji vam je dala banka.
+6. **QR kod za uplatu**: odaberite bez koda, kod generisan iz fakture ili vlastitu sliku koju vam je dala banka. Generisani kod štampa se na fakturama u eurima s računom (IBAN) iz zemlje SEPA područja i sadrži iznos i broj fakture. Vlastita slika (PNG ili JPG) štampa se takva kakva je; prvo je provjerite aplikacijom svoje banke. Djelimični storni, storna i Word kopija nemaju kod. Bankovni računi u Bosni i Hercegovini još nisu u SEPA: učitajte kod koji vam je dala banka.
 
 U podnožju svake stranice fakture stoje naziv i adresa firme, porezni broj, PDV broj, banka i broj računa.
 
@@ -328,14 +334,16 @@ Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati
 
 Ograničena polja ostaju zatvorena za osobe koje ne smiju vidjeti budžet. Ako smijete mijenjati postavke, ali ne i vidjeti budžet, ova stranica samo kaže da postoje i druga polja; kada sačuvate, ona ostaju kakva jesu. **Historija** projekta izostavlja svako vlastito polje koje čitalac ne smije vidjeti, bez naznake da nešto nedostaje, i nakon što je polje preimenovano ili uklonjeno. Revizijski zapisnik i dalje navodi nazive polja.
 
-<!-- help: admin/Setup admin/Basics -->
-## Vođeno podešavanje
+Vlastita polja mogu imati i radni paketi i ugovori: izaberite ih pod **Polja za**. Nalaze se u prozoru radnog paketa ili ugovora i slijede ista pravila. Novo polje na ugovorima nikada ne mijenja izdanu fakturu.
 
-U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nadzornu ploču**. Kasnije na **Nadzornoj ploči** pod **Prvi koraci** odaberite **Vođeno podešavanje**. Prikazuje korake prvog podešavanja redom i šta je urađeno. Sa **Otvori** korak radite na njegovoj stranici, a **Preskoči korak** ga izostavlja; to vrijedi za cijelu firmu. Vratite se kad god želite: link ostaje dok je neki korak otvoren.
+<!-- help: admin/Setup admin/Basics -->
+## Prvo podešavanje
+
+U novoj firmi otvara se samo, jednom, kada administrator prvi put dođe na **Nadzornu ploču**. Kasnije na **Nadzornoj ploči** pod **Prvi koraci** odaberite **Prvo podešavanje**. Prikazuje korake prvog podešavanja redom i šta je urađeno. Sa **Otvori** korak radite na njegovoj stranici, a **Preskoči korak** ga izostavlja; to vrijedi za cijelu firmu. Vratite se kad god želite: link ostaje dok je neki korak otvoren.
 
 Prvi korak su **Osnovni podaci firme**: država, valuta, jezik, vremenska zona i PDV status na jednoj stranici. Kad promijenite državu, valuta i vremenska zona se same usklade; ništa se ne čuva prije **Sačuvaj**. Valuta ostaje ista čim u programu ima iznosa, a država čim je izdat neki dokument s porezom. Stranica tada kaže zašto.
 
-Kad se PDV status promijeni, upišite prvi dan novog statusa. Dok nema dokumenata, dan može ostati prazan; status tada važi od početka. Za usluge prije tog dana porez se računa po starom, i kad račun pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jedan račun do tog dana i jedan od tog dana; za jedan završen posao kao period unesite dan završetka. Račun unaprijed čeka dok novi status ne počne važiti. Ako su računi za vrijeme od tog dana već izdati, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
+Kad se PDV status promijeni, upišite prvi dan novog statusa. Dok nema dokumenata, dan može ostati prazan; status tada važi od početka. Za usluge prije tog dana porez se računa po starom, i kad fakturu pišete kasnije. Ako se status mijenja usred perioda usluge, za sate ili dogovorene dijelove napišite jednu fakturu do tog dana i jednu od tog dana; za jedan završen posao kao period unesite dan završetka. Faktura unaprijed čeka dok novi status ne počne važiti. Ako su fakture za vrijeme od tog dana već izdate, stranica ih navodi i pita prije čuvanja; ispravite ih nakon toga ili prvo pitajte računovođu. Pogrešan dan ispravljate tako što za isti dan vratite stari status, pa unesete ponovo.
 
 Želite prvo razgledati program, prije vlastitih podataka? Dok firma nema nijednog klijenta ni projekta, stranica podešavanja nudi okvir **Primjeri podataka**.
 

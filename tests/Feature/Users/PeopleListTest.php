@@ -17,6 +17,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /*
  * S-1801: many people invited from one file, looked at first.
@@ -70,6 +72,16 @@ it('invites everybody new with the mail of a single invitation, one after the ot
     // The same file again: everybody is there, nobody gets a second mail.
     $this->post('/admin/users/list', ['file' => peopleFile('Ana;ana@example.test;employee')])->assertSessionHasErrors(['file' => __('core:users.list_none')]);
     Queue::assertPushed(SendInvitation::class, 2);
+});
+
+it('takes the same list as a spreadsheet (S-1795, S-1801)', function () {
+    $book = new Spreadsheet;
+    $book->getActiveSheet()->fromArray([['name', 'email', 'role'], ['Ana', 'ana@example.test', 'employee'], ['Ben', 'no address', 'employee']]);
+    ob_start();
+    (new Xlsx($book))->save('php://output');
+    $this->post('/admin/users/list/check', ['file' => UploadedFile::fake()->createWithContent('people.xlsx', (string) ob_get_clean())])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(session('inertia.flash_data')['peopleList'])->toMatchArray(['rows' => 2, 'new' => 1, 'failed' => 1]);
 });
 
 it('sends no mail to somebody who left before their turn', function () {

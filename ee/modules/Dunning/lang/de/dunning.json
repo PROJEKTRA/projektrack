@@ -105,5 +105,6 @@
     "rights.run": "Mahnungen versenden",
     "rights.run_help": "Mahnungen erstellen und per E-Mail an Kunden senden oder eine Rechnung anhalten. Erstellte Mahnungen ändern sich nie. Braucht auch „Mahnungen ansehen“.",
     "rights.levels_manage": "Mahnstufen festlegen",
-    "rights.levels_manage_help": "Festlegen, wann eine Mahnung hinausgeht, welche Gebühr und Zinsen sie hat und was darin steht. Braucht auch „Mahnungen ansehen“."
+    "rights.levels_manage_help": "Festlegen, wann eine Mahnung hinausgeht, welche Gebühr und Zinsen sie hat und was darin steht. Braucht auch „Mahnungen ansehen“.",
+    "undelivered": "Keine Zustellung vermerkt"
 }

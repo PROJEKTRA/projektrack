@@ -24,6 +24,15 @@ interface OpenInvoices
      */
     public function lock(string $id, string $day): ?array;
 
+    /**
+     * Those for which nothing shows that the client got them (S-1803): no handover noted for a client without mail, or
+     * every mail to the client failed.
+     *
+     * @param  list<OpenInvoice>  $invoices
+     * @return list<string> ids
+     */
+    public function undelivered(array $invoices): array;
+
     /** The file of the invoice as it was issued. */
     public function pdf(string $id): string;
 }

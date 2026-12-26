@@ -166,5 +166,6 @@
     "rights.approve": "Valider les dépenses",
     "rights.approve_help": "Voir les dépenses des autres avec leurs montants et les valider ou les renvoyer. Pour toute l’entreprise, comprend aussi de les marquer comme remboursées, de les enregistrer dans un fichier et de modifier les comptes bancaires des autres. Nécessite aussi « Voir ses dépenses ».",
     "rights.types_manage": "Définir les tarifs des dépenses",
-    "rights.types_manage_help": "Définir ce que vaut un kilomètre ou un jour de déplacement. Les dépenses déjà saisies conservent leur tarif. On accède à la page avec « Voir ses dépenses »."
+    "rights.types_manage_help": "Définir ce que vaut un kilomètre ou un jour de déplacement. Les dépenses déjà saisies conservent leur tarif. On accède à la page avec « Voir ses dépenses ».",
+    "hint.tax": "Le montant de la taxe tel qu’il figure sur le justificatif, pas le taux. Exemple : 20,00 pour 120,00 à 20 pour cent. Laissez vide pour les justificatifs étrangers."
 }

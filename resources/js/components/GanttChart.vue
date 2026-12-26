@@ -7,6 +7,7 @@ import { Link } from '@inertiajs/vue3';
 import { ChevronDown, ChevronRight, Diamond, Folder } from '@lucide/vue';
 import { useDirection } from 'reka-ui';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { Input } from '@/components/ui/input';
 import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type {
@@ -29,6 +30,7 @@ import {
     weekday,
 } from '@/lib/gantt';
 import { picture } from '@/lib/ganttPicture';
+import { noteKeys } from '@/lib/shortcuts';
 
 /**
  * Bars over time (PRD-GANTT-01, PRD-GANTT-06). Bars are moved with the mouse,
@@ -273,6 +275,13 @@ function drop(): void {
     }
 }
 
+const movable = () =>
+    bars.value.some((b) => b.row.item.editable && !b.row.item.summary);
+noteKeys([
+    { keys: ['←', '→'], text: 'core:keys.gantt_move', on: movable },
+    { keys: ['Shift', '←', '→'], text: 'core:keys.gantt_end', on: movable },
+]);
+
 function nudge(e: KeyboardEvent, bar: Bar): void {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
 
@@ -324,7 +333,7 @@ function connect(e: PointerEvent): void {
 }
 
 function type(item: PlanItem, field: 'start' | 'end', e: Event): void {
-    const value = (e.target as HTMLInputElement).value || null;
+    const value = (e.target as HTMLInputElement).dataset.day || null;
 
     if (value !== item[field]) {
         emit(
@@ -386,7 +395,7 @@ defineExpose({
 });
 
 const DATE =
-    'h-7 w-32 rounded border border-transparent bg-transparent px-1 text-xs hover:border-input focus:border-input focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden disabled:text-muted-foreground';
+    'w-32 [&_input]:h-7 [&_input]:border-transparent [&_input]:ps-1 [&_input]:pe-8 [&_input]:text-xs [&_input]:shadow-none [&_input]:hover:border-input [&_input]:focus:border-input';
 </script>
 
 <template>
@@ -511,13 +520,13 @@ const DATE =
                             :key="f"
                             class="hidden px-1 xl:table-cell"
                         >
-                            <input
+                            <Input
                                 v-if="
                                     f === 'end' || r.item.type !== 'milestone'
                                 "
                                 type="date"
                                 :class="DATE"
-                                :value="r.item[f] ?? ''"
+                                :model-value="r.item[f] ?? ''"
                                 :disabled="!r.item.editable"
                                 :aria-label="
                                     $t(`core:gantt.${f}_of`, {

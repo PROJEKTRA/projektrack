@@ -20,8 +20,11 @@ use App\Models\User;
 use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
 use App\SharedLinks\SharedLinks;
+use App\Support\Contains;
 use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -220,6 +223,78 @@ final readonly class People
         }
 
         return $person;
+    }
+
+    /**
+     * The people in the order of their names, found by name, address, skill or language (S-1813).
+     *
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function page(string $search): LengthAwarePaginator
+    {
+        $query = User::query()->orderBy('name')->orderBy('id');
+        if ($search !== '') {
+            $query->where(function (Builder $q) use ($search): void {
+                foreach (['name', 'email', 'skills', 'languages'] as $column) {
+                    $q->orWhere(fn (Builder $or) => Contains::where($or, $column, $search));
+                }
+            });
+        }
+
+        return $query->paginate(100)->withQueryString();
+    }
+
+    /**
+     * Skills and languages of a person (S-1813), also the own ones: they give no rights.
+     *
+     * @param  array<mixed>  $input  "skills" and "languages"; what is left out stays
+     *
+     * @throws ValidationException
+     */
+    public function describe(User $actor, string $id, array $input): User
+    {
+        $person = User::query()->findOrFail($id);
+        abort_if($person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
+        $words = ['sometimes', 'list', 'max:30'];
+        $word = ['required', 'string', 'max:60', 'not_regex:/[\r\n]/'];
+        /** @var array{skills?: list<string>, languages?: list<string>} $data */
+        $data = Validator::make($input, ['skills' => $words, 'skills.*' => $word, 'languages' => $words, 'languages.*' => $word])->validate();
+        foreach ($data as $field => $given) {
+            $unique = [];
+            foreach ($given as $one) {
+                $unique[Str::lower(trim($one))] ??= trim($one);
+            }
+            $person->setAttribute($field, array_values($unique));
+        }
+        $changed = array_values(array_intersect(['skills', 'languages'], array_keys($person->getDirty())));
+        if ($changed !== []) {
+            DB::transaction(function () use ($person, $changed, $actor): void {
+                // Made anonymous at the same moment: nothing comes back (S-1766).
+                abort_if(User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail()->anonymized_at !== null, 403);
+                $person->save();
+                // Field names only, never the words.
+                $this->audit->record('users.updated', $person, ['fields' => $changed], $actor);
+            });
+        }
+
+        return $person;
+    }
+
+    /** @return array{skills: list<string>, languages: list<string>} what is already used in the company, to choose from */
+    public function words(): array
+    {
+        $used = ['skills' => [], 'languages' => []];
+        foreach (User::query()->whereNull('anonymized_at')->where(fn (Builder $q) => $q->whereNotNull('skills')->orWhereNotNull('languages'))->get(['id', 'skills', 'languages']) as $person) {
+            foreach (['skills' => $person->skills, 'languages' => $person->languages] as $kind => $words) {
+                foreach ($words as $word) {
+                    $used[$kind][Str::lower($word)] ??= $word;
+                }
+            }
+        }
+        ksort($used['skills']);
+        ksort($used['languages']);
+
+        return ['skills' => array_values($used['skills']), 'languages' => array_values($used['languages'])];
     }
 
     /**

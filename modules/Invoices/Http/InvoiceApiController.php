@@ -19,6 +19,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
@@ -643,6 +644,14 @@ class InvoiceApiController extends Controller
         $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
 
         return response()->json(['queued' => $queued], 202);
+    }
+
+    #[ApiOperation(summary: 'Note that an issued document was handed over in a portal of the customer or on paper: the day (not before the issue, not in the future) and a reference. Nothing is sent; drafts are refused (422).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['delivered_on'], 'properties' => ['delivered_on' => ['type' => 'string', 'format' => 'date']]], status: 201, request: ['type' => 'object', 'required' => ['channel', 'delivered_on'], 'properties' => ['channel' => ['type' => 'string', 'enum' => InvoiceDelivery::BY_HAND], 'delivered_on' => ['type' => 'string', 'format' => 'date'], 'reference' => ['type' => ['string', 'null'], 'maxLength' => 120]]], tag: 'invoices')]
+    public function handOver(Request $request, string $invoice, AuditLog $audit, TenantContext $tenant): JsonResponse
+    {
+        InvoiceController::recordHandover($request, Invoice::query()->findOrFail($invoice), $audit, $tenant, $this->currentUser($request));
+
+        return response()->json(['delivered_on' => $request->string('delivered_on')->toString()], 201);
     }
 
     #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, tag: 'invoices')]

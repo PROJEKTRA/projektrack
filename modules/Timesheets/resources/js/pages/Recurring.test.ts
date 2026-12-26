@@ -41,7 +41,14 @@ vi.mock('@inertiajs/vue3', () => ({
     },
 }));
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
-vi.mock('@/i18n/formats', () => ({ formatDay: (date: string) => date }));
+vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
+    formatDay: (date: string) => date,
+}));
 
 const proposal = {
     date: '2026-12-02',

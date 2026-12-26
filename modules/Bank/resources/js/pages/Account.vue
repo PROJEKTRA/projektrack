@@ -11,6 +11,7 @@ import BankController from '@/actions/Modules/Bank/Http/BankController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import { Input } from '@/components/ui/input';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -702,15 +703,15 @@ function importCsv(): void {
             >
                 <label class="grid gap-1 text-sm">
                     {{ $t('bank:transfer.date') }}
-                    <input
+                    <Input
                         v-model="payDay"
                         type="date"
-                        class="min-h-10 rounded-md border bg-background px-3 py-2"
+                        class="w-44"
                         data-test="pay-day"
                     />
                 </label>
-                <!-- A link can not be disabled: with nobody ticked there is none. -->
-                <Button v-if="paying.length" as-child>
+                <!-- A link can not be disabled: with nobody ticked or no day there is none. -->
+                <Button v-if="paying.length && payDay" as-child>
                     <a
                         :href="transferUrl"
                         data-test="transfer-go"

@@ -46,7 +46,7 @@ const fields = computed(() => [
     ...['name', 'legal_name', 'line1', 'line2', 'postal_code', 'city'],
     ...['region', 'country_code', 'vat_id', 'tax_number', 'tax_status'],
     ...['kind', 'document_locale', 'currency', 'payment_days'],
-    ...['einvoice_format', 'leitweg_id'],
+    ...['einvoice_format', 'leitweg_id', 'delivery_channel'],
     ...(props.meta.can.contacts ? contact : []),
 ]);
 

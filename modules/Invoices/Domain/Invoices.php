@@ -763,6 +763,10 @@ final class Invoices
             }
         }
         $totals = TaxTotals::of($lines);
+        // Up to 250 EUR with tax any form will do (§ 33 UStDV).
+        if ($invoice->currency === 'EUR' && $totals->grossMinor() <= 25_000) {
+            $warnings = array_values(array_diff($warnings, ['einvoice_de']));
+        }
         if ($totals->grossMinor() < 0) {
             $problems[] = 'negative_total';
         }
@@ -875,6 +879,11 @@ final class Invoices
             $warnings[] = 'tax_country_differs';
         }
         $seller = $this->seller->data($invoice->service_to->toDateString());
+        // Between businesses in Germany an e-invoice is the rule. There are exceptions the program does not know, so it says it and never stops (S-1803).
+        if ($seller['country'] === 'DE' && $seller['vat_status'] !== 'small_business' && $company !== null && $tax !== null && $tax['country_code'] === 'DE' && $tax['tax_status'] !== 'private'
+            && ($company['einvoice_format'] === 'pdf' || $this->companies->invoiceChannel($invoice->company_id) === 'paper')) {
+            $warnings[] = 'einvoice_de';
+        }
         if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered' && $this->vat->on() === 'not_registered') {
             [$turnover, $complete] = $this->turnoverInBam();
             // This draft on top of it, at the rate of today.

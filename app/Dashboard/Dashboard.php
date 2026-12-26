@@ -140,6 +140,33 @@ final class Dashboard
         return null;
     }
 
+    /** @var list<array{module: string, events: Closure(User): list<array{id: string, at: string, actor: string|null, by: string, text: string, kind: string, object: string|null, place: string, href: string}>}> */
+    private array $events = [];
+
+    /**
+     * What happened where the person works along (S-1810), newest first. "text", "kind" and "by" (shown
+     * where there is no name) are string ids; the rest is shown as it is.
+     *
+     * @param  Closure(User): list<array{id: string, at: string, actor: string|null, by: string, text: string, kind: string, object: string|null, place: string, href: string}>  $events
+     */
+    public function events(string $module, Closure $events): void
+    {
+        $this->events[] = ['module' => $module, 'events' => $events];
+    }
+
+    /** @return list<array{id: string, at: string, actor: string|null, by: string, text: string, kind: string, object: string|null, place: string, href: string}> */
+    public function eventsFor(User $user): array
+    {
+        $modules = app(TenantModules::class);
+        foreach ($this->events as $source) {
+            if ($modules->isEnabled($source['module'])) {
+                return ($source['events'])($user);
+            }
+        }
+
+        return [];
+    }
+
     private const int RESULT_MONTHS = 12;
 
     /** @var list<array{module: string, side: 'income'|'expense', figures: Closure(User, string, string, string): ?array{amounts: list<array{0: string, 1: int}>, other: bool, link: ?array{label: string, href: string}}}> */

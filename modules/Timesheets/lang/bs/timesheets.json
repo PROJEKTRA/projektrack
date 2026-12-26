@@ -145,7 +145,7 @@
     "ai.proposal": "Prijedlog AI. Provjerite da li je tačan.",
     "ai.drop": "Odbaci",
     "ai.busy": "Trenutak...",
-    "ai.improve_prompt": "Uređuješ opise utrošenog vremena koje klijent čita na izvještaju i računu. Napiši isti sadržaj jasno, u jednoj ili dvije kratke rečenice, poslovnim jezikom, bez prvog lica. Ništa ne dodaj i ništa ne uljepšavaj. Brojeve zadataka ostavi kakvi jesu.",
+    "ai.improve_prompt": "Uređuješ opise utrošenog vremena koje klijent čita na izvještaju i fakturi. Napiši isti sadržaj jasno, u jednoj ili dvije kratke rečenice, poslovnim jezikom, bez prvog lica. Ništa ne dodaj i ništa ne uljepšavaj. Brojeve zadataka ostavi kakvi jesu.",
     "ai.improve_hint": "U prikazu dana predlaže jasniji opis rada. Osoba ga preuzme ili odbaci; sate unosi sama.",
     "ai.improve": "Predloži jasniji opis",
     "dashboard.chart_own": "Moji sati po sedmici",
@@ -202,5 +202,7 @@
     "rights.lock_period": "Zaključenje mjeseca",
     "rights.lock_period_help": "Prikazuje vrijeme svih u firmi, zaključava mjesec da se u njemu ništa ne mijenja i ponovo ga otključava.",
     "rights.correct": "Ispravka odobrenog vremena",
-    "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“."
+    "rights.correct_help": "Ispravlja odobreno vrijeme drugih. Unos ostaje, a razlika se knjiži kao korekcija. Potrebno je i pravo „Zaključenje mjeseca“.",
+    "keys.week": "Od polja do polja u sedmici; Enter ide na red ispod",
+    "settings.day_warning_minutes_help": "Ako neko u jednom danu knjiži više, njegova evidencija pokazuje upozorenje. Ipak može sačuvati. Primjer: 600 za 10 sati."
 }

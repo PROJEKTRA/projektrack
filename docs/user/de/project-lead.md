@@ -18,6 +18,12 @@ Verträge erfasst das Controlling. Fragen Sie danach, bevor Sie sie Arbeitspaket
 
 Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Eine Vorlage bringt auch den Arbeitsablauf der Aufgaben, die Spalten des Boards und Regeln mit. Die Regeln sind ausgeschaltet: Öffnen Sie **Automatisierung**, lesen Sie eine Regel und schalten Sie ein, was passt. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
 
+Das nächste Projekt gleicht dem letzten? Öffnen Sie es und wählen Sie **Kopieren**. Geben Sie Namen und Start ein. Die Kopie hat die Arbeitspakete, Meilensteine, Verknüpfungen, Vorgänge und die Liste für den Start, und alle Tage zählen ab dem neuen Start. Personen, Stunden, Beträge und Dokumente werden nicht kopiert.
+
+Eine Vorlage kann sagen, welche Rollen das Projekt braucht. Wählen Sie bei der Verwendung für jeden Platz die Person oder **Später entscheiden**.
+
+**Zum Projektstart**: Diese Liste auf der Seite des Projekts sagt, was vor dem Beginn der Arbeit zu klären ist, etwa der Kickoff-Termin. Haken Sie jeden Punkt ab; festgehalten wird, wer es war und wann. **Liste bearbeiten** ändert die Punkte. Sind alle geklärt, wählen Sie **Liste schließen**. Noch keine Liste? Wählen Sie **Liste für den Start anlegen**.
+
 <!-- help: Projects::Project -->
 ## Arbeitspakete planen
 

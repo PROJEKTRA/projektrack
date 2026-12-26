@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed, useAttrs } from 'vue';
+import { computed, getCurrentInstance, useAttrs } from 'vue';
 import { useVModel } from '@vueuse/core';
+import DateInput from '@/components/DateInput.vue';
 import { cn } from '@/lib/utils';
 
 const props = defineProps<{
@@ -19,17 +20,33 @@ const modelValue = useVModel(props, 'modelValue', emits, {
     defaultValue: props.defaultValue,
 });
 
+// A page with a model decides which day counts: in place of an empty one it may put a usual day.
+const listens = Boolean(
+    getCurrentInstance()?.vnode.props?.['onUpdate:modelValue'],
+);
+const day = computed(() =>
+    String((listens ? props.modelValue : modelValue.value) ?? ''),
+);
+
 // Structured values (e-mail, URL, phone, numbers, passwords) are written left
 // to right in every language (ADR-0005 section 8). An explicit dir wins.
 const LTR_TYPES = new Set(['email', 'url', 'tel', 'number', 'password']);
 const attrs = useAttrs();
+// A date gets a field in the format and calendar of the person, not of the browser (S-1807).
 const dir = computed(() =>
     LTR_TYPES.has(String(attrs.type ?? '')) ? 'ltr' : undefined,
 );
 </script>
 
 <template>
+    <DateInput
+        v-if="attrs.type === 'date'"
+        :model-value="day"
+        :class="props.class"
+        @update:model-value="modelValue = $event"
+    />
     <input
+        v-else
         v-model="modelValue"
         :dir="dir"
         data-slot="input"

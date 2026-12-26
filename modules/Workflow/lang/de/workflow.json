@@ -71,7 +71,7 @@
     "template.content": "Inhalte erstellen",
     "template.kanban": "Kanban",
     "template.scrum": "Scrum",
-    "template.simple": "Einfache Aufgabe",
+    "template.simple": "Einfacher Vorgang",
     "template.software": "Softwareentwicklung",
     "title": "Workflows",
     "toast.deleted": "Workflow gelöscht",
@@ -124,5 +124,6 @@
     "rights.view": "Workflows ansehen",
     "rights.view_help": "Sehen, welche Status Vorgänge durchlaufen und in welcher Reihenfolge. Das Ändern gehört nicht dazu.",
     "rights.design": "Workflows erstellen und ändern",
-    "rights.design_help": "Festlegen, welche Status es gibt und wer einen Vorgang weiterschieben darf. Eine Änderung wirkt in allen Projekten, die den Workflow verwenden. Braucht auch „Workflows ansehen“."
+    "rights.design_help": "Festlegen, welche Status es gibt und wer einen Vorgang weiterschieben darf. Eine Änderung wirkt in allen Projekten, die den Workflow verwenden. Braucht auch „Workflows ansehen“.",
+    "keys.move": "Das gewählte Feld in der Zeichnung verschieben"
 }

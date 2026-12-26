@@ -15,6 +15,8 @@ use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
 use App\Auth\FailedConfirmationResponse;
 use App\Auth\Oidc\IdentityProvider;
+use App\Auth\Passkeys\Passkeys as OwnPasskeys;
+use App\Auth\Passkeys\UserPasskey;
 use App\Auth\SignedOutResponse;
 use App\Auth\StartTwoFactorChallenge;
 use App\Auth\TwoFactor\DisableTwoFactorAuthentication;
@@ -84,8 +86,9 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(PasswordConfirmedResponse::class, ConfirmedResponse::class);
         $this->app->bind(RequirePassword::class, RequireRecentConfirmation::class);
 
-        // Passkeys are not built yet: no route of the package, whatever Fortify does.
+        // Passkeys have routes and rules of their own (S-1802): none of the package.
         Passkeys::ignoreRoutes();
+        Passkeys::usePasskeyModel(UserPasskey::class);
     }
 
     /**
@@ -164,6 +167,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
             'acceptsCode' => $request->user() instanceof User && ConfirmIdentity::acceptsCode($request->user()),
+            'passkey' => $request->user() instanceof User && OwnPasskeys::canConfirm($request->user(), $request->getHost()),
         ]));
     }
 
@@ -180,5 +184,7 @@ class FortifyServiceProvider extends ServiceProvider
         // minute, against spraying many addresses (security baseline section 2).
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
 
+        // The question for a passkey tries nothing yet, so it uses up no sign-in of the same address.
+        RateLimiter::for('passkey-question', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
     }
 }

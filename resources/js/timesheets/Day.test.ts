@@ -44,7 +44,14 @@ vi.mock('@inertiajs/vue3', async () => {
     };
 });
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
-vi.mock('@/i18n/formats', () => ({ formatDay: (date: string) => date }));
+vi.mock('@/i18n/formats', () => ({
+    formatsMeta: () => ({
+        locale: 'en-GB',
+        timeZone: 'UTC',
+        datePattern: null,
+    }),
+    formatDay: (date: string) => date,
+}));
 vi.mock('@/lib/requestJson', () => ({ requestJson: vi.fn() }));
 
 type Entry = {
@@ -399,14 +406,12 @@ describe('moving between days', () => {
         mountDay();
         const picker = wrapper!.find('[data-test="pick-day"]');
 
-        (picker.element as HTMLInputElement).value = '2026-10-01';
-        await picker.trigger('change');
+        await picker.setValue('2026-10-01');
         expect(router.get).toHaveBeenCalledWith(
             '/timesheets/day?date=2026-10-01',
         );
 
-        (picker.element as HTMLInputElement).value = '';
-        await picker.trigger('change');
+        await picker.setValue('');
         expect(router.get).toHaveBeenCalledOnce();
     });
 });

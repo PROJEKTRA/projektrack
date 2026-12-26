@@ -16,14 +16,14 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { keepGuides, keptGuides } from '@/lib/help';
+import type { Guide } from '@/lib/help';
+import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
 import { startWelcome } from '@/lib/welcome';
 
-/** The chapters of the guides about this page, beside it (PRD-HELP-01). */
-type Topic = { title: string; pages: string[]; html: string };
-type Guide = { key: string; title: string; topics: Topic[] };
-
+/* The chapters of the guides about this page, beside it (PRD-HELP-01). */
 const open = ref(false);
 const guides = ref<Guide[]>([]);
 const failed = ref(false);
@@ -37,6 +37,11 @@ watch(open, async (is) => {
     word.value = '';
     failed.value = false;
 
+    // Without a network, or with a slow one, what was read before (S-1817).
+    if (guides.value.length === 0) {
+        guides.value = keptGuides();
+    }
+
     try {
         const response = await fetch('/help', {
             credentials: 'same-origin',
@@ -48,6 +53,7 @@ watch(open, async (is) => {
         }
 
         guides.value = ((await response.json()) as { guides: Guide[] }).guides;
+        keepGuides(guides.value);
     } catch {
         // What was read before stays.
         failed.value = guides.value.length === 0;
@@ -83,6 +89,12 @@ const found = computed(() => {
 function start(tour: Tour): void {
     open.value = false;
     startTour(tour);
+}
+
+/** The keys of this page (S-1814). */
+function showKeys(): void {
+    open.value = false;
+    keysOpen.value = true;
 }
 
 /** The short tour again (S-1714). */
@@ -123,6 +135,13 @@ function restart(): void {
                         data-test="tour-welcome"
                         @click="restart"
                         >{{ $t('core:tour.welcome.restart') }}</Button
+                    >
+                    <Button
+                        variant="outline"
+                        class="h-10"
+                        data-test="help-keys"
+                        @click="showKeys"
+                        >{{ $t('core:keys.title') }}</Button
                     >
                     <Button
                         v-for="tour in tours"

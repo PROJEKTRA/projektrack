@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\SavedViews\SavedViews;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\PlanLimit;
@@ -162,6 +163,7 @@ class InvoiceController extends Controller
             'open' => $open,
             'counts' => InvoiceFilter::counts($filters, $companies, now($tenant->current()->timezone)->toDateString()),
             'filters' => (object) $filters,
+            'saved' => app(SavedViews::class)->bar('invoices', $user, $request),
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             // Only the dialog of a new invoice uses them: who may not create gets no list of projects.
             'projects' => $user->can('invoices.create') ? array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()) : [],
@@ -248,13 +250,27 @@ class InvoiceController extends Controller
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
-            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => self::deliveries($i),
+            'channel' => $i->isDraft() ? 'email' : $companies->invoiceChannel($i->company_id),
             'confirmed' => self::confirmed($request, $i->id),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
             'country' => $tenant->current()->country_code,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record'), 'design' => $user->can('core.settings.manage')],
         ]);
+    }
+
+    /** @return list<array<string, string|null>> the last 20 mails and every handover, which is a proof */
+    private static function deliveries(Invoice $i): array
+    {
+        $of = fn (): Builder => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at');
+        $handovers = $of()->whereIn('kind', InvoiceDelivery::BY_HAND)->get();
+        $names = User::query()->whereIn('id', $handovers->pluck('sent_by'))->pluck('name', 'id');
+
+        return array_values($of()->whereNotIn('kind', InvoiceDelivery::BY_HAND)->limit(20)->get()->concat($handovers)->map(fn (InvoiceDelivery $d): array => [
+            'id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String(),
+            'on' => $d->delivered_on?->toDateString(), 'reference' => $d->reference, 'by' => is_string($name = $names->get($d->sent_by)) ? $name : null,
+        ])->all());
     }
 
     public function store(Request $request, Invoices $invoices, CompanyDirectory $companies): RedirectResponse
@@ -654,7 +670,7 @@ class InvoiceController extends Controller
     /** @return array{0: Invoice, 1: string, 2: int, 3: string|null} the invoice, the day paid, minor units, a note */
     public static function paymentInput(Request $request, string $invoice): array
     {
-        $request->validate(['amount' => ['required', 'string', 'regex:/^-?\d{1,12}([.,]\d{1,3})?\z/'], 'paid_on' => ['required', 'date_format:Y-m-d'], 'note' => ['nullable', 'string', 'max:191']]);
+        $request->validate(['amount' => ['required', 'string', 'regex:/^-?\d{1,12}([.,]\d{1,3})?\z/'], 'paid_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01'], 'note' => ['nullable', 'string', 'max:191']]);
         $model = Invoice::query()->findOrFail($invoice);
         $note = $request->input('note');
 
@@ -681,8 +697,10 @@ class InvoiceController extends Controller
     /** Sends a failed mail again as it was; shared by the web route and the API. */
     public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
     {
+        $asked = InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery);
+        abort_if($asked->status !== 'failed', 422);
         // Before the transaction, so the refusal stays in the audit log (BL-101).
-        app(ExternalSharing::class)->ensure([InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery)->recipient], 'invoice', $user);
+        app(ExternalSharing::class)->ensure([$asked->recipient], 'invoice', $user);
         DB::transaction(function () use ($i, $delivery, $audit, $user): void {
             $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
             abort_if($failed->status !== 'failed', 422);
@@ -690,6 +708,31 @@ class InvoiceController extends Controller
             $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
             SendInvoice::dispatch($i->tenant_id, $failed->id);
             $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true, 'delivery' => $failed->id], $user);
+        });
+    }
+
+    public function handOver(Request $request, string $invoice, AuditLog $audit, TenantContext $tenant): RedirectResponse
+    {
+        self::recordHandover($request, Invoice::query()->findOrFail($invoice), $audit, $tenant, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:handover.saved')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** A person put the document into the portal of the client or posted it (S-1803); shared by the web route and the API. */
+    public static function recordHandover(Request $request, Invoice $i, AuditLog $audit, TenantContext $tenant, User $user): void
+    {
+        abort_if($i->isDraft(), 422);
+        /** @var array{channel: string, delivered_on: string, reference?: string|null} $valid */
+        $valid = $request->validate([
+            'channel' => ['required', Rule::in(InvoiceDelivery::BY_HAND)],
+            // Not before it was issued, and nothing that is still to come.
+            'delivered_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$i->issue_date?->toDateString(), 'before_or_equal:'.now($tenant->current()->timezone)->toDateString()],
+            'reference' => ['nullable', 'string', 'max:120'],
+        ]);
+        DB::transaction(function () use ($i, $valid, $audit, $user): void {
+            $delivery = InvoiceDelivery::query()->create(['invoice_id' => $i->id, 'recipient' => '', 'kind' => $valid['channel'], 'status' => 'delivered', 'sent_by' => $user->id, 'delivered_on' => $valid['delivered_on'], 'reference' => $valid['reference'] ?? null]);
+            $audit->record('invoices.handed_over', $i, ['number' => $i->number, 'channel' => $delivery->kind, 'delivered_on' => $valid['delivered_on'], 'reference' => $delivery->reference], $user);
         });
     }
 
@@ -990,7 +1033,7 @@ class InvoiceController extends Controller
     {
         /** @var array{service_from: string, service_to: string} $data */
         $data = Validator::make($request->all(), [
-            'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
+            'service_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from', 'before:2100-01-01'],
         ])->validate();
 
         return [$data['service_from'], $data['service_to'], self::lines($request, true)];

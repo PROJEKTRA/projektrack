@@ -20,6 +20,7 @@ const brand = computed(() => page.props.brand);
         :src="brand.logoUrl"
         alt=""
         class="size-8 rounded-md object-contain"
+        :class="{ 'bg-logo-ground p-0.5': brand.logoLight }"
     />
     <div
         v-else-if="brand.licensorMark"

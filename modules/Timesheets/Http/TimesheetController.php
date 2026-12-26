@@ -45,14 +45,12 @@ class TimesheetController extends Controller
         $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderBy('id')->get();
 
         // Packages of the week: what can be booked on any of its days, and what was booked.
-        $packages = [];
+        $packages = array_column($projects->bookableBetween($user->id, $from, $to), null, 'id');
         $days = [];
         $off = $daysOff->between($user->id, $from, $to);
+        $locked = [];
         for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
-            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
-            foreach ($projects->bookable($user->id, $day->toDateString()) as $package) {
-                $packages[$package['id']] = $package;
-            }
+            $days[] = ['date' => $day->toDateString(), 'locked' => $locked[$day->month] ??= TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
         [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
@@ -131,10 +129,11 @@ class TimesheetController extends Controller
     {
         $roles = app(BookingRoles::class);
         $names = $roles->names($entries->map(fn (TimeEntry $e): ?string => $e->job_role_id)->all());
-        $held = $rows = $main = [];
+        $rows = $main = [];
+        $held = $roles->ofAll($userId, array_values(array_unique(array_column($packages, 'project_id'))));
         foreach (collect($packages)->unique('id') as $package) {
             $project = $package['project_id'];
-            $held[$project] ??= $roles->of($userId, $project);
+            $held[$project] ??= [];
             $jobs = array_column($held[$project], 'name', 'id');
             $main[$package['id']] = array_key_first($jobs);
             // Time booked without a job stands with the main job.

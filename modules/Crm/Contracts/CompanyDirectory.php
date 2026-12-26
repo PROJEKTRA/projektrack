@@ -34,6 +34,17 @@ interface CompanyDirectory
      */
     public function exemption(string $id, string $state, string $onDate): ?array;
 
+    /** How invoices get to the company: email, portal or paper (S-1803). */
+    public function invoiceChannel(string $id): string;
+
+    /**
+     * Those of the companies that get no invoices by mail.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function byHand(array $ids): array;
+
     /** @return list<string> addresses of contacts that receive invoices */
     public function invoiceRecipients(string $id): array;
 

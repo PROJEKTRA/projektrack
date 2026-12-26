@@ -38,6 +38,7 @@ export type CompanyData = {
     currency: string;
     payment_days: number;
     einvoice_format: string;
+    delivery_channel: string;
     leitweg_id: string | null;
     tax: {
         tax_status: string;
@@ -55,6 +56,7 @@ export type CompanyFormMeta = {
     kinds: string[];
     taxStatuses: string[];
     einvoiceFormats: string[];
+    channels: string[];
     locales: { code: string; name: string }[];
     defaults: {
         country: string;

@@ -29,6 +29,8 @@ class EnsureTwoFactorEnrolled
         'password.confirm',
         'password.confirm.store',
         'password.confirmation',
+        'passkey.confirm.options',
+        'passkey.confirm',
         'two-factor.enable',
         'two-factor.confirm',
         'two-factor.qr-code',
