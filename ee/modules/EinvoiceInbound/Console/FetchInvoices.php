@@ -13,6 +13,7 @@ use App\Modules\Edition;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Traits\Localizable;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
@@ -49,7 +50,12 @@ class FetchInvoices extends Command
             }
             // Ends without a word when the memory is gone (255); the mail that did it is marked, so go on after it.
             for ($i = 0, $code = 255; $i < self::TRIES && ! in_array($code, [0, 1], true); $i++) {
-                $result = Process::path(base_path())->timeout(600)->run([PHP_BINARY, 'artisan', 'projektrack:einvoices:fetch', "--tenant={$tenant->slug}"]);
+                try {
+                    $result = Process::path(base_path())->timeout(600)->run([PHP_BINARY, 'artisan', 'projektrack:einvoices:fetch', "--tenant={$tenant->slug}"]);
+                } catch (ProcessTimedOutException) {
+                    // The rest of its mails wait for the next check, those of the others do not.
+                    break;
+                }
                 $code = $result->exitCode();
             }
             $this->line($code === 0 ? trim($result->output()) : "{$tenant->slug}: failed.");
