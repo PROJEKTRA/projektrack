@@ -134,12 +134,14 @@ test('hints, compact display, people and keys on a tablet (S-1812 to S-1816)', a
     // An Arabic word on a Bosnian page: in the font of the program, loaded for it alone; the rest as before (S-1821).
     await page.goto('/projects');
     await page.waitForLoadState('networkidle');
+    // The built files have names without words, so the page itself says which font it has.
     const loaded = () =>
         page.evaluate(
             () =>
-                performance
-                    .getEntriesByType('resource')
-                    .filter((e) => /naskh/i.test(e.name)).length,
+                [...document.fonts].filter(
+                    (f) =>
+                        /arabic words/i.test(f.family) && f.status === 'loaded',
+                ).length,
         );
     expect(await loaded()).toBe(0);
     await page.locator('h1').evaluate((e) => {
@@ -180,6 +182,8 @@ test('hints, compact display, people and keys on a tablet (S-1812 to S-1816)', a
 
     // The keys of the page.
     await page.goto('/projects');
+    // The key only does something once the page has started.
+    await expect(page.locator('h1')).toBeVisible();
     await page.keyboard.press('?');
     await expect(page.getByTestId('keys')).toBeVisible();
     await fits(page, 'keys');
