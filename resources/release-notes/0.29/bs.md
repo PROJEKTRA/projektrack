@@ -21,7 +21,7 @@ Stanje: završeno 26.12.2026, još nije objavljeno.
 - Prvo napravite sigurnosnu kopiju. Izdati dokumenti i odobreno vrijeme ostaju kakvi jesu.
 - **Odsustvo po satima:** isključeno je. Uključite ga u postavkama odsustava. U nekim zemljama se zakonski godišnji odmor uzima po danima, a program to ne provjerava: sate odobrite samo iz dana preko njega.
 - **Saldo odmora:** ostaje kakav jeste. Kad osobi promijenite radno vrijeme, prozor sada pokazuje odmor prije i poslije.
-- **Word obrasci:** obrazac s makroima, komentarima ili slikama i dijelovima s drugog mjesta se odbija, a stranica kaže zašto. Pogledajte uzorak prije nego što izvještaj ode klijentu. PDF zadržava izgled programa.
+- **Word obrasci:** obrazac s makroima, komentarima ili slikama i dijelovima s drugog mjesta se odbija, a stranica kaže zašto. Pogledajte primjer prije nego što izvještaj ode klijentu. PDF zadržava izgled programa.
 - **Odjeli:** služe samo za pregled i nikome ne daju prava.
 - **Praznici u SAD:** program računa dane kad su uredi te države zatvoreni. Vaša firma može dogovoriti druge dane: upišite ih kao neradne dane firme. U Kaliforniji se praznik od 31. marta od 2027. pomjera na 10. april. Pogledajte odsustva preko 31. marta 2027. zatražena prije ažuriranja: uzimaju jedan dan manje nego što treba.
 - **Prekovremeni sati u SAD:** stranica prekovremenih sati navodi države čija vlastita pravila program ne poznaje. Tamo provjerite ručno.
