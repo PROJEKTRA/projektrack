@@ -97,6 +97,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         // Cancels and makes a new draft: both rights and a fresh password.
         Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class, 'sensitive:invoices'])->name('correct');
         Route::put('currency', 'currency')->middleware('permission:invoices.create')->name('currency');
+        Route::post('currency-preview', 'currencyPreview')->middleware(['permission:invoices.create', 'throttle:60,1'])->name('currency.preview');
         Route::post('tax-out', 'taxOut')->middleware('permission:invoices.create')->name('tax_out');
         Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
         Route::put('fields', 'fields')->middleware('permission:invoices.create')->name('fields');
@@ -221,6 +222,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('{invoice}/draft-totals', 'liveTotals')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:120,1,invoice-live-totals'])->name('live_totals');
             Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
+            Route::post('{invoice}/currency-preview', 'currencyPreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:60,1'])->name('currency.preview');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');
             Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
             Route::put('{invoice}/texts', 'texts')->whereUlid('invoice')->middleware('permission:invoices.create')->name('texts');

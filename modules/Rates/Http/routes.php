@@ -55,6 +55,9 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:rates'])
     ->controller(RateApiController::class)
     ->group(function () {
+        Route::get('rules', 'rules')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('rules.index');
+        Route::get('exchange', 'exchangeRates')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('exchange.index');
+        Route::post('exchange', 'addExchangeRate')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales', 'throttle:60,1'])->name('exchange.store');
         Route::post('rules', 'addRule')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales', 'throttle:60,1'])->name('rules.store');
         Route::post('rules/{rule}/end', 'endRule')->whereUlid('rule')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('rules.end');
         Route::get('margin', 'margin')->middleware(['scope:rates:read', 'permission:rates.view_cost', 'permission:rates.view_sales'])->name('margin');

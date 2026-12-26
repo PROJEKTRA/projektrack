@@ -207,6 +207,13 @@ function end(): void {
             </div>
         </div>
         <RateTabs current="rates" />
+        <p
+            v-if="kinds.includes('cost')"
+            class="max-w-prose text-sm text-muted-foreground"
+            data-test="cost-person"
+        >
+            {{ $t('rates:cost_person') }}
+        </p>
         <EmptyState
             v-if="rules.length === 0"
             :icon="Coins"

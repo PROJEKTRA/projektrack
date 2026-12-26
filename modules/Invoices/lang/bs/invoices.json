@@ -443,10 +443,10 @@
     "correct": "Ispravi",
     "correct_confirm": "Faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Njeno vrijeme i izvještaj o radu ostaju uz novi nacrt; ako odbacite nacrt, mogu se ponovo fakturisati.",
     "field.currency": "Valuta",
-    "currency_help": "Svaka jedinična cijena preračunava se po zadnjem poznatom kursu i zaokružuje na dvije decimale; povratnim preračunom možda nećete dobiti stare cijene. Ugovorena cijena (ponuda, narudžba, ponavljajuća faktura) zadržava svoju valutu, osim ako klijent pristane na promjenu.",
+    "currency_help": "Svaka jedinična cijena preračunava se po zadnjem poznatom kursu i zaokružuje na dvije decimale. Cijena koju do tada niko ne promijeni vraća se tačno na staru.",
     "currency_client": "Valuta klijenta je {client}; ovaj nacrt je u valuti {draft}.",
     "currency_convert": "Preračunaj u {client}",
-    "currency_project": "Valutu ovog nacrta nije moguće promijeniti. Ovaj nacrt sadrži sate, izvještaj o radu ili troškove, pa je u valuti projekta. Projekat koji već ima odobrene sate ili iznose zadržava svoju valutu; za drugu valutu daljnji rad knjižite na novi projekat. Ako nacrt sadrži samo troškove koje ste dodali, uklonite ih, promijenite valutu i dodajte ih ponovo.",
+    "currency_project": "Ovaj nacrt sadrži vrijeme ili servisni izvještaj, pa je u valuti projekta. Projekat koji već ima odobreno vrijeme ili iznose zadržava svoju valutu; za drugu valutu daljnji rad upisujte na novi projekat.",
     "document.exchange_rate": "Kurs: 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Zamjenjuje fakturu {number}",
     "errors.not_copyable": "Storno fakture i djelimična storna ne mogu se kopirati. Umjesto toga kopirajte fakturu.",
@@ -845,5 +845,13 @@
     "warning.advance_held": "Faktura {by} odbila je avans {number}, a zatim je u cijelosti odobrena, pa avans nigdje nije odbijen. Da ga odbijete ovdje, evidentirajte povrat novca, povucite odobrenje i stornirajte {by}.",
     "warning.advance_more": "Klijent već ima avans {number} koji još nijedna faktura nije odbila. Provjerite da svi avansi zajedno nisu veći od cijelog iznosa.",
     "einvoice.outside_mixed": "E-faktura ne može sadržati stavke izvan poreza zajedno s drugima. Napravite posebnu fakturu za svaku vrstu ili kod klijenta izaberite format PDF.",
-    "warning.category_class": "Stavka vremena ima poreznu klasu koja nije opća, iz kategorije usluge njenog radnog paketa ili ručno promijenjenu. Provjerite je prije izdavanja."
+    "warning.category_class": "Stavka vremena ima poreznu klasu koja nije opća, iz kategorije usluge njenog radnog paketa ili ručno promijenjenu. Provjerite je prije izdavanja.",
+    "errors.currency_of_order": "Ovaj nacrt pripada narudžbi i zadržava svoju valutu: u drugoj više ne bi odgovarao narudžbi.",
+    "errors.currency_of_expenses": "Ovaj nacrt sadrži troškove čiji su iznosi pri dodavanju preračunati u njegovu valutu. Za drugu valutu uklonite ih, promijenite valutu i ponovo ih dodajte.",
+    "currency_agreed": "Cijena ovog nacrta ugovorena je u ponudi ili ponavljajućoj fakturi. Promijenite valutu samo ako klijent pristane.",
+    "currency_rate": "Kurs od {date}: 1 {from} = {rate} {to}",
+    "currency_no_rate": "Svaka stavka dobija svoju staru cijenu, pa se kurs ne ispisuje.",
+    "currency_restored": "{count, plural, one {# stavka dobija staru cijenu} few {# stavke dobijaju staru cijenu} other {# stavki dobija staru cijenu}} jer je od tada niko nije mijenjao. Ostale se preračunavaju po ovom kursu.",
+    "currency_now": "Sada",
+    "currency_then": "Poslije"
 }

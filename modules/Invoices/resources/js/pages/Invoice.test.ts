@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { router } from '@inertiajs/vue3';
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
+import { requestJson } from '@/lib/requestJson';
 import PdfPreview from '@/components/PdfPreview.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,10 @@ vi.mock('@/i18n/formats', () => ({
     formatMoney: (v: number) => String(v),
     formatNumber: (v: number, digits = 0) =>
         digits ? v.toFixed(digits).replace('.', ',') : String(v),
+}));
+vi.mock('@/lib/requestJson', () => ({
+    requestJson: vi.fn(async () => ({ ok: false, message: null })),
+    xsrfToken: () => '',
 }));
 vi.mock('@/lib/rateClasses', () => ({ rateClasses: () => [] }));
 
@@ -243,11 +248,11 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
     const choice = (page: ReturnType<typeof show>) =>
         page.findAll('select-field-stub[name="currency"]');
 
-    const same = show({ currency_fixed: false, client_currency: null });
+    const same = show({ currency_kept: null, client_currency: null });
     expect(button(same, 'currency')).toBeDefined();
     expect(button(same, 'currency-convert')).toBeUndefined();
 
-    const other = show({ currency_fixed: false, client_currency: 'BAM' });
+    const other = show({ currency_kept: null, client_currency: 'BAM' });
     expect(other.find('[data-test="currency-notice"]').exists()).toBe(true);
     // Said again where the draft is checked before issuing, and tied to the button.
     expect(other.find('[data-test="warnings"]').text()).toContain(
@@ -257,16 +262,47 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
     expect(
         button(other, 'currency-convert')!.attributes('aria-describedby'),
     ).toBe(other.find('[data-test="currency-notice"]').attributes('id'));
+    vi.mocked(requestJson).mockResolvedValueOnce({
+        ok: true,
+        data: {
+            currency: 'BAM',
+            rate: {
+                from: 'EUR',
+                to: 'BAM',
+                rate: '1.95583',
+                date: '2026-12-01',
+            },
+            restored: 1,
+            converted: 2,
+            before: { currency: 'EUR', net_minor: 100, gross_minor: null },
+            after: { currency: 'BAM', net_minor: 196, gross_minor: 230 },
+        },
+    });
     button(other, 'currency-convert')!.vm.$emit('click');
-    await other.vm.$nextTick();
+    await flushPromises();
+    // What it does stands there before it is done (S-1830); without a decided tax the amount before tax.
+    const words = other.find('[data-test="conversion"]').text();
+    expect(words).toContain('invoices:currency_rate');
+    expect(words).toContain('invoices:currency_restored');
+    expect(words).toContain('100');
+    expect(words).toContain('230');
     expect(choice(other)[0].attributes('modelvalue')).toBe('BAM');
     // The dialog confirms a conversion by its name, not as "Save".
     expect(other.find('[save="invoices:currency_convert"]').exists()).toBe(
         true,
     );
 
+    // An agreed price is said in the question.
+    expect(other.find('[data-test="agreed"]').exists()).toBe(false);
+    const agreed = show({
+        currency_kept: null,
+        client_currency: null,
+        agreed: true,
+    });
+    expect(agreed.find('[data-test="agreed"]').exists()).toBe(true);
+
     // A draft from time keeps the place, without a choice.
-    const fixed = show({ currency_fixed: true, client_currency: null });
+    const fixed = show({ currency_kept: 'Time', client_currency: null });
     expect(button(fixed, 'currency')).toBeDefined();
     expect(choice(fixed)).toHaveLength(0);
 });

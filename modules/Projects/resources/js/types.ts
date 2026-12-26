@@ -193,6 +193,8 @@ export type PackageTotals = {
 };
 
 export type ProjectDetails = ProjectRow & {
+    /** Where to set a rate while none can price the hours of the project (S-1831). */
+    rate_missing?: string | null;
     company_id: string;
     currency: string;
     amber_percent: number;

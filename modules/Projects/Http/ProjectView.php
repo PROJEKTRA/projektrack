@@ -88,6 +88,12 @@ final class ProjectView
         $money = $user->can('projects.budget.view', $project) && $this->figures->sees($user, $project->id)['sales'];
         $setUp = $this->billing->setUpUrls(Lists::strings($contracts->pluck('id')->all()), $user);
         $inForce = $this->rates->forContracts($project->id, $project->company_id, Lists::strings($contracts->pluck('id')->all()), $user);
+        // Its hours have no value while no rate can price them (S-1831).
+        $onContract = $contracts->keyBy('id');
+        $hourly = $packages->contains(fn (WorkPackage $p): bool => $p->billable && Figures::byTheHour($project, $onContract->get($p->contract_id ?? '')?->contract_type));
+        $rateMissing = $hourly && $project->status !== 'closed'
+            ? $this->rates->missing($project->id, $project->company_id, Lists::strings($packages->pluck('id')), Lists::strings($packages->pluck('contract_id')->filter()->unique()), Lists::strings($names->keys()), $user)
+            : null;
         // Own fields of the parts (S-1811, S-1812): a restricted one only for those who may see it on this project.
         $custom = [];
         foreach (['work_package' => $packages, 'contract' => $contracts] as $object => $parts) {
@@ -122,6 +128,7 @@ final class ProjectView
             ...$this->rows([$project])[0],
             ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $this->budgets->of($user, [$project->id])[$project->id]),
             'company_id' => $project->company_id,
+            'rate_missing' => $rateMissing,
             'currency' => $project->currency,
             'amber_percent' => $project->amber_percent,
             // Own fields (BL-052): a restricted one only for those who hold projects.budget.view on this project.

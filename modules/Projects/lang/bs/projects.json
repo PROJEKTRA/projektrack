@@ -541,5 +541,7 @@
     "categories.in_use": "Ove kategorije se ne mogu obrisati, jer dolaze s programom ili ih koriste radni paketi: {names}. Umjesto toga ih sakrijte.",
     "categories.same_name": "Dvije kategorije se zovu „{name}“. Izvještaji sabiraju vrijeme po nazivu, zato jednoj dajte drugi naziv.",
     "categories.country": "Ove kategorije usluga imaju poreznu klasu koju ova država ne poznaje: {names}. Prvo im dajte drugu.",
-    "categories.remove": "Ukloni kategoriju {name}"
+    "categories.remove": "Ukloni kategoriju {name}",
+    "rate_missing": "Za ovaj projekat još ne važi nijedna cijena sata. Njegovo odobreno vrijeme nema vrijednost i ne može se fakturisati.",
+    "rate_missing_add": "Odredi cijenu sata"
 }

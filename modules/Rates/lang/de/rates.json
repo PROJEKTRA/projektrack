@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Stundensätze festlegen",
-    "description": "Der spezifischste Stundensatz gilt: Arbeitspaket, Vertrag, Projekt, Kunde, Mitarbeiter, Rolle, Firmenstandard. Ein neuer Stundensatz ändert nie freigegebene Zeiten.",
+    "description": "Der Satz für eine einzelne Zeitbuchung geht allen anderen vor. Danach gilt der spezifischste Stundensatz: Arbeitspaket, Vertrag, Projekt, Kunde, Mitarbeiter, Rolle, Firmenstandard. Ein neuer Stundensatz ändert nie freigegebene Zeiten.",
     "empty": "Noch keine Stundensätze. Zeiten ohne Stundensatz haben keinen Wert.",
     "end": "Beenden",
     "end_title": "Diesen Stundensatz beenden",
@@ -167,5 +167,8 @@
     "rights.manage": "Stundensätze festlegen",
     "rights.manage_help": "Stundensätze, Arbeitsrollen, Zuschläge und Wechselkurse festlegen. Freigegebene Zeiten behalten ihren Wert. Braucht auch „Verkaufssätze ansehen“, für Kostensätze zusätzlich „Kosten und Deckungsbeitrag ansehen“.",
     "rights.override_entry": "Satz einzelner Zeitbuchungen ändern",
-    "rights.override_entry_help": "Einer einzelnen Zeitbuchung einen eigenen Verkaufssatz geben, solange sie nicht freigegeben ist. Braucht auch „Verkaufssätze ansehen“ und „Kosten und Deckungsbeitrag ansehen“."
+    "rights.override_entry_help": "Einer einzelnen Zeitbuchung einen eigenen Verkaufssatz geben, solange sie nicht freigegeben ist. Braucht auch „Verkaufssätze ansehen“ und „Kosten und Deckungsbeitrag ansehen“.",
+    "cost_person": "Der Wert einer Zeit folgt der Rolle, in der sie gebucht wurde. Die Kosten folgen der Rolle, die die Person in der Firma hat.",
+    "errors.sales_zero": "Ein Verkaufssatz muss über 0 liegen. Markieren Sie Arbeit, die nicht berechnet wird, als nicht abrechenbar.",
+    "errors.role_similar": "Es gibt bereits die Rolle „{name}“."
 }

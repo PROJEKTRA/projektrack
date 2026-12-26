@@ -564,6 +564,8 @@ Scenario: By keyboard (e)
   Then the focus is on the button of the currency
 ```
 
+Decided while building: the first price stays known over a third currency and over saving, as long as the price of the line stays; it is forgotten when the tax is taken out of the prices. A draft remembers whether it came from a quote or from an order; drafts made before this release from a quote do not know it, those of license orders are filled in. The copy of a draft is a draft of its own.
+
 Right: invoices.create. The API: `PUT api/v1/invoices/{invoice}/currency` exists. New: `POST api/v1/invoices/{invoice}/currency-preview` with the rate and the new totals, nothing is stored.
 
 Finance review is needed. Accountant: which rate a correction or credit note in another currency takes, and which rate Bosnia and Herzegovina asks for. Until then a correction keeps the rate of the invoice it belongs to, as today. The story can be released without the answer.
@@ -613,6 +615,8 @@ Scenario: Nearly the same name (e)
 Scenario: What was there before
   Then rules and roles of today stay as they are, also with 0, and approved time keeps its value
 ```
+
+Decided while building: cost follows the person (a), as ADR-0004 says. The hint of (c) is shown only to who may set rates, and only while billable work is charged by the hour; a rate of a job role nobody has in the project does not count. The same name is compared without case and extra spaces; two that were alike before can still be renamed and retired. The rate of one entry must be above 0 as well.
 
 Tests that are missing (f) are part of the story: a project made from a quote keeps the agreed price, a second client keeps its rate, and the hint about agreed prices.
 

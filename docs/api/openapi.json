@@ -26771,7 +26771,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).",
+                "summary": "Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A line whose price nobody changed since a conversion gets back the one it had in that currency (S-1830). A draft of time, of a service report, of expenses or of an order keeps its currency (422).",
                 "x-scope": "invoices:write",
                 "responses": {
                     "200": {
@@ -27218,6 +27218,200 @@
                                                             "null"
                                                         ]
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "currency"
+                                ],
+                                "properties": {
+                                    "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BAM",
+                                            "EUR",
+                                            "USD"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/{invoice}/currency-preview": {
+            "post": {
+                "operationId": "api.v1.invoices.currency.preview",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "What another currency would do to a draft: the rate and its day, how many lines are converted and how many get their old price back, and the totals before and after. Nothing is stored. \"rate\" is null when every line gets its old price back; the gross amounts are null while the tax is not decided. \"agreed\" says that the price comes from a quote or a recurring invoice.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "currency",
+                                        "rate",
+                                        "restored",
+                                        "converted",
+                                        "agreed",
+                                        "before",
+                                        "after"
+                                    ],
+                                    "properties": {
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "rate": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "rate": {
+                                                    "type": "string"
+                                                },
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                }
+                                            }
+                                        },
+                                        "restored": {
+                                            "type": "integer"
+                                        },
+                                        "converted": {
+                                            "type": "integer"
+                                        },
+                                        "agreed": {
+                                            "type": "boolean"
+                                        },
+                                        "before": {
+                                            "type": "object",
+                                            "required": [
+                                                "currency",
+                                                "net_minor",
+                                                "gross_minor"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "after": {
+                                            "type": "object",
+                                            "required": [
+                                                "currency",
+                                                "net_minor",
+                                                "gross_minor"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "gross_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 }
                                             }
                                         }
@@ -47673,6 +47867,220 @@
                 }
             }
         },
+        "/api/v1/rates/exchange": {
+            "get": {
+                "operationId": "api.v1.rates.exchange.index",
+                "tags": [
+                    "rates"
+                ],
+                "summary": "The stored exchange rates, the latest day first, 100 per page (\"page\"). One unit of from_currency is rate units of to_currency. EUR and BAM are fixed (1 EUR = 1.95583 BAM) and not in the list. Needs rates.view_sales as well.",
+                "x-scope": "rates:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "from_currency",
+                                                    "to_currency",
+                                                    "rate",
+                                                    "rate_date"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "from_currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "to_currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "rates.manage"
+            },
+            "post": {
+                "operationId": "api.v1.rates.exchange.store",
+                "tags": [
+                    "rates"
+                ],
+                "summary": "Store the exchange rate of a day, today or before. One of the same pair and day is replaced; values already frozen and issued invoices stay. Needs rates.view_sales as well.",
+                "x-scope": "rates:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "from_currency",
+                                        "to_currency",
+                                        "rate",
+                                        "rate_date"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "from_currency": {
+                                            "type": "string"
+                                        },
+                                        "to_currency": {
+                                            "type": "string"
+                                        },
+                                        "rate": {
+                                            "type": "string"
+                                        },
+                                        "rate_date": {
+                                            "type": "string",
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "rates.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "from_currency",
+                                    "to_currency",
+                                    "rate",
+                                    "rate_date"
+                                ],
+                                "properties": {
+                                    "from_currency": {
+                                        "type": "string"
+                                    },
+                                    "to_currency": {
+                                        "type": "string"
+                                    },
+                                    "rate": {
+                                        "type": "string"
+                                    },
+                                    "rate_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/rates/job-roles": {
             "get": {
                 "operationId": "api.v1.rates.job_roles.index",
@@ -48639,12 +49047,128 @@
             }
         },
         "/api/v1/rates/rules": {
+            "get": {
+                "operationId": "api.v1.rates.rules.index",
+                "tags": [
+                    "rates"
+                ],
+                "summary": "Every rate per hour with its level, days and amount, also those that ended, the latest first, 100 per page (\"page\"); kind=sales or kind=cost keeps one kind. Cost rates only with rates.view_cost. Which one counts: the rate set for one entry, then work_package, contract, project, company, user, job_role, tenant. Needs rates.view_sales as well.",
+                "x-scope": "rates:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "scope",
+                                                    "rate",
+                                                    "currency",
+                                                    "valid_from"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "scope": {
+                                                        "type": "string"
+                                                    },
+                                                    "scope_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "job_role_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "rate": {
+                                                        "type": "string"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "valid_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "valid_to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "rates.manage"
+            },
             "post": {
                 "operationId": "api.v1.rates.rules.store",
                 "tags": [
                     "rates"
                 ],
-                "summary": "A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.",
+                "summary": "A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A sales rate is above 0 (work that is not charged is marked as not billable), a cost rate may be 0. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.",
                 "x-scope": "rates:write",
                 "responses": {
                     "201": {

@@ -541,5 +541,7 @@
     "categories.in_use": "Ces catégories ne peuvent pas être supprimées, car elles sont livrées avec le programme ou utilisées par des lots de travail : {names}. Masquez-les plutôt.",
     "categories.same_name": "Deux catégories s’appellent « {name} ». Les rapports additionnent le temps par nom : donnez-en un autre à l’une d’elles.",
     "categories.country": "Ces catégories de services ont une classe de taxe inconnue dans ce pays : {names}. Donnez-leur d’abord une autre classe.",
-    "categories.remove": "Retirer la catégorie {name}"
+    "categories.remove": "Retirer la catégorie {name}",
+    "rate_missing": "Aucun tarif horaire ne s’applique encore à ce projet. Son temps validé n’a pas de valeur et ne peut pas être facturé.",
+    "rate_missing_add": "Définir un tarif horaire"
 }

@@ -435,10 +435,10 @@
     "correct": "Corregir",
     "correct_confirm": "La factura se anula mediante una factura de anulación con su propio número y se abre un nuevo borrador con sus líneas. Sus horas y su informe de servicio quedan en el nuevo borrador; si descarta el borrador, se pueden facturar de nuevo.",
     "field.currency": "Moneda",
-    "currency_help": "Cada precio unitario se convierte al último tipo de cambio conocido y se redondea a dos decimales; al volver a convertir es posible que no se obtengan los precios anteriores. Un precio acordado (presupuesto, pedido, factura periódica) conserva su moneda, salvo que el cliente acepte el cambio.",
+    "currency_help": "Cada precio unitario se convierte al último tipo de cambio conocido y se redondea a dos decimales. Un precio que nadie cambie hasta entonces vuelve exactamente al anterior.",
     "currency_client": "La moneda del cliente es {client}; este borrador está en {draft}.",
     "currency_convert": "Convertir a {client}",
-    "currency_project": "La moneda de este borrador no se puede modificar. Este borrador contiene horas, un informe de servicio o gastos, por lo que está en la moneda del proyecto. Un proyecto que ya contiene horas o importes aprobados conserva su moneda; para otra moneda, registre los trabajos posteriores en un proyecto nuevo. Si el borrador contiene solo gastos que usted añadió, quítelos, cambie la moneda y añádalos de nuevo.",
+    "currency_project": "Este borrador contiene horas o un informe de servicio, por lo que está en la moneda del proyecto. Un proyecto que ya contiene horas o importes aprobados conserva su moneda; para otra moneda, registre los trabajos posteriores en un proyecto nuevo.",
     "document.exchange_rate": "Tipo de cambio: 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Sustituye a la factura {number}",
     "errors.not_copyable": "Las facturas de anulación y las notas de crédito no se pueden copiar. Copie la factura en su lugar.",
@@ -836,5 +836,13 @@
     "warning.advance_held": "La factura {by} descontó el anticipo {number} y después se abonó por completo, así que el anticipo no está descontado en ninguna parte. Para descontarlo aquí, registre la devolución, anule el abono y anule {by}.",
     "warning.advance_more": "El cliente ya tiene el anticipo {number}, que ninguna factura ha descontado todavía. Compruebe que todos juntos no superen el importe total.",
     "einvoice.outside_mixed": "Una factura electrónica no puede reunir líneas no sujetas al impuesto con otras. Haga una factura para cada tipo o elija el formato PDF en el cliente.",
-    "warning.category_class": "Una línea de horas tiene una clase de impuesto distinta de la general, por la categoría de servicio de su paquete de trabajo o cambiada a mano. Compruébela antes de emitir."
+    "warning.category_class": "Una línea de horas tiene una clase de impuesto distinta de la general, por la categoría de servicio de su paquete de trabajo o cambiada a mano. Compruébela antes de emitir.",
+    "errors.currency_of_order": "Este borrador pertenece a un pedido y conserva su moneda: en otra ya no correspondería al pedido.",
+    "errors.currency_of_expenses": "Este borrador contiene gastos cuyos importes se convirtieron a su moneda al añadirlos. Para otra moneda, quítelos, cambie la moneda y añádalos de nuevo.",
+    "currency_agreed": "El precio de este borrador se acordó en un presupuesto o en una factura periódica. Cambie la moneda solo si el cliente está de acuerdo.",
+    "currency_rate": "Tipo de cambio del {date}: 1 {from} = {rate} {to}",
+    "currency_no_rate": "Cada línea recupera su precio anterior, por lo que no se imprime ningún tipo de cambio.",
+    "currency_restored": "{count, plural, one {# línea recupera su precio anterior} many {# líneas recuperan su precio anterior} other {# líneas recuperan su precio anterior}}, porque nadie lo ha cambiado desde entonces. Las demás se convierten a este tipo.",
+    "currency_now": "Ahora",
+    "currency_then": "Después"
 }

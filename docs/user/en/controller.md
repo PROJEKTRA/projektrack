@@ -41,8 +41,11 @@ A question mark beside a field says what the field is for, with an example.
 
 1. Open **Hourly rates** and choose **New rate**.
 2. Choose **Applies to**, then **Rate per hour**, **Currency** and **From**. Choose **Save**.
-3. The most specific rate wins. Set rates before time is approved.
+3. The rate set for one time entry comes first, then the most specific rate. Set rates before time is approved. While no rate fits a project, its page says so.
 4. Use **End** to close a rate. Approved time that has a value keeps it.
+5. A sales rate must be above 0: mark work you do not charge as not billable in its work package. A cost rate may be 0.
+
+A person can work in a project in another job role than in the company. The value of the time then takes the role in the project, the cost the role in the company.
 
 A rate can also hold for one **Contract**, and on a project, customer or contract for one job role only (**Only for job role**). A contract rate prices the work packages linked to that contract; a price agreed on a work package, for example from a quote, stays.
 
@@ -219,7 +222,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. An issued invoice is never changed. Choose **Correct** and confirm with a code from your authenticator app: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
 2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
-3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** > **Exchange rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
+3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** > **Exchange rates** first. The question shows the rate, its day and the total before and after. The rate is printed on the invoice, with its day. A line whose price you did not change since gets back exactly the price it had when you return to the first currency; when all lines do, no rate is printed. A draft from time or a service report keeps the currency of its project; copy it to change the currency. A draft with expenses, of a down payment or from an order keeps its currency too, and the page says why. A price that was agreed in a quote or in a recurring invoice can be converted, but the page does not suggest it.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Rates of a role and of one entry

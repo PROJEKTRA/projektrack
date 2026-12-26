@@ -41,8 +41,11 @@ Upitnik pored polja kaže čemu polje služi, s primjerom.
 
 1. Otvorite **Cijene sata** i izaberite **Nova cijena**.
 2. Izaberite **Važi za**, zatim **Cijenu po satu**, **Valutu** i **Od**. Izaberite **Sačuvaj**.
-3. Važi najuža cijena. Odredite cijene prije odobravanja vremena.
+3. Prvo važi cijena postavljena za jedan unos vremena, zatim najuža cijena. Odredite cijene prije odobravanja vremena. Dok nijedna cijena ne važi za projekat, to piše na njegovoj stranici.
 4. Cijenu zatvarate s **Završi**. Odobreno vrijeme koje ima vrijednost je zadržava.
+5. Prodajna cijena mora biti veća od 0: rad koji ne naplaćujete označite u radnom paketu kao nenaplativ. Trošak može biti 0.
+
+Osoba može na projektu raditi u drugoj radnoj ulozi nego u firmi. Vrijednost vremena tada uzima ulogu na projektu, a trošak ulogu u firmi.
 
 Cijena može važiti i za jedan **Ugovor**, a na projektu, klijentu ili ugovoru i samo za jednu radnu ulogu (**Samo za radnu ulogu**). Cijena ugovora važi za radne pakete povezane s tim ugovorom; cijena dogovorena na radnom paketu, na primjer iz ponude, ostaje.
 
@@ -219,7 +222,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite kodom iz aplikacije za autentifikaciju: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
 2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja.
-3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene** > **Kursna lista**. Kurs se ispisuje na fakturi, s danom kursa. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu.
+3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene** > **Kursna lista**. Pitanje pokazuje kurs, dan kursa i ukupan iznos prije i poslije. Kurs se ispisuje na fakturi, s danom kursa. Stavka čiju cijenu otada niste mijenjali dobija tačno raniju cijenu kad se vratite na prvu valutu; ako to važi za sve stavke, kurs se ne ispisuje. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu. Valutu zadržava i nacrt s troškovima, nacrt avansa i nacrt iz narudžbe, a stranica kaže zašto. Cijenu dogovorenu u ponudi ili ponavljajućoj fakturi možete preračunati, ali stranica to ne predlaže.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Cijene uloge i jednog unosa

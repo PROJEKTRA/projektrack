@@ -541,5 +541,7 @@
     "categories.in_use": "Estas categorías no se pueden eliminar, porque vienen con el programa o las usan paquetes de trabajo: {names}. Ocúltelas en su lugar.",
     "categories.same_name": "Dos categorías se llaman «{name}». Los informes suman las horas por nombre: dé otro nombre a una de ellas.",
     "categories.country": "Estas categorías de servicios tienen una clase de impuesto que este país no conoce: {names}. Asígneles antes otra.",
-    "categories.remove": "Quitar la categoría {name}"
+    "categories.remove": "Quitar la categoría {name}",
+    "rate_missing": "Todavía no se aplica ninguna tarifa por hora a este proyecto. Sus horas aprobadas no tienen valor y no se pueden facturar.",
+    "rate_missing_add": "Definir una tarifa por hora"
 }

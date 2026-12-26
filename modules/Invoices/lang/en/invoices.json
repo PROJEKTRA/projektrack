@@ -443,10 +443,10 @@
     "correct": "Correct",
     "correct_confirm": "The invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Its time and service report stay with the new draft; if you discard the draft, they can be billed again.",
     "field.currency": "Currency",
-    "currency_help": "Every unit price is converted at the latest known exchange rate and rounded to two decimals; converting back may not give the old prices. An agreed price (quote, order, recurring invoice) keeps its currency unless the customer agrees to the change.",
+    "currency_help": "Every unit price is converted at the latest known exchange rate and rounded to two decimals. A price nobody changes until then goes back to exactly what it was.",
     "currency_client": "The customer's currency is {client}; this draft is in {draft}.",
     "currency_convert": "Convert to {client}",
-    "currency_project": "The currency of this draft cannot be changed. This draft holds time, a service report or expenses, so it is in the currency of the project. A project that already holds approved time or amounts keeps its currency; for another currency, book further work on a new project. If the draft holds only expenses you added, remove them, change the currency and add them again.",
+    "currency_project": "This draft holds time or a service report, so it is in the currency of the project. A project that already holds approved time or amounts keeps its currency; for another currency, book further work on a new project.",
     "document.exchange_rate": "Exchange rate: 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Replaces invoice {number}",
     "errors.not_copyable": "Cancellations and credit notes cannot be copied. Copy the invoice instead.",
@@ -845,5 +845,13 @@
     "warning.advance_held": "The invoice {by} took the down payment {number} off and was then given back in full, so the down payment is not taken off anywhere. To take it off here, record the refund, take back the credit note and cancel {by}.",
     "warning.advance_more": "The customer already has the down payment {number}, which no invoice has taken off yet. Check that all of them together are not more than the whole.",
     "einvoice.outside_mixed": "An e-invoice cannot hold lines outside the tax together with others. Make an invoice for each, or choose PDF as the format of the customer.",
-    "warning.category_class": "A line of time has a tax class other than the standard one, from the service category of its work package or changed by hand. Check it before issuing."
+    "warning.category_class": "A line of time has a tax class other than the standard one, from the service category of its work package or changed by hand. Check it before issuing.",
+    "errors.currency_of_order": "This draft belongs to an order and keeps its currency: in another one it would no longer fit the order.",
+    "errors.currency_of_expenses": "This draft holds expenses, whose amounts were converted to its currency when they were added. For another currency take them off, change the currency and add them again.",
+    "currency_agreed": "The price of this draft was agreed in a quote or a recurring invoice. Change its currency only if the customer agrees.",
+    "currency_rate": "Exchange rate of {date}: 1 {from} = {rate} {to}",
+    "currency_no_rate": "Every line gets its old price back, so no exchange rate is printed.",
+    "currency_restored": "{count, plural, one {# line gets its old price back} other {# lines get their old price back}}, because nobody changed it since. The others are converted at this rate.",
+    "currency_now": "Now",
+    "currency_then": "Afterwards"
 }

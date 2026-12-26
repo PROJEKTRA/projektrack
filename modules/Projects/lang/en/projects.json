@@ -541,5 +541,7 @@
     "categories.in_use": "These categories cannot be deleted, because they ship with the program or work packages use them: {names}. Hide them instead.",
     "categories.same_name": "Two categories are called “{name}”. Reports add time up by name, so give one of them another name.",
     "categories.country": "These service categories have a tax class that this country does not know: {names}. Give them another one first.",
-    "categories.remove": "Remove category {name}"
+    "categories.remove": "Remove category {name}",
+    "rate_missing": "No hourly rate applies to this project yet. Its approved time has no value and cannot be invoiced.",
+    "rate_missing_add": "Set an hourly rate"
 }

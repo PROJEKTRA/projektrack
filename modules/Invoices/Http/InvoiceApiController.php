@@ -36,6 +36,8 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 class InvoiceApiController extends Controller
 {
+    private const array SUMS = ['type' => 'object', 'required' => ['currency', 'net_minor', 'gross_minor'], 'properties' => ['currency' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => ['integer', 'null']]]];
+
     private const array LINE = [
         'type' => 'object',
         'required' => ['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor'],
@@ -495,7 +497,25 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).',
+        summary: 'What another currency would do to a draft: the rate and its day, how many lines are converted and how many get their old price back, and the totals before and after. Nothing is stored. "rate" is null when every line gets its old price back; the gross amounts are null while the tax is not decided. "agreed" says that the price comes from a quote or a recurring invoice.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: ['type' => 'object', 'required' => ['currency', 'rate', 'restored', 'converted', 'agreed', 'before', 'after'], 'properties' => [
+            'currency' => ['type' => 'string'],
+            'rate' => ['type' => ['object', 'null'], 'properties' => ['from' => ['type' => 'string'], 'to' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date']]],
+            'restored' => ['type' => 'integer'], 'converted' => ['type' => 'integer'], 'agreed' => ['type' => 'boolean'],
+            'before' => self::SUMS, 'after' => self::SUMS,
+        ]],
+        request: ['type' => 'object', 'required' => ['currency'], 'properties' => ['currency' => ['type' => 'string', 'enum' => ['BAM', 'EUR', 'USD']]]],
+        tag: 'invoices',
+    )]
+    public function currencyPreview(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        return response()->json(InvoiceController::conversion(Invoice::query()->findOrFail($invoice), InvoiceController::currencyInput($request), $this->currentUser($request), $invoices));
+    }
+
+    #[ApiOperation(
+        summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A line whose price nobody changed since a conversion gets back the one it had in that currency (S-1830). A draft of time, of a service report, of expenses or of an order keeps its currency (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,

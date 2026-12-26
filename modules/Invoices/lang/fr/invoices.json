@@ -435,10 +435,10 @@
     "correct": "Corriger",
     "correct_confirm": "La facture est annulée par une annulation avec son propre numéro, et un nouveau brouillon avec ses lignes s’ouvre. Son temps et son rapport d’intervention restent rattachés au nouveau brouillon ; si vous supprimez le brouillon, ils peuvent être facturés de nouveau.",
     "field.currency": "Devise",
-    "currency_help": "Chaque prix unitaire est converti au dernier taux de change connu et arrondi à deux décimales ; la conversion inverse peut ne pas redonner les anciens prix. Un prix convenu (devis, commande, facture récurrente) conserve sa devise, sauf si le client accepte le changement.",
+    "currency_help": "Chaque prix unitaire est converti au dernier taux de change connu et arrondi à deux décimales. Un prix que personne ne modifie entre-temps revient exactement à l’ancien.",
     "currency_client": "La devise du client est {client} ; ce brouillon est en {draft}.",
     "currency_convert": "Convertir en {client}",
-    "currency_project": "La devise de ce brouillon ne peut pas être modifiée. Ce brouillon contient du temps, un rapport d’intervention ou des dépenses, il est donc dans la devise du projet. Un projet qui contient déjà du temps validé ou des montants conserve sa devise ; pour une autre devise, saisissez la suite du travail sur un nouveau projet. Si le brouillon ne contient que des dépenses que vous avez ajoutées, retirez-les, modifiez la devise et ajoutez-les de nouveau.",
+    "currency_project": "Ce brouillon contient du temps ou un rapport d’intervention, il est donc dans la devise du projet. Un projet qui contient déjà du temps validé ou des montants conserve sa devise ; pour une autre devise, saisissez la suite du travail sur un nouveau projet.",
     "document.exchange_rate": "Taux de change : 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Remplace la facture {number}",
     "errors.not_copyable": "Les annulations et les avoirs ne peuvent pas être copiés. Copiez plutôt la facture.",
@@ -836,5 +836,13 @@
     "warning.advance_held": "La facture {by} a déduit l’acompte {number}, puis a été créditée en totalité : l’acompte n’est donc déduit nulle part. Pour le déduire ici, enregistrez le remboursement, annulez l’avoir, puis annulez {by}.",
     "warning.advance_more": "Le client a déjà l’acompte {number}, qu’aucune facture n’a encore déduit. Vérifiez que tous les acomptes ensemble ne dépassent pas le montant total.",
     "einvoice.outside_mixed": "Une facture électronique ne peut pas réunir des lignes hors taxe et d’autres. Faites une facture pour chacune, ou choisissez le format PDF chez le client.",
-    "warning.category_class": "Une ligne de temps a une classe de taxe autre que la normale, issue de la catégorie de service de son lot de travail ou modifiée à la main. Vérifiez-la avant l’émission."
+    "warning.category_class": "Une ligne de temps a une classe de taxe autre que la normale, issue de la catégorie de service de son lot de travail ou modifiée à la main. Vérifiez-la avant l’émission.",
+    "errors.currency_of_order": "Ce brouillon appartient à une commande et garde sa devise : dans une autre, il ne correspondrait plus à la commande.",
+    "errors.currency_of_expenses": "Ce brouillon contient des dépenses dont les montants ont été convertis dans sa devise lors de l’ajout. Pour une autre devise, retirez-les, changez la devise et ajoutez-les de nouveau.",
+    "currency_agreed": "Le prix de ce brouillon a été convenu dans un devis ou une facture récurrente. Ne changez la devise que si le client est d’accord.",
+    "currency_rate": "Taux de change du {date} : 1 {from} = {rate} {to}",
+    "currency_no_rate": "Chaque ligne retrouve son ancien prix, aucun taux de change n’est donc imprimé.",
+    "currency_restored": "{count, plural, one {# ligne retrouve son ancien prix} many {# lignes retrouvent leur ancien prix} other {# lignes retrouvent leur ancien prix}}, car personne ne l’a modifié depuis. Les autres sont converties à ce taux.",
+    "currency_now": "Maintenant",
+    "currency_then": "Ensuite"
 }

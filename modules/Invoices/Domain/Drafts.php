@@ -18,9 +18,7 @@ final class Drafts implements InvoiceDrafts
     public function draft(string $companyId, string $from, string $to, array $lines, User $actor, bool $inAdvance = false): string
     {
         $invoice = $this->invoices->draft($companyId, $from, $to, $lines, $actor);
-        if ($inAdvance) {
-            $invoice->update(['billed_in_advance' => true]);
-        }
+        $invoice->update(['origin' => 'order', 'billed_in_advance' => $inAdvance]);
 
         return $invoice->id;
     }

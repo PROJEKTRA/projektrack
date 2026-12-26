@@ -443,8 +443,8 @@
     "correct": "Korrigieren",
     "correct_confirm": "Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Ihre Zeiten und ihr Leistungsnachweis bleiben beim neuen Entwurf; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.",
     "field.currency": "Währung",
-    "currency_help": "Jeder Einzelpreis wird zum letzten bekannten Wechselkurs umgerechnet und auf zwei Nachkommastellen gerundet; eine Rückrechnung ergibt nicht unbedingt die alten Preise. Ein vereinbarter Preis (Angebot, Bestellung, wiederkehrende Rechnung) behält seine Währung, außer der Kunde stimmt der Änderung zu.",
-    "currency_project": "Die Währung dieses Entwurfs kann nicht geändert werden. Dieser Entwurf enthält Zeiten, einen Leistungsnachweis oder Auslagen und lautet deshalb auf die Währung des Projekts. Ein Projekt mit genehmigten Zeiten oder Beträgen behält seine Währung; für eine andere Währung buchen Sie weitere Arbeit auf ein neues Projekt. Enthält der Entwurf nur hinzugefügte Auslagen, entfernen Sie diese, ändern Sie die Währung und fügen Sie sie wieder hinzu.",
+    "currency_help": "Jeder Einzelpreis wird zum letzten bekannten Wechselkurs umgerechnet und auf zwei Nachkommastellen gerundet. Ein Preis, den bis dahin niemand ändert, geht genau auf den alten zurück.",
+    "currency_project": "Dieser Entwurf enthält Zeit oder einen Leistungsnachweis und lautet deshalb auf die Währung des Projekts. Ein Projekt mit freigegebener Zeit oder Beträgen behält seine Währung; für eine andere buchen Sie weitere Arbeit auf ein neues Projekt.",
     "currency_convert": "In {client} umrechnen",
     "currency_client": "Die Währung des Kunden ist {client}; dieser Entwurf lautet auf {draft}.",
     "document.exchange_rate": "Wechselkurs: 1 {from} = {rate} {to} ({date})",
@@ -845,5 +845,13 @@
     "warning.advance_held": "Die Rechnung {by} hat die Anzahlung {number} abgezogen und wurde danach ganz gutgeschrieben; die Anzahlung ist also nirgends abgezogen. Um sie hier abzuziehen, erfassen Sie die Rückzahlung, nehmen Sie die Rechnungskorrektur zurück und stornieren Sie {by}.",
     "warning.advance_more": "Der Kunde hat schon die Anzahlung {number}, die noch keine Rechnung abgezogen hat. Prüfen Sie, dass alle zusammen nicht höher als der ganze Betrag sind.",
     "einvoice.outside_mixed": "Eine E-Rechnung kann nicht steuerbare Positionen nicht zusammen mit anderen enthalten. Schreiben Sie je eine Rechnung, oder wählen Sie beim Kunden das Format PDF.",
-    "warning.category_class": "Eine Zeitposition hat eine andere Steuerklasse als den Regelsatz, aus der Leistungsart ihres Arbeitspakets oder von Hand geändert. Prüfen Sie sie vor dem Ausstellen."
+    "warning.category_class": "Eine Zeitposition hat eine andere Steuerklasse als den Regelsatz, aus der Leistungsart ihres Arbeitspakets oder von Hand geändert. Prüfen Sie sie vor dem Ausstellen.",
+    "errors.currency_of_order": "Dieser Entwurf gehört zu einer Bestellung und behält seine Währung: In einer anderen würde er nicht mehr zur Bestellung passen.",
+    "errors.currency_of_expenses": "Dieser Entwurf enthält Auslagen, deren Beträge beim Hinzufügen in seine Währung umgerechnet wurden. Für eine andere Währung entfernen Sie sie, ändern die Währung und fügen sie wieder hinzu.",
+    "currency_agreed": "Der Preis dieses Entwurfs wurde in einem Angebot oder einer wiederkehrenden Rechnung vereinbart. Ändern Sie die Währung nur, wenn der Kunde zustimmt.",
+    "currency_rate": "Wechselkurs vom {date}: 1 {from} = {rate} {to}",
+    "currency_no_rate": "Jede Position erhält ihren alten Preis zurück, deshalb wird kein Wechselkurs gedruckt.",
+    "currency_restored": "{count, plural, one {# Position erhält ihren alten Preis zurück} other {# Positionen erhalten ihren alten Preis zurück}}, weil ihn seitdem niemand geändert hat. Die übrigen werden zu diesem Kurs umgerechnet.",
+    "currency_now": "Jetzt",
+    "currency_then": "Danach"
 }

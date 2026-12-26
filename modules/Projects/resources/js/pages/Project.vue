@@ -597,6 +597,19 @@ const contractValues = computed(() =>
             </Button>
         </div>
 
+        <p
+            v-if="project.rate_missing"
+            class="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
+            data-test="rate-missing"
+        >
+            {{ $t('projects:rate_missing') }}
+            <Link
+                :href="project.rate_missing"
+                class="text-link underline underline-offset-4"
+                >{{ $t('projects:rate_missing_add') }}</Link
+            >
+        </p>
+
         <KickoffPoints
             :project-id="project.id"
             :kickoff="kickoff"

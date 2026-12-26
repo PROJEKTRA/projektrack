@@ -46,6 +46,12 @@ final class Figures
         private readonly MoneyBudget $money,
     ) {}
 
+    /** Whether time is charged by the hour: by the contract it stands on, without one by the project. */
+    public static function byTheHour(Project $project, ?string $contractType): bool
+    {
+        return $contractType === null ? in_array($project->billing_model, ['time_and_material', 'mixed'], true) : ! in_array($contractType, self::AGREED, true);
+    }
+
     /**
      * What the user may see. An API token narrows it further: values and cost
      * need rates:read, invoiced figures invoices:read (SEC-26); a session is
@@ -107,7 +113,7 @@ final class Figures
             ];
             if ($margins) {
                 // An agreed price belongs to the contract as a whole, so its packages have no income of their own.
-                $timed = $package->contract_id === null ? in_array($project->billing_model, ['time_and_material', 'mixed'], true) : ! in_array($types[$package->contract_id] ?? '', self::AGREED, true);
+                $timed = self::byTheHour($project, $package->contract_id === null ? null : $types[$package->contract_id] ?? '');
                 $row += self::margin($timed && $value['without_sales'] === 0 && $value['without_cost'] === 0 ? $value['sales_minor'] : null, $value['cost_minor'] + ($bought[$package->id] ?? 0));
             }
             $rows[$package->id] = $row;

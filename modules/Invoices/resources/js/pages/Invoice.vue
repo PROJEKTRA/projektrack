@@ -6,7 +6,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ChevronDown, Settings2, X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
@@ -116,7 +117,10 @@ type InvoiceData = {
     credit_notes: { id: string; number: string }[];
     override_case: string | null;
     seen: string | null;
-    currency_fixed: boolean;
+    /** Why the currency of a draft stays, in words; null while it can be changed. */
+    currency_kept: string | null;
+    /** Whether the price comes from a quote or a recurring invoice (S-1830). */
+    agreed?: boolean;
     /** Who bears the costs of the bank transfer (S-1707). */
     bank_charges?: string | null;
     /** The currency of the client when a free draft is in another one (S-1705). */
@@ -524,14 +528,65 @@ function copyInvoice(): void {
     copy.post(InvoiceController.copy.url(props.invoice.id));
 }
 
+type Sums = { currency: string; net_minor: number; gross_minor: number | null };
+/** What the conversion would do, asked before it is done (S-1830). */
+const conversion = ref<{
+    currency: string;
+    rate: { from: string; to: string; rate: string; date: string } | null;
+    restored: number;
+    converted: number;
+    before: Sums;
+    after: Sums;
+} | null>(null);
+const currencyButton =
+    useTemplateRef<InstanceType<typeof Button>>('currencyButton');
+
 function openCurrency(to: string = props.invoice.currency): void {
     currency.currency = to;
     currency.clearErrors();
     dialog.value = 'currency';
 }
 
+watch([currencyOpen, () => currency.currency], async ([open, to]) => {
+    conversion.value = null;
+
+    if (!open || props.invoice.currency_kept || to === props.invoice.currency) {
+        return;
+    }
+
+    currency.clearErrors();
+    const answer = await requestJson<NonNullable<typeof conversion.value>>(
+        'POST',
+        InvoiceController.currencyPreview.url(props.invoice.id),
+        { currency: to },
+    );
+
+    // Another currency was chosen while this one was asked for.
+    if (!currencyOpen.value || currency.currency !== to) {
+        return;
+    }
+
+    if (answer.ok) {
+        conversion.value = answer.data;
+    } else {
+        currency.setError(
+            'currency',
+            answer.message ?? t('core:common.error_title'),
+        );
+    }
+});
+// The button that opened the dialog may be gone after the conversion; this one stays.
+watch(currencyOpen, (open) => {
+    if (!open) {
+        setTimeout(() => (currencyButton.value?.$el as HTMLElement)?.focus());
+    }
+});
+
+const total = (s: Sums) =>
+    formatMoney(s.gross_minor ?? s.net_minor, s.currency);
+
 function changeCurrency(): void {
-    if (!props.invoice.currency_fixed) {
+    if (!props.invoice.currency_kept) {
         currency.put(InvoiceController.currency.url(props.invoice.id), close);
     }
 }
@@ -720,6 +775,7 @@ function finishEdit(): void {
                     class="mb-2 flex flex-wrap items-center gap-2 text-sm"
                 >
                     <Button
+                        ref="currencyButton"
                         variant="outline"
                         size="sm"
                         data-test="currency"
@@ -1769,15 +1825,9 @@ function finishEdit(): void {
     <FormDialog
         v-model:open="currencyOpen"
         :title="$t('invoices:field.currency')"
-        :description="
-            $t(
-                invoice.currency_fixed
-                    ? 'invoices:currency_project'
-                    : 'invoices:currency_help',
-            )
-        "
+        :description="invoice.currency_kept ?? $t('invoices:currency_help')"
         :save="
-            invoice.currency_fixed
+            invoice.currency_kept
                 ? ''
                 : currency.currency === invoice.currency
                   ? $t('invoices:save')
@@ -1789,13 +1839,54 @@ function finishEdit(): void {
         @submit="changeCurrency"
     >
         <SelectField
-            v-if="!invoice.currency_fixed"
+            v-if="!invoice.currency_kept"
             v-model="currency.currency"
             name="currency"
             :label="$t('invoices:field.currency')"
             :errors="currencyErrors"
             :options="currencies.map((value) => ({ value, text: value }))"
         />
+        <p
+            v-if="invoice.agreed"
+            class="text-sm sm:col-span-2"
+            data-test="agreed"
+        >
+            {{ $t('invoices:currency_agreed') }}
+        </p>
+        <div
+            v-if="conversion"
+            class="space-y-1 text-sm sm:col-span-2"
+            role="status"
+            data-test="conversion"
+        >
+            <p>
+                {{
+                    conversion.rate
+                        ? $t('invoices:currency_rate', {
+                              ...conversion.rate,
+                              date: formatDay(conversion.rate.date),
+                          })
+                        : $t('invoices:currency_no_rate')
+                }}
+            </p>
+            <p v-if="conversion.restored && conversion.converted">
+                {{
+                    $t('invoices:currency_restored', {
+                        count: conversion.restored,
+                    })
+                }}
+            </p>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 tabular-nums">
+                <dt>{{ $t('invoices:currency_now') }}</dt>
+                <dd>
+                    <bdi>{{ total(conversion.before) }}</bdi>
+                </dd>
+                <dt>{{ $t('invoices:currency_then') }}</dt>
+                <dd class="font-medium">
+                    <bdi>{{ total(conversion.after) }}</bdi>
+                </dd>
+            </dl>
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="discarding"

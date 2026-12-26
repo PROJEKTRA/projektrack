@@ -53,6 +53,7 @@ use LogicException;
  * @property string|null $exchange_rate
  * @property CarbonInterface|null $exchange_date the day of that rate
  * @property string|null $replaces_id the cancelled invoice a correction replaces
+ * @property string|null $origin what a draft was made for: "quote" with an agreed price, "order" whose currency it keeps (S-1830)
  * @property string|null $copied_from_id the invoice a draft was copied from
  * @property string|null $recurring_invoice_id the recurring invoice it was drafted by
  * @property string|null $po_number the purchase order of the customer
@@ -69,7 +70,7 @@ use LogicException;
  * @property string|null $taken_off_by_id the final invoice that takes this down payment off
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id'])]
+#[Fillable(['origin', 'kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -131,5 +132,11 @@ class Invoice extends Model
     protected function casts(): array
     {
         return ['advance' => 'boolean', 'issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array', 'discount_ppm' => 'integer', 'series_value' => 'integer', 'payment_days' => 'integer'];
+    }
+
+    /** Whether the price of it was agreed before: in a quote or a recurring invoice. */
+    public function agreed(): bool
+    {
+        return $this->origin === 'quote' || $this->recurring_invoice_id !== null || ($this->replaces_id !== null && self::query()->findOrFail($this->replaces_id)->agreed());
     }
 }

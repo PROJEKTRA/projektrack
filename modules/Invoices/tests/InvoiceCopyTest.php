@@ -16,10 +16,13 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
@@ -468,5 +471,91 @@ it('keeps a draft from time in the currency of its project and offers no convers
     $this->company->update(['currency' => 'BAM']);
     expect(app(Invoices::class)->preview($timed)['totals']->taxMinor)->toBe(0);
 
-    $this->actingAs($this->controller)->get("/invoices/{$timed->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_fixed', true)->where('invoice.client_currency', null));
+    $this->actingAs($this->controller)->get("/invoices/{$timed->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_kept', __('invoices:currency_project'))->where('invoice.client_currency', null));
+});
+
+it('gives untouched prices back to the cent when a draft is converted back, and prints no rate (S-1830)', function () {
+    $draft = cpDraft([cpLine('1', '10'), cpLine('3', '7.77')], cpCompany('BAM'));
+    app(Invoices::class)->changeCurrency($draft, 'EUR', $this->controller);
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['5.1100', '3.9700']);
+
+    expect(app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller))->toBe(['rate' => null, 'restored' => 2, 'converted' => 0]);
+    // By the rate it would be 9.99 and 7.76.
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['10.0000', '7.7700'])
+        ->and([$draft->refresh()->net_minor, $draft->exchange_rate, $draft->exchange_from, $draft->exchange_to, $draft->exchange_date])->toBe([3331, null, null, null, null])
+        ->and(AuditEntry::query()->where('action', 'invoices.currency_changed')->orderByDesc('seq')->firstOrFail()->contextData())->toEqual(['from' => 'EUR', 'to' => 'BAM', 'restored' => 2]);
+    // Nothing is left of it: the next conversion starts anew.
+    expect(InvoiceLine::query()->whereNotNull('prior_price')->exists())->toBeFalse();
+});
+
+it('converts only the lines whose price was changed since, and says so before (S-1830)', function () {
+    $draft = cpDraft([cpLine('1', '10', changes: ['description' => 'One']), cpLine('1', '10', changes: ['description' => 'Two']), cpLine('1', '20', changes: ['description' => 'Three'])], cpCompany('BAM'));
+    app(Invoices::class)->changeCurrency($draft, 'EUR', $this->controller);
+    // The first price is changed, the second line gets another text and quantity, the third goes to the front, a new one comes.
+    app(Invoices::class)->change($draft->refresh(), '2026-10-01', '2026-10-31', [cpLine('1', '10.23', changes: ['description' => 'Three']), cpLine('1', '6', changes: ['description' => 'One']), cpLine('2', '5.11', changes: ['description' => 'Second']), cpLine('1', '1', changes: ['description' => 'New'])], $this->controller);
+
+    $answer = $this->actingAs($this->controller)->postJson("/invoices/{$draft->id}/currency-preview", ['currency' => 'BAM'])->assertOk()->json();
+    expect($answer)->toMatchArray(['restored' => 2, 'converted' => 2, 'agreed' => false, 'before' => ['currency' => 'EUR', 'net_minor' => 2745, 'gross_minor' => 3267]])
+        ->and($answer['rate'])->toEqual(['from' => 'EUR', 'to' => 'BAM', 'rate' => '1.95583', 'date' => '2026-11-05'])
+        ->and([$draft->refresh()->currency, $draft->net_minor])->toBe(['EUR', 2745]);
+
+    $this->put("/invoices/{$draft->id}/currency", ['currency' => 'BAM'])->assertSessionHasNoErrors()->assertRedirect();
+    // 20.00, 6.00 x 1.95583 = 11.73, two of 10.00, 1.00 x 1.95583 = 1.96.
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['20.0000', '11.7300', '10.0000', '1.9600'])
+        ->and($draft->refresh()->net_minor)->toBe(5369)->and($answer['after']['net_minor'])->toBe(5369)->and($draft->exchange_rate)->toBe('1.9558300000');
+});
+
+it('knows the first price over a third currency, and forgets it when the tax is taken out of the prices (S-1830)', function () {
+    ExchangeRate::query()->create(['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '0.9', 'rate_date' => '2026-11-01', 'created_by' => $this->controller->id]);
+    $draft = cpDraft([cpLine('1', '10')], cpCompany('BAM'));
+    foreach (['EUR', 'USD'] as $currency) {
+        app(Invoices::class)->changeCurrency($draft, $currency, $this->controller);
+    }
+    // There is no rate from USD to BAM: none is needed.
+    expect(app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller)['restored'])->toBe(1)->and(cpLines($draft)[0]['unit_price'])->toBe('10.0000');
+
+    $draft = cpDraft([cpLine('1', '119')], cpCompany('BAM'));
+    app(Invoices::class)->changeCurrency($draft, 'EUR', $this->controller);
+    app(Invoices::class)->taxOutOfPrices($draft->refresh(), $this->controller);
+    expect(app(Invoices::class)->changeCurrency($draft->refresh(), 'BAM', $this->controller))->toMatchArray(['restored' => 0, 'converted' => 1]);
+});
+
+it('keeps the currency of an order and of expenses, and says why (S-1830)', function () {
+    $id = app(InvoiceDrafts::class)->draft($this->company->id, '2026-10-01', '2026-10-31', [cpLine('1', '100')], $this->controller);
+    $this->actingAs($this->controller)->get("/invoices/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_kept', __('invoices:errors.currency_of_order')));
+    $this->postJson("/invoices/{$id}/currency-preview", ['currency' => 'BAM'])->assertJsonValidationErrors(['currency' => __('invoices:errors.currency_of_order')]);
+    // So does the draft of its correction.
+    $again = app(Invoices::class)->correct(cpIssue(Invoice::query()->findOrFail($id)), $this->controller);
+    expect(app(Invoices::class)->currencyKept($again))->toBe('currency_of_order');
+    // A copy is a draft of its own.
+    expect(app(Invoices::class)->currencyKept(app(Invoices::class)->copy($again, $this->controller)))->toBeNull();
+
+    $company = cpAbroad();
+    $draft = cpDraft([], $company);
+    $draft->lines()->create(['position' => 1, 'description' => 'Taxi', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '10', 'rate_class' => 'standard', 'net_minor' => 1000, 'expense_id' => (string) Str::ulid()]);
+    $company->update(['currency' => 'BAM']);
+    $this->get("/invoices/{$draft->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_kept', __('invoices:errors.currency_of_expenses'))->where('invoice.client_currency', null)
+        ->where('invoice.warnings', fn ($w): bool => collect($w)->contains(fn (string $text): bool => str_contains($text, 'BAM') && str_contains($text, __('invoices:errors.currency_of_expenses')))));
+});
+
+it('suggests no conversion of an agreed price, but can do it and says that it was agreed (S-1830)', function () {
+    $company = cpAbroad();
+    $id = app(InvoiceDrafts::class)->agreed($company->id, '2026-10-01', '2026-10-31', 'EUR', [[...cpLine('1', '100'), 'discount_ppm' => 0]], 0, 'Q-1', $this->controller);
+    $company->update(['currency' => 'BAM']);
+    $this->actingAs($this->controller)->get("/invoices/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.agreed', true)->where('invoice.client_currency', null)->where('invoice.currency_kept', null));
+    $this->postJson("/invoices/{$id}/currency-preview", ['currency' => 'BAM'])->assertOk()->assertJsonPath('agreed', true)->assertJsonPath('after.net_minor', 19558);
+});
+
+it('previews a conversion through the API and only for who may change drafts (S-1830)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $draft = cpDraft([cpLine('1', '100')]);
+    $issued = cpIssue(cpDraft([cpLine('1', '100')]));
+    Sanctum::actingAs($this->controller->fresh(), ['invoices:write', 'invoices:read']);
+    $this->postJson("/api/v1/invoices/{$draft->id}/currency-preview", ['currency' => 'BAM'])->assertOk()->assertJsonPath('after', ['currency' => 'BAM', 'net_minor' => 19558, 'gross_minor' => 23274]);
+    $this->postJson("/api/v1/invoices/{$issued->id}/currency-preview", ['currency' => 'BAM'])->assertNotFound();
+    Sanctum::actingAs($this->controller->fresh(), ['invoices:read']);
+    $this->postJson("/api/v1/invoices/{$draft->id}/currency-preview", ['currency' => 'BAM'])->assertForbidden();
+    app()->forgetScopedInstances();
+    $this->actingAs(cpUser('employee'))->postJson("/invoices/{$draft->id}/currency-preview", ['currency' => 'BAM'])->assertForbidden();
 });

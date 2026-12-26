@@ -541,5 +541,7 @@
     "categories.in_use": "Diese Leistungsarten lassen sich nicht löschen, weil sie zum Programm gehören oder Arbeitspakete sie verwenden: {names}. Blenden Sie sie stattdessen aus.",
     "categories.same_name": "Zwei Leistungsarten heißen „{name}“. Leistungsnachweise summieren Zeit nach dem Namen, geben Sie einer davon einen anderen.",
     "categories.country": "Diese Leistungsarten haben eine Steuerklasse, die dieses Land nicht kennt: {names}. Geben Sie ihnen zuerst eine andere.",
-    "categories.remove": "Leistungsart {name} entfernen"
+    "categories.remove": "Leistungsart {name} entfernen",
+    "rate_missing": "Für dieses Projekt gilt noch kein Stundensatz. Freigegebene Zeiten haben keinen Wert und können nicht berechnet werden.",
+    "rate_missing_add": "Stundensatz festlegen"
 }

@@ -18,6 +18,12 @@ Release notes for users: `resources/release-notes/`.
 - One service report for a customer over all its projects, or on a person for the inside, with a sum for each project (S-1827). REST: `scope` takes `company` and `person`; new `GET /api/v1/service-reports` and `GET /api/v1/service-reports/{report}/download/{format}`.
 - The margin of every contract and work package on the page of the project, in amount and percent, for who may see rates and costs; percent complete is entered in the work package and goes up to the ones above it (S-1828). REST: `GET /api/v1/projects/{project}/figures`, `GET /api/v1/rates/margin`, `percent_complete` in the plan of a work package.
 - Service categories in the words of the company, in its order and languages, each with the tax class its invoice lines take (S-1829). REST: `GET` and `PUT /api/v1/projects/categories`.
+- The question about another currency of a draft shows the rate, its day and the total before and after; a line whose price was not changed gets back exactly its former price; the page says why a draft keeps its currency (S-1830). REST: `POST /api/v1/invoices/{invoice}/currency-preview`.
+- The page of a project says when no hourly rate fits it; the sentence on the order of rates names the rate of one entry and says that cost follows the person (S-1831). REST: `GET /api/v1/rates/rules`, `GET` and `POST /api/v1/rates/exchange`.
+
+### Changed
+
+- A new sales rate must be above 0 and a first or last day of a rate before the year 2100; a job role whose name differs only in case or spaces is refused with the name of the one there is. What was saved before stays (S-1831).
 
 ## [0.26.0] „Perunika“ - 2026-12-26
 

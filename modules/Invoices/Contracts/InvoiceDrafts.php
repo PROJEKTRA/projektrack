@@ -15,6 +15,8 @@ use App\Models\User;
 interface InvoiceDrafts
 {
     /**
+     * A draft for an order of another module. It keeps its currency: in another one it would not fit the order.
+     *
      * @param  list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string}>  $lines
      * @param  bool  $inAdvance  the service period may still run when it is issued; the person is warned
      * @return string id of the draft

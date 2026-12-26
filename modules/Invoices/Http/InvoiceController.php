@@ -59,7 +59,6 @@ use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
-use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
@@ -196,17 +195,20 @@ class InvoiceController extends Controller
         $content = $i->isDraft() ? null : $i->content();
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
         $design = $i->isDraft() ? $seller->design() : [];
-        // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
-        $fixed = $i->isDraft() && ($i->service_report_id !== null || $i->advance || Invoice::query()->where('taken_off_by_id', $i->id)->exists() || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists());
+        // Why this draft keeps its currency (Invoices::currencyKept()); null while it can be changed.
+        $kept = $i->isDraft() ? $invoices->currencyKept($i) : null;
         // A free draft keeps the currency it was made in; the page says when the client has another one by now (S-1705).
         // Not for a correction, whose supply was already invoiced, nor for who may not change the draft, nor where the
         // converted draft could not be issued: unless the draft has lines and surely no tax, only the currency the
         // seller owes its tax in is offered.
-        $client = $i->isDraft() && ! $fixed && $i->replaces_id === null && $user->can('invoices.create') ? $companies->billing($i->company_id, now($tenant->current()->timezone)->toDateString())['currency'] ?? null : null;
+        $client = $i->isDraft() && in_array($kept, [null, 'currency_of_expenses'], true) && $i->replaces_id === null && $user->can('invoices.create') ? $companies->billing($i->company_id, now($tenant->current()->timezone)->toDateString())['currency'] ?? null : null;
         $untaxed = ($preview['totals'] ?? null)?->taxMinor === 0 && $i->lines()->exists();
         if ($client !== null && ! $untaxed && $client !== TaxEngine::taxCurrency($seller->data()['country'])) {
             $client = null;
         }
+        $client = $client !== $i->currency && in_array($client, self::CURRENCIES, true) ? $client : null;
+        // An agreed price is not suggested for a conversion (S-1830).
+        $agreed = $i->isDraft() && $i->agreed();
 
         return Inertia::render('Invoices::Invoice', [
             'catalog' => $i->isDraft() && $request->user()?->can('invoices.create') ? CatalogItem::forDraft((string) $i->locale, $i->currency) : [],
@@ -242,6 +244,8 @@ class InvoiceController extends Controller
                     ...array_column(array_filter($problems, fn (array $p): bool => ! $p['stops']), 'text'),
                     ...array_map(fn (string $w): string => __("invoices:warning.{$w}"), array_values(array_filter($preview['warnings'] ?? [], fn (string $w): bool => ! str_starts_with($w, 'advance_')))),
                     ...($i->isDraft() ? array_map(fn (array $a): string => __("invoices:warning.{$a['warning']}", ['number' => $a['number'], 'by' => $a['by']]), app(Advances::class)->left($i)) : []),
+                    // S-1830: expenses are why, so the page says it before somebody looks for the button.
+                    ...($kept === 'currency_of_expenses' && $client !== null ? [__('invoices:currency_client', ['client' => $client, 'draft' => $i->currency]).' '.__('invoices:errors.currency_of_expenses')] : []),
                     // S-1829: which service has which rate is for the company and its adviser.
                     ...($i->isDraft() && $i->lines()->whereNotNull('minutes')->where('rate_class', '!=', 'standard')->exists() ? [__('invoices:warning.category_class')] : []),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
@@ -249,9 +253,10 @@ class InvoiceController extends Controller
                 ],
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 'recurring' => $i->recurring_invoice_id !== null,
-                'currency_fixed' => $fixed,
+                'currency_kept' => $kept === null ? null : __($kept === 'currency_of_time' ? 'invoices:currency_project' : "invoices:errors.{$kept}"),
+                'agreed' => $agreed,
                 'bank_charges' => $i->isDraft() ? $i->bank_charges : ($content['bank_charges'] ?? null),
-                'client_currency' => $client !== $i->currency && in_array($client, self::CURRENCIES, true) ? $client : null,
+                'client_currency' => $kept === null && ! $agreed ? $client : null,
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
             // Own fields (BL-068): of a draft as defined now, of an issued invoice as sealed.
@@ -720,6 +725,31 @@ class InvoiceController extends Controller
         }
 
         return $changes;
+    }
+
+    public function currencyPreview(Request $request, string $invoice, Invoices $invoices): JsonResponse
+    {
+        return response()->json(self::conversion(Invoice::query()->findOrFail($invoice), self::currencyInput($request), $this->currentUser($request), $invoices));
+    }
+
+    /**
+     * What another currency would do to a draft (S-1830): changed, read and taken back. The totals with tax are null
+     * while the tax is not decided.
+     *
+     * @return array{currency: string, rate: array{from: string, to: string, rate: string, date: string}|null, restored: int, converted: int, agreed: bool, before: array{currency: string, net_minor: int, gross_minor: int|null}, after: array{currency: string, net_minor: int, gross_minor: int|null}}
+     */
+    public static function conversion(Invoice $i, string $currency, User $user, Invoices $invoices): array
+    {
+        abort_unless($i->isDraft(), 404);
+        $sums = fn (): array => ['currency' => $i->currency, 'net_minor' => $i->net_minor, 'gross_minor' => $invoices->preview($i)['totals']?->grossMinor()];
+
+        return app(AuditLog::class)->rehearse(function () use ($i, $currency, $user, $invoices, $sums): array {
+            $before = $sums();
+            $done = $invoices->changeCurrency($i, $currency, $user);
+            $i->refresh();
+
+            return ['currency' => $currency, ...$done, 'agreed' => $i->agreed(), 'before' => $before, 'after' => $sums()];
+        });
     }
 
     public static function currencyInput(Request $request): string

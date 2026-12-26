@@ -14,7 +14,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
 
-Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Währung des Projekts. Sie sehen es mit den Rechten für Budgets und Stundensätze. Dagegen zählen die genehmigte abrechenbare Zeit zu ihren Sätzen und die genehmigten Auslagen, die der Kunde zahlt. Eine Auslage gehört zum Projekt: Sie zählt beim Vertrag nur, wenn das Projekt keinen anderen hat. Was nicht gezählt werden kann, steht bei den Zahlen, etwa Zeit ohne Satz oder ein Betrag in anderer Währung.
+Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Währung des Projekts. Sie sehen es mit den Rechten für Budgets und Stundensätze. Dagegen zählen die freigegebene abrechenbare Zeit zu ihren Sätzen und die freigegebenen Auslagen, die der Kunde zahlt. Eine Auslage gehört zum Projekt: Sie zählt beim Vertrag nur, wenn das Projekt keinen anderen hat. Was nicht gezählt werden kann, steht bei den Zahlen, etwa Zeit ohne Satz oder ein Betrag in anderer Währung.
 
 **Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
 
@@ -43,8 +43,11 @@ Ein Fragezeichen neben einem Feld sagt, wozu das Feld da ist, mit einem Beispiel
 
 1. Öffnen Sie **Stundensätze** und wählen Sie **Neuer Satz**.
 2. Wählen Sie **Gilt für**, dann **Satz pro Stunde**, **Währung** und **Ab**. Wählen Sie **Speichern**.
-3. Der genaueste Satz gilt. Legen Sie Sätze fest, bevor Zeit genehmigt wird.
+3. Zuerst gilt der Satz für eine einzelne Zeitbuchung, danach der genaueste Satz. Legen Sie Sätze fest, bevor Zeit freigegeben wird. Solange kein Satz für ein Projekt gilt, steht das auf seiner Seite.
 4. Mit **Beenden** schließen Sie einen Satz. Bereits bewertete Zeit behält ihren Wert.
+5. Ein Verkaufssatz muss über 0 liegen: Markieren Sie Arbeit, die Sie nicht berechnen, im Arbeitspaket als nicht abrechenbar. Ein Kostensatz darf 0 sein.
+
+Eine Person kann in einem Projekt in einer anderen Rolle arbeiten als in der Firma. Der Wert der Zeit folgt dann der Rolle im Projekt, die Kosten der Rolle in der Firma.
 
 Ein Satz kann auch für einen **Vertrag** gelten und bei Projekt, Kunde oder Vertrag nur für eine Rolle (**Nur für Rolle**). Ein Vertragssatz bewertet die Arbeitspakete, die mit dem Vertrag verknüpft sind; ein auf dem Arbeitspaket vereinbarter Preis, etwa aus einem Angebot, bleibt.
 
@@ -221,7 +224,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit einem Code aus Ihrer Authenticator-App: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
 2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
-3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze** > **Wechselkurse**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
+3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze** > **Wechselkurse**. Die Frage zeigt den Kurs, seinen Tag und die Summe vorher und nachher. Der Kurs steht mit seinem Tag auf der Rechnung. Eine Position, deren Preis Sie seither nicht geändert haben, bekommt genau ihren früheren Preis zurück, wenn Sie zur ersten Währung zurückkehren; gilt das für alle, steht kein Kurs auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern. Auch ein Entwurf mit Auslagen, einer Anzahlung oder aus einer Bestellung behält seine Währung, und die Seite sagt, warum. Einen Preis, der in einem Angebot oder einer wiederkehrenden Rechnung vereinbart wurde, können Sie umrechnen, die Seite schlägt es aber nicht vor.
 
 <!-- help: Rates::Rates Rates::Margin -->
 ## Sätze einer Rolle und einer Buchung

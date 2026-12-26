@@ -115,7 +115,7 @@ final class Invoices
 
         return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId, $documents): Invoice {
             $invoice = $this->create($company, $projectId, $from, $to, $currency);
-            $invoice->update(['discount_ppm' => $discountPpm]);
+            $invoice->update(['discount_ppm' => $discountPpm, 'origin' => 'quote']);
             $this->writeLines($invoice, $lines);
             $design = $this->seller->design();
             $locale = $this->preview($invoice)['locale'];
@@ -618,49 +618,64 @@ final class Invoices
                 }
             }
             $this->total($copy);
-            $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id, 'billed_in_advance' => $locked->billed_in_advance]);
+            $copy->update(['origin' => $locked->origin, 'replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id, 'billed_in_advance' => $locked->billed_in_advance]);
 
             return $copy;
         }, 3);
     }
 
     /**
+     * Why a draft keeps its currency, as the name of its text; null while it can be changed.
+     *
+     * Time and a service report are in the currency of their project: their values are frozen in it and must add up to
+     * the report, so a second rounding is refused rather than made. A down payment names its sum in words, and one that
+     * is taken off has its own currency (S-1823). An order would no longer fit its invoice (S-1830).
+     */
+    public function currencyKept(Invoice $invoice): ?string
+    {
+        return match (true) {
+            $invoice->service_report_id !== null, InvoiceTime::query()->where('invoice_id', $invoice->id)->exists(), $invoice->lines()->whereNotNull('minutes')->exists() => 'currency_of_time',
+            $invoice->advance, Invoice::query()->where('taken_off_by_id', $invoice->id)->exists() => 'currency_of_advance',
+            $invoice->origin === 'order' => 'currency_of_order',
+            $invoice->lines()->whereNotNull('expense_id')->exists() => 'currency_of_expenses',
+            default => null,
+        };
+    }
+
+    /**
      * Another currency for a draft of plain lines. Each unit price is converted exactly at the
      * rate of today, the day it would be issued, and rounded once, half up (away from zero), to
      * the minor unit of the new currency, as Amount rounds; the lines and the total follow from
-     * the converted prices. The rate is kept and printed on the document. A draft with time or
-     * a service report keeps the currency of its project: its values are frozen in it and must
-     * add up to the report, so a second rounding is refused rather than made.
+     * the converted prices. The rate is kept and printed on the document.
+     *
+     * A line whose price nobody changed since gets back the one it had in that currency (S-1830); when all do,
+     * nothing is converted any more and no rate is printed.
+     *
+     * @return array{rate: array{from: string, to: string, rate: string, date: string}|null, restored: int, converted: int}
      */
-    public function changeCurrency(Invoice $invoice, string $currency, User $actor): void
+    public function changeCurrency(Invoice $invoice, string $currency, User $actor): array
     {
-        DB::transaction(function () use ($invoice, $currency, $actor): void {
+        return DB::transaction(function () use ($invoice, $currency, $actor): array {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
             if (! Amount::isCurrency($currency)) {
                 throw ValidationException::withMessages(['currency' => __('invoices:errors.unknown_currency')]);
             }
             if ($locked->currency === $currency) {
-                return;
+                return ['rate' => self::exchangeOf($locked), 'restored' => 0, 'converted' => 0];
             }
-            if ($locked->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $locked->id)->exists() || $locked->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists()) {
-                throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_time')]);
-            }
-            // A down payment names its sum in words, and one that is taken off has its own currency (S-1823).
-            if ($locked->advance || Invoice::query()->where('taken_off_by_id', $locked->id)->exists()) {
-                throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_advance')]);
+            if (($kept = $this->currencyKept($locked)) !== null) {
+                throw ValidationException::withMessages(['currency' => __("invoices:errors.{$kept}")]);
             }
             $from = $locked->currency;
-            $date = now($this->tenant->current()->timezone)->toDateString();
-            $quote = $this->exchange->quote($from, $currency, $date)
-                ?? throw ValidationException::withMessages(['currency' => __('invoices:errors.no_exchange_rate', ['from' => $from, 'to' => $currency, 'date' => $date])]);
-            $rate = $quote['rate'];
-            // The day of the stored rate it took, which may be before today (QA-67); the fixed one has none.
-            $date = $quote['date'] ?? $date;
+            [$back, $lines] = $locked->lines()->get()->partition(fn (InvoiceLine $l): bool => $l->prior_price !== null && $l->prior_currency === $currency);
+            // A draft without a line keeps the rate of the day, for the ones that are still to come.
+            $quote = $lines->isEmpty() && $back->isNotEmpty() ? null : $this->rateOfToday($from, $currency);
             $digits = Currency::of($currency)->getDefaultFractionDigits();
-            foreach ($locked->lines()->get() as $line) {
+            foreach ([...$back, ...$lines] as $line) {
+                $prior = $line->prior_currency === $currency ? $line->prior_price : null;
                 try {
-                    $price = BigRational::of($line->unit_price)->multipliedBy($rate)->toScale($digits, RoundingMode::HalfUp);
+                    $price = $prior !== null || $quote === null ? BigDecimal::of((string) $prior) : BigRational::of($line->unit_price)->multipliedBy($quote['rate'])->toScale($digits, RoundingMode::HalfUp);
                     // The price column holds 15 digits before the decimal point.
                     $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $currency);
                 } catch (MathException) {
@@ -669,13 +684,27 @@ final class Invoices
                 if (abs($net) > Amount::MAX_MINOR) {
                     throw ValidationException::withMessages(['currency' => __('invoices:errors.too_large')]);
                 }
-                $line->update(['unit_price' => (string) $price, 'net_minor' => $net]);
+                $line->update(['unit_price' => (string) $price, 'net_minor' => $net,
+                    // The first price stays known over a third currency.
+                    'prior_price' => $prior !== null ? null : ($line->prior_price ?? $line->unit_price), 'prior_currency' => $prior !== null ? null : ($line->prior_currency ?? $from)]);
             }
-            $printed = self::printedRate($from, $currency, $rate);
-            $locked->update(['currency' => $currency, 'exchange_from' => $printed['from'], 'exchange_to' => $printed['to'], 'exchange_rate' => $printed['rate'], 'exchange_date' => $date]);
+            $printed = $quote === null ? null : [...self::printedRate($from, $currency, $quote['rate']), 'date' => $quote['date']];
+            $locked->update(['currency' => $currency, 'exchange_from' => $printed['from'] ?? null, 'exchange_to' => $printed['to'] ?? null, 'exchange_rate' => $printed['rate'] ?? null, 'exchange_date' => $printed['date'] ?? null]);
             $this->total($locked, 'currency');
-            $this->audit->record('invoices.currency_changed', $locked, ['from' => $from, 'to' => $currency, 'rate' => "1 {$printed['from']} = {$printed['rate']} {$printed['to']}", 'date' => $date], $actor);
+            $this->audit->record('invoices.currency_changed', $locked, ['from' => $from, 'to' => $currency, ...($printed === null ? [] : ['rate' => "1 {$printed['from']} = {$printed['rate']} {$printed['to']}", 'date' => $printed['date']]), ...($back->isEmpty() ? [] : ['restored' => $back->count()])], $actor);
+
+            return ['rate' => $printed, 'restored' => $back->count(), 'converted' => $lines->count()];
         }, 3);
+    }
+
+    /** @return array{rate: BigRational, date: string} the day is that of the stored rate, which may be before today (QA-67); the fixed one has none of its own */
+    private function rateOfToday(string $from, string $to): array
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $quote = $this->exchange->quote($from, $to, $today)
+            ?? throw ValidationException::withMessages(['currency' => __('invoices:errors.no_exchange_rate', ['from' => $from, 'to' => $to, 'date' => $today])]);
+
+        return ['rate' => $quote['rate'], 'date' => $quote['date'] ?? $today];
     }
 
     /**
@@ -1500,7 +1529,7 @@ final class Invoices
                     continue;
                 }
                 $price = BigRational::of($line->unit_price)->multipliedBy(1_000_000)->dividedBy(1_000_000 + $ppm)->toScale(4, RoundingMode::HalfUp);
-                $line->update(['unit_price' => (string) $price, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency)]);
+                $line->update(['unit_price' => (string) $price, 'prior_price' => null, 'prior_currency' => null, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency)]);
                 $changed++;
             }
             if ($changed === 0) {
@@ -1864,7 +1893,11 @@ final class Invoices
     /** @param list<LineData> $lines */
     private function writeLines(Invoice $invoice, array $lines): void
     {
+        $converted = [];
         foreach ($invoice->lines()->whereNull('minutes')->whereNull('expense_id')->get() as $old) {
+            if ($old->prior_price !== null) {
+                $converted[] = $old->only(['description', 'unit_price', 'prior_price', 'prior_currency']);
+            }
             $old->delete();
         }
         $last = $invoice->lines()->max('position');
@@ -1878,10 +1911,36 @@ final class Invoices
             if (abs($net) > Amount::MAX_MINOR) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.too_large')]);
             }
-            InvoiceLine::query()->create([...$line, 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'net_minor' => $net]);
+            InvoiceLine::query()->create([...$line, ...self::prior($converted, $line), 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'net_minor' => $net]);
         }
         $this->renumber($invoice);
         $this->total($invoice);
+    }
+
+    /**
+     * What the price of a line was before the draft was converted (S-1830). A line has it as long as its price stays:
+     * the one with the same text first, then the first with the same price.
+     *
+     * @param  array<int, array<string, mixed>>  $converted  those not taken yet
+     * @param  LineData  $line
+     * @return array{prior_price?: mixed, prior_currency?: mixed}
+     */
+    private static function prior(array &$converted, array $line): array
+    {
+        try {
+            $price = (string) BigDecimal::of($line['unit_price'])->toScale(4);
+        } catch (MathException) {
+            return [];
+        }
+        $same = array_filter($converted, fn (array $old): bool => $old['unit_price'] === $price);
+        $key = array_find_key($same, fn (array $old): bool => $old['description'] === $line['description']) ?? array_key_first($same);
+        if ($key === null) {
+            return [];
+        }
+        $prior = $converted[$key];
+        unset($converted[$key]);
+
+        return ['prior_price' => $prior['prior_price'], 'prior_currency' => $prior['prior_currency']];
     }
 
     /** Positions from 1 without a gap, as printed and in the e-invoice; expenses come last. */
