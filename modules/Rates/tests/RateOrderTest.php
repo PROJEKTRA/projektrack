@@ -10,6 +10,7 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
@@ -188,7 +189,10 @@ it('refuses a job role that differs only in case or spaces, and names the one th
     $this->put("/rates/job-roles/{$role->id}", ['name' => 'Viši Savjetnik'])->assertSessionHasNoErrors();
     $other = JobRole::query()->create(['name' => 'Savjetnik']);
     $this->put("/rates/job-roles/{$other->id}", ['name' => 'viši savjetnik'])->assertSessionHasErrors('name');
-    // Two that were alike before stay, and one of them can be retired.
+    // Two that were alike before stay, and one of them can be retired. MySQL and MariaDB never held two.
+    if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        return;
+    }
     $twin = JobRole::query()->create(['name' => 'SAVJETNIK']);
     $this->put("/rates/job-roles/{$twin->id}", ['name' => 'SAVJETNIK', 'retired' => true])->assertSessionHasNoErrors();
     expect($twin->refresh()->retired_at)->not->toBeNull();

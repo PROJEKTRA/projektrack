@@ -536,18 +536,20 @@ final class Timesheets implements TimeBooking
             return;
         }
         $cell = fn (TimeEntry $e): string => "{$e->user_id}:{$e->work_package_id}:{$e->work_date->toDateString()}";
-        $days = $entries->map(fn (TimeEntry $e): string => $e->work_date->toDateString());
-        $begun = TimeEntry::query()->where('status', 'approved')->whereIn('user_id', $entries->pluck('user_id')->unique())->whereIn('work_package_id', $entries->pluck('work_package_id')->unique())
-            // Without a function around the day, so the index is used.
+        $cells = $entries->values()->map($cell);
+        $days = $cells->map(fn (string $of): string => substr($of, -10));
+        $begun = TimeEntry::query()->where('status', 'approved')->whereIn('user_id', $entries->pluck('user_id')->unique())
+            // With a function around the package and none around the day, so the index of a person and their days is used.
+            ->whereIn(DB::raw("coalesce(work_package_id, '')"), $entries->pluck('work_package_id')->unique())
             ->where('work_date', '>=', $days->min())->where('work_date', '<', CarbonImmutable::parse((string) $days->max(), 'UTC')->addDay()->toDateString())->get(['id', 'tenant_id', 'user_id', 'work_package_id', 'work_date'])->mapWithKeys(fn (TimeEntry $e): array => [$cell($e) => true]);
         $packages = $this->projects->workPackages(Lists::strings($entries->pluck('work_package_id')->unique()));
         $rules = $this->projects->roundings(array_values($entries->map(fn (TimeEntry $e): array => ['project' => $e->project_id, 'contract' => $e->contract_id])->all()));
         $seen = [];
         foreach ($entries->values() as $i => $e) {
             // Two entries can wait in one cell: its minimum counts once, as in the approval.
-            $key = "{$cell($e)}:{$e->contract_id}:{$e->job_role_id}";
+            $key = "{$cells[$i]}:{$e->contract_id}:{$e->job_role_id}";
             // Approved in part already: the frozen rule and what is billed of it.
-            $seen[$key] ??= isset($begun[$cell($e)]) ? [$this->cellRule($e), ...$this->cellSums($e)] : [['billable' => $packages[$e->work_package_id]['billable'], ...$rules[$i]], 0, 0];
+            $seen[$key] ??= isset($begun[$cells[$i]]) ? [$this->cellRule($e), ...$this->cellSums($e)] : [['billable' => $packages[$e->work_package_id]['billable'], ...$rules[$i]], 0, 0];
             [$rule, $minutes, $billed] = $seen[$key];
             $e->billable_minutes = $rule['billable'] ? max(0, Rounding::billable($minutes + $e->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0;
             $seen[$key] = [$rule, $minutes + $e->duration_minutes, $billed + $e->billable_minutes];

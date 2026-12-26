@@ -39,8 +39,12 @@ class ApprovalController extends Controller
         $user = $this->currentUser($request);
         abort_unless(in_array('timesheets.approve', $permissions->anywhere($user), true), 403);
         // Whom and which month there is something of to decide on (S-1825). A choice that is empty by now is none.
-        $people = User::query()->whereIn('id', $timesheets->pendingFor($user)->select('user_id')->distinct())->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
-        $months = $timesheets->pendingFor($user)->select('work_date')->distinct()->get()->map(fn (TimeEntry $e): string => $e->work_date->format('Y-m'))->unique()->sort()->values()->all();
+        // Read once and plainly: with DISTINCT some databases went through all time ever booked.
+        $pending = $timesheets->pendingFor($user)->toBase()->get(['user_id', 'work_date']);
+        $people = User::query()->whereIn('id', $pending->pluck('user_id')->unique())->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
+        $names = $people->pluck('name', 'id');
+        $months = array_values(array_unique(array_map(fn (string $day): string => substr($day, 0, 7), Lists::strings($pending->pluck('work_date')))));
+        sort($months);
         $person = $people->contains('id', $request->query('person')) ? $request->string('person')->toString() : null;
         $month = in_array($request->query('month'), $months, true) ? $request->string('month')->toString() : null;
         $seen = now()->toIso8601String();
@@ -69,7 +73,7 @@ class ApprovalController extends Controller
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'duration_minutes', 'billable_minutes', 'description']),
                 'date' => $e->work_date->toDateString(),
-                'user' => $people->firstWhere('id', $e->user_id)->name ?? '',
+                'user' => $names->get($e->user_id) ?? '',
                 'package' => ($packages[$e->work_package_id]['code'] ?? '').' '.($packages[$e->work_package_id]['name'] ?? ''),
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
                 'rate_by_hand' => isset($byHand[$e->id]),

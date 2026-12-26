@@ -252,8 +252,10 @@ class RateController extends Controller
     /** Shared by the web route and the API. */
     public static function addJobRole(Request $request, TenantContext $tenant, AuditLog $audit, User $actor): JobRole
     {
-        $request->validate(['name' => ['required', 'string', 'max:120', Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())]]);
+        $request->validate(['name' => ['required', 'string', 'max:120']]);
         self::mustDiffer($request->string('name')->toString());
+        // After it: some databases take "a" and "A" for the same, and this message does not name the role there is.
+        $request->validate(['name' => [Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())]]);
         // The role and its audit entry: both or neither.
         $role = DB::transaction(function () use ($request, $audit, $actor): JobRole {
             $role = JobRole::query()->create(['name' => $request->string('name')->toString()]);
@@ -269,14 +271,12 @@ class RateController extends Controller
     public static function changeJobRole(Request $request, string $id, TenantContext $tenant, AuditLog $audit, User $actor): JobRole
     {
         $found = JobRole::query()->findOrFail(strtolower($id));
-        $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())->ignore($found->id)],
-            'retired' => ['sometimes', 'boolean'],
-        ]);
+        $request->validate(['name' => ['required', 'string', 'max:120'], 'retired' => ['sometimes', 'boolean']]);
         // Two that were alike before can still be retired under the name they have.
         if ($request->string('name')->toString() !== $found->name) {
             self::mustDiffer($request->string('name')->toString(), $found->id);
         }
+        $request->validate(['name' => [Rule::unique('job_roles', 'name')->where('tenant_id', $tenant->id())->ignore($found->id)]]);
 
         return DB::transaction(function () use ($request, $found, $audit, $actor): JobRole {
             $role = JobRole::query()->whereKey($found->id)->lockForUpdate()->firstOrFail();
