@@ -46,6 +46,43 @@ final class FileStore
      */
     public function store(UploadedFile $upload, string $context, User $uploader, string $field = 'file'): StoredFile
     {
+        ['mime' => $mime, 'contents' => $contents, 'scan' => $scan] = $this->check($upload, $context, $uploader, $field, true);
+
+        $id = (string) Str::ulid();
+        $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;
+        $disk = config()->string('uploads.disk', 'local');
+
+        Storage::disk($disk)->put($key, $contents, ['visibility' => 'private']);
+        // A refused change leaves no file nobody knows of.
+        DB::afterRollBack(fn () => Storage::disk($disk)->delete($key));
+
+        $file = StoredFile::query()->create([
+            'disk' => $disk,
+            'storage_key' => $key,
+            'original_name' => self::safeName($upload->getClientOriginalName()),
+            'mime_type' => $mime,
+            'size_bytes' => strlen($contents),
+            'sha256' => hash('sha256', $contents),
+            'scan_status' => $scan,
+            'context' => $context,
+            'uploaded_by' => $uploader->id,
+        ]);
+
+        // Type and size only; never the file name, which may be personal.
+        $this->audit->record('files.uploaded', $file, ['context' => $context, 'mime' => $mime, 'bytes' => $file->size_bytes], $uploader);
+
+        return $file;
+    }
+
+    /**
+     * The same checks for a file that is only read and never kept (S-1864).
+     *
+     * @return array{mime: string, contents: string, scan: string}
+     *
+     * @throws ValidationException
+     */
+    public function check(UploadedFile $upload, string $context, User $uploader, string $field = 'file', bool $keep = false): array
+    {
         $rules = config('uploads.contexts.'.$context);
 
         if (! is_array($rules)) {
@@ -64,7 +101,9 @@ final class FileStore
             throw ValidationException::withMessages([$field => __('core:files.error_size', ['mb' => intdiv($maxBytes, 1024 * 1024)])]);
         }
 
-        $this->assertQuota($uploader, $size, $field);
+        if ($keep) {
+            $this->assertQuota($uploader, $size, $field);
+        }
 
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
         /** @var array<string, list<string>> $types */
@@ -96,30 +135,7 @@ final class FileStore
             throw $refused;
         }
 
-        $id = (string) Str::ulid();
-        $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;
-        $disk = config()->string('uploads.disk', 'local');
-
-        Storage::disk($disk)->put($key, $contents, ['visibility' => 'private']);
-        // A refused change leaves no file nobody knows of.
-        DB::afterRollBack(fn () => Storage::disk($disk)->delete($key));
-
-        $file = StoredFile::query()->create([
-            'disk' => $disk,
-            'storage_key' => $key,
-            'original_name' => self::safeName($upload->getClientOriginalName()),
-            'mime_type' => $mime,
-            'size_bytes' => strlen($contents),
-            'sha256' => hash('sha256', $contents),
-            'scan_status' => $scan,
-            'context' => $context,
-            'uploaded_by' => $uploader->id,
-        ]);
-
-        // Type and size only; never the file name, which may be personal.
-        $this->audit->record('files.uploaded', $file, ['context' => $context, 'mime' => $mime, 'bytes' => $file->size_bytes], $uploader);
-
-        return $file;
+        return ['mime' => $mime, 'contents' => $contents, 'scan' => $scan];
     }
 
     /** A signed link for this user, valid for config uploads.link_minutes. */

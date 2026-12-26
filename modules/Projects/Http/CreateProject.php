@@ -62,11 +62,11 @@ final class CreateProject implements Action
         $companies = array_map(fn (array $c): array => Names::option($c['id'], "{$c['number']} {$c['name']}", $c['number'], $c['name']), $this->companies->choices());
 
         return new Step([
-            Field::of('name', 'projects:field.name', $given->text('name'), true),
-            $context->choice('company', 'company_id', 'projects:field.company', $given->text('customer'), $companies, 'projects:assistant.no_company'),
-            Field::choice('billing_model', 'projects:field.billing_model', Field::words('projects:billing.', Project::BILLING_MODELS), value: $given->one('billing', Project::BILLING_MODELS) ?? 'time_and_material'),
-            Field::of('start_date', 'projects:field.start_date', $given->text('start'), kind: 'day'),
-            Field::of('end_date', 'projects:field.end_date', $given->text('end'), kind: 'day'),
+            Field::of('name', 'projects:field.name', $given->text('name'), true)->from($given, 'name'),
+            $context->choice('company', 'company_id', 'projects:field.company', $given->text('customer'), $companies, 'projects:assistant.no_company')->from($given, 'customer'),
+            Field::choice('billing_model', 'projects:field.billing_model', Field::words('projects:billing.', Project::BILLING_MODELS), value: $given->one('billing', Project::BILLING_MODELS) ?? ($given->document() ? null : 'time_and_material'))->from($given, 'billing'),
+            Field::of('start_date', 'projects:field.start_date', $given->text('start'), kind: 'day')->from($given, 'start'),
+            Field::of('end_date', 'projects:field.end_date', $given->text('end'), kind: 'day')->from($given, 'end'),
         ], $given->text('name'), 'project');
     }
 

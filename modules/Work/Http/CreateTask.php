@@ -62,13 +62,13 @@ final class CreateTask implements Action
     {
         $context->assume('project', self::projectOf($context->page('issue')));
         $projects = array_map(fn (array $p): array => Names::option($p['id'], "{$p['number']} {$p['name']}", $p['number'], $p['name']), $this->tasks->projects($user));
-        $project = $context->choice('project', 'project', 'work:field.project', $given->text('project'), $projects, 'work:assistant.no_project');
-        $fields = [$project, Field::of('title', 'work:field.title', $given->text('title'), true), Field::of('description', 'work:field.description', $given->text('description'), kind: 'long')];
+        $project = $context->choice('project', 'project', 'work:field.project', $given->text('project'), $projects, 'work:assistant.no_project')->from($given, 'project');
+        $fields = [$project, Field::of('title', 'work:field.title', $given->text('title'), true)->from($given, 'title'), Field::of('description', 'work:field.description', $given->text('description'), kind: 'long')->from($given, 'description')];
         if ($given->text('person') !== null) {
             $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'project', $this->people($user, array_column($project->options, 'value'), (string) $given->text('person')), false);
         }
         if ($given->text('due') !== null) {
-            $fields[] = Field::of('due_date', 'work:field.due_date', $given->text('due'), kind: 'day');
+            $fields[] = Field::of('due_date', 'work:field.due_date', $given->text('due'), kind: 'day')->from($given, 'due');
         }
         if (($priority = $given->one('priority', Issue::PRIORITIES)) !== null) {
             $fields[] = self::priority($priority);

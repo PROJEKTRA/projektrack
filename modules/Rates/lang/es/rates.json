@@ -171,5 +171,8 @@
     "cost_person": "El valor de las horas sigue la función con la que se registraron. El coste sigue la función que la persona tiene en la empresa.",
     "errors.sales_zero": "Una tarifa de venta debe ser superior a 0. Marque el trabajo que no se cobra como no facturable.",
     "errors.role_similar": "Ya existe la función \"{name}\".",
-    "roles.used.contract_quotas": "{count, plural, one {horas en # contrato} many {horas en # contratos} other {horas en # contratos}}"
+    "roles.used.contract_quotas": "{count, plural, one {horas en # contrato} many {horas en # contratos} other {horas en # contratos}}",
+    "assistant.add_rate": "Fijar la tarifa por hora de un proyecto",
+    "assistant.no_project": "No se encontró ese proyecto.",
+    "assistant.project": "Proyecto"
 }

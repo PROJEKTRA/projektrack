@@ -171,5 +171,8 @@
     "cost_person": "La valeur du temps suit la fonction dans laquelle il a été saisi. Le coût suit la fonction que la personne occupe dans l’entreprise.",
     "errors.sales_zero": "Un tarif de vente doit être supérieur à 0. Marquez plutôt le travail non facturé comme non facturable.",
     "errors.role_similar": "La fonction « {name} » existe déjà.",
-    "roles.used.contract_quotas": "{count, plural, one {heures dans # contrat} many {heures dans # contrats} other {heures dans # contrats}}"
+    "roles.used.contract_quotas": "{count, plural, one {heures dans # contrat} many {heures dans # contrats} other {heures dans # contrats}}",
+    "assistant.add_rate": "Fixer le tarif horaire d'un projet",
+    "assistant.no_project": "Aucun projet de ce nom n'a été trouvé.",
+    "assistant.project": "Projet"
 }

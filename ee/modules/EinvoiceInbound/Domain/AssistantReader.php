@@ -1,0 +1,37 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\EinvoiceInbound\Domain;
+
+use App\Assistant\ExactReader;
+use App\I18n\Formats;
+use App\Models\User;
+
+/** An e-invoice given to the assistant is read by the program and taken in as on the page of supplier invoices (S-1864). */
+final class AssistantReader implements ExactReader
+{
+    public function __construct(private readonly InvoiceReader $reader, private readonly Formats $formats) {}
+
+    public function module(): string
+    {
+        return 'einvoice_inbound';
+    }
+
+    public function recognize(User $user, string $bytes): ?array
+    {
+        try {
+            $invoice = $this->reader->read($bytes);
+        } catch (Unreadable) {
+            return null;
+        }
+
+        return [
+            'text' => (string) __('einvoice_inbound:assistant.found', ['number' => $invoice['number'], 'seller' => $invoice['seller']['name'], 'date' => $invoice['issue_date'], 'amount' => $this->formats->for($user)->money($invoice['gross_minor'], $invoice['currency'])]),
+            'url' => $user->can('einvoice_inbound.view') && $user->can('einvoice_inbound.receive') ? route('einvoice_inbound.store', [], false) : null,
+        ];
+    }
+}

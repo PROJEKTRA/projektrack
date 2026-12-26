@@ -95,6 +95,22 @@ return [
                 'text/plain' => ['xml'],
             ],
         ],
+        // A document given to the assistant (S-1864): only read, never kept.
+        'assistant' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'application/pdf' => ['pdf'],
+                'text/plain' => ['txt', 'csv', 'vcf', 'xml'],
+                'text/csv' => ['csv'],
+                'text/vcard' => ['vcf'],
+                'text/x-vcard' => ['vcf'],
+                'text/directory' => ['vcf'],
+                'text/xml' => ['xml'],
+                'application/xml' => ['xml'],
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => ['xlsx'],
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+            ],
+        ],
         // Own templates of service reports (S-1850): opened and looked through before they are kept, so the kind of archive does not matter.
         'report_templates' => [
             'max_kb' => 5 * 1024,

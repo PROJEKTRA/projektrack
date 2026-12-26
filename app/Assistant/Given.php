@@ -10,8 +10,22 @@ namespace App\Assistant;
 /** What a command says for one action, checked for its kind; nothing where it says nothing. */
 final readonly class Given
 {
-    /** @param array<string, string|true|list<array<string, string|null>>|null> $values */
-    public function __construct(private array $values) {}
+    /**
+     * @param  array<string, string|true|list<array<string, string|null>>|null>  $values
+     * @param  array<string, string>|null  $sources  the line of the document each value is from; null for a typed command
+     */
+    public function __construct(private array $values, private ?array $sources = null) {}
+
+    /** From a document: what it does not say stays empty, also where a form would begin with the usual (S-1864). */
+    public function document(): bool
+    {
+        return $this->sources !== null;
+    }
+
+    public function source(string $key): ?string
+    {
+        return $this->sources[$key] ?? null;
+    }
 
     /** Also days, times and numbers. */
     public function text(string $key): ?string
@@ -34,7 +48,7 @@ final readonly class Given
         return in_array($value, $known, true) ? $value : null;
     }
 
-    /** @return list<array<string, string|null>> description, quantity, unit, price */
+    /** @return list<array<string, string|null>> description, quantity, unit, price, and of a document the source */
     public function lines(string $key): array
     {
         $value = $this->values[$key] ?? null;

@@ -179,5 +179,6 @@
     "same_cost.help": "Dieselben Kosten zählen im Ergebnis des Zeitraums nur einmal, mit dieser Rechnung. Beide Belege bleiben, wie sie sind.",
     "toast.same_cost": "Antwort gespeichert",
     "errors.same_cost_gone": "Diese Frage ist für die Auslage nicht mehr offen. Laden Sie die Seite neu.",
-    "errors.same_cost_taken": "Diese Auslage zählt schon mit einer anderen Rechnung. Nehmen Sie dort zuerst die Antwort zurück."
+    "errors.same_cost_taken": "Diese Auslage zählt schon mit einer anderen Rechnung. Nehmen Sie dort zuerst die Antwort zurück.",
+    "assistant.found": "E-Rechnung {number} von {seller} vom {date}, {amount}"
 }

@@ -27,7 +27,7 @@ use Modules\Crm\Domain\TaxStatus;
 /** "New customer Demo d.o.o. from Zenica, VAT number ..." (S-1862). */
 final class CreateCompany implements Action
 {
-    public function __construct(private readonly CompanyInput $input, private readonly Companies $companies, private readonly TenantContext $tenant, private readonly TenantLanguages $languages, private readonly Settings $settings) {}
+    public function __construct(private readonly CompanyInput $input, private readonly Companies $companies, private readonly TenantContext $tenant, private readonly TenantLanguages $languages, private readonly Settings $settings, private readonly ChangeCompany $change) {}
 
     public function key(): string
     {
@@ -62,21 +62,25 @@ final class CreateCompany implements Action
     public function propose(User $user, Given $given, Context $context): Step
     {
         $home = $this->tenant->current();
+        $there = $this->change->find($given);
+        if ($there !== null) {
+            return $this->change->step($there, $given, $user);
+        }
         // The form of the page starts with the own country as well.
-        $country = strtoupper($given->text('country') ?? $home->country_code);
+        $country = strtoupper($given->text('country') ?? ($given->document() ? '' : $home->country_code));
         $country = in_array($country, Countries::CODES, true) ? $country : null;
         $vat = $given->text('vat_id');
         // Only what follows from the country and the number. Whether somebody is a business, a private person or exempt is for a person to say.
         $status = $country === null ? null : (TaxStatus::fits('domestic', $country, $home->country_code) ? 'domestic' : TaxStatus::suggest('domestic', $country, $vat, $home->country_code)['status']);
         $fields = [
-            Field::of('name', 'crm:field.name', $given->text('name'), true),
-            Field::choice('kind', 'crm:field.kind', Field::words('crm:kind.', Company::KINDS), value: $given->one('kind', Company::KINDS) ?? 'customer'),
-            Field::of('address.line1', 'crm:field.line1', $given->text('street'), true),
-            Field::of('address.postal_code', 'crm:field.postal_code', $given->text('postal_code')),
-            Field::of('address.city', 'crm:field.city', $given->text('city'), true),
-            Field::of('address.country_code', 'crm:field.country', $country, true, 'country'),
-            Field::of('tax.vat_id', 'crm:field.vat_id', $vat),
-            Field::of('tax.tax_number', 'crm:field.tax_number', $given->text('tax_number')),
+            Field::of('name', 'crm:field.name', $given->text('name'), true)->from($given, 'name'),
+            Field::choice('kind', 'crm:field.kind', Field::words('crm:kind.', Company::KINDS), value: $given->one('kind', Company::KINDS) ?? 'customer')->from($given, 'kind'),
+            Field::of('address.line1', 'crm:field.line1', $given->text('street'), true)->from($given, 'street'),
+            Field::of('address.postal_code', 'crm:field.postal_code', $given->text('postal_code'))->from($given, 'postal_code'),
+            Field::of('address.city', 'crm:field.city', $given->text('city'), true)->from($given, 'city'),
+            Field::of('address.country_code', 'crm:field.country', $country, true, 'country')->from($given, 'country'),
+            Field::of('tax.vat_id', 'crm:field.vat_id', $vat)->from($given, 'vat_id'),
+            Field::of('tax.tax_number', 'crm:field.tax_number', $given->text('tax_number'))->from($given, 'tax_number'),
             Field::choice('tax.tax_status', 'crm:field.tax_status', Field::words('crm:tax.', CompanyTaxProfile::STATUSES), value: $status),
         ];
         $note = null;
@@ -85,8 +89,8 @@ final class CreateCompany implements Action
                 // The last word is the family name, as people write it.
                 $words = preg_split('/\s+/u', $given->text('contact') ?? '', -1, PREG_SPLIT_NO_EMPTY) ?: [];
                 $last = array_pop($words);
-                array_push($fields, Field::of('contacts.0.first_name', 'crm:field.first_name', $words === [] ? null : implode(' ', $words)), Field::of('contacts.0.last_name', 'crm:field.last_name', $last, true),
-                    Field::of('contacts.0.email', 'crm:field.email', $given->text('email')), Field::of('contacts.0.phone', 'crm:field.phone', $given->text('phone')), Field::yes('contacts.0.invoice_recipient', 'crm:field.invoice_recipient', false));
+                array_push($fields, Field::of('contacts.0.first_name', 'crm:field.first_name', $words === [] ? null : implode(' ', $words))->from($given, 'contact'), Field::of('contacts.0.last_name', 'crm:field.last_name', $last, true)->from($given, 'contact'),
+                    Field::of('contacts.0.email', 'crm:field.email', $given->text('email'))->from($given, 'email'), Field::of('contacts.0.phone', 'crm:field.phone', $given->text('phone'))->from($given, 'phone'), Field::yes('contacts.0.invoice_recipient', 'crm:field.invoice_recipient', false));
             } else {
                 $note = (string) __('crm:assistant.no_contact');
             }

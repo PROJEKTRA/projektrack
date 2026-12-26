@@ -229,5 +229,11 @@
     "history.year": "Jahr",
     "history.all_years": "Alle Jahre",
     "assistant.create_company": "Kunde anlegen",
-    "assistant.no_contact": "Der Kontakt fehlt: Sie dürfen keine Kontakte anlegen."
+    "assistant.no_contact": "Der Kontakt fehlt: Sie dürfen keine Kontakte anlegen.",
+    "assistant.change_company": "Diesen Kunden gibt es schon",
+    "assistant.there": "Kunde",
+    "assistant.keep": "Behalten: {value}",
+    "assistant.take": "Übernehmen: {value}",
+    "assistant.there_same": "Nichts weicht vom Gespeicherten ab.",
+    "assistant.there_differs": "Das Gespeicherte bleibt, außer Sie übernehmen den anderen Wert."
 }

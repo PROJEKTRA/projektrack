@@ -2,10 +2,10 @@
 
 /*
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
- * Proprietary. Not part of the Community Edition.
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-namespace Modules\EinvoiceInbound\Domain;
+namespace App\Support;
 
 use Error;
 use Exception;
@@ -18,7 +18,7 @@ use Smalot\PdfParser\RawData\RawDataParser;
  * The parser of the library with a limit for all streams of a PDF together: it
  * knows one only for each stream, and keeps every one of them in memory.
  */
-final class EmbeddedPdfParser extends Parser
+final class BoundedPdfParser extends Parser
 {
     public function __construct(Config $config, int $total)
     {

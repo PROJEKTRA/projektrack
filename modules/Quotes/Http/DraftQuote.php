@@ -63,8 +63,8 @@ final class DraftQuote implements Action
         $companies = array_map(fn (array $c): array => Names::option($c['id'], "{$c['number']} {$c['name']} ({$currencies[$c['id']]})", $c['number'], $c['name']), $this->companies->choices());
 
         return new Step([
-            $context->choice('company', 'company_id', 'quotes:field.company', $given->text('customer'), $companies, 'quotes:assistant.no_company'),
-            Field::of('title', 'quotes:field.title', $given->text('title'), true),
+            $context->choice('company', 'company_id', 'quotes:field.company', $given->text('customer'), $companies, 'quotes:assistant.no_company')->from($given, 'customer'),
+            Field::of('title', 'quotes:field.title', $given->text('title'), true)->from($given, 'title'),
             Field::lines('lines', 'quotes:lines', $given->lines('lines'), Field::words('core:assistant.unit.', QuoteLine::UNITS)),
         ], note: (string) __('quotes:assistant.draft'));
     }

@@ -229,5 +229,11 @@
     "history.year": "السنة",
     "history.all_years": "كل السنوات",
     "assistant.create_company": "إضافة عميل",
-    "assistant.no_contact": "تم حذف جهة الاتصال: لا يحق لك إضافة جهات اتصال."
+    "assistant.no_contact": "تم حذف جهة الاتصال: لا يحق لك إضافة جهات اتصال.",
+    "assistant.change_company": "هذا العميل موجود بالفعل",
+    "assistant.there": "العميل",
+    "assistant.keep": "إبقاء: {value}",
+    "assistant.take": "أخذ: {value}",
+    "assistant.there_same": "لا شيء يختلف عما هو محفوظ.",
+    "assistant.there_differs": "يبقى المحفوظ ما لم تأخذ القيمة الأخرى."
 }

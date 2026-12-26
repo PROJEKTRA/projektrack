@@ -179,5 +179,6 @@
     "same_cost.help": "The same cost counts only once in the result of the period, with this invoice. Both records stay as they are.",
     "toast.same_cost": "Answer saved",
     "errors.same_cost_gone": "This question is no longer open for the expense. Reload the page.",
-    "errors.same_cost_taken": "This expense already counts with another invoice. Take the answer back there first."
+    "errors.same_cost_taken": "This expense already counts with another invoice. Take the answer back there first.",
+    "assistant.found": "E-invoice {number} from {seller} of {date}, {amount}"
 }

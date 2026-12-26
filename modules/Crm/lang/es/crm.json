@@ -229,5 +229,11 @@
     "history.year": "Año",
     "history.all_years": "Todos los años",
     "assistant.create_company": "Añadir un cliente",
-    "assistant.no_contact": "Se omite el contacto: no puede añadir contactos."
+    "assistant.no_contact": "Se omite el contacto: no puede añadir contactos.",
+    "assistant.change_company": "Este cliente ya existe",
+    "assistant.there": "Cliente",
+    "assistant.keep": "Conservar: {value}",
+    "assistant.take": "Tomar: {value}",
+    "assistant.there_same": "Nada difiere de lo guardado.",
+    "assistant.there_differs": "Lo guardado se queda, salvo que tome el otro valor."
 }

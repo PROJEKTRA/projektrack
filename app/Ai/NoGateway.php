@@ -18,6 +18,11 @@ final class NoGateway implements Gateway
         return false;
     }
 
+    public function provider(string $useCase): ?string
+    {
+        return null;
+    }
+
     public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
     {
         throw ValidationException::withMessages(['ai' => __('core:ai.off')]);

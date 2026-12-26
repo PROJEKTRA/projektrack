@@ -53,6 +53,14 @@ final class Field implements JsonSerializable
         return new self($name, 'choice', $label, $value ?? ($required && count($options) === 1 ? $options[0]['value'] : null), $required, $options);
     }
 
+    /** Says where in the document it is from. */
+    public function from(Given $given, string $key): self
+    {
+        $this->source = $given->source($key);
+
+        return $this;
+    }
+
     /** @param array<string, list<Option>> $optionsBy */
     public static function choiceBy(string $name, string $label, string $by, array $optionsBy, bool $required = true): self
     {

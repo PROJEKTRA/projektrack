@@ -179,5 +179,6 @@
     "same_cost.help": "Isti trošak se u rezultatu perioda računa samo jednom, s ovom fakturom. Oba zapisa ostaju kakva jesu.",
     "toast.same_cost": "Odgovor je sačuvan",
     "errors.same_cost_gone": "Ovo pitanje za taj trošak više nije otvoreno. Ponovo učitajte stranicu.",
-    "errors.same_cost_taken": "Taj trošak se već računa s drugom fakturom. Prvo tamo povucite odgovor."
+    "errors.same_cost_taken": "Taj trošak se već računa s drugom fakturom. Prvo tamo povucite odgovor.",
+    "assistant.found": "E-faktura {number} od {seller}, {date}, {amount}"
 }

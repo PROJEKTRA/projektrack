@@ -179,5 +179,6 @@
     "same_cost.help": "Le même coût n’est compté qu’une fois dans le résultat de la période, avec cette facture. Les deux documents restent inchangés.",
     "toast.same_cost": "Réponse enregistrée",
     "errors.same_cost_gone": "Cette question n’est plus ouverte pour cette dépense. Rechargez la page.",
-    "errors.same_cost_taken": "Cette dépense compte déjà avec une autre facture. Retirez d’abord la réponse là-bas."
+    "errors.same_cost_taken": "Cette dépense compte déjà avec une autre facture. Retirez d’abord la réponse là-bas.",
+    "assistant.found": "Facture électronique {number} de {seller} du {date}, {amount}"
 }

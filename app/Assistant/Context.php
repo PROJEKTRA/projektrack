@@ -29,11 +29,13 @@ final class Context
         }
     }
 
-    public function add(int $step, Step $made): void
+    /** @param string|null $called what the document calls it */
+    public function add(int $step, Step $made, ?string $called = null): void
     {
         if ($made->makes !== null && $made->name !== null) {
-            // "@0" stands for what the first step makes, until it is made.
-            $this->made[$made->makes][] = ['value' => "@{$step}", 'text' => (string) __('core:assistant.new', ['name' => $made->name]), 'names' => [$made->name]];
+            // "@0" stands for what the first step makes, until it is made. A document can call one that is there by another name.
+            $this->made[$made->makes][] = $made->id !== null ? ['value' => $made->id, 'text' => $made->name, 'names' => array_values(array_filter([$made->name, $called]))]
+                : ['value' => "@{$step}", 'text' => (string) __('core:assistant.new', ['name' => $made->name]), 'names' => [$made->name]];
         }
     }
 
@@ -51,7 +53,7 @@ final class Context
     public function choice(string $kind, string $name, string $label, ?string $wanted, array $known, string $none): Field
     {
         $made = $this->made[$kind] ?? [];
-        $all = [...$made, ...$known];
+        $all = [...$made, ...array_filter($known, fn (array $one): bool => ! in_array($one['value'], array_column($made, 'value'), true))];
         $found = Names::matching($wanted, $all, fn (array $one): array => $one['names']);
         if ($found === []) {
             throw Refused::noMatch($none);

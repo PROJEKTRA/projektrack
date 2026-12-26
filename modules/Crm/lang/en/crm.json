@@ -229,5 +229,11 @@
     "history.year": "Year",
     "history.all_years": "All years",
     "assistant.create_company": "Add a customer",
-    "assistant.no_contact": "The contact is left out: you may not add contacts."
+    "assistant.no_contact": "The contact is left out: you may not add contacts.",
+    "assistant.change_company": "This customer is there already",
+    "assistant.there": "Customer",
+    "assistant.keep": "Keep: {value}",
+    "assistant.take": "Take: {value}",
+    "assistant.there_same": "Nothing differs from what is stored.",
+    "assistant.there_differs": "What is stored stays unless you take the other value."
 }

@@ -9,16 +9,23 @@ namespace Modules\CommandWindow\Http;
 
 use App\Ai\Gateway;
 use App\Api\ApiOperation;
+use App\Assistant\Field;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\CommandWindow\Domain\DocumentText;
 use Modules\CommandWindow\Domain\Interpreter;
+use Modules\CommandWindow\Domain\Purposes;
 
 class CommandController extends Controller
 {
     private const array TEXT = ['type' => ['string', 'null']];
+
+    private const array OFFERED = ['type' => 'object', 'required' => ['provider', 'purposes'], 'properties' => ['provider' => self::TEXT, 'purposes' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]]]];
 
     private const array CHOICES = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['value', 'text'], 'properties' => ['value' => ['type' => 'string'], 'text' => ['type' => 'string']]]];
 
@@ -33,6 +40,21 @@ class CommandController extends Controller
     public function web(Request $request, Interpreter $interpreter): JsonResponse
     {
         return $this->answer($request, $interpreter);
+    }
+
+    public function purposes(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        return $this->offered($request, $purposes, $gateway);
+    }
+
+    public function open(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        return $this->opened($request, $purposes, $gateway);
+    }
+
+    public function document(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse
+    {
+        return $this->read($request, $interpreter, $purposes);
     }
 
     public function run(Request $request, Interpreter $interpreter): JsonResponse
@@ -63,10 +85,46 @@ class CommandController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'What a document can be given for, and to which AI provider its text would go; "provider" is null while the company does not allow documents.',
+        scope: 'command_window:write', permission: 'ai.use',
+        response: self::OFFERED,
+        tag: 'ai',
+    )]
+    public function apiPurposes(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        return $this->offered($request, $purposes, $gateway);
+    }
+
+    #[ApiOperation(
+        summary: 'Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, up to 10 MB). It is taken on this server, goes to nobody and is not kept. "exact": the program knows this kind of file, and "url" is where it is taken in; no model is needed. "table": "url" is where a list of customers is imported.',
+        scope: 'command_window:write', permission: 'ai.use',
+        response: ['type' => 'object', 'required' => ['kind', 'text', 'cut', 'url'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['exact', 'table', 'text']], 'text' => ['type' => 'string'], 'cut' => ['type' => 'boolean', 'description' => 'The document is longer; only the beginning is here.'], 'url' => self::TEXT]],
+        request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'format' => 'binary']]],
+        requestType: 'multipart/form-data',
+        tag: 'ai',
+    )]
+    public function apiOpen(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        return $this->opened($request, $purposes, $gateway);
+    }
+
+    #[ApiOperation(
+        summary: 'Turn the text of a document into filled forms for one purpose. The text goes to the AI provider of the company. The answer is that of /command-window/proposal; each field has in "source" the line it is from, and what does not stand in the document stays empty. Nothing is changed.',
+        scope: 'command_window:write', permission: 'ai.use',
+        response: ['type' => 'object', 'required' => ['request', 'outcome', 'message', 'link', 'more', 'steps'], 'properties' => ['request' => ['type' => 'string'], 'outcome' => ['type' => 'string'], 'message' => self::TEXT, 'link' => ['type' => ['object', 'null']], 'more' => ['type' => 'boolean'], 'steps' => ['type' => 'array', 'items' => ['type' => 'object']]]],
+        request: ['type' => 'object', 'required' => ['text', 'purpose'], 'properties' => ['text' => ['type' => 'string', 'maxLength' => DocumentText::LONGEST], 'purpose' => ['type' => 'string', 'enum' => ['customer', 'project', 'tasks', 'expense', 'quote']], 'command' => ['type' => ['string', 'null'], 'maxLength' => 2000, 'description' => 'What the person adds in words.']]],
+        tag: 'ai',
+    )]
+    public function apiDocument(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse
+    {
+        return $this->read($request, $interpreter, $purposes);
+    }
+
+    #[ApiOperation(
         summary: 'Carry out one step a person has confirmed: its "action", and as "values" its fields by their names. The same rights and checks hold as on the page of that action; 422 names the field that is refused. A draft stays a draft: nothing is issued, sent, approved or deleted. The token also needs the scopes of the action, such as work:read and work:write.',
         scope: 'command_window:write', permission: 'ai.use',
         response: ['type' => 'object', 'required' => ['id', 'text', 'url'], 'properties' => ['id' => ['type' => 'string'], 'text' => ['type' => 'string'], 'url' => self::TEXT]],
-        request: ['type' => 'object', 'required' => ['action', 'values'], 'properties' => ['action' => ['type' => 'string'], 'values' => ['type' => 'object']]],
+        request: ['type' => 'object', 'required' => ['action', 'values'], 'properties' => ['action' => ['type' => 'string'], 'values' => ['type' => 'object'], 'document' => ['type' => 'string', 'format' => 'binary', 'description' => 'Only as multipart/form-data, with "values" as JSON text: kept as the receipt of an expense.']]],
         status: 201,
         notFound: true,
         tag: 'ai',
@@ -76,10 +134,44 @@ class CommandController extends Controller
         return $this->done($request, $interpreter);
     }
 
-    private function answer(Request $request, Interpreter $interpreter): JsonResponse
+    private function offered(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $there = $purposes->available($user);
+
+        return response()->json(['provider' => $there ? $gateway->provider(Purposes::USE_CASE) : null, 'purposes' => $there ? Field::words('command_window:purpose.', $purposes->offered($user)) : []]);
+    }
+
+    private function opened(Request $request, Purposes $purposes, Gateway $gateway): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        abort_unless($purposes->available($user), 404);
+        $request->validate(['file' => ['required', 'file']]);
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return response()->json($purposes->open($file, $user));
+    }
+
+    private function read(Request $request, Interpreter $interpreter, Purposes $purposes): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $request->validate(['text' => ['required', 'string', 'max:'.DocumentText::LONGEST], 'purpose' => ['required', 'string', Rule::in($purposes->offered($user))], 'command' => ['nullable', 'string', 'max:2000'], ...self::page()]);
+
+        return response()->json($interpreter->read($request->string('text')->toString(), $request->string('purpose')->toString(), $request->filled('command') ? $request->string('command')->toString() : null, $user, self::shown($request)));
+    }
+
+    /** @return array<string, mixed> */
+    private static function page(): array
     {
         $id = ['nullable', 'string', 'ulid'];
-        $request->validate(['command' => ['required', 'string', 'max:2000'], 'page' => ['sometimes', 'array:project,issue,company'], 'page.project' => $id, 'page.issue' => $id, 'page.company' => $id]);
+
+        return ['page' => ['sometimes', 'array:project,issue,company'], 'page.project' => $id, 'page.issue' => $id, 'page.company' => $id];
+    }
+
+    /** @return array<string, string> */
+    private static function shown(Request $request): array
+    {
         $page = [];
         foreach ($request->array('page') as $name => $value) {
             if (is_string($name) && is_string($value)) {
@@ -87,17 +179,29 @@ class CommandController extends Controller
             }
         }
 
-        return response()->json($interpreter->propose($request->string('command')->toString(), $this->currentUser($request), $page));
+        return $page;
+    }
+
+    private function answer(Request $request, Interpreter $interpreter): JsonResponse
+    {
+        $request->validate(['command' => ['required', 'string', 'max:2000'], ...self::page()]);
+
+        return response()->json($interpreter->propose($request->string('command')->toString(), $this->currentUser($request), self::shown($request)));
     }
 
     private function done(Request $request, Interpreter $interpreter): JsonResponse
     {
-        $request->validate(['action' => ['required', 'string', 'max:40'], 'values' => ['required', 'array', 'max:60']]);
+        // Together with a file the values are sent as one text.
+        if (is_string($request->input('values'))) {
+            $request->merge(['values' => json_decode($request->input('values'), true, 10)]);
+        }
+        $request->validate(['action' => ['required', 'string', 'max:40'], 'values' => ['required', 'array', 'max:60'], 'document' => ['sometimes', 'file']]);
+        $document = $request->file('document');
         $values = [];
         foreach ($request->array('values') as $name => $value) {
             $values[(string) $name] = $value;
         }
 
-        return response()->json($interpreter->run($request->string('action')->toString(), $this->currentUser($request), $values), 201);
+        return response()->json($interpreter->run($request->string('action')->toString(), $this->currentUser($request), $values, $document instanceof UploadedFile ? $document : null), 201);
     }
 }

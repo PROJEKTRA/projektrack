@@ -8521,6 +8521,336 @@
                 ]
             }
         },
+        "/api/v1/command-window/documents": {
+            "get": {
+                "operationId": "api.v1.command_window.documents",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "What a document can be given for, and to which AI provider its text would go; \"provider\" is null while the company does not allow documents.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "provider",
+                                        "purposes"
+                                    ],
+                                    "properties": {
+                                        "provider": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "purposes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "value",
+                                                    "text"
+                                                ],
+                                                "properties": {
+                                                    "value": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use"
+            },
+            "post": {
+                "operationId": "api.v1.command_window.documents.open",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, up to 10 MB). It is taken on this server, goes to nobody and is not kept. \"exact\": the program knows this kind of file, and \"url\" is where it is taken in; no model is needed. \"table\": \"url\" is where a list of customers is imported.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "kind",
+                                        "text",
+                                        "cut",
+                                        "url"
+                                    ],
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "exact",
+                                                "table",
+                                                "text"
+                                            ]
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        },
+                                        "cut": {
+                                            "type": "boolean",
+                                            "description": "The document is longer; only the beginning is here."
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/documents/proposal": {
+            "post": {
+                "operationId": "api.v1.command_window.documents.propose",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Turn the text of a document into filled forms for one purpose. The text goes to the AI provider of the company. The answer is that of /command-window/proposal; each field has in \"source\" the line it is from, and what does not stand in the document stays empty. Nothing is changed.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "request",
+                                        "outcome",
+                                        "message",
+                                        "link",
+                                        "more",
+                                        "steps"
+                                    ],
+                                    "properties": {
+                                        "request": {
+                                            "type": "string"
+                                        },
+                                        "outcome": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "link": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
+                                        "more": {
+                                            "type": "boolean"
+                                        },
+                                        "steps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "text",
+                                    "purpose"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "maxLength": 20000
+                                    },
+                                    "purpose": {
+                                        "type": "string",
+                                        "enum": [
+                                            "customer",
+                                            "project",
+                                            "tasks",
+                                            "expense",
+                                            "quote"
+                                        ]
+                                    },
+                                    "command": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 2000,
+                                        "description": "What the person adds in words."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/command-window/proposal": {
             "post": {
                 "operationId": "api.v1.command_window.propose",
@@ -8919,6 +9249,11 @@
                                     },
                                     "values": {
                                         "type": "object"
+                                    },
+                                    "document": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Only as multipart/form-data, with \"values\" as JSON text: kept as the receipt of an expense."
                                     }
                                 }
                             }

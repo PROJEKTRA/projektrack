@@ -179,5 +179,6 @@
     "same_cost.help": "El mismo coste cuenta una sola vez en el resultado del período, con esta factura. Ambos registros quedan como están.",
     "toast.same_cost": "Respuesta guardada",
     "errors.same_cost_gone": "Esta pregunta ya no está abierta para el gasto. Vuelva a cargar la página.",
-    "errors.same_cost_taken": "Este gasto ya cuenta con otra factura. Retire primero la respuesta allí."
+    "errors.same_cost_taken": "Este gasto ya cuenta con otra factura. Retire primero la respuesta allí.",
+    "assistant.found": "Factura electrónica {number} de {seller} del {date}, {amount}"
 }

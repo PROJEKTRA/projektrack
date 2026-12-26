@@ -1,5 +1,5 @@
 {
-    "category.commands": "Naredbe upisane u komandni prozor",
+    "category.commands": "Naredbe upisane asistentu",
     "category.customers": "Nazivi klijenata",
     "category.hours": "Planirani i utrošeni sati",
     "category.rules": "Tekstovi pravila, s podacima koje pravilo u njih upiše",
@@ -113,5 +113,6 @@
     "rights.automate": "Korištenje AI u pravilima",
     "rights.automate_help": "Dodavanje koraka s AI u pravilo; on se zatim izvršava sam. Potrebna su i prava „Korištenje AI“ i „Kreiranje i izmjena pravila“.",
     "rights.settings_manage": "Upravljanje postavkama AI",
-    "rights.settings_manage_help": "Uključivanje AI, unos pružalaca i njihovih ključeva, izbor podataka koji im smiju ići, ograničenja i pregled upotrebe."
+    "rights.settings_manage_help": "Uključivanje AI, unos pružalaca i njihovih ključeva, izbor podataka koji im smiju ići, ograničenja i pregled upotrebe.",
+    "category.documents": "Tekst dokumenata datih asistentu"
 }

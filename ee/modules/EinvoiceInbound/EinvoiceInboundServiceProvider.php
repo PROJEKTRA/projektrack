@@ -7,6 +7,7 @@
 
 namespace Modules\EinvoiceInbound;
 
+use App\Assistant\ExactReader;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
@@ -17,6 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Bank\Contracts\SupplierInvoices;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\EinvoiceInbound\Console\FetchInvoices;
+use Modules\EinvoiceInbound\Domain\AssistantReader;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\PaidInvoices;
@@ -43,6 +45,7 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
         $this->app->tag([ProspectPurchases::class], ProspectHold::TAG);
         // Expenses that are the same cost as one of these invoices (S-1833).
         $this->app->bind(ReplacedExpenses::class, SameCosts::class);
+        $this->app->tag([AssistantReader::class], ExactReader::TAG);
     }
 
     public function boot(): void

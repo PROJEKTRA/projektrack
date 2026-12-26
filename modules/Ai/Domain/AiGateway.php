@@ -43,6 +43,11 @@ final class AiGateway implements Gateway
         return $this->modules->isEnabled('ai') && $user->can('ai.use') && AiSetting::current()->enabled && $this->ready($useCase) !== null;
     }
 
+    public function provider(string $useCase): ?string
+    {
+        return ($this->ready($useCase)[2] ?? null)?->name;
+    }
+
     public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
     {
         if (! $this->available($user, $useCase)) {

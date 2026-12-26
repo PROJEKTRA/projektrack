@@ -37,6 +37,7 @@ use Modules\Crm\Domain\NoClientTax;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\Crm\Domain\SampleClients;
+use Modules\Crm\Http\ChangeCompany;
 use Modules\Crm\Http\CompanySearchSource;
 use Modules\Crm\Http\ContactSearchSource;
 use Modules\Crm\Http\CreateCompany;
@@ -65,7 +66,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('customers', ['companies', 'company_tax_profiles', 'company_sites', 'addresses', 'contacts', 'tax_exemption_certificates', 'vat_id_validations']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
-        $this->app->make(Actions::class)->add(CreateCompany::class);
+        $this->app->make(Actions::class)->add(CreateCompany::class, ChangeCompany::class);
         Artisan::command('projektrack:crm:prospects', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
                 try {

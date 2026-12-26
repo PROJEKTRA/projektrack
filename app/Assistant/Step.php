@@ -15,6 +15,8 @@ final readonly class Step
      * @param  string|null  $name  what it would be called, for later steps that need it
      * @param  string|null  $makes  the kind of thing it makes: "company" or "project"
      * @param  string|null  $note  what the person has to know before it is done
+     * @param  string|null  $action  key of another action of the module that carries it out
+     * @param  string|null  $id  what it is about is there already, so later steps need not wait for it
      */
-    public function __construct(public array $fields, public ?string $name = null, public ?string $makes = null, public ?string $note = null) {}
+    public function __construct(public array $fields, public ?string $name = null, public ?string $makes = null, public ?string $note = null, public ?string $action = null, public ?string $id = null) {}
 }
