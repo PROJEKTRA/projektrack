@@ -30,6 +30,15 @@ function sheetFile(Closure $fill): string
     return (string) ob_get_clean();
 }
 
+/** The file with these cells or rows, whose style 1 has this format. */
+function cellFile(string $format, string $cells, ?string $file = null): string
+{
+    $rows = str_starts_with($cells, '<row') ? $cells : "<row r=\"1\">{$cells}</row>";
+    $file = sheetWith($file ?? wideSheet(1, 1), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheetData>.*</sheetData>~s', fn (): string => "<sheetData>{$rows}</sheetData>", $xml));
+
+    return sheetWith($file, 'xl/styles.xml', fn (): string => '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts><numFmt numFmtId="200" formatCode="'.htmlspecialchars($format, ENT_XML1 | ENT_QUOTES).'"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="200"/></cellXfs></styleSheet>');
+}
+
 /** The file with one part changed or added. */
 function sheetWith(string $file, string $part, Closure $change): string
 {
@@ -211,6 +220,10 @@ it('cannot be led around what it counts (second security review of 0.28, M1 to M
         'one book 5,000 times' => [fn (string $file): string => sheetWith($file, '_rels/.rels', fn (string $xml): string => (string) preg_replace_callback('~<Relationship [^>]*officeDocument"[^>]*/>~', fn (array $m): string => str_repeat($m[0], 5000), $xml)), ''],
         'one sheet of 40,000 empty rows 40 times' => [fn (string $file): string => sheetWith(sheetWith($file, 'xl/workbook.xml', fn (string $xml): string => (string) preg_replace_callback('~<sheet [^>]*/>~', fn (array $m): string => str_repeat($m[0], 40), $xml)), 'xl/worksheets/sheet1.xml', fn (string $xml): string => str_replace('</sheetData>', str_repeat('<row ht="20" s="0" customFormat="1"/>', 40_000).'</sheetData>', $xml)), ''],
         'names within names' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (): string => str_repeat('<a'.implode('', array_map(fn (int $i): string => " xmlns:p{$i}=\"u\"", range(1, 99))).'>', 240).str_repeat('<q'.implode('', array_map(fn (int $i): string => " p1:a{$i}=\"\"", range(1, 90))).'/>', 3000).str_repeat('</a>', 240)), 'not_table'],
+        // Fourth review: letters written in another way, named far behind; a text multiplied by its format; a format that takes long, in every cell.
+        'letters named behind a long gap' => [fn (string $file): string => sheetWith($file, 'xl/styles.xml', fn (): string => '<?xml version="1.0"'.str_repeat(' ', 200).'encoding="UTF-7"?>+ADw-+ACE-DOCTYPE a [+ADw-+ACE-ATTLIST q '.implode(' ', array_map(fn (int $i): string => "b{$i} CDATA \"x\"", range(1, 2000))).'+AD4-]+AD4-<a>'.str_repeat('<q/>', 19_000).'</a>'), 'not_table'],
+        'one long text 250 times in its cell' => [fn (string $file): string => cellFile(str_repeat('@', 250), '<c t="inlineStr" s="1"><is><t>'.str_repeat('a', 1_200_000).'</t></is></c>', $file), 'too_large'],
+        'a slow format in every cell' => [fn (string $file): string => cellFile('[Red]'.str_repeat('\\"', 125), str_repeat('<row>'.str_repeat('<c s="1"><v>46000.123456</v></c>', 60).'</row>', 660), $file), 'too_large'],
     ];
 });
 
@@ -270,4 +283,40 @@ it('reads texts, numbers and formulas as a spreadsheet program shows and stores 
     $file = sheetWith(sheetWith(wideSheet(1, 1), 'xl/worksheets/sheet1.xml', fn (string $xml): string => (string) preg_replace('~<sheetData>.*</sheetData>~s', '<sheetData><row><c t="s"><v>0</v></c><c t="inlineStr"><is><t>in_x000A_line</t></is></c><c t="b"><v>1</v></c><c><v>1e999999999</v></c></row>'
         .'<row r="3"><c r="B3"><f>1+1</f></c><c><f>1+1</f><v>2.5</v></c><c t="e"><v>#REF!</v></c><c t="str"><f>A1</f><v>1.234</v></c></row></sheetData>', $xml)), 'xl/sharedStrings.xml', fn (): string => '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><r><t>Word</t></r><r><t> two</t></r><rPh sb="0" eb="1"><t>sound</t></rPh></si></sst>');
     expect(TableFile::cells($file))->toBe([1 => ['Word two', "in\nline", '#', '#'], 3 => ['', '#', '2.5', '#REF!', '#']]);
+});
+
+it('reads the number a spreadsheet program reads, whatever stands beside it (fourth security review of 0.28)', function (string $cells, ?array $read) {
+    $file = cellFile('General', $cells);
+    if ($read === null) {
+        expect(fn () => TableFile::cells($file))->toThrow(ValidationException::class);
+    } else {
+        expect(TableFile::cells($file))->toBe([1 => $read]);
+    }
+})->with([
+    'a remark in the number' => ['<c><v>10<!--0--></v></c>', ['10']],
+    'an instruction in the number' => ['<c><v>10<?a 0?></v></c>', ['10']],
+    'a number of another language' => ['<c><v>10</v><x:v xmlns:x="u">0</x:v></c>', ['10']],
+    'an element of another language in the number' => ['<c><v>1<x:v xmlns:x="u">5</x:v>0</v></c>', ['10']],
+    'a cell of another language' => ['<c r="A1"><v>10</v></c><x:c xmlns:x="u" r="A1"><v>99</v></x:c>', ['10']],
+    'a number kept for other programs' => ['<c><v>10</v><extLst><ext><v>99</v></ext></extLst></c>', ['10']],
+    'a text kept for other programs' => ['<c t="inlineStr"><is><t>10</t></is><extLst><ext><t>9</t></ext></extLst></c>', ['10']],
+    'two numbers' => ['<c><v>10</v><v>0</v></c>', null],
+    'an element in the number' => ['<c><v>1<t>5</t>0</v></c>', null],
+    'one cell twice' => ['<c r="A1"><v>10</v></c><c r="A1"><v>99</v></c>', null],
+    'a text that is not there' => ['<c t="s"><v>7</v></c>', null],
+    'a remark in a text' => ['<c t="inlineStr"><is><t>1<!--9-->0</t></is></c>', ['10']],
+]);
+
+it('knows a day by its format, and shows a number with its own digits (fourth security review of 0.28)', function () {
+    foreach (['_-d.m.yyyy', '0 d', 'yyyy-00000', '[h]:mm', '[$-411]ge.m.d', '[Red]d.m.yy', str_repeat("\u{65E5}", 90).'d.m.yyyy'] as $day) {
+        expect(TableFile::cells(cellFile($day, '<c s="1"><v>46000.5</v></c>'))[1])->toBe(['#'], $day);
+    }
+    foreach (['0.00 "days"', '#,##0.00 [$KM-141A]', '[Red]0.00', '0.00_d', '0.00\\d', 'GENERAL', '0.00E+00', '@'] as $number) {
+        expect(TableFile::cells(cellFile($number, '<c s="1"><v>46000.5</v></c>'))[1])->toBe(['46000.5'], $number);
+    }
+    foreach (['General', 'GENERAL', '@'] as $plain) {
+        expect(TableFile::read(cellFile($plain, '<row><c><v>1</v></c><c><v>2</v></c></row><row><c s="1"><v>99999.99</v></c><c s="1"><v>7.01</v></c></row>'), 5)['rows'][2])->toBe(['99999.99', '7.01'], $plain);
+    }
+    // Longer than any program writes: the number could be a day, so the file is not taken.
+    expect(tableError(cellFile(str_repeat('0', 256), '<c s="1"><v>1</v></c>')))->toBe(__('core:table.not_table'));
 });

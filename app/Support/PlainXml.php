@@ -27,8 +27,9 @@ final class PlainXml
      */
     public static function is(string $xml): bool
     {
-        if (preg_match('/\A(\xEF\xBB\xBF)?\s*</', $xml) !== 1 || str_contains($xml, "\0") || stripos($xml, '<!DOCTYPE') !== false
-            || (preg_match('/encoding\s*=\s*(["\'])(.+?)\1/s', substr($xml, 0, 200), $encoding) === 1 && strcasecmp($encoding[2], 'UTF-8') !== 0)
+        // The first line may say nothing but this: with other letters named anywhere in it the rest would mean something else.
+        if (preg_match('/\A(\xEF\xBB\xBF)?(<\?xml\s++version\s*+=\s*+(["\'])1\.\d\3(\s++encoding\s*+=\s*+(["\'])UTF-8\5)?(\s++standalone\s*+=\s*+(["\'])(yes|no)\7)?\s*+\?>)?\s*+<(?!\?xml\s)/i', $xml) !== 1
+            || str_contains($xml, "\0") || stripos($xml, '<!DOCTYPE') !== false
             || substr_count($xml, 'xmlns') > self::MAX_NAMESPACES) {
             return false;
         }
