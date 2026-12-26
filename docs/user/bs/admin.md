@@ -44,7 +44,7 @@ Pod **Korisnici** > **Odjeli** grupišete ljude, na primjer „Dizajn“ sa šes
 
 Zatim jedan odjel možete gledati pod **Korisnici**, u kalendaru tima i pod **Odsustva > Radni sati (plan)**. Tu ljudi stoje jedan ispod drugog s planom, knjiženim i prekovremenim satima u godini; klik na ime otvara osobu.
 
-Odjel nikome ne daje prava, ni voditelju: šta neko smije vidjeti i uraditi, određuju uloge. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
+Odjel nikome ne daje prava, ni voditelju: šta neko smije vidjeti i uraditi, određuju uloge. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti; ko tamo vidi kolegu, može saznati i njegov odjel, pa naziv odjela ne treba odavati ništa povjerljivo. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
 
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava

@@ -86,7 +86,7 @@ final readonly class DocxTemplate
     ];
 
     /** What the customer does not get: who made the template and with what, notes, and data a program keeps beside the text. */
-    private const string LEFT_OUT = '~^(docProps/(app|custom|(?i:thumbnail))\.|docMetadata/|customXml/|word/(comments\w*|people)\.xml|word/_rels/(comments\w*|people)\.xml|word/glossary/)~';
+    private const string LEFT_OUT = '~^(docProps/(app|custom|(?i:thumbnail))\.|docMetadata/|customXml/|word/(comments\w*|people)\.xml|word/_rels/(comments\w*|people)\.xml|word/glossary/)~i';
 
     /** The same by the type of the part: under another name it would stay. */
     private const string LEFT_OUT_TYPES = '~\.(document\.glossary|comments\w*|people|customXmlProperties|classificationlabels|(extended|custom)-properties)\+xml\z~';
@@ -364,7 +364,9 @@ final readonly class DocxTemplate
                 str_ends_with($name, '.xml') => preg_match(self::KNOWN_TYPES, $type) === 1,
                 default => preg_match('~^(image/[\w.+-]+|application/(x-fontdata|x-font-ttf|vnd\.openxmlformats-officedocument\.obfuscatedFont))\z~', $type) === 1,
             };
-            if (! $known || (preg_match(self::LEFT_OUT_TYPES, $type) === 1 && preg_match(self::LEFT_OUT, $name) !== 1)) {
+            if (! $known || (preg_match(self::LEFT_OUT_TYPES, $type) === 1 && preg_match(self::LEFT_OUT, $name) !== 1)
+                // Who made it stands in one place only, which is written anew.
+                || (str_ends_with($type, '.core-properties+xml') && $name !== 'docProps/core.xml')) {
                 $refuse('part', mb_substr($name, 0, 100));
             }
             $found[$name] = $type;

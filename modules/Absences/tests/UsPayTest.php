@@ -67,6 +67,10 @@ it('knows the days on which the offices of a state close (S-1860)', function (st
     'Massachusetts' => ['us_ma', '01-01 01-19 02-16 04-20 05-25 06-19 07-04 09-07 10-12 11-11 11-26 12-25', '01-01 01-18 02-15 04-19 05-31 06-19 07-04 07-05 09-06 10-11 11-11 11-25 12-25'],
 ]);
 
+it('moves the days of Illinois off the weekend in 2028, as the state published them (S-1860)', function () {
+    expect(Holidays::of('us_il', 2028))->toHaveKeys(['2028-02-11', '2028-11-07', '2028-11-10']);
+});
+
 it('names the states of the federal rule and those that are not supported (S-1860)', function () {
     $states = $this->actingAs($this->admin)->get('/absences/overtime')->assertOk()->inertiaProps('states');
     expect($states['federal'])->toContain('Texas')->toContain('Kansas')->not->toContain('California')->not->toContain('Oregon')

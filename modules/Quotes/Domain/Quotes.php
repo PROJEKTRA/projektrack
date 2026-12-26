@@ -281,6 +281,8 @@ final class Quotes
         return hash('sha256', CanonicalJson::encode([
             $quote->title, $version->id, $version->status, $version->valid_until->toDateString(), $version->discount_ppm, $version->intro, $version->closing, $version->lines()->pluck('id')->all(),
             ...array_column($this->files->content($version), 'id'),
+            // With its look go the texts of the header and the footer; what was sent keeps its own.
+            ...($version->isDraft() ? [$this->basis->design(DocumentBasis::QUOTES, $quote->company_id, $quote->document_look_id), $this->basis->colors(DocumentBasis::QUOTES, $quote->company_id, $quote->document_look_id)] : []),
         ]));
     }
 

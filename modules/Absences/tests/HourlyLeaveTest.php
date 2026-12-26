@@ -261,6 +261,24 @@ it('earns month by month with hours taken', function () {
     expect($balance['available'])->toBe(39)->and($balance['minutes']['available'])->toBe(120);
 });
 
+it('carries hours of a year earned by the month, and a lower limit later changes nothing that went over', function () {
+    hourSettings(['accrual' => 'monthly', 'vacation_days' => 24, 'carry_cap' => 30]);
+    hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    AbsenceRequest::query()->toBase()->update(['status' => 'approved']);
+    $this->travelTo('2027-01-04 09:00:00');
+    app()->forgetScopedInstances();
+    app(CarryOver::class)->run(2027, null, $this->boss);
+    // 24 days less two of eight hours: 23 and a half days and two hours.
+    $carried = fn (): array => [app(Absences::class)->balance($this->emir->id, 2027)['carried'], app(Absences::class)->balance($this->emir->id, 2027)['minutes']['carried'] ?? 0];
+    expect($carried())->toBe([47, 120]);
+    hourSettings(['carry_cap' => 5]);
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->set($this->tenant);
+    app(CarryOver::class)->run(2027, null, $this->boss);
+    expect($carried())->toBe([47, 120]);
+});
+
 it('shows more hours taken than there were as less than nothing', function () {
     Allowance::query()->create(['user_id' => $this->emir->id, 'year' => 2026, 'halves' => 0, 'carried_halves' => 0]);
     hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();

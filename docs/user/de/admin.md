@@ -46,7 +46,7 @@ Unter **Benutzer** > **Abteilungen** fassen Sie Menschen zusammen, zum Beispiel 
 
 Danach können Sie eine Abteilung unter **Benutzer**, im Teamkalender und unter **Abwesenheiten > Arbeitszeit (Plan)** ansehen. Dort stehen die Personen untereinander mit Soll, gebuchten Stunden und Überstunden des Jahres; ein Klick auf den Namen öffnet die Person.
 
-Eine Abteilung gibt niemandem ein Recht, auch nicht der Leitung: Was jemand sehen und tun darf, kommt aus den Rollen. Im Teamkalender werden nur Abteilungen angeboten, in denen jemand ist, den Sie sehen dürfen. Löschen Sie eine Abteilung, bleiben ihre Leute ohne Abteilung.
+Eine Abteilung gibt niemandem ein Recht, auch nicht der Leitung: Was jemand sehen und tun darf, kommt aus den Rollen. Im Teamkalender werden nur Abteilungen angeboten, in denen jemand ist, den Sie sehen dürfen; wer dort eine Kollegin oder einen Kollegen sieht, kann so auch die Abteilung herausfinden. Ihr Name sollte deshalb nichts Vertrauliches verraten. Löschen Sie eine Abteilung, bleiben ihre Leute ohne Abteilung.
 
 <!-- help: admin/Roles admin/Role -->
 ## Rollen und Rechte

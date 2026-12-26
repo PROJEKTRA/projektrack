@@ -174,7 +174,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | 2 | 10.12.2026 | REST API for the whole life cycle with the scopes `invoices:read`, `invoices:write`, `invoices:issue` (BL-075): actors, trust boundary 2, E-02, new E-04, residual risk | Open: security-engineer |
 | 2 | 25.12.2026 | VAT status from a day on (S-1787), search (S-1792), totals while typing (S-1800), hint on the VAT number of the client (S-1799, see `crm.md`) | Findings of the security review of 25.12.2026 repaired, retest open |
 | 3 | 26.12.2026 | Official rules of an e-invoice asked from a service of the operator (S-1838) | security-engineer: two medium and five low findings; finance-tax-expert: one medium and four low; all repaired |
-| 4 | 26.12.2026 | Looks for customers and drafts (S-1853): T-15 | Open: security-engineer, finance-tax-expert |
+| 4 | 26.12.2026 | Looks for customers and drafts (S-1853): T-15 | finance-tax-expert and security-engineer (reviews of 26.12.2026, findings repaired) |
 
 ## Sending, export and notes added after 0.14 (GS-05, GS-07, GS-09)
 

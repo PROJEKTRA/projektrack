@@ -90,3 +90,4 @@ This first version covers the approval, the stored files, the outdated mark, the
 | 7 | 26.12.2026 | Words, place and number of fields, placeholders nobody sees, targets in the network (T-06, T-07) | security-engineer (retest of 26.12.2026, 1 medium and 5 low repaired, retest closed) |
 | 8 | 26.12.2026 | Nested hidden text and fields over many parts are looked through once and counted once; the file a template was made from is taken and never given on (T-06, I-07) | security-engineer (retest of 26.12.2026, 1 medium and 2 low repaired, retest closed) |
 | 9 | 26.12.2026 | A part and its relations belong together whatever the letters of their names (T-06) | security-engineer (fourth reading of 26.12.2026, nothing above low; its one low point repaired) |
+| 10 | 26.12.2026 | Notes with their links go whatever the letters of their name, and data about the author are taken in one place only (I-07) | security-engineer (fifth reading of 26.12.2026, 2 low repaired) |

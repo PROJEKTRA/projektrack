@@ -160,8 +160,12 @@ it('lets a quote choose while it is a draft, keeps the look it was sent in, and 
     $quote = app(Quotes::class)->create($this->company->id, 'Rollout', $this->admin);
     $this->put("/quotes/{$quote->id}", ['title' => 'Rollout', 'valid_until' => '2026-12-05', 'discount' => '0', 'intro' => '', 'closing' => '', 'lines' => [['id' => null, 'kind' => 'material', 'job_role_id' => null, 'description' => 'Licence', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '10', 'unit_cost' => null, 'discount' => '0', 'rate_class' => 'standard', 'choice' => 'included']]])->assertSessionHasNoErrors();
     expect($this->get("/quotes/{$quote->id}")->assertOk()->inertiaProps('look'))->toMatchArray(['value' => '', 'follows' => null]);
+    $seen = $this->get("/quotes/{$quote->id}")->inertiaProps('version.seen');
     $this->put("/quotes/{$quote->id}/look", ['look' => $look->id])->assertRedirect("/quotes/{$quote->id}")->assertSessionHasNoErrors();
     expect($this->get("/quotes/{$quote->id}")->inertiaProps('look.value'))->toBe($look->id);
+    // Somebody who looked before the change does not send the other look.
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $seen])->assertSessionHasErrors('quote');
+    expect($quote->refresh()->latest()->isDraft())->toBeTrue();
 
     $two = dlCompany('Customer Two');
     $same = app(Quotes::class)->duplicate($quote->refresh(), $this->company->id, $this->admin);

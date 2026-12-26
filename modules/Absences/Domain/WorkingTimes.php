@@ -169,7 +169,7 @@ final class WorkingTimes
         // Only when the change stays: a preview takes it back.
         $tell = fn (string $start, string $end) => DB::afterCommit(fn () => $person->notify(new AbsenceNotice('recounted', $actor->name, $start, $end)));
         // Hours last: they take what days leave of a day.
-        foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderByRaw('case when minutes is null then 0 else 1 end')->orderBy('start_date')->orderBy('id')->get() as $request) {
+        foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderByRaw('case when minutes is null then 0 else 1 end')->orderBy('start_date')->orderBy('id')->lockForUpdate()->get() as $request) {
             [$start, $end] = [$request->start_date->toDateString(), $request->end_date->toDateString()];
             $hours = fn (string $when, ?AbsenceDay $day): array => ["{$when}_minutes" => $day->minutes ?? 0, "{$when}_day_minutes" => $day->day_minutes ?? 0];
             $was = $request->minutes === null ? [] : $hours('was', AbsenceDay::query()->where('request_id', $request->id)->first());
