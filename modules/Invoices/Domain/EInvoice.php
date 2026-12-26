@@ -532,6 +532,11 @@ final class EInvoice
         $this->add($sum, 'ram:DuePayableAmount', $this->amount($due));
         $documents = self::text($c, 'cancels') !== '' ? [[self::text($c, 'cancels'), self::text($c, 'cancels_date')]]
             : array_map(fn (array $a): array => [self::text($a, 'number'), self::text($a, 'date')], self::rows($c['advances'] ?? null));
+        // The schema has room for one (D16B). Of several down payments none is named here: a list with one of
+        // them would be wrong, and the notes name all. For UBL the others are added after the conversion.
+        if (count($documents) > 1 && self::text(self::map($c['buyer'] ?? null), 'einvoice_format') !== 'xrechnung_ubl') {
+            $documents = [];
+        }
         foreach ($documents as [$number, $date]) {
             $reference = $this->add($s, 'ram:InvoiceReferencedDocument');
             $this->add($reference, 'ram:IssuerAssignedID', $number);

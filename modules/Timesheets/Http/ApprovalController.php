@@ -10,6 +10,7 @@ namespace Modules\Timesheets\Http;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Lists;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -52,13 +53,10 @@ class ApprovalController extends Controller
         // Time without one is priced at the main job when approved.
         $roles = app(BookingRoles::class);
         $main = [];
-        foreach ($entries as $e) {
-            // Asked once per person and project, also where there is no job.
-            if (! array_key_exists("{$e->user_id}:{$e->project_id}", $main)) {
-                $main["{$e->user_id}:{$e->project_id}"] = $roles->of($e->user_id, $e->project_id)[0]['id'] ?? null;
-            }
+        foreach ($entries->groupBy('user_id') as $id => $of) {
+            $main[$id] = $roles->ofAll((string) $id, Lists::strings($of->pluck('project_id')->unique()));
         }
-        $jobOf = fn (TimeEntry $e): ?string => $e->job_role_id ?? $main["{$e->user_id}:{$e->project_id}"];
+        $jobOf = fn (TimeEntry $e): ?string => $e->job_role_id ?? $main[$e->user_id][$e->project_id][0]['id'] ?? null;
         $jobs = $roles->names($entries->map($jobOf)->all());
 
         return Inertia::render('Timesheets::Approvals', [
