@@ -1,0 +1,103 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { nextTick, reactive } from 'vue';
+
+const sent: Record<string, unknown>[] = [];
+
+vi.mock('@inertiajs/vue3', () => ({
+    Head: { render: () => null },
+    Link: { render: () => null },
+    usePage: () => ({ props: { errors: {} } }),
+    useForm: (data: Record<string, unknown>) => {
+        let change = () => ({});
+        const form: Record<string, unknown> = reactive({
+            ...data,
+            errors: {},
+            processing: false,
+            transform: (f: () => Record<string, unknown>) => {
+                change = f;
+
+                return form;
+            },
+            post: () => sent.push(change()),
+            clearErrors: () => {},
+        });
+
+        return form;
+    },
+}));
+vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
+vi.mock('@/i18n/formats', () => ({ formatDay: (day: string) => day }));
+vi.mock('@/lib/chart', () => ({ hoursMinutes: String }));
+
+import Reports from './Reports.vue';
+
+const Field = {
+    props: ['name', 'modelValue', 'options'],
+    emits: ['update:modelValue'],
+    template: '<i :data-field="name" />',
+};
+
+describe('a report over several projects (S-1827)', () => {
+    it('asks for a customer instead of a project and sends no project', async () => {
+        const dates = { from: '2026-05-01', to: '2026-05-31' };
+        const w = mount(Reports, {
+            props: {
+                reports: [],
+                invoiceUrl: null,
+                projects: [
+                    {
+                        value: 'p1',
+                        text: 'P-1',
+                        amounts: true,
+                        packages: [],
+                        contracts: [],
+                        people: [],
+                    },
+                ],
+                companies: [{ value: 'c1', text: 'Muster' }],
+                people: [{ value: 'u1', text: 'Emir' }],
+                ...dates,
+                periods: { week: dates, month: dates, quarter: dates },
+            },
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: {
+                    FormDialog: {
+                        emits: ['submit'],
+                        template:
+                            '<form @submit.prevent="$emit(\'submit\')"><slot /></form>',
+                    },
+                    Dialog: true,
+                    Heading: true,
+                    EmptyState: true,
+                    PdfPreview: true,
+                    TextField: true,
+                    SelectField: Field,
+                },
+            },
+        });
+        const field = (name: string) =>
+            w.findAllComponents(Field).find((f) => f.props('name') === name);
+
+        expect(field('project_id')).toBeDefined();
+        field('scope')?.vm.$emit('update:modelValue', 'company');
+        await nextTick();
+        await nextTick();
+        expect(field('project_id')).toBeUndefined();
+        expect(field('scope_id')?.props('options')).toEqual([
+            { value: 'c1', text: 'Muster' },
+        ]);
+        await w.findAll('form')[1].trigger('submit');
+        expect(sent[0]).toMatchObject({
+            project_id: null,
+            scope: 'company',
+            scope_id: 'c1',
+            with_amounts: true,
+        });
+    });
+});

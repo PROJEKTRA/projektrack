@@ -20,6 +20,17 @@ interface ApprovedTime
     public function between(string $projectId, string $from, string $to): array;
 
     /**
+     * Of several projects at once (S-1827).
+     *
+     * @param  list<string>  $projectIds
+     * @return list<ApprovedRow> in date order
+     */
+    public function ofProjects(array $projectIds, string $from, string $to): array;
+
+    /** @return list<ApprovedRow> of one person in all projects (S-1827), in date order */
+    public function ofPerson(string $userId, string $from, string $to): array;
+
+    /**
      * All projects at once, only what sums need.
      *
      * @return array<string, list<array{id: string, minutes: int, billable_minutes: int}>> by project

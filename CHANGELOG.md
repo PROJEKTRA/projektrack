@@ -15,6 +15,7 @@ Release notes for users: `resources/release-notes/`.
 - Hand in a whole month from the calendar, which says before how much goes in and which working days have no time; approvals are filtered by person and month, with their sum (S-1825). REST: `POST /api/v1/timesheets/submissions`, `GET` and `POST /api/v1/timesheets/approvals`, with the new scope `timesheets:approve`.
 - A week or a month with an entry that lacks a required description is not handed in, and the message names the days (S-1825).
 - A contract can have a budget of money beside the one of hours, with what is used and left, and up to five warnings of its own for both (S-1826). Automations can start from it. REST: `POST` and `PUT /api/v1/projects/{project}/contracts`.
+- One service report for a customer over all its projects, or on a person for the inside, with a sum for each project (S-1827). REST: `scope` takes `company` and `person`; new `GET /api/v1/service-reports` and `GET /api/v1/service-reports/{report}/download/{format}`.
 
 ## [0.26.0] „Perunika“ - 2026-12-26
 

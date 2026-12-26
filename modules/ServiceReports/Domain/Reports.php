@@ -9,6 +9,7 @@ namespace Modules\ServiceReports\Domain;
 
 use App\Audit\AuditLog;
 use App\Audit\CanonicalJson;
+use App\Authorization\Permissions;
 use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
@@ -19,6 +20,8 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -32,13 +35,21 @@ use Throwable;
 
 /**
  * @phpstan-import-type ApprovedRow from ApprovedTime
+ *
+ * @phpstan-type Subject array{project_id: string|null, project_ids: list<string>|null, left_out: int, company_id: string|null, scope: string, scope_id: string|null, name: string, project: string, labels: array<string, array{number: string, name: string}>|null, rows: list<ApprovedRow>}
  */
 final class Reports
 {
     private const int MAX_ROWS = 1500;
 
+    /** Over several projects (S-1827). */
+    private const int MAX_WIDE = 5000;
+
     /** Presets of a report inside its project (S-0953): all of it, a work package with the packages below, a contract, a person. */
     public const array SCOPES = ['project', 'work_package', 'contract', 'user'];
+
+    /** Over several projects (S-1827): all of a customer, or all of a person, for the inside only. */
+    public const array WIDE = ['company', 'person'];
 
     public function __construct(
         private readonly ApprovedTime $time,
@@ -51,6 +62,7 @@ final class Reports
         private readonly Pdf $pdf,
         private readonly Strings $strings,
         private readonly ReportFiles $files,
+        private readonly Permissions $permissions,
     ) {}
 
     /**
@@ -63,19 +75,71 @@ final class Reports
         $project = $this->projects->projects([$projectId])[$projectId] ?? abort(404);
         $preset = $this->preset($project['id'], $scope, $scopeId, $previous !== null);
 
-        return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset, $preview): ServiceReport {
+        return $this->make(function () use ($project, $from, $to, $scope, $preset, $preview): array {
             // A correction of the time waits until the report stands, and the report waits for a correction: the outdated mark takes the same lock.
             if (! $preview) {
                 $this->projects->lockForUpdate($project['id']);
             }
-            $rows = $this->rows($project['id'], $from, $to, $preset);
-            if (count($rows) > self::MAX_ROWS) {
+
+            return [
+                'project_id' => $project['id'], 'project_ids' => null, 'left_out' => 0, 'company_id' => $project['company_id'], 'scope' => $scope, 'scope_id' => $preset['id'], 'name' => $preset['name'],
+                'project' => "{$project['number']} {$project['name']}", 'labels' => null, 'rows' => $this->rows($project['id'], $from, $to, $preset),
+            ];
+        }, $from, $to, $withAmounts, $actor, $previous, $preview);
+    }
+
+    /**
+     * A report over all projects of a customer, or on all time of a person (S-1827): of the projects in
+     * which the author may make reports. The others that have time are counted; such a report is never approved.
+     */
+    public function across(string $scope, string $id, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, bool $preview = false): ServiceReport
+    {
+        $person = $scope === 'person' ? User::query()->find($id) : null;
+        $name = $person === null ? $this->companies->names([$id])[$id] ?? null : $person->name;
+        if ($name === null || ($scope === 'person') !== ($person !== null)) {
+            throw ValidationException::withMessages(['scope_id' => __('service_reports:errors.wide')]);
+        }
+
+        return $this->make(function () use ($scope, $id, $name, $from, $to, $withAmounts, $actor, $previous, $preview): array {
+            if (! $preview) {
+                $this->lock($scope, $id, $previous?->projectIds() ?? []);
+            }
+            $rows = $this->wideRows($scope, $id, $from, $to);
+            $projects = $this->projects->projects(array_values(array_unique(array_column($rows, 'project_id'))));
+            uasort($projects, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));
+            $mine = array_filter($projects, fn (array $p): bool => $this->permissions->allows($actor, 'service_reports.generate', $p['id']));
+            if ($withAmounts && ! array_all($mine, fn (array $p): bool => $this->permissions->allows($actor, 'service_reports.view_amounts', $p['id']))) {
+                throw ValidationException::withMessages(['with_amounts' => __('service_reports:errors.amounts_somewhere')]);
+            }
+            // Project by project, each in the order of its days.
+            $place = array_flip(array_keys($mine));
+            $rows = array_values(array_filter($rows, fn (array $r): bool => isset($mine[$r['project_id']])));
+            usort($rows, fn (array $a, array $b): int => $place[$a['project_id']] <=> $place[$b['project_id']]);
+
+            return [
+                'project_id' => null, 'project_ids' => array_keys($mine), 'left_out' => count($projects) - count($mine), 'company_id' => $scope === 'company' ? $id : null, 'scope' => $scope, 'scope_id' => $id, 'name' => $name,
+                'project' => '', 'labels' => $mine, 'rows' => $rows,
+            ];
+        }, $from, $to, $withAmounts, $actor, $previous, $preview);
+    }
+
+    /**
+     * Seals what the closure reads, inside the transaction that took the locks.
+     *
+     * @param  Closure(): Subject  $read
+     */
+    private function make(Closure $read, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous, bool $preview): ServiceReport
+    {
+        return DB::transaction(function () use ($read, $from, $to, $withAmounts, $actor, $previous, $preview): ServiceReport {
+            $about = $read();
+            $rows = $about['rows'];
+            if (count($rows) > ($about['project_id'] === null ? self::MAX_WIDE : self::MAX_ROWS)) {
                 throw ValidationException::withMessages(['period_to' => __('service_reports:errors.too_long')]);
             }
             if ($rows === []) {
                 throw ValidationException::withMessages(['period_from' => __('service_reports:errors.empty')]);
             }
-            $company = $this->companies->billing($project['company_id'], $to);
+            $company = $about['company_id'] === null ? null : $this->companies->billing($about['company_id'], $to);
             $packages = $this->projects->workPackages(array_values(array_unique(array_column($rows, 'work_package_id'))));
             $values = $withAmounts ? $this->values->of(array_column($rows, 'id')) : [];
             $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
@@ -96,19 +160,26 @@ final class Reports
                 }
             }
             $lines = [];
-            $totals = ['package' => [], 'user' => [], 'role' => [], 'category' => []];
+            $totals = [...($about['labels'] === null ? [] : ['project' => []]), 'package' => [], 'user' => [], 'role' => [], 'category' => []];
             $minutes = 0;
             $amounts = [];
             $groups = [];
             $unvalued = 0;
             foreach ($rows as $row) {
                 $package = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
+                // Packages of the same name in two projects stay two: each is named with the number of its project.
+                $of = $about['labels'][$row['project_id']] ?? null;
+                $project = $of === null ? null : "{$of['number']} {$of['name']}";
+                $package = $of === null ? $package : "{$of['number']} {$package}";
                 $value = $values[$row['id']] ?? null;
                 $role = $jobs[$row['job_role_id'] ?? ''] ?? $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
                 $category = $packages[$row['work_package_id']]['category'] ?? null;
                 $category = $category === null ? $none('service_reports:document.no_category') : $this->strings->get("projects:category.{$category}", [], $locale);
                 $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
-                foreach (['package' => $package, 'user' => $people[$row['user_id']], 'role' => $role, 'category' => $category] as $by => $key) {
+                if ($project !== null) {
+                    $line['project'] = $project;
+                }
+                foreach ([...($project === null ? [] : ['project' => $project]), 'package' => $package, 'user' => $people[$row['user_id']], 'role' => $role, 'category' => $category] as $by => $key) {
                     $totals[$by][$key] = ($totals[$by][$key] ?? 0) + $row['billable_minutes'];
                 }
                 $minutes += $row['billable_minutes'];
@@ -124,7 +195,7 @@ final class Reports
                     } else {
                         // Rounded once per package and rate, as the invoice does.
                         $key = "{$package}|{$value['rate']}|{$value['currency']}";
-                        $groups[$key] ??= ['rate' => $value['rate'], 'currency' => $value['currency'], 'minutes' => 0];
+                        $groups[$key] ??= ['rate' => $value['rate'], 'currency' => $value['currency'], 'minutes' => 0, 'project' => $project];
                         $groups[$key]['minutes'] += $value['minutes'];
                     }
                 }
@@ -133,9 +204,14 @@ final class Reports
 
             // Added up exactly; a sum no amount holds is refused rather than turned into a float.
             $sums = [];
+            $byProject = [];
             foreach ($groups as $group) {
                 try {
-                    $sums[$group['currency']] = ($sums[$group['currency']] ?? BigInteger::zero())->plus(Amount::time($group['minutes'], $group['rate'], $group['currency']));
+                    $amount = Amount::time($group['minutes'], $group['rate'], $group['currency']);
+                    $sums[$group['currency']] = ($sums[$group['currency']] ?? BigInteger::zero())->plus($amount);
+                    if ($group['project'] !== null) {
+                        $byProject[$group['project']][$group['currency']] = ($byProject[$group['project']][$group['currency']] ?? 0) + $amount;
+                    }
                 } catch (MathException) {
                     $sums[$group['currency']] = BigInteger::of(PHP_INT_MAX);
                 }
@@ -159,15 +235,16 @@ final class Reports
                 $version = $this->nextVersion($previous);
             }
             $snapshot = CanonicalJson::encode([
-                'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->seller(), 'company' => $company['name'] ?? '', 'project' => "{$project['number']} {$project['name']}",
+                'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->seller(), 'company' => $company['name'] ?? '', 'project' => $about['project'],
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
-                'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($rows),
+                'scope' => ['kind' => $about['scope'], 'name' => $about['name']], 'contracts' => $this->contracts($rows),
+                ...($about['labels'] === null ? [] : ['project_amounts' => $byProject]),
             ]);
             $report = new ServiceReport([
-                'number' => $number, 'version' => $version, 'project_id' => $project['id'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
+                'number' => $number, 'version' => $version, 'project_id' => $about['project_id'], 'project_ids' => $about['project_ids'], 'left_out' => $about['left_out'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
                 'with_amounts' => $withAmounts, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'entries' => $entries, 'created_by' => $actor->id,
-                'scope' => $scope, 'scope_id' => $preset['id'],
+                'scope' => $about['scope'], 'scope_id' => $about['scope_id'],
             ]);
             if ($preview) {
                 return $report;
@@ -192,14 +269,24 @@ final class Reports
                 $this->files->forget($written);
                 $written = [];
                 // The same lock as the generation and the outdated mark, taken first.
-                $this->projects->lockForUpdate($report->project_id);
+                if ($report->project_id === null) {
+                    $this->lock($report->scope, (string) $report->scope_id, $report->projectIds());
+                } else {
+                    $this->projects->lockForUpdate($report->project_id);
+                }
                 $locked = ServiceReport::query()->whereKey($report->id)->lockForUpdate()->firstOrFail();
                 if ($locked->approved_at !== null) {
                     throw ValidationException::withMessages(['report' => __('service_reports:errors.approved')]);
                 }
+                if ($locked->left_out > 0) {
+                    throw ValidationException::withMessages(['report' => __('service_reports:errors.left_out', ['count' => $locked->left_out])]);
+                }
                 // Time of the period changed after the report was generated; reports from before the entries were kept are generated again.
                 $entries = $locked->entryIds();
-                $now = fn (): array => self::billable($this->rows($locked->project_id, $locked->period_from->toDateString(), $locked->period_to->toDateString(), $this->preset($locked->project_id, $locked->scope, $locked->scope_id, true)));
+                [$from, $to] = [$locked->period_from->toDateString(), $locked->period_to->toDateString()];
+                $now = fn (): array => self::billable($locked->project_id === null
+                    ? $this->wideRows($locked->scope, (string) $locked->scope_id, $from, $to)
+                    : $this->rows($locked->project_id, $from, $to, $this->preset($locked->project_id, $locked->scope, $locked->scope_id, true)));
                 if ($locked->outdated_at !== null || $entries === null || ! self::same($entries, $now())) {
                     throw ValidationException::withMessages(['report' => __('service_reports:errors.outdated')]);
                 }
@@ -218,7 +305,11 @@ final class Reports
     /** The same report generated again from the time as it is now, as the next version of its number. */
     public function newVersion(ServiceReport $report, User $actor): ServiceReport
     {
-        return $this->generate($report->project_id, $report->period_from->toDateString(), $report->period_to->toDateString(), $report->with_amounts, $actor, $report, $report->scope, $report->scope_id);
+        [$from, $to] = [$report->period_from->toDateString(), $report->period_to->toDateString()];
+
+        return $report->project_id === null
+            ? $this->across($report->scope, (string) $report->scope_id, $from, $to, $report->with_amounts, $actor, $report)
+            : $this->generate($report->project_id, $from, $to, $report->with_amounts, $actor, $report, $report->scope, $report->scope_id);
     }
 
     /**
@@ -229,8 +320,9 @@ final class Reports
     {
         // Waits for a report that is being generated or approved, so it is marked as well.
         $this->projects->lockForUpdate($event->projectId);
-        $reports = ServiceReport::query()->where('project_id', $event->projectId)->whereNull('outdated_at')
+        $reports = ServiceReport::query()->where(fn (Builder $q) => $q->where('project_id', $event->projectId)->orWhereNull('project_id'))->whereNull('outdated_at')
             ->whereDate('period_from', '<=', $event->date)->whereDate('period_to', '>=', $event->date)->lockForUpdate()->get();
+        $company = $this->projects->projects([$event->projectId])[$event->projectId]['company_id'] ?? null;
         // Billable minutes are rounded per cell (one person, one package, one day): a correction of any entry of the
         // cell changes what the cell bills. Read within the correction, so the correction itself is among them (SEC-25).
         $cell = $event->corrects === null || $reports->isEmpty() ? [] : array_column(array_filter(
@@ -245,6 +337,9 @@ final class Reports
                 'user' => $report->scope_id === $event->userId,
                 'work_package' => in_array($event->workPackageId, $this->projects->packageTree((string) $report->scope_id), true),
                 'contract' => $event->contractId === $report->scope_id,
+                // Also time of a project that had none, and of one that went to another customer since (S-1827).
+                'company' => $report->scope_id === $company || in_array($event->projectId, $report->projectIds(), true),
+                'person' => $report->scope_id === $event->userId,
                 default => true,
             };
             if (! $holds) {
@@ -254,6 +349,42 @@ final class Reports
             if ($report->approved_at !== null) {
                 $this->audit->record('service_reports.outdated', $report, ['number' => $report->number, 'version' => $report->version, 'entry' => $event->entryId]);
             }
+        }
+    }
+
+    /**
+     * Approved time over all projects of a customer or of a person, whoever asks.
+     *
+     * @return list<ApprovedRow>
+     */
+    private function wideRows(string $scope, string $id, string $from, string $to): array
+    {
+        return $scope === 'person' ? $this->time->ofPerson($id, $from, $to) : $this->time->ofProjects($this->projectsOf($id), $from, $to);
+    }
+
+    /** @return list<string> */
+    private function projectsOf(string $companyId): array
+    {
+        return array_column(array_filter($this->projects->all(), fn (array $p): bool => $p['company_id'] === $companyId), 'id');
+    }
+
+    /**
+     * What an approval or correction of time takes before it changes anything that belongs in the report:
+     * the person, or each project of the customer, always in the same order.
+     *
+     * @param  list<string>  $held  projects the report holds already
+     */
+    private function lock(string $scope, string $id, array $held): void
+    {
+        if ($scope === 'person') {
+            User::query()->whereKey($id)->lockForUpdate()->first(['id', 'tenant_id']);
+
+            return;
+        }
+        $projects = array_unique([...$this->projectsOf($id), ...$held]);
+        sort($projects);
+        foreach ($projects as $project) {
+            $this->projects->lockForUpdate($project);
         }
     }
 

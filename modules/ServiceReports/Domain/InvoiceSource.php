@@ -7,7 +7,6 @@
 
 namespace Modules\ServiceReports\Domain;
 
-use App\Authorization\Permissions;
 use App\Models\AuditEntry;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -16,14 +15,17 @@ use Modules\ServiceReports\Contracts\ApprovedReports;
 /** What an invoice takes from an approved report: its sealed lines, never the time as it is now (S-0961). */
 final class InvoiceSource implements ApprovedReports
 {
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly ReportAccess $access) {}
 
     public function forInvoice(string $reportId, User $user): array
     {
         $report = ServiceReport::query()->whereKey($reportId)->lockForUpdate()->first();
         // Hidden reports look like missing ones.
-        abort_if($report === null || ! $this->permissions->allows($user, 'service_reports.view', $report->project_id)
-            || ($report->with_amounts && ! $this->permissions->allows($user, 'service_reports.view_amounts', $report->project_id)), 404);
+        abort_if($report === null || ! $this->access->sees($user, $report), 404);
+        // One invoice is for one project; a report on a person is no document for a customer (S-1827).
+        if ($report->project_id === null) {
+            throw ValidationException::withMessages(['report_id' => __('service_reports:errors.many_projects')]);
+        }
         $content = $report->content();
         $entries = $report->entryIds();
         $refusal = match (true) {

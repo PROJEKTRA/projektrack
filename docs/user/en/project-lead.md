@@ -74,6 +74,10 @@ When two job roles of one work package have the same rate, an approved service r
 
 For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
 
+One report over several projects: under **Report for** choose **Customer, all projects**, then the customer. It has a sum for each project and one for all; amounts in different currencies are never added. With **Person, all projects** you get the time of one person with all customers. That report says **For internal use only**: it is not signed, not sent to a customer and not invoiced. An invoice is always made for one project.
+
+Such a report holds only projects in which you may make reports. If others have time in the period, the page says how many, without their names, and the report cannot be approved. Someone with the right in all of them makes it then.
+
 
 <!-- help: Projects::Projects Projects::Project -->
 ## Watch the budget

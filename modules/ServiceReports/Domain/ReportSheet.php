@@ -45,11 +45,11 @@ final class ReportSheet
         }
         // Job role and service category of each row (S-0953) for their subtotals; reports sealed before have neither.
         $sums = is_array($content['totals'] ?? null) ? $content['totals'] : [];
-        $extra = array_filter(['role' => 8, 'category' => 9], fn (string $by): bool => is_array($sums[$by] ?? null), ARRAY_FILTER_USE_KEY);
+        $extra = array_filter(['role' => 8, 'category' => 9, 'project' => 10], fn (string $by): bool => is_array($sums[$by] ?? null), ARRAY_FILTER_USE_KEY);
         foreach ($extra as $by => $i) {
             $sheet->getCell([$i, 1])->setValueExplicit($text("service_reports:column.{$by}"), DataType::TYPE_STRING);
         }
-        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
 
         $row = 1;
         foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
@@ -84,8 +84,8 @@ final class ReportSheet
 
         // Subtotals as in the PDF, as formulas over the rows.
         $next = $total + 2;
-        foreach (['package' => 'C', 'user' => 'B', 'role' => 'H', 'category' => 'I'] as $by => $column) {
-            if (in_array($by, ['role', 'category'], true) && ! isset($extra[$by])) {
+        foreach (['project' => 'J', 'package' => 'C', 'user' => 'B', 'role' => 'H', 'category' => 'I'] as $by => $column) {
+            if (in_array($by, ['project', 'role', 'category'], true) && ! isset($extra[$by])) {
                 continue;
             }
             $sheet->getCell([1, $next])->setValueExplicit($text("service_reports:document.per_{$by}"), DataType::TYPE_STRING);
@@ -125,11 +125,20 @@ final class ReportSheet
             $sheet->getCell([7, $total])->setValue($groups === [] ? '=0' : '=SUM(G'.$first.':G'.max($first, $next - 1).')');
             $sheet->getStyle("G2:G{$next}")->getNumberFormat()->setFormatCode(self::format($currency));
         }
+        // Several currencies: the sealed sum of each (S-1827).
+        foreach (count($totals) > 1 ? $totals : [] as $code => $minor) {
+            if (is_string($code) && is_int($minor)) {
+                $sheet->getCell([1, $next])->setValueExplicit($text('service_reports:document.amount'), DataType::TYPE_STRING);
+                $sheet->getCell([7, $next])->setValueExplicit(Amount::decimal($minor, $code), DataType::TYPE_NUMERIC);
+                $sheet->getCell([7, $next])->getStyle()->getNumberFormat()->setFormatCode(self::format($code));
+                $next++;
+            }
+        }
         foreach ($hours as $cell) {
             $sheet->getStyle($cell)->getNumberFormat()->setFormatCode('[h]:mm');
         }
         $sheet->getStyle("E2:E{$row}")->getNumberFormat()->setFormatCode('[h]:mm');
-        foreach (['A' => 12, 'B' => 24, 'C' => 30, 'D' => 50, 'E' => 10, 'F' => 12, 'G' => 16, 'H' => 24, 'I' => 24] as $column => $width) {
+        foreach (['A' => 12, 'B' => 24, 'C' => 30, 'D' => 50, 'E' => 10, 'F' => 12, 'G' => 16, 'H' => 24, 'I' => 24, 'J' => 30] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
         $sheet->freezePane('A2');

@@ -33,6 +33,7 @@ final class ReportBatch
         private readonly ProjectDirectory $projects,
         private readonly Permissions $permissions,
         private readonly AuditLog $audit,
+        private readonly ReportAccess $access,
     ) {}
 
     /**
@@ -46,7 +47,7 @@ final class ReportBatch
     {
         $result = ['created' => [], 'failed' => [], 'left' => 0];
         $mine = array_filter(array_keys($this->time->sums($from, $to)), fn (string $id): bool => ($projectId === null || $id === $projectId) && $this->permissions->allows($actor, 'service_reports.generate', $id));
-        $there = ServiceReport::query()->where('scope', 'project')->whereDate('period_from', $from)->whereDate('period_to', $to)->whereNull('outdated_at')->get(['id', 'tenant_id', 'project_id'])->map(fn (ServiceReport $r): string => $r->project_id)->all();
+        $there = ServiceReport::query()->where('scope', 'project')->whereDate('period_from', $from)->whereDate('period_to', $to)->whereNull('outdated_at')->get(['id', 'tenant_id', 'project_id'])->map(fn (ServiceReport $r): string => (string) $r->project_id)->all();
         $names = $this->projects->projects(array_values(array_diff($mine, $there)));
         uasort($names, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));
         foreach ($names as $id => $project) {
@@ -99,13 +100,12 @@ final class ReportBatch
     public function of(string $from, string $to, User $user): array
     {
         $last = [];
-        $rows = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'with_amounts', 'outdated_at'])->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get();
+        $rows = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'with_amounts', 'outdated_at'])->whereDate('period_from', '>=', $from)->whereDate('period_to', '<=', $to)->orderBy('number')->orderBy('version')->get();
         foreach ($rows as $report) {
             $last[$report->number] = $report;
         }
 
-        return array_values(array_filter($last, fn (ServiceReport $r): bool => $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.view', $r->project_id)
-            && (! $r->with_amounts || $this->permissions->allows($user, 'service_reports.view_amounts', $r->project_id))));
+        return array_values(array_filter($last, fn (ServiceReport $r): bool => $r->outdated_at === null && $this->access->sees($user, $r)));
     }
 
     /** @param int|null $part which 40 of more than 40 reports, from 1 */

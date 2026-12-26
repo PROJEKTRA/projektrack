@@ -45,6 +45,7 @@
     "errors.not_last": "Only the approved last version of a report gets a new version.",
     "errors.outdated": "The time of this report changed after it was generated. Generate it again.",
     "errors.scope": "Choose a work package, contract or person of this project.",
+    "errors.wide": "Choose a customer or a person.",
     "errors.superseded": "This is not the last version of the report. Invoice the last version.",
     "errors.too_large": "The amounts of this period are too large for one report. Choose a shorter period.",
     "errors.too_long": "The report is too long. Choose a shorter period.",
@@ -95,7 +96,7 @@
     "figures.failed": "The figures could not be loaded. Please try again.",
     "figures.people": "Per person",
     "figures.packages": "Per work package",
-    "scopes.read": "Read the figures of service reports",
+    "scopes.read": "Read service reports, their figures and files",
     "batch.title": "All reports of a period",
     "batch.description": "Creates a report for every project with approved time in the period that has none yet, and the next version of approved ones that are out of date.",
     "batch.create": "Create reports",
@@ -132,5 +133,14 @@
     "rights.approve": "Approve service reports",
     "rights.approve_help": "Approve a report. It is then frozen; a change needs a new version, and for that \"Create service reports\". Also needs \"View service reports\".",
     "rights.view_amounts": "View amounts in service reports",
-    "rights.view_amounts_help": "See reports with hourly rates and amounts and create such reports. Also needs \"View service reports\"."
+    "rights.view_amounts_help": "See reports with hourly rates and amounts and create such reports. Also needs \"View service reports\".",
+    "preset.company": "Customer, all projects",
+    "preset.person": "Person, all projects",
+    "document.internal": "For internal use only",
+    "document.per_project": "Hours per project",
+    "column.project": "Project",
+    "left_out": "{count, plural, one {# project with time is left out, because you may not make reports in it.} other {# projects with time are left out, because you may not make reports in them.}}",
+    "errors.left_out": "{count, plural, one {# project with time is missing in this report.} other {# projects with time are missing in this report.}} It can be made and approved by someone who may make reports in all of them.",
+    "errors.amounts_somewhere": "In one of the projects you may not see amounts. Make the report without amounts.",
+    "errors.many_projects": "An invoice is made for one project. Make a report for each project, or draft the invoice from the time."
 }

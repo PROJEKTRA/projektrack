@@ -59,13 +59,19 @@ final class ReportDoc
             $section->addImage($bytes, ['height' => 40]);
         }
         $this->line($section, $t('service_reports:document.title'), ' ', $report->number, $rtl, ['size' => 16, 'bold' => true]);
-        foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
+        $scope = is_array($c['scope'] ?? null) ? $c['scope'] : [];
+        // A report on a person is for the inside: it names no customer and nobody signs it (S-1827).
+        $inside = ($scope['kind'] ?? null) === 'person';
+        if ($inside) {
+            $section->addText($t('service_reports:document.internal'), ['bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        }
+        $several = is_array($c['totals'] ?? null) && is_array($c['totals']['project'] ?? null) ? implode(', ', array_map(strval(...), array_keys($c['totals']['project']))) : '';
+        foreach (['from' => self::text($c, 'seller'), ...($inside ? [] : ['customer' => self::text($c, 'company')]), 'project' => self::text($c, 'project') ?: $several, 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
             $this->line($section, $t("service_reports:document.{$key}"), ': ', $value, $rtl);
         }
         // The preset and the contracts (S-0953), without their budget (BL-124); reports sealed before have neither.
-        $scope = is_array($c['scope'] ?? null) ? $c['scope'] : [];
-        if (in_array($scope['kind'] ?? null, ['work_package', 'user'], true)) {
-            $this->line($section, $t($scope['kind'] === 'user' ? 'service_reports:column.user' : 'service_reports:column.package'), ': ', self::text($scope, 'name'), $rtl);
+        if (in_array($scope['kind'] ?? null, ['work_package', 'user', 'person'], true)) {
+            $this->line($section, $t($scope['kind'] !== 'work_package' ? 'service_reports:column.user' : 'service_reports:column.package'), ': ', self::text($scope, 'name'), $rtl);
         }
         foreach (is_array($c['contracts'] ?? null) ? $c['contracts'] : [] as $contract) {
             if (! is_array($contract)) {
@@ -96,30 +102,32 @@ final class ReportDoc
                 $this->row($table, [$group['package'], self::hours($group['minutes']), Pdf::decimal($group['rate'], 2, $format->locale), $format->money($group['amount_minor'], $group['currency'])], false, $rtl);
             }
         }
-        foreach (['package', 'user', 'role', 'category'] as $by) {
+        foreach (['project', 'package', 'user', 'role', 'category'] as $by) {
             $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
             // Reports sealed before the totals per job role and service category have none.
-            if ($totals === null && in_array($by, ['role', 'category'], true)) {
+            if ($totals === null && in_array($by, ['project', 'role', 'category'], true)) {
                 continue;
             }
             $section->addTextBreak();
             $table = $this->table($section, $rtl);
-            $this->row($table, [$t("service_reports:document.per_{$by}"), $t('service_reports:column.hours')], true, $rtl);
+            $this->row($table, [$t("service_reports:document.per_{$by}"), $t('service_reports:column.hours'), ...($by === 'project' && $report->with_amounts ? [$t('service_reports:column.amount')] : [])], true, $rtl);
             $totals ??= [];
             foreach ($totals as $name => $minutes) {
-                $this->row($table, [(string) $name, self::hours($minutes)], false, $rtl);
+                $this->row($table, [(string) $name, self::hours($minutes), ...($by === 'project' && $report->with_amounts ? [self::amounts($c, (string) $name, $format)] : [])], false, $rtl);
             }
-            $this->row($table, [$t('service_reports:document.total'), self::hours($c['minutes'] ?? 0)], true, $rtl);
+            $this->row($table, [$t('service_reports:document.total'), self::hours($c['minutes'] ?? 0), ...($by === 'project' && $report->with_amounts ? [''] : [])], true, $rtl);
         }
         foreach (is_array($c['amounts'] ?? null) ? $c['amounts'] : [] as $currency => $minor) {
             if (is_int($minor)) {
                 $this->line($section, $t('service_reports:document.amount'), ': ', $format->money($minor, (string) $currency), $rtl, ['bold' => true]);
             }
         }
-        $section->addTextBreak(3);
-        $sign = $section->addTable(['bidiVisual' => $rtl, 'width' => 5000, 'unit' => 'pct']);
-        foreach ([['____________________________', '____________________________'], [self::text($c, 'seller'), self::text($c, 'company')]] as $cells) {
-            $this->row($sign, $cells, false, $rtl, 2);
+        if (! $inside) {
+            $section->addTextBreak(3);
+            $sign = $section->addTable(['bidiVisual' => $rtl, 'width' => 5000, 'unit' => 'pct']);
+            foreach ([['____________________________', '____________________________'], [self::text($c, 'seller'), self::text($c, 'company')]] as $cells) {
+                $this->row($sign, $cells, false, $rtl, 2);
+            }
         }
 
         $folder = storage_path('framework/sheets');
@@ -133,6 +141,22 @@ final class ReportDoc
         } finally {
             @unlink($file);
         }
+    }
+
+    /**
+     * The amounts of one project of a report over several, one for each currency (S-1827).
+     *
+     * @param  array<array-key, mixed>  $content
+     */
+    private static function amounts(array $content, string $project, RegionalFormat $format): string
+    {
+        $all = is_array($content['project_amounts'] ?? null) ? $content['project_amounts'] : [];
+        $parts = [];
+        foreach (is_array($all[$project] ?? null) ? $all[$project] : [] as $currency => $minor) {
+            $parts[] = is_int($minor) ? $format->money($minor, (string) $currency) : '';
+        }
+
+        return implode(' · ', $parts);
     }
 
     private function table(Section $section, bool $rtl): Table

@@ -45,6 +45,7 @@
     "errors.not_last": "Novu verziju dobija samo odobrena posljednja verzija izvještaja.",
     "errors.outdated": "Vrijeme ovog izvještaja se promijenilo nakon što je napravljen. Napravite ga ponovo.",
     "errors.scope": "Izaberite radni paket, ugovor ili osobu ovog projekta.",
+    "errors.wide": "Izaberite klijenta ili osobu.",
     "errors.superseded": "Ovo nije posljednja verzija izvještaja. Fakturišite posljednju verziju.",
     "errors.too_large": "Iznosi ovog perioda su preveliki za jedan izvještaj. Izaberite kraći period.",
     "errors.too_long": "Izvještaj je predug. Izaberite kraći period.",
@@ -95,7 +96,7 @@
     "figures.failed": "Brojke se nisu mogle učitati. Pokušajte ponovo.",
     "figures.people": "Po osobi",
     "figures.packages": "Po radnom paketu",
-    "scopes.read": "Čitanje brojki servisnih izvještaja",
+    "scopes.read": "Čitanje servisnih izvještaja, njihovih brojki i datoteka",
     "batch.title": "Svi izvještaji perioda",
     "batch.description": "Izrađuje izvještaj za svaki projekat s odobrenim vremenom u periodu koji ga još nema, i sljedeću verziju odobrenih koji su zastarjeli.",
     "batch.create": "Napravi izvještaje",
@@ -132,5 +133,14 @@
     "rights.approve": "Odobravanje servisnih izvještaja",
     "rights.approve_help": "Odobravanje izvještaja. On se tada više ne mijenja; za izmjenu treba nova verzija, a za nju pravo „Izrada servisnih izvještaja“. Potrebno je i pravo „Pregled servisnih izvještaja“.",
     "rights.view_amounts": "Pregled iznosa u servisnim izvještajima",
-    "rights.view_amounts_help": "Prikazuje izvještaje s cijenama sata i iznosima i omogućava izradu takvih izvještaja. Potrebno je i pravo „Pregled servisnih izvještaja“."
+    "rights.view_amounts_help": "Prikazuje izvještaje s cijenama sata i iznosima i omogućava izradu takvih izvještaja. Potrebno je i pravo „Pregled servisnih izvještaja“.",
+    "preset.company": "Klijent, svi projekti",
+    "preset.person": "Osoba, svi projekti",
+    "document.internal": "Samo za internu upotrebu",
+    "document.per_project": "Sati po projektu",
+    "column.project": "Projekat",
+    "left_out": "{count, plural, one {Izostavljen je # projekat s vremenom, jer u njemu ne smijete praviti izvještaje.} few {Izostavljena su # projekta s vremenom, jer u njima ne smijete praviti izvještaje.} other {Izostavljeno je # projekata s vremenom, jer u njima ne smijete praviti izvještaje.}}",
+    "errors.left_out": "{count, plural, one {U ovom izvještaju nedostaje # projekat s vremenom.} few {U ovom izvještaju nedostaju # projekta s vremenom.} other {U ovom izvještaju nedostaje # projekata s vremenom.}} Može ga napraviti i odobriti neko ko smije praviti izvještaje u svima.",
+    "errors.amounts_somewhere": "U jednom od projekata ne smijete vidjeti iznose. Napravite izvještaj bez iznosa.",
+    "errors.many_projects": "Faktura se pravi za jedan projekat. Napravite izvještaj za svaki projekat ili fakturu iz vremena."
 }

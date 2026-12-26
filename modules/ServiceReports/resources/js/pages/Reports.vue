@@ -78,6 +78,10 @@ const props = defineProps<{
         to: string;
         with_amounts: boolean;
         may_approve: boolean;
+        // Projects with time that its author may not report on (S-1827).
+        left_out: number;
+        // On a person, for the inside only.
+        inside: boolean;
         may_version: boolean;
         // Number and version, for example "SR-2026-0012 v2".
         label: string;
@@ -100,6 +104,9 @@ const props = defineProps<{
         contracts: Choice[];
         people: Choice[];
     }[];
+    // Over several projects (S-1827).
+    companies: Choice[];
+    people: Choice[];
     from: string;
     to: string;
     // The last complete week, month and quarter, in the time zone of the tenant.
@@ -137,16 +144,28 @@ const errors = computed(
 const project = computed(() =>
     props.projects.find((p) => p.value === form.project_id),
 );
-const mayAmounts = computed(() => project.value?.amounts ?? false);
+// A customer or a person over several projects (S-1827): the server asks the right in each.
+const wide = computed(() => ['company', 'person'].includes(form.scope));
+const mayAmounts = computed(() =>
+    wide.value
+        ? props.projects.some((p) => p.amounts)
+        : (project.value?.amounts ?? false),
+);
 
 // Presets (S-0953): the whole project, or one work package, contract or person of it.
 const presets = computed(() =>
-    ['project', 'work_package', 'contract', 'user'].map((value) => ({
-        value,
-        text: t(`service_reports:preset.${value}`),
-    })),
+    ['project', 'work_package', 'contract', 'user', 'company', 'person'].map(
+        (value) => ({
+            value,
+            text: t(`service_reports:preset.${value}`),
+        }),
+    ),
 );
 const items = computed((): Choice[] => {
+    if (wide.value) {
+        return form.scope === 'company' ? props.companies : props.people;
+    }
+
     const p = project.value;
     if (p === undefined) {
         return [];
@@ -262,7 +281,7 @@ function createInvoice(): void {
 
 // What "Generate" sends, and the preview beside it (S-1703).
 const input = computed(() => ({
-    project_id: form.project_id,
+    project_id: wide.value ? null : form.project_id,
     period_from: form.period_from,
     period_to: form.period_to,
     with_amounts: form.with_amounts && mayAmounts.value,
@@ -375,6 +394,22 @@ function submit(): void {
                                 v-if="r.scope"
                                 class="block text-xs text-muted-foreground"
                                 >{{ r.scope }}</bdi
+                            >
+                            <span
+                                v-if="r.inside"
+                                class="block text-xs text-muted-foreground"
+                                >{{
+                                    $t('service_reports:document.internal')
+                                }}</span
+                            >
+                            <span
+                                v-if="r.left_out > 0"
+                                class="block text-xs text-destructive"
+                                >{{
+                                    $t('service_reports:left_out', {
+                                        count: r.left_out,
+                                    })
+                                }}</span
                             >
                         </td>
                         <td class="px-4 py-2">
@@ -494,6 +529,14 @@ function submit(): void {
         @submit="submit"
     >
         <SelectField
+            v-model="form.scope"
+            name="scope"
+            :label="$t('service_reports:field.preset')"
+            :errors="errors"
+            :options="presets"
+        />
+        <SelectField
+            v-if="!wide"
             v-model="form.project_id"
             name="project_id"
             :label="$t('service_reports:field.project')"
@@ -507,13 +550,6 @@ function submit(): void {
                 $t('service_reports:field.with_amounts')
             }}</label
         >
-        <SelectField
-            v-model="form.scope"
-            name="scope"
-            :label="$t('service_reports:field.preset')"
-            :errors="errors"
-            :options="presets"
-        />
         <SelectField
             v-if="form.scope !== 'project'"
             v-model="form.scope_id"

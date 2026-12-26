@@ -74,6 +74,10 @@ Kad dvije radne uloge istog radnog paketa imaju istu cijenu, odobreni servisni i
 
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
 
+Jedan izvještaj preko više projekata: pod **Izvještaj za** izaberite **Klijent, svi projekti**, zatim klijenta. Ima zbir za svaki projekat i jedan za sve; iznosi u različitim valutama se nikada ne sabiraju. Uz **Osoba, svi projekti** dobijate vrijeme jedne osobe kod svih klijenata. Na tom izvještaju piše **Samo za internu upotrebu**: ne potpisuje se, ne šalje klijentu i ne fakturiše. Faktura se uvijek pravi za jedan projekat.
+
+Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako drugi imaju vremena u periodu, stranica kaže koliko ih je, bez naziva, i izvještaj se ne može odobriti. Tada ga pravi neko ko ima pravo u svima.
+
 
 <!-- help: Projects::Projects Projects::Project -->
 ## Pratite budžet

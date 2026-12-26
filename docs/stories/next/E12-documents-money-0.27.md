@@ -413,6 +413,8 @@ Scenario: Reports from before
   Then they open, download and count as before
 ```
 
+Decided while building: work packages are named with the number of their project, so that two of the same name stay two and each is rounded by itself, as on an invoice of its project. A report over several projects takes up to 5,000 entries. Time of a project that had none until then, or of one that went to another customer since, marks the report as outdated as well.
+
 The API: `scope` takes `company` and `person` in `POST api/v1/service-reports` (service_reports:write); without `project_id`. New: `GET api/v1/service-reports` and `GET api/v1/service-reports/{report}/download/{format}` (service_reports:read), which are missing today.
 
 Finance review is needed: sums, currencies and the minimum of a cell. Security review is needed: the first report over several projects.

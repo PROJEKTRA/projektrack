@@ -49396,7 +49396,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "Generate a service report of a project from approved time, for the whole project, a work package, a contract or a person. service_reports.generate in the project.",
+                "summary": "Generate a service report of a project from approved time, for the whole project, a work package, a contract or a person; or over several projects, for a company or on a person. service_reports.generate in the project.",
                 "x-scope": "service_reports:write",
                 "responses": {
                     "201": {
@@ -49500,13 +49500,16 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "project_id",
                                     "period_from",
                                     "period_to"
                                 ],
                                 "properties": {
                                     "project_id": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Required unless the scope is company or person"
                                     },
                                     "period_from": {
                                         "type": "string",
@@ -49519,7 +49522,7 @@
                                     },
                                     "with_amounts": {
                                         "type": "boolean",
-                                        "description": "Rates and amounts; needs service_reports.view_amounts in the project"
+                                        "description": "Rates and amounts; needs service_reports.view_amounts in the project, for a company or person in every project of the report"
                                     },
                                     "scope": {
                                         "type": "string",
@@ -49527,17 +49530,157 @@
                                             "project",
                                             "work_package",
                                             "contract",
-                                            "user"
+                                            "user",
+                                            "company",
+                                            "person"
                                         ],
-                                        "description": "The whole project (default), a work package with the packages below it, a contract or a person of the project"
+                                        "description": "The whole project (default), a work package with the packages below it, a contract or a person of the project; a company (all its projects) or a person (all projects, for the inside only) over the projects in which the caller may make reports (S-1827)"
                                     },
                                     "scope_id": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The work package, contract or user; required unless the scope is project"
+                                        "description": "The work package, contract, user, company or person; required unless the scope is project"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "api.v1.service_reports.index",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Service reports you may see, newest first, 50 a page (query: page). \"project_ids\" names every project of a report; \"left_out\" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "version",
+                                                    "status",
+                                                    "scope",
+                                                    "scope_id",
+                                                    "project_ids",
+                                                    "left_out",
+                                                    "period_from",
+                                                    "period_to",
+                                                    "with_amounts"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "draft",
+                                                            "approved",
+                                                            "outdated"
+                                                        ]
+                                                    },
+                                                    "scope": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "work_package",
+                                                            "contract",
+                                                            "user",
+                                                            "company",
+                                                            "person"
+                                                        ]
+                                                    },
+                                                    "scope_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "project_ids": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "left_out": {
+                                                        "type": "integer"
+                                                    },
+                                                    "period_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "period_to": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "with_amounts": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         }
@@ -49798,13 +49941,16 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "project_id",
                                     "period_from",
                                     "period_to"
                                 ],
                                 "properties": {
                                     "project_id": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Required unless the scope is company or person"
                                     },
                                     "period_from": {
                                         "type": "string",
@@ -49817,7 +49963,7 @@
                                     },
                                     "with_amounts": {
                                         "type": "boolean",
-                                        "description": "Rates and amounts; needs service_reports.view_amounts in the project"
+                                        "description": "Rates and amounts; needs service_reports.view_amounts in the project, for a company or person in every project of the report"
                                     },
                                     "scope": {
                                         "type": "string",
@@ -49825,16 +49971,18 @@
                                             "project",
                                             "work_package",
                                             "contract",
-                                            "user"
+                                            "user",
+                                            "company",
+                                            "person"
                                         ],
-                                        "description": "The whole project (default), a work package with the packages below it, a contract or a person of the project"
+                                        "description": "The whole project (default), a work package with the packages below it, a contract or a person of the project; a company (all its projects) or a person (all projects, for the inside only) over the projects in which the caller may make reports (S-1827)"
                                     },
                                     "scope_id": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The work package, contract or user; required unless the scope is project"
+                                        "description": "The work package, contract, user, company or person; required unless the scope is project"
                                     }
                                 }
                             }
@@ -49939,6 +50087,87 @@
                 "parameters": [
                     {
                         "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-reports/{report}/download/{format}": {
+            "get": {
+                "operationId": "api.v1.service_reports.download",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "A service report as pdf, docx, xlsx or csv; of an approved one the file stored at its approval. Allowed as on the page: service_reports.view in every project of the report, and service_reports.view_amounts for a report with amounts; else 404.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -50297,10 +50526,21 @@
                                                         "type": "string"
                                                     },
                                                     "project_id": {
-                                                        "type": "string"
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "null for a report over all projects of a company"
+                                                    },
+                                                    "company_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "project": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "The name of the project, or of the company"
                                                     },
                                                     "from": {
                                                         "type": "string",

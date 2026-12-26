@@ -1464,6 +1464,9 @@ erDiagram
         ulid id PK
         string number
         ulid report_preset_id FK
+        ulid project_id FK
+        json project_ids
+        int left_out
         string scope_type
         ulid scope_id
         date period_start

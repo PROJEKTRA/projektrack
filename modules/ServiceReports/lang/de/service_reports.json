@@ -45,6 +45,7 @@
     "errors.not_last": "Nur die freigegebene letzte Version eines Leistungsnachweises erhält eine neue Version.",
     "errors.outdated": "Die Zeiten dieses Leistungsnachweises haben sich nach dem Erstellen geändert. Erstellen Sie ihn neu.",
     "errors.scope": "Wählen Sie ein Arbeitspaket, einen Vertrag oder eine Person dieses Projekts.",
+    "errors.wide": "Wählen Sie einen Kunden oder eine Person.",
     "errors.superseded": "Dies ist nicht die letzte Version des Leistungsnachweises. Stellen Sie die letzte Version in Rechnung.",
     "errors.too_large": "Die Beträge dieses Zeitraums sind für einen Leistungsnachweis zu groß. Wählen Sie einen kürzeren Zeitraum.",
     "errors.too_long": "Der Leistungsnachweis ist zu lang. Wählen Sie einen kürzeren Zeitraum.",
@@ -95,7 +96,7 @@
     "figures.failed": "Die Zahlen konnten nicht geladen werden. Bitte erneut versuchen.",
     "figures.people": "Pro Person",
     "figures.packages": "Pro Arbeitspaket",
-    "scopes.read": "Zahlen der Leistungsnachweise lesen",
+    "scopes.read": "Leistungsnachweise, ihre Zahlen und Dateien lesen",
     "batch.title": "Alle Berichte eines Zeitraums",
     "batch.description": "Erstellt einen Bericht für jedes Projekt mit freigegebener Zeit im Zeitraum, das noch keinen hat, und die nächste Version freigegebener Berichte, die überholt sind.",
     "batch.create": "Berichte erstellen",
@@ -132,5 +133,14 @@
     "rights.approve": "Leistungsnachweise freigeben",
     "rights.approve_help": "Einen Nachweis freigeben. Er steht danach fest; eine Änderung braucht eine neue Version und dafür „Leistungsnachweise erstellen“. Braucht auch „Leistungsnachweise ansehen“.",
     "rights.view_amounts": "Beträge in Leistungsnachweisen ansehen",
-    "rights.view_amounts_help": "Nachweise mit Stundensätzen und Beträgen sehen und solche erstellen. Braucht auch „Leistungsnachweise ansehen“."
+    "rights.view_amounts_help": "Nachweise mit Stundensätzen und Beträgen sehen und solche erstellen. Braucht auch „Leistungsnachweise ansehen“.",
+    "preset.company": "Kunde, alle Projekte",
+    "preset.person": "Person, alle Projekte",
+    "document.internal": "Nur für den internen Gebrauch",
+    "document.per_project": "Stunden je Projekt",
+    "column.project": "Projekt",
+    "left_out": "{count, plural, one {# Projekt mit Zeit fehlt, weil Sie dort keine Leistungsnachweise erstellen dürfen.} other {# Projekte mit Zeit fehlen, weil Sie dort keine Leistungsnachweise erstellen dürfen.}}",
+    "errors.left_out": "{count, plural, one {In diesem Leistungsnachweis fehlt # Projekt mit Zeit.} other {In diesem Leistungsnachweis fehlen # Projekte mit Zeit.}} Erstellen und genehmigen kann ihn, wer in allen Leistungsnachweise erstellen darf.",
+    "errors.amounts_somewhere": "In einem der Projekte dürfen Sie keine Beträge sehen. Erstellen Sie den Leistungsnachweis ohne Beträge.",
+    "errors.many_projects": "Eine Rechnung gilt für ein Projekt. Erstellen Sie je Projekt einen Leistungsnachweis oder die Rechnung aus der Zeit."
 }

@@ -80,9 +80,10 @@ final class SignoffLink implements SharedLinkRecipients, SharedLinkTarget
     {
         $report = $object instanceof SignoffRequest ? $this->reports->find($object->report_id) : null;
 
-        return $report !== null && $this->permissions->allows($user, Signoffs::PERMISSION, $report['project_id'])
-            && $this->permissions->allows($user, 'service_reports.view', $report['project_id'])
-            && (! $report['with_amounts'] || $this->permissions->allows($user, 'service_reports.view_amounts', $report['project_id']));
+        // Every right in every project of the report: one for a customer holds several (S-1827).
+        return $report !== null && $report['project_ids'] !== [] && array_all($report['project_ids'], fn (string $id): bool => $this->permissions->allows($user, Signoffs::PERMISSION, $id)
+            && $this->permissions->allows($user, 'service_reports.view', $id)
+            && (! $report['with_amounts'] || $this->permissions->allows($user, 'service_reports.view_amounts', $id)));
     }
 
     public function respond(SharedLink $link, Model $object, string $action, Request $request): Response

@@ -953,6 +953,16 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $rows;
     }
 
+    public function ofProjects(array $projectIds, string $from, string $to): array
+    {
+        return $this->inner->ofProjects($projectIds, $from, $to);
+    }
+
+    public function ofPerson(string $userId, string $from, string $to): array
+    {
+        return $this->inner->ofPerson($userId, $from, $to);
+    }
+
     public function sums(string $from, string $to): array
     {
         return $this->inner->sums($from, $to);

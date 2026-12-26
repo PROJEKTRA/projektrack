@@ -42,6 +42,7 @@ This first version covers the approval, the stored files, the outdated mark, the
 | Approve | `service_reports.approve` in the project, password confirmed again in the browser | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
 | New version | `service_reports.approve` and `service_reports.generate` in the project | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
 | Generate, in the browser and through `POST /api/v1/service-reports` (token scope `service_reports:write`), with a preset (S-0953) | `service_reports.generate` in the project, `service_reports.view_amounts` for amounts; the work package, contract or person of the preset is checked against the project (a person: member or approved time in it), an unknown project answers 404 | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` (presets of another project or tenant refused, SEC-22 to SEC-24) |
+| Report for a customer or on a person over several projects (S-1827): generate, open, approve, version, download, sign-off | The right in every project of the report, `ReportAccess` in one place; generating takes only the projects where the author holds `service_reports.generate`, amounts need `service_reports.view_amounts` in all of them | Global scope | `modules/ServiceReports/tests/WideReportTest.php` |
 
 ## 5. STRIDE analysis
 
@@ -51,6 +52,9 @@ This first version covers the approval, the stored files, the outdated mark, the
 | T-02 | Tampering | A stored file is changed on the disk. | 1 | 3 | 3 | SHA-256 checked on every download, refusal and audit entry `service_reports.file_mismatch`. | Test "writes an audit entry when a stored file does not match its hash" | backend-engineer | Mitigated |
 | T-03 | Tampering | The kept entries of an approved report are changed in the database. | 1 | 3 | 3 | Hash of the entries in the audit entry of the approval, checked before an invoice. | Test "refuses a report whose billable entries are not those of its approval" | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | Someone who may approve but not generate makes a new version. | 1 | 2 | 2 | A new version needs both rights. | Test "needs the right to generate in the project as well for a new version" | backend-engineer | Mitigated |
+| I-01 | Information disclosure | Through a report over several projects someone learns time, amounts or names of a project they have no right in. | 2 | 3 | 6 | Every reading way asks the right in each project (`ReportAccess::sees`); projects left out are counted, never named, and only for somebody who may report on at least one with time in the period; a report with one left out is never approved. | Tests "opens a report only for who may see the reports of every project in it", "says how many projects are left out without their names ..." | backend-engineer | Mitigated |
+| I-02 | Information disclosure | The time of a person with all customers reaches a customer. | 1 | 3 | 3 | The document says that it is for the inside; it is left out of sign-off and refused for an invoice. | Test "neither invoices nor sends out ..." | backend-engineer | Mitigated |
+| T-04 | Tampering | Time of a project that had none is approved while a report for its customer is approved. | 1 | 3 | 3 | Generation and approval lock every project of the customer, or the person, as an approval of time does; the approval compares with the time of all projects. | Test "marks a report outdated when time of one of its projects changes, also of a project that had none" | backend-engineer | Mitigated |
 | R-01 | Repudiation | A person approves a report of their own project. | 2 | 2 | 4 | See section 8. | Review | product-owner | Proposed |
 
 ## 8. Residual risks and decisions
@@ -64,3 +68,4 @@ This first version covers the approval, the stored files, the outdated mark, the
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 08.12.2026 | Approval, stored files, outdated mark, versions, invoice from a report | security-engineer |
+| 2 | 26.12.2026 | Reports over several projects, list and files through the API (S-1827) | security-engineer (pending) |

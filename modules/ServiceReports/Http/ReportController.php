@@ -24,8 +24,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\ServiceReports\Contracts\ReportInvoices;
+use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
@@ -39,22 +41,18 @@ class ReportController extends Controller
     /** Lifetime of a signed download link (S-0954). */
     private const int LINK_MINUTES = 5;
 
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
 
         $visible = fn (string $permission): \Closure => fn (array $p): bool => $this->permissions->allows($user, $permission, is_string($p['id'] ?? null) ? $p['id'] : null);
         // Filtered before the limit, so reports of other projects do not push the own ones out.
-        $projectIds = ServiceReport::query()->distinct()->pluck('project_id')->filter(fn (mixed $id): bool => is_string($id) && $this->permissions->allows($user, 'service_reports.view', $id))->values();
-        $amountIds = $projectIds->filter(fn (string $id): bool => $this->permissions->allows($user, 'service_reports.view_amounts', $id))->values();
-        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id'])
-            ->whereIn('project_id', $projectIds->all())->where(fn ($q) => $q->where('with_amounts', false)->orWhereIn('project_id', $amountIds->all()))
-            ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get()
-            ->filter(fn (ServiceReport $r): bool => $this->allowed($user, $r))->values();
-        $names = $projects->projects(array_values($reports->map(fn (ServiceReport $r): string => $r->project_id)->unique()->all()));
+        $reports = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), $user)
+            ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get();
+        $names = $projects->projects(array_values(array_filter($reports->pluck('project_id')->unique()->all(), is_string(...))));
         $month = now($tenant->current()->timezone)->startOfMonth();
         // The last version of each number; only that one gets a new version.
         $last = [];
@@ -64,7 +62,7 @@ class ReportController extends Controller
         // The draft or invoice of each version, and whether "Create invoice" is offered (S-0961).
         $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
         $invoicing = $invoices->createUrl($user);
-        $scopes = $this->scopeNames(array_values($reports->all()), $projects);
+        $scopes = $this->scopeNames(array_values($reports->all()), $projects, $companies);
         // What each project offers to report on (S-0953): work packages, contracts and people.
         $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
         $outline = $projects->outline(array_column($generating, 'id'));
@@ -79,15 +77,18 @@ class ReportController extends Controller
 
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
-                'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
-                'may_approve' => $r->approved_at === null && $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
-                'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id) && $this->permissions->allows($user, 'service_reports.generate', $r->project_id),
+                'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id ?? '']['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
+                'may_approve' => $r->approved_at === null && $r->outdated_at === null && $r->left_out === 0 && $this->access->allows($user, 'service_reports.approve', $r),
+                'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->access->allows($user, 'service_reports.approve', $r) && $this->access->allows($user, 'service_reports.generate', $r),
                 'label' => $r->label(),
+                // Projects with time that its author may not report on; such a report is not approved (S-1827).
+                'left_out' => $r->left_out,
+                'inside' => $r->scope === 'person',
                 // The work package, contract or person of the report; null for the whole project.
                 'scope' => $scopes[$r->id] ?? null,
                 'invoice' => $invoiced[$r->id]['url'] ?? null,
                 // A cancelled invoice gives the version back.
-                'may_invoice' => $invoicing !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
+                'may_invoice' => $invoicing !== null && $r->project_id !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
@@ -98,6 +99,9 @@ class ReportController extends Controller
                 'contracts' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['number']], $outline[$p['id']]['contracts'] ?? []),
                 'people' => $peopleOf($p['id']),
             ], $generating),
+            // Over several projects (S-1827): the customers of these projects, and everyone in them.
+            'companies' => self::choices($companies->names(array_values(array_unique(array_column($generating, 'company_id'))))),
+            'people' => $people,
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
             // The last complete week (from Monday), month and quarter in the time zone of the tenant (S-0953).
@@ -108,9 +112,13 @@ class ReportController extends Controller
     public function store(Request $request, Reports $reports, ApprovedTime $time): RedirectResponse
     {
         $report = self::generate($request, $this->currentUser($request), $reports, $this->permissions);
-        [$project, $from, $to] = [$report->project_id, $report->period_from->toDateString(), $report->period_to->toDateString()];
-        $open = $time->openCount($project, $from, $to);
-        Inertia::flash('toast', ['type' => $open === 0 ? 'success' : 'warning', 'message' => __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open])]);
+        [$from, $to] = [$report->period_from->toDateString(), $report->period_to->toDateString()];
+        $open = $report->scope === 'person' ? 0 : array_sum(array_map(fn (string $project): int => $time->openCount($project, $from, $to), $report->projectIds()));
+        $message = __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open]);
+        if ($report->left_out > 0) {
+            $message .= ' '.__('service_reports:left_out', ['count' => $report->left_out]);
+        }
+        Inertia::flash('toast', ['type' => $open === 0 && $report->left_out === 0 ? 'success' : 'warning', 'message' => $message]);
 
         return to_route('service_reports.index');
     }
@@ -180,7 +188,7 @@ class ReportController extends Controller
         $user = $this->currentUser($request);
         $model = ServiceReport::query()->findOrFail($report);
         // Hidden reports look like missing ones.
-        abort_unless($this->allowed($user, $model), 404);
+        abort_unless($this->access->sees($user, $model), 404);
 
         return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
     }
@@ -190,7 +198,7 @@ class ReportController extends Controller
     {
         $model = ServiceReport::query()->findOrFail($report);
         // Hidden reports look like missing ones, as for the files.
-        abort_unless($this->allowed($this->currentUser($request), $model), 404);
+        abort_unless($this->access->sees($this->currentUser($request), $model), 404);
 
         return response()->json($model->figures());
     }
@@ -261,17 +269,34 @@ class ReportController extends Controller
     public static function generate(Request $request, User $user, Reports $reports, Permissions $permissions, bool $preview = false): ServiceReport
     {
         $request->validate([
-            'project_id' => ['required', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean'],
-            'scope' => ['nullable', 'string', Rule::in(Reports::SCOPES)], 'scope_id' => ['nullable', 'ulid', Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), [null, 'project'], true))],
+            'project_id' => [Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), Reports::WIDE, true)), 'nullable', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean'],
+            'scope' => ['nullable', 'string', Rule::in([...Reports::SCOPES, ...Reports::WIDE])], 'scope_id' => ['nullable', 'ulid', Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), [null, 'project'], true))],
         ]);
         $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($request->string('period_from')->toString(), 'UTC')->addDays(366)->toDateString()]]);
-        $project = $request->string('project_id')->toString();
         $amounts = $request->boolean('with_amounts');
+        $scope = $request->string('scope')->toString() ?: 'project';
+        if (in_array($scope, Reports::WIDE, true)) {
+            // The right in each project is asked where the projects are known.
+            abort_unless(in_array('service_reports.generate', $permissions->anywhere($user), true), 403);
+
+            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview);
+        }
+        $project = $request->string('project_id')->toString();
         abort_unless($permissions->allows($user, 'service_reports.generate', $project), 403);
         abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
-        $scope = $request->string('scope')->toString() ?: 'project';
 
         return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview);
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @return list<array{value: string, text: string}>
+     */
+    private static function choices(array $names): array
+    {
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return array_map(fn (string $id, string $name): array => ['value' => $id, 'text' => $name], array_keys($names), array_values($names));
     }
 
     /**
@@ -299,23 +324,24 @@ class ReportController extends Controller
      * @param  list<ServiceReport>  $reports
      * @return array<string, string>
      */
-    private function scopeNames(array $reports, ProjectDirectory $projects): array
+    private function scopeNames(array $reports, ProjectDirectory $projects, CompanyDirectory $companies): array
     {
-        $ids = ['work_package' => [], 'contract' => [], 'user' => []];
+        $ids = ['work_package' => [], 'contract' => [], 'user' => [], 'company' => [], 'person' => []];
         foreach ($reports as $r) {
             if ($r->scope_id !== null && isset($ids[$r->scope])) {
                 $ids[$r->scope][$r->scope_id] = true;
             }
         }
-        $names = ['work_package' => [], 'contract' => [], 'user' => []];
+        $names = ['work_package' => [], 'contract' => [], 'user' => [], 'company' => $companies->names(array_keys($ids['company'])), 'person' => []];
         foreach ($projects->workPackages(array_keys($ids['work_package'])) as $id => $w) {
             $names['work_package'][$id] = trim("{$w['code']} {$w['name']}");
         }
         foreach (array_keys($ids['contract']) as $id) {
             $names['contract'][$id] = $projects->contract($id)['number'] ?? '';
         }
-        foreach (User::query()->whereIn('id', array_keys($ids['user']))->get(['id', 'tenant_id', 'name']) as $u) {
+        foreach (User::query()->whereIn('id', array_keys($ids['user'] + $ids['person']))->get(['id', 'tenant_id', 'name']) as $u) {
             $names['user'][$u->id] = $u->name;
+            $names['person'][$u->id] = $u->name;
         }
         $result = [];
         foreach ($reports as $r) {
@@ -332,9 +358,9 @@ class ReportController extends Controller
     {
         $user = $this->currentUser($request);
         $report = ServiceReport::query()->findOrFail($id);
-        abort_unless($this->allowed($user, $report), 404);
+        abort_unless($this->access->sees($user, $report), 404);
         foreach (['service_reports.approve', ...$also] as $permission) {
-            abort_unless($this->permissions->allows($user, $permission, $report->project_id), 403);
+            abort_unless($this->access->allows($user, $permission, $report), 403);
         }
 
         return $report;
@@ -346,14 +372,8 @@ class ReportController extends Controller
         abort_unless($request->query('for') === $this->currentUser($request)->id, 403);
         $report = ServiceReport::query()->findOrFail($id);
         // Hidden reports look like missing ones.
-        abort_unless($this->allowed($this->currentUser($request), $report), 404);
+        abort_unless($this->access->sees($this->currentUser($request), $report), 404);
 
         return $report;
-    }
-
-    private function allowed(User $user, ServiceReport $report): bool
-    {
-        return $this->permissions->allows($user, 'service_reports.view', $report->project_id)
-            && (! $report->with_amounts || $this->permissions->allows($user, 'service_reports.view_amounts', $report->project_id));
     }
 }

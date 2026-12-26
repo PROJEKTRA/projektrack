@@ -76,6 +76,10 @@ Haben zwei Rollen desselben Arbeitspakets denselben Satz, können ein genehmigte
 
 Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
 
+Ein Nachweis über mehrere Projekte: Wählen Sie unter **Leistungsnachweis für** den Eintrag **Kunde, alle Projekte** und dann den Kunden. Er hat eine Summe je Projekt und eine für alle; Beträge in verschiedenen Währungen werden nie addiert. Mit **Person, alle Projekte** erhalten Sie die Zeit einer Person bei allen Kunden. Dieser Nachweis trägt den Hinweis **Nur für den internen Gebrauch**: Er wird nicht unterschrieben, nicht an Kunden gesendet und nicht abgerechnet. Eine Rechnung gilt immer für ein Projekt.
+
+Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dürfen. Haben andere im Zeitraum Zeit, nennt die Seite deren Zahl ohne Namen, und der Nachweis kann nicht genehmigt werden. Dann erstellt ihn jemand mit dem Recht in allen.
+
 <!-- help: Projects::Projects Projects::Project -->
 ## Budget beobachten
 

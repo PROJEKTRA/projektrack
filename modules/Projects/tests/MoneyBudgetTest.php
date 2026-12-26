@@ -107,9 +107,9 @@ it('shows how much of the money of a contract is used and left', function () {
     mbExpense(['rebillable' => false]);
     Expense::query()->create(['user_id' => $this->employee->id, 'project_id' => $this->project->id, 'type' => 'other', 'spent_on' => '2026-11-03', 'description' => 'Later', 'amount_minor' => 5000, 'tax_minor' => 0, 'currency' => 'EUR', 'rebillable' => true, 'status' => 'draft']);
 
-    // 1.5 h at 100.00, and the receipt as it goes on the invoice (this seller gets no tax back here).
+    // 1.5 h at 100.00, and the receipt as it goes on the invoice: without the tax the company gets back.
     $totals = mbContract($this->controller)['totals'];
-    expect($totals)->toMatchArray(['budget_minor' => 1_200_000, 'expenses_minor' => 11_900, 'used_minor' => 26_900, 'left_minor' => 1_173_100, 'expenses_not_counted' => 0, 'without_sales' => 0]);
+    expect($totals)->toMatchArray(['budget_minor' => 1_200_000, 'expenses_minor' => 10_000, 'used_minor' => 25_000, 'left_minor' => 1_175_000, 'expenses_not_counted' => 0, 'without_sales' => 0]);
 });
 
 it('names what it cannot count and never guesses', function () {
@@ -123,7 +123,7 @@ it('names what it cannot count and never guesses', function () {
 
     // An expense belongs to the project: with a second contract nobody knows whose it is.
     mbExpense();
-    expect(mbContract($this->controller)['totals'])->toMatchArray(['used_minor' => 11_900, 'expenses_not_counted' => 1]);
+    expect(mbContract($this->controller)['totals'])->toMatchArray(['used_minor' => 10_000, 'expenses_not_counted' => 1]);
     Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     expect(mbContract($this->controller)['totals'])->toMatchArray(['used_minor' => 0, 'expenses_minor' => 0, 'expenses_not_counted' => 2]);
 });
@@ -215,7 +215,7 @@ it('keeps the money from people who may not see values', function () {
 
     // The history names the field only to who may see it.
     $this->actingAs($this->controller)->put($this->url, mbInput(['budget_minutes' => 660, 'budget_minor' => 200_000, 'budget_warnings' => [50]]))->assertSessionHasNoErrors();
-    $fields = fn (User $user): array => $this->actingAs($user->fresh())->get("/projects/{$this->project->id}/history")->assertOk()->inertiaProps('entries.data.0.fields');
+    $fields = fn (User $user): array => $this->actingAs($user->fresh())->get("/projects/{$this->project->id}/history")->assertOk()->inertiaProps('history.data.0.fields');
     expect($fields($this->controller))->toBe(['budget_minor', 'budget_warnings'])->and($fields($hours))->toBe([null, 'budget_warnings']);
 });
 

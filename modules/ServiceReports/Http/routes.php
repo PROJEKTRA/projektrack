@@ -54,6 +54,8 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:read'])
     ->controller(ReportApiController::class)
     ->group(function () {
+        Route::get('/', 'index')->name('index');
         Route::get('{report}/figures', 'figures')->whereUlid('report')->name('figures');
+        Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
         Route::get('batch.zip', 'batchZip')->middleware(['permission:service_reports.view,anywhere', 'throttle:10,1'])->name('batch_zip');
     });
