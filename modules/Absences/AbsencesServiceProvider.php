@@ -13,6 +13,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\SavedViews\ListSource;
 use App\Settings\CountryChanging;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
@@ -31,6 +32,7 @@ use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\UsualWeek;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTimes;
+use Modules\Absences\Http\TeamViews;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TeamHours;
@@ -44,6 +46,7 @@ class AbsencesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([PersonalAbsences::class], PersonalRecords::TAG);
+        $this->app->tag([TeamViews::class], ListSource::TAG);
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);

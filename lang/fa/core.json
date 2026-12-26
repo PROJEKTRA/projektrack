@@ -1748,5 +1748,9 @@
     "search.time_hint": "برای ثبت زمان از اینجا، آن را با بسته کاری و یک متن بنویسید، مثلاً «0:30 وب‌سایت تماس».",
     "search.text_missing": "چه کاری انجام دادید؟",
     "search.confirm": "ثبت",
-    "search.undo": "واگرد"
+    "search.undo": "واگرد",
+    "list.month": "ماه",
+    "list.this_month": "این ماه",
+    "list.last_month": "ماه گذشته",
+    "list.all_months": "همه ماه‌ها"
 }

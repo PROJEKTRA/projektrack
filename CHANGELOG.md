@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Filters and saved views for the expenses to approve (person, project, only waiting ones), service reports (customer, project, status) and the team calendar (project, view), with "last month" that moves on with the day (S-1852). REST: `month`, `user_id`, `project_id` for expenses, `status`, `company_id`, `project_id`, `month` in `GET /api/v1/service-reports`; the lists `expenses`, `service_reports` and `team_calendar` in `/api/v1/views`.
 - Drag a work package to its place in the breakdown, with the mouse or a long press; the new number is said, one press takes the move back, and nothing moves when somebody else changed the order meanwhile (S-1851). REST: `POST /api/v1/projects/{project}/work-packages/{package}/move`, `wbs_seen` in the project.
 - Read a changed costing back into the quote: quantity, cost, price and discount of the downloaded XLSX, every change shown with the new total before it counts, and a choice for each line that somebody changed in the quote meanwhile (S-1849). REST: `POST /api/v1/quotes/{quote}/costing`, with `preview` for a trial run.
 - The draft of a status report says how much time was added to or taken from older entries after the period had ended, also by moving it to another work package (S-1848). REST: `late_added_minutes`, `late_taken_minutes` and `late_known_from` in the figures of a draft.

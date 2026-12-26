@@ -1748,5 +1748,9 @@
     "search.time_hint": "Um von hier Zeit zu buchen, geben Sie sie mit Arbeitspaket und Text ein, zum Beispiel „0:30 Website Anruf“.",
     "search.text_missing": "Was haben Sie gemacht?",
     "search.confirm": "Buchen",
-    "search.undo": "Rückgängig"
+    "search.undo": "Rückgängig",
+    "list.month": "Monat",
+    "list.this_month": "Dieser Monat",
+    "list.last_month": "Letzter Monat",
+    "list.all_months": "Alle Monate"
 }

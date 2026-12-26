@@ -129,9 +129,11 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Sačuvajte pogled na listu
 
-1. Postavite filtere i redoslijed faktura, ponuda, portfolija ili table kako vam treba.
+1. Postavite filtere i redoslijed faktura, ponuda, portfolija, troškova za odobravanje, servisnih izvještaja, kalendara tima ili table kako vam treba.
 2. Pod **Sačuvani pogledi** izaberite **Sačuvaj ovaj pogled** i dajte mu naziv.
 3. Izaberite ko ga vidi: **Samo ja** ili **Svi koji smiju otvoriti ovu listu**.
+
+Izaberite **Prošli mjesec** ili **Ovaj mjesec** umjesto mjeseca po imenu, pa se pogled pomjera s kalendarom: otvoren u avgustu, **Prošli mjesec** je juli. Prikazuje se i izvještaj čiji period samo dodiruje mjesec.
 
 Ko otvori podijeljen pogled, vidi samo ono što mu dozvoljavaju njegova prava. **Stavi na početnu stranu** pokazuje na početnoj strani koliko unosa pogled danas ima, za najviše dvanaest pogleda; table nemaju takvu brojku. Ako filter više ne važi, na primjer jer je klijent uklonjen, pogled se otvara bez njega i to kaže. Pogled mijenja ili uklanja samo onaj ko ga je napravio.
 

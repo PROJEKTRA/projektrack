@@ -8,11 +8,13 @@ import { computed, ref } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import type { Address, SavedViewsBar } from '@/types/savedViews';
 import ScrollCue from '@/components/ScrollCue.vue';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 
@@ -49,6 +51,9 @@ const props = defineProps<{
     view?: View;
     projects?: { id: string; name: string }[];
     project?: string | null;
+    /** What is chosen, as in the address of the page (S-1852). */
+    address?: Address;
+    saved?: SavedViewsBar;
     previous: string;
     next: string;
     today: string;
@@ -93,13 +98,19 @@ const query = (month: string, view: View, project = props.project) => ({
 });
 const link = (month: string, view: View = props.view ?? 'month') =>
     AbsenceController.team({ query: query(month, view) });
+/** "last" stays last month when the calendar is saved. */
+const shown = computed(() =>
+    typeof props.address?.month === 'string'
+        ? props.address.month
+        : props.month,
+);
 const project = computed({
     get: () => props.project ?? 'all',
     set: (id: string) =>
         router.get(
             AbsenceController.team.url({
                 query: query(
-                    props.month,
+                    shown.value,
                     props.view ?? 'month',
                     id === 'all' ? null : id,
                 ),
@@ -246,8 +257,8 @@ function endDeputy(): void {
 
 function cancel(): void {
     if (chosen.value) {
-        const shown = { query: query(props.month, props.view ?? 'month') };
-        form.post(AbsenceController.cancel.url(chosen.value.id, shown), {
+        const stay = { query: query(shown.value, props.view ?? 'month') };
+        form.post(AbsenceController.cancel.url(chosen.value.id, stay), {
             preserveScroll: true,
             onSuccess: () => (open.value = false),
         });
@@ -264,6 +275,7 @@ function cancel(): void {
             :description="$t('absences:team.description')"
         />
         <AbsenceTabs :tabs="tabs" current="team" />
+        <SavedViews v-if="saved" :saved="saved" :address="address ?? {}" />
         <div class="flex flex-wrap gap-2">
             <Button as-child variant="secondary" size="sm"
                 ><Link :href="link(previous)">{{
@@ -275,6 +287,11 @@ function cancel(): void {
                     $t('absences:next')
                 }}</Link></Button
             >
+            <Button as-child variant="secondary" size="sm"
+                ><Link :href="link('last')" data-test="team-last-month">{{
+                    $t('core:list.last_month')
+                }}</Link></Button
+            >
             <Button
                 v-for="v in views"
                 :key="v"
@@ -282,7 +299,7 @@ function cancel(): void {
                 :variant="v === (view ?? 'month') ? 'default' : 'outline'"
                 size="sm"
                 ><Link
-                    :href="link(month, v)"
+                    :href="link(shown, v)"
                     :aria-current="v === (view ?? 'month') ? 'true' : undefined"
                     :data-test="`team-view-${v}`"
                     >{{

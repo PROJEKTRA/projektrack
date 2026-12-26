@@ -1748,5 +1748,9 @@
     "search.time_hint": "لتسجيل الوقت من هنا، اكتبه مع حزمة العمل ونص، مثل \"0:30 موقع مكالمة\".",
     "search.text_missing": "ماذا أنجزت؟",
     "search.confirm": "تسجيل",
-    "search.undo": "تراجع"
+    "search.undo": "تراجع",
+    "list.month": "الشهر",
+    "list.this_month": "هذا الشهر",
+    "list.last_month": "الشهر الماضي",
+    "list.all_months": "كل الأشهر"
 }

@@ -35,6 +35,7 @@ vi.mock('@inertiajs/vue3', () => ({
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/i18n/formats', () => ({ formatDay: (day: string) => day }));
 vi.mock('@/lib/chart', () => ({ hoursMinutes: String }));
+vi.mock('@/lib/months', () => ({ monthChoices: () => [] }));
 
 import Reports from './Reports.vue';
 
@@ -51,6 +52,16 @@ describe('a report over several projects (S-1827)', () => {
             props: {
                 reports: [],
                 invoiceUrl: null,
+                filters: {},
+                choices: { companies: [], projects: [] },
+                saved: {
+                    list: 'service_reports',
+                    home: '',
+                    tiles: true,
+                    views: [],
+                    opened: null,
+                },
+                today: '2026-06-05',
                 maySend: false,
                 projects: [
                     {

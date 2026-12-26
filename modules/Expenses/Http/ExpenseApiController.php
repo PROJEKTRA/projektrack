@@ -37,7 +37,7 @@ class ExpenseApiController extends Controller
 
     private const array RATE = ['type' => 'object', 'required' => ['id', 'type', 'name', 'rate', 'currency', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'name' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null']]]];
 
-    #[ApiOperation(summary: 'Expenses of the token user in a month ("month", YYYY-MM, default this one).', scope: 'expenses:read', permission: 'expenses.view', response: self::ROWS, tag: 'expenses')]
+    #[ApiOperation(summary: 'Expenses of the token user in a month ("month", YYYY-MM, "this" or "last", default this one).', scope: 'expenses:read', permission: 'expenses.view', response: self::ROWS, tag: 'expenses')]
     public function index(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
     {
         return response()->json(['data' => ExpenseController::own($this->currentUser($request), ExpenseController::month($request, $expenses), $projects)]);
@@ -73,13 +73,13 @@ class ExpenseApiController extends Controller
         return response()->json(['submitted' => $expenses->submit($this->currentUser($request), ExpenseController::ids($request))]);
     }
 
-    #[ApiOperation(summary: 'Expenses of others that wait for a decision of the token user.', scope: 'expenses:read', response: self::ROWS, tag: 'expenses')]
+    #[ApiOperation(summary: 'Expenses of others that wait for a decision of the token user; "month" (YYYY-MM, "this" or "last"), "user_id" and "project_id" narrow the list.', scope: 'expenses:read', response: self::ROWS, tag: 'expenses')]
     public function approvals(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
     {
         $user = $this->currentUser($request);
         ExpenseController::ensureApprover($user);
 
-        return response()->json(['data' => ExpenseController::waiting($user, $expenses, $projects)]);
+        return response()->json(['data' => ExpenseController::waiting($user, $expenses, $projects, [...ExpenseController::only($request), ...($request->filled('month') ? ['state' => 'waiting', 'month' => $request->string('month')->toString()] : [])])]);
     }
 
     #[ApiOperation(summary: 'Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. With "seen", the time the list was read, expenses handed in again since are skipped. Ids the token user does not decide on are skipped.', scope: 'expenses:write', response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => self::IDS, 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]], tag: 'expenses')]
@@ -88,13 +88,13 @@ class ExpenseApiController extends Controller
         return response()->json(['decided' => ExpenseController::decision($request, $this->currentUser($request), $expenses)]);
     }
 
-    #[ApiOperation(summary: 'Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; "undone_payments" lists the payments taken back, with who, when and why, the latest first. "payment" is "open" or "paid"; left out, all. All of them are of the month ("month", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.', scope: 'expenses:read', permission: 'expenses.approve', response: self::ROWS, tag: 'expenses')]
+    #[ApiOperation(summary: 'Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; "undone_payments" lists the payments taken back, with who, when and why, the latest first. "payment" is "open" or "paid"; left out, all. All of them are of the month ("month", YYYY-MM, "this" or "last", default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. "user_id" and "project_id" narrow the list. Needs the company wide right to approve.', scope: 'expenses:read', permission: 'expenses.approve', response: self::ROWS, tag: 'expenses')]
     public function approved(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
     {
-        return response()->json(['data' => ExpenseController::approved($this->currentUser($request), ExpenseController::month($request, $expenses), ExpenseController::payment($request), $expenses, $projects)]);
+        return response()->json(['data' => ExpenseController::approved($this->currentUser($request), ExpenseController::month($request, $expenses), ExpenseController::payment($request), $expenses, $projects, ExpenseController::only($request))]);
     }
 
-    #[ApiOperation(summary: 'The list of approved expenses as a CSV file ("format" csv or xlsx), with the same "month" and "payment" filter as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.', scope: 'expenses:read', permission: 'expenses.approve', response: ['type' => 'string', 'contentMediaType' => 'text/csv'], tag: 'expenses')]
+    #[ApiOperation(summary: 'The list of approved expenses as a CSV file ("format" csv or xlsx), with the same "month", "payment", "user_id" and "project_id" filters as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.', scope: 'expenses:read', permission: 'expenses.approve', response: ['type' => 'string', 'contentMediaType' => 'text/csv'], tag: 'expenses')]
     public function export(Request $request, Expenses $expenses, ProjectDirectory $projects, AuditLog $audit): Response
     {
         return ExpenseController::exportFile($request, $this->currentUser($request), $expenses, $projects, $audit);

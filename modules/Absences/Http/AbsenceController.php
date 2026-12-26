@@ -11,6 +11,8 @@ use App\Authorization\StandIn;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\SavedViews\MovingMonth;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -118,10 +120,10 @@ class AbsenceController extends Controller
         return $row;
     }
 
-    public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): Response
+    public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar, TeamViews $views): Response
     {
         $user = $this->currentUser($request);
-        $month = self::month($request->query('month')) ?? substr($calendar->today(), 0, 7);
+        $month = MovingMonth::of($request->query('month'), $calendar->today()) ?? substr($calendar->today(), 0, 7);
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
 
         $months = self::months($request->query('view'));
@@ -133,6 +135,8 @@ class AbsenceController extends Controller
             'view' => [1 => 'month', 3 => 'quarter', 12 => 'year'][$months],
             'projects' => $projects,
             'project' => $project,
+            'address' => (object) $views->fit($request->query(), $user, ''),
+            'saved' => app(SavedViews::class)->bar('team_calendar', $user, $request),
             'previous' => $start->subMonths($months)->format('Y-m'),
             'next' => $start->addMonths($months)->format('Y-m'),
             'today' => $calendar->today(),

@@ -1678,7 +1678,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
+                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -12606,7 +12606,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Expenses of the token user in a month (\"month\", YYYY-MM, default this one).",
+                "summary": "Expenses of the token user in a month (\"month\", YYYY-MM, \"this\" or \"last\", default this one).",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -12956,7 +12956,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Expenses of others that wait for a decision of the token user.",
+                "summary": "Expenses of others that wait for a decision of the token user; \"month\" (YYYY-MM, \"this\" or \"last\"), \"user_id\" and \"project_id\" narrow the list.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -13258,7 +13258,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; \"undone_payments\" lists the payments taken back, with who, when and why, the latest first. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.",
+                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were; \"undone_payments\" lists the payments taken back, with who, when and why, the latest first. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. \"user_id\" and \"project_id\" narrow the list. Needs the company wide right to approve.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -13451,7 +13451,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\" and \"payment\" filter as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.",
+                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\", \"payment\", \"user_id\" and \"project_id\" filters as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -54166,7 +54166,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "Service reports you may see, newest first, 50 a page (query: page). \"project_ids\" names every project of a report; \"left_out\" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.",
+                "summary": "Service reports you may see, newest first, 50 a page (query: page), narrowed by \"status\" (draft, approved, outdated), \"company_id\", \"project_id\" and \"month\" (YYYY-MM, \"this\" or \"last\": every report whose period touches it). \"project_ids\" names every project of a report; \"left_out\" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.",
                 "x-scope": "service_reports:read",
                 "responses": {
                     "200": {

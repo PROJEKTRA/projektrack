@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
 use App\I18n\Week;
 use App\Models\User;
+use App\SavedViews\SavedViews;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -45,14 +46,15 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails, ReportLook $looks, TenantLanguages $languages): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails, ReportLook $looks, TenantLanguages $languages, ReportViews $views): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
 
         $visible = fn (string $permission): \Closure => fn (array $p): bool => $this->permissions->allows($user, $permission, is_string($p['id'] ?? null) ? $p['id'] : null);
         // Filtered before the limit, so reports of other projects do not push the own ones out.
-        $reports = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), $user)
+        $filters = $views->fit($request->query(), $user, '');
+        $reports = $views->filtered(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), array_filter($filters, is_string(...)), $user)
             ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get();
         $names = $projects->projects(array_values(array_filter($reports->pluck('project_id')->unique()->all(), is_string(...))));
         $month = now($tenant->current()->timezone)->startOfMonth();
@@ -80,6 +82,10 @@ class ReportController extends Controller
         };
 
         return Inertia::render('ServiceReports::Reports', [
+            'filters' => (object) $filters,
+            'choices' => $views->choices($user),
+            'saved' => app(SavedViews::class)->bar('service_reports', $user, $request),
+            'today' => now($tenant->current()->timezone)->toDateString(),
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id ?? '']['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
                 'may_approve' => $r->approved_at === null && $r->outdated_at === null && $r->left_out === 0 && $this->access->allows($user, 'service_reports.approve', $r),

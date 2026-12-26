@@ -174,5 +174,7 @@
     "approvals.stands_for": "Vous décidez aussi pour {people} ; la date entre parenthèses est le dernier jour d’absence.",
     "approvals.for": "Pour {name}",
     "approvals.by": "Approuvé par {by}",
-    "approvals.by_for": "{by} pour {for}"
+    "approvals.by_for": "{by} pour {for}",
+    "approvals.everything": "En attente et approuvées",
+    "approvals.only_waiting": "Seulement en attente"
 }

@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\SavedViews\MovingMonth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Absences\Domain\Absences;
@@ -96,11 +97,11 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'deputy_id' => $row->deputy_id]);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
         $user = $this->currentUser($request);
-        $month = AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7);
+        $month = MovingMonth::of($request->query('month'), $calendar->today()) ?? substr($calendar->today(), 0, 7);
         $months = AbsenceController::months($request->query('view'));
         $project = AbsenceController::project($request, $request->filled('project_id') ? $team->projects($user) : []);
 

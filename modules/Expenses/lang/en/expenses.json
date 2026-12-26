@@ -174,5 +174,7 @@
     "approvals.stands_for": "You also decide for {people}; the date in brackets is the last day of the absence.",
     "approvals.for": "For {name}",
     "approvals.by": "Approved by {by}",
-    "approvals.by_for": "{by} for {for}"
+    "approvals.by_for": "{by} for {for}",
+    "approvals.everything": "Waiting and approved",
+    "approvals.only_waiting": "Only waiting"
 }

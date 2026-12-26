@@ -202,7 +202,7 @@ Rules:
 | BL-188 | Times of day (start of a meeting, a timer that was forgotten) still follow the browser; only days take the own format. | S-1807 | 26.12.2026 | open |
 | BL-189 | Words such as "tomorrow" or "in two weeks" in a field for a day. | S-1807 | 26.12.2026 | open |
 | BL-190 | Asking everybody in the company for a passkey. | S-1802 | 26.12.2026 | open |
-| BL-191 | Saved views for expenses, absences and reports. | S-1809 | 26.12.2026 | open |
+| BL-191 | Saved views for expenses, absences and reports. | S-1809 | 26.12.2026 | built in 0.28 (S-1852) |
 | BL-192 | Levels and proofs of a skill; choosing people for a project by a skill. | S-1813 | 26.12.2026 | open |
 | BL-193 | Changing the keys, and keys for more pages. | S-1814 | 26.12.2026 | open |
 | BL-194 | A compact display chosen for the whole company; own sizes of text; the display by the API. | S-1816 | 26.12.2026 | open |

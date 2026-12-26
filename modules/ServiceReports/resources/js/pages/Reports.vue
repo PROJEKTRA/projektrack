@@ -9,10 +9,12 @@ import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import PdfPreview from '@/components/PdfPreview.vue';
 import BarList from '@/components/BarList.vue';
+import ChoiceFilters from '@/components/ChoiceFilters.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +29,8 @@ import {
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { hoursMinutes } from '@/lib/chart';
+import { monthChoices } from '@/lib/months';
+import type { Address, SavedViewsBar } from '@/types/savedViews';
 import SendReports from '../components/SendReports.vue';
 import SentTo from '../components/SentTo.vue';
 import type { Sent } from '../components/SentTo.vue';
@@ -101,6 +105,11 @@ const props = defineProps<{
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
+    // What the list is narrowed to, and what it can be narrowed to (S-1852).
+    filters: Address;
+    choices: { companies: Choice[]; projects: Choice[] };
+    saved: SavedViewsBar;
+    today: string;
     // Where "Create invoice" is sent; null without the right to create invoices.
     invoiceUrl: string | null;
     maySend: boolean;
@@ -128,6 +137,44 @@ const props = defineProps<{
 
 type Choice = { value: string; text: string };
 type Period = 'week' | 'month' | 'quarter';
+
+const filtered = computed(() => Object.keys(props.filters).length > 0);
+const filterFields = computed(() => {
+    const all = { value: '', text: t('core:list.all') };
+
+    return [
+        {
+            name: 'status',
+            label: t('core:list.status'),
+            options: [
+                all,
+                ...['draft', 'approved', 'outdated'].map((value) => ({
+                    value,
+                    text: t(`service_reports:status.${value}`),
+                })),
+            ],
+        },
+        {
+            name: 'company_id',
+            label: t('core:list.customer'),
+            options: [all, ...props.choices.companies],
+        },
+        {
+            name: 'project_id',
+            label: t('service_reports:field.project'),
+            options: [all, ...props.choices.projects],
+        },
+        {
+            name: 'month',
+            label: t('core:list.month'),
+            options: monthChoices(
+                props.today,
+                { text: t('core:list.all_months'), isThisMonth: false },
+                String(props.filters.month ?? ''),
+            ),
+        },
+    ];
+});
 
 defineOptions({
     layout: () => ({
@@ -375,13 +422,24 @@ function submit(): void {
                 >
             </div>
         </div>
+        <SavedViews :saved="saved" :address="filters" />
+        <ChoiceFilters
+            v-if="reports.length > 0 || filtered"
+            :url="ReportController.index.url()"
+            :filters="filters"
+            :fields="filterFields"
+        />
         <EmptyState
             v-if="reports.length === 0"
             :icon="FileText"
-            :title="$t('service_reports:empty')"
+            :title="
+                filtered
+                    ? $t('core:list.no_match')
+                    : $t('service_reports:empty')
+            "
         >
             <Button
-                v-if="projects.length > 0"
+                v-if="projects.length > 0 && !filtered"
                 variant="secondary"
                 data-test="new-report-empty"
                 @click="open = true"

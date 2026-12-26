@@ -1748,5 +1748,9 @@
     "search.time_hint": "Da odavde knjižite vrijeme, upišite ga s radnim paketom i tekstom, npr. \"0:30 website poziv\".",
     "search.text_missing": "Šta ste radili?",
     "search.confirm": "Knjiži",
-    "search.undo": "Poništi"
+    "search.undo": "Poništi",
+    "list.month": "Mjesec",
+    "list.this_month": "Ovaj mjesec",
+    "list.last_month": "Prošli mjesec",
+    "list.all_months": "Svi mjeseci"
 }

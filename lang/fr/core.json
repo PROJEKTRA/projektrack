@@ -1748,5 +1748,9 @@
     "search.time_hint": "Pour saisir du temps ici, tapez-le avec le lot de travail et un texte, par exemple « 0:30 site appel ».",
     "search.text_missing": "Qu’avez-vous fait ?",
     "search.confirm": "Saisir",
-    "search.undo": "Annuler"
+    "search.undo": "Annuler",
+    "list.month": "Mois",
+    "list.this_month": "Ce mois-ci",
+    "list.last_month": "Le mois dernier",
+    "list.all_months": "Tous les mois"
 }

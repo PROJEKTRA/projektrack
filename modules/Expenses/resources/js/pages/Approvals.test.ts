@@ -9,6 +9,7 @@ import MonthNav from '../components/MonthNav.vue';
 import Approvals from './Approvals.vue';
 
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
+vi.mock('@/lib/months', () => ({ monthChoices: () => [] }));
 
 const mountWith = (
     waiting: unknown[],
@@ -25,6 +26,16 @@ const mountWith = (
             limit: 100,
             seen: '',
             payment,
+            address: {},
+            choices: { people: [], projects: [] },
+            saved: {
+                list: 'expenses',
+                home: '',
+                tiles: true,
+                views: [],
+                opened: null,
+            },
+            today: '2026-12-10',
             tabs: { own: true, approve: true, manage: false },
         } as never,
         global: { mocks: { $t: (key: string) => key } },
@@ -68,6 +79,16 @@ it('lists the payments that were taken back, with who, when and why (S-1832)', (
                 limit: 100,
                 seen: '',
                 payment: null,
+                address: {},
+                choices: { people: [], projects: [] },
+                saved: {
+                    list: 'expenses',
+                    home: '',
+                    tiles: true,
+                    views: [],
+                    opened: null,
+                },
+                today: '2026-12-10',
                 tabs: { own: true, approve: true, manage: false },
             } as never,
             shallow: true,
@@ -116,6 +137,16 @@ it('names who approved an expense, and for whom as a deputy (S-1844)', () => {
                 seen: '',
                 payment: null,
                 standsFor: [{ name: 'Amra', until: '2026-08-14' }],
+                address: {},
+                choices: { people: [], projects: [] },
+                saved: {
+                    list: 'expenses',
+                    home: '',
+                    tiles: true,
+                    views: [],
+                    opened: null,
+                },
+                today: '2026-12-10',
                 tabs: { own: true, approve: true, manage: false },
             } as never,
             shallow: true,
@@ -146,4 +177,33 @@ it('names who approved an expense, and for whom as a deputy (S-1844)', () => {
             .find('[data-test="decided-by"]')
             .text(),
     ).toContain('by_for');
+});
+
+it('hides the approved ones when only waiting ones are asked for (S-1852)', () => {
+    const page = shallowMount(Approvals, {
+        props: {
+            month: '2026-11',
+            previous: '2026-10',
+            next: '2026-12',
+            waiting: [],
+            decided: [],
+            limit: 100,
+            seen: '',
+            payment: null,
+            address: { state: 'waiting', month: 'last' },
+            choices: { people: [{ value: 'e', text: 'Emir' }], projects: [] },
+            saved: {
+                list: 'expenses',
+                home: '',
+                tiles: true,
+                views: [],
+                opened: null,
+            },
+            today: '2026-12-10',
+            tabs: { own: true, approve: true, manage: false },
+        } as never,
+        global: { mocks: { $t: (key: string) => key } },
+    });
+
+    expect(page.findComponent(MonthNav).exists()).toBe(false);
 });

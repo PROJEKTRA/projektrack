@@ -174,5 +174,7 @@
     "approvals.stands_for": "Sie entscheiden auch für {people}; der Tag in Klammern ist der letzte der Abwesenheit.",
     "approvals.for": "Für {name}",
     "approvals.by": "Freigegeben von {by}",
-    "approvals.by_for": "{by} für {for}"
+    "approvals.by_for": "{by} für {for}",
+    "approvals.everything": "Wartende und freigegebene",
+    "approvals.only_waiting": "Nur wartende"
 }

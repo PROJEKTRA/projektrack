@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\SavedViews\ListSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -36,6 +37,7 @@ use Modules\ServiceReports\Domain\ReportDeliveries;
 use Modules\ServiceReports\Domain\ReportEvents;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
+use Modules\ServiceReports\Http\ReportViews;
 use Modules\Timesheets\Contracts\TimeApproved;
 
 /**
@@ -53,6 +55,7 @@ class ServiceReportsServiceProvider extends ServiceProvider
         // A paste of work packages is not taken back while a report is made for one of them (BL-102).
         $this->app->tag([PackageReports::class], PackageReferences::TAG);
         $this->app->tag([PersonalReports::class], PersonalRecords::TAG);
+        $this->app->tag([ReportViews::class], ListSource::TAG);
         $this->app->tag([ReportEvents::class], ClientEvents::TAG);
         // Mailed reports (S-1837): what a contact may ask for, and what waited at a backup is not sent after a restore (BL-036).
         $this->app->tag([ReportDeliveries::class], ContactRecords::TAG);

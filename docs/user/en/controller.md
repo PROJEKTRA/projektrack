@@ -129,9 +129,11 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Save a view of a list
 
-1. Set the filters and the order of the invoices, the quotes, the portfolio or a board as you need them.
+1. Set the filters and the order of the invoices, the quotes, the portfolio, the expenses to approve, the service reports, the team calendar or a board as you need them.
 2. Under **Saved views** choose **Save this view** and give it a name.
 3. Choose who sees it: **Only me** or **Everybody who may open this list**.
+
+Choose **Last month** or **This month** in place of a month by name, and the view moves on with the calendar: opened in August, **Last month** is July. A report whose period only touches the month is shown as well.
 
 Whoever opens a shared view sees only what their own rights allow. **Put on the dashboard** shows on the dashboard how many entries the view has today, up to twelve views; boards have no such figure. If a filter no longer fits, for example because the customer was removed, the view opens without it and says so. Only who made a view changes or removes it.
 

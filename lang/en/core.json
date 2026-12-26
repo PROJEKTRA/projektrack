@@ -1748,5 +1748,9 @@
     "search.time_hint": "To book time from here, type it with the work package and a text, for example \"0:30 website call\".",
     "search.text_missing": "What did you do?",
     "search.confirm": "Book",
-    "search.undo": "Undo"
+    "search.undo": "Undo",
+    "list.month": "Month",
+    "list.this_month": "This month",
+    "list.last_month": "Last month",
+    "list.all_months": "All months"
 }

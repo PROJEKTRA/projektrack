@@ -11,6 +11,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\SavedViews\ListSource;
 use App\Settings\CompanyBasics;
 use Illuminate\Support\ServiceProvider;
 use Modules\Expenses\Contracts\BilledExpenses;
@@ -28,6 +29,7 @@ use Modules\Expenses\Domain\PayeeAccounts;
 use Modules\Expenses\Domain\Payouts;
 use Modules\Expenses\Domain\PersonalExpenses;
 use Modules\Expenses\Domain\ProjectExpenses;
+use Modules\Expenses\Http\ExpenseViews;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Projects\Contracts\RebilledExpenses;
@@ -40,6 +42,7 @@ class ExpensesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([PersonalExpenses::class], PersonalRecords::TAG);
+        $this->app->tag([ExpenseViews::class], ListSource::TAG);
         $this->app->bind(BillableExpenses::class, ProjectExpenses::class);
         $this->app->bind(RebilledExpenses::class, ProjectExpenses::class);
         $this->app->bind(ExpensePayables::class, PayeeAccounts::class);

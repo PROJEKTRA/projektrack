@@ -131,9 +131,11 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 <!-- help: Invoices::Invoices Quotes::Quotes Projects::Portfolio Work::Board -->
 ## Ansicht einer Liste speichern
 
-1. Stellen Sie Filter und Reihenfolge der Rechnungen, der Angebote, des Portfolios oder eines Boards ein, wie Sie sie brauchen.
+1. Stellen Sie Filter und Reihenfolge der Rechnungen, der Angebote, des Portfolios, der Spesen zur Freigabe, der Leistungsnachweise, des Teamkalenders oder eines Boards ein, wie Sie sie brauchen.
 2. Wählen Sie unter **Gespeicherte Ansichten** **Diese Ansicht speichern** und geben Sie einen Namen ein.
 3. Wählen Sie, wer sie sieht: **Nur ich** oder **Alle, die diese Liste öffnen dürfen**.
+
+Wählen Sie **Letzter Monat** oder **Dieser Monat** statt eines Monats mit Namen, dann wandert die Ansicht mit dem Kalender: Im August geöffnet, ist **Letzter Monat** der Juli. Auch ein Leistungsnachweis, dessen Zeitraum den Monat nur berührt, wird gezeigt.
 
 Wer eine geteilte Ansicht öffnet, sieht nur, was die eigenen Rechte erlauben. **Auf die Startseite** zeigt auf der Startseite, wie viele Einträge die Ansicht heute hat, für höchstens zwölf Ansichten; Boards haben keine solche Zahl. Passt ein Filter nicht mehr, etwa weil der Kunde entfernt wurde, öffnet sich die Ansicht ohne ihn und sagt es. Ändern oder entfernen kann eine Ansicht nur, wer sie angelegt hat.
 

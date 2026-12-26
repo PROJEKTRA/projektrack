@@ -174,5 +174,7 @@
     "approvals.stands_for": "برای {people} نیز تصمیم می‌گیرید؛ تاریخ داخل پرانتز آخرین روز غیبت است.",
     "approvals.for": "به‌جای {name}",
     "approvals.by": "تأیید توسط {by}",
-    "approvals.by_for": "{by} به‌جای {for}"
+    "approvals.by_for": "{by} به‌جای {for}",
+    "approvals.everything": "در انتظار و تأییدشده",
+    "approvals.only_waiting": "فقط در انتظار"
 }

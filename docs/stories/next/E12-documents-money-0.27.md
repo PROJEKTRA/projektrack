@@ -61,6 +61,8 @@ Order: worth for a service company of 1 to 50 people in Bosnia and Herzegovina, 
 
 If 0.27 is still too large, S-1833 to S-1836 move first. S-1822 to S-1827 stay, since a company cannot do that work in another way.
 
+On 26.12.2026 the second part was split once more: 0.28 takes S-1837 to S-1849, S-1851 and S-1852, 0.29 takes S-1850, S-1853 to S-1857, S-1859 and S-1860.
+
 S-1839 and S-1858 wait for the accountant. They are in the next number on purpose: the answer can come while 0.27 is built. No other release is renumbered here; `E07-way-to-1.0.md` already says that a theme that is too large is split and the numbers go on.
 
 ## How a part stays switched off

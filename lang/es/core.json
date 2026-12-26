@@ -1748,5 +1748,9 @@
     "search.time_hint": "Para registrar tiempo desde aquí, escríbalo con el paquete de trabajo y un texto, por ejemplo «0:30 web llamada».",
     "search.text_missing": "¿Qué hizo?",
     "search.confirm": "Registrar",
-    "search.undo": "Deshacer"
+    "search.undo": "Deshacer",
+    "list.month": "Mes",
+    "list.this_month": "Este mes",
+    "list.last_month": "El mes pasado",
+    "list.all_months": "Todos los meses"
 }

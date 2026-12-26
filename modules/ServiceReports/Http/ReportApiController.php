@@ -104,11 +104,13 @@ class ReportApiController extends Controller
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    #[ApiOperation(summary: 'Service reports you may see, newest first, 50 a page (query: page). "project_ids" names every project of a report; "left_out" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.', scope: 'service_reports:read', response: self::PAGE, tag: 'service_reports')]
-    public function index(Request $request): JsonResponse
+    #[ApiOperation(summary: 'Service reports you may see, newest first, 50 a page (query: page), narrowed by "status" (draft, approved, outdated), "company_id", "project_id" and "month" (YYYY-MM, "this" or "last": every report whose period touches it). "project_ids" names every project of a report; "left_out" how many projects with time a report for a company or on a person does not hold, because its author may not report on them. Such a report is never approved.', scope: 'service_reports:read', response: self::PAGE, tag: 'service_reports')]
+    public function index(Request $request, ReportViews $views): JsonResponse
     {
         $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
-        $page = $this->access->visible(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), $this->currentUser($request))
+        /** @var array<string, mixed> $filters */
+        $filters = $request->validate(ReportViews::rules());
+        $page = $views->filtered(ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'project_ids', 'left_out', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id']), array_filter($filters, is_string(...)), $this->currentUser($request))
             ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->paginate(50);
 
         return response()->json([
