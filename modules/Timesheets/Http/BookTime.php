@@ -51,7 +51,7 @@ final class BookTime implements Action
 
     public function scopes(): array
     {
-        return ['timesheets:read', 'timesheets:write'];
+        return ['timesheets:read', 'timesheets:write', 'projects:read'];
     }
 
     public function may(User $user): bool

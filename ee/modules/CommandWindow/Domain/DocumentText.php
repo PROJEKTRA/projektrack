@@ -123,7 +123,7 @@ final class DocumentText
         $config->setRetainImageContent(false);
         $text = '';
         try {
-            foreach ((new BoundedPdfParser($config, self::PDF_STREAMS))->parseContent($bytes)->getPages() as $i => $page) {
+            foreach ((new BoundedPdfParser($config, self::PDF_STREAMS, true))->parseContent($bytes)->getPages() as $i => $page) {
                 $text .= $page->getText()."\n";
                 if ($i >= self::PDF_PAGES || mb_strlen($text) > self::LONGEST * 2 || microtime(true) > $until) {
                     break;

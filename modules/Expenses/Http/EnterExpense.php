@@ -49,7 +49,7 @@ final class EnterExpense implements TakesDocument
 
     public function scopes(): array
     {
-        return ['expenses:read', 'expenses:write'];
+        return ['expenses:read', 'expenses:write', 'projects:read'];
     }
 
     public function may(User $user): bool

@@ -251,3 +251,6 @@ Rules:
 | BL-239 | Publish a workflow as a job (WFL-5). | E14 | 26.12.2026 | open |
 | BL-240 | Settings only in files belong to the operator; say so in PRD-CORE-06. | E14 | 26.12.2026 | open |
 | BL-241 | Offline for approvals and tickets (BL-122). | E14 | 26.12.2026 | 0.32 |
+| BL-242 | "1.500" typed as a price of an item means 1.50 on quotes and invoices, as three decimals are allowed there: ask which one is meant. The sum of the line shows it at once, in the window of the assistant only the draft does. | Finance retest of 0.30 | 26.12.2026 | 0.33 |
+| BL-243 | A day written "12/04/2026" could be read when another day of the same document settles the order; until then it stays empty with a note. | Finance retest of 0.30 | 26.12.2026 | open |
+| BL-244 | A receipt whose tax fits none of the own rates: say so before it is saved. | Finance retest of 0.30 | 26.12.2026 | 0.33 |

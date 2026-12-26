@@ -22,7 +22,9 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Ai\Domain\AiRequest;
@@ -797,7 +799,7 @@ it('refuses what is too large, locked, without text or of another kind, and send
     'a program' => ['x.txt', fn () => "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF", null],
     'another ending' => ['x.exe', fn () => 'text', null],
     'a small PDF that would keep the reader busy' => ['font.pdf', function () {
-        $map = "begincmap\n1 beginbfrange\n<0000> <0FFFFF> <0041>\nendbfrange\nendcmap";
+        $map = "begincmap\n1 beginbfrange\n<0000> <0FFFFFFF> <0041>\nendbfrange\nendcmap";
         [$pdf, $at] = ["%PDF-1.4\n", ''];
         foreach (['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 5 0 R>>>>>>', '<</Length '.strlen($map).">>\nstream\n{$map}\nendstream", '<</Type/Font/Subtype/Type0/BaseFont/Demo/Encoding/Identity-H/ToUnicode 4 0 R>>'] as $i => $object) {
             $at .= sprintf("%010d 00000 n \n", strlen($pdf));
@@ -1326,6 +1328,11 @@ it('reads signs and words as they are meant, and loses no text of a long line (s
     expect(cwField($far, 'lines')['value'][0])->toMatchArray(['price' => '80', 'source' => 'Design with everything 1 80,00']);
 });
 
+it('reads the text of a PDF with many fonts (security retest of 0.30)', function () {
+    $html = implode(array_map(fn (string $family): string => "<div style=\"font-family: {$family}\">Ulica lipa <b>5a</b> <i>Zenica</i> <b><i>Šeher</i></b></div>", ['dejavusans', 'dejavuserif', 'dejavusanscondensed']));
+    expect(DocumentText::of('application/pdf', 'pdf', cwDocPdf($html))['text'])->toContain('Ulica lipa')->toContain('Šeher');
+});
+
 // Seen from outside: the limit ends the process.
 it('ends the reading of a page that takes too long (security retest of 0.30)', function () {
     $page = (string) gzcompress(str_repeat('/P <</ActualText(a)>>BDC ', 40_000).str_repeat('BT (a)Tj ET ', 40_000));
@@ -1338,7 +1345,7 @@ it('ends the reading of a page that takes too long (security retest of 0.30)', f
     File::ensureDirectoryExists(dirname($file));
     File::put($file, "{$pdf}xref\n0 5\n0000000000 65535 f \n{$at}trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n".strlen($pdf)."\n%%EOF");
     $start = microtime(true);
-    $result = Process::path(base_path())->timeout(100)->run([PHP_BINARY, '-d', 'display_errors=1', '-r', 'require "vendor/autoload.php"; Modules\\CommandWindow\\Domain\\DocumentText::of(file_get_contents($argv[1]), "pdf");', $file]);
+    $result = Process::path(base_path())->timeout(100)->run([PHP_BINARY, '-d', 'display_errors=1', '-r', 'require "vendor/autoload.php"; Modules\\CommandWindow\\Domain\\DocumentText::of("application/pdf", "pdf", file_get_contents($argv[1]));', $file]);
     File::delete($file);
     expect($result->output().$result->errorOutput())->toContain('Maximum execution time')->and(microtime(true) - $start)->toBeLessThan(60);
 });
@@ -1357,6 +1364,8 @@ it('knows an own electronic invoice by its tax number or name too (retest of 0.3
 it('names no customers or projects to a token without the scope for them (review of 0.30)', function (array $scopes, array $step, string $missing) {
     cwAiOn();
     app(TenantModules::class)->enable('rates');
+    cwMember($this->portal, $this->admin);
+    cwPackage($this->portal, 'Consulting');
     $this->reply = (string) json_encode(['steps' => [$step]]);
     $ask = function (array $scopes) {
         app()->forgetScopedInstances();
@@ -1372,6 +1381,8 @@ it('names no customers or projects to a token without the scope for them (review
     'quote' => [['quotes:read', 'quotes:write'], ['action' => 'draft_quote'], 'crm:read'],
     'project' => [['projects:read', 'projects:write'], ['action' => 'create_project'], 'crm:read'],
     'rate' => [['rates:read', 'rates:write'], ['action' => 'add_rate'], 'projects:read'],
+    'time' => [['timesheets:read', 'timesheets:write'], ['action' => 'book_time'], 'projects:read'],
+    'expense' => [['expenses:read', 'expenses:write'], ['action' => 'enter_expense'], 'projects:read'],
 ]);
 
 it('gives the data of the own company to no app, and carries out only what its form holds (review of 0.30)', function () {
