@@ -23,6 +23,11 @@ final class Directory implements ProjectDirectory
         return array_values($this->describe($this->ofRoles($userId, $this->open($userId, $onDate)->get())));
     }
 
+    public function bookableBetween(string $userId, string $from, string $to): array
+    {
+        return array_values($this->describe($this->ofRoles($userId, $this->packages(Lists::strings($this->joined($userId, $from, $to)->pluck('id')->all()))->get())));
+    }
+
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool
     {
         return $this->ofRoles($userId, $this->open($userId, $onDate)->whereKey($workPackageId)->get())->isNotEmpty();
@@ -166,17 +171,37 @@ final class Directory implements ProjectDirectory
     /** @return Builder<WorkPackage> */
     private function open(string $userId, string $onDate): Builder
     {
-        $members = ProjectMember::query()->where('user_id', $userId)
-            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $onDate))
-            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $onDate));
-        $projects = Project::query()->where('status', 'active')
-            ->where(fn (Builder $q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $onDate))
-            ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $onDate));
+        return $this->packages($this->joined($userId, $onDate)->select('id'));
+    }
 
-        return WorkPackage::query()->where('status', 'open')
-            ->whereIn('project_id', $members->select('project_id'))
-            ->whereIn('project_id', $projects->select('id'))
-            ->orderBy('project_id')->orderBy('path');
+    /**
+     * @param  list<mixed>|Builder<Project>  $projects
+     * @return Builder<WorkPackage>
+     */
+    private function packages(array|Builder $projects): Builder
+    {
+        return WorkPackage::query()->where('status', 'open')->whereIn('project_id', $projects)->orderBy('project_id')->orderBy('path');
+    }
+
+    /**
+     * The active projects the person is a member of on that day, or on one day of a time at least. Membership and
+     * project must hold on one same day: three spans of days share one as soon as each two of them do.
+     *
+     * @return Builder<Project>
+     */
+    private function joined(string $userId, string $from, ?string $to = null): Builder
+    {
+        $to ??= $from;
+        $members = ProjectMember::query()->where('user_id', $userId)
+            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $to))
+            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $from))
+            ->whereColumn('project_members.project_id', 'projects.id')
+            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereNull('projects.end_date')->orWhereColumn('joined_on', '<=', 'projects.end_date'))
+            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereNull('projects.start_date')->orWhereColumn('left_on', '>=', 'projects.start_date'));
+
+        return Project::query()->where('status', 'active')->whereExists($members)
+            ->where(fn (Builder $q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $to))
+            ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from));
     }
 
     /**

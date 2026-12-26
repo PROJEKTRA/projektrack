@@ -21,19 +21,25 @@ final class ProjectRoles implements BookingRoles, JobRoleCatalog
 
     public function of(string $userId, string $projectId): array
     {
+        return $this->ofAll($userId, [$projectId])[$projectId] ?? [];
+    }
+
+    public function ofAll(string $userId, array $projectIds): array
+    {
         // Switched off, nobody has a job to choose; what time was booked in keeps its name.
-        if (! $this->modules->isEnabled('rates')) {
+        if ($projectIds === [] || ! $this->modules->isEnabled('rates')) {
             return [];
         }
 
         // The job given first is the one taken where none is said.
-        $ids = Lists::strings(ProjectJobRole::query()->where('project_id', $projectId)->where('user_id', $userId)->whereNull('removed_at')->orderBy('id')->pluck('job_role_id'));
-        if ($ids === []) {
-            return [];
+        $rows = ProjectJobRole::query()->whereIn('project_id', $projectIds)->where('user_id', $userId)->whereNull('removed_at')->orderBy('id')->get(['project_id', 'job_role_id']);
+        $names = $this->names(Lists::strings($rows->pluck('job_role_id')));
+        $roles = [];
+        foreach ($rows as $row) {
+            $roles[$row->project_id][] = ['id' => $row->job_role_id, 'name' => $names[$row->job_role_id] ?? ''];
         }
-        $names = $this->names($ids);
 
-        return array_map(fn (string $id): array => ['id' => $id, 'name' => $names[$id] ?? ''], $ids);
+        return $roles;
     }
 
     public function enabled(): bool

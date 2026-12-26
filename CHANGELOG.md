@@ -37,6 +37,7 @@ Release notes for users: `resources/release-notes/`.
 ### Changed
 
 - The list of people keeps its less used actions in one menu (S-1813).
+- The boards, the list, the calendar and the timeline of tasks and the week of times open in about half the time with much data, and the dashboard asks less of the database.
 - An Arabic word inside a Bosnian, English or German page is shown in the font of the program (S-1821).
 
 ### Fixed

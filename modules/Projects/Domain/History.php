@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who changed a project, one of its contracts or one of its work packages
@@ -96,6 +97,7 @@ final class History
                 $of[$table] = $model::query()->whereIn('id', $entries->where('subject_type', $table)->pluck('subject_id'))->pluck('project_id', 'id')->all();
             }
             $rows = [];
+            $known = $this->known(Lists::strings($projects->keys()->all()), $entries);
             foreach ($entries->groupBy(function (AuditEntry $e) use ($of): string {
                 $id = $e->subject_type === 'projects' ? $e->subject_id : $of[$e->subject_type][$e->subject_id] ?? '';
 
@@ -106,7 +108,7 @@ final class History
                     continue;
                 }
                 $all = $user->can('projects.budget.view', $project);
-                foreach ($this->rows($project, $user, array_values($own->all())) as $seq => $row) {
+                foreach ($this->rows($project, $user, array_values($own->all()), $known) as $seq => $row) {
                     if ($all || $row['action'] !== 'fields_changed' || $row['fields'] !== []) {
                         $rows[$seq] = ['project' => ['id' => $project->id, 'number' => $project->number, 'name' => $project->name], 'entry' => $row];
                     }
@@ -134,7 +136,8 @@ final class History
             $entries = $entries->concat(AuditEntry::query()
                 ->whereIn('action', array_keys(array_filter(self::ACTIONS, fn (array $a): bool => $table === $a[0].'s')))
                 ->where('subject_type', $table)
-                ->whereIn('subject_id', $model === null ? $projectIds : $model::query()->whereIn('project_id', $projectIds)->select('id'))
+                // Not the plain column: MariaDB would go through every object of the projects and sort all their entries.
+                ->whereIn(DB::raw("coalesce(subject_id, '')"), $model === null ? $projectIds : $model::query()->whereIn('project_id', $projectIds)->select('id'))
                 ->where('seq', '<', $before)->orderByDesc('seq')->limit(self::BATCH)->get());
         }
 
@@ -143,16 +146,15 @@ final class History
 
     /**
      * @param  list<AuditEntry>  $entries  of this project
+     * @param  array{actors: array<string, string>, contract: array<string, string>, work_package: array<string, string>}|null  $known  names read before, for entries of several projects
      * @return array<int, Row> by the number of the entry
      */
-    private function rows(Project $project, User $user, array $entries): array
+    private function rows(Project $project, User $user, array $entries, ?array $known = null): array
     {
         $entries = collect($entries);
-        $actors = [];
-        foreach (User::query()->whereIn('id', $entries->pluck('actor_id')->filter()->unique()->values())->get(['id', 'name']) as $actor) {
-            $actors[$actor->id] = $actor->name;
-        }
-        $objects = $this->labels($project, array_values($entries->pluck('subject_id')->filter()->unique()->all()));
+        $known ??= $this->known([$project->id], $entries);
+        $actors = $known['actors'];
+        $objects = [...$known, 'project' => [$project->id => $project->number]];
         $cost = $this->figures->sees($user, $project->id)['cost'];
 
         // An own field is named as the reader may see it now; one removed is not.
@@ -294,18 +296,20 @@ final class History
     }
 
     /**
-     * What to call the objects of the project: its number, the number of a
-     * contract, the code and name of a work package.
+     * Who made the changes, and what to call their objects: the number of a contract, the code and name of a work package.
      *
-     * @param  list<mixed>  $ids  of the entries on the page
-     * @return array{project: array<string, string>, contract: array<string, string>, work_package: array<string, string>}
+     * @param  list<string>  $projectIds
+     * @param  Collection<int, AuditEntry>  $entries
+     * @return array{actors: array<string, string>, contract: array<string, string>, work_package: array<string, string>}
      */
-    private function labels(Project $project, array $ids): array
+    private function known(array $projectIds, Collection $entries): array
     {
+        $ids = $entries->pluck('subject_id')->filter()->unique()->values();
+
         return [
-            'project' => [$project->id => $project->number],
-            'contract' => Contract::query()->where('project_id', $project->id)->whereIn('id', $ids)->get(['id', 'number'])->mapWithKeys(fn (Contract $c): array => [$c->id => $c->number])->all(),
-            'work_package' => WorkPackage::query()->where('project_id', $project->id)->whereIn('id', $ids)->get(['id', 'wbs_code', 'name'])
+            'actors' => User::query()->whereIn('id', $entries->pluck('actor_id')->filter()->unique()->values())->get(['id', 'name'])->mapWithKeys(fn (User $u): array => [$u->id => $u->name])->all(),
+            'contract' => Contract::query()->whereIn('project_id', $projectIds)->whereIn('id', $ids)->get(['id', 'number'])->mapWithKeys(fn (Contract $c): array => [$c->id => $c->number])->all(),
+            'work_package' => WorkPackage::query()->whereIn('project_id', $projectIds)->whereIn('id', $ids)->get(['id', 'wbs_code', 'name'])
                 ->mapWithKeys(fn (WorkPackage $p): array => [$p->id => "{$p->wbs_code} {$p->name}"])->all(),
         ];
     }

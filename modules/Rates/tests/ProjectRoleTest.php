@@ -168,7 +168,7 @@ it('keeps the job and the value of approved time when the job is taken away, als
 
 it('shows a row for each job only to who has several in the project', function () {
     works($this->developer);
-    $rows = fn (): array => test()->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->viewData('page')['props']['packages'];
+    $rows = fn (): array => test()->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->inertiaProps('packages');
     expect($rows())->toHaveCount(1)->and($rows()[0]['role'])->toBeNull();
 
     works($this->lead);
@@ -1065,4 +1065,56 @@ it('takes and names the role of a recurring booking in the API (S-1750)', functi
     $this->withToken($token)->getJson('/api/v1/timesheets/recurring')->assertOk()
         ->assertJsonPath('rules.0.job_role_id', $this->developer->id)->assertJsonPath('rules.0.role', 'Developer')
         ->assertJsonPath('proposals.0.job_role_id', $this->developer->id)->assertJsonPath('proposals.0.role_gone', false);
+});
+
+it('reads the jobs and packages of a week with the same number of queries for one project as for ten', function () {
+    works($this->lead);
+    works($this->developer);
+    $count = function (): int {
+        $queries = 0;
+        app()->forgetScopedInstances();
+        $listening = true;
+        DB::listen(function () use (&$queries, &$listening): void {
+            $queries += $listening ? 1 : 0;
+        });
+        $this->actingAs($this->employee->fresh())->get('/timesheets?date=2026-11-03')->assertOk();
+        $listening = false;
+
+        return $queries;
+    };
+    $count();
+    $one = $count();
+    foreach (range(2, 10) as $i) {
+        $project = Project::query()->create(['number' => "P-0000{$i}", 'name' => "GG {$i}", 'company_id' => $this->project->company_id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+        app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $this->employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+        ProjectJobRole::query()->create(['project_id' => $project->id, 'user_id' => $this->employee->id, 'job_role_id' => $this->lead->id]);
+    }
+
+    expect($count())->toBe($one)
+        ->and($this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->inertiaProps('packages'))->toHaveCount(11);
+});
+
+it('offers in a week only what can be booked on one of its days', function () {
+    $directory = app(ProjectDirectory::class);
+    $ids = fn (string $from, string $to): array => array_column($directory->bookableBetween($this->employee->id, $from, $to), 'id');
+    $member = ProjectMember::query()->where('user_id', $this->employee->id)->sole();
+    $member->update(['left_on' => '2026-11-03']);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([$this->package->id])->and($ids('2026-11-04', '2026-11-08'))->toBe([]);
+    // The person leaves on Tuesday, the project begins on Wednesday: never both on one day.
+    $this->project->update(['start_date' => '2026-11-04']);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([]);
+    // The same the other way round: the project ends on Tuesday, the person joins on Wednesday.
+    $this->project->update(['start_date' => null, 'end_date' => '2026-11-03']);
+    $member->update(['joined_on' => '2026-11-04', 'left_on' => null]);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([]);
+    $member->update(['joined_on' => '2026-11-03']);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([$this->package->id])->and($ids('2026-11-04', '2026-11-08'))->toBe([]);
+    // One question for the whole week, not one for each day.
+    $asked = 0;
+    DB::listen(function ($q) use (&$asked): void {
+        $asked += (int) str_contains($q->sql, 'project_members');
+    });
+    $ids('2026-11-02', '2026-11-08');
+    expect($asked)->toBe(1);
 });

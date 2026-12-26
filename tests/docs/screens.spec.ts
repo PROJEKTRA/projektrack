@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { test } from '@playwright/test';
-import { PASSWORD, totp, USERS } from '../e2e/support';
+import { expect, test } from '@playwright/test';
+import { confirmWithCode, PASSWORD, totp, USERS } from '../e2e/support';
 
 // The page of the program, as the guides name it, and its address.
 const PAGES: Record<string, string> = {
@@ -46,7 +46,16 @@ for (const [locale, who] of Object.entries(PEOPLE)) {
 
         for (const [name, address] of Object.entries(PAGES)) {
             await page.goto(address);
+
+            // The pages of the administration ask who it is, once.
+            if (page.url().includes('confirm-password')) {
+                await confirmWithCode(page, who);
+                await page.waitForURL(`**${address}`);
+            }
+
             await page.waitForLoadState('networkidle');
+            // A picture of another page would explain the wrong thing.
+            expect(new URL(page.url()).pathname).toBe(address);
             await page.screenshot({
                 path: `test-results/screens/${locale}/${name}.png`,
             });

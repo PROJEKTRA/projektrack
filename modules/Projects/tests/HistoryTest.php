@@ -15,9 +15,11 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\History;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectMember;
@@ -278,4 +280,26 @@ it('leaves out of the dashboard what the history of a project hides, and everyth
     app('auth')->forgetGuards();
     $this->withToken($token)->getJson('/api/v1/projects/latest-changes')->assertOk()->assertJsonCount(0, 'data');
     $this->actingAs($lead)->get('/dashboard')->assertInertia(fn ($page) => $page->has('events', 0)->etc());
+});
+
+it('reads names with one of the queries for all projects, not once for each', function () {
+    [$admin, $first] = historyProject();
+    $projects = [$first];
+    foreach (['Second', 'Third', 'Fourth', 'Fifth'] as $name) {
+        $this->post('/projects', historyInput(['name' => $name]))->assertSessionHasNoErrors();
+        $projects[] = Project::query()->where('name', $name)->sole();
+    }
+    $lead = historyLead($first);
+    foreach (array_slice($projects, 1) as $project) {
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    }
+    foreach ($projects as $project) {
+        app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['name']], $admin);
+    }
+    $names = 0;
+    DB::listen(function ($query) use (&$names): void {
+        $names += preg_match('/^select .id., .name. from .users./', $query->sql);
+    });
+    expect(array_unique(array_map(fn (array $row): string => $row['project']['id'], app(History::class)->latest($lead->fresh()))))->toHaveCount(5)
+        ->and($names)->toBe(1);
 });

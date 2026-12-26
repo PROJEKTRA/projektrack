@@ -34,7 +34,7 @@ trap 'rm -rf "${work}"' EXIT
 keep=(
     .dockerignore .editorconfig .env.example .gitattributes .gitignore .gitleaks.toml .htaccess .npmrc .pre-commit-config.yaml .prettierrc.json .semgrep .trivyignore
     CHANGELOG.md LICENSE SECURITY.md THIRD_PARTY_NOTICES.md
-    app artisan bootstrap components.json composer.json composer.lock config database deploy docs/admin docs/api docs/cards docs/user eslint.config.js lang modules
+    app artisan bootstrap components.json composer.json composer.lock config database deploy docs/admin docs/api docs/cards docs/tutorials docs/user eslint.config.js lang modules
     package-lock.json package.json phpstan.neon phpunit.xml pint.json playwright.config.ts playwright.dast.config.ts playwright.docs.config.ts playwright.performance.config.ts
     public resources routes scripts storage tests tsconfig.json vite.config.ts vitest.config.ts
 )
