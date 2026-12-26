@@ -347,5 +347,20 @@
     "region.de_sn_catholic": "Saxe, communes avec la Fête-Dieu",
     "region.de_th_catholic": "Thuringe, communes avec la Fête-Dieu",
     "holiday.peace_festival": "Fête de la paix d’Augsbourg",
-    "time.one_person": "Une personne"
+    "time.one_person": "Une personne",
+    "region.us_fl": "États-Unis, Floride",
+    "region.us_il": "États-Unis, Illinois",
+    "region.us_nj": "États-Unis, New Jersey",
+    "region.us_pa": "États-Unis, Pennsylvanie",
+    "region.us_tx": "États-Unis, Texas",
+    "region.us_wa": "États-Unis, État de Washington",
+    "holiday.farmworkers": "Journée des ouvriers agricoles",
+    "holiday.christmas_eve": "Veille de Noël",
+    "holiday.day_after_christmas": "Lendemain de Noël",
+    "usual.us_states": "Les jours de fermeture des administrations de l’État. Aucune loi n’oblige un employeur privé à les accorder. Pour un État absent de la liste, choisissez les jours fédéraux : ses propres jours ne sont pas inclus, saisissez-les comme jours chômés de l’entreprise.",
+    "pay.states_federal": "La règle fédérale vaut aussi dans : {states}. Le Kansas et le Minnesota ont leur propre seuil, plus élevé, pour les personnes que la loi fédérale ne couvre pas.",
+    "pay.states_unsupported": "Non pris en charge, car leurs règles portent sur des jours isolés, les dimanches ou certains métiers : {states}.",
+    "time.since": "Compté à partir du {date}",
+    "time.none": "Aucun temps de travail, donc rien n’est compté",
+    "time.people_today": "Ce sont les personnes qui font partie du service aujourd’hui, avec leur année entière."
 }

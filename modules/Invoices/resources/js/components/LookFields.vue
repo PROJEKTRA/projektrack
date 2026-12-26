@@ -99,6 +99,9 @@ const selects = computed(() => [
             </p>
             <InputError :message="errors.color" />
         </div>
+        <p class="text-sm text-muted-foreground">
+            {{ $t('invoices:design.lines_help') }}
+        </p>
         <div
             v-for="name in ['header_line', 'footer_line'] as const"
             :key="name"

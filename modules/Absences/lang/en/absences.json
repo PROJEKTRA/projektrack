@@ -347,5 +347,20 @@
     "region.de_sn_catholic": "Saxony, places with Corpus Christi",
     "region.de_th_catholic": "Thuringia, places with Corpus Christi",
     "holiday.peace_festival": "Augsburg Peace Festival",
-    "time.one_person": "One person"
+    "time.one_person": "One person",
+    "region.us_fl": "United States, Florida",
+    "region.us_il": "United States, Illinois",
+    "region.us_nj": "United States, New Jersey",
+    "region.us_pa": "United States, Pennsylvania",
+    "region.us_tx": "United States, Texas",
+    "region.us_wa": "United States, Washington",
+    "holiday.farmworkers": "Farmworkers Day",
+    "holiday.christmas_eve": "Christmas Eve",
+    "holiday.day_after_christmas": "Day after Christmas",
+    "usual.us_states": "The days on which the offices of the state close. No law makes a private employer give them. For a state that is not in the list choose \"United States, federal\": its own days are not included, enter them as company days off.",
+    "pay.states_federal": "The federal rule also counts in {states}. Kansas and Minnesota have a later limit of their own for people the federal law does not cover.",
+    "pay.states_unsupported": "Not supported, because their own rules look at single days, Sundays or certain trades: {states}.",
+    "time.since": "Counts from {date}",
+    "time.none": "No working time, so nothing is counted",
+    "time.people_today": "These are the people who are in the department today, with their whole year."
 }

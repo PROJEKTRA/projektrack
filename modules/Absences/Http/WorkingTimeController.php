@@ -88,7 +88,7 @@ class WorkingTimeController extends Controller
     /**
      * The year of each person of a department, 50 at a time; shared with the API.
      *
-     * @return array{people: list<array{id: string, name: string, active: bool, target: int, worked: int, absent: int, adjusted: int, balance: int}>, page: int, pages: int}
+     * @return array{people: list<array{id: string, name: string, active: bool, until: string|null, since: string|null, before: int, target: int, worked: int, absent: int, adjusted: int, balance: int}>, page: int, pages: int}
      */
     public static function ofDepartment(string $id, int $year, WorkingTimes $times): array
     {
@@ -97,7 +97,7 @@ class WorkingTimeController extends Controller
             $figures = $times->year($u->id, $year);
             $sum = fn (string $of): int => array_sum(array_map(intval(...), array_column($figures['months'], $of)));
 
-            return ['id' => $u->id, 'name' => $u->name, 'active' => $u->deactivated_at === null, 'target' => $sum('target'), 'worked' => $sum('worked'), 'absent' => $sum('absent'), 'adjusted' => $sum('adjusted'), 'balance' => $figures['balance']];
+            return ['id' => $u->id, 'name' => $u->name, 'active' => $u->deactivated_at === null, 'until' => $times->until($u), 'since' => $figures['since'], 'before' => $figures['before'], 'target' => $sum('target'), 'worked' => $sum('worked'), 'absent' => $sum('absent'), 'adjusted' => $sum('adjusted'), 'balance' => $figures['balance']];
         }, array_values($page->items()));
 
         return ['people' => $people, 'page' => $page->currentPage(), 'pages' => $page->lastPage()];

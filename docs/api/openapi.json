@@ -1209,9 +1209,32 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "states"
                                     ],
                                     "properties": {
+                                        "states": {
+                                            "type": "object",
+                                            "description": "By two letters: states where the rule \"us\" counts, and those whose own rule is not supported.",
+                                            "required": [
+                                                "federal",
+                                                "unsupported"
+                                            ],
+                                            "properties": {
+                                                "federal": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "unsupported": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "data": {
                                             "type": "array",
                                             "items": {
@@ -1872,8 +1895,14 @@
                                                 "de_th_catholic",
                                                 "us",
                                                 "us_ca",
+                                                "us_fl",
+                                                "us_il",
                                                 "us_ma",
-                                                "us_ny"
+                                                "us_nj",
+                                                "us_ny",
+                                                "us_pa",
+                                                "us_tx",
+                                                "us_wa"
                                             ]
                                         },
                                         "region_changes": {
@@ -2007,8 +2036,14 @@
                                                 "de_th_catholic",
                                                 "us",
                                                 "us_ca",
+                                                "us_fl",
+                                                "us_il",
                                                 "us_ma",
-                                                "us_ny"
+                                                "us_nj",
+                                                "us_ny",
+                                                "us_pa",
+                                                "us_tx",
+                                                "us_wa"
                                             ]
                                         },
                                         "region_changes": {
@@ -2139,8 +2174,14 @@
                                             "de_th_catholic",
                                             "us",
                                             "us_ca",
+                                            "us_fl",
+                                            "us_il",
                                             "us_ma",
-                                            "us_ny"
+                                            "us_nj",
+                                            "us_ny",
+                                            "us_pa",
+                                            "us_tx",
+                                            "us_wa"
                                         ]
                                     },
                                     "region_from": {
@@ -2203,8 +2244,14 @@
                                                 "de_th_catholic",
                                                 "us",
                                                 "us_ca",
+                                                "us_fl",
+                                                "us_il",
                                                 "us_ma",
-                                                "us_ny"
+                                                "us_nj",
+                                                "us_ny",
+                                                "us_pa",
+                                                "us_tx",
+                                                "us_wa"
                                             ]
                                         },
                                         "region_changes": {
@@ -2377,8 +2424,14 @@
                                                 "de_th_catholic",
                                                 "us",
                                                 "us_ca",
+                                                "us_fl",
+                                                "us_il",
                                                 "us_ma",
-                                                "us_ny"
+                                                "us_nj",
+                                                "us_ny",
+                                                "us_pa",
+                                                "us_tx",
+                                                "us_wa"
                                             ]
                                         },
                                         "region_changes": {
@@ -2648,7 +2701,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "The people of a department, 50 on a page (\"page\"), with the minutes of a year (\"year\", default this one) up to yesterday and the running overtime balance; \"department_id\" is needed.",
+                "summary": "The people of a department, 50 on a page (\"page\"), with the minutes of a year (\"year\", default this one) up to yesterday; \"balance\" is the overtime since the first working time, \"before\" that of the years before, \"since\" the first day hours to work are counted for (null: none), \"until\" the last day of somebody who left. The people are those of today. \"department_id\" is needed.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -2676,6 +2729,23 @@
                                                     },
                                                     "active": {
                                                         "type": "boolean"
+                                                    },
+                                                    "until": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "since": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "before": {
+                                                        "type": "integer"
                                                     },
                                                     "target": {
                                                         "type": "integer"
@@ -18004,6 +18074,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -23619,6 +23696,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -24382,6 +24466,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -26919,6 +27010,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -27443,6 +27541,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -28133,6 +28238,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -28827,6 +28939,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -29354,6 +29473,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -29880,6 +30006,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -30446,6 +30579,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -31318,6 +31458,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -32728,6 +32875,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -33295,6 +33449,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -33829,6 +33990,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -34391,6 +34559,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -34947,6 +35122,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -35754,6 +35936,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -36308,6 +36497,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"
@@ -37119,6 +37315,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -37888,6 +38091,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -38452,6 +38662,13 @@
                                                     "quantity": {
                                                         "type": "string"
                                                     },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
+                                                    },
                                                     "unit": {
                                                         "type": "string"
                                                     },
@@ -38978,6 +39195,13 @@
                                                     },
                                                     "quantity": {
                                                         "type": "string"
+                                                    },
+                                                    "billed_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft."
                                                     },
                                                     "unit": {
                                                         "type": "string"

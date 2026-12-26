@@ -1628,12 +1628,12 @@ final class Invoices
             $changed = 0;
             foreach ($locked->lines()->get() as $line) {
                 $ppm = isset($decisions[$line->id]) ? $decisions[$line->id]->ratePpm : 0;
-                // Time and expenses come with net prices from the rates.
-                if ($ppm === 0 || $line->minutes !== null || $line->expense_id !== null) {
+                // Time, also copied time, and expenses come with net prices from the rates.
+                if ($ppm === 0 || $line->minutes !== null || $line->billed_minutes !== null || $line->expense_id !== null) {
                     continue;
                 }
                 $price = BigRational::of($line->unit_price)->multipliedBy(1_000_000)->dividedBy(1_000_000 + $ppm)->toScale(4, RoundingMode::HalfUp);
-                $line->update(['unit_price' => (string) $price, 'prior_price' => null, 'prior_currency' => null, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency, $line->billed_minutes)]);
+                $line->update(['unit_price' => (string) $price, 'prior_price' => null, 'prior_currency' => null, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency)]);
                 $changed++;
             }
             if ($changed === 0) {

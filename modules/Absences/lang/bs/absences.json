@@ -347,5 +347,20 @@
     "region.de_sn_catholic": "Saska, mjesta s Tijelovom",
     "region.de_th_catholic": "Tiringija, mjesta s Tijelovom",
     "holiday.peace_festival": "Augsburški praznik mira",
-    "time.one_person": "Jedna osoba"
+    "time.one_person": "Jedna osoba",
+    "region.us_fl": "Sjedinjene Države, Florida",
+    "region.us_il": "Sjedinjene Države, Illinois",
+    "region.us_nj": "Sjedinjene Države, New Jersey",
+    "region.us_pa": "Sjedinjene Države, Pennsylvania",
+    "region.us_tx": "Sjedinjene Države, Teksas",
+    "region.us_wa": "Sjedinjene Države, Washington",
+    "holiday.farmworkers": "Dan poljoprivrednih radnika",
+    "holiday.christmas_eve": "Badnji dan",
+    "holiday.day_after_christmas": "Dan poslije Božića",
+    "usual.us_states": "Dani kada državne službe savezne države ne rade. Nijedan zakon ne obavezuje privatnog poslodavca da ih da. Za državu koje nema na listi izaberite „Sjedinjene Države, savezni“: njeni vlastiti dani nisu uključeni, upišite ih kao neradne dane firme.",
+    "pay.states_federal": "Savezno pravilo važi i u: {states}. Kansas i Minnesota imaju vlastitu, kasniju granicu za ljude koje savezni zakon ne obuhvata.",
+    "pay.states_unsupported": "Nisu podržane, jer njihova pravila gledaju pojedine dane, nedjelje ili određene djelatnosti: {states}.",
+    "time.since": "Računa se od {date}",
+    "time.none": "Nema radnog vremena, pa se ništa ne računa",
+    "time.people_today": "To su ljudi koji su danas u odjelu, sa svojom cijelom godinom."
 }

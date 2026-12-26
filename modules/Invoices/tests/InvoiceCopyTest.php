@@ -619,3 +619,14 @@ it('previews a conversion through the API and only for who may change drafts (S-
     app()->forgetScopedInstances();
     $this->actingAs(cpUser('employee'))->postJson("/invoices/{$draft->id}/currency-preview", ['currency' => 'BAM'])->assertForbidden();
 });
+
+it('shows the minutes a copied line of time is counted from, and takes no tax out of its price (S-1857)', function () {
+    $copy = app(Invoices::class)->copy(cpIssue(cpTimed(1000, '150', 250_000)), $this->controller);
+    $copy->lines()->create(['position' => 9, 'description' => 'Licence', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '119', 'rate_class' => 'standard', 'net_minor' => 11_900]);
+    $line = $this->actingAs($this->controller)->get("/invoices/{$copy->id}")->assertOk()->inertiaProps('invoice.lines.0');
+    expect($line['billed_minutes'])->toBe(1000)->and($line['minutes'])->toBeNull()->and($line['net_minor'])->toBe(250_000);
+
+    app(Invoices::class)->taxOutOfPrices($copy->refresh(), $this->controller);
+    $prices = array_column(cpLines($copy), 'unit_price');
+    expect($prices[0])->toBe('150.0000')->and($prices[1])->toBe('100.0000');
+});

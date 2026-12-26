@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Public holidays of Florida, Illinois, New Jersey, Pennsylvania, Texas and Washington: the days on which the offices of the state close. The page of overtime names the states in which the federal rule counts, and those whose own rules the program does not know (S-1860). REST: `states` in `GET /api/v1/absences/overtime`.
 - Departments: people grouped under a name with a lead, to look at the team calendar, the hours of a year and the list of users for one of them; they give nobody a right (S-1855). REST: `/api/v1/departments`, `department_id` in `GET /api/v1/users` and `GET /api/v1/absences/team`, `GET /api/v1/absences/working-time/department`.
 - Looks with a name for the documents of single customers, and for one draft of an invoice or a quote: color, font, size, logo place, header and footer text (S-1853). The look of the draft counts first, then that of the customer, then that of the company; what is printed stays the same, and issued documents keep theirs. REST: `looks` in `GET /api/v1/invoices/design`, `POST`, `PUT` and `DELETE /api/v1/invoices/design/looks`, `PUT /api/v1/invoices/looks/customers/{company}`, `PUT /api/v1/invoices/{invoice}/look`, `PUT /api/v1/quotes/{quote}/look`.
 - Own Word templates for service reports: for a customer, a language, both or all. The program writes the rows, groups and sums, so the DOCX file says the same as the PDF, which keeps its look; a sample with invented data shows the result before a report goes out. A template with macros, comments or parts from elsewhere is refused (S-1850). REST: `GET`, `POST` and `DELETE /api/v1/service-reports/templates`, `GET /api/v1/service-reports/templates/{template}/sample` and `/starter/{locale}`.
@@ -16,6 +17,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- California: from 2027 the holiday of the farmworkers is 10 April and no longer 31 March (S-1860).
+- Working copies of files that a stopped process left behind are deleted every hour.
+- "Take the tax out of the prices" leaves copied time alone, like time itself: its price comes from the rates (S-1857).
 - The DOCX file of a service report marks corrections, names the version, and like the PDF says the hours together also without sums (S-1850).
 - A copied or corrected invoice keeps the amount of its time lines to the cent, and its document and e-invoice show them as hours and minutes like the first one; a line is counted anew once its hours, price or discount change (S-1857).
 - A control character in the description of time no longer shows as `_x000B_` in the DOCX of a service report.

@@ -79,8 +79,10 @@ class ReportTemplateController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $this->save($request);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:template.saved')]);
+        $template = $this->save($request)->load('file');
+        Inertia::flash('toast', $this->templates->unnamed($template)
+            ? ['type' => 'warning', 'message' => __('service_reports:template.saved').' '.__('service_reports:template.unnamed')]
+            : ['type' => 'success', 'message' => __('service_reports:template.saved')]);
 
         return to_route('service_reports.templates.index');
     }

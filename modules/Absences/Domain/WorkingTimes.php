@@ -31,7 +31,7 @@ final class WorkingTimes
      * have no target; an approved absence counts as if the hours were worked,
      * except time off for overtime, which is what the overtime is used for.
      *
-     * @return array{before: int, balance: int, months: list<array{month: string, target: int, worked: int, absent: int, adjusted: int, balance: int}>} balances are running sums since the first working time
+     * @return array{since: string|null, before: int, balance: int, months: list<array{month: string, target: int, worked: int, absent: int, adjusted: int, balance: int}>} balances are running sums since the first working time
      */
     public function year(string $userId, int $year): array
     {
@@ -83,7 +83,7 @@ final class WorkingTimes
             }
         }
 
-        return ['before' => $before, 'balance' => $balance, 'months' => $months];
+        return ['since' => $start, 'before' => $before, 'balance' => $balance, 'months' => $months];
     }
 
     /**

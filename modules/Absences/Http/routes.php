@@ -31,7 +31,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
     });
     // Own hours; those of others and every change need absences.manage (PRD-TIME-12).
     Route::controller(WorkingTimeController::class)->prefix('working-time')->name('working_time.')->group(function () {
-        Route::get('/', 'index')->middleware('permission:absences.request')->name('index');
+        Route::get('/', 'index')->middleware(['permission:absences.request', 'throttle:60,1'])->name('index');
         Route::put('{person}', 'update')->whereUlid('person')->middleware('permission:absences.manage')->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware('permission:absences.manage')->name('adjust');
     });

@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\I18n\UsStates;
 use App\I18n\Week;
 use App\Models\Role;
 use App\Models\User;
@@ -43,6 +44,34 @@ it('knows the federal holidays and when they are observed', function () {
         ->and(Holidays::of('us_ca', 2026))->toHaveKey('2026-03-31', 'cesar_chavez')->toHaveKey('2026-11-27', 'after_thanksgiving')->not->toHaveKey('2026-10-12')->not->toHaveKey('2026-07-03')
         ->and(Holidays::of('us_ma', 2026))->toHaveKey('2026-04-20', 'patriots')
         ->and(Holidays::of('us_ny', 2026))->toHaveKey('2026-11-03', 'election')->toHaveKey('2026-02-12', 'lincoln');
+});
+
+it('knows the days on which the offices of a state close (S-1860)', function (string $region, string $of2026, string $of2027) {
+    foreach ([2026 => $of2026, 2027 => $of2027] as $year => $days) {
+        expect(array_map(fn (string $date): string => substr($date, 5), array_keys(Holidays::of($region, $year))))->toBe(explode(' ', $days), "{$region} {$year}");
+    }
+    expect(Holidays::REGIONS)->toContain($region);
+})->with([
+    // Never moved: no 3 July 2026, no 5 July 2027.
+    'Texas' => ['us_tx', '01-01 01-19 02-16 05-25 07-04 09-07 11-11 11-26 11-27 12-24 12-25 12-26', '01-01 01-18 02-15 05-31 07-04 09-06 11-11 11-25 11-26 12-24 12-25 12-26'],
+    'Florida' => ['us_fl', '01-01 01-19 05-25 07-03 07-04 09-07 11-11 11-26 11-27 12-25', '01-01 01-18 05-31 07-04 07-05 09-06 11-11 11-25 11-26 12-24 12-25 12-31'],
+    // Election day in even years only.
+    'Illinois' => ['us_il', '01-01 01-19 02-12 02-16 05-25 06-19 07-03 07-04 09-07 10-12 11-03 11-11 11-26 11-27 12-25', '01-01 01-18 02-12 02-15 05-31 06-18 06-19 07-04 07-05 09-06 10-11 11-11 11-25 11-26 12-24 12-25 12-31'],
+    'Washington' => ['us_wa', '01-01 01-19 02-16 05-25 06-19 07-03 07-04 09-07 11-11 11-26 11-27 12-25', '01-01 01-18 02-15 05-31 06-18 06-19 07-04 07-05 09-06 11-11 11-25 11-26 12-24 12-25 12-31'],
+    'Pennsylvania' => ['us_pa', '01-01 01-19 02-16 05-25 06-19 07-03 07-04 09-07 10-12 11-11 11-26 11-27 12-25', '01-01 01-18 02-15 05-31 06-18 06-19 07-04 07-05 09-06 10-11 11-11 11-25 11-26 12-24 12-25 12-31'],
+    // The third Friday of June, not the 19th.
+    'New Jersey' => ['us_nj', '01-01 01-19 02-16 04-03 05-25 06-19 07-03 07-04 09-07 10-12 11-03 11-11 11-26 12-25', '01-01 01-18 02-15 03-26 05-31 06-18 07-04 07-05 09-06 10-11 11-02 11-11 11-25 12-24 12-25 12-31'],
+    // As before, but the day of the farmworkers is 10 April from 2027.
+    'California' => ['us_ca', '01-01 01-19 02-16 03-31 05-25 07-04 09-07 11-11 11-26 11-27 12-25', '01-01 01-18 02-15 04-10 05-31 07-04 07-05 09-06 11-11 11-25 11-26 12-25'],
+    'New York' => ['us_ny', '01-01 01-19 02-12 02-16 05-25 06-19 07-04 09-07 10-12 11-03 11-11 11-26 12-25', '01-01 01-18 02-12 02-15 05-31 06-19 07-04 07-05 09-06 10-11 11-02 11-11 11-25 12-25'],
+    'Massachusetts' => ['us_ma', '01-01 01-19 02-16 04-20 05-25 06-19 07-04 09-07 10-12 11-11 11-26 12-25', '01-01 01-18 02-15 04-19 05-31 06-19 07-04 07-05 09-06 10-11 11-11 11-25 12-25'],
+]);
+
+it('names the states of the federal rule and those that are not supported (S-1860)', function () {
+    $states = $this->actingAs($this->admin)->get('/absences/overtime')->assertOk()->inertiaProps('states');
+    expect($states['federal'])->toContain('Texas')->toContain('Kansas')->not->toContain('California')->not->toContain('Oregon')
+        ->and($states['unsupported'])->toBe('Connecticut, Kentucky, Nevada, Oregon, Puerto Rico, Rhode Island')
+        ->and([...OvertimeLaw::federalStates(), ...OvertimeLaw::UNSUPPORTED, 'CA', 'AK', 'CO'])->toEqualCanonicalizing(array_keys(UsStates::NAMES));
 });
 
 it('pays a week by the rules of the jurisdiction', function (string $rule, array $hours, array $paid) {

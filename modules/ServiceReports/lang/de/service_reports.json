@@ -258,5 +258,7 @@
     "template.twice": "Jedes davon darf nur einmal vorkommen: {names}.",
     "template.many": "Die Datei hat mehr als {count} Platzhalter. Lassen Sie einige weg.",
     "template.refused_part": "Die Datei hat einen Teil, den das Programm nicht annimmt ({what}). Speichern Sie sie in der Textverarbeitung noch einmal als DOCX, mit Bildern als PNG oder JPEG und ohne Diagramme und eingebettete Objekte.",
-    "document.total_hours": "Stunden gesamt"
+    "document.total_hours": "Stunden gesamt",
+    "template.unnamed": "Sie nennt Ihre Firma weder über einen Platzhalter noch bei der Unterschrift: Prüfen Sie, ob der Name im Briefkopf steht.",
+    "template.refused_hidden": "Die Datei enthält verborgenen Text ({what}), den weder das Beispiel noch der Ausdruck zeigt, den der Kunde aber finden kann. Entfernen Sie ihn zuerst."
 }

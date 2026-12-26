@@ -220,3 +220,21 @@ it('shows the hours of a department side by side, only to who manages absences',
     $this->withToken($all)->getJson("/api/v1/absences/working-time/department?department_id={$design}")->assertOk()->assertJsonCount(2, 'people')->assertJsonPath('pages', 1);
     $this->getJson('/api/v1/absences/working-time/department')->assertNotFound();
 });
+
+it('adds up in the hours of a department also when overtime comes from the years before (S-1855)', function () {
+    app(WorkingTimes::class)->set($this->employee, '2025-12-01', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2025-12-02', 600, null);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-02', 540, null);
+    $without = timePerson('employee');
+    $left = timePerson('employee');
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'lead_id' => null, 'people' => [$this->employee->id, $without->id, $left->id]])->id;
+    $left->forceFill(['deactivated_at' => '2026-03-31 12:00:00'])->save();
+    app(TenantContext::class)->set($this->tenant);
+
+    $rows = collect($this->actingAs($this->controller)->get("/absences/working-time?department_id={$design}&year=2026")->assertOk()->inertiaProps('department.people'))->keyBy('id');
+    $row = $rows[$this->employee->id];
+    expect($row['before'])->not->toBe(0)->and($row['before'] + $row['worked'] + $row['absent'] + $row['adjusted'] - $row['target'])->toBe($row['balance'])
+        ->and($row['since'])->toBe('2025-12-01')->and($row['until'])->toBeNull()
+        // Nothing is counted for them, and the page can say so.
+        ->and($rows[$without->id]['since'])->toBeNull()->and($rows[$left->id]['until'])->toBe('2026-03-31');
+});

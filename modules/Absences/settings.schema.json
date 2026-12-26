@@ -30,8 +30,14 @@
                 "de_th_catholic",
                 "us",
                 "us_ca",
+                "us_fl",
+                "us_il",
                 "us_ma",
-                "us_ny"
+                "us_nj",
+                "us_ny",
+                "us_pa",
+                "us_tx",
+                "us_wa"
             ],
             "x-enum-labels": [
                 "absences:region.none",
@@ -59,8 +65,14 @@
                 "absences:region.de_th_catholic",
                 "absences:region.us",
                 "absences:region.us_ca",
+                "absences:region.us_fl",
+                "absences:region.us_il",
                 "absences:region.us_ma",
-                "absences:region.us_ny"
+                "absences:region.us_nj",
+                "absences:region.us_ny",
+                "absences:region.us_pa",
+                "absences:region.us_tx",
+                "absences:region.us_wa"
             ],
             "x-label": "absences:settings.region",
             "x-help": "absences:settings.region_help"

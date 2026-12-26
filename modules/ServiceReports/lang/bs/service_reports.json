@@ -258,5 +258,7 @@
     "template.twice": "Svako od ovoga može stajati samo jednom: {names}.",
     "template.many": "Datoteka ima više od {count} oznaka. Izostavite neke.",
     "template.refused_part": "Datoteka ima dio koji program ne prihvata ({what}). Sačuvajte je ponovo kao DOCX u programu za pisanje, sa slikama kao PNG ili JPEG i bez dijagrama i umetnutih objekata.",
-    "document.total_hours": "Ukupno sati"
+    "document.total_hours": "Ukupno sati",
+    "template.unnamed": "Ne navodi vašu firmu ni oznakom ni kod potpisa: provjerite da li naziv stoji u zaglavlju.",
+    "template.refused_hidden": "Datoteka sadrži skriveni tekst ({what}) koji ne pokazuju ni primjer ni odštampana stranica, a klijent ga može naći. Prvo ga uklonite."
 }

@@ -232,7 +232,7 @@ class InvoiceController extends Controller
                 'internal_note' => $i->internal_note,
                 'discount_ppm' => $i->isDraft() ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
                 'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'billed_minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['rest']['tax_minor'] ?? $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['rest']['gross_minor'] ?? $preview['totals']?->grossMinor()) : $i->gross_minor,
                 // Down payments (S-1823): those a draft can take off, those an issued invoice did, and the whole before them.

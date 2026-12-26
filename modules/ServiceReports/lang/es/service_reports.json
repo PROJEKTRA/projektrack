@@ -258,5 +258,7 @@
     "template.twice": "Cada uno de estos solo puede aparecer una vez: {names}.",
     "template.many": "El archivo tiene más de {count} marcadores. Quite algunos.",
     "template.refused_part": "El archivo tiene una parte que el programa no admite ({what}). Guárdelo de nuevo como DOCX en su procesador de textos, con imágenes PNG o JPEG y sin gráficos ni objetos incrustados.",
-    "document.total_hours": "Total de horas"
+    "document.total_hours": "Total de horas",
+    "template.unnamed": "No nombra su empresa ni con un marcador ni en la firma: compruebe que el nombre está en el membrete.",
+    "template.refused_hidden": "El archivo contiene texto oculto ({what}) que ni el ejemplo ni la página impresa muestran, pero que el cliente puede encontrar. Quítelo primero."
 }

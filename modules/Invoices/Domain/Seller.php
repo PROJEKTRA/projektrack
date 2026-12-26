@@ -93,7 +93,7 @@ final class Seller
         $chosen = $own['layout'] ?? 'custom';
         unset($own['layout']);
         if ($own !== null || ($own = $design->own($document)) !== null) {
-            // The five choices of InvoiceDesign::OWN.
+            // The choices of InvoiceDesign::OWN; an empty header or footer takes that of the company.
             unset($options['color'], $options['font'], $options['size'], $options['logo_position'], $options['logo_size']);
             $options = [...$options, ...$own];
             $layout = $document === 'invoices' ? $chosen : 'custom';

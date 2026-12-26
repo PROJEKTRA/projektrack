@@ -290,10 +290,11 @@ it('names what a template lacks, what the program does not know and what needs a
     'inside a line' => [fn () => tplBody(tplP('Sign here: ${signature}')), 'not_alone', '${signature}'],
     // A placeholder nobody sees says nothing to the customer.
     'only in the header' => [fn () => str_replace('${number}', 'x', tplBody()), 'missing', '${number}', ['word/header1.xml' => '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'.'<w:p><w:r><w:t>${number}</w:t></w:r></w:p></w:hdr>']],
-    'hidden' => [fn () => str_replace('<w:r><w:t xml:space="preserve">${customer}', '<w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">${customer}', tplBody()), 'missing', '${customer}'],
     'in a hidden row' => [fn () => str_replace(tplP('${sums}'), '<w:tbl><w:tr><w:trPr><w:hidden/></w:trPr><w:tc>'.tplP('${sums}').'</w:tc></w:tr></w:tbl>', tplBody()), 'missing', '${sums}'],
     'rows twice' => [fn () => tplBody(tplP('${rows}')), 'twice', '${rows}'],
     'twice, once inside a line' => [fn () => tplBody(tplP('see ${rows}')), 'not_alone', '${rows}'],
+    'a number no program shows' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<x:gone xmlns:x="urn:x">'.tplP('${number}').'</x:gone>', tplBody()), 'missing', '${number}'],
+    'a number in the second of two branches' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice/><mc:Fallback>'.tplP('${number}').'</mc:Fallback></mc:AlternateContent>', tplBody()), 'missing', '${number}'],
 ]);
 
 it('refuses a file that could run, load or tell something', function (Closure $file, string $why, string $what = '') {
@@ -305,6 +306,10 @@ it('refuses a file that could run, load or tell something', function (Closure $f
     $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     $field = fn (string ...$pieces): string => '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>'.implode('', array_map(fn (string $p): string => "<w:r><w:instrText>{$p}</w:instrText></w:r>", $pieces)).'<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+
+    $begin = '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>';
+    $end = '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+    $load = ' INCLUDEPICTURE "https://else.example/p.png" \\d ';
 
     return [
         'macros' => [fn (): string => tplFile(tplBody(), ['word/vbaProject.bin' => 'x']), 'macros'],
@@ -342,6 +347,21 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'thousands of attributes' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<a'.implode('', array_map(fn (int $i): string => " a{$i}=\"\"", range(1, 40_000))).'/>']), 'file'],
         'text in thousands of pieces' => [fn (): string => tplFile(tplBody(tplP(...array_fill(0, 21_000, 'a')))), 'file'],
         'a broken part' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<a>']), 'file'],
+        // An office program leaves out what it does not know, and reads one of two branches: it would see another field than the check (security review of 0.29).
+        'words of a field in a foreign element' => [fn (): string => tplFile(tplBody($begin.'<w:r><x:instrText xmlns:x="urn:x"> DATE </x:instrText></w:r><w:r><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE'],
+        'words of a field in a foreign wrapper' => [fn (): string => tplFile(tplBody($begin.'<x:gone xmlns:x="urn:x"><w:r><w:instrText> DATE </w:instrText></w:r></x:gone><w:r><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE'],
+        'a foreign element among the words of a field' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:instrText><x:a xmlns:x="urn:x"> DATE </x:a>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE  INCLUDEPICTURE "https://else.examp'],
+        'words of a field in two branches' => [fn (): string => tplFile(tplBody($begin.'<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice><w:r><w:instrText> DATE </w:instrText></w:r></mc:Choice><mc:Fallback><w:r><w:instrText>'.$load.'</w:instrText></w:r></mc:Fallback></mc:AlternateContent>'.$end)), 'links', 'DATE'],
+        'deleted words of a field' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:delInstrText> DATE </w:delInstrText></w:r><w:r><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'comments'],
+        'words of a field where no text stands' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:rPr><w:instrText> DATE </w:instrText></w:rPr><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE'],
+        'a picture of the file that is not in it' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"https://else.example/a.png\"/>")]), 'links', 'https://else.example/a.png'],
+        'a picture on another computer' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"file://else.example/a.png\" TargetMode=\"Internal\"/>")]), 'links', 'file://else.example/a.png'],
+        'an old picture behind a link' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:pict><v:imagedata xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" o:relid="r1"/></w:pict></w:r></w:p>'), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'r1'],
+        'a filling from elsewhere' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:pict><v:fill xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" o:althref="https://else.example/a.png"/></w:pict></w:r></w:p>')), 'links', 'https://else.example/a.png'],
+        'thousands of links' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels(implode('', array_map(fn (int $i): string => "<Relationship Id=\"r{$i}\" Type=\"{$type}/hyperlink\" Target=\"https://e.example\" TargetMode=\"External\"/>", range(1, 1_100))))]), 'file'],
+        'a hidden placeholder' => [fn (): string => tplFile(str_replace('<w:r><w:t xml:space="preserve">${customer}', '<w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">${customer}', tplBody())), 'hidden', '${customer}'],
+        'hidden words' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>30 percent off</w:t></w:r></w:p>')), 'hidden', '30 percent off'],
+        'building blocks under another name' => [fn (): string => tplFile(tplBody(), ['word/blocks.xml' => '<w:glossaryDocument '.$w.'/>', '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/word/blocks.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml"/></Types>']), 'part', 'word/blocks.xml'],
     ];
 });
 
@@ -494,3 +514,37 @@ it('says in the DOCX, own or from a template, what the PDF says', function (Clos
     'time without a rate, two currencies and a contract' => [fn (array $c): array => [...$c, 'unvalued' => 3, 'left_out' => 2, 'amounts' => ['EUR' => 12345, 'USD' => 6789], 'contracts' => [['number' => 'C-0042']]], true],
     'one from before the choices of the look' => [fn (array $c): array => array_diff_key($c, ['look' => 1, 'scope' => 1, 'contracts' => 1, 'labels' => 1, 'format' => 1, 'left_out' => 1]), true],
 ]);
+
+it('says when a template nowhere names the company (S-1850)', function () {
+    $says = fn (): string => session('inertia.flash_data')['toast']['message'];
+    tplSave(tplFile(tplBody()))->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->toContain(__('service_reports:template.unnamed'));
+    tplSave(tplFile(tplBody(tplP('${seller}'))))->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->not->toContain(__('service_reports:template.unnamed'));
+});
+
+it('looks through a template in thousands of pieces and attributes quickly (security review of 0.29)', function () {
+    $time = function (Closure $do): float {
+        $of = fn (array $u): float => $u['ru_utime.tv_sec'] + $u['ru_utime.tv_usec'] / 1e6;
+        $before = $of((array) getrusage());
+        $do();
+
+        return $of((array) getrusage()) - $before;
+    };
+    $pieces = '<w:p>'.str_repeat('<w:r><w:t>a</w:t></w:r>', 9_000).'<w:r>'.str_repeat('<w:t>a</w:t>', 9_000).'<w:t>${hours} ${hours} ${hours}</w:t></w:r></w:p>';
+    $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $links = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', array_map(fn (int $i): string => "<Relationship Id=\"r{$i}\" Type=\"{$type}/hyperlink\" Target=\"https://e.example\" TargetMode=\"External\"/>", range(1, 900))).'</Relationships>';
+    $names = '<w:p>'.str_repeat('<w:hyperlink r:id="r899" r:a="b" r:c="d"/>', 20_000).'</w:p>';
+    foreach ([tplFile(tplBody($pieces)), tplFile(tplBody($names), ['word/_rels/document.xml.rels' => $links])] as $file) {
+        // Under a coverage driver every line costs many times more.
+        expect($time(fn () => tplSave($file)->assertSessionHasNoErrors()))->toBeLessThan(extension_loaded('pcov') ? 60 : 6);
+    }
+});
+
+it('gives the customer no variables, marks for people and places of pictures (security review of 0.29)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $picture = fn (string $says): string => '<w:p><w:r><w:drawing><wp:docPr xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" id="1" name="Logo" descr="'.$says.'"/></w:drawing></w:r></w:p>';
+    tplSave(tplFile(tplBody('<w:permStart w:id="1" w:ed="FIRM\Inside"/><w:permEnd w:id="1"/>'.$picture('C:\Inside\logo.png').$picture('Our logo')), ['word/settings.xml' => "<w:settings {$w}><w:docVars><w:docVar w:name=\"a\" w:val=\"Inside\"/></w:docVars><w:zoom/></w:settings>"]))->assertSessionHasNoErrors();
+    $parts = tplParts(tplDocx(tplReport()));
+    expect(implode('', $parts))->not->toContain('Inside')->and($parts['word/document.xml'])->toContain('descr="Our logo"')->and($parts['word/settings.xml'])->toContain('w:zoom');
+});

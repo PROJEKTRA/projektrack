@@ -44,6 +44,8 @@ type LineRow = {
     position: number;
     description: string;
     minutes: number | null;
+    /** Of a copied line of time: the amount is counted from these, not from the rounded quantity (S-1857). */
+    billed_minutes?: number | null;
     quantity: string | null;
     unit: string;
     unit_price: string;
@@ -222,6 +224,9 @@ const props = defineProps<{
     /** The look this draft can choose (S-1853). */
     look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
 }>();
+
+const timeOf = (l: LineRow): number | null =>
+    l.minutes ?? l.billed_minutes ?? null;
 
 defineOptions({
     layout: (page: { invoice: InvoiceData }) => ({
@@ -1290,8 +1295,8 @@ function finishEdit(): void {
                                 class="block text-xs text-muted-foreground tabular-nums sm:hidden"
                                 ><bdi
                                     >{{
-                                        l.minutes !== null
-                                            ? formatHours(l.minutes)
+                                        timeOf(l) !== null
+                                            ? formatHours(timeOf(l) ?? 0)
                                             : readable(l.quantity, 0)
                                     }}
                                     {{ $t(`invoices:unit.${l.unit}`) }}
@@ -1313,8 +1318,8 @@ function finishEdit(): void {
                         >
                             <bdi
                                 >{{
-                                    l.minutes !== null
-                                        ? formatHours(l.minutes)
+                                    timeOf(l) !== null
+                                        ? formatHours(timeOf(l) ?? 0)
                                         : readable(l.quantity, 0)
                                 }}
                                 {{ $t(`invoices:unit.${l.unit}`) }}</bdi

@@ -13,6 +13,7 @@ use Closure;
 use DOMAttr;
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use DOMXPath;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
@@ -42,9 +43,21 @@ final readonly class DocxTemplate
     /** Of all placeholders together: each is written on its own. */
     public const int MAX_PLACEHOLDERS = 200;
 
+    /** Of all parts together; each picture, header and link is one. */
+    private const int RELATIONS = 1_000;
+
+    /** Elements of the text a run stands in, from the run up. In any other one an office program may not see it. */
+    private const array AROUND = ['r', 'p', 'hyperlink', 'smartTag', 'customXml', 'fldSimple', 'dir', 'bdo', 'sdt', 'sdtContent', 'tbl', 'tr', 'tc', 'txbxContent', 'body', 'document', 'hdr', 'ftr', 'footnote', 'footnotes', 'endnote', 'endnotes', 'docPartBody', 'docPart', 'docParts', 'glossaryDocument'];
+
+    /** Drawings and text boxes, by the beginning of their namespace, and the first of two branches. */
+    private const string DRAWN = '~^(http://schemas\.openxmlformats\.org/(drawingml|markup-compatibility)/|http://schemas\.microsoft\.com/office/word/2010/wordprocessing|urn:schemas-microsoft-com:)~';
+
     private const string KNOWN_PARTS = '~^(\[Content_Types\]\.xml|_rels/\.rels|docProps/(app|core|custom)\.xml|docProps/thumbnail\.(jpe?g|png|emf|wmf)|customXml/(_rels/)?item(Props)?\d+\.xml(\.rels)?|word/(glossary/)?((_rels/)?[A-Za-z0-9]+\.xml(\.rels)?|theme/(_rels/)?theme\d+\.xml(\.rels)?|(media|fonts)/[\w-]+\.(png|jpe?g|gif|bmp|tiff?|emf|wmf|odttf|ttf)))\z~';
 
     private const string KNOWN_TYPES = '~^application/(xml|vnd\.openxmlformats-package\.core-properties\+xml|vnd\.ms-word\.stylesWithEffects\+xml|vnd\.openxmlformats-officedocument\.((extended|custom)-properties|theme|themeOverride|customXmlProperties|wordprocessingml\.(document\.(main|glossary)|styles|settings|webSettings|fontTable|numbering|header|footer|footnotes|endnotes|comments\w*|people))\+xml)\z~';
+
+    /** A switch of the text that is not switched off. */
+    private const string ON = 'not(@*[local-name()="val" and (.="0" or .="false" or .="off")])';
 
     /** Relations by the last part of their type. */
     private const array KNOWN_RELATIONS = [
@@ -54,6 +67,9 @@ final readonly class DocxTemplate
 
     /** What the customer does not get: who made the template and with what, notes, and data a program keeps beside the text. */
     private const string LEFT_OUT = '~^(docProps/(app|custom|thumbnail)\.|customXml/|word/(comments\w*|people)\.xml|word/_rels/(comments\w*|people)\.xml|word/glossary/)~';
+
+    /** The same by the type of the part: under another name it would stay. */
+    private const string LEFT_OUT_TYPES = '~\.(document\.glossary|comments\w*|people|customXmlProperties|(extended|custom)-properties)\+xml\z~';
 
     private const array LEFT_OUT_RELATIONS = ['extended-properties', 'custom-properties', 'thumbnail', 'customXml', 'customXmlProps', 'glossaryDocument', 'comments', 'commentsExtended', 'commentsIds', 'commentsExtensible', 'people'];
 
@@ -108,9 +124,15 @@ final readonly class DocxTemplate
             }
             $types = self::types($doms['[Content_Types].xml'] ?? $refuse('file'), $names, $refuse);
             $outside = [];
+            $relations = 0;
             foreach ($doms as $name => $dom) {
                 if (str_ends_with($name, '.rels')) {
-                    $outside[str_replace('_rels/', '', substr($name, 0, -5))] = self::relations($dom, $refuse);
+                    $relations += $dom->getElementsByTagNameNS('*', 'Relationship')->length;
+                    if ($relations > self::RELATIONS) {
+                        $refuse('file');
+                    }
+                    $of = str_replace('_rels/', '', substr($name, 0, -5));
+                    $outside[$of] = self::relations($dom, $of, $names, $refuse);
                 }
             }
             foreach ($doms as $name => $dom) {
@@ -138,6 +160,15 @@ final readonly class DocxTemplate
             if (array_any(self::all($doms[$main], '//*[local-name()="p"]'), fn (DOMElement $p): bool => $p->lookupNamespaceURI('w') !== self::W)) {
                 $refuse('file');
             }
+            // The sample does not show it either, so nobody would notice.
+            foreach ($texts as $dom) {
+                foreach (self::all($dom, '//*[local-name()="r"][*[local-name()="rPr"]/*[local-name()="vanish" or local-name()="specVanish"]['.self::ON.']]') as $run) {
+                    $hidden = trim(implode('', array_map(fn (DOMElement $t): string => $t->textContent, self::all($dom, './*[local-name()="t"]', $run))));
+                    if ($hidden !== '') {
+                        $refuse('hidden', mb_substr($hidden, 0, 40));
+                    }
+                }
+            }
 
             return new self($bytes, $texts, $main);
         } finally {
@@ -152,16 +183,22 @@ final readonly class DocxTemplate
     public function placeholders(): array
     {
         $found = [];
+        $count = 0;
         foreach ($this->texts as $name => $dom) {
             foreach (self::paragraphs($dom) as $texts) {
                 $line = self::line($texts);
-                preg_match_all('/\$\{([^{}]*)\}/', $line, $all);
+                if (preg_match_all('/\$\{([^{}]*)\}/', $line, $all) === 0) {
+                    continue;
+                }
+                // Beyond the most a template can have it is refused anyway, so nobody has to look around each one.
+                $count += count($all[1]);
+                $shown = $name === $this->main && $count <= self::MAX_PLACEHOLDERS && self::shown($texts);
                 foreach ($all[1] as $placeholder) {
                     $before = $found[$placeholder] ?? ['times' => 0, 'alone' => true, 'shown' => false];
                     $found[$placeholder] = [
                         'times' => $before['times'] + 1,
                         'alone' => $before['alone'] && $name === $this->main && trim($line) === "\${{$placeholder}}",
-                        'shown' => $before['shown'] || ($name === $this->main && ! array_any($texts, self::hidden(...))),
+                        'shown' => $before['shown'] || $shown,
                     ];
                 }
             }
@@ -184,6 +221,13 @@ final readonly class DocxTemplate
             // A field bound to data beside the text shows those data and not what is written here.
             foreach (self::all($dom, '//*[local-name()="dataBinding"]') as $binding) {
                 $binding->parentNode?->removeChild($binding);
+            }
+            // Who may change what in the template, and where a picture came from, is not for the customer either.
+            foreach (self::all($dom, '//*[local-name()="permStart" or local-name()="permEnd"]') as $mark) {
+                $mark->parentNode?->removeChild($mark);
+            }
+            foreach (self::attributes($dom, '//*[local-name()="docPr" or local-name()="cNvPr"]/@*[(local-name()="descr" or local-name()="title" or local-name()="name") and (contains(., "/") or contains(., "\\"))]') as $place) {
+                $place->value = '';
             }
             foreach (self::paragraphs($dom) as $texts) {
                 preg_match_all('/\$\{([^{}]*)\}/', self::line($texts), $all, PREG_OFFSET_CAPTURE);
@@ -233,6 +277,12 @@ final readonly class DocxTemplate
                         }
                     }
                     $parts[$name] = (string) $dom->saveXML();
+                } elseif (! isset($parts[$name]) && self::isXml($name) && str_contains($xml = (string) $zip->getFromIndex($i), 'docVars')) {
+                    $dom = self::read($xml) ?? throw new LogicException("The template has no {$name} any more.");
+                    foreach (self::all($dom, '//*[local-name()="docVars"]') as $entry) {
+                        $entry->parentNode?->removeChild($entry);
+                    }
+                    $parts[$name] = (string) $dom->saveXML();
                 }
             }
             foreach ($parts as $name => $xml) {
@@ -278,7 +328,7 @@ final readonly class DocxTemplate
                 str_ends_with($name, '.xml') => preg_match(self::KNOWN_TYPES, $type) === 1,
                 default => preg_match('~^(image/[\w.+-]+|application/(x-fontdata|x-font-ttf|vnd\.openxmlformats-officedocument\.obfuscatedFont))\z~', $type) === 1,
             };
-            if (! $known) {
+            if (! $known || (preg_match(self::LEFT_OUT_TYPES, $type) === 1 && preg_match(self::LEFT_OUT, $name) !== 1)) {
                 $refuse('part', mb_substr($name, 0, 100));
             }
             $found[$name] = $type;
@@ -291,10 +341,12 @@ final readonly class DocxTemplate
     }
 
     /**
+     * @param  string  $of  the part these relations belong to
+     * @param  array<array-key, string>  $names  all parts, by their name in small letters
      * @param  Closure(string, string=): never  $refuse
-     * @return list<string> the ids of links to pages outside
+     * @return array<string, true> the ids of links to pages outside
      */
-    private static function relations(DOMDocument $dom, Closure $refuse): array
+    private static function relations(DOMDocument $dom, string $of, array $names, Closure $refuse): array
     {
         $outside = [];
         foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
@@ -304,15 +356,33 @@ final readonly class DocxTemplate
                 $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
             }
             if ($external) {
-                $outside[] = $relation->getAttribute('Id');
+                $outside[$relation->getAttribute('Id')] = true;
+            } elseif (! isset($names[self::target($of, $relation->getAttribute('Target'))])) {
+                // What is not in the file would have to come from somewhere else.
+                $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
             }
         }
 
         return $outside;
     }
 
+    /** The part a relation leads to, in small letters. */
+    private static function target(string $of, string $target): string
+    {
+        $path = str_starts_with($target, '/') ? [] : array_slice(explode('/', $of), 0, -1);
+        foreach (explode('/', ltrim($target, '/')) as $step) {
+            if ($step === '..') {
+                array_pop($path);
+            } elseif ($step !== '.') {
+                $path[] = $step;
+            }
+        }
+
+        return strtolower(implode('/', $path));
+    }
+
     /**
-     * @param  list<string>  $outside  the ids of links to pages outside
+     * @param  array<string, true>  $outside  the ids of links to pages outside
      * @param  Closure(string, string=): never  $refuse
      */
     private static function judge(DOMDocument $dom, array $outside, Closure $refuse): void
@@ -322,9 +392,9 @@ final readonly class DocxTemplate
             $refuse('links', 'mailMerge');
         }
         // A picture may only come from the file, also when it hides behind a link somebody could press.
-        foreach (self::attributes($dom, '//@*[local-name()="src" or local-name()="href" or (contains(namespace-uri(), "relationships"))]') as $attribute) {
+        foreach (self::attributes($dom, '//@*[local-name()="src" or local-name()="href" or local-name()="althref" or local-name()="relid" or (contains(namespace-uri(), "relationships"))]') as $attribute) {
             $link = in_array($attribute->ownerElement?->localName, ['hyperlink', 'hlinkClick', 'hlinkHover', 'hlinkMouseOver'], true);
-            if (in_array($attribute->localName, ['src', 'href', 'link'], true) || (! $link && in_array($attribute->value, $outside, true))) {
+            if (in_array($attribute->localName, ['src', 'href', 'althref', 'link'], true) || (! $link && isset($outside[$attribute->value]))) {
                 $refuse('links', mb_substr($attribute->value, 0, 100));
             }
         }
@@ -348,8 +418,18 @@ final readonly class DocxTemplate
         };
         /** @var list<string|null> $open the words of each field that has begun; null once its result follows */
         $open = [];
+        /** @var list<DOMNode|null> $where the drawing or branch each of them began in; null in the text itself */
+        $where = [];
         foreach (self::all($dom, '//*[local-name()="fldChar" or local-name()="instrText" or local-name()="delInstrText" or local-name()="fldSimple"]') as $node) {
             $last = array_key_last($open);
+            if ($node->localName === 'delInstrText') {
+                $refuse('comments');
+            }
+            // Every piece where an office program looks for it, and all of one field in the same place: it leaves out what it does not know and reads one of two branches.
+            $around = self::around($node);
+            if ($node->namespaceURI !== self::W || $around === false || ($node->localName !== 'fldSimple' && $node->parentElement?->localName !== 'r') || ($node->localName === 'instrText' && $node->firstElementChild !== null) || ($last !== null && $node->localName !== 'fldSimple' && $node->getAttributeNS(self::W, 'fldCharType') !== 'begin' && $where[$last] !== $around)) {
+                $refuse('links', mb_substr(trim($last !== null && ($open[$last] ?? '') !== '' ? $open[$last] : $node->textContent), 0, 40));
+            }
             if ($node->localName === 'fldSimple' || $node->localName === 'fldChar') {
                 $does = $node->localName === 'fldSimple' ? 'simple' : $node->getAttributeNS(self::W, 'fldCharType');
                 // A field that stands among the words of another one decides what that one does.
@@ -360,6 +440,7 @@ final readonly class DocxTemplate
                     $check($node->getAttributeNS(self::W, 'instr'));
                 } elseif ($does === 'begin') {
                     $open[] = '';
+                    $where[] = $around;
                 } elseif ($last !== null && in_array($does, ['separate', 'end'], true)) {
                     if ($open[$last] !== null) {
                         $check($open[$last]);
@@ -367,6 +448,7 @@ final readonly class DocxTemplate
                     $open[$last] = null;
                     if ($does === 'end') {
                         array_pop($open);
+                        array_pop($where);
                     }
                 } else {
                     $refuse('file');
@@ -382,12 +464,49 @@ final readonly class DocxTemplate
         }
     }
 
-    /** Whether the text itself says that it is not shown. A style, white letters or a tiny font can hide it as well; the sample shows that. */
-    private static function hidden(DOMElement $text): bool
+    /** The nearest element around that is none of the text, like a drawing or a branch; null when there is none, false when a run does not stand there. */
+    private static function around(DOMElement $node): DOMNode|false|null
     {
-        $off = 'not(@*[local-name()="val" and (.="0" or .="false" or .="off")])';
+        for ($at = $node->parentElement; $at !== null && $at->namespaceURI === self::W; $at = $at->parentElement) {
+            if (! in_array($at->localName, self::AROUND, true)) {
+                return false;
+            }
+        }
 
-        return self::all($text->ownerDocument ?? new DOMDocument, "../*[local-name()='rPr']/*[(local-name()='vanish' or local-name()='specVanish' or local-name()='webHidden') and {$off}] | ancestor::*[local-name()='tr']/*[local-name()='trPr']/*[local-name()='hidden' and {$off}]", $text) !== [];
+        return $at;
+    }
+
+    /**
+     * Whether every piece of a paragraph can be seen, as far as the text itself says. A style, white letters or a tiny
+     * font can hide it as well; the sample shows that.
+     *
+     * @param  non-empty-list<DOMElement>  $texts
+     */
+    private static function shown(array $texts): bool
+    {
+        // Pieces of one run have the same look: asked once for each run, and once for what stands around the runs.
+        $runs = [];
+        if (self::all($texts[0]->ownerDocument ?? new DOMDocument, './ancestor::*[local-name()="tr"]/*[local-name()="trPr"]/*[local-name()="hidden"]['.self::ON.']', $texts[0]) !== []) {
+            return false;
+        }
+        foreach ($texts as $text) {
+            $run = $text->parentElement;
+            if ($run === null || isset($runs[spl_object_id($run)])) {
+                continue;
+            }
+            $runs[spl_object_id($run)] = $run;
+            if (self::all($run->ownerDocument ?? new DOMDocument, './*[local-name()="rPr"]/*[local-name()="vanish" or local-name()="specVanish" or local-name()="webHidden"]['.self::ON.']', $run) !== []) {
+                return false;
+            }
+            for ($at = $run; $at !== null; $at = $at->parentElement) {
+                $known = $at->namespaceURI === self::W ? in_array($at->localName, [...self::AROUND, 'drawing', 'pict'], true) : preg_match(self::DRAWN, (string) $at->namespaceURI) === 1 && $at->localName !== 'Fallback';
+                if (! $known) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /** @return list<DOMElement> */

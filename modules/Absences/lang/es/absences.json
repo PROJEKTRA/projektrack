@@ -347,5 +347,20 @@
     "region.de_sn_catholic": "Sajonia, municipios con Corpus Christi",
     "region.de_th_catholic": "Turingia, municipios con Corpus Christi",
     "holiday.peace_festival": "Fiesta de la Paz de Augsburgo",
-    "time.one_person": "Una persona"
+    "time.one_person": "Una persona",
+    "region.us_fl": "Estados Unidos, Florida",
+    "region.us_il": "Estados Unidos, Illinois",
+    "region.us_nj": "Estados Unidos, Nueva Jersey",
+    "region.us_pa": "Estados Unidos, Pensilvania",
+    "region.us_tx": "Estados Unidos, Texas",
+    "region.us_wa": "Estados Unidos, Washington",
+    "holiday.farmworkers": "Día de los Trabajadores Agrícolas",
+    "holiday.christmas_eve": "Nochebuena",
+    "holiday.day_after_christmas": "Día después de Navidad",
+    "usual.us_states": "Los días en que cierran las oficinas del estado. Ninguna ley obliga a un empleador privado a darlos. Para un estado que no está en la lista, elija los días federales: los propios no están incluidos, introdúzcalos como días libres de la empresa.",
+    "pay.states_federal": "La regla federal también vale en: {states}. Kansas y Minnesota tienen un límite propio, más alto, para las personas a las que no se aplica la ley federal.",
+    "pay.states_unsupported": "No admitidos, porque sus reglas miran días sueltos, domingos o ciertos oficios: {states}.",
+    "time.since": "Cuenta desde el {date}",
+    "time.none": "Sin horario de trabajo, así que no se cuenta nada",
+    "time.people_today": "Son las personas que hoy están en el departamento, con su año completo."
 }

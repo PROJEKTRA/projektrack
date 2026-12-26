@@ -347,5 +347,20 @@
     "region.de_sn_catholic": "Sachsen, Orte mit Fronleichnam",
     "region.de_th_catholic": "Thüringen, Orte mit Fronleichnam",
     "holiday.peace_festival": "Augsburger Friedensfest",
-    "time.one_person": "Eine Person"
+    "time.one_person": "Eine Person",
+    "region.us_fl": "USA, Florida",
+    "region.us_il": "USA, Illinois",
+    "region.us_nj": "USA, New Jersey",
+    "region.us_pa": "USA, Pennsylvania",
+    "region.us_tx": "USA, Texas",
+    "region.us_wa": "USA, Washington",
+    "holiday.farmworkers": "Tag der Landarbeiter",
+    "holiday.christmas_eve": "Heiligabend",
+    "holiday.day_after_christmas": "Tag nach Weihnachten",
+    "usual.us_states": "Die Tage, an denen die Behörden des Staates schließen. Kein Gesetz verpflichtet private Arbeitgeber dazu. Für einen Staat, der nicht in der Liste steht, wählen Sie „USA, Bund“: Seine eigenen Tage sind nicht enthalten, tragen Sie sie als freie Tage der Firma ein.",
+    "pay.states_federal": "Die Bundesregel gilt auch in: {states}. Kansas und Minnesota haben für Personen, die das Bundesgesetz nicht erfasst, eine eigene, spätere Grenze.",
+    "pay.states_unsupported": "Nicht unterstützt, weil die eigenen Regeln einzelne Tage, Sonntage oder bestimmte Branchen betreffen: {states}.",
+    "time.since": "Zählt ab {date}",
+    "time.none": "Keine Arbeitszeit, daher wird nichts gezählt",
+    "time.people_today": "Das sind die Personen, die heute in der Abteilung sind, mit ihrem ganzen Jahr."
 }

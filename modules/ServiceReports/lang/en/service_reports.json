@@ -258,5 +258,7 @@
     "template.twice": "Each of these can stand only once: {names}.",
     "template.many": "The file has more than {count} placeholders. Leave some out.",
     "template.refused_part": "The file has a part the program does not take ({what}). Save it again as DOCX in your word processor, with pictures as PNG or JPEG and without charts and embedded objects.",
-    "document.total_hours": "Total hours"
+    "document.total_hours": "Total hours",
+    "template.unnamed": "It names your company neither by a placeholder nor for the signature: check that the name stands in the letterhead.",
+    "template.refused_hidden": "The file holds hidden text ({what}), which neither the sample nor the printed page shows, but the customer can find. Remove it first."
 }

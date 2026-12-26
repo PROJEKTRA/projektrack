@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
+use App\I18n\UsStates;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\TextTable;
@@ -40,7 +41,7 @@ class OvertimeController extends Controller
             'from' => $from, 'to' => $to, 'today' => $calendar->today(),
             'rows' => $overtime->weeks($from, $to),
             'people' => self::people(),
-            'statuses' => PayStatus::STATUSES, 'rules' => OvertimeLaw::RULES,
+            'statuses' => PayStatus::STATUSES, 'rules' => OvertimeLaw::RULES, 'states' => self::states(),
             'tabs' => AbsenceController::tabs($this->currentUser($request)),
         ]);
     }
@@ -64,16 +65,24 @@ class OvertimeController extends Controller
         return TextTable::response("overtime-{$from}-{$to}", 'csv', array_map(fn (string $c): string => (string) __("absences:pay.{$c}", [], $locale), ['person', 'week', 'status_label', 'regular', 'half', 'double']), $rows);
     }
 
-    #[ApiOperation(summary: 'Booked minutes by work week as the law pays them ("from", "to", default the month before): regular, at one and a half and at double the rate. Whole weeks the period touches, people with a pay status only.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['person' => ['type' => 'string'], 'name' => ['type' => 'string'], 'week' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string'], 'rule' => ['type' => ['string', 'null']], 'regular' => ['type' => 'integer'], 'half' => ['type' => 'integer'], 'double' => ['type' => 'integer']]]]]], tag: 'absences')]
+    #[ApiOperation(summary: 'Booked minutes by work week as the law pays them ("from", "to", default the month before): regular, at one and a half and at double the rate. Whole weeks the period touches, people with a pay status only.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['data', 'states'], 'properties' => ['states' => ['type' => 'object', 'description' => 'By two letters: states where the rule "us" counts, and those whose own rule is not supported.', 'required' => ['federal', 'unsupported'], 'properties' => ['federal' => ['type' => 'array', 'items' => ['type' => 'string']], 'unsupported' => ['type' => 'array', 'items' => ['type' => 'string']]]], 'data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['person' => ['type' => 'string'], 'name' => ['type' => 'string'], 'week' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string'], 'rule' => ['type' => ['string', 'null']], 'regular' => ['type' => 'integer'], 'half' => ['type' => 'integer'], 'double' => ['type' => 'integer']]]]]], tag: 'absences')]
     public function apiIndex(Request $request, Overtime $overtime, WorkCalendar $calendar): JsonResponse
     {
-        return response()->json(['data' => $overtime->weeks(...self::period($request, $calendar))]);
+        return response()->json(['data' => $overtime->weeks(...self::period($request, $calendar)), 'states' => ['federal' => OvertimeLaw::federalStates(), 'unsupported' => OvertimeLaw::UNSUPPORTED]]);
     }
 
     #[ApiOperation(summary: 'Set whether the law gives a person overtime from a day on, and by which rules.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['valid_from', 'status'], 'properties' => ['valid_from' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string', 'enum' => PayStatus::STATUSES], 'rule' => ['type' => ['string', 'null'], 'enum' => [...OvertimeLaw::RULES, null]]]], tag: 'absences')]
     public function apiUpdate(Request $request, string $person, Overtime $overtime): JsonResponse
     {
         return response()->json(['id' => self::set($request, $person, $this->currentUser($request), $overtime)->id]);
+    }
+
+    /** @return array{federal: string, unsupported: string} the names, in one line each */
+    private static function states(): array
+    {
+        $names = fn (string ...$codes): string => implode(', ', array_intersect_key(UsStates::NAMES, array_flip($codes)));
+
+        return ['federal' => $names(...OvertimeLaw::federalStates()), 'unsupported' => $names(...OvertimeLaw::UNSUPPORTED)];
     }
 
     private static function set(Request $request, string $person, User $actor, Overtime $overtime): PayStatus

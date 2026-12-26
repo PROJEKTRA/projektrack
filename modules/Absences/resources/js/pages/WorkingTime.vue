@@ -32,6 +32,11 @@ const props = defineProps<{
             id: string;
             name: string;
             active: boolean;
+            /** The last day of somebody who left. */
+            until: string | null;
+            /** From when hours to work are counted. */
+            since: string | null;
+            before: number;
             target: number;
             worked: number;
             absent: number;
@@ -85,6 +90,8 @@ defineOptions({
 });
 
 const columns = ['target', 'worked', 'absent', 'adjusted', 'balance'] as const;
+// Overtime of the years before is part of the balance.
+const ofPeople = ['before', ...columns] as const;
 const page = (query: {
     year?: number;
     person?: string;
@@ -238,7 +245,7 @@ function saveAdjustment(): void {
                                 {{ $t('absences:field.person') }}
                             </th>
                             <th
-                                v-for="c in columns"
+                                v-for="c in ofPeople"
                                 :key="c"
                                 scope="col"
                                 class="px-3 py-2 text-end font-medium"
@@ -267,11 +274,28 @@ function saveAdjustment(): void {
                                 <span
                                     v-if="!p.active"
                                     class="ms-1 text-muted-foreground"
-                                    >({{ $t('core:users.inactive') }})</span
+                                    >({{ $t('core:users.inactive')
+                                    }}<template v-if="p.until"
+                                        >,
+                                        <bdi>{{
+                                            formatDay(p.until)
+                                        }}</bdi></template
+                                    >)</span
+                                >
+                                <span
+                                    v-if="!p.since || p.since > `${year}-01-01`"
+                                    class="block text-xs text-muted-foreground"
+                                    >{{
+                                        p.since
+                                            ? $t('absences:time.since', {
+                                                  date: formatDay(p.since),
+                                              })
+                                            : $t('absences:time.none')
+                                    }}</span
                                 >
                             </th>
                             <td
-                                v-for="c in columns"
+                                v-for="c in ofPeople"
                                 :key="c"
                                 class="px-3 py-2 text-end tabular-nums"
                                 :class="
@@ -286,6 +310,9 @@ function saveAdjustment(): void {
                     </tbody>
                 </table>
             </div>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('absences:time.people_today') }}
+            </p>
             <nav
                 v-if="department.pages > 1"
                 class="flex gap-2"

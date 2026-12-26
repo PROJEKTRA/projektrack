@@ -258,5 +258,7 @@
     "template.twice": "Chacun de ceux-ci ne peut figurer qu’une fois : {names}.",
     "template.many": "Le fichier a plus de {count} champs à remplir. Retirez-en quelques-uns.",
     "template.refused_part": "Le fichier contient une partie que le programme n’accepte pas ({what}). Enregistrez-le de nouveau en DOCX dans votre traitement de texte, avec des images PNG ou JPEG et sans graphiques ni objets incorporés.",
-    "document.total_hours": "Total des heures"
+    "document.total_hours": "Total des heures",
+    "template.unnamed": "Il ne nomme votre entreprise ni par une balise ni pour la signature : vérifiez que le nom figure dans l’en-tête.",
+    "template.refused_hidden": "Le fichier contient du texte masqué ({what}) que ni l’exemple ni la page imprimée ne montrent, mais que le client peut trouver. Retirez-le d’abord."
 }
