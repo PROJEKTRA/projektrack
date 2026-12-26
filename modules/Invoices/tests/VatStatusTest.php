@@ -206,6 +206,10 @@ it('cancels and credits an invoice with the tax it was issued with', function ()
 
     app(Invoices::class)->cancel($june, $this->admin);
     expect(Invoice::query()->where('cancels_id', $june->id)->sole()->only(['net_minor', 'tax_minor', 'gross_minor']))->toBe(['net_minor' => -100000, 'tax_minor' => -19000, 'gross_minor' => -119000]);
+
+    $july = app(Invoices::class)->finalizeUnseen(vatDraft($company, '2026-06-01', '2026-06-30'), $this->admin);
+    $note = app(Invoices::class)->credit($july->refresh(), [1 => 50000], 'Half of the work was not done.', $this->admin);
+    expect($note->refresh()->only(['kind', 'net_minor', 'tax_minor', 'gross_minor']))->toBe(['kind' => 'credit_note', 'net_minor' => -50000, 'tax_minor' => -9500, 'gross_minor' => -59500]);
 });
 
 it('does not issue an invoice in advance with the tax of a status that does not count yet', function (string $before, string $after) {

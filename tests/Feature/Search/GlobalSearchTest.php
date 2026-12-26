@@ -314,6 +314,12 @@ it('finds an invoice and a quote by number, title or client, with their state', 
         ->and($groups['quotes'][0])->toMatchArray(['title' => 'Krovna konstrukcija, Alfa Gradnja, Draft', 'code' => $quote->number, 'url' => '/quotes/'.$quote->id])
         ->and(array_keys(searchGroups($this->admin, 'krovna')))->toBe(['quotes'])
         ->and(searchGroups($this->admin, $quote->number)['quotes'][0]['id'])->toBe($quote->id);
+
+    // An issued one, also by a part of its number.
+    Invoice::query()->whereKey($invoice->id)->toBase()->update(['number' => 'INV-2026-0417', 'status' => 'finalized']);
+    foreach (['INV-2026-0417', '0417'] as $term) {
+        expect(searchGroups($this->admin, $term)['invoices'][0] ?? null)->toMatchArray(['id' => $invoice->id, 'code' => 'INV-2026-0417']);
+    }
 });
 
 it('finds a contact by name and address, and opens the client', function () {

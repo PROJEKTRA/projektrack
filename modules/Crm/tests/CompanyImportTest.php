@@ -20,6 +20,8 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
 use Modules\Crm\Domain\Contact;
 use Modules\Crm\Http\CompanyImport;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /*
  * S-1753: clients from a CSV file: check, then only the valid new ones. Synthetic data only.
@@ -323,4 +325,21 @@ it('imports clients also where the organization has a language nobody has read (
     app()->forgetScopedInstances();
     ciSend(ciFile(CI_HEAD, 'First d.o.o.;Ulica 1;Travnik;BA;'))->assertSessionHasNoErrors();
     expect(Company::query()->sole()->document_locale)->toBe('bs');
+});
+
+it('takes the same list as a spreadsheet, with numbers and leading zeros as they look (S-1795)', function () {
+    $book = new Spreadsheet;
+    $sheet = $book->getActiveSheet();
+    $sheet->fromArray([explode(';', 'name;line1;postal_code;city;country_code;vat_id'), ['First d.o.o.', 'Ulica 1', 72270, 'Travnik', 'BA', null], ['Second GmbH', 'Teststr. 1', null, 'Dresden', 'DE', 'DE999999999']]);
+    $sheet->setCellValueExplicit('F2', '036999999999', 's');
+    $sheet->setCellValueExplicit('C3', '01067', 's');
+    ob_start();
+    (new Xlsx($book))->save('php://output');
+    $file = UploadedFile::fake()->createWithContent('clients.xlsx', (string) ob_get_clean());
+
+    expect(ciCheck($file))->toMatchArray(['rows' => 2, 'new' => 2, 'failed' => 0]);
+    ciSend($file)->assertSessionHasNoErrors()->assertRedirect();
+    expect(Company::query()->orderBy('number')->pluck('name')->all())->toBe(['First d.o.o.', 'Second GmbH'])
+        ->and(Address::query()->orderBy('city')->pluck('postal_code')->all())->toBe(['01067', '72270'])
+        ->and(CompanyTaxProfile::query()->whereNotNull('vat_id')->orderBy('vat_id')->pluck('vat_id')->all())->toBe(['036999999999', 'DE999999999']);
 });
