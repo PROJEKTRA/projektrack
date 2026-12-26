@@ -11,6 +11,7 @@ use App\Ai\Gateway;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Support\PlainProp;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -48,8 +49,9 @@ class TimesheetController extends Controller
         $packages = array_column($projects->bookableBetween($user->id, $from, $to), null, 'id');
         $days = [];
         $off = $daysOff->between($user->id, $from, $to);
+        $locked = [];
         for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
-            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
+            $days[] = ['date' => $day->toDateString(), 'locked' => $locked[$day->month] ??= TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
         [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
@@ -57,8 +59,8 @@ class TimesheetController extends Controller
         return Inertia::render('Timesheets::Week', [
             'from' => $from,
             'days' => $days,
-            'packages' => $rows,
-            'bookable' => array_keys($packages),
+            'packages' => new PlainProp($rows),
+            'bookable' => new PlainProp(array_keys($packages)),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),
@@ -93,8 +95,8 @@ class TimesheetController extends Controller
             'ai' => $user->can('timesheets.book') && $gateway->available($user, 'timesheets.improve'),
             'locked' => TimePeriod::isLocked($date),
             'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
-            'packages' => $rows,
-            'bookable' => array_keys($packages),
+            'packages' => new PlainProp($rows),
+            'bookable' => new PlainProp(array_keys($packages)),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),

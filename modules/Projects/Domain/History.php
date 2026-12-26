@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who changed a project, one of its contracts or one of its work packages
@@ -135,7 +136,8 @@ final class History
             $entries = $entries->concat(AuditEntry::query()
                 ->whereIn('action', array_keys(array_filter(self::ACTIONS, fn (array $a): bool => $table === $a[0].'s')))
                 ->where('subject_type', $table)
-                ->whereIn('subject_id', $model === null ? $projectIds : $model::query()->whereIn('project_id', $projectIds)->select('id'))
+                // Not the plain column: MariaDB would go through every object of the projects and sort all their entries.
+                ->whereIn(DB::raw("coalesce(subject_id, '')"), $model === null ? $projectIds : $model::query()->whereIn('project_id', $projectIds)->select('id'))
                 ->where('seq', '<', $before)->orderByDesc('seq')->limit(self::BATCH)->get());
         }
 

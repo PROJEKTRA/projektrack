@@ -40,6 +40,9 @@ final class Permissions
     /** @var array<string, array<string, list<string>>> */
     private array $projectRoles = [];
 
+    /** @var array<string, list<string>> what the roles in projects give, whichever project */
+    private array $inAnyProject = [];
+
     /** Who looks at the program as somebody else in this request (S-1786), and as whom. */
     private ?User $viewer = null;
 
@@ -176,7 +179,7 @@ final class Permissions
     {
         return $this->seen($user, fn (User $who): array => array_values(array_unique([
             ...$this->everywhere($who),
-            ...$this->effective($who, $this->grantedTo($this->memberships->allProjectRoleIds($who), 'project_role_permissions', 'project_role_id')),
+            ...$this->inAnyProject[$this->cacheKey($who)] ??= $this->effective($who, $this->grantedTo($this->memberships->allProjectRoleIds($who), 'project_role_permissions', 'project_role_id')),
         ])));
     }
 
@@ -234,6 +237,7 @@ final class Permissions
         $this->global = [];
         $this->project = [];
         $this->projectRoles = [];
+        $this->inAnyProject = [];
     }
 
     /** Whom the user looks as; null when nobody, which is nearly always. */

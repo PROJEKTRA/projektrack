@@ -8,7 +8,6 @@
 namespace Modules\Projects\Domain;
 
 use App\Support\Lists;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Projects\Contracts\JobRoleCatalog;
@@ -26,13 +25,7 @@ final class Directory implements ProjectDirectory
 
     public function bookableBetween(string $userId, string $from, string $to): array
     {
-        // Day by day only the projects, so a package counts where both the membership and the project hold on one same day.
-        $projects = [];
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
-            $projects = [...$projects, ...$this->joined($userId, $day->toDateString())->pluck('id')->all()];
-        }
-
-        return array_values($this->describe($this->ofRoles($userId, $this->packages(array_values(array_unique(Lists::strings($projects))))->get())));
+        return array_values($this->describe($this->ofRoles($userId, $this->packages(Lists::strings($this->joined($userId, $from, $to)->pluck('id')->all()))->get())));
     }
 
     public function mayBook(string $userId, string $workPackageId, string $onDate): bool
@@ -190,16 +183,25 @@ final class Directory implements ProjectDirectory
         return WorkPackage::query()->where('status', 'open')->whereIn('project_id', $projects)->orderBy('project_id')->orderBy('path');
     }
 
-    /** @return Builder<Project> the active projects the person is a member of on that day */
-    private function joined(string $userId, string $onDate): Builder
+    /**
+     * The active projects the person is a member of on that day, or on one day of a time at least. Membership and
+     * project must hold on one same day: three spans of days share one as soon as each two of them do.
+     *
+     * @return Builder<Project>
+     */
+    private function joined(string $userId, string $from, ?string $to = null): Builder
     {
+        $to ??= $from;
         $members = ProjectMember::query()->where('user_id', $userId)
-            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $onDate))
-            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $onDate));
+            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $to))
+            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $from))
+            ->whereColumn('project_members.project_id', 'projects.id')
+            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereNull('projects.end_date')->orWhereColumn('joined_on', '<=', 'projects.end_date'))
+            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereNull('projects.start_date')->orWhereColumn('left_on', '>=', 'projects.start_date'));
 
-        return Project::query()->where('status', 'active')->whereIn('id', $members->select('project_id'))
-            ->where(fn (Builder $q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $onDate))
-            ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $onDate));
+        return Project::query()->where('status', 'active')->whereExists($members)
+            ->where(fn (Builder $q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $to))
+            ->where(fn (Builder $q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from));
     }
 
     /**

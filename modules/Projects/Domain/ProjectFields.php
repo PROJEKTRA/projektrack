@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -42,6 +43,9 @@ final class ProjectFields
     /** @var list<ProjectField>|null read once per request */
     private ?array $fields = null;
 
+    /** @var Collection<int, ProjectField>|null fields of all objects */
+    private ?Collection $everyField = null;
+
     /** @var key-of<self::OBJECTS> */
     private string $object = 'project';
 
@@ -59,6 +63,7 @@ final class ProjectFields
         if (! isset($this->others[$object])) {
             $this->others[$object] = new self($this->audit);
             $this->others[$object]->object = $object;
+            $this->others[$object]->fields = $this->stored($object);
         }
 
         return $this->others[$object];
@@ -67,7 +72,15 @@ final class ProjectFields
     /** @return list<ProjectField> in their order */
     public function all(): array
     {
-        return $this->fields ??= array_values(ProjectField::query()->where('object', $this->object)->orderBy('sort_order')->orderBy('id')->get()->all());
+        return $this->fields ??= $this->stored($this->object);
+    }
+
+    /** @return list<ProjectField> of one object; those of all are read at once */
+    private function stored(string $object): array
+    {
+        $this->everyField ??= ProjectField::query()->orderBy('sort_order')->orderBy('id')->get();
+
+        return array_values($this->everyField->where('object', $object)->all());
     }
 
     /**
@@ -306,7 +319,7 @@ final class ProjectFields
                 $this->audit->record('projects.fields.changed', null, ['object' => $this->object, 'added' => $added, 'changed' => $changed, 'unrestricted' => $unrestricted, 'removed' => $had->pluck('name')->values()->all()], $actor);
             }
         }, 3);
-        $this->fields = null;
+        $this->fields = $this->everyField = null;
     }
 
     /**

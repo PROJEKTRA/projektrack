@@ -168,7 +168,7 @@ it('keeps the job and the value of approved time when the job is taken away, als
 
 it('shows a row for each job only to who has several in the project', function () {
     works($this->developer);
-    $rows = fn (): array => test()->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->viewData('page')['props']['packages'];
+    $rows = fn (): array => test()->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->inertiaProps('packages');
     expect($rows())->toHaveCount(1)->and($rows()[0]['role'])->toBeNull();
 
     works($this->lead);
@@ -1092,7 +1092,7 @@ it('reads the jobs and packages of a week with the same number of queries for on
     }
 
     expect($count())->toBe($one)
-        ->and($this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->viewData('page')['props']['packages'])->toHaveCount(11);
+        ->and($this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->inertiaProps('packages'))->toHaveCount(11);
 });
 
 it('offers in a week only what can be booked on one of its days', function () {
@@ -1104,4 +1104,17 @@ it('offers in a week only what can be booked on one of its days', function () {
     // The person leaves on Tuesday, the project begins on Wednesday: never both on one day.
     $this->project->update(['start_date' => '2026-11-04']);
     expect($ids('2026-11-02', '2026-11-08'))->toBe([]);
+    // The same the other way round: the project ends on Tuesday, the person joins on Wednesday.
+    $this->project->update(['start_date' => null, 'end_date' => '2026-11-03']);
+    $member->update(['joined_on' => '2026-11-04', 'left_on' => null]);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([]);
+    $member->update(['joined_on' => '2026-11-03']);
+    expect($ids('2026-11-02', '2026-11-08'))->toBe([$this->package->id])->and($ids('2026-11-04', '2026-11-08'))->toBe([]);
+    // One question for the whole week, not one for each day.
+    $asked = 0;
+    DB::listen(function ($q) use (&$asked): void {
+        $asked += (int) str_contains($q->sql, 'project_members');
+    });
+    $ids('2026-11-02', '2026-11-08');
+    expect($asked)->toBe(1);
 });
