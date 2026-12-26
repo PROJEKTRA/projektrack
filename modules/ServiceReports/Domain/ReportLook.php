@@ -98,6 +98,17 @@ final class ReportLook
     }
 
     /**
+     * What hours are added up by at the end: the columns that are shown. Without a look of its own job role and service category stand there too.
+     *
+     * @param  array<array-key, mixed>  $content
+     * @return list<string>
+     */
+    public static function sums(array $content): array
+    {
+        return ['project', ...self::columns($content), ...(isset($content['look']) ? [] : ['role', 'category'])];
+    }
+
+    /**
      * The rows as they are printed: before those of a group one with its name and its minutes.
      *
      * @param  array<array-key, mixed>  $content

@@ -197,5 +197,8 @@
     "look.order_date_desc": "Par date, les plus récentes d’abord",
     "look.locale": "Langue",
     "look.locale_customer": "Comme le client",
-    "look.keep": "Utiliser cette présentation pour chaque rapport de {company}"
+    "look.keep": "Utiliser cette présentation pour chaque rapport de {company}",
+    "document.one_person": "Temps d’une personne",
+    "look.names": "Les noms écrits dans une description restent.",
+    "look.language_invoice": "Une facture est dans la langue du client. Aucune facture ne peut être créée à partir d’un rapport avec montants dans une autre langue."
 }

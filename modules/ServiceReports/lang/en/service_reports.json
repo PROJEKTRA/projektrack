@@ -197,5 +197,8 @@
     "look.order_date_desc": "By date, newest first",
     "look.locale": "Language",
     "look.locale_customer": "As the customer",
-    "look.keep": "Use this look for every report of {company}"
+    "look.keep": "Use this look for every report of {company}",
+    "document.one_person": "Time of one person",
+    "look.names": "Names somebody wrote into a description stay.",
+    "look.language_invoice": "An invoice is in the language of the customer. No invoice can be made from a report with amounts in another language."
 }

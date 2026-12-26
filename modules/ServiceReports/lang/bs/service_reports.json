@@ -197,5 +197,8 @@
     "look.order_date_desc": "Po datumu, najnovije prvo",
     "look.locale": "Jezik",
     "look.locale_customer": "Kao klijent",
-    "look.keep": "Koristi ovaj izgled za svaki izvještaj klijenta {company}"
+    "look.keep": "Koristi ovaj izgled za svaki izvještaj klijenta {company}",
+    "document.one_person": "Vrijeme jedne osobe",
+    "look.names": "Imena koja je neko upisao u opis ostaju.",
+    "look.language_invoice": "Faktura je na jeziku klijenta. Iz izvještaja s iznosima na drugom jeziku ne može se napraviti faktura."
 }

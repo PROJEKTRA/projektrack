@@ -555,7 +555,7 @@
     "rounding.contract_note": "Wie der Kunde bedeutet: Ändert sich die Regel des Kunden oder der Firma, ändert sie sich auch hier. Eine leere Mindestbuchung ist wie beim Kunden.",
     "rounding.saved": "Rundung gespeichert.",
     "quota.title": "Stunden je Rolle",
-    "quota.hint": "Zur Planung in der Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die Hauptrolle der Person im Projekt. Übrige Stunden werden nicht übertragen.",
+    "quota.hint": "Zur Planung in der Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat. Übrige Stunden werden nicht übertragen.",
     "quota.role": "Rolle",
     "quota.hours": "Stunden",
     "quota.period": "Für",

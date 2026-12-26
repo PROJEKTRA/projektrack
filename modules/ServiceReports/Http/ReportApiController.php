@@ -67,10 +67,10 @@ class ReportApiController extends Controller
 
     /** What a report shows (S-1840). */
     private const array LOOK = [
-        'columns' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ReportLook::COLUMNS], 'description' => 'Beside date, hours and description, which are always there. The names of people are in no file and in no figure when "user" is missing. "package" stays with amounts, "user" in a report on a person.'],
+        'columns' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ReportLook::COLUMNS], 'description' => 'Beside date, hours and description, which are always there. The names of people are in no column and in no figure when "user" is missing; a description somebody wrote stays as it is. "package" stays with amounts and in a report over several projects, "user" in a report on a person.'],
         'group' => ['type' => ['string', 'null'], 'enum' => [...ReportLook::GROUPS, null], 'description' => '"project" only groups a report over several projects.'],
         'order' => ['type' => 'string', 'enum' => ReportLook::ORDERS],
-        'locale' => ['type' => ['string', 'null'], 'description' => 'Null: the language of the customer.'],
+        'locale' => ['type' => ['string', 'null'], 'description' => 'Null: the language of the customer. With amounts in another language no invoice can be made from the report.'],
     ];
 
     private const array KEPT = ['type' => 'object', 'required' => ['columns', 'group', 'order', 'locale', 'kept'], 'properties' => self::LOOK + ['kept' => ['type' => 'boolean', 'description' => 'False for the usual look, which stands for every customer without one of its own.']]];

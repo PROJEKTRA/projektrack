@@ -59,7 +59,7 @@
     </table>
 @endif
 {{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
-@foreach (array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null) && ($by !== 'package' || in_array('package', $columns, true))) as $by)
+@foreach (array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null) && in_array($by, \Modules\ServiceReports\Domain\ReportLook::sums($r), true)) as $by)
     <table style="page-break-inside: avoid">
         <thead><tr><th>{{ $t("service_reports:document.per_{$by}") }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th>@if ($amounts && $by === 'project')<th class="num">{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
         @foreach ($r['totals'][$by] as $name => $minutes)

@@ -555,7 +555,7 @@
     "rounding.contract_note": "As the customer means: when the rule of the customer or the company changes, it changes here too. An empty minimum is as the customer.",
     "rounding.saved": "Rounding saved.",
     "quota.title": "Hours of job roles",
-    "quota.hint": "For planning inside the company: it stands on no document, and nobody is stopped from entering time. Approved working time before rounding counts; time without a job role counts for the main role of the person in the project. Hours left are not carried over.",
+    "quota.hint": "For planning inside the company: it stands on no document, and nobody is stopped from entering time. Approved working time before rounding counts; time without a job role counts for the first one the person was given in the project. Hours left are not carried over.",
     "quota.role": "Job role",
     "quota.hours": "Hours",
     "quota.period": "For",

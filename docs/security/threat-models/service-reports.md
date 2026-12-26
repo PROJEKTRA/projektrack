@@ -79,4 +79,4 @@ This first version covers the approval, the stored files, the outdated mark, the
 | 1 | 08.12.2026 | Approval, stored files, outdated mark, versions, invoice from a report | security-engineer |
 | 2 | 26.12.2026 | Reports over several projects, list and files through the API (S-1827) | security-engineer (review of 26.12.2026, 3 medium and 8 low repaired) |
 | 3 | 26.12.2026 | Approved reports by mail (S-1837) | security-engineer (review of 26.12.2026, 6 low repaired) |
-| 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | open |
+| 4 | 26.12.2026 | Look of a report, kept for a customer (S-1840) | security-engineer (open); finance (review of 26.12.2026, 1 high and 5 low repaired) |

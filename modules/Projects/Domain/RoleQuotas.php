@@ -85,6 +85,7 @@ final readonly class RoleQuotas
             $said = fn (ContractRoleQuota $q): array => ['job_role_id' => $q->job_role_id, 'period' => $q->period, 'minutes' => $q->quota_minutes];
             $was = array_map($said, array_values($before));
             $is = [];
+            $today = now($this->tenant->current()->timezone)->toDateString();
             foreach ($quotas as $quota) {
                 $key = "{$quota['job_role_id']}|{$quota['period']}";
                 if (isset($is[$key])) {
@@ -93,7 +94,8 @@ final readonly class RoleQuotas
                 $row = $before[$key] ?? new ContractRoleQuota(['contract_id' => $contract->id, 'job_role_id' => $quota['job_role_id'], 'period' => $quota['period']]);
                 $row->quota_minutes = $quota['minutes'];
                 if ($row->isDirty()) {
-                    $row->told = null;
+                    // What was told for months and quarters that are over stays told.
+                    $row->told = array_diff_key($row->told ?? [], [ContractRoleQuota::span($quota['period'], $today)[0] ?? 'term' => 0]);
                     $row->save();
                 }
                 $is[$key] = $said($row);

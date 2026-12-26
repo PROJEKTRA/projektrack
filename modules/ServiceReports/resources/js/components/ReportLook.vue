@@ -23,7 +23,7 @@ const look = defineModel<Look>('look', { required: true });
 const keep = defineModel<boolean>('keep', { required: true });
 
 const stays = (column: string) =>
-    (column === 'package' && props.amounts) ||
+    (column === 'package' && (props.amounts || props.wide)) ||
     (column === 'user' && props.person);
 const shows = (column: string) =>
     stays(column) || look.value.columns.includes(column);
@@ -116,6 +116,9 @@ const locale = computed({
                     <template v-if="amounts">{{
                         $t('service_reports:look.amounts')
                     }}</template>
+                    <template v-if="!shows('user')">{{
+                        $t('service_reports:look.names')
+                    }}</template>
                 </p>
             </fieldset>
             <SelectField
@@ -145,6 +148,14 @@ const locale = computed({
                     ...languages,
                 ]"
             />
+            <p
+                v-if="amounts && look.locale !== null"
+                class="text-sm text-muted-foreground sm:col-span-2"
+                role="status"
+                data-test="look-language"
+            >
+                {{ $t('service_reports:look.language_invoice') }}
+            </p>
             <label
                 v-if="company"
                 class="flex min-h-10 items-center gap-2 text-sm sm:col-span-2"

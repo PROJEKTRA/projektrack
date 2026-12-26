@@ -262,7 +262,7 @@ it('does not keep a look for a preview, and shows the look in it', function () {
 
 it('starts a new version with the look of the version before, whatever is kept since', function () {
     $look = ['columns' => ['package'], 'group' => 'package', 'order' => 'date_desc', 'locale' => 'bs'];
-    $first = lookReport($look);
+    $first = lookReport($look, ['with_amounts' => false]);
     $this->post("/service-reports/{$first->id}/approve")->assertSessionHasNoErrors();
     lookReport(['columns' => ['user', 'package', 'role']], ['keep_look' => true]);
     $next = app(Reports::class)->newVersion($first->refresh(), $this->controller);
@@ -332,4 +332,28 @@ it('says nothing about a customer in whose projects one may make no report', fun
     $this->getJson("/api/v1/service-reports/looks/{$this->company->id}")->assertOk();
     $this->getJson("/api/v1/service-reports/looks/{$other->id}")->assertNotFound();
     $this->putJson("/api/v1/service-reports/looks/{$other->id}", ['group' => 'package'])->assertNotFound();
+});
+
+it('starts the next version of a report with amounts in the language of the customer, so it can be invoiced', function () {
+    $first = lookReport(['locale' => 'bs', 'order' => 'date_desc']);
+    $this->post("/service-reports/{$first->id}/approve")->assertSessionHasNoErrors();
+    $next = app(Reports::class)->newVersion($first->refresh(), $this->controller);
+    expect($next->locale)->toBe('en')->and($next->content()['look'])->toEqual(['columns' => ['user', 'package'], 'group' => null, 'order' => 'date_desc', 'locale' => null]);
+    // Without amounts nobody invoices it: it keeps its language.
+    $plain = lookReport(['locale' => 'bs'], ['with_amounts' => false, 'scope' => 'user', 'scope_id' => $this->zora->id]);
+    $this->post("/service-reports/{$plain->id}/approve")->assertSessionHasNoErrors();
+    expect(app(Reports::class)->newVersion($plain->refresh(), $this->controller)->locale)->toBe('bs');
+});
+
+it('says that a report is about one person without naming them', function () {
+    $report = lookReport(['columns' => ['package']], ['scope' => 'user', 'scope_id' => $this->emir->id]);
+    expect(lookHtml($report))->toContain('Time of one person')->and(lookWord($report))->toContain('Time of one person');
+});
+
+it('shows job role and category in no file when they are not chosen', function () {
+    $report = lookReport(['columns' => ['package']]);
+    expect(json_encode(lookSheet($report)->toArray()).lookHtml($report).lookWord($report))->not->toContain('ob role')->not->toContain('ervice category');
+    // As before without a look of its own.
+    $usual = lookReport(null);
+    expect(json_encode(lookSheet($usual)->toArray()))->toContain('Hours per job role')->and(lookHtml($usual))->toContain('Hours per job role');
 });

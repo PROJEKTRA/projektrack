@@ -197,5 +197,8 @@
     "look.order_date_desc": "Por fecha, primero las más recientes",
     "look.locale": "Idioma",
     "look.locale_customer": "Como el cliente",
-    "look.keep": "Usar este aspecto en todos los informes de {company}"
+    "look.keep": "Usar este aspecto en todos los informes de {company}",
+    "document.one_person": "Tiempo de una persona",
+    "look.names": "Los nombres escritos en una descripción se mantienen.",
+    "look.language_invoice": "Una factura está en el idioma del cliente. De un informe con importes en otro idioma no se puede crear una factura."
 }

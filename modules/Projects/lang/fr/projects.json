@@ -555,7 +555,7 @@
     "rounding.contract_note": "Comme le client signifie : si la règle du client ou de l’entreprise change, elle change ici aussi. Une saisie minimale vide suit le client.",
     "rounding.saved": "Arrondi enregistré.",
     "quota.title": "Heures par fonction",
-    "quota.hint": "Pour la planification interne : cela ne figure sur aucun document et n’empêche personne de saisir du temps. Le temps de travail validé avant arrondi compte ; le temps sans fonction compte pour la fonction principale de la personne dans le projet. Les heures restantes ne sont pas reportées.",
+    "quota.hint": "Pour la planification interne : cela ne figure sur aucun document et n’empêche personne de saisir du temps. Le temps de travail validé avant arrondi compte ; le temps sans fonction compte pour la première fonction attribuée à la personne dans le projet. Les heures restantes ne sont pas reportées.",
     "quota.role": "Fonction",
     "quota.hours": "Heures",
     "quota.period": "Pour",

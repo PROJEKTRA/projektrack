@@ -53,7 +53,8 @@ final class ReportSheet
         }
         // Job role and service category of each row (S-0953) for their subtotals; reports sealed before have neither.
         $sums = is_array($content['totals'] ?? null) ? $content['totals'] : [];
-        $extra = array_filter(array_intersect_key($at, ['role' => 0, 'category' => 0, 'project' => 0]), fn (string $by): bool => is_array($sums[$by] ?? null), ARRAY_FILTER_USE_KEY);
+        // With a look of its own only what was chosen, as in the other files (S-1840).
+        $extra = array_filter(array_intersect_key($at, ['role' => 0, 'category' => 0, 'project' => 0]), fn (string $by): bool => is_array($sums[$by] ?? null) && in_array($by, ReportLook::sums($content), true), ARRAY_FILTER_USE_KEY);
         foreach ($extra as $by => $i) {
             $sheet->getCell([$i, 1])->setValueExplicit($text("service_reports:column.{$by}"), DataType::TYPE_STRING);
         }

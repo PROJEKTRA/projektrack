@@ -145,4 +145,8 @@ Down payment and final invoice (S-1823, 26.12.2026). Built only for sellers in B
 - Reminders: may fees and default interest be asked on a down payment that is not paid?
 - Germany, as the country of the customer: when does the customer owe the tax on a down payment (§ 13b UStG), and which day does the document need for it?
 
+Service reports (S-1840, 26.12.2026):
+
+- Is a report without the names of the people enough as an annex to an invoice in Germany and in Bosnia and Herzegovina, when the contract does not ask for names? The usual look names them; leaving them out is a choice of the company.
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

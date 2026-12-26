@@ -114,7 +114,7 @@ final class ReportDoc
         foreach (['project', 'package', 'user', 'role', 'category'] as $by) {
             $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
             // Reports sealed before the totals per job role and service category have none; what is left out has none either.
-            if (($totals === null && in_array($by, ['project', 'role', 'category'], true)) || (in_array($by, ['user', 'package'], true) && ! in_array($by, $columns, true))) {
+            if (($totals === null && in_array($by, ['project', 'role', 'category'], true)) || ! in_array($by, ReportLook::sums($c), true)) {
                 continue;
             }
             $section->addTextBreak();

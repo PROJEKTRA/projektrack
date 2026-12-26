@@ -2194,7 +2194,10 @@ final class Invoices
     private static function withSurcharges(array $group): string
     {
         $texts = [];
-        foreach (array_filter($group['surcharges'] ?? []) as $label => $minutes) {
+        $surcharges = array_filter($group['surcharges'] ?? []);
+        // The same line in whatever order the time stands.
+        ksort($surcharges);
+        foreach ($surcharges as $label => $minutes) {
             $texts[] = $minutes === $group['minutes'] ? $label : sprintf('%s: %s%d:%02d h', $label, $minutes < 0 ? '-' : '', intdiv(abs($minutes), 60), abs($minutes) % 60);
         }
 

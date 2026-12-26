@@ -555,7 +555,7 @@
     "rounding.contract_note": "Como el cliente significa: si cambia la regla del cliente o de la empresa, cambia también aquí. Un mínimo vacío es como el del cliente.",
     "rounding.saved": "Redondeo guardado.",
     "quota.title": "Horas por función",
-    "quota.hint": "Para planificar dentro de la empresa: no figura en ningún documento y no impide a nadie registrar tiempo. Cuenta el tiempo de trabajo aprobado antes del redondeo; el tiempo sin función cuenta para la función principal de la persona en el proyecto. Las horas restantes no se trasladan.",
+    "quota.hint": "Para planificar dentro de la empresa: no figura en ningún documento y no impide a nadie registrar tiempo. Cuenta el tiempo de trabajo aprobado antes del redondeo; el tiempo sin función cuenta para la primera función que se dio a la persona en el proyecto. Las horas restantes no se trasladan.",
     "quota.role": "Función laboral",
     "quota.hours": "Horas",
     "quota.period": "Para",

@@ -34,11 +34,12 @@ vi.mock('@inertiajs/vue3', async () => {
 });
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
-const Field = {
+const stub = () => ({
     props: ['name', 'modelValue', 'options'],
     emits: ['update:modelValue'],
     template: '<i />',
-};
+});
+const [Choice, Text] = [stub(), stub()];
 
 describe('hours of job roles in a contract (S-1841)', () => {
     it('sends all rows in minutes, without an empty one, and keeps a role that is no longer offered', async () => {
@@ -67,16 +68,16 @@ describe('hours of job roles in a contract (S-1841)', () => {
                         template:
                             '<form @submit.prevent="$emit(\'submit\')"><slot /></form>',
                     },
-                    SelectField: Field,
-                    TextField: Field,
+                    SelectField: Choice,
+                    TextField: Text,
                 },
             },
         });
         await w.setProps({ open: true });
         const field = (name: string) =>
-            w
-                .findAllComponents(Field)
-                .find((f) => f.props('name') === `quotas.${name}`);
+            [...w.findAllComponents(Choice), ...w.findAllComponents(Text)].find(
+                (f) => f.props('name') === `quotas.${name}`,
+            );
         expect(
             field('0.job_role_id')
                 ?.props('options')

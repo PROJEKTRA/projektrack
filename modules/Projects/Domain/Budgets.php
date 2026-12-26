@@ -47,13 +47,13 @@ final class Budgets implements BudgetWatch
      */
     public function roles(string $contractId, array $days): void
     {
-        if (! ContractRoleQuota::query()->where('contract_id', $contractId)->exists() || ! app(JobRoleCatalog::class)->enabled()) {
+        if (! app(JobRoleCatalog::class)->enabled()) {
             return;
         }
         $days = $days === [] ? [now(app(TenantContext::class)->current()->timezone)->toDateString()] : $days;
         DB::afterCommit(fn () => rescue(fn () => DB::transaction(function () use ($contractId, $days): void {
-            $contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first();
-            if ($contract === null) {
+            // Asked once everything is stored: hours planned meanwhile count as well.
+            if (! ContractRoleQuota::query()->where('contract_id', $contractId)->exists() || ($contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first()) === null) {
                 return;
             }
             $used = [];

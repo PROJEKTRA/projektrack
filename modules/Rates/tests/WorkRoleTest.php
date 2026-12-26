@@ -201,7 +201,7 @@ it('knows every table that names a work role (S-1746)', function () {
     $with = array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), fn (string $table): bool => Schema::hasColumn($table, 'job_role_id')));
 
     // A new table here needs an answer in a JobRoleUse (or in WorkRoles for rates itself), else a delete leaves it behind.
-    expect($with)->toEqualCanonicalizing(['rate_rules', 'user_job_roles', 'project_job_roles', 'work_package_roles', 'time_entries', 'timers', 'recurring_bookings', 'quote_lines']);
+    expect($with)->toEqualCanonicalizing(['rate_rules', 'user_job_roles', 'project_job_roles', 'work_package_roles', 'contract_role_quotas', 'time_entries', 'timers', 'recurring_bookings', 'quote_lines']);
 });
 
 it('refuses the overview and the deletion without the rights (S-1746)', function () {

@@ -522,3 +522,8 @@ it('sets the payment term of a draft over the API', function () {
     iaApi($write)->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 21])->assertOk()->assertJsonPath('payment_days', 21);
     $this->putJson("/api/v1/invoices/{$draft->id}/references", ['payment_days' => 366])->assertUnprocessable()->assertJsonValidationErrors('payment_days');
 });
+
+it('names the surcharges of a line in one order, whatever order the time stands in', function () {
+    $line = fn (array $surcharges): string => (new ReflectionMethod(Invoices::class, 'withSurcharges'))->invoke(null, ['name' => 'Work', 'rate' => '125', 'minutes' => 180, 'surcharges' => $surcharges]);
+    expect($line(['Sunday +25 %' => 60, 'Night +25 %' => 120]))->toBe($line(['Night +25 %' => 120, 'Sunday +25 %' => 60]))->toBe('Work (Night +25 %: 2:00 h, Sunday +25 %: 1:00 h)');
+});

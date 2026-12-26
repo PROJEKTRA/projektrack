@@ -165,7 +165,8 @@ final class Reports
             $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
             // The job an entry was booked in, else the job role its person had on the day (BL-113).
             $jobs = app(BookingRoles::class)->names(array_column($rows, 'job_role_id'));
-            $look = self::look($look ?? ($previous === null ? $this->looks->kept($about['company_id']) : ReportLook::of($previous->content())), $about, $withAmounts);
+            // An invoice is in the language of the customer and takes no report in another one: the next version is in that of the customer.
+            $look = self::look($look ?? ($previous === null ? $this->looks->kept($about['company_id']) : [...ReportLook::of($previous->content()), ...($withAmounts ? ['locale' => null] : [])]), $about, $withAmounts);
             $locale = app(TenantLanguages::class)->official($look['locale'] ?? $company['document_locale'] ?? null);
             $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
             // Entries without a job role or service category form a group of their own.
@@ -283,7 +284,7 @@ final class Reports
                 ...($company === null ? [] : ['company_id' => $company['id']]),
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
-                'scope' => ['kind' => $about['scope'], 'name' => $about['scope'] === 'user' && ! $named ? '' : $about['name']], 'contracts' => $this->contracts($rows),
+                'scope' => ['kind' => $about['scope'], 'name' => $about['scope'] === 'user' && ! $named ? $labels['service_reports:document.one_person'] ?? '' : $about['name']], 'contracts' => $this->contracts($rows),
                 ...($about['labels'] === null ? [] : ['project_amounts' => $byProject, 'left_out' => $about['left_out']]),
                 // Only a look of its own (S-1840).
                 ...($look === ReportLook::USUAL ? [] : ['look' => $look]),
@@ -308,7 +309,7 @@ final class Reports
 
     /**
      * What this report can do without: the amount is rounded per work package and rate, so with amounts the package
-     * stays; a report on a person is about their name; one project is no group.
+     * stays, and over several projects it names the project; a report on a person is about their name; one project is no group.
      *
      * @param  Look  $look
      * @param  Subject  $about
@@ -316,7 +317,7 @@ final class Reports
      */
     private static function look(array $look, array $about, bool $withAmounts): array
     {
-        $stays = [...($withAmounts ? ['package'] : []), ...($about['scope'] === 'person' ? ['user'] : [])];
+        $stays = [...($withAmounts || $about['labels'] !== null ? ['package'] : []), ...($about['scope'] === 'person' ? ['user'] : [])];
 
         return ReportLook::read(['columns' => [...$look['columns'], ...$stays], 'group' => $look['group'] === 'project' && $about['labels'] === null ? null : $look['group']] + $look);
     }

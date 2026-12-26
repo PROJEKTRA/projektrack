@@ -26,6 +26,7 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\WorkRoles;
+use Modules\Timesheets\Contracts\BookingRoleGiven;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -263,4 +264,47 @@ it('shows the hours only to who may see the budget', function () {
     expect($this->get("/projects/{$this->project->id}")->assertOk()->inertiaProps('project.contracts.0'))->not->toHaveKey('quotas');
     app(TenantContext::class)->set($this->tenant);
     expect(ContractRoleQuota::query()->count())->toBe(1);
+});
+
+it('keeps what was told for a month that is over when the hours change', function () {
+    rqHolds($this->senior);
+    $this->travelTo('2026-10-30 09:00:00');
+    rqSet([rqQuota($this->senior, 10)]);
+    $entry = rqApproved('2026-10-29', 600);
+    expect(rqTold($this->lead))->toBe(['Senior Project Lead 100 2026-10-01']);
+    $this->travelTo('2026-11-20 09:00:00');
+    rqSet([rqQuota($this->senior, 8)]);
+    app(Timesheets::class)->correct($this->controller, $entry, 540, 'Too much');
+    expect(rqTold($this->lead))->toHaveCount(1);
+});
+
+it('warns when the first job of a person brings their earlier time into the hours of a role', function () {
+    rqSet([rqQuota($this->senior, 10)]);
+    rqApproved('2026-11-03', 570);
+    expect(rqTold($this->lead))->toBe([])->and(rqUsed()['Senior Project Lead month'])->toBe([0, 600]);
+    rqHolds($this->senior);
+    event(new BookingRoleGiven($this->employee->id, $this->project->id));
+    expect(rqUsed()['Senior Project Lead month'])->toBe([570, 30])->and(rqTold($this->lead))->toHaveCount(1);
+});
+
+it('counts at the contract the time was booked on, as the budget of hours does', function () {
+    rqHolds($this->senior);
+    rqSet([rqQuota($this->senior, 10)]);
+    rqApproved('2026-11-03', 120);
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 0, 'minimum_minutes' => 0]);
+    $this->package->update(['contract_id' => $other->id]);
+    expect(rqUsed()['Senior Project Lead month'])->toBe([120, 480]);
+});
+
+it('tells each period of one approval once, also across a quarter', function () {
+    $this->travelTo('2026-10-02 09:00:00');
+    rqHolds($this->senior);
+    rqSet([rqQuota($this->senior, 1), rqQuota($this->senior, 1, 'quarter')]);
+    $entries = [];
+    foreach (['2026-09-30', '2026-10-01'] as $day) {
+        $entries[] = app(Timesheets::class)->book($this->employee, $this->package->id, $day, 60, 'Work')->id;
+    }
+    app(Timesheets::class)->submitWeek($this->employee, '2026-10-01');
+    app(Timesheets::class)->approve($this->controller, $entries);
+    expect(rqTold($this->lead))->toEqualCanonicalizing(['Senior Project Lead 100 2026-09-01', 'Senior Project Lead 100 2026-10-01', 'Senior Project Lead 100 2026-07-01', 'Senior Project Lead 100 2026-10-01']);
 });

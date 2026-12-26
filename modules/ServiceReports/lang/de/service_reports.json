@@ -197,5 +197,8 @@
     "look.order_date_desc": "Nach Datum, neueste zuerst",
     "look.locale": "Sprache",
     "look.locale_customer": "Wie der Kunde",
-    "look.keep": "Dieses Aussehen für jeden Leistungsnachweis von {company} verwenden"
+    "look.keep": "Dieses Aussehen für jeden Leistungsnachweis von {company} verwenden",
+    "document.one_person": "Zeit einer Person",
+    "look.names": "Namen, die jemand in eine Beschreibung geschrieben hat, bleiben stehen.",
+    "look.language_invoice": "Eine Rechnung ist in der Sprache des Kunden. Aus einem Leistungsnachweis mit Beträgen in einer anderen Sprache kann keine Rechnung erstellt werden."
 }
