@@ -1744,5 +1744,9 @@
     "dashboard.result_converted": "Rechnungen in Euro sind zum festen Kurs enthalten, der darauf steht.",
     "dashboard.result_other_rest": "Übrige Beträge in anderen Währungen sind nicht enthalten.",
     "doctor.einvoice_check.title": "Der Dienst, der E-Rechnungen nach den amtlichen Regeln prüft, antwortet",
-    "doctor.einvoice_check.fix": "Starten Sie den Dienst neu und vergleichen Sie seine Adresse mit KOSIT_VALIDATOR_URL in .env (http oder https, mit Port). Bis er antwortet, werden E-Rechnungen nur mit den eigenen Prüfungen ausgestellt; das ist innerhalb der Firma zu sehen."
+    "doctor.einvoice_check.fix": "Starten Sie den Dienst neu und vergleichen Sie seine Adresse mit KOSIT_VALIDATOR_URL in .env (http oder https, mit Port). Bis er antwortet, werden E-Rechnungen nur mit den eigenen Prüfungen ausgestellt; das ist innerhalb der Firma zu sehen.",
+    "search.time_hint": "Um von hier Zeit zu buchen, geben Sie sie mit Arbeitspaket und Text ein, zum Beispiel „0:30 Website Anruf“.",
+    "search.text_missing": "Was haben Sie gemacht?",
+    "search.confirm": "Buchen",
+    "search.undo": "Rückgängig"
 }

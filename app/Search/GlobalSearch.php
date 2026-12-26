@@ -30,7 +30,7 @@ final class GlobalSearch
 
     /**
      * @param  (Closure(string): bool)|null  $mayRead  whether a token scope is held; null for a signed-in person
-     * @return list<array{key: string, label: string, hits: list<array{id: string, title: string, code: string|null, url: string}>}>
+     * @return list<array{key: string, label: string, hits: list<array{id: string, title: string, code: string|null, url: string, action?: array{url: string, data: array<string, mixed>, done: string, undone: string}}>}>
      */
     public function run(User $user, string $term, ?Closure $mayRead = null): array
     {
@@ -46,7 +46,7 @@ final class GlobalSearch
             }
             // One group that fails must not take the others down.
             try {
-                $hits = array_map(fn (SearchHit $hit): array => $hit->toArray(), array_slice($source->search($user, $term, self::LIMIT), 0, self::LIMIT));
+                $hits = array_map(fn (SearchHit $hit): array => $hit->toArray($mayRead === null), array_slice($source->search($user, $term, self::LIMIT), 0, self::LIMIT));
             } catch (Throwable $e) {
                 // Only the class and code: a query exception carries the typed term in its SQL bindings.
                 Log::error('Search: a source failed.', ['source' => $source::class, 'exception' => $e::class, 'code' => $e->getCode()]);

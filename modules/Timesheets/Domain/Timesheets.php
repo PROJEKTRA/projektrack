@@ -226,6 +226,24 @@ final class Timesheets implements TimeBooking
         }, 3);
     }
 
+    /** Takes back time that was added a moment ago; what was changed since stays (S-1847). */
+    public function undoAdd(User $user, string $entryId, int $minutes, ?string $text): ?TimeEntry
+    {
+        return DB::transaction(function () use ($user, $entryId, $minutes, $text): ?TimeEntry {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereIn('status', TimeEntry::EDITABLE)->whereKey($entryId)->lockForUpdate()->first();
+            if ($entry === null) {
+                throw ValidationException::withMessages(['time' => __('timesheets:errors.not_yours_any_more')]);
+            }
+            if ($entry->duration_minutes - $minutes < ($tasks = app(TaskTimes::class)->within($entry->id))) {
+                throw ValidationException::withMessages(['minutes' => __('timesheets:errors.on_tasks', ['hours' => sprintf('%d:%02d', intdiv($tasks, 60), $tasks % 60)])]);
+            }
+            $this->take($user, $entry->id, $minutes, $text === null ? [] : [$text]);
+
+            return TimeEntry::query()->find($entry->id);
+        }, 3);
+    }
+
     public function take(User $user, string $entryId, int $minutes, array $texts = []): void
     {
         DB::transaction(function () use ($user, $entryId, $minutes, $texts): void {

@@ -70,6 +70,8 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 
 Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za svaku ulogu, a svaki red navodi svoju ulogu iza radnog paketa. Knjižite u redu uloge u kojoj ste radili; štoperica uzima red koji izaberete. Uloga ostaje uz unos, a vidi je i ko odobrava vrijeme. Isto tako birate ulogu za ponavljajuće knjiženje i bez mreže, a na zadatku pod **Radna uloga**. Gdje nijedna uloga nije navedena, važi vaša glavna uloga: prva na vašoj listi. To vrijedi za ponavljajuća knjiženja napravljena prije nego što se uloga mogla birati. Nedostaje uloga? Obratite se kontroleru; uloge se postavljaju pod **Cijene sata**.
 
+Brže, s bilo koje stranice: pritisnite **Ctrl+K** i upišite vrijeme, riječi radnog paketa i šta ste radili, na primjer `0:30 website poziv`. Red izaberite tipkom Enter. Vrijeme se dodaje onome što već imate tog dana, a poruka nekoliko sekundi nudi **Poništi**. `jučer 1,5 website` knjiži dan ranije. Ako vaša firma traži opis, a niste ga upisali, pitat će vas samo za njega.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Koristite štopericu
 

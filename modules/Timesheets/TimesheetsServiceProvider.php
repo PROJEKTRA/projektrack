@@ -15,6 +15,7 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
+use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -49,6 +50,7 @@ use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
+use Modules\Timesheets\Http\TimeSearchSource;
 
 /**
  * Time tracking (S-0944, S-0945, S-0947, S-0948).
@@ -76,6 +78,8 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);
         // Time and timers that keep a work role from being deleted (S-1746).
         $this->app->tag([RoleHistory::class], JobRoleUse::TAG);
+        // Time typed into the command palette (S-1847).
+        $this->app->tag([TimeSearchSource::class], SearchSource::TAG);
     }
 
     public function boot(): void

@@ -1744,5 +1744,9 @@
     "dashboard.result_converted": "Invoices in euros are included at the fixed rate printed on them.",
     "dashboard.result_other_rest": "Other amounts in other currencies are left out.",
     "doctor.einvoice_check.title": "The service that checks e-invoices by the official rules answers",
-    "doctor.einvoice_check.fix": "Start the service again and compare its address with KOSIT_VALIDATOR_URL in .env (http or https, with the port). Until it answers, e-invoices are issued with the own checks alone and say so inside the company."
+    "doctor.einvoice_check.fix": "Start the service again and compare its address with KOSIT_VALIDATOR_URL in .env (http or https, with the port). Until it answers, e-invoices are issued with the own checks alone and say so inside the company.",
+    "search.time_hint": "To book time from here, type it with the work package and a text, for example \"0:30 website call\".",
+    "search.text_missing": "What did you do?",
+    "search.confirm": "Book",
+    "search.undo": "Undo"
 }

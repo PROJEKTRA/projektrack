@@ -231,5 +231,12 @@
     "approvals.stands_for": "تقرر أيضًا نيابة عن {people}؛ التاريخ بين القوسين هو آخر يوم للغياب.",
     "approvals.for": "نيابة عن {name}",
     "approved_by": "وافق {by}: {days}",
-    "approved_by_for": "وافق {by} نيابة عن {for}: {days}"
+    "approved_by_for": "وافق {by} نيابة عن {for}: {days}",
+    "quick.title": "تسجيل الوقت",
+    "quick.today": "اليوم",
+    "quick.yesterday": "أمس",
+    "quick.words.today": "اليوم",
+    "quick.words.yesterday": "أمس, امس",
+    "quick.done": "سُجّل {time}، {day}: {name}",
+    "quick.undone": "أُلغي {time}."
 }

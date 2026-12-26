@@ -231,5 +231,12 @@
     "approvals.stands_for": "برای {people} نیز تصمیم می‌گیرید؛ تاریخ داخل پرانتز آخرین روز غیبت است.",
     "approvals.for": "به‌جای {name}",
     "approved_by": "تأیید توسط {by}: {days}",
-    "approved_by_for": "تأیید توسط {by} به‌جای {for}: {days}"
+    "approved_by_for": "تأیید توسط {by} به‌جای {for}: {days}",
+    "quick.title": "ثبت زمان",
+    "quick.today": "امروز",
+    "quick.yesterday": "دیروز",
+    "quick.words.today": "امروز",
+    "quick.words.yesterday": "دیروز",
+    "quick.done": "{time} ثبت شد، {day}: {name}",
+    "quick.undone": "{time} پس گرفته شد."
 }

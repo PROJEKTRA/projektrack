@@ -54,20 +54,20 @@ class TimesheetApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" (scope work:write as well) the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.',
+        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" (scope work:write as well) the time of a task you see, and the work package changes by the difference. With "add" the minutes come on top of what is there, and the "undo" of the answer, sent to this address, takes them back. Submitted and approved time stays.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',
-        response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']]]],
-        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'without_task' => ['type' => 'boolean', 'description' => 'The minutes are the time that is on no task: what the tasks have is added.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
+        response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']], 'undo' => ['type' => 'object', 'description' => 'Only after "add".', 'properties' => ['take_from' => ['type' => 'string'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']]]]]],
+        request: ['type' => 'object', 'required' => ['minutes'], 'description' => 'work_package_id and date are needed too, except with take_from.', 'properties' => ['add' => ['type' => 'boolean', 'default' => false], 'take_from' => ['type' => 'string', 'description' => 'The entry time was added to: minutes and description of the "undo" of that answer.'], 'work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays, and where the task has several notes that day they all stay.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'without_task' => ['type' => 'boolean', 'description' => 'The minutes are the time that is on no task: what the tasks have is added.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
         tag: 'timesheets',
     )]
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
         // Time on a task is written on the task too, as over its own address.
         abort_if($request->filled('issue_id') && ! $this->currentUser($request)->tokenCan('work:write'), 403);
-        $entry = TimesheetController::booked($request, $timesheets, $this->currentUser($request));
+        [$entry, $undo] = TimesheetController::changed($request, $timesheets, $this->currentUser($request));
 
-        return response()->json(['entry' => $entry === null ? null : $this->row($entry)]);
+        return response()->json(['entry' => $entry === null ? null : $this->row($entry), ...$undo]);
     }
 
     #[ApiOperation(

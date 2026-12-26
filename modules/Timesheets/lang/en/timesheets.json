@@ -231,5 +231,12 @@
     "approvals.stands_for": "You also decide for {people}; the date in brackets is the last day of the absence.",
     "approvals.for": "For {name}",
     "approved_by": "Approved by {by}: {days}",
-    "approved_by_for": "Approved by {by} for {for}: {days}"
+    "approved_by_for": "Approved by {by} for {for}: {days}",
+    "quick.title": "Book time",
+    "quick.today": "today",
+    "quick.yesterday": "yesterday",
+    "quick.words.today": "today",
+    "quick.words.yesterday": "yesterday",
+    "quick.done": "{time} booked, {day}: {name}",
+    "quick.undone": "{time} taken back."
 }

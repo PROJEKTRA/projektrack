@@ -1744,5 +1744,9 @@
     "dashboard.result_converted": "Les factures en euros sont comprises au taux fixe qui y figure.",
     "dashboard.result_other_rest": "Les autres montants dans d’autres devises ne sont pas pris en compte.",
     "doctor.einvoice_check.title": "Le service qui contrôle les factures électroniques selon les règles officielles répond",
-    "doctor.einvoice_check.fix": "Redémarrez le service et comparez son adresse avec KOSIT_VALIDATOR_URL dans .env (http ou https, avec le port). Tant qu’il ne répond pas, les factures électroniques sont émises avec les seuls contrôles internes, ce qui est visible dans l’entreprise."
+    "doctor.einvoice_check.fix": "Redémarrez le service et comparez son adresse avec KOSIT_VALIDATOR_URL dans .env (http ou https, avec le port). Tant qu’il ne répond pas, les factures électroniques sont émises avec les seuls contrôles internes, ce qui est visible dans l’entreprise.",
+    "search.time_hint": "Pour saisir du temps ici, tapez-le avec le lot de travail et un texte, par exemple « 0:30 site appel ».",
+    "search.text_missing": "Qu’avez-vous fait ?",
+    "search.confirm": "Saisir",
+    "search.undo": "Annuler"
 }

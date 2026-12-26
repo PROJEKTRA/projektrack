@@ -1744,5 +1744,9 @@
     "dashboard.result_converted": "Las facturas en euros están incluidas al tipo fijo que figura en ellas.",
     "dashboard.result_other_rest": "Los demás importes en otras monedas no se incluyen.",
     "doctor.einvoice_check.title": "El servicio que comprueba las facturas electrónicas según las reglas oficiales responde",
-    "doctor.einvoice_check.fix": "Reinicie el servicio y compare su dirección con KOSIT_VALIDATOR_URL en .env (http o https, con el puerto). Mientras no responda, las facturas electrónicas se emiten solo con las comprobaciones propias, y así se ve dentro de la empresa."
+    "doctor.einvoice_check.fix": "Reinicie el servicio y compare su dirección con KOSIT_VALIDATOR_URL en .env (http o https, con el puerto). Mientras no responda, las facturas electrónicas se emiten solo con las comprobaciones propias, y así se ve dentro de la empresa.",
+    "search.time_hint": "Para registrar tiempo desde aquí, escríbalo con el paquete de trabajo y un texto, por ejemplo «0:30 web llamada».",
+    "search.text_missing": "¿Qué hizo?",
+    "search.confirm": "Registrar",
+    "search.undo": "Deshacer"
 }

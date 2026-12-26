@@ -231,5 +231,12 @@
     "approvals.stands_for": "Vous décidez aussi pour {people} ; la date entre parenthèses est le dernier jour d’absence.",
     "approvals.for": "Pour {name}",
     "approved_by": "Approuvé par {by} : {days}",
-    "approved_by_for": "Approuvé par {by} pour {for} : {days}"
+    "approved_by_for": "Approuvé par {by} pour {for} : {days}",
+    "quick.title": "Saisir du temps",
+    "quick.today": "aujourd’hui",
+    "quick.yesterday": "hier",
+    "quick.words.today": "aujourd’hui, aujourd'hui",
+    "quick.words.yesterday": "hier",
+    "quick.done": "{time} saisi, {day} : {name}",
+    "quick.undone": "{time} annulé."
 }

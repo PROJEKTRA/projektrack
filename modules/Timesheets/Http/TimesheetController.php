@@ -253,12 +253,37 @@ class TimesheetController extends Controller
 
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
-        $entry = self::booked($request, $timesheets, $this->currentUser($request));
+        [$entry, $undo] = self::changed($request, $timesheets, $this->currentUser($request));
 
-        return response()->json($entry === null ? ['entry' => null] : ['entry' => [
+        return response()->json(['entry' => $entry === null ? null : [
             ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason']),
             'date' => $entry->work_date->toDateString(),
-        ]]);
+        ], ...$undo]);
+    }
+
+    /**
+     * Shared by the page and the API: a cell is set, or with "add" more is added to it, which "take_from" takes back (S-1847).
+     *
+     * @return array{0: TimeEntry|null, 1: array{undo?: array{take_from: string, minutes: int, description: string|null}}}
+     */
+    public static function changed(Request $request, Timesheets $timesheets, User $user): array
+    {
+        if ($request->filled('take_from')) {
+            $request->validate(['take_from' => ['ulid'], 'minutes' => ['required', 'integer', 'min:1', 'max:1560'], 'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION]]);
+
+            return [$timesheets->undoAdd($user, $request->string('take_from')->lower()->toString(), $request->integer('minutes'), $request->filled('description') ? $request->string('description')->trim()->toString() : null), []];
+        }
+        $request->validate(['add' => ['boolean', ...($request->boolean('add') ? ['prohibits:issue_id,without_task'] : [])]]);
+        if (! $request->boolean('add')) {
+            return [self::booked($request, $timesheets, $user), []];
+        }
+        $request->validate(['minutes' => ['required', 'integer', 'min:1']]);
+        $cell = self::cell($request);
+        $entry = $timesheets->addTo($user, ...$cell);
+        // A text that stood there before is not taken away with the time.
+        $new = $entry !== null && ($entry->wasRecentlyCreated || $entry->wasChanged('description')) && $cell['description'] !== null && trim($cell['description']) !== '';
+
+        return [$entry, $entry === null ? [] : ['undo' => ['take_from' => $entry->id, 'minutes' => $cell['minutes'], 'description' => $new ? trim((string) $cell['description']) : null]]];
     }
 
     /** Shared by the page and the API: time of a work package, or of one of its tasks (S-1842). */

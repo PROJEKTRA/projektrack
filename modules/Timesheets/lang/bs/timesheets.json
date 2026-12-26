@@ -231,5 +231,12 @@
     "approvals.stands_for": "Odlučujete i za {people}; datum u zagradi je zadnji dan odsustva.",
     "approvals.for": "Za: {name}",
     "approved_by": "Odobrio/la {by}: {days}",
-    "approved_by_for": "Odobrio/la {by} za: {for}, {days}"
+    "approved_by_for": "Odobrio/la {by} za: {for}, {days}",
+    "quick.title": "Knjiži vrijeme",
+    "quick.today": "danas",
+    "quick.yesterday": "jučer",
+    "quick.words.today": "danas",
+    "quick.words.yesterday": "jučer, juče, jucer, juce",
+    "quick.done": "Knjiženo {time}, {day}: {name}",
+    "quick.undone": "{time} je poništeno."
 }

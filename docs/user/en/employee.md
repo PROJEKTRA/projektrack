@@ -70,6 +70,8 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 
 Do you work in several job roles on one project? Then the work package has a row for each role, and each row names its role after the work package. Book in the row of the role you worked in; the timer takes the row you choose. The role stays with the entry and the person who approves sees it. You choose the role in the same way for a recurring booking and without a network, and on a task under **Job role**. Where no role is named, your main role counts: the first one in your list. That is so for recurring bookings made before you could choose a role. A role is missing? Ask your controller; roles are set under **Hourly rates**.
 
+Quicker, from any page: press **Ctrl+K** and type the time, words of the work package and what you did, for example `0:30 website call`. Choose the line with Enter. The time is added to what you have on that day, and the message offers **Undo** for some seconds. `yesterday 1.5 website` books the day before. If your company asks for a description and you typed none, it is asked for.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Use the timer
 

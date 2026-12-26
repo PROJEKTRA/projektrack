@@ -72,6 +72,8 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 
 Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für jede Rolle eine Zeile, und jede Zeile nennt ihre Rolle hinter dem Arbeitspaket. Buchen Sie in der Zeile der Rolle, in der Sie gearbeitet haben; der Timer nimmt die Zeile, die Sie wählen. Die Rolle bleibt an der Buchung, und wer genehmigt, sieht sie. Ebenso wählen Sie die Rolle bei einer wiederkehrenden Buchung und ohne Netz, bei einem Vorgang unter **Rolle**. Wo keine Rolle genannt ist, gilt Ihre Hauptrolle: die erste in Ihrer Liste. Das gilt für wiederkehrende Buchungen, die angelegt wurden, bevor sich eine Rolle wählen ließ. Eine Rolle fehlt? Fragen Sie Ihr Controlling; Rollen werden unter **Stundensätze** festgelegt.
 
+Schneller, von jeder Seite: Drücken Sie **Strg+K** und tippen Sie die Zeit, Wörter des Arbeitspakets und was Sie getan haben, zum Beispiel `0:30 website anruf`. Wählen Sie die Zeile mit Enter. Die Zeit kommt zu dem hinzu, was an dem Tag schon steht, und die Meldung bietet einige Sekunden **Rückgängig** an. `gestern 1,5 website` bucht den Tag davor. Verlangt Ihre Firma eine Beschreibung und Sie haben keine getippt, wird nur danach gefragt.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Timer nutzen
 

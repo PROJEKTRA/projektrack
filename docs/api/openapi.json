@@ -67406,7 +67406,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" (scope work:write as well) the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.",
+                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" (scope work:write as well) the time of a task you see, and the work package changes by the difference. With \"add\" the minutes come on top of what is there, and the \"undo\" of the answer, sent to this address, takes them back. Submitted and approved time stays.",
                 "x-scope": "timesheets:write",
                 "responses": {
                     "200": {
@@ -67424,6 +67424,24 @@
                                                 "object",
                                                 "null"
                                             ]
+                                        },
+                                        "undo": {
+                                            "type": "object",
+                                            "description": "Only after \"add\".",
+                                            "properties": {
+                                                "take_from": {
+                                                    "type": "string"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -67479,11 +67497,18 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "work_package_id",
-                                    "date",
                                     "minutes"
                                 ],
+                                "description": "work_package_id and date are needed too, except with take_from.",
                                 "properties": {
+                                    "add": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "take_from": {
+                                        "type": "string",
+                                        "description": "The entry time was added to: minutes and description of the \"undo\" of that answer."
+                                    },
                                     "work_package_id": {
                                         "type": "string"
                                     },

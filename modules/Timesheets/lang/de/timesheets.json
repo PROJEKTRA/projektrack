@@ -231,5 +231,12 @@
     "approvals.stands_for": "Sie entscheiden auch für {people}; der Tag in Klammern ist der letzte der Abwesenheit.",
     "approvals.for": "Für {name}",
     "approved_by": "Freigegeben von {by}: {days}",
-    "approved_by_for": "Freigegeben von {by} für {for}: {days}"
+    "approved_by_for": "Freigegeben von {by} für {for}: {days}",
+    "quick.title": "Zeit buchen",
+    "quick.today": "heute",
+    "quick.yesterday": "gestern",
+    "quick.words.today": "heute",
+    "quick.words.yesterday": "gestern",
+    "quick.done": "{time} gebucht, {day}: {name}",
+    "quick.undone": "{time} zurückgenommen."
 }
