@@ -11,7 +11,6 @@ use App\Ai\Gateway;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
-use App\Support\PlainProp;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -59,8 +58,8 @@ class TimesheetController extends Controller
         return Inertia::render('Timesheets::Week', [
             'from' => $from,
             'days' => $days,
-            'packages' => new PlainProp($rows),
-            'bookable' => new PlainProp(array_keys($packages)),
+            'packages' => $rows,
+            'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),
@@ -95,8 +94,8 @@ class TimesheetController extends Controller
             'ai' => $user->can('timesheets.book') && $gateway->available($user, 'timesheets.improve'),
             'locked' => TimePeriod::isLocked($date),
             'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
-            'packages' => new PlainProp($rows),
-            'bookable' => new PlainProp(array_keys($packages)),
+            'packages' => $rows,
+            'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),

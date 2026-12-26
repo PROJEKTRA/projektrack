@@ -8,6 +8,7 @@
 use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
 use App\Auth\TwoFactor\RecoveryCodes;
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Doctor\FindingSource;
@@ -531,6 +532,8 @@ it('lets project leads report hours of their project, never amounts', function (
     $lead = invUser('project_lead');
     $this->actingAs($lead)->get('/service-reports')->assertForbidden();
     ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    // As adding a member in the program does; the controller of the first call is still there.
+    app(Permissions::class)->flush();
     app()->forgetScopedInstances();
     $data = ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
 

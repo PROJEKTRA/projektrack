@@ -10,7 +10,6 @@ namespace Modules\Work\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\SavedViews\SavedViews;
-use App\Support\PlainProp;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +36,7 @@ class BoardController extends Controller
         $zone = app(TenantContext::class)->current()->timezone;
 
         return Inertia::render('Work::Board', [
-            'project' => $access->heading($project, $user), 'board' => new PlainProp($reader->board($project, $user)), 'options' => new PlainProp($reader->options($project)),
+            'project' => $access->heading($project, $user), 'board' => $reader->board($project, $user), 'options' => $reader->options($project),
             'today' => now()->setTimezone($zone)->toDateString(), 'timeZone' => $zone,
             // What the address asks for, as a saved view does; null for the usual look.
             'asked' => ($asked = $views->fit($request->query(), $user, $project)) === [] ? null : (object) $asked,
@@ -66,7 +65,7 @@ class BoardController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => new PlainProp($reader->backlog($project, $user, true)), 'options' => new PlainProp($reader->options($project)), 'mayDelete' => $access->may($user, 'work.delete', $project)]);
+        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => $reader->backlog($project, $user, true), 'options' => $reader->options($project), 'mayDelete' => $access->may($user, 'work.delete', $project)]);
     }
 
     public function reports(Request $request, string $project, Access $access, Sprints $sprints): Response
