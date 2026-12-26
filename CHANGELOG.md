@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Tasks as rows in the week: open a work package, enter time on its tasks or without a task, and add a task by key or words; the work package is always the sum. A work package can no longer be set to less than its tasks have (S-1842). REST: `issue_id` in `PUT /api/v1/timesheets/entries`.
 - Plan hours of a job role in a contract, for each month, each quarter or the whole contract; the page of the project shows what is used and left, and the warnings of the contract hold for each period. Planning inside the company, on no document, and nobody is stopped (S-1841). REST: `GET` and `PUT /api/v1/projects/{project}/contracts/{contract}/quotas`.
 - Choose what stands in a service report: person, work package, job role and service category, groups, order and language, with the same sums in every file; without the person no name is in the files. The choice can be kept for a customer, and a new version looks like the one before (S-1840). REST: `look` in `POST /api/v1/service-reports`, `GET` and `PUT /api/v1/service-reports/looks/{company}`.
 - E-invoices are also checked by the official rules of EN 16931 and XRechnung before they are issued, where the operator runs the KoSIT validator beside Projektrack (`KOSIT_VALIDATOR_URL`, off by default). A refusal is said in words, hints stop nothing, and without an answer the invoice is issued with a note for the company (S-1838). REST: `POST /api/v1/invoices/{invoice}/check`, `official_check` of an invoice.

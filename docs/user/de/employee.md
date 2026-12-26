@@ -93,6 +93,15 @@ Eine wiederkehrende Buchung behält ihre Rolle. Wird Ihnen diese Rolle im Projek
 Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
 
 <!-- help: Timesheets::Week -->
+## Zeit auf Aufgaben in der Woche
+
+1. Ein Arbeitspaket mit Zeit auf Aufgaben hat einen Pfeil davor. Klicken Sie darauf: Darunter steht jede Aufgabe mit ihrer Zeit für jeden Tag und als letzte Zeile **Ohne Aufgabe**. Das Arbeitspaket zeigt die Summe.
+2. Tragen Sie Zeit auf einer Aufgabe ein wie in jeder anderen Zelle. Das Arbeitspaket ändert sich um dasselbe, und **Rückgängig** nimmt beides zurück.
+3. Fehlt eine Aufgabe? Wählen Sie **Aufgabe hinzufügen**. Ihre offenen Aufgaben sind aufgeführt; mit einem Schlüssel oder Wörtern des Titels finden Sie andere. Gefunden werden nur Aufgaben in Arbeitspaketen, auf die Sie buchen dürfen.
+4. Die Notiz unter der Tabelle gehört zur Aufgabe der Zelle. Hat eine Aufgabe an einem Tag mehrere Notizen, ändern Sie sie bei der Aufgabe.
+5. Eine geschlossene Zeile arbeitet wie bisher: Sie tragen die Zeit des ganzen Arbeitspakets ein. Es kann nicht weniger haben als seine Aufgaben. Leeren Sie es, ist auch die Zeit auf seinen Aufgaben weg.
+
+<!-- help: Timesheets::Week -->
 ## Einreichen
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.

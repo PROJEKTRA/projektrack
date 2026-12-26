@@ -219,5 +219,13 @@
     "approvals.sum": "{count, plural, one {# registro} many {# registros} other {# registros}}, {hours}",
     "approvals.left": "{count, plural, one {# registro más no se muestra.} many {# registros más no se muestran.} other {# registros más no se muestran.}} Elija una persona o un mes, o decida primero sobre estos.",
     "errors.description_missing": "No se envió nada. A partir de {minutes} minutos se requiere una descripción y falta en: {days}",
-    "scopes.approve": "Ver y decidir sobre las horas enviadas por otras personas"
+    "scopes.approve": "Ver y decidir sobre las horas enviadas por otras personas",
+    "errors.on_tasks": "{hours} h de este tiempo están en tareas. Reduzca el tiempo en la tarea.",
+    "tasks.without": "Sin tarea",
+    "tasks.hidden": "Una tarea que no puede ver",
+    "tasks.show": "Tareas de {package}",
+    "tasks.add": "Añadir una tarea",
+    "tasks.search": "Clave o palabras del título",
+    "tasks.mine": "Sin palabras: sus tareas abiertas. Solo se encuentran tareas de paquetes de trabajo en los que puede registrar tiempo.",
+    "tasks.none": "No se encontró ninguna tarea."
 }

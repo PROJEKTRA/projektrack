@@ -78,6 +78,7 @@ Trust boundaries:
 |---|---|---|---|---|
 | See and book the own week, timer, submit | `timesheets.view` / `timesheets.book`; booking only where `ProjectDirectory::mayBook` (member, open package, active project, project period) | No amounts in the module; billable minutes are shown | Global scope; queries filtered by the current user | `modules/Timesheets/tests/TimesheetTest.php` "refuses what must not be booked", "refuses a timer where the user cannot book" |
 | Own time over the API | scope `timesheets:read` with `timesheets.view`, scope `timesheets:write` with `timesheets.book` | | Global scope, filter on the token user | "serves the API for the own time" |
+| Own time on a task from the week, page and API (S-1842) | `timesheets.book`, and `work.view` in the project of the task: another task is not found | A task the person does not see any more is shown without key and title | Task and entry by global scope; the entry only of the person | `WorkTest.php` "refuses time on a task that is not seen, has another work package or no day left" |
 | Approve or reject | `timesheets.approve` tenant-wide or in the project of the entry; never own entries, except while nobody else could approve and the person switched it on (S-1822) | | `Timesheets::pendingFor`, global scope; ids of others are ignored | "never lets anyone approve own time or time of other projects", "has the own time of a project lead approved by another approver" |
 | Correct approved time | `timesheets.correct`; never own time, with the same exception (S-1822) | | Global scope, `findOrFail` 404 | "lets nobody correct the own time", "corrects with an entry for the difference" |
 | Lock and reopen a month, list all entries of a month | `timesheets.lock_period`; reopening needs a reason | Descriptions of everyone's time are shown | Global scope, unique `(tenant_id, month)` | "locks a month for bookings, submissions, approvals and corrections" |
@@ -142,3 +143,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: booking, timer, approval, corrections, month close, own-time API | security-engineer (pending) |
 | 2 | 17.12.2026 | A time entry and a timer carry the job they are booked in (`job_role_id`, optional on booking, timer, capture): only an own job of the project is taken; the approval audits it (BL-113, rates.md T-06) | security-engineer |
+| 3 | 26.12.2026 | Time on tasks set in the week, search for tasks to add (S-1842) | open |

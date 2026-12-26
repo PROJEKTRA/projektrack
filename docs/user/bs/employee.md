@@ -91,6 +91,15 @@ Ponavljajuće knjiženje zadržava svoju radnu ulogu. Ako vam se ta uloga u proj
 Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenjali ili komentarisali, a nemaju upisano vrijeme. **Preuzmi** upisuje zadatak u opis; sate unosite sami.
 
 <!-- help: Timesheets::Week -->
+## Vrijeme na zadacima u sedmici
+
+1. Radni paket s vremenom na zadacima ima strelicu ispred sebe. Kliknite na nju: ispod stoje zadaci sa svojim vremenom za svaki dan, a zadnji red je **Bez zadatka**. Radni paket pokazuje zbir.
+2. Vrijeme na zadatak upišite kao u svaku drugu ćeliju. Radni paket se mijenja za isto toliko, a **Poništi** vraća oboje.
+3. Nedostaje zadatak? Izaberite **Dodaj zadatak**. Navedeni su vaši otvoreni zadaci; upišite oznaku ili riječi iz naslova da nađete druge. Nalaze se samo zadaci u radnim paketima na koje smijete upisati vrijeme.
+4. Napomena ispod tabele pripada zadatku te ćelije. Ako zadatak ima više napomena u jednom danu, mijenjajte ih na zadatku.
+5. Zatvoren red radi kao i prije: upisujete vrijeme cijelog radnog paketa. Ne može imati manje nego njegovi zadaci. Ako ga ispraznite, nestaje i vrijeme na njegovim zadacima.
+
+<!-- help: Timesheets::Week -->
 ## Pošaljite
 
 1. Provjerite sedmicu. Krećite se s **Prethodna sedmica**, **Ova sedmica** i **Sljedeća sedmica**.

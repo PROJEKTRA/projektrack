@@ -31,6 +31,7 @@ use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Contracts\TaskTimer;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryState;
 use Modules\Timesheets\Contracts\WorkedTime;
@@ -39,6 +40,7 @@ use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
+use Modules\Timesheets\Domain\NoTaskTimes;
 use Modules\Timesheets\Domain\PackageUsage;
 use Modules\Timesheets\Domain\PersonalTime;
 use Modules\Timesheets\Domain\RoleHistory;
@@ -68,6 +70,7 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bind(TaskTimer::class, Timers::class);
         // The absences module rebinds this (S-0998).
         $this->app->bindIf(DaysOff::class, NoDaysOff::class);
+        $this->app->bindIf(TaskTimes::class, NoTaskTimes::class);
         $this->app->bindIf(RatesSetByHand::class, NoRatesByHand::class);
         $this->app->bindIf(BookingRoles::class, NoBookingRoles::class);
         $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);

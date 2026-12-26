@@ -219,5 +219,13 @@
     "approvals.sum": "{count, plural, one {# unos} few {# unosa} other {# unosa}}, {hours}",
     "approvals.left": "{count, plural, one {Još # unos nije prikazan.} few {Još # unosa nisu prikazana.} other {Još # unosa nije prikazano.}} Izaberite osobu ili mjesec ili prvo obradite ove.",
     "errors.description_missing": "Ništa nije poslano. Od {minutes} minuta potreban je opis, a nedostaje na: {days}",
-    "scopes.approve": "Pregled i odobravanje vremena koje su drugi poslali"
+    "scopes.approve": "Pregled i odobravanje vremena koje su drugi poslali",
+    "errors.on_tasks": "{hours} h ovog vremena je na zadacima. Umanjite vrijeme na zadatku.",
+    "tasks.without": "Bez zadatka",
+    "tasks.hidden": "Zadatak koji ne vidite",
+    "tasks.show": "Zadaci paketa {package}",
+    "tasks.add": "Dodaj zadatak",
+    "tasks.search": "Oznaka ili riječi iz naslova",
+    "tasks.mine": "Bez riječi: vaši otvoreni zadaci. Nalaze se samo zadaci u radnim paketima na koje smijete upisati vrijeme.",
+    "tasks.none": "Nijedan zadatak nije pronađen."
 }

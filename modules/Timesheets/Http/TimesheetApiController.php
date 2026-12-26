@@ -47,16 +47,16 @@ class TimesheetApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the time of one work package on one day; 0 minutes empty it. Submitted and approved time stays.',
+        summary: 'Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With "issue_id" the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',
         response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']]]],
-        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
+        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null'], 'description' => 'With issue_id the note on the task, at most 500 characters; left out, it stays.'], 'issue_id' => ['type' => ['string', 'null'], 'description' => 'A task whose time counts at this work package.'], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
         tag: 'timesheets',
     )]
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
-        $entry = $timesheets->book($this->currentUser($request), ...TimesheetController::cell($request));
+        $entry = TimesheetController::booked($request, $timesheets, $this->currentUser($request));
 
         return response()->json(['entry' => $entry === null ? null : $this->row($entry)]);
     }

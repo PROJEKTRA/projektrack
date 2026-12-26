@@ -632,5 +632,6 @@
     "samples.internet": "Naručiti internet za novi ured",
     "samples.labels": "Označiti namještaj",
     "samples.moving": "Preseliti",
-    "samples.address": "Javiti svima novu adresu"
+    "samples.address": "Javiti svima novu adresu",
+    "errors.other_package": "Vrijeme ovog zadatka sada se računa na drugom radnom paketu. Dodajte ga tamo."
 }

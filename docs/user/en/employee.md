@@ -91,6 +91,15 @@ A recurring booking keeps its job role. If that role is taken away from you in t
 Under **What you worked on**, the day view lists tasks you changed or commented on that day without booked time. **Take over** puts the task into the description; you enter the hours.
 
 <!-- help: Timesheets::Week -->
+## Time on tasks in the week
+
+1. A work package with time on tasks has an arrow in front of it. Click it: each task stands below with its time for each day, and **Without a task** as the last row. The work package shows the sum.
+2. Enter time on a task as in any other cell. The work package changes by the same, and **Undo** takes back both.
+3. A task is missing? Choose **Add a task**. Your open tasks are listed; type a key or words of the title to find others. Only tasks in work packages you may book on are found.
+4. The note below the table belongs to the task of the cell. Where a task has several notes on one day, change them on the task.
+5. A closed row works as before: you enter the time of the whole work package. It can not have less than its tasks. If you empty it, the time on its tasks is gone too.
+
+<!-- help: Timesheets::Week -->
 ## Submit
 
 1. Check the week. Use **Previous week**, **This week** and **Next week** to move.

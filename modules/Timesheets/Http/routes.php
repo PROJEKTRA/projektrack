@@ -31,6 +31,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('tim
         Route::post('/', 'store')->middleware('throttle:240,1')->name('store');
     });
     Route::put('cells', [TimesheetController::class, 'book'])->middleware(['permission:timesheets.book', 'throttle:240,1'])->name('book');
+    Route::get('tasks', [TimesheetController::class, 'tasks'])->middleware(['permission:timesheets.book', 'throttle:120,1'])->name('tasks');
     Route::post('improve', [TimesheetController::class, 'improve'])->middleware(['permission:timesheets.book', 'throttle:30,1', KeepFlash::class])->name('improve');
     Route::post('timer', [TimerController::class, 'start'])->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
     Route::post('timer/stop', [TimerController::class, 'stop'])->middleware('permission:timesheets.book')->name('timer.stop');

@@ -25,6 +25,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
@@ -37,7 +38,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, OwnApproval $own, TaskTimes $tasks): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -67,6 +68,8 @@ class TimesheetController extends Controller
                 'correction' => $e->corrects_id !== null,
                 'job_role_id' => $rowOf($e),
             ])->all(),
+            // What of it is on tasks (S-1842); null without tasks.
+            'tasks' => $tasks->of($user, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
@@ -247,12 +250,34 @@ class TimesheetController extends Controller
 
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
-        $entry = $timesheets->book($this->currentUser($request), ...self::cell($request));
+        $entry = self::booked($request, $timesheets, $this->currentUser($request));
 
         return response()->json($entry === null ? ['entry' => null] : ['entry' => [
             ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status']),
             'date' => $entry->work_date->toDateString(),
         ]]);
+    }
+
+    /** Shared by the page and the API: time of a work package, or of one of its tasks (S-1842). */
+    public static function booked(Request $request, Timesheets $timesheets, User $user): ?TimeEntry
+    {
+        $request->validate(['issue_id' => ['nullable', 'ulid'], 'description' => [...($request->filled('issue_id') ? ['max:500'] : [])]]);
+        if (! $request->filled('issue_id')) {
+            return $timesheets->book($user, ...self::cell($request));
+        }
+        $cell = self::cell($request);
+        $id = app(TaskTimes::class)->set($user, $request->string('issue_id')->lower()->toString(), $cell['workPackageId'], $cell['date'], $cell['minutes'], $request->has('description') ? $cell['description'] : false, $cell['jobRoleId']);
+
+        return $id === null ? null : TimeEntry::query()->where('user_id', $user->id)->find($id);
+    }
+
+    /** Tasks to add as a row of the week (S-1842). */
+    public function tasks(Request $request, ProjectDirectory $projects, TaskTimes $tasks): JsonResponse
+    {
+        $request->validate(['date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'], 'q' => ['nullable', 'string', 'max:200']]);
+        $user = $this->currentUser($request);
+
+        return response()->json(['data' => $tasks->find($user, $request->string('q')->trim()->toString(), array_column($projects->bookableBetween($user->id, ...Timesheets::week($request->string('date')->toString())), 'id'))]);
     }
 
     public function submit(Request $request, Timesheets $timesheets, OwnApproval $own): RedirectResponse

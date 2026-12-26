@@ -33,6 +33,18 @@ interface TimeBooking
      */
     public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): string;
 
+    /** The entry of the person for a work package, a day and a job role that they may still change; null without one. */
+    public function draft(User $user, string $workPackageId, string $date, ?string $jobRoleId = null): ?string;
+
+    /**
+     * Put another text into an entry the person may still change, in the place of the first of these that is still there.
+     *
+     * @param  list<string>  $texts
+     *
+     * @throws ValidationException when the text does not fit
+     */
+    public function reword(User $user, string $entryId, array $texts, string $text): void;
+
     /**
      * Take minutes of the person back out of an entry.
      *

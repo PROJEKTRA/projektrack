@@ -27,6 +27,7 @@ use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
@@ -97,6 +98,10 @@ final class Timesheets implements TimeBooking
             // An approved absence of the whole day (S-0998); less than before is always taken.
             if ($minutes > ($entry->duration_minutes ?? 0) && $this->isAway($user, $date)) {
                 throw ValidationException::withMessages(['date' => __('timesheets:errors.absent')]);
+            }
+            // A part of it is on tasks (S-1842): less than that would leave a task with more time than was worked.
+            if (! $adding && $entry !== null && $minutes < $entry->duration_minutes && $minutes < ($tasks = app(TaskTimes::class)->within($entry->id))) {
+                throw ValidationException::withMessages(['minutes' => __('timesheets:errors.on_tasks', ['hours' => sprintf('%d:%02d', intdiv($tasks, 60), $tasks % 60)])]);
             }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
             // Less than before is always taken, also where the day became shorter (another zone).
@@ -181,6 +186,29 @@ final class Timesheets implements TimeBooking
     public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): string
     {
         return $this->addTo($user, $workPackageId, $date, $minutes, $description, $jobRoleId)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
+    }
+
+    public function draft(User $user, string $workPackageId, string $date, ?string $jobRoleId = null): ?string
+    {
+        [$role, $main] = $this->jobOf($user->id, $this->projects->workPackages([$workPackageId])[$workPackageId]['project_id'] ?? '', $jobRoleId, $workPackageId);
+
+        return $this->editable($user->id, $workPackageId, $date, $role, $main, true)?->id;
+    }
+
+    public function reword(User $user, string $entryId, array $texts, string $text): void
+    {
+        DB::transaction(function () use ($user, $entryId, $texts, $text): void {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereIn('status', TimeEntry::EDITABLE)->whereKey($entryId)->lockForUpdate()->firstOrFail();
+            $this->ensureOpen($entry->work_date->toDateString());
+            $rest = self::without($entry->description, $texts);
+            $said = str_contains("; {$rest}; ", '; '.trim($text).'; ');
+            $new = implode('; ', array_filter([$rest, $said ? null : trim($text)], fn (?string $n): bool => $n !== null && trim($n) !== ''));
+            if (mb_strlen($new) > self::DESCRIPTION) {
+                throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
+            }
+            $entry->update(['description' => $new === '' ? null : $new]);
+        }, 3);
     }
 
     public function take(User $user, string $entryId, int $minutes, array $texts = []): void
@@ -391,6 +419,9 @@ final class Timesheets implements TimeBooking
                     $entry->update($values);
                 }
             }
+            // Approved before the person had a job: it counts for this one from now on, also in the hours planned for it (S-1841).
+            TimeEntry::query()->where('user_id', $userId)->where('project_id', $projectId)->where('status', 'approved')->whereNull('job_role_id')->whereNotNull('contract_id')->get(['id', 'tenant_id', 'contract_id', 'work_date'])
+                ->groupBy(fn (TimeEntry $e): string => $e->contract_id ?? '')->each(fn (Collection $of, string $contract) => $this->watchBudget($contract, array_values($of->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->unique()->all())));
         }, 3);
     }
 

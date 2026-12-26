@@ -53035,7 +53035,7 @@
                                                         "category"
                                                     ]
                                                 },
-                                                "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
                                             },
                                             "group": {
                                                 "type": [
@@ -53064,7 +53064,7 @@
                                                     "string",
                                                     "null"
                                                 ],
-                                                "description": "Null: the language of the customer."
+                                                "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
                                             }
                                         },
                                         "description": "Without it the look kept for the customer. It changes no sum."
@@ -53634,7 +53634,7 @@
                                                         "category"
                                                     ]
                                                 },
-                                                "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
                                             },
                                             "group": {
                                                 "type": [
@@ -53663,7 +53663,7 @@
                                                     "string",
                                                     "null"
                                                 ],
-                                                "description": "Null: the language of the customer."
+                                                "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
                                             }
                                         },
                                         "description": "Without it the look kept for the customer. It changes no sum."
@@ -53709,7 +53709,7 @@
                                                     "category"
                                                 ]
                                             },
-                                            "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
                                         },
                                         "group": {
                                             "type": [
@@ -53738,7 +53738,7 @@
                                                 "string",
                                                 "null"
                                             ],
-                                            "description": "Null: the language of the customer."
+                                            "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
                                         },
                                         "kept": {
                                             "type": "boolean",
@@ -53829,7 +53829,7 @@
                                                 "category"
                                             ]
                                         },
-                                        "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                        "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
                                     },
                                     "group": {
                                         "type": [
@@ -53858,7 +53858,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "Null: the language of the customer."
+                                        "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
                                     }
                                 }
                             }
@@ -53899,7 +53899,7 @@
                                                     "category"
                                                 ]
                                             },
-                                            "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no column and in no figure when \"user\" is missing; a description somebody wrote stays as it is. \"package\" stays with amounts and in a report over several projects, \"user\" in a report on a person."
                                         },
                                         "group": {
                                             "type": [
@@ -53928,7 +53928,7 @@
                                                 "string",
                                                 "null"
                                             ],
-                                            "description": "Null: the language of the customer."
+                                            "description": "Null: the language of the customer. With amounts in another language no invoice can be made from the report."
                                         },
                                         "kept": {
                                             "type": "boolean",
@@ -66813,7 +66813,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "Set the time of one work package on one day; 0 minutes empty it. Submitted and approved time stays.",
+                "summary": "Set the time of one work package on one day; 0 minutes empty it, less than its tasks have is refused. With \"issue_id\" the time of a task you see, and the work package changes by the difference. Submitted and approved time stays.",
                 "x-scope": "timesheets:write",
                 "responses": {
                     "200": {
@@ -66905,7 +66905,15 @@
                                         "type": [
                                             "string",
                                             "null"
-                                        ]
+                                        ],
+                                        "description": "With issue_id the note on the task, at most 500 characters; left out, it stays."
+                                    },
+                                    "issue_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "A task whose time counts at this work package."
                                     },
                                     "job_role_id": {
                                         "type": [
