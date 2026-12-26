@@ -141,7 +141,7 @@ The sidebar is dark. If your logo is dark too, tick **Light background behind th
 A customer wants the service report in its own form? Open **Service reports** and choose **Word templates**. You need the right to change the settings of the company.
 
 1. Under **Start from a template that works** choose the language and **Download the template**.
-2. Change it in your word processor: logo, fonts, text, header and footer. Leave the placeholders, for example `${number}`, as they are. The list at the end of the page says what each one stands for and which are needed.
+2. Change it in your word processor: logo, fonts, text, header and footer. Insert pictures as PNG or JPEG; drawings in the SVG format are not taken. Leave the placeholders, for example `${number}`, as they are. The list at the end of the page says what each one stands for and which are needed.
 3. `${rows}`, `${sums}` and `${signature}` each need a line of their own. The program puts its tables there, so every file says the same.
 4. Under **Upload a template** choose the file, then the customer and the language, or all. Choose **Save template**.
 5. Choose **Sample** and look at the file with invented data before the next report goes out.

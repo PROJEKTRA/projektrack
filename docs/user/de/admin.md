@@ -143,7 +143,7 @@ Die Seitenleiste ist dunkel. Ist Ihr Logo auch dunkel, haken Sie **Heller Hinter
 Ein Kunde möchte den Leistungsnachweis in seiner eigenen Form? Öffnen Sie **Leistungsnachweise** und wählen Sie **Word-Vorlagen**. Sie brauchen das Recht, die Einstellungen der Firma zu ändern.
 
 1. Wählen Sie unter **Mit einer funktionierenden Vorlage beginnen** die Sprache und **Vorlage herunterladen**.
-2. Ändern Sie sie in Ihrer Textverarbeitung: Logo, Schriften, Text, Kopf- und Fußzeile. Lassen Sie die Platzhalter, zum Beispiel `${number}`, wie sie sind. Die Liste am Ende der Seite sagt, wofür jeder steht und welche nötig sind.
+2. Ändern Sie sie in Ihrer Textverarbeitung: Logo, Schriften, Text, Kopf- und Fußzeile. Fügen Sie Bilder als PNG oder JPEG ein; Zeichnungen im Format SVG werden nicht angenommen. Lassen Sie die Platzhalter, zum Beispiel `${number}`, wie sie sind. Die Liste am Ende der Seite sagt, wofür jeder steht und welche nötig sind.
 3. `${rows}`, `${sums}` und `${signature}` brauchen je eine eigene Zeile. Dort setzt das Programm seine Tabellen ein, damit jede Datei dasselbe sagt.
 4. Wählen Sie unter **Vorlage hochladen** die Datei, dann Kunde und Sprache, oder alle. Wählen Sie **Vorlage speichern**.
 5. Wählen Sie **Muster** und sehen Sie sich die Datei mit erfundenen Daten an, bevor der nächste Nachweis hinausgeht.

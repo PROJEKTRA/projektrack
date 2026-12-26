@@ -141,7 +141,7 @@ Bočna traka je tamna. Ako je i vaš logo taman, označite **Svijetla pozadina i
 Klijent želi servisni izvještaj u svom obliku? Otvorite **Servisni izvještaji** i izaberite **Word obrasci**. Potrebno je pravo za izmjenu postavki firme.
 
 1. Pod **Počnite od obrasca koji radi** izaberite jezik i **Preuzmi obrazac**.
-2. Izmijenite ga u programu za tekst: logo, fontove, tekst, zaglavlje i podnožje. Oznake za podatke, na primjer `${number}`, ostavite kakve jesu. Spisak na kraju stranice kaže šta koja znači i koje su obavezne.
+2. Izmijenite ga u programu za tekst: logo, fontove, tekst, zaglavlje i podnožje. Slike umetnite kao PNG ili JPEG; crteži u formatu SVG se ne primaju. Oznake za podatke, na primjer `${number}`, ostavite kakve jesu. Spisak na kraju stranice kaže šta koja znači i koje su obavezne.
 3. `${rows}`, `${sums}` i `${signature}` trebaju svako svoj red. Program tu stavlja svoje tabele, pa svaka datoteka sadrži isto.
 4. Pod **Učitaj obrazac** izaberite datoteku, zatim klijenta i jezik, ili sve. Izaberite **Sačuvaj obrazac**.
 5. Izaberite **Primjer** i pogledajte datoteku s izmišljenim podacima prije nego što sljedeći izvještaj ode.

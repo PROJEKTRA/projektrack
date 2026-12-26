@@ -267,7 +267,7 @@ it('offers the regions of the country with their next holidays', function () {
     $this->tenant->update(['country_code' => 'AT']);
     $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', false)->has('regions', 1));
     $this->tenant->update(['country_code' => 'US']);
-    $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', true)->has('regions', 5));
+    $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', true)->has('regions', 11));
 });
 
 it('is a step of the setup while absences are switched on', function () {

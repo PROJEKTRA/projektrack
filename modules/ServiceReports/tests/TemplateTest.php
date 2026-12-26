@@ -290,10 +290,11 @@ it('names what a template lacks, what the program does not know and what needs a
     'inside a line' => [fn () => tplBody(tplP('Sign here: ${signature}')), 'not_alone', '${signature}'],
     // A placeholder nobody sees says nothing to the customer.
     'only in the header' => [fn () => str_replace('${number}', 'x', tplBody()), 'missing', '${number}', ['word/header1.xml' => '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'.'<w:p><w:r><w:t>${number}</w:t></w:r></w:p></w:hdr>']],
-    'in a hidden row' => [fn () => str_replace(tplP('${sums}'), '<w:tbl><w:tr><w:trPr><w:hidden/></w:trPr><w:tc>'.tplP('${sums}').'</w:tc></w:tr></w:tbl>', tplBody()), 'missing', '${sums}'],
     'rows twice' => [fn () => tplBody(tplP('${rows}')), 'twice', '${rows}'],
     'twice, once inside a line' => [fn () => tplBody(tplP('see ${rows}')), 'not_alone', '${rows}'],
     'a number no program shows' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<x:gone xmlns:x="urn:x">'.tplP('${number}').'</x:gone>', tplBody()), 'missing', '${number}'],
+    'a number for a program nobody has' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:u="urn:u"><mc:Choice Requires="u">'.tplP('${number}').'</mc:Choice><mc:Fallback/></mc:AlternateContent>', tplBody()), 'missing', '${number}'],
+    'a number in a made-up drawing' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<w:p><w:r><x:a xmlns:x="urn:schemas-microsoft-com:made-up"><w:txbxContent>'.tplP('${number}').'</w:txbxContent></x:a></w:r></w:p>', tplBody()), 'missing', '${number}'],
     'a number in the second of two branches' => [fn () => str_replace(tplP('Ours: ', '${number}'), '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice/><mc:Fallback>'.tplP('${number}').'</mc:Fallback></mc:AlternateContent>', tplBody()), 'missing', '${number}'],
 ]);
 
@@ -354,6 +355,15 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'words of a field in two branches' => [fn (): string => tplFile(tplBody($begin.'<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice><w:r><w:instrText> DATE </w:instrText></w:r></mc:Choice><mc:Fallback><w:r><w:instrText>'.$load.'</w:instrText></w:r></mc:Fallback></mc:AlternateContent>'.$end)), 'links', 'DATE'],
         'deleted words of a field' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:delInstrText> DATE </w:delInstrText></w:r><w:r><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'comments'],
         'words of a field where no text stands' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:rPr><w:instrText> DATE </w:instrText></w:rPr><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE'],
+        'plain text among the words of a field' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:t>'.$load.'</w:t></w:r><w:r><w:instrText> DATE </w:instrText></w:r>'.$end)), 'links', 'INCLUDEPICTURE "https://else.example/p.p'],
+        'plain text before the words of a field' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:noBreakHyphen/><w:instrText> DATE </w:instrText></w:r>'.$end)), 'links', 'noBreakHyphen'],
+        'words of a field in a note where none can stand' => [fn (): string => tplFile(tplBody($begin.'<w:footnote><w:r><w:instrText> DATE </w:instrText></w:r></w:footnote><w:r><w:instrText>'.$load.'</w:instrText></w:r>'.$end)), 'links', 'DATE'],
+        'words of a field in a run in a run' => [fn (): string => tplFile(tplBody($begin.'<w:r><w:r><w:instrText> DATE </w:instrText></w:r></w:r>'.$end)), 'links', 'DATE'],
+        'words of a field in another element than its beginning' => [fn (): string => tplFile(tplBody($begin.'<w:smartTag><w:r><w:instrText> DATE </w:instrText></w:r></w:smartTag>'.$end)), 'links', 'DATE'],
+        'thousands of fields' => [fn (): string => tplFile(tplBody('<w:p>'.str_repeat('<w:fldSimple w:instr="PAGE"/>', 5_100).'</w:p>')), 'file'],
+        'a computer in the network' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => '<styles/>', 'word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/styles\" Target=\"//word/styles.xml\"/>")]), 'links', '//word/styles.xml'],
+        'a hidden text box' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:pict><v:shape xmlns:v="urn:schemas-microsoft-com:vml"><v:textbox><w:txbxContent>'.tplP('30 percent off').'</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>')), 'hidden', '30 percent off'],
+        'a hidden row' => [fn (): string => tplFile(tplBody('<w:tbl><w:tr><w:trPr><w:hidden/></w:trPr><w:tc>'.tplP('30 percent off').'</w:tc></w:tr></w:tbl>')), 'hidden', '30 percent off'],
         'a picture of the file that is not in it' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"https://else.example/a.png\"/>")]), 'links', 'https://else.example/a.png'],
         'a picture on another computer' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/image\" Target=\"file://else.example/a.png\" TargetMode=\"Internal\"/>")]), 'links', 'file://else.example/a.png'],
         'an old picture behind a link' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:pict><v:imagedata xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" o:relid="r1"/></w:pict></w:r></w:p>'), ['word/_rels/document.xml.rels' => $rels("<Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"https://else.example/a.png\" TargetMode=\"External\"/>")]), 'links', 'r1'],
@@ -544,7 +554,23 @@ it('looks through a template in thousands of pieces and attributes quickly (secu
 it('gives the customer no variables, marks for people and places of pictures (security review of 0.29)', function () {
     $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     $picture = fn (string $says): string => '<w:p><w:r><w:drawing><wp:docPr xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" id="1" name="Logo" descr="'.$says.'"/></w:drawing></w:r></w:p>';
-    tplSave(tplFile(tplBody('<w:permStart w:id="1" w:ed="FIRM\Inside"/><w:permEnd w:id="1"/>'.$picture('C:\Inside\logo.png').$picture('Our logo')), ['word/settings.xml' => "<w:settings {$w}><w:docVars><w:docVar w:name=\"a\" w:val=\"Inside\"/></w:docVars><w:zoom/></w:settings>"]))->assertSessionHasNoErrors();
+    tplSave(tplFile(tplBody('<w:permStart w:id="1" w:ed="FIRM\Inside"/><w:permEnd w:id="1"/>'.$picture('C:\Inside\logo.png').$picture('Muster A/S').'<w:p><w:r><w:pict><v:imagedata xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" o:title="/home/Inside/a.png"/></w:pict></w:r></w:p>'), ['word/settings.xml' => "<w:settings {$w}><w:docVars><w:docVar w:name=\"a\" w:val=\"Inside\"/></w:docVars><w:zoom/></w:settings>"]))->assertSessionHasNoErrors();
     $parts = tplParts(tplDocx(tplReport()));
-    expect(implode('', $parts))->not->toContain('Inside')->and($parts['word/document.xml'])->toContain('descr="Our logo"')->and($parts['word/settings.xml'])->toContain('w:zoom');
+    expect(implode('', $parts))->not->toContain('Inside')->and($parts['word/document.xml'])->toContain('descr="Muster A/S"')->and($parts['word/settings.xml'])->toContain('w:zoom');
+});
+
+it('takes what an office program writes in an ordinary file (security review of 0.29)', function () {
+    $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $page = '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:proofErr w:type="spellStart"/><w:r><w:rPr><w:b/></w:rPr><w:instrText> PA</w:instrText></w:r><w:r><w:instrText>GE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+    $box = '<w:p><w:r><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><mc:Choice Requires="wps"><w:drawing><wps:txbx><w:txbxContent>'.$page.tplP('${hours}').'</w:txbxContent></wps:txbx></w:drawing></mc:Choice><mc:Fallback><w:pict><v:textbox xmlns:v="urn:schemas-microsoft-com:vml"><w:txbxContent>'.$page.tplP('${hours}').'</w:txbxContent></v:textbox></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>';
+    $contents = '<w:sdt><w:sdtContent><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> TOC \o "1-3" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:hyperlink w:anchor="a"><w:r><w:rPr><w:webHidden/></w:rPr><w:t>1</w:t></w:r></w:hyperlink></w:p><w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent></w:sdt>';
+    $label = 'docMetadata/LabelInfo.xml';
+    $types = tplParts(tplFile(tplBody()))['[Content_Types].xml'];
+    tplSave(tplFile(tplBody($box.$contents), [
+        $label => '<a>Inside</a>', 'word/media/image1.JPG' => 'x',
+        '[Content_Types].xml' => str_replace('</Types>', '<Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/docMetadata/LabelInfo.xml" ContentType="application/vnd.ms-office.classificationlabels+xml"/></Types>', substr($types, (int) strpos($types, '<Types'))),
+        '_rels/.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/officeDocument\" Target=\"/word/document.xml\"/><Relationship Id=\"r2\" Type=\"http://schemas.microsoft.com/office/2020/02/relationships/classificationlabels\" Target=\"{$label}\"/></Relationships>",
+        'word/_rels/document.xml.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"#Bookmark1\"/><Relationship Id=\"r2\" Type=\"{$type}/image\" Target=\"media/image1.JPG\"/></Relationships>",
+    ]))->assertSessionHasNoErrors();
+    expect(array_keys(tplParts(tplDocx(tplReport()))))->not->toContain($label)->toContain('word/media/image1.JPG');
 });

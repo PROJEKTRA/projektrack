@@ -207,7 +207,7 @@ it('shows the hours of a department side by side, only to who manages absences',
     $rows = collect($shown['department']['people'])->keyBy('id');
     expect($rows)->toHaveCount(2)->and($rows[$left->id]['active'])->toBeFalse()
         // The same as on the page of the person: one month, so its numbers are those of the year.
-        ->and(array_diff_key($rows[$this->employee->id], ['id' => 1, 'name' => 1, 'active' => 1]))->toEqual(array_diff_key($alone['months'][0], ['month' => 1]))
+        ->and(array_diff_key($rows[$this->employee->id], ['id' => 1, 'name' => 1, 'active' => 1, 'until' => 1, 'since' => 1, 'before' => 1]))->toEqual(array_diff_key($alone['months'][0], ['month' => 1]))
         ->and($rows[$this->employee->id]['balance'])->toBe($alone['balance']);
 
     // The lead has no right by that.
