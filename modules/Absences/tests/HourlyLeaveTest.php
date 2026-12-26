@@ -32,6 +32,7 @@ use Modules\Absences\Domain\CarryOver;
 use Modules\Absences\Domain\DayParts;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
+use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\WorkingTime;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
@@ -351,6 +352,20 @@ it('tells the person when the same hours are another part of the day (finance re
     app()->forgetScopedInstances();
     expect(app(WorkingTimes::class)->set($person, '2026-12-01', [$now, $now, $now, $now, $now, 0, 0], $this->boss)['recounted'])->toBe([]);
 })->with(['a shorter day' => [480, 240, '09:00', '13:00', 38], 'a longer day' => [240, 480, '08:00', '12:00', 39]]);
+
+it('tells the person also when the usual week of the company changes, and says it in the log (finance review of 0.29, M1)', function () {
+    Notification::fake();
+    app(UsualTimes::class)->setWeek('2026-11-02', [480, 480, 480, 480, 480, 0, 0], $this->boss);
+    $person = hourPerson('employee', null);
+    hourAsk($person, '2026-12-08', '09:00', '13:00')->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+    app(UsualTimes::class)->setWeek('2026-12-07', [240, 240, 240, 240, 240, 0, 0], $this->boss);
+    expect(hourLeft($person)['left'])->toBe(38)
+        ->and(AuditEntry::query()->where('action', 'absences.usual_week.set')->orderByDesc('seq')->firstOrFail()->contextData()['recounted'])
+        ->toEqual([AbsenceRequest::query()->sole()->id => ['was_minutes' => 240, 'was_day_minutes' => 480, 'now_minutes' => 240, 'now_day_minutes' => 240]]);
+    Notification::assertSentToTimes($person, AbsenceNotice::class, 1);
+});
 
 it('shows the hours that count, and those asked for again when the day has them (L5)', function () {
     hourAsk($this->emir, '2026-12-08', '08:00', '14:00')->assertSessionHasNoErrors();
